@@ -17,7 +17,7 @@ The diagram and the gap map, which says what is built, partial or missing, are i
 
 ## The rule
 
-**Every issue and pull request names the box it serves.** Work that serves no box needs the maintainer's agreement before it starts ([0002](docs/decisions/0002-not-a-component-library.md)). Blocks are the most visible part and the easiest to demo, which is exactly why this rule exists.
+**Every issue and pull request names the box it serves.** Work that serves no box needs the maintainer's agreement before it starts ([0002](docs/decisions/0002-not-a-component-library.md)). Blocks are the most visible part and the easiest to demo, which is exactly why this rule exists. In the gap map, a row with something missing names an open issue. A closed one does not count.
 
 Before you design anything, read the decision records for the box you are in: [docs/decisions/](docs/decisions/README.md). If your change goes against one, stop and say so. A record is replaced by a new record, never by a quiet change.
 
@@ -27,7 +27,7 @@ Specialist agents live in `.claude/agents/`. Pick the one whose box the work is 
 
 | Work | Specialist |
 |---|---|
-| State registry, UI-only and API state, keys and owners, just-in-time activation, the contract layer | `state-architect` |
+| State registry, UI-only and API state, keys and owners, just-in-time activation, constraints, live app state, the contract layer | `state-architect` |
 | Brand settings, the UI config registry, the assets registry (fonts, icon sets, images) | `brand-architect` |
 | Atoms, blocks, compositions, pages, the check's block and page rules, accessibility | `components-architect` |
 | The registry service: the door, MCP, storage, sign-in, `/live`, releases | `registry-engineer` |
@@ -41,10 +41,10 @@ Task skills live in `.claude/skills/`: `add-an-atom`, `add-a-check-rule`, `chang
 | Folder | What it holds |
 |---|---|
 | `definition/` | The sample design system as plain files: blocks, brands, words, compositions, pages, contract |
-| `packages/definition` | Reads a definition, its types and shorthand |
+| `packages/definition` | Reads a definition, its types and shorthand, and holds the product's base in `base/`: the base brand config, the neutral brand and the base icons ([0132](docs/decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)) |
 | `packages/check` | The check: every rule, each problem with a code, a place and a fix |
 | `packages/generate` | Writes what each platform needs, plus `find` and the docs reference |
-| `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followRegistry` |
+| `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followDefinition` and `followRegistry` |
 | `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage, its gateway for site tokens |
 | `packages/gateway` | The gateway a site mounts: calls by name, every token held on the server (0060) |
 | `packages/release` | A release a site can use without this source, also built as `@inregisterai/release` on npm (publish it before `migrate`) |
@@ -88,4 +88,8 @@ Report the real output of these, not what you expect them to say. The sharded ru
 - Plain words, short sentences, one idea each. No jargon a reader would not say aloud.
 - No em dashes.
 - Nothing from any other codebase: no code, names or numbers from elsewhere. Ideas only, written for this project.
+- One exception, where matching is the job. Recipes, `recipe.json`, variant sets and the migrate tool, with the bridge it writes into a site, may name the kit and the component they match, and give its measured figures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md), [0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md)). No copied code, there or anywhere.
+  - The MCP `find` description in `packages/service/src/mcp.ts` says recipes match shadcn/ui or MUI. That is how a tool finds one. Keep it.
+  - The layout atoms `container`, `columns` and `masonry` name Tailwind's breakpoints and its way of writing columns, on purpose: a writer needs the format.
+  - `tools/kit-names/kit-names.test.ts` searches the definition and the product's code. Docs and decision records may discuss kits.
 - No text typed into a block, and no colour or size typed into one. Words come from content, looks from brand settings.

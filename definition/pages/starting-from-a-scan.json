@@ -21,7 +21,12 @@
           "words": { "name": "string", "home": "string" },
           "calls": { "name": "string", "home": "string" },
           "copies": { "name": "string", "home": "string" },
-          "access": { "name": "string", "home": "string" }
+          "access": { "name": "string", "home": "string" },
+          "overrides": { "name": "string", "home": "string" },
+          "overlays": { "name": "string", "home": "string" },
+          "keys": { "name": "string", "home": "string" },
+          "local": { "name": "string", "home": "string" },
+          "formats": { "name": "string", "home": "string" }
         }
       },
       "closing": { "title": "string", "intro": "string", "link": "string" }
@@ -141,7 +146,12 @@
                                 { "text": { "text": "@content.homes.kinds.words.name" } },
                                 { "text": { "text": "@content.homes.kinds.calls.name" } },
                                 { "text": { "text": "@content.homes.kinds.copies.name" } },
-                                { "text": { "text": "@content.homes.kinds.access.name" } }
+                                { "text": { "text": "@content.homes.kinds.access.name" } },
+                                { "text": { "text": "@content.homes.kinds.overrides.name" } },
+                                { "text": { "text": "@content.homes.kinds.overlays.name" } },
+                                { "text": { "text": "@content.homes.kinds.keys.name" } },
+                                { "text": { "text": "@content.homes.kinds.local.name" } },
+                                { "text": { "text": "@content.homes.kinds.formats.name" } }
                               ],
                               "values": [
                                 { "text": { "text": "@content.homes.kinds.controls.home" } },
@@ -149,7 +159,12 @@
                                 { "text": { "text": "@content.homes.kinds.words.home" } },
                                 { "text": { "text": "@content.homes.kinds.calls.home" } },
                                 { "text": { "text": "@content.homes.kinds.copies.home" } },
-                                { "text": { "text": "@content.homes.kinds.access.home" } }
+                                { "text": { "text": "@content.homes.kinds.access.home" } },
+                                { "text": { "text": "@content.homes.kinds.overrides.home" } },
+                                { "text": { "text": "@content.homes.kinds.overlays.home" } },
+                                { "text": { "text": "@content.homes.kinds.keys.home" } },
+                                { "text": { "text": "@content.homes.kinds.local.home" } },
+                                { "text": { "text": "@content.homes.kinds.formats.home" } }
                               ]
                             }
                           }

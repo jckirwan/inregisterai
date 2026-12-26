@@ -1,6 +1,6 @@
 # 0101. A picture from this site, dates by a short form, and rows that overlap
 
-**Status:** Proposed, 2026-12-25, #375. Changes a line each of [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md), [0048](0048-where-a-link-opens-quiet-edges-short-text-buttons-and-pictures-from-answers.md) and [0067](0067-formatters-by-name-in-the-content-layer.md), and adds to [0024](0024-per-use-looks-are-named-steps.md)
+**Status:** Accepted, 2026-12-26, with the merge of #394. Issue #375. Changes a line each of [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md), [0048](0048-where-a-link-opens-quiet-edges-short-text-buttons-and-pictures-from-answers.md) and [0067](0067-formatters-by-name-in-the-content-layer.md), and adds to [0024](0024-per-use-looks-are-named-steps.md)
 **Box:** Components: atoms (`image`, `row`); Content, language and region: formatters
 
 ## Context

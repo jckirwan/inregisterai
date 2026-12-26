@@ -42,7 +42,7 @@ The registry is one process that stays up. It keeps every subscriber's socket op
 
 ## Environment variables
 
-All are read in `packages/service/src/serve.ts`, and only with `--public`.
+All are read in `packages/service/src/serve.ts`, and only with `--public`, except the two for the trial of a brand colour, which a local registry with `--port` reads too.
 
 | Variable | What it does |
 |---|---|
@@ -58,6 +58,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, and name a project's owners, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
 | `INREGISTER_BEHIND_PROXY` | `1` when a proxy sits in front of the service and adds the caller's address as the last `X-Forwarded-For` entry, which projects then use to count a caller's tries. It also tells sockets of one client from another. Off by default: with no proxy, that header is written by the caller and is not trusted. Render and the `deploy/` Caddy setup both put a proxy in front |
+| `INREGISTER_TRIAL_BRAND`, `INREGISTER_TRIAL_SETTINGS` | The brand, and the settings of it, that anyone may try at `/try/brand`. Both unset, which is the default, means the route answers `404`. See [the trial](#the-trial-of-a-brand-colour) |
 | `INREGISTER_PROJECTS` | `1` turns on projects: a registry of its own for each team, on this service. See [projects](#projects) |
 | `INREGISTER_MAX_PROJECTS` | The most projects. Default 20 |
 | `INREGISTER_PROJECT_MAX_BYTES`, `INREGISTER_PROJECT_MAX_FILES` | The most a project may hold, in bytes and in files. Defaults 8388608 and 1000 |
@@ -71,12 +72,12 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 
 | Route | Method | What it does |
 |---|---|---|
-| `/health` | GET | `{"ok":true,"version":1,"release":"0.0.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` when run from source, as in this example, and the release's own version, such as `0.7.0`, when run from a release), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works |
+| `/health` | GET | `{"ok":true,"version":1,"release":"0.0.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` when run from source, as in this example, and the release's own version, such as `0.7.0`, when run from a release), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works. A hosted registry that is [not taking something](#what-fails-the-check-is-not-sent) adds `held`, with `reason` and `problems`, and stays `200`: what it serves passes |
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
 | `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once and start 600 new follows a minute; a further follow is refused with an error message. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
-| `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise |
+| `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise. It gets the check a `register` of the same content would get: `422` with each problem and its fix, and nothing is sent. See [what fails the check](#what-fails-the-check-is-not-sent) |
 | `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
 | `/projects` | GET, POST | Only with projects on. `GET` lists project names, for any writer of the shared registry. `POST {"name":"acme"}` is for the write key or a signed-in maintainer (`INREGISTER_MAINTAINERS`) only: any other writer gets `403`, and the log says who made it. It makes one and answers `201` with its `key` (shown once), `url` and `mcp` address. A name is 3 to 40 lower case letters, digits and hyphens. `422` for a bad name, `409` for a taken one, `429` over the limit |
@@ -87,7 +88,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
-| `/try/brand` | POST, DELETE | A trial of one brand colour, open to anyone. See below |
+| `/try/brand` | POST, DELETE | A trial of a brand colour, open to anyone. Off by default: `404`. See below |
 | `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
 
 Any other path is `404`. Methods other than GET and HEAD are `405`, except where the table says.
@@ -137,7 +138,18 @@ curl -X PUT https://registry.example/assets/files \
 
 ### The trial of a brand colour
 
-`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` lays one colour over brand `a` for ten minutes, so a visitor can see it live. It runs the real check with nothing written, holds the colour in memory only, and pushes it to subscribers of `stylesheet` and `brands`. `DELETE` clears it. Only `--palette-blue` may be tried, as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). Real changes never see it.
+A visitor may try a colour before anyone signs in. It is **off by default**: `/try/brand` answers `404` until the owner of the registry names the brand and the settings that may be tried, with two environment variables. Both are needed. They are read with `--public` and on your own machine with `--port`.
+
+```sh
+INREGISTER_TRIAL_BRAND=a
+INREGISTER_TRIAL_SETTINGS=--palette-blue     # more than one, separated by commas
+```
+
+`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` runs the real check with nothing written. When the colour passes, the answer is `{"accepted":true,"message":"","css":"..."}`. The `css` is a small rule that lays the colour over that brand, and only the page that asked puts it in. **The registry keeps nothing and sends nothing to followers**, so no one else sees it. `DELETE` answers with an empty `css`, for the page to take the colour out again. Each try stands alone: send every colour that should show.
+
+Each value is a colour written as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). A definition with no brand of that name answers `404`. Projects have no trial.
+
+The sample's landing page asks for `--palette-blue` of brand `a`, so set the two variables above to see its demo. The demo app keeps the `css` of the answer in the `trial.css` value of its state and puts it in the page.
 
 ## Projects
 
@@ -152,14 +164,15 @@ Point an AI tool at the `mcp` address with the project key as its bearer token. 
 
 What to know:
 
-- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. A browser follows the `/live` socket with a ticket: `POST /p/<name>/live-ticket` (key in the `Authorization` header) answers `{"ticket":"...","expiresIn":30}`, and the socket is opened at `/live?ticket=<ticket>`. A ticket works once, for its own project, for 30 seconds. The key itself is never accepted in an address.
+- A new project starts from the product's neutral brand, `library/brands/neutral.css` in the release, not from a brand of the shared registry. A project made before that keeps the brand it started from, copied from the shared registry at each start ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)).
+- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. A browser follows the `/live` socket with a ticket: `POST /p/<name>/live-ticket` (key in the `Authorization` header) answers `{"ticket":"...","expiresIn":30}`, and the socket is opened at `/live?ticket=<ticket>`. A ticket works once, for its own project, for 30 seconds. The key itself is never accepted in an address. A site does not put the key in a page: its own gateway asks for the code ([following a project](using-in-a-site.md#following-a-project)).
 - A project holds at most `INREGISTER_PROJECT_MAX_BYTES` (default 8 MB) and `INREGISTER_PROJECT_MAX_FILES` (default 1000). A change past either is refused and writes nothing.
 - Projects are saved in the same database as the shared registry, under their own paths. With no database they are lost at a restart.
 - The service needs the release's library. With none, projects stay off and the log says where it looked.
 
 ### A project's owners
 
-[Decision 0058](decisions/0058-a-project-has-owners-who-sign-in.md). Some changes need the owner of a registry, not just a writer: the tiers file (IR901), an owner's code (IR902), a behaviour's code (IR903) and locks (IR905). A project's key is a writer and never its owner. A project's owners are GitHub accounts named on it.
+[Decision 0058](decisions/0058-a-project-has-owners-who-sign-in.md). Some changes need the owner of a registry, not just a writer: the tiers file (IR901), an owner's code (IR902), a behaviour's code (IR903), locks (IR905) and sending a visitor's login or a secret to a new place (IR906). A project's key is a writer and never its owner. A project's owners are GitHub accounts named on it.
 
 ```sh
 curl -X PUT https://registry.example/projects/acme/owners -H "Authorization: Bearer <a maintainer's sign-in>" -d '{"owners":["alice:12345"]}'
@@ -168,7 +181,7 @@ curl -X PUT https://registry.example/projects/acme/owners -H "Authorization: Bea
 
 - Only a maintainer of the registry (`INREGISTER_MAINTAINERS`), signed in, names a project's owners. The write key cannot, so a key holder cannot make anyone an owner. The log says who changed the list, never a key.
 - An owner signs in with GitHub as on the shared registry, and must be on `INREGISTER_WRITERS` too. Point an AI tool at `/p/<name>/mcp` with no key: the `401` names `/.well-known/oauth-protected-resource/p/<name>/mcp`, and the tool signs in from there. The sign-in opens the project in place of its key.
-- On their project, an owner passes IR901, IR902, IR903 and IR905. Every other rule holds, and a refused change writes nothing. The project's key is refused at those four rules, whoever holds it.
+- On their project, an owner passes IR901, IR902, IR903, IR905 and IR906. Every other rule holds, and a refused change writes nothing. The project's key is refused at those five rules, whoever holds it.
 - Owning a project gives nothing anywhere else: not on the shared registry, where the owner is still a login on `INREGISTER_MAINTAINERS`, and not on another project. A maintainer of the shared registry is not a project's owner unless the project names them.
 - The list is read on every request, so taking an owner off, or taking them off `INREGISTER_WRITERS`, stops them at once. It is saved with the project.
 - A hosted registry with no GitHub sign-in set has no project owners, and one with no `INREGISTER_MAINTAINERS` cannot name any.
@@ -189,11 +202,11 @@ Search the shared list by what you need.
 |---|---|
 | `query` (string) | Words such as `download link`. Matches names, other names and purposes |
 
-The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. Behaviours, formatters, recipes and variant sets that fit are named too. [API and sign-in recipes](recipes.md#api-and-sign-in-recipes) that fit, by library or by plain need, are listed apart, with their kind. They are not blocks. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
+The answer starts with `This registry runs release <version>.` and then the matches, best first (up to 8), each with its settings, words, slots and events (so nobody opens a generated file to learn them), or the reason a name was left out on purpose. Behaviours, formatters, recipes and variant sets that fit are named too. Brands, scales, APIs and maps are listed when the search names one, or its kind (`brand`, `scale` or `step`, `api`, `map`). [API and sign-in recipes](recipes.md#api-and-sign-in-recipes) that fit, by library or by plain need, are listed apart, with their kind. They are not blocks. A coded block that is registered on this registry and is not in the release is marked `registered here, not in the release`: a site built on the release cannot draw it. It never writes.
 
 ### `get`
 
-Read entries by name. Whatever `find` names, `get` gives. A behaviour comes with what it reads and raises, what it needs beside it, and one use taken from a composition. A formatter comes with its cases and one use. A name left out on purpose comes with what to use in its place. An API or sign-in recipe comes with its purpose, its README, its files as text with where each goes in the site, and how to use it. The registry never runs that code. Where a formatter has the name of a block, as `list` does, both are given.
+Read entries by name. Whatever `find` names, `get` gives. A brand comes with the settings its file writes, and a scale with its steps and what each reads. A behaviour comes with what it reads and raises, what it needs beside it, and one use taken from a composition. A formatter comes with its cases and one use. A name left out on purpose comes with what to use in its place. An API or sign-in recipe comes with its purpose, its README, its files as text with where each goes in the site, and how to use it. The registry never runs that code. Where a formatter has the name of a block, as `list` does, both are given.
 
 | Input | |
 |---|---|
@@ -202,7 +215,7 @@ Read entries by name. Whatever `find` names, `get` gives. A behaviour comes with
 | `at` (string, optional) | With one name: the placed block at an address from the outline, such as `0.2.1`, with everything inside it |
 | `full` (boolean, optional) | For a page or composition: also give the whole card. Rarely needed |
 
-Generated files are output, not for reading: everything an agent needs is in the answers of `find`, `get` and `register`. `register` is the one way to write (words, brand settings, blocks, pages) and names only the definition files it changed.
+Generated files are output, not for reading: everything an agent needs is in the answers of `find`, `get` and `register`. `register` is the one way to write (words, brand settings, scale steps, APIs, maps, blocks, pages) and names only the definition files it changed.
 
 For a block it gives the card. For a page or composition it gives the file, the purpose, a link to the page as HTML5 when the registry has a public address, the outline (one placed block per line with its address, settings and words as written), and the words it uses with their default-language text. An entry from a released library is marked as usable but not changeable. A coded block the release does not carry is marked `registered here, not in release <version>`. For a name that does not exist it says so and offers near matches.
 
@@ -221,9 +234,11 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file. A brand the definition does not have is added when every setting the default brand sets is sent ([add a brand](brands.md#add-a-brand)) |
+| `scales` | `scales[scale] = { steps, after?, before? }`: new steps for a scale that is there, such as `{ "space": { "steps": [9] } }`. Send the brand setting each step reads in every brand, or in `brands.shared`, in the same change. A floor the scale asks for is added to `brands/floors.json` with the step. A step cannot be taken out, so a scale holds at most 64 ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)) |
+| `apis`, `maps` | APIs besides the app's own backend, and maps from an answer to a shape, by name, written to `contract/apis.json` and `contract/maps.json` ([calls to other APIs](definition-format.md)). `null` removes one, and one still used is refused. Any writer may send them, except that a visitor's login or a secret goes to a new place only on the maintainer's word (IR906, [0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)) |
 | `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already stored (sent in `files`, or uploaded to `PUT /assets/files`). A font the site loads itself is `{ name, kind: "font", family, fallback, licence, loaded: "site", variable? }` with no faces: a brand may then name its family with no warning, and `variable` is the CSS variable the site's loader sets, such as `--font-inter`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.images`: a list of image entries, each `{ name, kind: "image", variants, alt?, decorative?, licence }`. A variant is `{ file, width, height }`, and `file` is the SHA-256 of a file already uploaded. `variants.default` is required, and a key that is a brand id is that brand's own picture. Give `alt` (a shared word key, in every language) or `decorative: true`, never neither. The check refuses a missing file (IR818), an SVG that could run code (IR820) and a missing alt (IR821). `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `files` | Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files, each `{ base64 }`. Each goes through the same door as `PUT /assets/files`: what it is comes from its bytes, an SVG that could run code is refused, and the size limit is the same. Each is stored under the SHA-256 of its bytes, which the answer gives, before the rest of the change is checked, so an entry in the same call may name it. A stored file stays stored when the rest of the change is refused; the check then names it (IR826) until something uses it or it is removed. Over HTTP the whole call is held to 2 MB, so a file over about 1.5 MB goes through `PUT /assets/files` instead |
-| `state`, `actions`, `calls` | Contract items by name. `null` removes one |
+| `state`, `actions`, `calls` | Contract items by name. `null` removes one. A call that sends a secret to a new place needs the maintainer (IR906) |
 | `helpers` | The site's own helpers by name, such as `stock.tone`: steps made of the product's helpers, with worked cases the door runs. Never code, so any writer may send one. `null` removes one, and one a page still uses is refused. See [a helper of your own](definition-format.md#a-helper-of-your-own) |
 | `locks` | The owner's locks, written to `locks.json`: `locks[composition]["<handle>.<setting>"] = why it is locked`. Each composition given replaces its locks, and `null` lifts them; when none are left the file is removed. Only the maintainer may send it (IR905). Each lock is held to IR307, and every page is checked again, so a lock that a use already breaks is refused (IR308) and names the use. See [the definition format](definition-format.md#the-owner-locks-a-setting) |
 
@@ -240,7 +255,7 @@ Refused. Nothing was written.
 - IR505 brands/a.css: --button-text on --button-surface: In brand "a" ... Fix: Pick a darker or lighter colour ...
 ```
 
-A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. When the files your change writes still have errors from before, such as from a file changed by hand, the answer says accepted and lists them as `standing`. After a brand change this covers every brand file, `brands/floors.json` too: a step added to a scale by hand with no floor is said when you send its colours. The door has no part that adds a step. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
+A refusal is marked as an error in the MCP answer. A new problem is one that was not there before: problems already in the definition do not block a change that adds none. When the files your change writes still have errors from before, such as from a file changed by hand, the answer says accepted and lists them as `standing`. After a brand change this covers every brand file, `brands/floors.json` too: a step added to a scale by hand with no floor is said when you send its colours. Warnings are returned with an accepted change. Problems found before the check, such as an unknown brand or language, a card with no name, or a bad address in an edit, carry the code `IR900`.
 
 Without a sign-in, a hosted registry answers a `register` call with `401` and a `WWW-Authenticate` header that points a tool at the sign-in. A tool with a sign-in token that is no longer valid gets `401` with `error="invalid_token"`.
 
@@ -264,12 +279,36 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 ```
 
 - On subscribing you are sent each key's current value at once, so a subscriber that reconnects is never left behind. After that you are sent a key only when its value changed, and its `version` is one higher. The version counts changes to that key for as long as the service runs.
-- The keys are `stylesheet`, `brands`, `definition` and `page:<name>:<language>`. A key that names nothing gets the second error and is not subscribed.
+- The keys are `stylesheet`, `brands`, `definition`, `plan`, `index`, `def:<piece>`, `page:<name>:<language>` and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
+- A followed key that is taken out of the registry, a page or a piece, gets an `error` with that `key`, and is let go.
 - Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
 - The service pings every 30 seconds and drops a connection that does not answer.
 - Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
 
-A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followRegistry` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
+### The index and the pieces
+
+`definition` is the whole definition as one value. The same definition is also served in pieces, so a site can take only what changed ([record 0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md)).
+
+| Key | Value, as JSON |
+|---|---|
+| `index` | `{"salt": "...", "pieces": {"block:dialog": "<hash>", ...}}` |
+| `def:<piece>` | `{"hash": "<hash>", "value": ...}` |
+
+| Piece | What `value` holds |
+|---|---|
+| `atoms` | `entries`, the atom cards, and `behaviours` |
+| `block:<name>`, `page:<name>` | One card |
+| `words:<language>` | The shared words of one language |
+| `content:<key>:<language>` | The content of one key in one language |
+| `library` | `manifest`, `helpers`, `formatters` and, where there are any, `variants` |
+| `assets` | `icons`, `fonts` and `images` |
+| `app` | `contract` and `plan` |
+
+A hash is SHA-256 of the value written with its names sorted, cut to 16 hex characters. A follower compares hashes and never works one out. `generate` writes the hashes of what it built into `web/definition.json` as `index`, except for a site fixed at build time. A registry that says its own public address writes it before font and picture addresses, so its `assets` hash differs from a build made without it.
+
+`piecesOf` and `assemble`, in `@inregister/definition`, cut a definition into pieces and put it back.
+
+A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followDefinition` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
 
 ## Writing: the write key and sign-in
 
@@ -306,6 +345,19 @@ How it goes: the tool registers itself at `/register` and sends the browser to `
 | Problems | A change that brings more than 10,000 is refused in one sentence. Send a few of its cards to see what the check says of them |
 
 On a hosted service the address of a caller is the last entry of `X-Forwarded-For`, the one the proxy added. There is no limit on reading pages.
+
+## What fails the check is not sent
+
+[Decision 0126](decisions/0126-nothing-is-sent-that-fails-the-check.md). The registry never sends out what fails the check. It keeps serving the last good version and says why. "Fails" means it adds an error that was not there before, as with `register`.
+
+| Way in | What happens |
+|---|---|
+| `register` (MCP) | Refused, with each problem and its fix |
+| `PUT /content/<page>` | Checked as the same content in every language, also for a page whose content is handed in. `422` with each problem and its fix. A page that takes no content takes none |
+| A file changed outside the service, on a hosted registry | Taken only when it passes. Otherwise the last good version stays, the version does not move, the problems are logged, and `/health` says so in `held`. A change through the door that would bring the broken file in is refused too |
+| Saved files laid back at start | A saved change that fails is held back and the repository's own file is served. The copy stays in the store, the log names it, and `/health` says so in `held` |
+
+**On your own machine** (no `--public`) every file edit is taken at once, broken or not, and its problems are shown. That is how a definition is written. There is nothing to set.
 
 ## Storage
 

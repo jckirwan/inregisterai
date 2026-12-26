@@ -1,6 +1,6 @@
 # 0033. A migration draft is built on the release and writes only what can pass
 
-**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review). Replaces parts of [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md): the block cards, the long words, one key for each words, and the line that sets a setting. Partly replaced by [0097](0097-migration-may-change-a-site-after-one-yes.md) (proposed): a draft brand holds only the site's own settings.
+**Status:** Accepted, 2026-12-13 (by recommendation; the maintainer confirms at review). Replaces parts of [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md): the block cards, the long words, one key for each words, and the line that sets a setting. Partly replaced by [0097](0097-migration-may-change-a-site-after-one-yes.md): a draft brand holds only the site's own settings.
 **Box:** None: outside the three layers, by design, as 0026 is. It adds one generated file to the web target (components: atoms) for apps that draw their own screens.
 
 ## Context

@@ -39,7 +39,7 @@ export function registeredPictures(name: string, language: string, shape: string
     pictures: keys.map(key => {
       const variant = ownValue(image.variants, key);
       const picture = document.createElement('img');
-      picture.className = keys.length > 1 ? `ir-img-${name}-${key} ${shape} ir:max-w-full` : `ir:block ${shape} ir:max-w-full`;
+      picture.className = keys.length > 1 ? `ir-img-${name}-${key.replace('.', '_')} ${shape} ir:max-w-full` : `ir:block ${shape} ir:max-w-full`;
       picture.alt = alt;
       picture.loading = 'lazy';
       picture.decoding = 'async';
@@ -192,14 +192,19 @@ export function followBrand(block: Element, again: (() => void) | undefined): vo
   }
   following.set(block, again);
   if (typeof MutationObserver !== 'function') return;
-  brandWatch ??= new MutationObserver(() => {
-    for (const [one, run] of following) {
-      if (one.isConnected) run();
-      else following.delete(one);
-    }
-  });
+  if (brandWatch === undefined) {
+    const all = (): void => {
+      for (const [one, run] of following) {
+        if (one.isConnected) run();
+        else following.delete(one);
+      }
+    };
+    brandWatch = new MutationObserver(all);
+    // A dark side may have its own picture, and takes over by the reader's setting alone (0130).
+    if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', all);
+  }
   const root = block.getRootNode();
   if (watchedRoots.has(root)) return;
   watchedRoots.add(root);
-  brandWatch.observe(root, { subtree: true, attributes: true, attributeFilter: ['data-brand'] });
+  brandWatch.observe(root, { subtree: true, attributes: true, attributeFilter: ['data-brand', 'data-color-scheme'] });
 }

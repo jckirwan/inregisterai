@@ -142,6 +142,8 @@ export class IrPage extends ElementBase {
     // and drawing again is safe: the runtime brings the page up to date in place.
     const before = this.#definition === undefined ? undefined : this.#fingerprint();
     this.#definition = next;
+    // Read before anything of it is drawn, also where this page looks the same: what it shuts is the site's, not a page's.
+    this.#contract?.heed(next.contract);
     // A change to some other page, or to words this page does not use, is not a reason to draw this page again.
     const after = this.#fingerprint();
     if (before !== undefined && before === after && this.#drawn !== undefined) return;
@@ -332,6 +334,8 @@ export class IrPage extends ElementBase {
     const language = this.getAttribute('lang');
     // Entering a page is an effect, not drawing: the owners the page lists activate now, so an owner with no code of its
     // own is already in the state when the page is drawn. One with code is pending, and fills in when it is ready.
+    // Before anything is asked or drawn: a definition from a registry may shut what this build holds as public (0060).
+    this.#contract?.heed(this.definition.contract);
     this.#contract?.enter(page.name);
     const { data, status } = this.#load(page);
     const state = this.#contract?.state.get();

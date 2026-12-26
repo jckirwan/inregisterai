@@ -1,6 +1,6 @@
 # 0055. A composition gives a look to its slot content through looks on atoms
 
-**Status:** Proposed, 2026-12-14. The maintainer chose this answer (option 1) in discussion, and accepts the record by merging it. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), and keeps [0009](0009-blocks-hold-no-words.md), [0016](0016-html-first-and-agnostic.md) and [0024](0024-per-use-looks-are-named-steps.md)
+**Status:** Accepted, 2026-12-15, with the merge of #205. The maintainer chose this answer (option 1) in discussion. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), and keeps [0009](0009-blocks-hold-no-words.md), [0016](0016-html-first-and-agnostic.md) and [0024](0024-per-use-looks-are-named-steps.md)
 **Box:** Components: atoms, the block registry, behaviours and the behaviour registry
 
 ## Context

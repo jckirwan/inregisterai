@@ -6,7 +6,8 @@ import { WebSocket } from 'ws';
 import { SOURCE_LIVE } from '../src/cli.ts';
 import type { Live } from '../src/live.ts';
 import { Registry } from '../src/registry.ts';
-import { startLiveFor } from '../src/serve.ts';
+import { startLiveFor, trialFromEnv } from '../src/serve.ts';
+import type { TrialOptions } from '../src/trial.ts';
 
 setDefaultTimeout(60_000);
 
@@ -36,10 +37,12 @@ function copySample(): string {
   return realpathSync(join(tmp, 'definition'));
 }
 
-async function start(hosted = false): Promise<{ registry: Registry; live: Live; root: string }> {
+const TRIAL: TrialOptions = { brand: 'a', settings: ['--palette-blue'] };
+
+async function start(hosted = false, trial: TrialOptions | null = TRIAL): Promise<{ registry: Registry; live: Live; root: string }> {
   const root = copySample();
   const registry = new Registry(root);
-  const live = await startLiveFor(registry, SOURCE_LIVE, hosted ? { version: '0.5.0', behindProxy: true, public: { hosts: [HOST] } } : {});
+  const live = await startLiveFor(registry, SOURCE_LIVE, { ...(trial === null ? {} : { trial }), ...(hosted ? { version: '0.5.0', behindProxy: true, public: { hosts: [HOST] } } : {}) });
   lives.push(live);
   return { registry, live, root };
 }
@@ -106,19 +109,51 @@ const lastSheet = (client: { messages: Msg[] }): Msg | undefined => client.messa
 const files = (folder: string): Record<string, string> =>
   Object.fromEntries(readdirSync(folder, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => [join(entry.parentPath, entry.name), readFileSync(join(entry.parentPath, entry.name), 'utf8')]));
 
+const post = (live: Live, path: string, body: unknown): Promise<Reply> => send(live, path, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify(body) });
+
+describe('a registry with nothing set', () => {
+  test('answers 404 on every way to the trial, and on the stand-in backend too', async () => {
+    const { live } = await start(false, null);
+    for (const path of ['/try/brand', '/backend/try/brand']) {
+      for (const method of ['POST', 'DELETE', 'OPTIONS', 'GET']) {
+        const reply = await send(live, path, { method, ...(method === 'POST' ? { body: JSON.stringify({ settings: { '--palette-blue': '#1a7f37' } }) } : {}) });
+        expect([path, method, reply.status]).toEqual([path, method, 404]);
+      }
+    }
+  });
+
+  test('a brand the definition does not have is nothing set', async () => {
+    const { live } = await start(false, { brand: 'nope', settings: ['--palette-blue'] });
+    expect((await tryColour(live, { '--palette-blue': '#1a7f37' })).status).toBe(404);
+  });
+
+  test('the two settings are read from the environment, and both are needed', () => {
+    expect(trialFromEnv({})).toBeUndefined();
+    expect(trialFromEnv({ INREGISTER_TRIAL_BRAND: 'a' })).toBeUndefined();
+    expect(trialFromEnv({ INREGISTER_TRIAL_SETTINGS: '--palette-blue' })).toBeUndefined();
+    expect(trialFromEnv({ INREGISTER_TRIAL_BRAND: ' a ', INREGISTER_TRIAL_SETTINGS: '--palette-blue, --color-action' })).toEqual({ brand: 'a', settings: ['--palette-blue', '--color-action'] });
+    // A name that is not a setting never reaches a stylesheet.
+    expect(trialFromEnv({ INREGISTER_TRIAL_BRAND: 'a', INREGISTER_TRIAL_SETTINGS: 'red}body{' })).toBeUndefined();
+  });
+});
+
 describe('the trial of a brand colour', () => {
-  test('an accepted try pushes a new stylesheet that holds the colour', async () => {
+  test('the answer carries the colour, and no follower or later reader is sent it', async () => {
     const { live } = await start();
-    const client = await follow(live, 'stylesheet');
-    const first = lastSheet(client);
-    expect(first?.value).not.toContain('#1a7f37');
+    const client = await follow(live, 'stylesheet', 'brands');
+    const before = client.messages.length;
+    const sheet = (await send(live, '/stylesheet.css')).body;
     const reply = await tryColour(live, { '--palette-blue': '#1a7f37' });
     expect(reply.status).toBe(200);
-    expect(JSON.parse(reply.body)).toMatchObject({ accepted: true });
-    await waitFor(() => (lastSheet(client)?.version ?? 0) > (first?.version ?? 0));
-    expect(lastSheet(client)?.value).toContain('--palette-blue: #1a7f37;');
-    // The stylesheet a new caller gets is the tried one too.
-    expect((await send(live, '/stylesheet.css')).body).toContain('--palette-blue: #1a7f37;');
+    const body = JSON.parse(reply.body) as { accepted: boolean; css: string };
+    expect(body.accepted).toBe(true);
+    expect(body.css).toContain('[data-brand="a"][data-brand]');
+    // Brand a is the default here, so a page that names no brand takes it too.
+    expect(body.css).toContain(':root:not([data-brand]):not([data-brand])');
+    expect(body.css).toContain('--palette-blue: #1a7f37;');
+    await Bun.sleep(300);
+    expect(client.messages.length).toBe(before);
+    expect((await send(live, '/stylesheet.css')).body).toBe(sheet);
     client.close();
   });
 
@@ -130,6 +165,7 @@ describe('the trial of a brand colour', () => {
     expect(reply.status).toBe(422);
     const body = JSON.parse(reply.body) as { accepted: boolean; message: string; problems: { code: string; message: string; fix: string }[] };
     expect(body.accepted).toBe(false);
+    expect(JSON.parse(reply.body).css).toBe('');
     expect(body.problems.some(problem => problem.code === 'IR505')).toBe(true);
     expect(body.message).toContain('has a contrast of');
     expect(body.problems[0]?.fix).toContain('Pick a darker or lighter colour');
@@ -144,8 +180,9 @@ describe('the trial of a brand colour', () => {
     expect(reply.status).toBe(200);
     expect(JSON.parse(reply.body)).toMatchObject({ accepted: false });
     expect((JSON.parse(reply.body) as { message: string }).message).toContain('has a contrast of');
-    const fine = await send(live, '/backend/try/brand', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ '--palette-blue': '#1a7f37' }) });
-    expect(JSON.parse(fine.body)).toEqual({ accepted: true, message: '' });
+    const fine = await post(live, '/backend/try/brand', { '--palette-blue': '#1a7f37' });
+    expect(JSON.parse(fine.body)).toMatchObject({ accepted: true, message: '' });
+    expect((JSON.parse(fine.body) as { css: string }).css).toContain('#1a7f37');
   });
 
   test('a name that is not on the list and a value that is not a hex colour are refused', async () => {
@@ -184,27 +221,18 @@ describe('the trial of a brand colour', () => {
     expect(registry.definition.brands['a']?.['--palette-blue']).toBe('#2447F9');
   });
 
-  test('DELETE puts the original stylesheet back', async () => {
+  test('DELETE answers with no CSS, so the asker takes the colour out again', async () => {
     const { live } = await start();
-    const client = await follow(live, 'stylesheet');
-    const original = lastSheet(client);
-    await tryColour(live, { '--palette-blue': '#1a7f37' });
-    await waitFor(() => lastSheet(client)?.value?.includes('#1a7f37') === true);
-    expect((await send(live, '/try/brand', { method: 'DELETE' })).status).toBe(200);
-    await waitFor(() => lastSheet(client)?.value === original?.value);
-    expect(lastSheet(client)?.value).toContain('--palette-blue: #2447F9;');
-    client.close();
+    const reply = await send(live, '/try/brand', { method: 'DELETE' });
+    expect(reply.status).toBe(200);
+    expect(JSON.parse(reply.body)).toEqual({ accepted: true, message: '', css: '' });
   });
 
-  test('a real accepted change keeps the tried colour on top of the new brand files', async () => {
-    const { live, registry } = await start();
-    const client = await follow(live, 'stylesheet');
-    await tryColour(live, { '--palette-blue': '#1a7f37' });
-    await waitFor(() => lastSheet(client)?.value?.includes('#1a7f37') === true);
-    expect(registry.register({ brands: { b: { '--heading-size': '30px' } } }).accepted).toBe(true);
-    await waitFor(() => lastSheet(client)?.value?.includes('--heading-size: 30px;') === true);
-    expect(lastSheet(client)?.value).toContain('--palette-blue: #1a7f37;');
-    client.close();
+  test('only the settings the owner named may be tried', async () => {
+    const { live } = await start(false, { brand: 'a', settings: ['--color-action'] });
+    const named = await tryColour(live, { '--palette-blue': '#1a7f37' });
+    expect(named.status).toBe(422);
+    expect(JSON.parse(named.body).problems[0].fix).toContain('--color-action');
   });
 
   test('more than 30 tries a minute from one client are answered 429', async () => {
@@ -213,6 +241,14 @@ describe('the trial of a brand colour', () => {
     for (let count = 0; count < 31; count += 1) statuses.push((await tryColour(live, { '--palette-blue': '#f0f4ff' })).status);
     expect(statuses.slice(0, 30).every(status => status === 422)).toBe(true);
     expect(statuses[30]).toBe(429);
+  });
+
+  test('hosted: addresses in one IPv6 /64 are one client', async () => {
+    const { live } = await start(true);
+    const from = (last: string): Record<string, string> => ({ host: HOST, 'x-forwarded-for': `2001:db8:1:2::${last}` });
+    for (let index = 0; index < 30; index++) await tryColour(live, { '--palette-blue': '#1a7f37' }, from(index.toString(16)));
+    expect((await tryColour(live, { '--palette-blue': '#1a7f37' }, from('ffff'))).status).toBe(429);
+    expect((await tryColour(live, { '--palette-blue': '#1a7f37' }, { host: HOST, 'x-forwarded-for': '2001:db8:1:3::1' })).status).not.toBe(429);
   });
 
   test('hosted: no key is needed, behind a proxy the first x-forwarded-for address is the client, and the answer is open to any site', async () => {

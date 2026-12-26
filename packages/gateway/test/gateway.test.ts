@@ -1222,3 +1222,14 @@ describe('a signed-out session shown again much later', () => {
     expect(said).not.toContain('session-old');
   });
 });
+
+describe('a path stays under the API address', () => {
+  test('a definition made before the check held paths is still not sent outside it', async () => {
+    for (const path of ['@other.test/x', '.other.test/x', 'x', '//other.test', '/\\other.test', '/\t/x', '/../x']) {
+      const api = standInApi();
+      const { gateway: made } = gateway({ contract: { ...contract, calls: { ...calls, 'cms.bad': { purpose: 'One.', backend: { method: 'GET', path, api: 'cms' }, returns: returnsName } } }, settings: { ...SETTINGS, 'cms.url': 'https://cms.example/v1' } }, api);
+      const response = await made.handle(callRequest('cms.bad'));
+      expect([path, response.status, api.sent.length]).toEqual([path, 400, 0]);
+    }
+  });
+});

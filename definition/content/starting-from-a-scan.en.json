@@ -43,6 +43,26 @@
       "access": {
         "name": "Accessibility gaps",
         "home": "The blocks and the check. Labels and keyboard use are built into the blocks, and the check stops a page that leaves one out."
+      },
+      "overrides": {
+        "name": "Style overrides",
+        "home": "Brand settings, or a named variant. A shared block's look is changed in one place, never from a screen's own styles."
+      },
+      "overlays": {
+        "name": "Overlays by hand",
+        "home": "Registered blocks and behaviours. Escape, focus and the page behind are handled once."
+      },
+      "keys": {
+        "name": "Keys by hand",
+        "home": "Behaviours. Each does one thing, such as moving with the arrow keys, and is attached by name."
+      },
+      "local": {
+        "name": "State by hand",
+        "home": "The state registry. Each piece has a key and an owner, and wakes when a page needs it."
+      },
+      "formats": {
+        "name": "Dates by hand",
+        "home": "Formatters, for dates, money and numbers. A page names one, and the language and region decide how it is written."
       }
     }
   },

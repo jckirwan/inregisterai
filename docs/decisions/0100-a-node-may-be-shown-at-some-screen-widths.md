@@ -1,6 +1,6 @@
 # 0100. A node may be shown at some screen widths only
 
-**Status:** Proposed, 2026-12-25. Adds to [0040](0040-layout-steps-per-screen-and-motion-on-view.md). Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26, with the merge of #394. Adds to [0040](0040-layout-steps-per-screen-and-motion-on-view.md). Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: the page drawer; the check.
 
 ## Context

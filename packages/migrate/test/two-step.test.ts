@@ -123,7 +123,7 @@ describe('migrate with no command', () => {
     expect(page).toContain('<Button className="w-full">');
     const todo = read(root, 'drift-scan/left-to-do.md');
     expect(todo).toContain('migrate-finding');
-    const order = ['Serve the draft definition', '--registry <address>', 'Connect your AI tool', 'Finish the draft', '`followRegistry('].map(step => todo.indexOf(step));
+    const order = ['Serve the draft definition', '--registry <address>', 'Connect your AI tool', 'Finish the draft', '`followDefinition('].map(step => todo.indexOf(step));
     expect(order.every((at, n) => at > (order[n - 1] ?? todo.indexOf('## Do this in order')))).toBe(true);
     expect(order.at(-2)).toBeLessThan(todo.indexOf('## For your AI tool'));
     expect(todo).toContain('docs/using-in-a-site.md, "Following a registry live"');
@@ -240,5 +240,5 @@ test('an element counts as drawable only with the release, a define, both styles
 });
 
 test('a diff shows each change with its place', () => {
-  expect(unifiedDiff('a.ts', 'one\ntwo\nthree\n', 'one\n2\nthree\n')).toBe('--- a/a.ts\n+++ b/a.ts\n@@ -1,4 +1,4 @@\n one\n-two\n+2\n three\n \n');
+  expect(unifiedDiff('a.ts', 'one\ntwo\nthree\n', 'one\n2\nthree\n')).toBe('--- a/a.ts\n+++ b/a.ts\n@@ -1,3 +1,3 @@\n one\n-two\n+2\n three\n');
 });

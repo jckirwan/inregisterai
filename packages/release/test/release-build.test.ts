@@ -112,6 +112,17 @@ describe('a release as a site receives it', () => {
     expect(ran.stdout.toString().trim()).toBe('');
   });
 
+  test('carries the pieces code a site needs, so nothing names a package of this repository (0124)', () => {
+    const script = join(out, 'pieces.cjs');
+    writeFileSync(script, [`const r = require(${JSON.stringify(join(out, 'release', 'web', 'core.cjs'))});`, "console.log(typeof r.followDefinition);"].join('\n'));
+    const ran = Bun.spawnSync(['node', script], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
+    expect(ran.stdout.toString().trim()).toBe('function');
+    for (const folder of ['types', 'types-cjs']) {
+      const base = join(out, 'release', 'web', folder);
+      for (const file of new Bun.Glob('**/*.d.*ts').scanSync(base)) expect(readFileSync(join(base, file), 'utf8')).not.toContain("'@inregister/definition");
+    }
+  });
+
   test('type-checks for a TypeScript site', () => {
     const site = join(out, 'site');
     mkdirSync(site, { recursive: true });
@@ -149,11 +160,14 @@ describe('a release as a site receives it', () => {
       const lines = (core: string, server: string): string =>
         [
           "import { IrBlock, type DrawnPage } from 'inregister';",
-          "import { followRegistry } from 'inregister/core';",
+          "import { followDefinition, followRegistry, type LiveApp, type WebDefinition } from 'inregister/core';",
           "import { renderPageToHtml } from 'inregister/server';",
           `import { drawPage } from '${core}';`,
           `import { renderPageToHtml as html } from '${server}';`,
           'export const used = [IrBlock, followRegistry, renderPageToHtml, drawPage, html];',
+          // What a site hands `followDefinition` and gets back names types from the definition's pieces (0124).
+          "export const follow = (built: WebDefinition, apps: LiveApp[]) => followDefinition('https://registry.example', { built, onApp: app => apps.push(app) });",
+          'export type Hashes = NonNullable<WebDefinition["index"]>["pieces"];',
           'export type Drawn = DrawnPage;',
           '',
         ].join('\n');

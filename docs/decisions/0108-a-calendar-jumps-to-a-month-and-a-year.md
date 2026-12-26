@@ -1,6 +1,7 @@
 # 0108. A calendar jumps to a month and a year
 
 **Status:** Proposed. Nothing is built.
+**Waits for:** the maintainer to choose between the three choices below.
 **Box:** Components: helpers and the `day-grid` atom
 
 ## Context
@@ -18,7 +19,7 @@ The calendar cannot be given the two lists by composing what exists:
 
 1. **Keep `date-field` as the one way.** Nothing new.
 2. **Two small settings (proposed).** `join` takes `between`, the words put between its parts, such as `-`, a space when left out. The grid's `month` event also carries `year` and `monthofyear`. A recipe then holds two `select` blocks over the calendar, with the month names and the years given by the site.
-3. **A setting on `day-grid` that draws the two lists.** Shorter to use, but the grid would draw controls of its own, which 0086 and [0068](0068-rows-pressed-and-views-of-one-list.md) leave to the page.
+3. **A setting on `day-grid` that draws the two lists.** Shorter to use, but the grid would draw controls of its own, which 0086 and [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) leave to the page.
 
 ## What accepting 2 would change
 

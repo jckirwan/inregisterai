@@ -11,6 +11,18 @@ const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
 
 /** Each mistake file and exactly the codes it must raise. */
 const EXPECTED: Readonly<Record<string, readonly string[]>> = {
+  // Constraints and their words (0125).
+  'slice-starts-against-its-rule.json': ['IR682'],
+  'file-kinds-by-their-endings.json': ['IR679'],
+  'closed-days-from-a-call-that-changes.json': ['IR684'],
+  'constraint-that-is-not-there.json': ['IR677'],
+  'must-on-an-input-not-taken.json': ['IR678'],
+  'constraint-with-a-rule-of-its-own.json': ['IR679'],
+  'constraint-on-the-wrong-type.json': ['IR680'],
+  'constraint-matches-no-input.json': ['IR681'],
+  'constraint-with-no-words.json': ['IR226'],
+  'constraint-word-with-a-blank-not-filled.json': ['IR227'],
+  'field-rule-that-disagrees-with-its-constraint.json': ['IR683'],
   'hand-rolled-button.json': ['IR101'],
   'filter-on-a-field-that-is-not-there.json': ['IR320'],
   'short-value-in-a-long-step.json': ['IR321'],
@@ -24,6 +36,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Layout carried in the words: a word of one non-breaking space, in each language (#294).
   'word-only-spaces.json': ['IR218', 'IR218', 'IR218'],
   'unreadable-brand.json': ['IR505'],
+  // A brand's dark side (0130).
+  'side-of-no-brand.json': ['IR538'],
+  'side-sets-a-new-setting.json': ['IR539'],
+  'dark-side-changes-a-size.json': ['IR540'],
+  'dark-side-says-light.json': ['IR541'],
+  'dark-side-unreadable.json': ['IR505'],
+  'smaller-tap-for-a-finger.json': ['IR542'],
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
@@ -89,8 +108,18 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'days-with-no-way-on.json': ['IR181'],
   'days-bound-to-a-month-nothing-sets.json': ['IR181'],
   'asks-for-a-hover-card.json': ['IR120'],
-  'registered-block-rolls-a-button.json': ['IR706'],
+  // Only atoms are coded (0128): a coded block is refused, whatever its code makes.
+  'registered-block-rolls-a-button.json': ['IR720'],
+  'coded-block.json': ['IR720'],
   'atom-rolls-a-button.json': ['IR706'],
+  // An atom's code is read, so markup, looks and names it could hide behind are refused (0128).
+  'atom-writes-markup.json': ['IR707'],
+  'atom-writes-looks-as-text.json': ['IR718'],
+  'atom-names-an-element-at-run-time.json': ['IR707'],
+  // A site may not code a second copy of one of the product's atoms (0128).
+  'atom-copies-a-button.json': ['IR719'],
+  // An atom makes no other atom: what joins atoms is a composition (0128).
+  'atom-places-an-atom.json': ['IR721'],
   // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
   'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
@@ -230,7 +259,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // One for each surface words are read on in brand A (#369).
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
-  'dark-side-with-no-current-mark.json': ['IR505'],
+  'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
   'side-links-too-faint.json': ['IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
@@ -244,6 +273,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
+  // A shadow and a halo typed in as values of their own, where each takes a step of a scale (0129).
+  'shadow-typed-into-a-brand.json': ['IR536', 'IR536'],
+  // Settings every brand must set are held to their kind too.
+  'word-as-a-card-shadow.json': ['IR536', 'IR536'],
   // The tap size, and the regular control height that reads it, are both under 24px.
   'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
   'button-too-short.json': ['IR512'],
@@ -275,7 +308,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // The tag takes no tap at all now (#268), so its tap is IR105 beside the navbar's.
   'close-tap-not-a-step.json': ['IR105', 'IR105', 'IR125'],
   // A card hands a setting of another scale to its close button's tap, and another to a block it is not made from.
-  'still-writes-passes.json': ['IR142'],
+  // The old card also builds a button and a text in its code, which no atom may (0128).
+  'still-writes-passes.json': ['IR142', 'IR721', 'IR721'],
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],

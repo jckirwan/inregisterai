@@ -81,7 +81,8 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
   const clear = (): void => {
     for (const name of Object.keys(data)) {
       const was = record.get(name);
-      if (was !== undefined && (!was.theirs || was.left === contract.visitor.left())) continue;
+      // A call since shut answered as public what is a visitor's (0060).
+      if (was !== undefined && !contract.isShut(was.call) && (!was.theirs || was.left === contract.visitor.left())) continue;
       const { [name]: _gone, ...rest } = data;
       data = rest;
       status = { ...status, [name]: 'pending' };

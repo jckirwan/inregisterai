@@ -157,6 +157,8 @@ describe('a bar held at a corner', () => {
     await page.evaluate(() => document.querySelector('ir-bar')!.setAttribute('edge', 'none'));
     const { bar, view } = await shown(page);
     expect(bar.y + bar.height).toBeCloseTo(view.height - 34, 0);
+    // The room is measured again a frame or two after the bar is drawn. If it never is, the line below says what it was.
+    await page.waitForFunction(least => Number.parseFloat(document.documentElement.style.getPropertyValue('--ir-bar-bottom')) >= least, bar.height + 34, { timeout: 5_000 }).catch(() => undefined);
     expect(await page.evaluate(() => Number.parseFloat(document.documentElement.style.getPropertyValue('--ir-bar-bottom')))).toBeGreaterThanOrEqual(bar.height + 34);
     await page.close();
   });

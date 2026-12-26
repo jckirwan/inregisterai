@@ -626,7 +626,7 @@
     "intro": "A block is a group made from atoms, with behaviour of its own. Each one is on the shared list because it was registered, as a card with no code of its own.",
     "dialog": {
       "code": "dialog",
-      "body": "A window over the page. It is the browser's own dialog, so the page behind it cannot be reached, Escape closes it, and focus goes back to the button that opened it. Its heading and its close button are the atoms from the shared list. It is registered inside the product.",
+      "body": "A window over the page. It is the browser's own dialog, so the page behind it cannot be reached, Escape closes it, and focus goes back to the button that opened it. Its heading and its close button are the atoms from the shared list. It is registered from one of the product's recipes.",
       "open": "Open the dialog",
       "heading": "Change your plan?",
       "message": "This dialog was opened by a named action, and it stays open until the shared state says it is closed.",
@@ -894,7 +894,7 @@
     "intro": "Some blocks are a whole section of a page, made from other blocks and atoms, such as a header bar or side navigation.",
     "navbar": {
       "code": "navbar",
-      "body": "The bar across the top of a site. Make this box narrow and the links fold away behind the menu button, then open under it. The bar measures itself, not the screen. It is made from region, row and icon-button.",
+      "body": "The bar across the top of a site. Make this box narrow and the links fold away behind the menu button, then open under it. The bar measures itself, not the screen. It is made from region, row and button.",
       "label": "Main",
       "toggle": "Menu",
       "brand": "Sample company",
@@ -905,7 +905,7 @@
     },
     "sidebar": {
       "code": "sidebar",
-      "body": "A navigation down the side, with its links in groups. The page you are on is marked. The button folds it to a narrow strip. It is made from region, list, icon-button, heading and link.",
+      "body": "A navigation down the side, with its links in groups. The page you are on is marked. The button folds it to a narrow strip. It is made from region, stack, button and link.",
       "label": "Section",
       "toggle": "Menu",
       "groupOne": "Start here",

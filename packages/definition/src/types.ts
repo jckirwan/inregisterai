@@ -1,4 +1,7 @@
+import type { Constraint } from './constraints.ts';
 /** A small subset of JSON Schema. It is all the prototype needs to describe plain data. */
+import type { BrandSides } from './sides.ts';
+
 export interface Schema {
   readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
   readonly enum?: readonly (string | number | boolean)[];
@@ -787,7 +790,24 @@ export interface LibraryNote {
 export interface OptionalSetting {
   readonly purpose: string;
   readonly default: string;
+  /**
+   * What kind of value it takes (0129). The door refuses any other (IR536), and a setting with none is refused (IR537).
+   * Left out where a scale's step reads the setting: the scale says it, once.
+   */
+  readonly kind?: SettingKind;
+  /** The brand scale a value must name a step of, such as `shadow`. It stands in for a least and a most. */
+  readonly scale?: string;
+  /** The least and most a measured kind takes, such as `0px` and `16px`. */
+  readonly least?: string;
+  readonly most?: string;
+  /** The words of a `keyword`, or words another kind takes beside its own, such as `auto`. */
+  readonly values?: readonly string[];
 }
+
+/** What a value may be: an optional setting's own words, or a scale's for every setting its steps read (0129). */
+export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'values'>;
+
+export type SettingKind = 'angle' | 'colour' | 'easing' | 'extent' | 'font' | 'gradient' | 'icon-set' | 'image' | 'keyword' | 'length' | 'length-or-share' | 'margin' | 'number' | 'place' | 'shadow' | 'share' | 'stretch' | 'synthesis' | 'time' | 'tracking' | 'weight';
 
 /** A brand scale: an ordered list of step names, the same in every brand (0024). */
 export interface Scale {
@@ -796,6 +816,12 @@ export interface Scale {
   readonly steps: readonly (string | number)[];
   /** The brand setting a step reads. `{step}` stands for the step name, so `--space-{step}` is `--space-4` for step 4. */
   readonly reads: string;
+  /** What every setting its steps read takes, in the words of an optional setting (0129). A scale with none is refused (IR537). */
+  readonly kind?: SettingKind;
+  readonly least?: string;
+  readonly most?: string;
+  /** Words a step takes beside its kind, such as `none` or `auto`. */
+  readonly values?: readonly string[];
   /** Block settings that always take this scale, so a card may not give them a list of its own (IR126). A name another block uses for something else, such as `size` or `tone`, is left out. */
   readonly owns?: readonly string[];
   /** A step whose brand setting does not follow `reads`, by step name: `{ "display": "--display-size" }`. */
@@ -1069,6 +1095,8 @@ export interface Action {
   readonly invalidates?: readonly string[];
   /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
   readonly runs?: readonly ActionRun[];
+  /** What the action's inputs must be: an input's name to the names of constraints, all judged before its call and `sets` (0125). */
+  readonly must?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** One action to run after another, by name, with what it takes bound the way `sets` binds values. */
@@ -1089,6 +1117,8 @@ export interface StateSlice {
   readonly keep?: 'page' | 'tab' | 'browser';
   /** When true, a change in one browser tab reaches the same site's other open tabs. */
   readonly shareAcrossTabs?: boolean;
+  /** What the slice's fields must be: a field's name to the names of constraints, judged on every write (0125). */
+  readonly must?: Readonly<Record<string, readonly string[]>>;
   /** The value is this visitor's own (0060): sign-out puts it back to `initial` and takes it out of storage. */
   readonly visitor?: boolean;
   /**
@@ -1126,6 +1156,8 @@ export interface Owner {
   readonly purpose: string;
   readonly slices: Readonly<Record<string, StateSlice>>;
   readonly actions: Readonly<Record<string, Action>>;
+  /** The constraints the owner names (0125). Left out when it has none. */
+  readonly constraints?: Readonly<Record<string, Constraint>>;
   /** The module that goes with the owner on each target, relative to the owner's file. Optional. */
   readonly code?: Readonly<Record<string, string>>;
   /** The most, in milliseconds, a caller waits for this owner to activate. */
@@ -1139,6 +1171,7 @@ export interface OwnerFile {
   readonly purpose?: string;
   readonly slices?: Readonly<Record<string, unknown>>;
   readonly actions?: Readonly<Record<string, unknown>>;
+  readonly constraints?: Readonly<Record<string, unknown>>;
   readonly code?: Readonly<Record<string, string>>;
   readonly wait?: number;
   readonly [other: string]: unknown;
@@ -1158,6 +1191,8 @@ export interface Contract {
   readonly calls: Readonly<Record<string, Call>>;
   readonly actions: Readonly<Record<string, Action>>;
   readonly state: Readonly<Record<string, StateSlice>>;
+  /** Every owner's constraints by name (0125). Left out when there are none. */
+  readonly constraints?: Readonly<Record<string, Constraint>>;
   readonly backend: BackendDescription;
   /** APIs other than the app's own backend, from `contract/apis.json`. */
   readonly apis?: Readonly<Record<string, Api>>;
@@ -1173,6 +1208,8 @@ export interface Definition {
   readonly manifest: Manifest;
   readonly sharedTokens: Tokens;
   readonly brands: Readonly<Record<string, Tokens>>;
+  /** What a brand's side files write (0130): only what differs from the brand. Absent where no brand has a side. */
+  readonly sides?: BrandSides;
   readonly floors: readonly Floor[];
   /** Every block, composite and page, by name. This is the shared list. */
   readonly entries: Readonly<Record<string, BlockCard | PageCard>>;
@@ -1221,6 +1258,10 @@ export interface Definition {
   readonly filled?: Readonly<Record<string, readonly string[]>>;
   /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the shared value, or the default, for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
+  /** The optional settings described by a released library alone. A library from before 0129 gives them no kind. */
+  readonly libraryOptional?: readonly string[];
+  /** The scales a released library gives. One from before 0129 gives them no kind. */
+  readonly libraryScales?: readonly string[];
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
   readonly scales: Readonly<Record<string, Scale>>;
   /**
@@ -1232,6 +1273,8 @@ export interface Definition {
   readonly renames: readonly Rename[];
   /** Brand settings the blocks of a released library read. Every brand must set each one. Empty when there is no library. */
   readonly requiredSettings: readonly string[];
+  /** The kinds from `brands/kinds.json`: of the settings every brand sets that no scale reads (0129). */
+  readonly settingKinds?: Readonly<Record<string, KindRule>>;
   /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */
   readonly locked: readonly string[];
   /**

@@ -30,22 +30,22 @@ const LISTEN = `ir:block ir:bg-ir-mark-surface ir:px-ir-3 ir:py-ir-2 ir:font-ir-
 const PART = 'ir:border-[length:var(--rule-width)] ir:border-ir-ink/60 ir:text-ir-ink';
 const REGISTRY = 'ir:bg-ir-ink ir:text-ir-surface';
 
-/** A box in the picture: where its name sits in the `words` list, and whether it is built. `false` is drawn dashed. */
+/** A box in the picture: where its name sits in the `words` list, and whether all of it is built. `false` is partly built, and drawn dashed. */
 type Box = readonly [number, boolean];
 
 /**
  * Each layer, in the order record 0003 gives, with the fourth from record 0054 below: where its name, what it answers,
- * the parts of its base, its registries and what it listens for sit in the `words` list. A box marked `false` is
- * decided and not built yet, and is drawn with a dashed edge. The status follows the gap map in docs/architecture.md.
+ * the parts of its base, its registries and what it listens for sit in the `words` list. A box marked `false`
+ * works, with more of it decided and still to build, and is drawn with a dashed edge. The status follows the gap map in docs/architecture.md.
  */
 const LAYERS: readonly { readonly name: number; readonly base: number; readonly parts: readonly Box[]; readonly registries: readonly Box[]; readonly listens: number }[] = [
-  { name: 0, base: 1, parts: [[2, true], [3, true], [44, true], [45, true], [4, true], [5, true], [6, false], [7, false], [8, false]], registries: [], listens: 9 },
-  { name: 10, base: 11, parts: [[12, true], [13, true]], registries: [[14, true], [15, true]], listens: 16 },
+  { name: 0, base: 1, parts: [[2, true], [3, true], [44, true], [45, true], [4, true], [5, true], [6, false], [7, false], [8, true]], registries: [], listens: 9 },
+  { name: 10, base: 11, parts: [[12, true], [13, false]], registries: [[14, true], [15, true]], listens: 16 },
   { name: 17, base: 18, parts: [[19, true], [20, true]], registries: [[21, true], [22, true], [23, true]], listens: 24 },
-  { name: 25, base: 26, parts: [[27, true], [28, false], [29, false]], registries: [[30, true]], listens: 31 },
+  { name: 25, base: 26, parts: [[27, true], [28, true], [29, false]], registries: [[30, true]], listens: 31 },
 ];
 
-/** Everyone who can subscribe. `false` is decided and not built yet. */
+/** Everyone who can subscribe. `false` is partly built. */
 const SUBSCRIBERS: readonly Box[] = [
   [38, true],
   [39, true],

@@ -17,6 +17,8 @@ import { RateWindow, addressGroup, clientAddress } from './rate.ts';
  *   the connection is pinned to the address that was checked.
  * - `PUT /gateway/tokens` with `{ "secrets": { ... }, "settings": { ... } }`: a writer of this registry sets the site's
  *   token by the names the definition gives. An API's address is set only by a project's owner or the maintainer (0058).
+ *   A setting that becomes an API's address later is cleared until an owner sets it as one. An owner's address is for the
+ *   APIs that read it when it was set: an API that reads it later waits until an owner sets it again.
  *   `GET` lists the names that are set, never a value. `DELETE` takes them all away.
  *
  * Each stored token is bound to the addresses of the APIs that use it when it was set. When any of those changes, in the
@@ -68,6 +70,16 @@ interface Provided {
   readonly $setting?: string;
 }
 const providedOf = (value: unknown): Provided => (typeof value === 'object' && value !== null ? (value as Provided) : {});
+
+/** The `site-token` APIs that read each address setting. */
+function addressReaders(definition: Definition): Map<string, string[]> {
+  const readers = new Map<string, string[]>();
+  for (const [name, api] of Object.entries(definition.contract.apis ?? {})) {
+    const base = api.session?.source === 'site-token' ? providedOf(api.base).$setting : undefined;
+    if (typeof base === 'string') readers.set(base, [...(readers.get(base) ?? []), name]);
+  }
+  return readers;
+}
 
 /** The secret and setting names a `site-token` API of this definition uses: the only names the registry takes a value for. */
 export function siteTokenNames(definition: Definition): { secrets: Set<string>; settings: Set<string>; bases: Set<string> } {
@@ -181,6 +193,13 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
   const fetchPinned = pinnedFetch(resolve, options.connect);
   const secrets = new Map<string, { readonly value: string; readonly binding: string }>();
   const settings = new Map<string, string>();
+  /**
+   * The settings an owner set while an API used them as its address, so the address was checked, each with the APIs that
+   * read it then. No other value is an address, and no other API is sent there.
+   */
+  const addresses = new Map<string, Set<string>>();
+  /** The APIs already said to be waiting, so the log says each once. */
+  const waiting = new Set<string>();
   const rate = new RateWindow(CALLS_A_MINUTE, 60_000);
 
   const say = (response: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}): void => {
@@ -188,8 +207,31 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     response.end(JSON.stringify(body));
   };
 
-  /** Clears every token whose APIs or addresses changed since it was set. Says which, by name. */
+  /**
+   * Clears every address no owner set as one, then every token whose APIs or addresses changed since it was set. Says
+   * which tokens, by name. Any writer may change an API (0127), so a value set as an ordinary setting must not become an
+   * address because an API now names it (0058).
+   */
   const unbindChanged = (definition: Definition, keep: ReadonlySet<string> = new Set()): string[] => {
+    const readers = addressReaders(definition);
+    for (const name of siteTokenNames(definition).bases) {
+      const approved = addresses.get(name);
+      if (approved === undefined) {
+        if (settings.delete(name)) log(`gateway: the setting "${name}" was cleared, because an API now uses it as its address and no owner set it as one`);
+        continue;
+      }
+      const now = readers.get(name) ?? [];
+      // An API that stopped reading it, and comes back, is new to it.
+      for (const api of approved) if (!now.includes(api)) approved.delete(api);
+      for (const api of now) {
+        const said = `${api} ${name}`;
+        if (approved.has(api)) waiting.delete(said);
+        else if (settings.has(name) && !waiting.has(said)) {
+          waiting.add(said);
+          log(`gateway: the API "${api}" is waiting: an owner has not set "${name}" for it, so nothing is sent to it yet`);
+        }
+      }
+    }
     const cleared: string[] = [];
     for (const [name, stored] of secrets) {
       if (keep.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
@@ -228,6 +270,7 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
       if (!access.owner) return say(response, 403, { error: "Only the project's owner or the maintainer may take every value away, the addresses included." });
       secrets.clear();
       settings.clear();
+      addresses.clear();
       log('gateway: every token was taken away');
       return say(response, 200, { secrets: [], settings: [] });
     }
@@ -282,6 +325,9 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     for (const [name, value] of Object.entries(newSettings)) {
       if (value === null) settings.delete(name);
       else settings.set(name, value as string);
+      // Only a name that was an address when it was given went through the owner and address checks above.
+      if (value !== null && named.bases.has(name)) addresses.set(name, new Set(addressReaders(definition).get(name) ?? []));
+      else addresses.delete(name);
     }
     // A token is bound to where it goes as that stands now, after this request's addresses.
     for (const [name, value] of Object.entries(newSecrets)) {
@@ -308,9 +354,13 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
       }
       // A token whose API or address changed since it was set is never sent.
       unbindChanged(definition);
+      // The address this API reads is left out until an owner has set it for this API.
+      const api = ownValue(definition.contract.calls, rest[1] as string)?.backend.api as string;
+      const base = providedOf(ownValue(definition.contract.apis, api)?.base).$setting;
+      const held = typeof base === 'string' && addresses.get(base)?.has(api) !== true ? [...settings].filter(([name]) => name !== base) : [...settings];
       const gateway = createGateway({
         contract: gatewayContractOf(definition),
-        settings: Object.fromEntries(settings),
+        settings: Object.fromEntries(held),
         secrets: Object.fromEntries([...secrets].map(([name, stored]) => [name, stored.value])),
         only: { sources: ['site-token'], methods: ['GET'], https: true },
         over: () => rate.over(addressGroup(clientAddress(request, options.behindProxy === true))),

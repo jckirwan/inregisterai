@@ -1,5 +1,6 @@
-import type { Action, AnswerMap, Api, BehaviourCard, BlockCard, Call, Formatter, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
+import type { Action, AnswerMap, Api, BehaviourCard, BlockCard, Call, Constraint, Formatter, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
 import type { Plan } from '@inregister/definition/plan';
+import type { PieceIndex } from '@inregister/definition/pieces';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
 
@@ -13,6 +14,8 @@ export interface WebContract {
   readonly calls: Readonly<Record<string, Call>>;
   readonly actions: Readonly<Record<string, Action>>;
   readonly state: Readonly<Record<string, StateSlice>>;
+  /** What an action's `must` names (0125). Left out when the definition has none. */
+  readonly constraints?: Readonly<Record<string, Constraint>>;
   /** The registered maps from an answer to a block's shape: what each is for and what it gives. Their code comes from the site. */
   readonly maps?: Readonly<Record<string, AnswerMap>>;
   /** The other APIs and their session sources (0060). Only in a bundle whose definition uses a gateway or sign-in. */
@@ -75,6 +78,8 @@ export interface WebImages {
 
 /** Everything in `generated/web/definition.json`. */
 export interface WebDefinition {
+  /** The hashes of the pieces this was built with (0124). `generate` writes it; a registry's `definition` key has none. */
+  readonly index?: PieceIndex;
   /** True where the site is fixed at build time (0089): it holds what its pages reach, and follows no registry. */
   readonly fixed?: boolean;
   readonly manifest: Manifest;

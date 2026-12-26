@@ -56,6 +56,8 @@ beforeAll(async () => {
   const files: Record<string, [string, string]> = {
     '/brands.css': [COPIED, 'text/css'],
     '/written.css': [WRITTEN, 'text/css'],
+    // A copy built before the brand had a dark side.
+    '/plain.css': [brandStylesheet({ ...sample, sides: {} }), 'text/css'],
     // As a bundler joins it with the site's own, and as a stylesheet imports it.
     '/bundle.css': [`:root { --color-action: #333333; }\n${WRITTEN}\n:root { --scroll-max: 99px; }\np { color: var(--color-action) }`, 'text/css'],
     '/import.css': ["@import url('/written.css');", 'text/css'],
@@ -107,6 +109,28 @@ const follow = (page: Page, url: string): Promise<void> =>
   }, url);
 
 describe('followBrand', () => {
+  test('a brand\'s dark side follows too: brought, changed and taken away, in a copy with no layer (0130)', async () => {
+    const { sides: _sides, ...rest } = sample;
+    const plain = brandStylesheet(rest as typeof sample);
+    const darker = structuredClone(sample);
+    Object.assign(darker.sides!.dark!['a']!, { '--color-action': '#C0FFC0' });
+    for (const [copied, sent] of [['bare-copy', sheet('#ff0000')], ['written', brandStylesheet(darker)]] as const) {
+      first = sent;
+      const { page, errors } = await open(copied === 'written' ? '?copy=written.css' : '?copy=plain.css');
+      await page.emulateMedia({ colorScheme: 'dark' });
+      const before = await colourOf(page);
+      await follow(page, `http://localhost:${fake.port}/?${copied}`);
+      await becomes(page, copied === 'written' ? 'rgb(192, 255, 192)' : 'rgb(142, 162, 255)');
+      // The side is taken away: the reader who prefers dark sees the light brand.
+      send(plain);
+      await becomes(page, 'rgb(36, 71, 249)');
+      await page.evaluate(() => (window as any).stop());
+      expect(await colourOf(page)).toBe(before);
+      expect(errors).toEqual([]);
+      await page.close();
+    }
+  });
+
   test('the live brand wins over the copied one, a site setting stays the site\'s, and a bad value changes nothing', async () => {
     first = sheet('#ff0000');
     const { page, errors } = await open();

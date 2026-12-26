@@ -1,6 +1,6 @@
 # 0086. A calendar is one coded grid and two recipes, and typed dates stay the browser's
 
-**Status:** Proposed, 2026-12-23, #341 (a date range, and segmented date entry). Adds to [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), [0062](0062-the-product-ships-atoms-and-recipes.md) and [0069](0069-a-small-set-of-named-operations-composed-through-args.md). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md)
+**Status:** Accepted, 2026-12-23, with the merge of #371. Issue #341 (a date range, and segmented date entry). Adds to [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), [0062](0062-the-product-ships-atoms-and-recipes.md) and [0069](0069-a-small-set-of-named-operations-composed-through-args.md). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md)
 **Box:** Components: atoms and the block registry (recipes); State: derivations (one helper); the door (one rule)
 
 ## Context

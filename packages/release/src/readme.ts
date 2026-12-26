@@ -54,7 +54,7 @@ ir.useDefinition(definition);          // the generated web/definition.json
 ir.definePage();
 const page = document.createElement('ir-page');
 page.setAttribute('page', 'press-kit-page');
-page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions });
+page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions, constraints: definition.contract.constraints, plan: definition.plan });
 page.content = content;                // content from your content system, shaped as the page's card says
 host.append(page);
 \`\`\`
@@ -142,14 +142,16 @@ A served page subscribes to itself and to the stylesheet, so a change made with 
 
 Set it up with its database from the start. What is registered has to be kept somewhere, and many hosts wipe their disk when a service restarts. \`DATABASE_URL\` is a PostgreSQL connection string (the open-source choice), and \`MONGODB_URI\` is a MongoDB connection string with the database name in it. Set one, never both. With one, every accepted change is saved and laid back over the files when the service starts, and \`/health\` answers \`"saved": true\`. Without it the service says so loudly when it starts, and loses every change at its next restart.
 
-A site follows its registry from the browser. The keys \`definition\` and \`brands\` are what a site that draws its own pages needs:
+A site follows its registry from the browser. It hands over what it was built with, and only what changed is fetched:
 
 \`\`\`js
-const stop = ir.followRegistry('https://your-registry.example', {
-  keys: ['definition', 'brands'],
+const layer = page.contract;           // made above, with the plan and the constraints
+const stop = ir.followDefinition('https://your-registry.example', {
+  built: definition,                   // the generated web/definition.json
+  onDefinition: next => (page.definition = next),
+  onApp: ({ contract, plan }) => layer.setContract(contract, plan),
   onState: ({ key, value }) => {
     if (key === 'brands') brandStyleElement.textContent = value;
-    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }
   },
 });
 \`\`\`
@@ -158,6 +160,7 @@ const stop = ir.followRegistry('https://your-registry.example', {
 
 - The library's atoms are locked. Their code was checked when this release was made.
 - Every brand must set each setting in \`library/brands/required.json\`. The check says which are missing.
+- \`library/brands/neutral.css\` is a brand that sets them all: the reader\'s own fonts, plain greys, no files. Copy it to start your own.
 - Settings in \`library/brands/optional.json\` may be left out. Each has a default, which a brand gets when it says nothing.
 `;
 }

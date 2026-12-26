@@ -1,7 +1,7 @@
 /** What the copied brand stylesheet and the live one share. */
 
 /** One selector of a block of settings: the root's own, or one brand's. The default brand's block and print's list several. */
-const SELECTOR = String.raw`(?::root, :host|:root:not\(\[data-brand\]\)|:host\(:not\(\[data-brand\]\)\)|\[data-brand="[^"\n]*"\]|:host\(\[data-brand="[^"\n]*"\]\))`;
+const SELECTOR = String.raw`(?::root, :host|:root:not\(\[data-brand\]\)[^{}\n]*|:host\([^{}\n]*|:where\(\[data-brand\]\)|\[data-brand="[^"\n]*"\][^{}\n]*)`;
 const SETTINGS = new RegExp(String.raw`^(?:${SELECTOR},\n)*${SELECTOR} \{\n[\s\S]*?\n\}$`, 'gm');
 
 /**

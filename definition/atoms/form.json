@@ -2,7 +2,7 @@
   "name": "form",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Gathers fields and sends them. Pressing Enter in a field sends it. It checks its fields first: a required field left empty, or an email that is not one, holds the send and the browser says why, so submit is raised only for a form that passes. One button with submits is enough to save, and on submit may also set a value or close a window. Never two Save buttons swapped by when, and never a button disabled until the form is valid: it stays on, and a press says what is missing.",
+  "purpose": "Gathers fields and sends them. Pressing Enter in a field sends it. It checks its fields first: a required field left empty, or an email that is not one, holds the send and the browser says why, so submit is raised only for a form that passes. A rule across fields or one the backend shares is a constraint: the action names it in \"must\" (find \"validate a field\"). One button with submits is enough to save, and on submit may also set a value or close a window. Never two Save buttons swapped by when, and never a button disabled until the form is valid: it stays on, and a press says what is missing.",
   "aliases": ["form-validation", "validated-form", "save-form", "disabled-submit-button", "submit-until-valid"],
   "targets": { "web": "../../packages/web/src/blocks/form.ts" },
   "control": "form",

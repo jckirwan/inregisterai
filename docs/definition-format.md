@@ -12,10 +12,12 @@ definition/
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
-  brands/shared.css        settings every brand shares, such as spacing and the font for code
   brands/<id>.css          one brand's settings
-  brands/floors.json       limits no brand may break
-  brands/optional.json     settings a brand may leave out, each with a purpose and a default (optional)
+  brands/shared.css        settings every brand shares, over the base's (optional)
+  brands/floors.json       limits of this definition's own, over the base's (optional)
+  brands/optional.json     settings of this definition's own that a brand may leave out, each with a purpose and a default (optional)
+  brands/scales.json       steps this definition adds to the base's scales (optional)
+  brands/kinds.json        the kind of a setting of this definition's own that every brand sets (optional)
   atoms/*.json             cards for the product's own atoms, the only coded kind (0053, 0066), which a release ships. Read from blocks/ for one more release
   compositions/*.json      cards for composites described as data
   pages/*.json             cards for pages, always described as data
@@ -23,7 +25,7 @@ definition/
   words/<language>/<area>.json   the same words, one file per area (the part of a key before its first dot; "common" for a key with no dot)
   content/<key>.<language>.json   page content, standing in for a content system
   contract/calls.json      backend calls, under frontend-chosen names
-  state/<owner>.json       one piece of the app: its shared state and its actions (see Owners of state)
+  state/<owner>.json       one piece of the app: its shared state, its actions and its constraints (see Owners of state)
   state/tiers.json         the owners that are always active (only the maintainer changes it through the door)
   contract/backend.json    the backend's own description (outside the product)
   contract/apis.json       APIs other than the app's own backend, such as a content service (optional)
@@ -44,15 +46,17 @@ A brand file holds only settings, one per line, with no selectors:
 - Names starting `--palette-` are a brand's raw values. Each brand may have its own.
 - Every other name is something a block asks for. Every brand must set exactly the same list.
 - A setting may point at another with `var(--name)`. It may only point at a setting in the same brand or in `shared.css`.
+- **Under every definition is the base** ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)): the shared settings, the floors, the optional settings and the scales. A definition built on a release reads the release's copy, in `library/brands/`. A definition built on no library reads the product's own, in `packages/definition/base/brands/`. The definition's own files only add to it: a shared value or an optional setting of the same name is the definition's own, and floors and scale steps are added. A scale the definition writes whole, with `reads`, stands in place of the base's, which keeps a folder written before the base moved loading as it did.
+- **The product ships one brand, `neutral`**: the reader's own fonts, plain greys, no files. A release carries it at `library/brands/neutral.css`.
 - `floors.json` lists pairs that must stay readable: `{ "text": "--button-text", "on": "--button-surface", "min": 4.5, "why": "..." }`.
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out, each with a purpose and a default. A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
+`brands/optional.json` lists settings a brand may leave out, each with a purpose, a default and a kind ([0129](decisions/0129-every-optional-brand-setting-says-its-kind.md)). A measured kind also has a `least` and a `most`, or a `scale`. A setting that a scale's step reads says none of these: its scale does ([below](#what-a-scales-steps-take)). A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `--card-border-image` | `none` | A picture drawn in a card's border, as a CSS `border-image` value. The card's border widths say how thick it is |
+| `--card-border-image` | `none` | A registered image drawn in a card's border, by name, then how it is cut, such as `frame 30 stretch`. The card's border widths say how thick it is |
 | `--title-fill` | `none` | A gradient drawn inside the letters of the page's own title (the rank 1 heading) |
 | `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to `transparent` so a gradient shows |
 | `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the screen, such as `clamp(2.75rem, 7.5vw, 6.5rem)` |
@@ -66,7 +70,22 @@ A brand file holds only settings, one per line, with no selectors:
 
 Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 
-The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+Where the title's letters are see-through, each colour of `--title-fill` must reach 3 to 1 on the page (IR505).
+
+### What a scale's steps take
+
+Each scale in `brands/scales.json` says its `kind`, with the same words as an optional setting: `kind`, `least`, `most` and `values`. Every setting its steps read is held to it, whether a brand must set it, may leave it out, or gets it with a new step: each step's own setting, each suffix of an `emphasis` step, and each setting a floor of the scale names, such as `--data-1-text`.
+
+```json
+"shadow": { "steps": ["none", "low"], "reads": "--shadow-{step}", "kind": "shadow" },
+"measure": { "steps": ["narrow", "none"], "reads": "--measure-{step}", "kind": "length", "least": "0px", "most": "3840px", "values": ["none"] }
+```
+
+A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)).
+
+### The settings every brand sets
+
+A setting every brand must set, that no scale's step reads, gets its kind from the base's `brands/kinds.json`, with the same words: `"--card-shadow": { "kind": "shadow" }`. A release ships the file. A setting of your own that the product never reads takes any safe text, unless your own `brands/kinds.json` gives it a kind. That file cannot change a kind the product gives (IR100) or repeat one a scale or `optional.json` says (IR537). `--palette-*` values are free, and are held where a setting uses them.
 
 ## A definition built on a release
 
@@ -182,8 +201,6 @@ Every block, composite and page has a card. All the cards together are the share
 | `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
 | `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
 | `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "wordmark/web.ts" }`. The path is read from the folder the card is in |
-| `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
-| `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
 | `control` | For an atom: the one element it makes once and keeps, by tag, such as `"button"`, or `"self"` when it draws on its own element. A redraw never replaces it, so a behaviour can write to it (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `remakes` | Optional, for an atom: the settings that choose which element its control is, such as `["rank"]` on `heading`. A change to one makes the control again |
 | `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value), one setting and its value (`{ "look": "button" }`), or one setting and a list of values, any of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting, named alone. `needs` may also be a list of these, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136). It is the one way to say this: the check holds no other list ([0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
@@ -241,30 +258,29 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. In the sa
 
 `targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
-### Rules for a coded entry above atom level
+### Rules for a coded entry
 
-A coded group must be made from the blocks on the list. The check reads its card and its web code.
+Only atoms are coded ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A block or a page is a composition. The check reads an atom's card and its web code ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)). "A site's atom" is any coded atom that did not come from the released library.
 
 | Rule | What it refuses |
 |---|---|
-| IR701 | A coded block whose card names no code, or names a file that is not there |
+| IR701 | A coded card that names no code, or names a file that is not there |
 | IR702 | Web code that does not export the element under the expected name |
-| IR703 | A coded entry above atom level with no `madeFrom` |
-| IR704 | `madeFrom` names something that is not on the list, or not at a lower level |
-| IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that another atom covers (this holds for atoms too: an atom may make its own `control`, and any other it lists in `alsoMakes` with a reason), such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
-| IR707 | The code makes an element the card does not declare, or makes one in a way the check cannot read (a name worked out while the page runs, or markup written as text) |
-| IR708 | The code has words typed in. This holds for atoms too |
-| IR709 | The code has a colour typed in. This holds for atoms too |
-| IR710 | The code uses a block that is not in `madeFrom` |
-| IR711 | `madeFrom` names a block the code never uses |
+| IR706 | The code makes a browser element that another atom covers, such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. An atom may make its own `control`. Any other goes in `alsoMakes`, with a reason. The message names the atom to use |
+| IR707 | The code writes or copies markup, such as `innerHTML` or `cloneNode`. A site's atom also may not name an element by a value worked out while the page runs |
+| IR708 | The code has words typed in |
+| IR709 | The code has a colour typed in |
 | IR712 | A warning. A page uses an entry that a target named in `inregister.json` cannot draw |
-| IR715 | An atom outside the product's base that lists a control in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
-| IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card; or a block above atom level that names a control |
+| IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card |
+| IR715 | An atom that lists a control in `alsoMakes`. Only the links of the product's `rich-text` may be there ([0068](decisions/0068-no-atom-draws-a-control-it-does-not-keep.md)) |
+| IR718 | The code writes a look as text: `cssText`, a `style` attribute, or a stylesheet of its own. Setting one property by name is allowed |
+| IR719 | A site's atom for a control one of the product's atoms already makes. The message names the atom to compose |
+| IR720 | A coded card above atom level |
+| IR721 | An atom's code makes an `ir-` element, so another atom or another of itself. Write a composition that places both ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
 
-So the code of a coded group may make its `builtOn` element, plain wrappers (`div` and `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`.
+IR703, IR704, IR705, IR710 and IR711 read what a coded block was made from. They are gone, and their numbers are not used again.
 
-The check reads the code as text, with patterns. It does not run it.
+The check reads the code as text, with patterns. It does not run it, and it does not follow what the file imports.
 
 ### Other names
 
@@ -696,9 +712,9 @@ Layout sizes are Tailwind's defaults, used by their Tailwind names, so they mean
 - `container` holds a page to a width, centred, stepping up at each breakpoint like Tailwind's `container`, up to its `max`. With `frame`, a step of the brand's frame scale, it takes the whole width it is given up to that step instead, so a page column can be the width a design measures. A `together` rule on the card says `frame` fights `max` and `widen: step` (IR136).
 - `columns` with `proportions` puts two columns side by side from the screen size `split` names (`md` when it is left out), and one below it. Its `together` rules say `split` and `stick` need `proportions`, and `proportions` fights `min` and `columns` (IR136). `frame` caps the columns at a step of the frame scale, centred.
 - A space setting written `scale:space per screen` on a card (the gap of `stack`, `row` and `columns`, and the padding of most of the atoms that hold others) takes a step, or a step for the smallest screen and then a step at each screen size where it changes: `"paddinginline": "5 lg:6"` is step 5, and step 6 from `lg` up. Every part is a step of the scale (IR105), never a length (IR125). On the web each part is a class from the brand stylesheet, such as `ir:lg:ir-paddinginline-6` (record 0045).
-- `size` and `leading` on `text` and `heading`, and `titlesize` and `titleleading` on `dialog` and `drawer`, take a step per screen the same way: `"size": "small lg:body"` is the small step on a phone and the body step from `lg` up ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md), proposed). Each part reads the same brand setting at every screen size, so the readability floors on that setting (IR512) hold at every screen size too. A typed-in size per screen, such as `"18px lg:20px"`, is refused (IR125).
+- `size` and `leading` on `text` and `heading`, and `titlesize` and `titleleading` on `dialog` and `drawer`, take a step per screen the same way: `"size": "small lg:body"` is the small step on a phone and the body step from `lg` up ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md)). Each part reads the same brand setting at every screen size, so the readability floors on that setting (IR512) hold at every screen size too. A typed-in size per screen, such as `"18px lg:20px"`, is refused (IR125).
 - `row` takes `spread` (`start`, `center`, `end`, `apart`, `around`, `evenly`) for where its items sit along it, and `align` (`start`, `center`, `end`, `baseline`, `stretch`) for how they line up across it. A `together` rule says `spread` fights a growing item (`grow` set to anything but `none`), which takes the room spread would share out (IR136).
-- `spread` and `align` on `row`, and `align` on `stack`, `text` and `heading`, take a value per screen as a step is written per screen: `"align": "center lg:start"` is centred on a phone and at the start from `lg` up ([0102](decisions/0102-places-and-room-that-differ-by-width-and-side.md), proposed). Only the values of the setting's own list (IR105).
+- `spread` and `align` on `row`, and `align` on `stack`, `text` and `heading`, take a value per screen as a step is written per screen: `"align": "center lg:start"` is centred on a phone and at the start from `lg` up ([0102](decisions/0102-places-and-room-that-differ-by-width-and-side.md)). Only the values of the setting's own list (IR105).
 - `card`, `stack`, `row` and `region` take `paddingstart` and `paddingend` for the room above only or below only, such as a card's head with more above than below: `"paddingstart": "5", "paddingend": "2"`.
 - A wide part beside a narrow one is `columns` with `proportions`, and `split` for the screen size it starts at. The splits of a twelve column grid are there (`3:9`, `4:8`, `5:7`, `6:6`, `7:5`, `8:4`, `9:3`), and `3:4`, `4:3`, the halves, thirds and quarters. Those seven are true spans: a span holds the gaps inside it, so the first block of `8:4` is 8 of 12 columns wide at any gap, and with a gap by screen. Every other proportion, `2:1` among them, shares the width less the one gap, so its wide part is a third of a gap narrower than in `8:4`: at 952px with a 24px gap, `8:4` gives 627px and 301px, and `2:1` gives 619px and 309px. As on any twelve column grid, the eleven gaps need room, so a very large gap wants a wide box.
 - There is no setting that changes the order of parts by screen, such as page numbers that come after "Page 2 of 5" on a phone. A screen reader and the Tab key follow the order written, so an order changed only to the eye would not meet WCAG 2.2 AA (1.3.2, 2.4.3). Write each order once and give each a `screens`, such as `"screens": "max-md"` and `"screens": "md"`: only one is there at any width, for everyone. A `row` with `narrow: "stack"` or `"wrap"` keeps the written order.
@@ -716,7 +732,7 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 ```
 
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it. A path with `"returns": {}` is known to exist and says nothing about its answer yet, so nothing is compared with it, and the check warns (IR675). A migration draft writes it so. Every call in `calls.json` says what it `returns`, or `{}` while that is not known (IR674).
-- A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest.
+- A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest. A path starts with one `/` and has no backslash, space, `#` or `.` and `..` step (IR685). It is added to the client's `baseUrl`, or to the API's address, and the call is sent only under it.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.
 - `headers` names the headers a call sends. Each is filled from what the site gives when it makes the client, never typed into the definition: `{ "$secret": "cms.token", "prefix": "Bearer " }` for a token, `{ "$setting": "cms.locale" }` for anything anyone may see. A header typed in is refused (IR632).
@@ -791,6 +807,79 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 - A page may set `"frame": "plain"`. The drawn page then has no page padding, no least height and no surface fill, for a site that draws one page inside its own layout. The default, `"full"`, keeps all three. Any other value is refused when the definition is read. The padding is the brand's `--page-padding`, space step 5 unless a brand sets its own.
 - A page may set `"backdrop": true` or `false`: whether it draws the brand's page backdrop, its glows and grain over the surface. Left out, a `full` page draws it and a `plain` page does not. So a `plain` page, such as a page for a missing address, can have its glows with no padding and no least height. A page that draws its frame or its backdrop also paints the document canvas behind it in its surface. Anything but `true` or `false` is refused when the definition is read.
 - A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
+
+### What an input must be
+
+An owner names constraints, and an action says which of its inputs must meet them ([0125](decisions/0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)). The words are content.
+
+```json
+{
+  "purpose": "Starting a free trial.",
+  "constraints": {
+    "signup.long-password": { "rule": "min-length", "length": 12 },
+    "signup.same-password": { "rule": "matches", "field": "password" }
+  },
+  "actions": {
+    "signup.start": {
+      "purpose": "Starts a free trial with what was typed.",
+      "call": "signup.start",
+      "must": { "password": ["signup.long-password"], "again": ["signup.same-password"] }
+    }
+  }
+}
+```
+
+A field is matched by its `name`, so the page says nothing new.
+
+| Rule | Takes | Fits |
+|---|---|---|
+| `required` | nothing | text, number, yes or no, list |
+| `min-length`, `max-length` | `length` | text, list |
+| `digits`, `email`, `url` | nothing | text |
+| `at-least`, `at-most` | `min`, `max` (a number, or a day as `"2026-03-09"`) | number, day |
+| `matches` | `field`, another input of the same action | any |
+| `not-past` | nothing | day |
+| `open-day` | `days`: a list of `{ "date", "to" }`, or `{ "call": "..." }`. If wanted, `from`: another input of the same action | day |
+| `file-type` | `types`: media types, such as `"application/pdf"` or `"image/*"` | the files of a `file-field` |
+| `file-size` | `bytes`: the most one file may be | the files of a `file-field` |
+
+- The list is closed. There is no pattern and no formula, and a site adds no rule code.
+- A constraint's name starts with its owner's name. A `must` anywhere may ask for it by name.
+- The words are `constraint.<name>`, or else `constraint.<rule>`, in every language. `{length}`, `{min}` and `{max}` are filled for the reader's region, and a word with number forms picks by that number.
+- The fields around the press and the action's args are judged together, before its call and its `sets`. One refusal and nothing is called or set. A field that is refused has the words and the focus, as the browser does for its own rules.
+- A field's own `minlength`, `maxlength` and `digits` still work. Both are checked, and the check warns when they disagree (IR683).
+- A `field-error` whose `for` is the field's shows the words in the brand's look, and no browser bubble says them again. It needs no `text` of its own: `{ "field-error": { "for": "email" } }`. The field is tied to it, has the focus and reads it. It is announced by itself only when the field already had the focus. Any words the page had there come back once the person changes something.
+- These are not security. The backend checks again.
+
+#### Days
+
+`not-past` is today or later, on the person's own calendar, as the calendar block has it. `open-day` refuses a closed day. With `from`, no day between that input and this one may be closed.
+
+```json
+"constraints": {
+  "booking.from-today": { "rule": "not-past" },
+  "booking.open": { "rule": "open-day", "days": { "call": "booking.closed-days" } },
+  "booking.holidays": { "rule": "open-day", "days": [{ "date": "2026-12-24", "to": "2026-12-26" }] }
+}
+```
+
+- Days listed in state are dates only. A reason is words, so give each reason its own constraint and word.
+- A call that lists the days must read, need no input and return a list of `{ "date", "to", "reason" }` (IR684). A day with a `reason` says it in place of the constraint's words. The days are read from the cache and never waited for: with no answer yet, nothing is refused.
+- A page shows a constraint on `calendar`, `date-range` or `date-field` with `"min": "@constraint.booking.from-today.min"` or `"unavailable": "@constraint.booking.holidays.days"`. For days from a call, bind the page's data from the same call.
+
+#### Files
+
+A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. A file is never part of a call's JSON, so the call need not take that name. `required` and the two lengths may stand beside it, and count the files.
+
+A file's kind is the type the browser gives it, which it reads from the file's name. A file with no type is refused. This is for the person's sake only: **the backend must check the kind and the size again.**
+
+A slice says it the same way, on its own fields: `"must": { "day": ["booking.from-today"] }`.
+
+- The store judges every write. A write that does not fit keeps the old value and is reported, and an action sets all its values or none.
+- A value read back from storage, another tab or the address that does not fit is left out, as one that does not fit the shape is. The slice then keeps what it has, which as it joins is its starting value.
+- A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
+
+A site that makes its own layer gives it `constraints: definition.contract.constraints`.
 
 ### Keeping fields in the page's address
 
@@ -941,14 +1030,12 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
       "aliases": ["modal", "modal-dialog", "popup"],
       "level": "block",
       "purpose": "A window over the page that must be dealt with before going on.",
-      "kind": "coded",
+      "kind": "composition",
       "targets": ["web"],
-      "madeFrom": ["heading", "button"],
-      "builtOn": "dialog",
       "text": ["title", "closelabel"],
-      "props": ["open"],
-      "slots": ["body"],
-      "events": ["close"]
+      "props": ["width", "size"],
+      "slots": ["body", "footer"],
+      "events": []
     }
   ],
   "leftOut": [{ "name": "hover-card", "aliases": ["hovercard", "preview-card", "hover-popover"], "reason": "...", "instead": "...", "use": ["popover"] }]

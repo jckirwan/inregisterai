@@ -59,6 +59,8 @@ export function pageFingerprint(
   return JSON.stringify({
     cards: cards.slice().sort((a, b) => a.name.localeCompare(b.name)),
     words: Object.fromEntries([...words].sort().map(key => [key, ownValue(spoken, key)])),
+    // What a press is told when a constraint is not met (0125). No card asks for these by key.
+    constraintWords: Object.entries(spoken).filter(([key]) => key.startsWith('constraint.')),
     content: page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), language),
     manifest: { defaultLanguage: source.manifest.defaultLanguage, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
     // Icons are drawn from the bundle, so a live change to one redraws the open pages. A bundle with none leaves this out.

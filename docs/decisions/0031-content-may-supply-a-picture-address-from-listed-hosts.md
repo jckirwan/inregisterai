@@ -1,6 +1,6 @@
 # 0031. Content may supply a picture's address, only from listed hosts
 
-**Status:** Accepted, 2026-12-13
+**Status:** Accepted, 2026-12-13. One line is changed by [0101](0101-small-display-parts.md): a picture from content may be a path on this site.
 **Box:** Components: atoms (`image`); UI config and brand: assets registry
 
 ## Context

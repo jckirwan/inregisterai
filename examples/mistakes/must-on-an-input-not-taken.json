@@ -1,0 +1,45 @@
+{
+  "story": "An AI tool added a rule for a phone number the sign-up never sends.",
+  "owners": {
+    "signup": {
+      "purpose": "Starting a free trial.",
+      "constraints": {
+        "signup.need-name": {
+          "rule": "required"
+        },
+        "signup.short-name": {
+          "rule": "max-length",
+          "length": 80
+        },
+        "signup.need-email": {
+          "rule": "required"
+        },
+        "signup.email-address": {
+          "rule": "email"
+        }
+      },
+      "actions": {
+        "signup.start": {
+          "purpose": "Starts a free trial with what was typed.",
+          "call": "signup.start",
+          "must": {
+            "name": [
+              "signup.need-name",
+              "signup.short-name"
+            ],
+            "email": [
+              "signup.need-email",
+              "signup.email-address"
+            ],
+            "phone": [
+              "signup.need-name"
+            ]
+          }
+        }
+      },
+      "code": {
+        "web": "signup.ts"
+      }
+    }
+  }
+}

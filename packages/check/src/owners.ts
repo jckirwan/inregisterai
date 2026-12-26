@@ -2,7 +2,6 @@ import { BUDGET_RANGE, DEFAULT_BUDGET, OWNER_FIELDS, WAIT_RANGE, isPage, ownerOf
 import type { Definition, Owner, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { withoutComments } from './registry.ts';
 import { allCards } from './walk.ts';
 import { closestIn, ownerOf } from './lookup.ts';
@@ -24,10 +23,12 @@ import { closestIn, ownerOf } from './lookup.ts';
  * IR626 a name an owner publishes does not start with the owner's name
  * IR630 an owner's `code` path is absolute, climbs out of its folder, or is not a script file
  * IR631 an owner's code imports a relative or absolute file, though it stands alone at its own address, or imports what the check cannot read (`import(name)`)
+ * IR612, IR614 and IR626 hold a constraint's name as they hold a slice's or an action's (0125)
  * IR627 `runs` names an action that does not exist, one of the same owner, or one that itself has `runs`
  */
 
 const PLAIN_NAME = /^[A-Za-z][A-Za-z0-9]*$/;
+const CONSTRAINT_NAME = /^[A-Za-z][A-Za-z0-9]*(\.[A-Za-z][A-Za-z0-9-]*)+$/;
 const REGISTRY_ONLY = ['tier', 'tiers', 'always', 'eager', 'activate', 'activates', 'warms', 'budget'];
 
 export function checkOwners(definition: Definition, out: Problem[]): void {
@@ -131,7 +132,7 @@ function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): v
         `${owner.file}: ${field}`,
         registryOnly
           ? 'Take it out. Tiers are set in state/tiers.json, and a page lists what it activates and warms on its own card.'
-          : `${closestNames(field, OWNER_FIELDS, 1).map(near => `Use "${near}" in place of "${field}", or take it out.`)[0] ?? 'Take it out.'} An owner's file has ${quoteList(OWNER_FIELDS)}.`,
+          : `${closestIn(definition, field, OWNER_FIELDS, 1).map(near => `Use "${near}" in place of "${field}", or take it out.`)[0] ?? 'Take it out.'} An owner's file has ${quoteList(OWNER_FIELDS)}.`,
       ),
     );
   }
@@ -163,6 +164,13 @@ function checkOwnerNames(owner: Owner, out: Problem[]): void {
       out.push(error('IR626', `The state "${name}" is also the field "${second}" of the state "${first}".`, where, `Rename one of them so a path such as "${name}" can only mean one thing.`));
     }
   }
+  for (const name of Object.keys(owner.constraints ?? {})) {
+    const where = `${owner.file}: constraints.${name}`;
+    if (!CONSTRAINT_NAME.test(name)) out.push(error('IR612', `The constraint name ${JSON.stringify(name)} is not a plain name.`, where, `Rename it "${owner.name}.<name>", with letters, digits and hyphens, such as "${owner.name}.long-password".`));
+    else if (owner.legacy !== true && !name.startsWith(`${owner.name}.`)) out.push(error('IR626', `The owner "${owner.name}" publishes the constraint "${name}", which does not start with its name.`, where, `Rename it "${owner.name}.<name>", such as "${owner.name}.long-password".`));
+    const around = Object.keys(owner.constraints ?? {}).find(other => name.startsWith(`${other}.`));
+    if (around !== undefined) out.push(error('IR626', `The constraint "${name}" is named inside the constraint "${around}".`, where, `Rename one of them, such as "${around}-${name.slice(around.length + 1).replaceAll('.', '-')}", so a path such as "constraint.${around}.min" can only mean one thing.`));
+  }
   if (owner.legacy === true) return;
   for (const name of Object.keys(owner.actions)) {
     if (!name.startsWith(`${owner.name}.`)) {
@@ -181,6 +189,15 @@ function checkOneOwner(owners: readonly Owner[], out: Problem[]): void {
         continue;
       }
       out.push(error('IR614', `The name "${name}" is provided by two owners: "${first.name}" and "${owner.name}".`, `${owner.file}: ${name}`, `Keep the name in one owner. Rename it in "${owner.name}", or ask for it by name from "${first.name}".`));
+    }
+  }
+  // Constraints are named apart from slices and actions: a `must` asks for one by its own name.
+  const constraints = new Map<string, Owner>();
+  for (const owner of owners) {
+    for (const name of Object.keys(owner.constraints ?? {})) {
+      const first = constraints.get(name);
+      if (first === undefined) constraints.set(name, owner);
+      else out.push(error('IR614', `The constraint "${name}" is named by two owners: "${first.name}" and "${owner.name}".`, `${owner.file}: constraints.${name}`, `Keep it in one owner. A "must" anywhere can ask for it by name from "${first.name}".`));
     }
   }
 }
@@ -214,7 +231,7 @@ function checkPageNames(definition: Definition, out: Problem[]): void {
     for (const list of ['activates', 'warms'] as const) {
       for (const name of card[list] ?? []) {
         if (ownerOfName(plan.names, name) !== undefined) continue;
-        const close = closestNames(name, known);
+        const close = closestIn(definition, name, known);
         out.push(error('IR615', `"${card.name}" ${list === 'activates' ? 'activates' : 'warms'} "${name}", but no owner declares that name.`, `${card.file}: ${list}`, close.length > 0 ? `Declare it in an owner first, or use a name that exists. The closest are ${quoteList(close)}.` : 'Declare it in an owner first, in state/<owner>.json.'));
       }
     }

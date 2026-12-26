@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { IMAGE_TYPES } from '@inregister/definition';
+import { IMAGE_TYPES, borderImage, darkPictureKey, resolveToken, sideOf } from '@inregister/definition';
 import type { Definition, Tokens } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -45,7 +45,7 @@ export function usedImages(definition: Definition, fontBase: string): Map<string
     const variants: Record<string, WebImageVariant> = {};
     const files: string[] = [];
     for (const [key, variant] of Object.entries(image.variants ?? {})) {
-      if (key !== 'default' && !definition.manifest.brands.includes(key)) continue;
+      if (key !== 'default' && !definition.manifest.brands.includes(key) && !darkKeys(definition).has(key)) continue;
       if (typeof variant?.file !== 'string' || !isSize(variant.width) || !isSize(variant.height)) continue;
       const stored = Object.hasOwn(definition.assetFiles, variant.file) ? definition.assetFiles[variant.file] : undefined;
       const type = stored === undefined ? '' : extname(stored.path).slice(1);
@@ -59,6 +59,15 @@ export function usedImages(definition: Definition, fontBase: string): Map<string
   return out;
 }
 
+/** The variants a dark side may show: one for each brand that has a dark side (0130). */
+export const darkKeys = (definition: Definition): Set<string> => new Set(definition.manifest.brands.filter(brand => sideOf(definition, brand, 'dark') !== undefined).map(darkPictureKey));
+
+/** The variant a brand shows: its own, else the default one. Its dark side shows its dark picture where there is one. */
+function variantFor(variants: Readonly<Record<string, unknown>>, brand: string, side?: 'dark'): string {
+  const keys = [...(side === 'dark' ? [darkPictureKey(brand)] : []), brand];
+  return keys.find(key => Object.hasOwn(variants, key)) ?? 'default';
+}
+
 /** What the web bundle says about images. */
 export function webImages(definition: Definition, fontBase: string): WebImages {
   const items: Record<string, WebImage> = {};
@@ -67,18 +76,18 @@ export function webImages(definition: Definition, fontBase: string): WebImages {
 }
 
 /** The class an image's picture for one variant carries, so the brand stylesheet can show the one the brand has. */
-export const imageClass = (name: string, key: string): string => `ir-img-${name}-${key}`;
+export const imageClass = (name: string, key: string): string => `ir-img-${name}-${key.replace('.', '_')}`;
 
 /**
  * The settings that say, for one brand, which picture of each image to show: `block` for the picture the brand has (its
  * own, or `default` when it has none of its own) and `none` for the rest. An image with one picture needs none.
  */
-export function imageSettings(definition: Definition, brand: string, fontBase: string): Tokens {
+export function imageSettings(definition: Definition, brand: string, fontBase: string, side?: 'dark'): Tokens {
   const out: Record<string, string> = {};
   for (const [name, image] of usedImages(definition, fontBase)) {
     const keys = Object.keys(image.variants);
     if (keys.length < 2) continue;
-    const chosen = image.variants[brand] === undefined ? 'default' : brand;
+    const chosen = variantFor(image.variants, brand, side);
     for (const key of keys) out[`--${imageClass(name, key)}`] = key === chosen ? 'block' : 'none';
   }
   return out;
@@ -93,6 +102,19 @@ export function imageRules(definition: Definition, fontBase: string): string {
     for (const key of keys) rules.push(`.${imageClass(name, key)}{display:var(--${imageClass(name, key)},none)}\n`);
   }
   return rules.length === 0 ? '' : `/* Images: each picture of an image shows where the brand in force has it. */\n${rules.join('')}`;
+}
+
+/**
+ * A card's border picture as the stylesheet writes it: the brand names a registered image, and only here does the name
+ * become an address (0129). A name no image has draws the plain border.
+ */
+export function borderPicture(definition: Definition, brand: string, tokens: Tokens, fontBase: string, side?: 'dark'): Tokens {
+  const value = resolveToken('--card-border-image', tokens, definition.sharedTokens);
+  if (value === undefined || value.trim() === 'none') return {};
+  const read = borderImage(value);
+  const image = read === undefined ? undefined : usedImages(definition, fontBase).get(read.image);
+  const url = image === undefined ? undefined : image.variants[variantFor(image.variants, brand, side)]?.url;
+  return { '--card-border-image': read === undefined || url === undefined ? 'none' : `url("${url}") ${read.rest}`.trim() };
 }
 
 /** The image files a site carries, byte for byte, under the hash and type that name them. */

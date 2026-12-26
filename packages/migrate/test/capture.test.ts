@@ -390,7 +390,9 @@ describe('values become steps, not a list', () => {
     ]);
     const order = [0, 1, '1-5', 2, '2-5', '2-5-plus', 3, '3-plus', '3-5', 4, '4-plus', '4-5', 5, '5-plus', 6, '6-plus', 7, '7-plus', 8];
     const scales = JSON.parse(readFileSync(join(draft.out, 'brands', 'scales.json'), 'utf8'));
-    expect(scales.scales.space.steps).toEqual(order);
+    // The draft stands on the base (0132), so its own file holds only the steps it adds, each placed with after.
+    expect(scales.scales.space.steps).toEqual(['2-5-plus', '3-plus', '4-plus', '5-plus', '6-plus', '7-plus']);
+    expect(scales.scales.space.after).toEqual({ '2-5-plus': '2-5', '3-plus': 3, '4-plus': 4, '5-plus': 5, '6-plus': 6, '7-plus': 7 });
     expect(loadDefinition(draft.out).scales.space?.steps).toEqual(order);
     const css = readFileSync(join(draft.out, 'brands', 'draft.css'), 'utf8');
     expect(css).toContain('--space-7-plus: 72px;');

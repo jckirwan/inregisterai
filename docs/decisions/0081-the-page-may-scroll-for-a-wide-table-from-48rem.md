@@ -1,6 +1,6 @@
 # 0081. The page may scroll for a wide table, from 48rem up
 
-**Status:** Proposed, 2026-12-22, #357. Adds to [0078](0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md). Keeps [0017](0017-accessibility-proved-by-tests.md) (accessibility proved by tests)
+**Status:** Accepted, 2026-12-23, with the merge of #363. Issue #357. Adds to [0078](0078-a-long-table-keeps-its-heads-tints-rows-and-gives-cells-room-by-side.md). Keeps [0017](0017-accessibility-proved-by-tests.md) (accessibility proved by tests)
 **Box:** Components: atoms (table)
 
 ## Context

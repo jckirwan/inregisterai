@@ -1,7 +1,8 @@
 /** A unified diff of two texts, by lines, so the whole change can be read in one file before it is made. */
 export function unifiedDiff(file: string, before: string, after: string): string {
-  const a = before.split('\n');
-  const b = after.split('\n');
+  // Each line keeps its end, so a last line with none differs from the same line with one.
+  const a = before.match(/[^\n]*\n|[^\n]+$/g) ?? [];
+  const b = after.match(/[^\n]*\n|[^\n]+$/g) ?? [];
   let head = 0;
   while (head < a.length && head < b.length && a[head] === b[head]) head++;
   let tail = 0;
@@ -32,7 +33,9 @@ export function unifiedDiff(file: string, before: string, after: string): string
     const hunk = ops.slice(at, end);
     const olds = hunk.filter(op => op.sign !== '+').length;
     const news = hunk.filter(op => op.sign !== '-').length;
-    out.push(`@@ -${oldLine},${olds} +${newLine},${news} @@`, ...hunk.map(op => `${op.sign}${op.text}`));
+    // A side with no lines is placed after the line before it.
+    out.push(`@@ -${olds === 0 ? oldLine - 1 : oldLine},${olds} +${news === 0 ? newLine - 1 : newLine},${news} @@`);
+    for (const op of hunk) out.push(...(op.text.endsWith('\n') ? [`${op.sign}${op.text.slice(0, -1)}`] : [`${op.sign}${op.text}`, '\\ No newline at end of file']));
     oldLine += olds;
     newLine += news;
     at = end;

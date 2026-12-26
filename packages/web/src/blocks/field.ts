@@ -249,6 +249,11 @@ export abstract class IrNote extends IrBlock {
   protected abstract readonly drawnAs: string;
   #field = '';
 
+  /** The words to show: the `text` slot, unless the note has something else to say for now. */
+  protected words(): string {
+    return this.getAttribute('text') ?? '';
+  }
+
   /** Lets a note add a symbol to its words. */
   protected decorate(_note: HTMLParagraphElement): void {}
 
@@ -265,7 +270,7 @@ export abstract class IrNote extends IrBlock {
     else note.id = noteId(field, this.noteKind);
     note.className = this.drawnAs;
     // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
-    const text = this.getAttribute('text') ?? '';
+    const text = this.words();
     if (note.textContent !== text || !this.decorated(note)) {
       note.textContent = text;
       this.decorate(note);

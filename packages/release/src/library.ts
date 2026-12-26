@@ -1,4 +1,4 @@
-import { SHIPPED_HELPERS, inAtomsFolder, stepSetting, variantKeys } from '@inregister/definition';
+import { BASE_CONFIG, NEUTRAL_BRAND, SHIPPED_HELPERS, inAtomsFolder, stepSetting, variantKeys } from '@inregister/definition';
 import type { BlockCard, Definition, Floor, LibraryNote, OptionalSetting, PageCard } from '@inregister/definition';
 import { sharedList } from '../../generate/src/web.ts';
 import type { OutputFile } from '../../generate/src/index.ts';
@@ -106,9 +106,20 @@ function json(value: unknown): string {
  * The `library/` folder of a release (0062: atoms and behaviours only; every composition is a recipe, kept in `recipes/`): what a definition built on the release reads.
  * The atoms' cards (locked), the settings a brand must give and may give, the shared settings, the floors
  * that apply to those settings, the helpers, the formatters, what was left out on purpose, and the shared list for `find`.
+ * The base config (the shared settings, floors, optional settings and scales) is the product's own base (0132), whatever
+ * the definition the release is built from adds to it. The neutral brand goes with it.
  */
 export function libraryFiles(built: Definition, styles: string): OutputFile[] {
-  const definition: Definition = { ...built, entries: Object.fromEntries(Object.entries(built.entries).map(([name, card]) => [name, withoutRegisteredLooks(card, built)])) };
+  const definition: Definition = {
+    ...built,
+    entries: Object.fromEntries(Object.entries(built.entries).map(([name, card]) => [name, withoutRegisteredLooks(card, built)])),
+    sharedTokens: BASE_CONFIG.sharedTokens,
+    floors: BASE_CONFIG.floors,
+    optionalSettings: BASE_CONFIG.optionalSettings,
+    scales: BASE_CONFIG.scales.scales,
+    settingKinds: BASE_CONFIG.kinds,
+    renames: BASE_CONFIG.scales.renames ?? [],
+  };
   const blocks = productBlocks(definition);
   const required = requiredSettings(definition, styles);
   const known = new Set([...required, ...Object.keys(definition.sharedTokens), ...Object.keys(definition.optionalSettings)]);
@@ -122,9 +133,12 @@ export function libraryFiles(built: Definition, styles: string): OutputFile[] {
     { path: 'library/library.json', content: json(RELEASE) },
     { path: 'library/brands/required.json', content: json(required) },
     { path: 'library/brands/optional.json', content: json(optional) },
+    { path: 'library/brands/kinds.json', content: json(definition.settingKinds) },
     { path: 'library/brands/floors.json', content: json(floors) },
     { path: 'library/brands/scales.json', content: json({ scales: definition.scales, renames: definition.renames }) },
     { path: 'library/brands/shared.css', content: `/* Settings every brand shares, from ${RELEASE.name} ${RELEASE.version}. A brand may not change these. */\n${shared.join('\n')}\n` },
+    // The one brand the product ships (0132), whole: a new project, or a definition with no brand yet, starts from it.
+    { path: `library/brands/${NEUTRAL_BRAND.id}.css`, content: NEUTRAL_BRAND.css },
     { path: 'library/helpers.json', content: json(Object.fromEntries(Object.entries(definition.helpers).filter(([name]) => SHIPPED_HELPERS.includes(name)))) },
     // The formatters (0067): the product's one of each kind. A site's own words say the missing value and the ordinal forms.
     { path: 'library/formatters.json', content: json(definition.formatters ?? {}) },

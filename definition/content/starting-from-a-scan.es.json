@@ -43,6 +43,26 @@
       "access": {
         "name": "Fallos de accesibilidad",
         "home": "Los bloques y la comprobación. Las etiquetas y el uso con teclado vienen en los bloques, y la comprobación detiene una página a la que le falte alguno."
+      },
+      "overrides": {
+        "name": "Estilos forzados",
+        "home": "Los ajustes de marca, o una variante con nombre. El aspecto de un bloque compartido se cambia en un solo lugar, nunca desde los estilos de una pantalla."
+      },
+      "overlays": {
+        "name": "Ventanas a mano",
+        "home": "Bloques y comportamientos registrados. Escape, el foco y la página de detrás se resuelven una sola vez."
+      },
+      "keys": {
+        "name": "Teclas a mano",
+        "home": "Comportamientos. Cada uno hace una sola cosa, como moverse con las flechas, y se añade por su nombre."
+      },
+      "local": {
+        "name": "Estado a mano",
+        "home": "El registro de estado. Cada dato tiene una clave y un dueño, y despierta cuando una página lo necesita."
+      },
+      "formats": {
+        "name": "Fechas a mano",
+        "home": "Formatos, para fechas, dinero y números. Una página nombra uno, y el idioma y la región deciden cómo se escribe."
       }
     }
   },

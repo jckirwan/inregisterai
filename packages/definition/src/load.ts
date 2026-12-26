@@ -1,8 +1,10 @@
+import { SIDE_FILE } from './sides.ts';
 import { ownValue } from './own.ts';
 import { fillOptional } from './optional.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
+import { BASE_CONFIG, floorsOnBase, scalesOnBase } from './base.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { MOST_NESTED, nestsPast } from './depth.ts';
@@ -11,7 +13,7 @@ import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
 import { expandCardComposition, expandCardShapes, expandItems } from './shorthand.ts';
 import type { WrittenCard } from './shorthand.ts';
-import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
+import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCard, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, LibraryNote, Locks, Manifest, KindRule, OptionalSetting, Owner, OwnerFile, PageCard, ProviderCard, ScaleFile, StateSlice, Tokens, VariantCard, Words } from './types.ts';
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
@@ -91,19 +93,29 @@ export function loadDefinition(root: string): Definition {
   }
   const fromLibrary = <T>(path: string, fallback: T): T => (libraryRoot === undefined ? fallback : optionalJson<T>(join(libraryRoot, path), fallback));
 
+  // Under the definition's own brand files is the base (0132): a library's copy of it, or the product's own when there is no library.
   const ownShared = join(root, 'brands', 'shared.css');
-  const libraryShared = libraryRoot === undefined ? {} : readBrand(join(libraryRoot, 'brands', 'shared.css'));
-  // With a library, a definition needs a shared file only when it has shared settings of its own.
-  const sharedTokens = { ...libraryShared, ...(libraryRoot !== undefined && !existsSync(ownShared) ? {} : readBrand(ownShared)) };
-  const optionalSettings = {
-    ...fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {}),
-    ...optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {}),
-  };
+  const baseShared = libraryRoot === undefined ? BASE_CONFIG.sharedTokens : readBrand(join(libraryRoot, 'brands', 'shared.css'));
+  // A definition needs a shared file only when it has shared settings of its own.
+  const sharedTokens = { ...baseShared, ...(existsSync(ownShared) ? readBrand(ownShared) : {}) };
+  const libraryOptions = fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {});
+  const baseOptions = libraryRoot === undefined ? BASE_CONFIG.optionalSettings : libraryOptions;
+  const ownOptions = optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {});
+  const optionalSettings = { ...baseOptions, ...ownOptions };
+  const libraryOptional = Object.keys(libraryOptions).filter(name => !Object.hasOwn(ownOptions, name));
   const libraryScales = fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} });
   const ownScales = optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} });
-  const scaleFile = mergeScales(libraryScales, ownScales, loadProblems);
+  const scaleFile = libraryRoot === undefined ? scalesOnBase(BASE_CONFIG.scales, ownScales, loadProblems) : mergeScales(libraryScales, ownScales, loadProblems);
   // With a library, the steps the definition's own file adds are the site's. With none, the definition is the product's own.
   const siteSteps = libraryRoot === undefined ? {} : addedSteps(libraryScales, ownScales);
+  // The kinds of the settings every brand sets (0129). A library from before them gives none. A site may give its own
+  // settings a kind, and never a second one to a setting the product already describes.
+  const baseKinds = libraryRoot === undefined ? BASE_CONFIG.kinds : fromLibrary<Record<string, KindRule>>(join('brands', 'kinds.json'), {});
+  const ownKinds = optionalJson<Record<string, KindRule>>(join(root, 'brands', 'kinds.json'), {});
+  for (const [name, rule] of Object.entries(ownKinds)) {
+    if (Object.hasOwn(baseKinds, name) && JSON.stringify(baseKinds[name]) !== JSON.stringify(rule)) loadProblems.push(`brands/kinds.json gives "${name}" a kind, and the product already gives it one. Take "${name}" out of the file.`);
+  }
+  const settingKinds = { ...ownKinds, ...baseKinds };
   const brands: Record<string, Tokens> = {};
   const filled: Record<string, readonly string[]> = {};
   // A brand that leaves an optional setting out is given the shared value or the default, so every brand ends up with the same list.
@@ -112,7 +124,14 @@ export function loadDefinition(root: string): Definition {
     brands[id] = full.tokens;
     filled[id] = full.filled;
   }
-  const floors = [...fromLibrary<readonly Floor[]>(join('brands', 'floors.json'), []), ...optionalJson<readonly Floor[]>(join(root, 'brands', 'floors.json'), [])];
+  // A side of a brand (0130) is a file beside it. Every such file is read, so the check can say one that names no brand.
+  const dark: Record<string, Tokens> = {};
+  for (const name of existsSync(join(root, 'brands')) ? readdirSync(join(root, 'brands')).sort() : []) {
+    const brand = SIDE_FILE.exec(name)?.[1];
+    if (brand !== undefined) dark[brand] = readBrand(join(root, 'brands', name));
+  }
+  const ownFloors = optionalJson<readonly Floor[]>(join(root, 'brands', 'floors.json'), []);
+  const floors = libraryRoot === undefined ? floorsOnBase(BASE_CONFIG.floors, ownFloors) : [...fromLibrary<readonly Floor[]>(join('brands', 'floors.json'), []), ...ownFloors];
   const requiredSettings = fromLibrary<readonly string[]>(join('brands', 'required.json'), []);
 
   // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
@@ -346,6 +365,7 @@ export function loadDefinition(root: string): Definition {
     sharedTokens,
     brands,
     filled,
+    ...(Object.keys(dark).length === 0 ? {} : { sides: { dark } }),
     floors,
     entries,
     behaviours,
@@ -372,10 +392,13 @@ export function loadDefinition(root: string): Definition {
     sources,
     ownerSources,
     optionalSettings,
+    ...(libraryOptional.length > 0 ? { libraryOptional } : {}),
+    ...(Object.keys(libraryScales.scales ?? {}).length > 0 ? { libraryScales: Object.keys(libraryScales.scales ?? {}) } : {}),
     scales: scaleFile.scales,
     siteSteps,
     renames: scaleFile.renames ?? [],
     requiredSettings,
+    settingKinds,
     locked,
     ...(libraryRoot === undefined ? {} : { lockedAssets: [...lockedAssets].sort() }),
     iconSets,

@@ -30,8 +30,8 @@
         "kind": "design",
         "name": "Dérive de design.",
         "what": "Douze écrans, douze boutons différents. Chacun était un choix raisonnable à l'époque. Écran après écran, le produit s'éloigne de sa marque et de lui-même.",
-        "stops": "Aucun bloc n'a d'apparence propre. Une marque est un fichier de réglages, et une page ne peut nommer que des blocs de la liste. Une marque dont le texte est illisible est aussi refusée.",
-        "says": "\"welcome-page\" uses a block called \"primary-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+        "stops": "Aucun bloc n'a d'apparence propre. Une marque est un fichier de réglages, et chaque réglage dit ce qu'il accepte. Une page ne peut nommer que des blocs de la liste. Une marque dont le texte est illisible est aussi refusée.",
+        "says": "\"welcome-page\" uses a block called \"primary-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"pagination-buttons\" and \"toggle-button\".",
         "picture": "Douze boutons, chacun avec son style, deviennent douze boutons identiques.",
         "before": "douze écrans, douze boutons",
         "after": "un bouton, utilisé douze fois",
@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Lisible dans chaque marque.",
-        "text": "La vérification mesure 114 paires de texte sur fond dans chaque marque, à l'écran et à nouveau sur papier. En dessous de 4,5 pour 1, la marque est refusée, avant qu'une page ne la porte."
+        "text": "La vérification mesure 114 paires de texte sur fond dans chaque marque, sur son côté sombre si elle en a un, et à nouveau sur papier. En dessous de 4,5 pour 1, la marque est refusée, avant qu'une page ne la porte."
       },
       {
         "title": "Rien ne part sans ses mots.",
@@ -82,7 +82,7 @@
   },
   "how": {
     "title": "Comment ça marche.",
-    "intro": "Un registre contient vos blocs, vos marques, vos pages et votre contrat. Un changement entre par une porte et est vérifié avant d'être gardé. Ce qui est gardé sort sous forme d'instantané à la construction, puis d'état en direct ensuite.",
+    "intro": "Un registre contient vos blocs, vos marques, vos pages, vos textes, l'état de votre app et votre contrat. Un changement entre par une porte et est vérifié avant d'être gardé. Ce qui est gardé sort sous forme d'instantané à la construction, puis d'état en direct ensuite.",
     "change": {
       "title": "Un changement, du début à la fin.",
       "intro": "On demande à un agent d'IA d'ajouter un bouton d'achat à la page des tarifs. Suivez le point. Ce sont les réponses du registre, raccourcies là où elles sont longues.",
@@ -91,7 +91,7 @@
       "agent": "agent",
       "registry": "registre",
       "line1": "register: append { \"big-orange-button\": { \"label\": \"Buy now\" } } to pricing-page",
-      "line2": "Refused. Nothing was written. | \"pricing-page\" uses a block called \"big-orange-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+      "line2": "Refused. Nothing was written. | \"pricing-page\" uses a block called \"big-orange-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"pagination-buttons\" and \"toggle-button\".",
       "line3": "register: append { \"button\": { \"label\": \"Buy now\" } } to pricing-page",
       "line4": "Refused. Nothing was written. | \"pricing-page\" has the words \"Buy now\" typed straight in. Words must come from the shared words or from content.",
       "line5": "register: the words plans.buy in English, Spanish and French, and { \"button\": { \"label\": \"#plans.buy\" } }",
@@ -100,10 +100,10 @@
     },
     "layers": {
       "title": "Tout s'enregistre une fois. Tout écoute.",
-      "intro": "Chaque couche vient avec une base et un registre vide que votre entreprise remplit. Chaque bloc, page, marque et donnée d'état s'enregistre en un seul lieu, avec sa propre clé, et passe la vérification à l'entrée. Quand quelque chose change, le web socket n'envoie que ce changement à tous les abonnés : vos propres couches, une app dans n'importe quel framework, une page simple, un agent d'IA. Un changement. Tous les écrans, en même temps.",
-      "label": "Quatre couches, état, configuration d'UI et marque, composants, et contenu, langue et région, s'enregistrent dans un seul registre d'état en passant la vérification. Un web socket renvoie chaque changement à tous les abonnés : les quatre couches, une app React, une app dans un autre framework, une page HTML5 simple et un agent d'IA par MCP. Les dérivations, les effets et délais, les contraintes, les formats, les messages et un micro-frontend dans un shadow root sont prévus.",
-      "words": "État | Ce que sait une page | UI seule | API | État local | Pile des calques | Dérivations | Effets et délais | Contraintes | Écoute : l'état partagé se met à jour | Configuration d'UI et marque | Son apparence | Les réglages que toute marque doit donner | Conditions | Marques | Polices, icônes, images | Écoute : la feuille de style se résout à nouveau | Composants | Ce qu'elle est. Les atomes sont les seuls blocs codés ; le reste se compose | 71 atomes | 18 comportements | Blocs : compositions | Pages | Comportements | Écoute : chaque page se met à jour sur place | Contenu, langue et région | Ce qu'elle dit, dans quelle langue, pour quelle région | Textes et langues | Formats | Messages | Contenu | Écoute : les textes suivent chaque page | La vérification | Refuse la dérive à la porte, avec la correction | Registre d'état | Tout s'enregistre ici, juste à temps, chacun avec sa clé | Web socket | N'envoie que ce qui a changé, avec une version | Une app React | N'importe quel autre framework. Les blocs sont des web components | Une page HTML5 simple, servie par le registre | Un agent d'IA par MCP : find, get, register | La build de votre site. Chaque changement en lance une | Un micro-frontend dans son propre shadow root | Passerelle, garde chaque jeton | Visiteur connecté",
-      "caption": "Les cadres bordés viennent avec le produit. Les cadres pleins sont des registres que votre entreprise remplit. Un cadre en pointillés est décidé et pas encore construit. Tout le reste fonctionne en ce moment derrière cette page.",
+      "intro": "Chaque couche vient avec une base et un registre vide que votre entreprise remplit. Chaque bloc, page, marque et donnée d'état s'enregistre en un seul lieu, avec sa propre clé, et passe la vérification à l'entrée. Quand quelque chose change, le web socket n'envoie que ce changement à tous les abonnés : vos propres couches, une app dans n'importe quel framework, une page simple, un agent d'IA. Un changement. Tous les écrans, en même temps. Le nouveau code attend votre prochaine build, comme tout ce qui concerne un visiteur connecté.",
+      "label": "Quatre couches, état, configuration d'UI et marque, composants, et contenu, langue et région, s'enregistrent dans un seul registre d'état en passant la vérification. Un web socket renvoie chaque changement à tous les abonnés : les quatre couches, une app React, une app dans un autre framework, une page HTML5 simple et un agent d'IA par MCP. La build du site et un micro-frontend dans un shadow root peuvent suivre aussi. Les conditions, les dérivations, les effets et délais, et les messages sont construits en partie.",
+      "words": "État | Ce que sait une page | UI seule | API | État local | Pile des calques | Dérivations | Effets et délais | Contraintes | Écoute : l'état partagé se met à jour | Configuration d'UI et marque | Son apparence | Les réglages que toute marque doit donner | Conditions | Marques | Polices, icônes, images | Écoute : la feuille de style se résout à nouveau | Composants | Ce qu'elle est. Les atomes sont les seuls blocs codés ; le reste se compose | 69 atomes | 35 comportements | Blocs : compositions | Pages | Comportements | Écoute : chaque page se met à jour sur place | Contenu, langue et région | Ce qu'elle dit, dans quelle langue, pour quelle région | Textes et langues | Formats | Messages | Contenu | Écoute : les textes suivent chaque page | La vérification | Refuse la dérive à la porte, avec la correction | Registre d'état | Tout s'enregistre ici, juste à temps, chacun avec sa clé | Web socket | N'envoie que ce qui a changé, avec une version | Une app React | N'importe quel autre framework. Les blocs sont des web components | Une page HTML5 simple, servie par le registre | Un agent d'IA par MCP : find, get, register | La build de votre site. Un changement peut en lancer une | Un micro-frontend dans son propre shadow root | Passerelle, garde chaque jeton | Visiteur connecté",
+      "caption": "Les cadres bordés viennent avec le produit. Les cadres pleins sont des registres que votre entreprise remplit. Un cadre en pointillés fonctionne déjà, et une suite, déjà décidée, reste à construire.",
       "styleTitle": "Tailwind, compilé une fois. Chaque marque, en direct.",
       "style": "Les blocs utilisent Tailwind, mais aucune classe ne nomme une couleur, une police ou un arrondi. Le thème de Tailwind pointe chaque utilitaire vers un réglage de la marque, donc ir:bg-ir-surface veut dire la surface de cette marque, quelle qu'elle soit. Le ir: devant empêche le Tailwind propre à un site de créer des règles pour les blocs. Tailwind se compile une fois. Une marque n'est qu'un ensemble de valeurs dans le registre. Changez-en une et le registre résout à nouveau la feuille de style et l'envoie par le web socket : chaque page ouverte change de style en même temps, sans recompiler Tailwind et sans changer une classe. Le sélecteur de marque dans le coin de cette page change tout l'ensemble de la même façon."
     }
@@ -122,10 +122,10 @@
       },
       {
         "name": "register",
-        "text": "Envoie un changement par la porte. La vérification s'exécute. Un changement qui ajoute un problème est refusé, avec ce qu'il faut utiliser à la place, et rien n'est écrit."
+        "text": "Envoie un changement par la porte : une page, des textes, une marque, une image, une donnée d'état ou une API. La vérification s'exécute. Un changement qui ajoute un problème est refusé, avec ce qu'il faut utiliser à la place, et rien n'est écrit."
       }
     ],
-    "where": "Lancez-le sur votre propre machine, où votre outil le démarre, ou pointez votre outil vers l'adresse /mcp d'un registre hébergé. Tout le monde peut regarder. Pour changer quoi que ce soit, register vous demande de vous connecter avec GitHub, et seules les personnes que le propriétaire du registre a listées peuvent écrire."
+    "where": "Lancez-le sur votre propre machine, où votre outil le démarre, ou pointez votre outil vers l'adresse /mcp d'un registre hébergé. Tout le monde peut regarder. Pour changer quoi que ce soit, register vous demande de vous connecter avec GitHub, et seules les personnes que le propriétaire du registre a listées peuvent écrire. Envoyer une connexion ou un secret vers un nouvel endroit demande le propriétaire."
   },
   "apps": {
     "title": "Conçu pour les sites faits de plusieurs apps.",
@@ -141,13 +141,13 @@
       },
       {
         "name": "Isolée quand il le faut.",
-        "text": "Une app peut vivre derrière une shadow root, pour que ses styles et ceux de ses voisines ne se heurtent pas, et toutes les apps de la page partagent une seule feuille de style des blocs. C'est utile seulement dans un site fait de plusieurs apps. C'est décidé et pas encore construit."
+        "text": "Une app peut vivre derrière une shadow root, pour que ses styles et ceux de ses voisines ne se heurtent pas, et toutes les apps de la page partagent une seule feuille de style des blocs. C'est utile seulement dans un site fait de plusieurs apps. Pendant le développement, et en CI, une seconde copie différente de cette feuille est refusée."
       }
     ]
   },
   "live": {
     "title": "Les mêmes blocs. Trois marques. Rien de refait.",
-    "intro": "Ce ne sont pas des images. C'est la même vraie section, dessinée trois fois à partir d'une description, chacune dans une marque différente. Une marque est un fichier de réglages, et rien d'autre ne change.",
+    "intro": "Ce ne sont pas des images. C'est la même vraie section, dessinée trois fois à partir d'une description, chacune dans une marque différente. Une marque est un fichier de réglages, et rien d'autre ne change. La calme a aussi un côté sombre : passez votre appareil en mode sombre pour le voir.",
     "a": "Calme et sobre",
     "b": "Fort et audacieux",
     "c": "Luxe discret",
@@ -156,7 +156,7 @@
   },
   "report": {
     "title": "Voyez la dérive que vous avez déjà.",
-    "intro": "L'analyse lit un frontend et compte ce que le prochain changement d'IA va copier. Voici notre exemple de dérive : 16 fichiers, écrits de la façon habituelle.",
+    "intro": "L'analyse lit un frontend et compte ce que le prochain changement d'IA va copier. Voici notre exemple de dérive : 17 fichiers, écrits de la façon habituelle.",
     "items": [
       {
         "figure": "0 %",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "La valeur, ce sont les règles.",
-        "text": "La vérification compte plus de 280 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
+        "text": "La vérification compte plus de 300 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
       },
       {
         "title": "Ce doit être la seule porte.",
@@ -222,18 +222,18 @@
     "steps": [
       {
         "title": "Construisez la version.",
-        "text": "C'est un dossier : l'exécution web, 69 blocs, la vérification et le service de registre. Un site se construit avec Node 18. Le service tourne sur Node 20.",
+        "text": "C'est un dossier : l'exécution web, 69 blocs, la vérification et le service de registre. Il faut Bun pour la construire. Ensuite, tout tourne avec Node 20 ou plus récent.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {
         "title": "Mettez-la dans votre site.",
-        "text": "Copiez la version et dites à votre définition où se trouve la bibliothèque. Une définition est un dossier de fichiers simples : votre marque, vos pages, vos mots.",
-        "code": "cp -R ../inregisterai/dist/release vendor/inregister\nmkdir -p definition/pages definition/brands definition/words\n\n# definition/inregister.json\n{\n  \"name\": \"My site\",\n  \"brands\": [\"main\"],\n  \"defaultBrand\": \"main\",\n  \"brandNames\": { \"main\": \"Main\" },\n  \"languages\": [\"en\"],\n  \"defaultLanguage\": \"en\",\n  \"rightToLeft\": [],\n  \"targets\": [\"web\"],\n  \"library\": \"../vendor/inregister/library\"\n}"
+        "text": "Copiez la version et dites à votre définition où se trouve la bibliothèque. Une définition est un dossier de fichiers simples : votre marque, vos pages, vos mots. Partez de la marque neutre de la version, puis faites-la vôtre.",
+        "code": "cp -R ../inregisterai/dist/release vendor/inregister\nmkdir -p definition/pages definition/brands definition/words\ncp vendor/inregister/library/brands/neutral.css definition/brands/main.css\n\n# definition/inregister.json\n{\n  \"name\": \"My site\",\n  \"brands\": [\"main\"],\n  \"defaultBrand\": \"main\",\n  \"brandNames\": { \"main\": \"Main\" },\n  \"languages\": [\"en\"],\n  \"defaultLanguage\": \"en\",\n  \"rightToLeft\": [],\n  \"targets\": [\"web\"],\n  \"library\": \"../vendor/inregister/library\"\n}"
       },
       {
         "title": "Écrivez une page, puis vérifiez-la.",
         "text": "Un bloc placé, c'est son nom et ses réglages. Une valeur de votre contenu commence par @. Les mots commencent par # et vivent dans votre fichier de mots. La vérification dit ce qui manque. Rien n'est écrit tant qu'elle n'est pas passée.",
-        "code": "# definition/pages/home.json\n{\n  \"name\": \"home-page\",\n  \"level\": \"page\",\n  \"kind\": \"composition\",\n  \"route\": \"/\",\n  \"purpose\": \"Says hello.\",\n  \"composition\": [\n    { \"stack\": [\n      { \"heading\": { \"rank\": 1, \"text\": \"#home.title\" } },\n      { \"outside-link\": { \"href\": \"https://example.com\", \"look\": \"button\", \"label\": \"#home.go\" } }\n    ] }\n  ]\n}\n\nnode vendor/inregister/cli.mjs check definition\nnode vendor/inregister/cli.mjs generate definition src/inregister"
+        "code": "# definition/pages/home.json\n{\n  \"name\": \"home-page\",\n  \"level\": \"page\",\n  \"kind\": \"composition\",\n  \"route\": \"/\",\n  \"purpose\": \"Says hello.\",\n  \"composition\": [\n    { \"stack\": [\n      { \"heading\": { \"rank\": 1, \"text\": \"#home.title\" } },\n      { \"outside-link\": { \"href\": \"https://example.com\", \"look\": \"button\", \"label\": \"#home.go\" } }\n    ] }\n  ]\n}\n\n# definition/words/en.json\n{ \"home.title\": \"Hello\", \"home.go\": \"Read more\" }\n\nnode vendor/inregister/cli.mjs check definition\nnode vendor/inregister/cli.mjs generate definition src/inregister"
       },
       {
         "title": "Donnez la porte à votre outil d'IA.",
@@ -252,19 +252,19 @@
       },
       {
         "title": "Faites suivre le registre à votre site.",
-        "text": "Votre site montre d'abord ce avec quoi il a été construit. Puis il reçoit chaque changement que le registre accepte, dès qu'il arrive. C'est toute la boucle, et cette page fonctionne de la même façon.",
-        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+        "text": "Votre site montre d'abord ce avec quoi il a été construit. Puis il ne demande que ce qui a changé, dès que chaque changement arrive. Le nouveau code attend votre prochaine build. C'est toute la boucle, et cette page fonctionne de la même façon.",
+        "code": "ir.followDefinition(\"https://registry.example.com\", {\n  built: definition,\n  onDefinition: next => (page.definition = next),\n  onApp: ({ contract, plan }) => layer.setContract(contract, plan),\n  onState: ({ value }) => (brandStyle.textContent = value),\n});"
       }
     ]
   },
   "foot": "InRegisterAi. Assertive Interfaces for Agentic Frontends. Cette page est une description dans un registre, dessinée par le produit qu'elle décrit.",
   "try": {
     "title": "Essayez : changez le bleu de la marque A.",
-    "intro": "Choisissez une couleur et envoyez-la. Le registre lui applique sa vraie vérification. Si la couleur passe, le registre envoie le nouveau CSS à cette page par son web socket et le bleu de la marque A change. Si elle est trop pâle pour être lue, la vérification la refuse. Une couleur essayée reste en mémoire dix minutes, et tous ceux qui regardent cette page la voient. Rien n'est enregistré.",
+    "intro": "Choisissez une couleur et envoyez-la. Le registre lui applique sa vraie vérification. Si la couleur passe, le registre répond avec le CSS et le bleu de la marque A change sur cette page seulement. Si elle est trop pâle pour être lue, la vérification la refuse. Rien n'est enregistré, et un rechargement remet le bleu.",
     "label": "Couleur principale de la marque A",
     "send": "Essayer cette couleur",
     "reset": "Remettre",
-    "arrived": "Accepté. Le registre a envoyé le nouveau CSS à cette page par son web socket.",
+    "arrived": "Accepté. Le registre a répondu avec le nouveau CSS, et seule cette page l'utilise.",
     "refused": "La vérification l'a refusée. Voici ce qu'elle a dit, en anglais :"
   }
 }

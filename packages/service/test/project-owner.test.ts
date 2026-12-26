@@ -324,7 +324,7 @@ describe('after a restart', () => {
       ...projectsOptions(undefined, join(scratch, 'projects-again')),
       store: copy,
       log: line => logs.push(line),
-      start: async () => ({ dropSubscribers: () => undefined, port: 0, url: '', state: async () => undefined, setContent: async () => undefined, watching: () => 0, heldChanged: () => 0, close: async () => undefined }),
+      start: async () => ({ dropSubscribers: () => undefined, port: 0, url: '', state: async () => undefined, setContent: async () => [], watching: () => 0, heldChanged: () => 0, close: async () => undefined }),
     });
     expect(again.names).toEqual(['acme', 'bolt']);
     expect(again.ownersOf('acme')).toEqual(['alice:1001']);

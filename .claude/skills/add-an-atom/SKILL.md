@@ -16,7 +16,7 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 
 ## 1. The card
 
-`definition/atoms/<name>.json` for the product's own atoms (a company's own go in a folder named in `inregister.json`). It says the level, `purpose`, `aliases`, `props`, `text` slots and `madeFrom`. Copy a close neighbour, for example `definition/atoms/icon-button.json`.
+`definition/atoms/<name>.json` for the product's own atoms (a company's own go in a folder named in `inregister.json`). It says the level, `purpose`, `aliases`, `props`, `text` slots and `control`, the one element the atom makes once and keeps. Copy a close neighbour, for example `definition/atoms/icon-button.json`.
 
 ## 2. The code
 
@@ -27,7 +27,7 @@ The components layer, block registry box ([0010](../../../docs/decisions/0010-at
 1. Every value is a brand setting, through the `ir-` utility classes. Write `ir:` before every utility (`ir:flex`, `ir:gap-ir-4`, `ir:md:grid-cols-2`), so a site's own Tailwind makes no rule for it ([0045](../../../docs/decisions/0045-block-utilities-carry-the-ir-prefix.md)). A missing one is a new setting, not a value. The check catches a typed-in colour (IR709); sizes, radii, shadows and timing are on you and the reviewer.
 2. No words in the block. Words arrive by attribute; a word a screen reader needs is a required text slot (IR203). Use `textContent`.
 3. Use atoms, never hand-roll a button, link, field or heading (IR706).
-4. `madeFrom` matches what the code uses (IR710, IR711).
+4. No markup and no looks written as text, such as `innerHTML` or `cssText` (IR707, IR718). A site's own atom may not make a control a product atom already makes (IR719), and only atoms are coded (IR720, [0128](../../../docs/decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)). The code makes no `ir-` element, not another atom and not another of itself: no `createElement('ir-button')`, no `new IrButton()`, no markup (IR721). Something that joins atoms is a composition that places them.
 5. `observedAttributes` is exactly the card's settings and words.
 6. Logical properties only (`start`, `end`), so right to left works.
 7. Icons are drawn by name through `drawIcon`, from the brand's set; never a path or a list in the block ([0015](../../../docs/decisions/0015-agnostic-icon-atom.md)).

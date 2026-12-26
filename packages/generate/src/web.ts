@@ -1,13 +1,14 @@
-import { usesSessions } from './contract.ts';
+import { COARSE_TAP, coarseStylesheet } from './coarse.ts';
+import { darkStylesheet } from './sides.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
-import type { Definition, FontAsset, IconNode, Owner, Tokens, Scale } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
-import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
+import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
 import { codeOf, fixedBundle, leftOutByMistake, reach, trimStylesheet } from './fixed.ts';
@@ -33,10 +34,11 @@ export function webSettingName(name: string): string {
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
+ * `--card-border-image` is written with the address of the image it names,
  * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
  * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place', '--required-mark'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--card-border-image', '--print-margin', '--reason-place', '--required-mark', '--tap-min-coarse'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -370,24 +372,44 @@ export function brandStylesheet(definition: Definition, options: FontOptions = {
   return brandStylesheetWith(definition, cleanFontBase(options.fontBase), fontMetrics);
 }
 
+/** Where a brand's settings apply. The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051). */
+function brandGates(defaultBrand: string, id: string): string[] {
+  return [...(id === defaultBrand ? [':root:not([data-brand])', ':host(:not([data-brand]))'] : []), `[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
+}
+
+/** Each brand block says which icon set is shown. Nested brand sections work because the variable is inherited. */
+function shownSet(definition: Definition, id: string): Tokens {
+  return Object.fromEntries(iconSetNames(definition).map(set => [`--ir-show-${set}`, set === brandIconSet(definition, id) ? 'inline-flex' : 'none']));
+}
+
+/** Everything one brand's block says, as the brand is, or as a side lays it (0130). */
+function brandBlock(definition: Definition, rules: FontRules, id: string, fontBase: string, side?: 'dark'): Tokens {
+  const own = definition.brands[id] ?? {};
+  const { [COARSE_TAP]: _coarse, ...said } = fontStacks(definition, rules, id, own, true);
+  return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) };
+}
+
 /** The stylesheet, with the font base and the way fonts are measured given. The measuring is a seam, so a test can feed it a bad font. */
 export function brandStylesheetWith(definition: Definition, fontBase: string, measure: Measure): string {
   const { manifest, brands, sharedTokens } = definition;
   const sets = iconSetNames(definition);
-  // Each brand block says which set is shown. Nested brand sections work because the variable is inherited, so no selector
-  // below ever joins a brand to a set class.
-  const shown = (id: string): Tokens => Object.fromEntries(sets.map(set => [`--ir-show-${set}`, set === brandIconSet(definition, id) ? 'inline-flex' : 'none']));
   const rules = fontRules(definition, cleanFontBase(fontBase), measure);
   // Nothing here sets font-synthesis for the whole page: a brand that asks for it gets it in its own block, and a brand that
   // does not leaves the site's own choice alone.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase) })];
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shownSet(definition, manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), ...borderPicture(definition, manifest.defaultBrand, sharedTokens, fontBase) })];
   for (const id of manifest.brands) {
-    const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
-    // The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051).
-    if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])', ':host(:not([data-brand]))');
+    const gates = brandGates(manifest.defaultBrand, id);
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), brandBlock(definition, rules, id, fontBase))}`);
   }
+  // Sides after every brand, so a side wins over its own brand.
+  const dark = darkStylesheet(definition, {
+    block: (one, id, side) => brandBlock(one, rules, id, fontBase, side),
+    name: webSettingName,
+    value: webSettingValue,
+  });
+  const coarse = coarseStylesheet(definition, id => brandGates(manifest.defaultBrand, id));
+  if (coarse !== '') parts.push(coarse);
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
     parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${inBlocksLayer(`${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`)}`);
@@ -399,6 +421,7 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const steps = scaleRules(definition);
   if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${steps}`));
   parts.push(canvasRules(definition));
+  if (dark !== '') parts.push(dark);
   // Print last, so paper's values follow each brand's own (0032).
   parts.push(printStylesheet(definition));
   const sheet = parts.join('\n');
@@ -629,7 +652,7 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     entries: cards,
     words,
     content,
-    contract: { calls: contract.calls, actions: contract.actions, state: contract.state, ...(Object.keys(contract.maps ?? {}).length === 0 ? {} : { maps: contract.maps }), ...(usesSessions(definition) ? { apis: contract.apis } : {}) },
+    contract: { calls: contract.calls, actions: contract.actions, state: contract.state, ...(Object.keys(contract.constraints ?? {}).length === 0 ? {} : { constraints: contract.constraints }), ...(Object.keys(contract.maps ?? {}).length === 0 ? {} : { maps: contract.maps }), ...(Object.keys(contract.apis ?? {}).length === 0 ? {} : { apis: contract.apis }) },
     // What the registry knows before anything loads: who provides each name, the tiers, and what each page activates and warms.
     plan: planOf(definition),
     helpers: definition.helpers,
@@ -1049,6 +1072,11 @@ export function classesWithoutRules(definition: Definition, outDir: string): str
   return [...new Set(written)].filter(name => !ruled(name)).sort();
 }
 
+/** The hashes of what was built (0124), so a running site fetches only the pieces that differ. A fixed site has none. */
+function indexOfBuild(whole: Record<string, unknown>): PieceIndex {
+  return { pieces: Object.fromEntries(Object.entries(piecesOf(whole)).map(([name, piece]) => [name, piece.hash])) };
+}
+
 export function webFiles(definition: Definition, outDir: string, options: { fontBase?: string; say?: (line: string) => void } = {}): OutputFile[] {
   const { manifest, words } = definition;
   const whole = { note: GENERATED_NOTE, ...webBundle(definition, options) };
@@ -1060,7 +1088,7 @@ export function webFiles(definition: Definition, outDir: string, options: { font
   const files: OutputFile[] = [
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },
     // A fixed build is read by the page alone, so it is written with no space in it.
-    { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify(whole, null, 2) : JSON.stringify(fixed.bundle)}\n` },
+    { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify({ ...whole, index: indexOfBuild(whole) }, null, 2) : JSON.stringify(fixed.bundle)}\n` },
     ...(fixed?.files ?? []),
     // The same plan the registry serves live as its `plan` key, so a site can start from a file and follow the key.
     { path: 'web/plan.json', content: `${JSON.stringify(planOf(definition), null, 2)}\n` },

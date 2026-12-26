@@ -15,7 +15,7 @@ A brand is one file of settings. This page shows how to add or change one, what 
 - A name that starts with `--palette-` is the brand's own raw value. Each brand may have its own palette, with different names.
 - Every other name is something a block asks for. Every brand must set exactly the same list of these.
 - An [optional setting](#optional-settings) may be left out. The brand then takes the shared file's value, or the product's default.
-- A value may point at another setting with `var(--name)`. It may only point at a setting in the same brand or in `brands/shared.css`.
+- A value may point at another setting with `var(--name)`. It may only point at a setting in the same brand or in `shared.css`, the settings every brand shares.
 - A comment (`/* ... */` ) is allowed. A selector or a block (`{ }`) is not: the loader reports it.
 
 The author never writes `[data-brand="a"]`. `generate` wraps each brand in the right selectors and writes one stylesheet for all of them.
@@ -34,6 +34,8 @@ The example is cut short. Send every setting the default brand's file sets, or t
 - The name is lowercase letters, digits and hyphens, at most 64 of them. `shared` is the shared file.
 - The door adds up to 64 brands. It cannot take one out: remove its line from `inregister.json` and its file by hand.
 - Its name for people is the same as its id. Change `brandNames` in `inregister.json` to give it another.
+
+Under every brand is the base: the shared settings, the floors, the optional settings and the scales, in `packages/definition/base/brands/` ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)). A release carries a copy of it. The product ships one brand there, `neutral.css`, with the reader's own fonts and plain greys. A definition of your own starts from it ([getting started](getting-started.md#start-an-empty-definition)).
 
 Or add it by hand:
 
@@ -98,13 +100,18 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR507 | A floor names a setting the brand does not have |
 | IR508 | A brand does not set something the blocks of a released library read |
 | IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
-| IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
+| IR514 | A value is longer than 2,000 characters, written or with every `var()` followed, or goes through more than 32 settings, or a name is longer than 128. Or a setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 | IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |
 | IR534 | `--wash-action-direction` is not one of the four directions, or a colour of the wash's gradient is not a solid colour the check can read |
 | IR526 | Warning. Words are under 12px, which the site allows with `smallWords`. See [words under 12px](#words-under-12px) |
 | IR527 | `smallWords` in `inregister.json` has no reason, or no size under 12px, so it allows nothing |
+| IR538 | A dark side named after no brand |
+| IR539 | A side that sets a setting its brand does not have |
+| IR540 | A dark side that sets something other than a colour, a gradient, a shadow or an image |
+| IR541 | A dark side that does not leave `--color-scheme` at `dark` |
+| IR542 | `--tap-min-coarse` is smaller than `--tap-min`, or cannot be measured |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -133,7 +140,7 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Placeholder | `--placeholder-height` | How tall a placeholder with `shape: row` is. The default is the row height |
 | Tap size and type sizes | `--tap-min`, `--tap-compact`, `--tap-roomy`, `--text-small`, `--text-body` | The least size of anything pressed, the two steps of the tap scale for one use that needs another size, and the small and body steps of the size scale. Optional, with defaults (44px, 32px, 56px, 13px, 15px), and held by floors. See below |
 | Row, tab, symbol and tooltip sizes | `--row-height`, `--tab-height`, `--tab-weight`, `--tab-weight-selected`, `--tab-selected-text`, `--icon-size`, `--tip-size`, `--tip-radius`, `--tip-padding-inline`, `--tip-padding-block` | The least height of a row of links or choices (a menu item, a nav link, a crumb, a page number) and of a tab, the weight of a tab's words and of the chosen tab's and the colour of its words (held readable by a floor), the size of a symbol when its use names no step of the icon scale, and a tooltip's words, corners and the room round them. Optional: a brand may set its own. The defaults are 2.25rem, the row height, 500, 600, 20px, the body size, the control radius, space step 2 and space step 1. A row and a tab may not be under 24px, nor a tooltip's words under 12px (IR512, unless the site allows [small words](#words-under-12px)). One use names another size or colour of a symbol with `iconsize` and `icontone` on the icon, and a button's words take a `weight` and a `tone` step |
-| Shared | `--space-0`, `--font-code`, `--icon-line`, `--avatar-size`, `--dot-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in `brands/shared.css` |
+| Shared | `--space-0`, `--font-code`, `--icon-line`, `--avatar-size`, `--dot-size`, `--text-area-min`, `--scroll-max` | The same in every brand. They live in the base's `shared.css`; a definition's own `brands/shared.css` adds to them |
 | Framed icon | `--icon-frame-size` | How wide and tall the soft square or circle round a framed icon is. Optional: the default is 3rem |
 | Shared control sizes | `--group-label-height`, `--badge-height`, `--tag-height`, `--text-badge`, `--badge-icon-size`, `--meter-height` | A sidebar group label, a badge, a tag (its own height, so a 20px count and a 32px chip can sit in one brand), its words and its icon, and a progress bar or meter. The same in every brand. They live in `brands/shared.css` |
 | Button and field sizes | `--button-height`, `--button-padding-block`, `--button-padding-inline`, `--button-padding-inline-compact`, `--field-height` | How tall a button is and the room round its words, and how tall a field is, each apart from the tap size, so a brand can draw 32px buttons beside 56px fields (#228). Optional: the heights default to the tap size, and the padding to space steps 2, 4 and 3. The heights may not be under 24px (IR512). A use given a `tap` step takes that step's size, for a button or a field as for anything pressed |
@@ -209,7 +216,7 @@ A `text` or a `badge` then takes `size: micro`. A table cell holds its own block
 
 ### Scales
 
-A page never types a size or a colour. When one use of a block needs its own look, it names a **step** on a scale: `gap: 4`, not `gap: 20px`. The steps are the same in every brand, and each brand gives every step its own value. `brands/scales.json` lists the scales:
+A page never types a size or a colour. When one use of a block needs its own look, it names a **step** on a scale: `gap: 4`, not `gap: 20px`. The steps are the same in every brand, and each brand gives every step its own value. `brands/scales.json` lists the scales, and each says what its steps take ([the definition format](definition-format.md#what-a-scales-steps-take)):
 
 | Scale | Steps | Each step reads | Used by |
 |---|---|---|---|
@@ -238,7 +245,7 @@ A page never types a size or a colour. When one use of a block needs its own loo
 A block's card says which scale a setting takes by writing `"gap?": "scale:space"`, the way an icon is `string:icon`. Written `"scale:space per screen"`, the setting also takes a step per screen, such as `"5 lg:6"` ([definition format](definition-format.md#screen-sizes-and-layout-widths)), and the brand stylesheet has a class for each step at each of Tailwind's screen sizes. Type takes one too: `"size": "small lg:body"` and `"leading": "normal lg:snug"` on text and headings. Each class reads the step's one brand setting, so a step's floor holds at every screen size. The loader turns that into the list of steps, so a card cannot invent step names of its own (IR126). A typed-in value is refused with the steps in the fix (IR125).
 
 - **Brands choose values.** `--space-1` to `--space-8` are optional settings with defaults, so a brand may set its own. The steps must not shrink as they go up (IR510). `--space-0` is always none.
-- **A customer may add a step.** A site adds a step in its own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` or `before` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)). A step a site adds that no page, composition or block then uses is a warning (IR530): a person who changes its setting would see nothing happen. Use it, or take it out of `brands/scales.json` and every brand. A step counts as used when a block is given it (in a step per screen too), when a block's code names its class, or when a brand setting reads its setting.
+- **A customer may add a step.** Send it to the registry in `scales` ([the registry](registry.md#register)), or add it in the site's own `brands/scales.json`, for example `{ "scales": { "space": { "steps": [9] } } }`. Every brand must then set `--space-9` (IR501), and the web output writes its class. A step goes at the end of its scale unless the site places it with `after` or `before` (below), so on a scale whose steps must grow it must be at least as large as the step before it (IR510). `migrate capture` adds steps this way for every value a site uses that no step holds ([migrating](migrating.md#start-from-the-rendered-site)). A step a site adds that no page, composition or block then uses is a warning (IR530): a person who changes its setting would see nothing happen. Use it, or take it out of `brands/scales.json` and every brand. A step counts as used when a block is given it (in a step per screen too), when a block's code names its class, or when a brand setting reads its setting.
   - **In the middle of a scale.** A step goes on the end unless the site says where. A value measured between two steps, such as a 17px font between body (15px) and lede, is placed with `after`, naming the step it comes straight after:
 
     ```json
@@ -269,11 +276,13 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out. Each has a purpose and a default, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
+Every setting the product reads says what it takes, and a value of another kind is refused (IR536): a setting every brand sets says it in the base's `brands/kinds.json` ([the definition format](definition-format.md#the-settings-every-brand-sets)).
+
+`brands/optional.json` lists settings a brand may leave out. Each has a purpose, a default and a kind, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. A value of another kind, or past a setting's least or most, is refused (IR536), and so is a setting with no kind (IR537), see [0129](decisions/0129-every-optional-brand-setting-says-its-kind.md). The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
 
 | Setting | Default | What it does |
 |---|---|---|
-| `--card-border-image` | `none` | A picture drawn in a card's border (a CSS `border-image` value). The border widths say how thick |
+| `--card-border-image` | `none` | A registered image drawn in a card's border, by name, then how it is cut, such as `frame 30 stretch`. The border widths say how thick |
 | `--title-fill` | `none` | A gradient drawn inside the letters of the page's own title (the rank 1 heading) |
 | `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to `transparent` so a gradient shows |
 | `--display-wrap` | `balance` | How the lines of a heading at display size break: `balance` makes them about as long as each other, `wrap` fills each before the next |
@@ -284,7 +293,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--section-gap`, `--section-heading-gap` | `var(--space-6)`, `var(--space-3)` | The section rhythm: the room between the sections of a stack with `"look": "sections"`, and the room after a heading in it. A page that uses the look needs no spacers between its parts. A run of spacers is a warning (IR179) |
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
-The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+The three sample brands each set their own motion values. Where the title's letters are see-through, each colour of `--title-fill` must reach 3 to 1 on the page (IR505).
 
 ### One part with a look of its own
 
@@ -320,7 +329,7 @@ A brand value may not write a gradient (IR514). The product draws two from a bra
 
 ### A panel filled with a gradient
 
-A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md), proposed). This is the hero panel, the summary tile and the side of a sign-in page.
+A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md)). This is the hero panel, the summary tile and the side of a sign-in page.
 
 | Setting | What it decides | Default |
 |---|---|---|
@@ -373,7 +382,7 @@ With `--chosen-text` set, a picked card draws what it holds as an [inverse panel
 
 ## Page backdrop
 
-A page may sit on soft radial glows behind everything, such as a faint blue light in one top corner and a green one in the other. They are brand settings, drawn by the page frame (a page set to `full`, the default), so no site writes them in its own CSS ([0042](decisions/0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md), proposed).
+A page may sit on soft radial glows behind everything, such as a faint blue light in one top corner and a green one in the other. They are brand settings, drawn by the page frame (a page set to `full`, the default), so no site writes them in its own CSS ([0042](decisions/0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md)).
 
 ```css
 --page-backdrop-1: color-mix(in srgb, var(--palette-blue) 3%, transparent);
@@ -391,7 +400,7 @@ A page may sit on soft radial glows behind everything, such as a faint blue ligh
 - **Every floor still holds.** Words and edges on the page may sit over any glow, so the check lays every glow at full strength over the page colour, the way they meet at their brightest, and measures every floor that sits on the page against that again (IR505). A brand that wants stronger glows picks colours nearer its page colour.
 - **Only a look.** The glows are not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule. They carry no meaning. A page set to `plain` draws no frame, so no glows.
 - The sample's brand A has two faint glows. Brands B and C have none.
-- **Apart from the frame.** A page set to `full` has its backdrop unless it says `"backdrop": false`, and a page set to `plain` may ask for it with `"backdrop": true`, with no padding ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md), proposed).
+- **Apart from the frame.** A page set to `full` has its backdrop unless it says `"backdrop": false`, and a page set to `plain` may ask for it with `"backdrop": true`, with no padding ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md)).
 
 ### Page padding, grain, canvas and selected words
 
@@ -572,6 +581,31 @@ The page binds the image block's `picture` to content, never types it in: `{ "us
 
 `--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.
 
+## A dark side
+
+A brand may have a **dark side**: a file beside it that holds only what differs when the reader wants dark ([0130](decisions/0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md)). It is still the same brand, so pages, blocks and `data-brand` say nothing new. The sample's brand `a` has one.
+
+```css
+/* definition/brands/a.dark.css */
+--color-scheme: dark;
+--palette-night: #101522;
+--color-surface: var(--palette-night);
+```
+
+- It applies on a screen whose reader prefers dark. It never applies in print.
+- To hold one side, put `data-color-scheme="light"` or `"dark"` on the root element or on a part's host. It wins over the reader's setting, both ways. A part drawn in the page, not in a shadow root, says `data-brand` beside it, since the values come from a brand. A page drawn on a server with parts in shadow roots passes `colorScheme` to `renderPageToHtml`.
+- It may set colours, gradients, shadows, images and `--color-scheme`, which must be `dark`. A size, a font, a motion time or a print ink is refused (IR540). A look that changes those is another brand.
+- A setting it names is one the brand has, or a raw value of its own that starts with `--palette-` (IR539).
+- Every brand rule runs on the side laid over its brand, so the floors hold in the dark too. A problem there is said of `brands/<brand>.dark.css`.
+- An image may have another picture on a dark side: the variant `a.dark` of brand `a`.
+- A brand with no dark side looks the same for everyone. A brand that is always dark, such as `c`, stays as it is.
+- Through the door it is `register { "dark": { "a": { "--color-surface": "#101522" } } }`. `null` takes a setting out, and a side with nothing left is taken away.
+- The phone outputs carry the light brand only, for now.
+
+## A finger needs more room
+
+`--tap-min-coarse` is the tap size where the pointer is coarse, such as a finger on a touch screen. It takes the place of `--tap-min` there and may only be larger (IR542). A brand that leaves it out reads `--tap-min` everywhere. A step one use names (`compact`, `roomy`) keeps its own size. It is read when the stylesheet is written, so a page cannot change it live.
+
 ## A dark area
 
 **A side bar.** `stack` takes `surface`, as a drawer does, so a dark side bar beside a light page is `{ "stack": { "surface": "inverse", "height": "stays", "screens": "lg", "children": [...] } }`. A drawer for a phone takes `surface: inverse` too, and its surface runs to its foot. Its primary button is drawn light unless the brand sets `--inverse-button-surface` and `--inverse-button-text`. A quiet button keeps its fill unless the brand sets `--inverse-quiet-surface` (such as `transparent`) and `--inverse-quiet-text`. Its links are a `region` with `look: side`; the current one takes `--nav-current-surface`, `--nav-current-text`, `--nav-current-mark`, and on the dark surface `--inverse-nav-current-surface` ([0110](decisions/0110-a-side-bar-has-a-surface-of-its-own.md)) and `--inverse-nav-current-mark`. That mark must be seen (3) on the item's fill. `transparent` draws none, and then the fill must be seen (3) on the panel, so something always shows the current page (IR505, [0114](decisions/0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md)). A link with no `tone` takes `--side-link-text` at rest, and `--inverse-side-link-text` on the dark surface, each held at 4.5 on what a side bar is drawn on, so the links can be apart from the muted words. A link in it keeps its own `tone` at rest, such as `"tone": "muted"`; under a pointer it takes the words' colour, and current it takes the current item's. On the dark surface `muted` is the words' colour unless the brand sets `--inverse-muted`, at least 4.5 on the panel and on a card in it. A quiet link never needs a brand of its own.
@@ -601,7 +635,7 @@ The check cannot see the photo. It measures the words over a pure white and a pu
 
 ## The readability floors
 
-A floor is a pair that must stay readable. `definition/brands/floors.json` lists them:
+A floor is a pair that must stay readable. The base lists the product's, in `packages/definition/base/brands/floors.json`, and a definition adds its own in `brands/floors.json`:
 
 ```json
 { "text": "--button-text", "on": "--button-surface", "min": 4.5, "kind": "text", "why": "A button's label must be readable on the button." }
@@ -618,14 +652,14 @@ IR505 brands/a.css: --button-text on --button-surface: In brand "a", "--button-t
 - Contrast is measured for hex (3, 4, 6 or 8 digits), `rgb()`, `rgba()`, `hsl()`, `hsla()`, `oklch()`, `oklab()`, `color-mix(in srgb, ...)` and colour names, after every `var()` is followed. A colour outside what a screen can draw is clamped to the nearest one it can. A see-through surface is laid over `--color-surface`, and see-through text over its surface, before measuring. For anything else (a gradient, a `var()` with a fallback) the check warns (IR506). If a see-through surface has no solid page colour behind it, the check warns (IR509). Neither warning measures the pair.
 - A floor that names a setting the brand lacks is IR507.
 
-To add a floor, add an entry to `floors.json`. The check applies it to every brand at once. The current floors, with each sample brand's measured ratio, are in [brand settings](reference/brand-settings.md#readability-floors). The same standard is held in the browser by `bun run a11y`, which measures what is really drawn: see [accessibility](accessibility.md).
+To add a floor, add an entry to `floors.json`: the base's for one every definition must keep, your own for one of yours. The check applies it to every brand at once. The current floors, with each sample brand's measured ratio, are in [brand settings](reference/brand-settings.md#readability-floors). The same standard is held in the browser by `bun run a11y`, which measures what is really drawn: see [accessibility](accessibility.md).
 
 ## When a block needs a setting that does not exist
 
 A block never types a colour, size or timing (the check refuses it: IR708, IR709, and a test holds the blocks' code to it). If a block needs one:
 
 1. Add the setting to `packages/web/src/styles.css`'s `@theme inline` block if a utility class should use it.
-2. Add it to every brand file, or to `brands/optional.json` with a default so brands may leave it out.
+2. Add it to every brand file, or to `optional.json` (the base's for a setting of the product, your own for one of yours) with a default so brands may leave it out. A setting every brand must set says its kind in `brands/kinds.json` or through a scale.
 3. If text or an edge sits on a fill, add a floor.
 4. Run `bun run check` and `bun run a11y`.
 

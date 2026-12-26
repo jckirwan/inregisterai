@@ -36,6 +36,7 @@ node vendor/inregister/cli.mjs draw src/inregister/web/definition.json --port 41
 | `--port` | The port on this machine. There is no option for another address |
 | `--follow` | Your registry, or a project's address on one (`https://registry.example.com/p/shop`). It needs `https://`, or `http://` on this machine. Without it, a change needs a new build and a restart. Refused for a [site fixed at build time](using-in-a-site.md#a-site-fixed-at-build-time), whose browser follows none |
 | `INREGISTER_DRAW_KEY` | At least 32 characters. It does not start without one |
+| `INREGISTER_PROJECT_KEY` | Only to follow a [project](registry.md#projects): the project's key. The program asks the registry for a one-time code with it before every connect. Leave it unset for a shared registry |
 
 Run it as you run your server, under the same supervisor, so it starts again if it stops. In containers, let it share the site's network (`network_mode: "service:web"` in Compose, or the same pod), since it answers on `127.0.0.1` only.
 
@@ -174,30 +175,47 @@ import * as ir from '/vendor/inregister/web/index.js';
 
 const options = JSON.parse(document.getElementById('options').textContent);
 const target = document.getElementById('page').firstElementChild;
-let drawn = false;
-const draw = definition => {
-  ir.useDefinition(definition);
-  ir.drawPage(target, { ...options, definition });
-  drawn = true;
-};
+// What the site was built with. The registry's copy is compared with it, so only what changed is fetched.
+const built = await (await fetch('/inregister/web/definition.json')).json();
+ir.useDefinition(built);
 
-ir.followRegistry('https://registry.example.com', {
-  keys: ['definition', 'brands'],
+// Actions and shared state. Add `client` when an action calls your backend.
+const layer = ir.createContractLayer({
+  state: built.contract.state,
+  actions: built.contract.actions,
+  calls: built.contract.calls,
+  constraints: built.contract.constraints,
+  plan: built.plan,
+});
+layer.enter(options.page);
+
+let definition = built;
+let drawn;
+const draw = () => {
+  drawn = ir.drawPage(target, { ...options, definition, state: layer.state.get(), onAction: request => layer.run(request) });
+};
+layer.state.subscribe(state => drawn?.update(state));
+
+ir.followDefinition('https://registry.example.com', {
+  built,
+  onInStep: draw, // the registry holds what was built
+  onDefinition: next => {
+    definition = next; // it holds something newer
+    draw();
+  },
+  onApp: ({ contract, plan }) => layer.setContract(contract, plan),
   onState: ({ key, value }) => {
     if (key === 'brands') document.getElementById('brands').textContent = value;
-    else {
-      const taken = ir.take(value, ir.whyNotDrawable);
-      if ('value' in taken) draw(taken.value);
-    }
   },
 });
-setTimeout(async () => {
-  const built = await (await fetch('/inregister/web/definition.json')).json();
-  if (!drawn) draw(built);
+setTimeout(() => {
+  if (drawn === undefined) draw();
 }, 1500);
 ```
 
-Actions, and calls made after the first view, go through the contract layer as on any other site: see [following a registry live](using-in-a-site.md#following-a-registry-live) and [sign-in and the gateway](sign-in.md). If the two definitions differ, for the moment a change is on its way, the page is drawn once from the newer one, and what a person typed is kept.
+The page waits for the registry before it draws, so what the server drew is not redrawn from an older definition. `onInStep` is called when the registry holds exactly what was built, and `onDefinition` when it holds something else. The built definition is loaded on every visit, so let the browser cache it. If the two definitions differ, for the moment a change is on its way, the page is drawn once from the newer one, and what a person typed is kept.
+
+See [following a registry live](using-in-a-site.md#following-a-registry-live) and [sign-in and the gateway](sign-in.md) for the rest.
 
 ## When it is down
 

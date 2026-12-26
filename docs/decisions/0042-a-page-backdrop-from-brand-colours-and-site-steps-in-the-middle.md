@@ -1,6 +1,6 @@
 # 0042. A page backdrop built from brand colours, and a site's own step in the middle of a scale
 
-**Status:** Proposed, 2026-12-13. Built for issue #132 under the maintainer's principle that a page backdrop is built from brand colours only and is off in print and in forced colours; the maintainer accepts or changes this record.
+**Status:** Accepted, 2026-12-13, with the merge of #136. Built for issue #132 under the maintainer's principle that a page backdrop is built from brand colours only and is off in print and in forced colours. One line is changed by [0049](0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md): a plain page may have glows.
 **Box:** UI config and brand: base UI config (the backdrop settings, button states), UI config registry (a site's own steps)
 
 ## Context

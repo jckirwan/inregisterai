@@ -1,6 +1,6 @@
 # 0111. The action wash may run to a second colour
 
-**Status:** Proposed, 2026-12-25. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26, with the merge of #394. Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** UI config and brand: base UI config (two settings of the action wash, its floors and IR534)
 
 ## Context

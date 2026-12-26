@@ -29,6 +29,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { WebSocket } from 'ws';
 import { followRegistry } from '../../web/src/follow.ts';
+import { askLiveTicket } from '../../web/src/server/live-ticket.ts';
 import { take } from '../../web/src/last-good.ts';
 import { whyNotDrawable } from '../../web/src/render/drawable.ts';
 import { readLimited } from './body.ts';
@@ -81,6 +82,8 @@ export interface DrawServiceOptions {
   readonly definition: Readonly<Record<string, unknown>>;
   /** The registry to follow, such as `https://registry.example.com`. Left out, pages are drawn from `definition` alone. */
   readonly follow?: string;
+  /** The key of the project `follow` names (0123). With it, a one-time code is asked for before every connect. */
+  readonly followKey?: string;
   /** The key a request shows. At least LEAST_DRAW_KEY characters. */
   readonly key: string;
   /** The script of the drawing process, and what to hand it. */
@@ -320,6 +323,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       : followRegistry(options.follow, {
           keys: ['definition'],
           remember: false,
+          ...(options.followKey === undefined ? {} : { ticket: (signal: AbortSignal) => askLiveTicket(options.follow as string, options.followKey as string, signal) }),
           onState: ({ version, value }) => {
             arrived = { version, value };
             void tryArrived();
@@ -362,7 +366,10 @@ export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOp
   if (key === '') throw new Error('Set INREGISTER_DRAW_KEY to a key of your own, and give your server the same one. Make one with: openssl rand -hex 32');
   // The drawing process inherits the environment, and has no use for the key.
   delete process.env['INREGISTER_DRAW_KEY'];
-  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(follow === undefined ? {} : { follow }), log: line => console.error(line) });
+  // For a project on a hosted registry. A shared registry asks for none.
+  const followKey = process.env['INREGISTER_PROJECT_KEY'] ?? '';
+  delete process.env['INREGISTER_PROJECT_KEY'];
+  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(follow === undefined ? {} : { follow }), ...(follow === undefined || followKey === '' ? {} : { followKey }), log: line => console.error(line) });
   console.error(`Pages are drawn at ${service.url}/draw, for this machine only.${follow === undefined ? ' No registry is followed (--follow), so a change needs a new build and a restart.' : ''}`);
   return new Promise(resolve => {
     const stop = (): void => void service.close().then(() => resolve(0));

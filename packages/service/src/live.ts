@@ -8,6 +8,8 @@
  *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
  *   definition                 the definition as the web runtime takes it, as JSON, for a site to draw its own pages from
  *   plan                       which owner of state each name belongs to, who is always active, and what each page activates
+ *   index                      every piece of the definition with its hash, and the salt: what a site follows (0124)
+ *   def:<piece>                one piece of the definition with its hash (see pieces.ts in packages/definition)
  *   page:<name>:<language>     one page, drawn to HTML
  *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data)
  *
@@ -21,10 +23,8 @@
  * By default this is a service for one machine. It listens on the loopback address only, and turns away a request that
  * names another host or comes from a page on another site.
  *
- * One more thing is open to anyone, hosted or not: a trial of one brand colour, at `/try/brand`. It is kept apart from real
- * changes. A tried colour is checked by the real check, held in memory only, laid over Brand A's settings in the
- * `stylesheet` and `brands` keys, and pushed to subscribers. It is never written to a file or to the store, and no
- * listener of the registry hears of it. It clears itself ten minutes after the last accepted try.
+ * Where the registry's owner asked for it, a visitor may also try a brand colour, at `/try/brand` (see trial.ts). Off by
+ * default.
  *
  * With `public` it is a hosted service. Anyone may read: pages, the stylesheet, the web socket, and the looking tools
  * of the MCP server. Changing anything needs a sign-in (see auth.ts) or the write key, either sent as
@@ -43,8 +43,9 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
-import type { Definition } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, INDEX_KEY, MAX_BY_VALUE, PIECE_PREFIX, piecesOf, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
+import type { Definition, Piece } from '@inregister/definition';
+import type { Problem } from '../../check/src/index.ts';
 import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
 import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
@@ -55,6 +56,9 @@ import { plainLog } from './log-line.ts';
 import { createRegistryGateway } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
+import { contentProblems } from './guard.ts';
+import { createTrial } from './trial.ts';
+import type { TrialOptions } from './trial.ts';
 import type { Registry } from './registry.ts';
 
 export interface LiveOptions {
@@ -86,6 +90,8 @@ export interface LiveOptions {
      */
     readonly owner?: (request: IncomingMessage) => { readonly login: string; readonly id: number } | undefined;
   };
+  /** The brand and settings a visitor may try (see trial.ts). Left out, `/try/brand` answers 404. */
+  readonly trial?: TrialOptions;
   /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
   readonly attach?: boolean;
   /** A proxy in front adds the caller's address as the last `X-Forwarded-For` entry. Used to tell sockets of one client from another. Default off. */
@@ -141,8 +147,11 @@ export interface Live {
   readonly url: string;
   /** The current value of a key, worked out now if it has not been asked for before. `undefined` for a key that names nothing. */
   state(key: string): Promise<StateValue | undefined>;
-  /** Content for a page whose content comes from a content system. Kept in memory, for previews. */
-  setContent(page: string, content: unknown): Promise<void>;
+  /**
+   * Content for a page whose content comes from a content system. Kept in memory, for previews. It gets the check a
+   * `register` of the same content would get: what is wrong is answered, and then nothing changes.
+   */
+  setContent(page: string, content: unknown): Promise<readonly Problem[]>;
   /** How many open sockets follow a key. For checks. */
   watching(key: string): number;
   /** How many `changed:` keys are held, each for a socket that follows it. */
@@ -166,14 +175,6 @@ const MAX_CHANGED_PER_ADDRESS = MAX_HELD_CHANGED / 50;
 /** The most new `changed:` follows one client address may start in a minute. */
 const CHANGED_FOLLOW_RATE = 600;
 const MAX_BODY = 2 * 1024 * 1024;
-/** The brand a visitor may try settings on, and the only settings of it they may try. Add a name here to allow more. */
-const TRIAL_BRAND = 'a';
-const TRIAL_SETTINGS: readonly string[] = ['--palette-blue'];
-const TRIAL_BODY = 2 * 1024;
-const TRIAL_LIFE = 10 * 60_000;
-const TRIAL_RATE = 30;
-const TRIAL_WINDOW = 60_000;
-const TRIAL_ADDRESS = '/try/brand';
 const CHANGED_BODY = 8 * 1024;
 const CHANGED_ITEMS = 50;
 const CHANGED_RATE = 120;
@@ -259,11 +260,22 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const subscribers = new Map<string, Set<WebSocket>>();
   /** The `changed:` keys held in `states`. A key is held only while a socket follows it. */
   const heldChanged = new Set<string>();
-  const handedIn = new Map<string, unknown>();
-  // The trial: settings laid over Brand A for now. In memory only.
-  let trial: Readonly<Record<string, string>> = {};
-  let trialTimer: ReturnType<typeof setTimeout> | undefined;
-  const tries = new RateWindow(TRIAL_RATE, TRIAL_WINDOW);
+  /** Content handed in for a page, with what the check said of it against one definition. */
+  const handedIn = new Map<string, { readonly content: unknown; definition: Definition; problems: readonly Problem[] }>();
+  /** The handed-in content of a page, checked again when the definition has changed. Throws rather than draw what now fails. */
+  const handedContent = (page: string): { readonly content?: unknown } => {
+    const held = handedIn.get(page);
+    // A page that no longer takes content is drawn without it.
+    if (held === undefined || pageCard(page)?.contentKey === undefined) return {};
+    if (held.definition !== registry.definition) {
+      held.problems = contentProblems(registry.definition, page, held.content);
+      held.definition = registry.definition;
+    }
+    const [first] = held.problems;
+    if (first !== undefined) throw new Error(`the content handed in for "${page}" now fails the check: ${first.code}: ${first.message} Hand it in again.`);
+    return { content: held.content };
+  };
+  const trial = options.trial === undefined ? undefined : createTrial(registry, options.trial, options.behindProxy === true);
   // The registry's own gateway, for site tokens only (0060). Its tokens are this registry's: a project has its own.
   const gateway = createRegistryGateway({ definition: () => registry.definition, behindProxy: options.behindProxy === true, log });
   const hosted = options.public;
@@ -339,12 +351,6 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return data;
   };
 
-  /** The definition with the trial laid over Brand A. With no trial, the definition as it is. */
-  const trialled = (): Definition => {
-    const { definition } = registry;
-    return Object.keys(trial).length === 0 ? definition : { ...definition, brands: { ...definition.brands, [TRIAL_BRAND]: { ...(definition.brands[TRIAL_BRAND] ?? {}), ...trial } } };
-  };
-
   /**
    * How many signals each `changed:` key has had. Joined signals count once. A key nobody follows is counted too, so a
    * later follower sees it, but the counts are bounded: past `maxSignalCounts`, the oldest count of a key no socket holds
@@ -370,6 +376,18 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
   const backendRate = new RateWindow(CHANGED_RATE, 60_000);
 
+  /**
+   * The web definition of the registry as it stands, and its pieces, each worked out once for each version however many
+   * keys and connections ask. A Map, so a key a caller wrote finds only a piece.
+   */
+  let built: { readonly of: Definition; readonly at: number; bundle?: ReturnType<typeof webDefinition>; pieces?: ReadonlyMap<string, Piece> } | undefined;
+  const current = (): NonNullable<typeof built> => {
+    if (built?.of !== registry.definition || built.at !== registry.version) built = { of: registry.definition, at: registry.version };
+    return built;
+  };
+  const bundle = (): ReturnType<typeof webDefinition> => (current().bundle ??= webDefinition(registry.definition, generatorOptions));
+  const pieces = (): ReadonlyMap<string, Piece> => (current().pieces ??= new Map(Object.entries(piecesOf(bundle()))));
+
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
     if (key.startsWith('changed:')) {
@@ -378,15 +396,19 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       if (ownValue(registry.definition.contract.calls, call)?.changes === undefined) return undefined;
       return String(signalCounts.get(key) ?? 0);
     }
-    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(trialled(), generatorOptions)}`;
-    if (key === 'brands') return brandStylesheet(trialled(), generatorOptions);
-    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
+    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(registry.definition, generatorOptions)}`;
+    if (key === 'brands') return brandStylesheet(registry.definition, generatorOptions);
+    if (key === 'definition') return JSON.stringify(bundle());
     if (key === 'plan') return JSON.stringify({ ...planOf(registry.definition), salt: signalSalt });
+    if (key === INDEX_KEY) return JSON.stringify({ salt: signalSalt, pieces: Object.fromEntries([...pieces()].map(([name, piece]) => [name, piece.hash])) });
+    if (key.startsWith(PIECE_PREFIX)) {
+      const piece = pieces().get(key.slice(PIECE_PREFIX.length));
+      return piece === undefined ? undefined : JSON.stringify(piece);
+    }
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
-    const content = handedIn.get(name);
-    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
+    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...handedContent(name) });
   };
 
   const send = (socket: WebSocket, message: Readonly<Record<string, unknown>>): void => {
@@ -424,7 +446,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       heldChanged.delete(key);
       if (states.delete(key)) {
         // The version is kept, so the key counts on from here if it comes back. Those who followed it are told and let go.
-        for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message: `The page for "${key}" is gone. It was taken out of the registry.` });
+        const message = key.startsWith(PIECE_PREFIX) ? `There is no piece "${key.slice(PIECE_PREFIX.length)}" any more. It was taken out of the registry.` : `The page for "${key}" is gone. It was taken out of the registry.`;
+        for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message });
         subscribers.delete(key);
       }
       return undefined;
@@ -693,18 +716,6 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     response.end(head ? undefined : bytes);
   };
 
-  /** Puts the trial in place, or clears it, and tells everyone who follows the brand settings. */
-  const setTrial = (next: Readonly<Record<string, string>>): Promise<unknown> => {
-    trial = next;
-    if (trialTimer !== undefined) clearTimeout(trialTimer);
-    trialTimer = undefined;
-    if (Object.keys(next).length > 0) {
-      trialTimer = setTimeout(() => void setTrial({}), TRIAL_LIFE);
-      trialTimer.unref();
-    }
-    return inTurn(() => refreshKeys(['stylesheet', 'brands'].filter(key => states.has(key))));
-  };
-
   /**
    * `POST /changed`: the backend says a call's data changed. Only the backend's own key is taken (never the write key
    * or a sign-in), and never a request from a page. The message names a call and the fields that pick out entries,
@@ -786,71 +797,16 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     return say(202, { accepted: list.length });
   };
 
-  /** Is this caller over its share of tries? Counts this one when it is not. */
-  const overRate = (request: IncomingMessage): boolean => tries.over(clientAddress(request, options.behindProxy === true));
-
-  /**
-   * The trial route. Open to anyone. `POST` tries settings, `DELETE` clears them.
-   * Said plainly: a refusal is 422 with the check's own problems. A caller that reaches this through the stand-in
-   * backend (`standIn`) is answered 200 whatever happens, because a site's generated client keeps nothing of a failed
-   * call, and the page needs the answer to show it. The body says whether it was accepted either way.
-   */
-  const tryBrand = async (request: IncomingMessage, response: ServerResponse, standIn: boolean): Promise<void> => {
-    const cors = { 'access-control-allow-origin': '*', 'access-control-allow-methods': 'POST, DELETE, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' };
-    const say = (status: number, body: Readonly<Record<string, unknown>>): void => {
-      response.writeHead(standIn && status === 422 ? 200 : status, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors });
-      response.end(JSON.stringify(body));
-    };
-    const refuse = (status: number, message: string, fix: string, code = 'TRY'): void => say(status, { accepted: false, message, problems: [{ code, message, fix }] });
-    if (request.method === 'OPTIONS') {
-      response.writeHead(204, cors);
-      return void response.end();
-    }
-    if (request.method !== 'POST' && request.method !== 'DELETE') return refuse(405, 'Only POST and DELETE are answered here.', 'Send POST to try a colour, or DELETE to clear it.');
-    if (overRate(request)) return refuse(429, 'Too many tries. Wait a minute and try again.', 'At most 30 tries a minute are answered.');
-    if (request.method === 'DELETE') {
-      request.resume();
-      await setTrial({});
-      return say(200, { accepted: true, message: '' });
-    }
-    let body: unknown;
-    try {
-      const text = await readBody(request, TRIAL_BODY);
-      if (text === 'too-large') return refuse(413, 'The body is too large. The most is 2 KB.', 'Send a small JSON body.');
-      body = JSON.parse(text);
-    } catch {
-      return refuse(400, 'The body must be small JSON, such as { "settings": { "--palette-blue": "#2447f9" } }.', 'Send JSON of that shape.');
-    }
-    const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
-    // The settings may be given under "settings", or as the body itself, which is how a call from a page sends its fields.
-    const given = plain(body) ? (plain(body['settings']) ? body['settings'] : body) : undefined;
-    const names = given === undefined ? [] : Object.keys(given);
-    if (given === undefined || names.length === 0) return refuse(422, 'Give at least one setting to try.', `The settings that may be tried are ${TRIAL_SETTINGS.join(', ')}.`);
-    const settings: Record<string, string> = {};
-    for (const name of names) {
-      const value = ownValue(given, name);
-      if (!TRIAL_SETTINGS.includes(name)) return refuse(422, `"${name}" cannot be tried here.`, `The settings that may be tried are ${TRIAL_SETTINGS.join(', ')}.`);
-      if (typeof value !== 'string' || !/^#[0-9a-fA-F]{6}$/.test(value)) return refuse(422, `"${name}" must be a colour written as #rrggbb.`, 'Send a colour such as #2447f9.');
-      settings[name] = value;
-    }
-    // The real check, with nothing written and nobody told.
-    const answer = registry.register({ brands: { [TRIAL_BRAND]: { ...trial, ...settings } } }, { dryRun: true });
-    if (!answer.accepted) {
-      const [first] = answer.problems;
-      return say(422, { accepted: false, message: first?.message ?? 'The change was refused.', problems: answer.problems.map(({ code, message, fix }) => ({ code, message, ...(fix === undefined ? {} : { fix }) })) });
-    }
-    await setTrial({ ...trial, ...settings });
-    return say(200, { accepted: true, message: '' });
-  };
-
   const handle = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const url = new URL(request.url ?? '/', 'http://localhost');
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
     if (url.pathname === '/health') {
       // A definition that fails the check is not served as fine: a deploy that waits on this stops before the site follows it (issue 247).
+      // Asked first: a hosted registry looks at its files again here.
+      const held = registry.held;
       const failing = registry.problems.filter(problem => problem.severity === 'error');
       const reason = failing[0] === undefined ? {} : { reason: `${failing[0].code}: ${failing[0].message} (${failing[0].where})`, problems: failing.length };
-      return answer(response, failing.length === 0 ? 200 : 503, 'application/json', JSON.stringify({ ok: failing.length === 0, ...reason, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
+      return answer(response, failing.length === 0 ? 200 : 503, 'application/json', JSON.stringify({ ok: failing.length === 0, ...reason, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(held === undefined ? {} : { held }), ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     }
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
     if (options.before !== undefined && (await options.before(request, response))) return;
@@ -862,7 +818,6 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     }
     const manifest = registry.definition.manifest;
 
-    // The trial of a brand colour, apart from every real change.
     if (parts.length === 1 && parts[0] === 'changed') return changed(request, response);
     if (parts[0] === 'gateway') {
       const who = identify(request);
@@ -870,8 +825,12 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       const owner = who.kind === 'writer' && (who.owner === true || isMaintainer(who.who, who.id));
       return gateway.handle(request, response, parts.slice(1), { writer: who.kind === 'writer', owner });
     }
-    if (parts.length === 2 && parts[0] === 'try' && parts[1] === 'brand') return tryBrand(request, response, false);
-    if (parts.length === 3 && parts[0] === 'backend' && `/${parts.slice(1).join('/')}` === TRIAL_ADDRESS) return tryBrand(request, response, true);
+    // The trial of a brand colour, apart from every real change: at its own address, and as a call of the stand-in backend.
+    const path = parts.join('/');
+    if (path === 'try/brand' || path === 'backend/try/brand') {
+      if (trial?.on() !== true) return answer(response, 404, 'text/plain', 'No trial of a brand colour is turned on here.');
+      return trial.handle(request, response, parts[0] === 'backend');
+    }
 
     // The stand-in backend: a call's own method and path, under /backend.
     if (parts[0] === 'backend') {
@@ -929,7 +888,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       } catch {
         return answer(response, 400, 'text/plain', 'The content must be JSON, and under 2 MB.');
       }
-      await live.setContent(parts[1], content);
+      const problems = await live.setContent(parts[1], content);
+      if (problems.length > 0) return answer(response, 422, 'application/json', JSON.stringify({ accepted: false, problems: problems.map(({ code, message, where, fix }) => ({ code, message, where, ...(fix === undefined ? {} : { fix }) })) }));
       log(`content: ${who.who} handed in content for ${parts[1]}`);
       return answer(response, 200, 'text/plain', `Content for "${parts[1]}" is in place.`);
     }
@@ -1093,13 +1053,15 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     watching: key => subscribers.get(key)?.size ?? 0,
     heldChanged: () => heldChanged.size,
     async setContent(page, content) {
-      handedIn.set(page, content);
+      const problems = contentProblems(registry.definition, page, content);
+      if (problems.length > 0) return problems;
+      handedIn.set(page, { content, definition: registry.definition, problems });
       await inTurn(() => refreshKeys([...states.keys()].filter(key => key.startsWith(`page:${page}:`))));
+      return [];
     },
     async close() {
       stopListening();
       clearInterval(heartbeat);
-      if (trialTimer !== undefined) clearTimeout(trialTimer);
       await mcpHandler?.close();
       for (const socket of sockets.clients) socket.close(1001, 'the service is stopping');
       await new Promise<void>(resolve => sockets.close(() => resolve()));

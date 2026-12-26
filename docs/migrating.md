@@ -45,9 +45,22 @@ Scan first, with finding keys:
 bun run scan apps/messy-app --json --no-report > findings.json
 ```
 
+### What moves with nobody touching it
+
+A trial on eight public sites, four built on shadcn/ui and four on MUI, as plans with `--swap` and nothing written:
+
+| What | How much |
+|---|---|
+| shadcn/ui sites with their own colours to connect | 3 of 4, with 20, 26 and 33 settings. All three have a dark look, so none of their components is swapped |
+| MUI sites whose theme is connected | 4 of 4 |
+| Library components swapped on the other five sites | 1 of about 1,700 uses |
+| Findings with one right answer | 0 of about 2,300 |
+
+So the first run moves the brand and little else. The screens are your AI tool's part.
+
 ## Then your AI tool
 
-Step two is two things, in this order ([0099](decisions/0099-migration-connects-the-brand-first.md), proposed).
+Step two is two things, in this order ([0099](decisions/0099-migration-connects-the-brand-first.md)).
 
 1. **The brand first.** Your own design settings come from the registry, and your old screens follow them. No screen is rewritten.
 2. **Then the components.** Your AI tool moves your screens into the definition, one file at a time, where they are drawn from the registry's blocks and compositions.
@@ -95,7 +108,7 @@ bun packages/migrate/src/cli.ts capture http://localhost:3000 \
   --routes / /about /work --widths 390,1440 --out capture --library-release dist/release
 ```
 
-`--routes` and `--widths` take every value up to the next option. The defaults are `/`, 390 and 1440, and the folder `capture`. It never writes into the site. The decision is in [0037](decisions/0037-capture-reads-the-rendered-site.md) (proposed).
+`--routes` and `--widths` take every value up to the next option. The defaults are `/`, 390 and 1440, and the folder `capture`. It never writes into the site. The decision is in [0037](decisions/0037-capture-reads-the-rendered-site.md).
 
 | In the folder | What it holds |
 |---|---|

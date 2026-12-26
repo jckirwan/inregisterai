@@ -1,6 +1,6 @@
 # 0012. State slices, unique keys, one owner
 
-**Status:** Accepted, 2026-12-08
+**Status:** Accepted, 2026-12-08. Partly replaced by [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md): a value goes back to its start when a newer declaration no longer fits it, or keeps it another way
 **Box:** State: UI only, API, state registry
 
 ## Context

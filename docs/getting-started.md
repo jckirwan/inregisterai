@@ -211,6 +211,43 @@ rm -rf definition-copy
 
 Your real `definition/` was never touched. `generated/` is rebuilt by `bun run generate` and is not committed.
 
+## Start an empty definition
+
+Step 5 copies the whole sample, which is the way to look around. A definition of your own starts empty, on the product's base, with the one brand the product ships. That brand is neutral: your reader's own fonts, plain greys, no files to fetch ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)).
+
+Build the release, which carries the atoms, the base and the neutral brand. Then make three files:
+
+```sh
+bun run release
+mkdir -p my-definition/brands my-definition/words
+cp dist/release/library/brands/neutral.css my-definition/brands/neutral.css
+echo '{}' > my-definition/words/en.json
+cat > my-definition/inregister.json <<'JSON'
+{
+  "name": "My site",
+  "brands": ["neutral"],
+  "defaultBrand": "neutral",
+  "brandNames": { "neutral": "Neutral" },
+  "languages": ["en"],
+  "defaultLanguage": "en",
+  "rightToLeft": [],
+  "targets": ["web"],
+  "library": "../dist/release/library"
+}
+JSON
+node dist/release/cli.mjs check my-definition
+```
+
+```text
+Check passed: 0 errors, 0 warnings.
+```
+
+It has no pages, no words and no brand of anyone else's. Change `brands/neutral.css` to make it yours, and add pages with `register` or by hand. Delete the folder when you are done:
+
+```sh
+rm -rf my-definition
+```
+
 ## Where next
 
 - To use the blocks in your own site: [using it in a site](using-in-a-site.md).

@@ -3,7 +3,7 @@
  * as CSS follows the brand by itself and needs none of this.
  *
  * A brand changes when a followed registry hands over a newer one (`follow.ts` raises `ir-brand` once the site has taken
- * it), when `data-brand` changes, or when the site says so by raising `ir-brand` on the document itself.
+ * it), when `data-brand` or `data-color-scheme` changes, when the reader turns dark on or off, or when the site says so by raising `ir-brand` on the document itself.
  */
 export const BRAND_EVENT = 'ir-brand';
 
@@ -34,5 +34,7 @@ export function watchBrand(reader: Reader, redraw: (reader: Reader) => void): vo
     }
   };
   document.addEventListener(BRAND_EVENT, all);
-  if (typeof MutationObserver !== 'undefined') new MutationObserver(all).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-brand'] });
+  if (typeof MutationObserver !== 'undefined') new MutationObserver(all).observe(document.documentElement, { subtree: true, attributes: true, attributeFilter: ['data-brand', 'data-color-scheme'] });
+  // A brand's dark side takes over by the reader's setting alone, with no attribute to watch (0130).
+  if (typeof matchMedia === 'function') matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', all);
 }

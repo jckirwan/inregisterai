@@ -1,3 +1,4 @@
+import type { Constraint } from './constraints.ts';
 import { ownerOfName } from './plan.ts';
 import type { Plan } from './plan.ts';
 import { expandItems, shortenItems } from './shorthand.ts';
@@ -6,7 +7,7 @@ import type { Action, Contract, Definition, Owner, OwnerFile, PageCard, StateSli
 /** The owner the old central files are read as. */
 export const LEGACY_OWNER = 'app';
 /** What an owner's file may hold. Anything else is something only the registry may set. */
-export const OWNER_FIELDS = ['purpose', 'slices', 'actions', 'code', 'wait'] as const;
+export const OWNER_FIELDS = ['purpose', 'slices', 'actions', 'constraints', 'code', 'wait'] as const;
 /** The least and most, in milliseconds, an owner may be waited for. */
 export const WAIT_RANGE = { min: 100, max: 15000 } as const;
 /** The default budget: the most owners active right after entering a page. */
@@ -22,6 +23,8 @@ const isObject = (value: unknown): value is Record<string, unknown> => typeof va
 export function ownerFromFile(name: string, file: string, written: OwnerFile, problems: string[] = []): Owner {
   const slices = expandItems((isObject(written.slices) ? written.slices : {}) as Record<string, StateSlice>, file, problems);
   const actions = expandItems((isObject(written.actions) ? written.actions : {}) as Record<string, Action>, file, problems);
+  if (written.constraints !== undefined && !isObject(written.constraints)) problems.push(`${file}: "constraints" must be a map of constraints by name`);
+  const constraints = isObject(written.constraints) ? (written.constraints as Record<string, Constraint>) : {};
   const extra = Object.keys(written).filter(key => !(OWNER_FIELDS as readonly string[]).includes(key));
   return {
     name,
@@ -29,6 +32,7 @@ export function ownerFromFile(name: string, file: string, written: OwnerFile, pr
     purpose: typeof written.purpose === 'string' ? written.purpose : '',
     slices,
     actions,
+    ...(Object.keys(constraints).length === 0 ? {} : { constraints }),
     ...(isObject(written.code) ? { code: written.code as Record<string, string> } : {}),
     ...(written.wait === undefined ? {} : { wait: written.wait }),
     extra,
@@ -41,6 +45,7 @@ export function ownerToFile(owner: Owner): OwnerFile {
     purpose: owner.purpose,
     ...(Object.keys(owner.slices).length === 0 ? {} : { slices: shortenItems(owner.slices as unknown as Record<string, never>) }),
     ...(Object.keys(owner.actions).length === 0 ? {} : { actions: shortenItems(owner.actions as unknown as Record<string, never>) }),
+    ...(owner.constraints === undefined ? {} : { constraints: owner.constraints }),
     ...(owner.code === undefined ? {} : { code: owner.code }),
     ...(owner.wait === undefined ? {} : { wait: owner.wait }),
   };
@@ -54,14 +59,18 @@ export function tiersFrom(raw: unknown, present: boolean): Tiers {
 }
 
 /** Every owner's slices and actions together, as `contract.state` and `contract.actions`. The first owner to give a name keeps it. */
-export function mergeOwners(owners: Readonly<Record<string, Owner>>): Pick<Contract, 'state' | 'actions'> {
+export function mergeOwners(owners: Readonly<Record<string, Owner>>): Pick<Contract, 'state' | 'actions' | 'constraints'> {
   const state: Record<string, StateSlice> = {};
   const actions: Record<string, Action> = {};
   for (const owner of Object.values(owners)) {
     for (const [name, slice] of Object.entries(owner.slices)) if (!Object.hasOwn(state, name)) state[name] = slice;
     for (const [name, action] of Object.entries(owner.actions)) if (!Object.hasOwn(actions, name)) actions[name] = action;
   }
-  return { state, actions };
+  const constraints: Record<string, Constraint> = {};
+  for (const owner of Object.values(owners)) {
+    for (const [name, constraint] of Object.entries(owner.constraints ?? {})) if (!Object.hasOwn(constraints, name)) constraints[name] = constraint;
+  }
+  return { state, actions, ...(Object.keys(constraints).length === 0 ? {} : { constraints }) };
 }
 
 /** What the registry knows before anything loads. The check, the generator, the service and the web runtime all use this one. */

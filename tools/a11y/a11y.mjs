@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all][,more]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|dark|all][,more]
 // Writes JSON into ./out (or $OUT), and reads the lists run.ts wrote from $IN (or $OUT). Exits 1 when any section finds a failure.
 import { chromium, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -35,8 +35,8 @@ const browser = await chromium.launch();
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void browser.close().finally(() => process.exit(130)));
 try {
 
-async function open(route, width, brand = 'a', lang = 'en') {
-  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
+async function open(route, width, brand = 'a', lang = 'en', scheme = 'light') {
+  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 }, colorScheme: scheme });
   const page = await ctx.newPage();
   page.setDefaultTimeout(STUCK);
   started(`${route} ${width}px brand ${brand} ${lang}`);
@@ -517,6 +517,48 @@ if (runs('controls')) {
     await ctx.close();
   }
   console.log('controls done');
+}
+
+// ---------- 1b. each brand's dark side (0130) ----------
+// The reader prefers dark, and every route is drawn in each brand that has a dark side: axe, the non-text contrast of
+// controls, and the open navigation. A brand whose dark side does not take over fails too, so a pass means it was drawn.
+if (runs('dark')) {
+  const store = {};
+  const sides = BRANDS.filter((brand) => fs.existsSync(new URL(`../../definition/brands/${brand}.dark.css`, import.meta.url)));
+  for (const route of ROUTES) for (const width of WIDTHS) for (const brand of sides) {
+    const { ctx, page } = await open(route, width, brand, 'en', 'dark');
+    const scheme = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue('--color-scheme').trim());
+    if (scheme !== 'dark') fail('dark', `${route} ${width}px brand ${brand}: the reader prefers dark and the page is drawn in "${scheme}"`);
+    await page.evaluate(inPage.helpers);
+    collect(store, await axe(page), { route, width, brand, lang: 'en', state: 'dark' });
+    for (const r of await page.evaluate(nonText)) fail('dark', `1.4.11 brand ${brand} dark, ${route} ${width}px: ${r.sel} ${r.what} ${r.ratio}`);
+    // Kept for a person to look at: the floors do not say whether a page looks right.
+    if (width === 1440) await page.screenshot({ path: `${OUT}/dark-${brand}${route.replaceAll('/', '-')}.png` });
+    await ctx.close();
+  }
+  // The site's own theme picker: it wins over the device both ways, `auto` gives the device back, and a brand with one side only
+  // says so and has nothing to pick.
+  const drawn = (page) => page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue('--color-scheme').trim());
+  for (const device of ['light', 'dark']) {
+    const { ctx, page } = await open('/', 320, 'a', 'en', device);
+    for (const [pick, want] of [['light', 'light'], ['dark', 'dark'], ['auto', device]]) {
+      await page.selectOption('select[name=scheme]', pick);
+      await page.waitForTimeout(100);
+      const got = await drawn(page);
+      if (got !== want) fail('dark', `the theme picker on "${pick}", on a device that is ${device}: drawn in "${got}"`);
+    }
+    for (const brand of BRANDS.filter((one) => !sides.includes(one))) {
+      await page.selectOption('select[name=brand]', brand);
+      await page.waitForTimeout(100);
+      const [off, says] = await page.evaluate(() => { const one = document.querySelector('select[name=scheme]'); return [one.disabled, one.selectedOptions[0].textContent]; });
+      const want = `Always ${await drawn(page)}`;
+      if (!off || says !== want) fail('dark', `brand ${brand} has one side, and the theme picker says "${says}" and not "${want}", ${off ? 'off' : 'on'}`);
+    }
+    await ctx.close();
+  }
+  dump('dark', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('dark', `${e.rule} (${e.impact}) brand ${e.brand} dark ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('dark done', sides.join(','), Object.keys(store).length);
 }
 
 // ---------- 5. every block inside the strong and inverse tones of a band ----------
@@ -1448,6 +1490,35 @@ if (runs('part')) {
   if (!planted) fail('part', 'the image with no text planted inside a shadow-root part was not found: the gate is not looking inside parts');
   await ctx.close();
   console.log('part done', Object.keys(store).length, planted ? 'planted fault found' : 'planted fault MISSED');
+}
+// ---------- every sample page in a brand that sets every optional setting (0129) ----------
+// The page at /set/ is the part page, with brand A's stylesheet written with every optional setting set to something other
+// than its default, so the gate sees each setting set and not only its default. It is brand A's, so a group that audits
+// other brands only has nothing to do here.
+if (runs('set')) {
+  const store = {};
+  if (BRANDS.includes('a')) {
+    for (const route of ROUTES) for (const width of WIDTHS) {
+      const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(STUCK);
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      started(`/set ${route} ${width}px`);
+      await page.goto(`${BASE}/set/?route=${encodeURIComponent(route)}&brand=a&lang=en`);
+      const drawn = await page
+        .waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0)
+        .then(() => true, () => false);
+      if (!drawn) fail('set', `${route}@${width}: the page was not drawn with every setting set`);
+      await scrollAll(page);
+      for (const error of errors) fail('set', `${route}@${width}: ${error}`);
+      collect(store, await axe(page), { route, width, brand: 'a', lang: 'en', state: 'set' });
+      await ctx.close();
+    }
+  }
+  dump('set', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('set', `${e.rule} (${e.impact}) ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('set done', Object.keys(store).length);
 }
 // ---------- 13. every atom keeps its control through a redraw (record 0053) ----------
 // Each atom is drawn with what its card requires, then every attribute it watches is set to each value worth trying and

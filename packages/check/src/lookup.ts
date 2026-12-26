@@ -8,7 +8,7 @@ import { closestNames } from './suggest.ts';
  */
 interface Lookups {
   readonly owners: Map<'slices' | 'actions', ReadonlyMap<string, Owner>>;
-  readonly names: Map<object, readonly string[]>;
+  readonly names: Map<object, { readonly names: readonly string[]; readonly weight: number }>;
   readonly closest: Map<object, Map<string, readonly string[]>>;
   pages?: ReadonlyMap<string, readonly string[]>;
   compared: number;
@@ -52,23 +52,33 @@ export function pagesUsing(definition: Definition, callName: string): readonly s
   return found.pages.get(callName) ?? [];
 }
 
-/** How many names one check compares to find the closest. Every real definition stays far below it. */
+/** How much comparing one check does to find the closest names. Every real definition stays far below it. */
 const MOST_COMPARED = 250_000;
 
 /**
- * The names closest to one that does not exist, as `closestNames` gives them. `among` is a list or a record that belongs to the
- * definition, so its names are read once. Past MOST_COMPARED there is no suggestion: the problem is the same, with the general fix.
+ * The names closest to one that does not exist, as `closestNames` gives them. Every rule asks here, so one limit holds for
+ * a whole check. `among` is a list or a record, and its names are read once. A long name counts for more, as comparing
+ * it costs more. Past the limit there is no suggestion: the problem is the same, with the general fix.
  */
 export function closestIn(definition: Definition, wanted: string, among: object, most = 3): readonly string[] {
   const held = lookups(definition);
-  let names = held.names.get(among);
-  if (names === undefined) held.names.set(among, (names = Array.isArray(among) ? (among as string[]) : Object.keys(among)));
+  if (held.compared > MOST_COMPARED) return [];
+  let known = held.names.get(among);
+  if (known === undefined) {
+    const names = Array.isArray(among) ? (among as string[]) : Object.keys(among);
+    held.names.set(among, (known = { names, weight: names.reduce((sum, name) => sum + 1 + Math.floor(name.length / 40), 0) }));
+  }
   let answers = held.closest.get(among);
   if (answers === undefined) held.closest.set(among, (answers = new Map()));
   let answer = answers.get(wanted);
   if (answer === undefined) {
-    held.compared += names.length;
-    answers.set(wanted, (answer = held.compared > MOST_COMPARED ? [] : closestNames(wanted, names, most)));
+    held.compared += known.weight * (1 + Math.floor(Math.min(wanted.length, 200) / 40)) ** 2;
+    answers.set(wanted, (answer = held.compared > MOST_COMPARED ? [] : closestNames(wanted, known.names, most)));
   }
   return answer;
+}
+
+/** Whether this check still looks for close names. */
+export function canCompare(definition: Definition): boolean {
+  return lookups(definition).compared <= MOST_COMPARED;
 }

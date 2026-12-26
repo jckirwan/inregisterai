@@ -1,6 +1,6 @@
 # 0090. A section may be filled with the action colour, as a wash step
 
-**Status:** Proposed, 2026-12-23. Asked for in issue [#340](https://github.com/jckirwan/inregisterai/issues/340).
+**Status:** Accepted, 2026-12-23, with the merge of #371. Asked for in issue [#340](https://github.com/jckirwan/inregisterai/issues/340).
 **Box:** UI config and brand: base UI config (a scale step, two settings and a floor); Components: atoms (`stack`)
 
 ## Context

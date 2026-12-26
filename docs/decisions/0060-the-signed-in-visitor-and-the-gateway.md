@@ -1,6 +1,6 @@
 # 0060. The signed-in visitor, and a gateway that holds every token
 
-**Status:** Accepted, 2026-12-15, by the maintainer. Built in #114. Adds to [0011](0011-one-doorway-to-the-backend.md), [0012](0012-state-slices-keys-and-owners.md), [0013](0013-just-in-time-activation.md) and [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md), and uses the owners of [0058](0058-a-project-has-owners-who-sign-in.md)
+**Status:** Accepted, 2026-12-15, by the maintainer. Built in #114. Adds to [0011](0011-one-doorway-to-the-backend.md), [0012](0012-state-slices-keys-and-owners.md), [0013](0013-just-in-time-activation.md) and [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md), and uses the owners of [0058](0058-a-project-has-owners-who-sign-in.md). Narrowed by [0075](0075-a-sign-in-that-cannot-tell-says-so.md).
 **Box:** State: API state and the state registry. The registry service: its gateway and the door
 
 ## Context

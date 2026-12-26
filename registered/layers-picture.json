@@ -2,7 +2,7 @@
   "name": "layers-picture",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is decided and not built yet.",
+  "purpose": "A picture of how the system fits together: four layers each register into one state registry through the check, and a web socket sends every change back out to everyone who subscribed, the layers themselves included. On a loop, a change travels in and fans out. A dashed box is partly built.",
   "aliases": ["architecture-picture", "layers-diagram"],
   "targets": { "web": "layers-picture/web.ts" },
   "control": "self",

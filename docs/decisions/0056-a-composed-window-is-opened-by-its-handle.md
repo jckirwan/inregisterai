@@ -1,6 +1,6 @@
 # 0056. A composed window is opened by its handle, not by an open setting
 
-**Status:** Proposed, 2026-12-14, for the maintainer. Option 1 is built for #174, ready for the maintainer to accept by merging it. Follows [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 4
+**Status:** Accepted, 2026-12-15, with the merge of #205. Option 1 is built for #174. Follows [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), answer 4
 **Box:** Components: the block registry (dialog, drawer); State: UI only (the overlay stack)
 
 ## Context
@@ -17,7 +17,7 @@ The brief for #174 says a composed block keeps its public names, settings and ev
 2. **Keep `open` as a request.** A composition whose root is one overlay may take `open`; the runtime turns each change into a request to the stack, and raises `close` when the stack closes it. Every use keeps working, but the page's value and the stack can disagree between a close and the page's answer, and a second, quieter road to the stack exists beside the first.
 3. **Keep both blocks coded** until a later record. Nothing changes; `passes` stays for them.
 
-## Decision (proposed)
+## Decision
 
 Option 1. It is the simplest that keeps 0053: one owner, one road to the stack, and nothing new in the runtime. The break is small and mechanical: in the sample, two uses on the atoms page.
 

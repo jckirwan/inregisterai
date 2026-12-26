@@ -232,6 +232,18 @@ describe('the live socket of a project', () => {
     expect(await connect('third', `?ticket=${ticket}`)).toBe('refused');
   });
 
+  test("one project's codes do not push out another's", async () => {
+    const bolt = (JSON.parse((await send('/projects/bolt/key', { method: 'POST', key: ADMIN })).body) as { key: string }).key;
+    const ask = async (name: string): Promise<string> => {
+      const made = await send(`/p/${name}/live-ticket`, { method: 'POST', key: name === 'bolt' ? bolt : (keys[name] as string) });
+      expect(made.status).toBe(200);
+      return (JSON.parse(made.body) as { ticket: string }).ticket;
+    };
+    const mine = await ask('acme');
+    for (let index = 0; index < 1005; index++) await ask('bolt');
+    expect(await connect('acme', `?ticket=${mine}`)).toBe('open');
+  });
+
   test('a ticket runs out', async () => {
     const real = Date.now;
     const ticket = (JSON.parse((await send('/p/acme/live-ticket', { method: 'POST', key: keys['acme'] as string })).body) as { ticket: string }).ticket;

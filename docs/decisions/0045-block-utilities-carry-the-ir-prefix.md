@@ -1,6 +1,6 @@
 # 0045. The blocks' utilities carry the prefix `ir:`, so a site's own tools make no rule for them
 
-**Status:** Proposed, 2026-12-13
+**Status:** Accepted, 2026-12-13, with the merge of #136.
 **Box:** Components: atoms, block registry (the blocks' stylesheet, `web/blocks.css`)
 
 Adds to [0016](0016-html-first-and-agnostic.md) and to the stylesheet work of issue [#78](https://github.com/jckirwan/inregisterai/issues/78). Issue [#135](https://github.com/jckirwan/inregisterai/issues/135).

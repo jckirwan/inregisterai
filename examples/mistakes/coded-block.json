@@ -1,0 +1,26 @@
+{
+  "story": "An AI tool wrote a block in code, out of plain wrappers. It drew its own look and no rule about atoms read it. Only atoms are coded: a block is a composition.",
+  "entries": [
+    {
+      "name": "stamp",
+      "level": "block",
+      "kind": "coded",
+      "purpose": "A small stamp.",
+      "targets": {
+        "web": "stamp.ts"
+      },
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What the stamp says."
+        }
+      }
+    }
+  ],
+  "sources": {
+    "stamp": {
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrStamp extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('div');\n    box.textContent = this.getAttribute('label') ?? '';\n  }\n}\n\nreflect(IrStamp);\n"
+    }
+  }
+}

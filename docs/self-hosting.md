@@ -44,6 +44,14 @@ Set it up in this order:
 
 `/health` answers `"saved": true` when changes are being saved. The blueprint file names `MONGODB_URI` as the database setting in its comments. It does not list `DATABASE_URL`, so add that variable yourself in the dashboard if you use PostgreSQL.
 
+## The colour trial
+
+`/try/brand` lets a visitor try a brand colour, with no key. It is off by default and answers `404`. To turn it on, set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`, such as `a` and `--palette-blue`, and restart. Only the visitor who asked sees the colour, and nothing is kept. See [the trial](registry.md#the-trial-of-a-brand-colour).
+
+## Editing files on a hosted registry
+
+A registry started with `--public` takes a file changed by hand only when it passes the check, and lays saved changes back at start only when they pass. Otherwise it goes on serving the last good version, logs the problems, and `/health` says so in `held`. There is nothing to set. See [what fails the check](registry.md#what-fails-the-check-is-not-sent).
+
 ## Choose a database
 
 The registry keeps accepted changes, and sign-ins, through a store. Pick the one your host can give you:

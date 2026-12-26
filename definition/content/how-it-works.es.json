@@ -22,7 +22,7 @@
     },
     "brand": {
       "title": "La marca es un solo ajuste.",
-      "body": "Aquí está el mismo bloque tres veces. Cada uno está en una sección con una marca distinta. Nada cambió en el bloque. Usa el selector de marca de la barra para cambiar el resto de la página."
+      "body": "Aquí está el mismo bloque tres veces. Cada uno está en una sección con una marca distinta. Nada cambió en el bloque. Una marca también puede tener un lado oscuro, para quien tiene su dispositivo en modo oscuro. Usa el selector de marca de la barra para cambiar el resto de la página."
     },
     "words": {
       "title": "Cada palabra viene del contenido.",
@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "Una sola puerta al servidor.",
-      "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes. Una llamada que necesita un token va con el mismo nombre a una pasarela, que añade el token en el servidor. El backend puede buscar, ordenar y paginar una lista larga, y la dirección guarda tu lugar. Los datos que tu backend envía cuando cambian aparecen de la misma forma. Si falla un guardado, los pasos siguientes no se ejecutan, así que un formulario nunca se cierra sobre trabajo perdido.",
+      "body": "Una pantalla pide una llamada por su nombre. Nunca escribe la llamada. Lo que una persona escribe pasa antes por reglas con nombre, como obligatorio o un correo, y cada rechazo tiene sus palabras en cada idioma. Cada llamada está escrita una sola vez, en un solo archivo. Esta es la entrada de la lista de planes. Una llamada que necesita un token va con el mismo nombre a una pasarela, que añade el token en el servidor. El backend puede buscar, ordenar y paginar una lista larga, y la dirección guarda tu lugar. Los datos que tu backend envía cuando cambian aparecen de la misma forma. Si falla un guardado, los pasos siguientes no se ejecutan, así que un formulario nunca se cierra sobre trabajo perdido.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {

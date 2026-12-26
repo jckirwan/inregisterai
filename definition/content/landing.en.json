@@ -30,8 +30,8 @@
         "kind": "design",
         "name": "Design drift.",
         "what": "Twelve screens, twelve different buttons. Each one was a reasonable choice at the time. Screen by screen, the product moves away from its brand and from itself.",
-        "stops": "No block carries a look of its own. A brand is one file of settings, and a page can only name blocks that are on the list. A brand whose text cannot be read is refused too.",
-        "says": "\"welcome-page\" uses a block called \"primary-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+        "stops": "No block carries a look of its own. A brand is a file of settings, and every setting says what it takes. A page can only name blocks that are on the list. A brand whose text cannot be read is refused too.",
+        "says": "\"welcome-page\" uses a block called \"primary-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"pagination-buttons\" and \"toggle-button\".",
         "picture": "Twelve buttons, each styled differently, become twelve identical buttons.",
         "before": "twelve screens, twelve buttons",
         "after": "one button, used twelve times",
@@ -56,7 +56,7 @@
     "items": [
       {
         "title": "Readable in every brand.",
-        "text": "The check measures 114 pairs of text on background in every brand, on screen and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
+        "text": "The check measures 114 pairs of text on background in every brand, on its dark side if it has one, and again on paper. Below 4.5 to 1, the brand is refused, before any page wears it."
       },
       {
         "title": "Nothing ships without its words.",
@@ -82,7 +82,7 @@
   },
   "how": {
     "title": "How it works.",
-    "intro": "One registry holds your blocks, your brands, your pages and your contract. A change comes in through one door and is checked before it is kept. What is kept goes out as a snapshot at build time, and as live state after it.",
+    "intro": "One registry holds your blocks, your brands, your pages, your words, your app's state and your contract. A change comes in through one door and is checked before it is kept. What is kept goes out as a snapshot at build time, and as live state after it.",
     "change": {
       "title": "One change, start to finish.",
       "intro": "An AI agent is asked to add a buy button to the pricing page. Follow the dot. These are the registry's own answers, shortened where they run long.",
@@ -91,7 +91,7 @@
       "agent": "agent",
       "registry": "registry",
       "line1": "register: append { \"big-orange-button\": { \"label\": \"Buy now\" } } to pricing-page",
-      "line2": "Refused. Nothing was written. | \"pricing-page\" uses a block called \"big-orange-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"icon-button\" and \"close-button\".",
+      "line2": "Refused. Nothing was written. | \"pricing-page\" uses a block called \"big-orange-button\", which is not in the shared list. Use a block that already exists. The closest are \"button\", \"pagination-buttons\" and \"toggle-button\".",
       "line3": "register: append { \"button\": { \"label\": \"Buy now\" } } to pricing-page",
       "line4": "Refused. Nothing was written. | \"pricing-page\" has the words \"Buy now\" typed straight in. Words must come from the shared words or from content.",
       "line5": "register: the words plans.buy in English, Spanish and French, and { \"button\": { \"label\": \"#plans.buy\" } }",
@@ -100,10 +100,10 @@
     },
     "layers": {
       "title": "Everything registers once. Everything listens.",
-      "intro": "Each layer comes with a base and an empty registry your company fills. Every block, page, brand and piece of state registers in one place, with a key of its own, and passes the check on the way in. When something changes, the web socket sends only that change to everyone who subscribed: your own layers, an app in any framework, a plain page, an AI agent. One change. Every screen, at once.",
-      "label": "Four layers, state, UI config and brand, components, and content, language and region, each register into one state registry through the check. A web socket sends each change back out to everyone who subscribed: the four layers themselves, a React app, an app in any other framework, a plain HTML5 page and an AI agent over MCP. Derivations, effects and timing, constraints, formatters, messages and a micro-frontend in a shadow root are planned.",
-      "words": "State | What a page knows | UI only | API | Local state | Overlay stack | Derivations | Effects and timing | Constraints | Listens: shared state updates | UI config and brand | How it looks | Settings every brand must give | Conditions | Brands | Fonts, icons, images | Listens: the stylesheet resolves again | Components | What it is. Atoms are the only coded blocks; the rest is composed | 71 atoms | 18 behaviours | Blocks: compositions | Pages | Behaviours | Listens: each page updates in place | Content, language and region | What it says, in which language, for which region | Words and languages | Formatters | Messages | Content | Listens: words follow each page | The check | Refuses drift at the door, with the fix | State registry | Everything registers here, just in time, each with its own key | Web socket | Sends only what changed, with a version | A React app | Any other framework. The blocks are web components | A plain HTML5 page, served by the registry | An AI agent over MCP: find, get, register | Your site's build. Every change starts a new one | A micro-frontend in its own shadow root | Gateway, holds every token | Signed-in visitor",
-      "caption": "Outlined boxes come with the product. Filled boxes are registries your company fills. A dashed box is decided and not built yet. Everything else is running behind this page right now.",
+      "intro": "Each layer comes with a base and an empty registry your company fills. Every block, page, brand and piece of state registers in one place, with a key of its own, and passes the check on the way in. When something changes, the web socket sends only that change to everyone who subscribed: your own layers, an app in any framework, a plain page, an AI agent. One change. Every screen, at once. New code waits for your next build, and so does anything about a signed-in visitor.",
+      "label": "Four layers, state, UI config and brand, components, and content, language and region, each register into one state registry through the check. A web socket sends each change back out to everyone who subscribed: the four layers themselves, a React app, an app in any other framework, a plain HTML5 page and an AI agent over MCP. The site's own build and a micro-frontend in a shadow root can follow too. Conditions, derivations, effects and timing, and messages are partly built.",
+      "words": "State | What a page knows | UI only | API | Local state | Overlay stack | Derivations | Effects and timing | Constraints | Listens: shared state updates | UI config and brand | How it looks | Settings every brand must give | Conditions | Brands | Fonts, icons, images | Listens: the stylesheet resolves again | Components | What it is. Atoms are the only coded blocks; the rest is composed | 69 atoms | 35 behaviours | Blocks: compositions | Pages | Behaviours | Listens: each page updates in place | Content, language and region | What it says, in which language, for which region | Words and languages | Formatters | Messages | Content | Listens: words follow each page | The check | Refuses drift at the door, with the fix | State registry | Everything registers here, just in time, each with its own key | Web socket | Sends only what changed, with a version | A React app | Any other framework. The blocks are web components | A plain HTML5 page, served by the registry | An AI agent over MCP: find, get, register | Your site's build. A change can start a new one | A micro-frontend in its own shadow root | Gateway, holds every token | Signed-in visitor",
+      "caption": "Outlined boxes come with the product. Filled boxes are registries your company fills. A dashed box works today, with more of it decided and still to build.",
       "styleTitle": "Tailwind, built once. Every brand, live.",
       "style": "The blocks are styled with Tailwind, but no class names a colour, a font or a radius. Tailwind's theme points every utility at a brand setting, so ir:bg-ir-surface means this brand's surface, whatever that is. The ir: in front keeps a site's own Tailwind from making rules for the blocks. Tailwind builds once. A brand is only a set of values in the registry. Change one and the registry resolves the stylesheet again and sends it over the web socket: every open page restyles at once, with no new Tailwind build and no class changed. The brand switch in the corner of this page swaps the whole set the same way."
     }
@@ -122,10 +122,10 @@
       },
       {
         "name": "register",
-        "text": "Sends a change through the door. The check runs. A change that adds a problem is refused, with what to use instead, and nothing is written."
+        "text": "Sends a change through the door: a page, words, a brand, a picture, a piece of state or an API. The check runs. A change that adds a problem is refused, with what to use instead, and nothing is written."
       }
     ],
-    "where": "Run it on your own machine, where your tool starts it, or point your tool at a hosted registry's /mcp address. Anyone may look. To change anything, register asks you to sign in with GitHub, and only people the registry's owner has listed can write."
+    "where": "Run it on your own machine, where your tool starts it, or point your tool at a hosted registry's /mcp address. Anyone may look. To change anything, register asks you to sign in with GitHub, and only people the registry's owner has listed can write. Sending a login or a secret to a new place takes the owner."
   },
   "apps": {
     "title": "Made for sites built from several apps.",
@@ -141,13 +141,13 @@
       },
       {
         "name": "Sealed off when it has to be.",
-        "text": "An app can sit behind a shadow root, so its styles and its neighbours' cannot clash, while every app on the page shares one blocks stylesheet. That is only needed inside a site made of several apps. It is decided and not built yet."
+        "text": "An app can sit behind a shadow root, so its styles and its neighbours' cannot clash, while every app on the page shares one blocks stylesheet. That is only needed inside a site made of several apps. While you develop, and in CI, a second and different copy of that stylesheet is refused."
       }
     ]
   },
   "live": {
     "title": "Same blocks. Three brands. Nothing rebuilt.",
-    "intro": "These are not pictures. They are the same real section, drawn three times from one description, each inside a different brand. A brand is one file of settings, and nothing else changes.",
+    "intro": "These are not pictures. They are the same real section, drawn three times from one description, each inside a different brand. A brand is a file of settings, and nothing else changes. The calm one also has a dark side: set your device to dark to see it.",
     "a": "Calm and corporate",
     "b": "Loud and bold",
     "c": "Quiet luxury",
@@ -156,7 +156,7 @@
   },
   "report": {
     "title": "See the drift you already have.",
-    "intro": "The scan reads a frontend and counts what the next AI change will copy. This is our sample of drift: 16 files, written the usual way.",
+    "intro": "The scan reads a frontend and counts what the next AI change will copy. This is our sample of drift: 17 files, written the usual way.",
     "items": [
       {
         "figure": "0%",
@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "The value is the rules.",
-        "text": "The check holds more than 280 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
+        "text": "The check holds more than 300 rules, each with a plain fix, written so an agent can act on a refusal in the same turn. A home-made registry starts with none of them."
       },
       {
         "title": "It has to be the one door.",
@@ -222,18 +222,18 @@
     "steps": [
       {
         "title": "Build the release.",
-        "text": "It is one folder: the web runtime, 69 blocks, the check, and the registry service. A site builds with Node 18. The service runs on Node 20.",
+        "text": "It is one folder: the web runtime, 69 blocks, the check, and the registry service. You need Bun to build it. After that, Node 20 or later runs all of it.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {
         "title": "Put it in your site.",
-        "text": "Copy the release in, and tell your definition where the library is. A definition is a folder of plain files: your brand, your pages, your words.",
-        "code": "cp -R ../inregisterai/dist/release vendor/inregister\nmkdir -p definition/pages definition/brands definition/words\n\n# definition/inregister.json\n{\n  \"name\": \"My site\",\n  \"brands\": [\"main\"],\n  \"defaultBrand\": \"main\",\n  \"brandNames\": { \"main\": \"Main\" },\n  \"languages\": [\"en\"],\n  \"defaultLanguage\": \"en\",\n  \"rightToLeft\": [],\n  \"targets\": [\"web\"],\n  \"library\": \"../vendor/inregister/library\"\n}"
+        "text": "Copy the release in, and tell your definition where the library is. A definition is a folder of plain files: your brand, your pages, your words. Start from the neutral brand in the release, then make it yours.",
+        "code": "cp -R ../inregisterai/dist/release vendor/inregister\nmkdir -p definition/pages definition/brands definition/words\ncp vendor/inregister/library/brands/neutral.css definition/brands/main.css\n\n# definition/inregister.json\n{\n  \"name\": \"My site\",\n  \"brands\": [\"main\"],\n  \"defaultBrand\": \"main\",\n  \"brandNames\": { \"main\": \"Main\" },\n  \"languages\": [\"en\"],\n  \"defaultLanguage\": \"en\",\n  \"rightToLeft\": [],\n  \"targets\": [\"web\"],\n  \"library\": \"../vendor/inregister/library\"\n}"
       },
       {
         "title": "Write a page, and check it.",
         "text": "A placed block is its name and its settings. A value from your content starts with @. Words start with #, and live in your words file. The check tells you what is missing. Nothing is written out until it passes.",
-        "code": "# definition/pages/home.json\n{\n  \"name\": \"home-page\",\n  \"level\": \"page\",\n  \"kind\": \"composition\",\n  \"route\": \"/\",\n  \"purpose\": \"Says hello.\",\n  \"composition\": [\n    { \"stack\": [\n      { \"heading\": { \"rank\": 1, \"text\": \"#home.title\" } },\n      { \"outside-link\": { \"href\": \"https://example.com\", \"look\": \"button\", \"label\": \"#home.go\" } }\n    ] }\n  ]\n}\n\nnode vendor/inregister/cli.mjs check definition\nnode vendor/inregister/cli.mjs generate definition src/inregister"
+        "code": "# definition/pages/home.json\n{\n  \"name\": \"home-page\",\n  \"level\": \"page\",\n  \"kind\": \"composition\",\n  \"route\": \"/\",\n  \"purpose\": \"Says hello.\",\n  \"composition\": [\n    { \"stack\": [\n      { \"heading\": { \"rank\": 1, \"text\": \"#home.title\" } },\n      { \"outside-link\": { \"href\": \"https://example.com\", \"look\": \"button\", \"label\": \"#home.go\" } }\n    ] }\n  ]\n}\n\n# definition/words/en.json\n{ \"home.title\": \"Hello\", \"home.go\": \"Read more\" }\n\nnode vendor/inregister/cli.mjs check definition\nnode vendor/inregister/cli.mjs generate definition src/inregister"
       },
       {
         "title": "Give your AI tool the door.",
@@ -252,19 +252,19 @@
       },
       {
         "title": "Have your site follow it.",
-        "text": "Your site shows what it was built with first. Then it takes every change the registry accepts, as it lands. That is the whole loop, and this page runs the same way.",
-        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+        "text": "Your site shows what it was built with first. Then it fetches only what changed, as each change lands. New code waits for your next build. That is the whole loop, and this page runs the same way.",
+        "code": "ir.followDefinition(\"https://registry.example.com\", {\n  built: definition,\n  onDefinition: next => (page.definition = next),\n  onApp: ({ contract, plan }) => layer.setContract(contract, plan),\n  onState: ({ value }) => (brandStyle.textContent = value),\n});"
       }
     ]
   },
   "foot": "InRegisterAi. Assertive Interfaces for Agentic Frontends. This page is a description in a registry, drawn by the product it describes.",
   "try": {
     "title": "Try it: change Brand A's blue.",
-    "intro": "Pick a colour and send it. The registry runs its real check on it. If the colour passes, the registry sends the new CSS to this page over its web socket and Brand A's blue changes. If it is too pale to read, the check refuses it. A tried colour is held in memory for ten minutes, and everyone looking at this page sees it. Nothing is saved.",
+    "intro": "Pick a colour and send it. The registry runs its real check on it. If the colour passes, the registry answers with the CSS and Brand A's blue changes on this page only. If it is too pale to read, the check refuses it. Nothing is saved, and a reload puts the blue back.",
     "label": "Brand A's main colour",
     "send": "Try this colour",
     "reset": "Put it back",
-    "arrived": "Accepted. The registry sent the new CSS to this page over its web socket.",
+    "arrived": "Accepted. The registry answered with the new CSS, and only this page uses it.",
     "refused": "The check refused it. This is what it said:"
   }
 }

@@ -189,7 +189,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader, isRead, sentAs } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader, isRead, sentAs } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Piece, PieceIndex } from '${from(entryDir, join(DEFINITION_SRC, 'pieces.ts'))}';`, `export { assemble, cutPieces, INDEX_KEY, PIECE_PREFIX, pieceKey } from '${from(entryDir, join(DEFINITION_SRC, 'pieces.ts'))}';`, `export type { Constraint } from '${from(entryDir, join(DEFINITION_SRC, 'constraints.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),
@@ -203,7 +203,7 @@ writeFileSync(
       outDir: join(out, 'web', 'types'),
       types: [],
       baseUrl: '.',
-      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
+      paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], '@inregister/definition/pieces': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
     files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts', 'mui.ts'],
   }),
@@ -221,7 +221,8 @@ for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
       .replace(/(from '\.[^']*)\.ts'/g, "$1.js'")
       .replace(/(import\('\.[^']*)\.ts'\)/g, "$1.js')")
       .replaceAll("'@inregister/definition'", `'${stand}'`)
-      .replaceAll("'@inregister/definition/plan'", `'${stand}'`),
+      .replaceAll("'@inregister/definition/plan'", `'${stand}'`)
+      .replaceAll("'@inregister/definition/pieces'", `'${stand}'`),
   );
 }
 // The same declarations as CommonJS (.d.cts), for a TypeScript site that is CommonJS under moduleResolution node16 or

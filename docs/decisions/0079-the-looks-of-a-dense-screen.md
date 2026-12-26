@@ -1,6 +1,6 @@
 # 0079. The looks of a dense screen
 
-**Status:** Proposed, 2026-12-22, #355. Adds to [0024](0024-per-use-looks-are-named-steps.md) (named steps). Keeps [0030](0030-brands-set-their-own-type-sizes.md) (the readability floors)
+**Status:** Accepted, 2026-12-23, with the merge of #363. Issue #355. Adds to [0024](0024-per-use-looks-are-named-steps.md) (named steps). Keeps [0030](0030-brands-set-their-own-type-sizes.md) (the readability floors)
 **Box:** UI config and brand. Components: atoms. State: derivations
 
 ## Context

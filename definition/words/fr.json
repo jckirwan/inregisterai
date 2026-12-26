@@ -58,5 +58,9 @@
   "format.ordinal": {
     "one": "{count}er",
     "other": "{count}e"
-  }
+  },
+  "constraint.required": "Remplissez ce champ.",
+  "constraint.email": "Saisissez une adresse e-mail, comme nom@example.com.",
+  "constraint.max-length": { "one": "Saisissez au plus {length} caractère.", "many": "Saisissez au plus {length} caractères.", "other": "Saisissez au plus {length} caractères." },
+  "constraint.signup.need-name": "Indiquez votre nom."
 }

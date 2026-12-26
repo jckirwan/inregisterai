@@ -11,8 +11,8 @@
  *   helpers.md         every named helper: what it is passed, what it takes, what it gives, and its worked cases
  */
 import { dirname, relative, resolve } from 'node:path';
-import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
-import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
+import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames, heldKinds, stepReads, sideFile, sideOf, withSide } from '@inregister/definition';
+import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together, KindRule } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
 
@@ -249,6 +249,14 @@ function behavioursPage(definition: Definition, base: string): OutputFile {
   return { path: 'behaviours.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 
+/** What a setting takes, short: its kind, then its scale, its least and most, or its words (0129). */
+function takes(setting: KindRule | undefined): string {
+  if (setting?.kind === undefined) return '';
+  const { kind, scale, least, most, values } = setting;
+  const held = scale !== undefined ? `a step of ${scale}` : least !== undefined ? `${least} to ${most}` : '';
+  return [kind, held, (values ?? []).map(value => code(value)).join(' ')].filter(part => part !== '').join(', ');
+}
+
 /** Which group a setting belongs to, by the start of its name. The first match wins. */
 const GROUPS: readonly (readonly [string, RegExp])[] = [
   ['Palette: each brand\'s own raw values', /^--palette-/],
@@ -267,6 +275,7 @@ const groupOf = (name: string): string => GROUPS.find(([, pattern]) => pattern.t
 
 function brandSettingsPage(definition: Definition): OutputFile {
   const { manifest, optionalSettings, floors } = definition;
+  const held = heldKinds(definition);
   const resolved = resolvedTokens(definition);
   const ids = manifest.brands;
   const heads = ids.map(id => `${id}: ${manifest.brandNames[id] ?? id}`);
@@ -299,17 +308,23 @@ function brandSettingsPage(definition: Definition): OutputFile {
   for (const [title] of GROUPS) {
     const inGroup = required.filter(name => groupOf(name) === title);
     if (inGroup.length === 0) continue;
-    lines.push(`### ${title}`, '', ...table(['Setting', ...heads], inGroup.map(name => [code(name), ...ids.map(id => valueIn(id, name))])), '');
+    lines.push(`### ${title}`, '', ...table(['Setting', 'Takes', ...heads], inGroup.map(name => [code(name), takes(held.get(name)?.[0]), ...ids.map(id => valueIn(id, name))])), '');
   }
   const other = required.filter(name => groupOf(name) === 'Other');
-  if (other.length > 0) lines.push('### Other', '', ...table(['Setting', ...heads], other.map(name => [code(name), ...ids.map(id => valueIn(id, name))])), '');
+  if (other.length > 0) lines.push('### Other', '', ...table(['Setting', 'Takes', ...heads], other.map(name => [code(name), takes(held.get(name)?.[0]), ...ids.map(id => valueIn(id, name))])), '');
 
   lines.push(
+    '## Scales',
+    '',
+    'What every setting a step reads takes, whether the brand must set it or not (0129). `brands/scales.json` says it.',
+    '',
+    ...table(['Scale', 'Its steps take', 'Settings'], Object.entries(definition.scales).map(([name, scale]) => [code(name), takes(scale), scale.steps.flatMap(step => stepReads(scale, step)).map(code).join(' ')])),
+    '',
     '## Optional settings',
     '',
     'A brand may leave these out. It is then given the default, so every brand still ends up with the same list.',
     '',
-    ...table(['Setting', 'Default', 'What it does', ...heads], optional.map(name => [code(name), code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
+    ...table(['Setting', 'Takes', 'Default', 'What it does', ...heads], optional.map(name => [code(name), takes(held.get(name)?.[0]), code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
     '',
     '## Palette',
     '',
@@ -319,7 +334,7 @@ function brandSettingsPage(definition: Definition): OutputFile {
     '',
     '## Shared settings',
     '',
-    'The same in every brand. They live in `brands/shared.css`.',
+    'The same in every brand. They live in the base, `packages/definition/base/brands/shared.css`.',
     '',
     ...table(['Setting', 'Value'], sharedNames.map(name => [code(name), code(definition.sharedTokens[name] ?? '')])),
     '',
@@ -357,6 +372,19 @@ function brandSettingsPage(definition: Definition): OutputFile {
     ),
     '',
   );
+  for (const id of ids) {
+    const differs = sideOf(definition, id, 'dark');
+    if (differs === undefined) continue;
+    const dark = resolvedTokens(withSide(definition, id, 'dark'))[id] ?? {};
+    lines.push(
+      `## Brand ${id}, its dark side`,
+      '',
+      `What ${code(sideFile(id, 'dark'))} writes: only what differs when the reader wants dark ([brands](../brands.md#a-dark-side)). Everything else is as brand ${code(id)} sets it.`,
+      '',
+      ...table(['Setting', 'Light', 'Dark'], Object.keys(differs).map(name => [code(name), name in (definition.brands[id] ?? {}) ? valueIn(id, name) : '-', code(dark[name] ?? '')])),
+      '',
+    );
+  }
   return { path: 'brand-settings.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 

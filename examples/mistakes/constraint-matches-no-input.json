@@ -1,0 +1,60 @@
+{
+  "story": "An AI tool asked for a password to be typed twice on a form with no password.",
+  "owners": {
+    "signup": {
+      "purpose": "Starting a free trial.",
+      "constraints": {
+        "signup.need-name": {
+          "rule": "required"
+        },
+        "signup.short-name": {
+          "rule": "max-length",
+          "length": 80
+        },
+        "signup.need-email": {
+          "rule": "required"
+        },
+        "signup.email-address": {
+          "rule": "email"
+        },
+        "signup.same": {
+          "rule": "matches",
+          "field": "password"
+        }
+      },
+      "actions": {
+        "signup.start": {
+          "purpose": "Starts a free trial with what was typed.",
+          "call": "signup.start",
+          "must": {
+            "name": [
+              "signup.need-name",
+              "signup.short-name"
+            ],
+            "email": [
+              "signup.need-email",
+              "signup.email-address"
+            ],
+            "company": [
+              "signup.same"
+            ]
+          }
+        }
+      },
+      "code": {
+        "web": "signup.ts"
+      }
+    }
+  },
+  "words": {
+    "en": {
+      "constraint.signup.same": "The two do not match."
+    },
+    "es": {
+      "constraint.signup.same": "The two do not match."
+    },
+    "fr": {
+      "constraint.signup.same": "The two do not match."
+    }
+  }
+}

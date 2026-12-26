@@ -1,6 +1,6 @@
 # 0087. A step marker is a look on the list, and slides move only when asked
 
-**Status:** Proposed, 2026-12-23. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), [0055](0055-looks-for-slotted-content-on-atoms.md) and [0062](0062-the-product-ships-atoms-and-recipes.md), and keeps [0017](0017-accessibility-proved-by-tests.md)
+**Status:** Accepted, 2026-12-23, with the merge of #371. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md), [0055](0055-looks-for-slotted-content-on-atoms.md) and [0062](0062-the-product-ships-atoms-and-recipes.md), and keeps [0017](0017-accessibility-proved-by-tests.md)
 **Box:** Components: atoms, behaviours and the behaviour registry, recipes
 
 ## Context

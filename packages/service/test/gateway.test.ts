@@ -52,6 +52,7 @@ const sent: { project: string; url: string; address: string; auth: string | unde
 /** What the stand-in API answers next. */
 let reply = (): Response => Response.json({ title: 'About' }, { headers: { 'set-cookie': 'upstream=1' } });
 const definitions: Record<string, Definition> = {};
+const logged: string[] = [];
 const servers: Server[] = [];
 let port = 0;
 
@@ -64,6 +65,7 @@ beforeAll(async () => {
         createRegistryGateway({
           definition: () => definitions[project] as Definition,
           behindProxy: true,
+          log: line => logged.push(line),
           resolve,
           connect: async (url, address, init) => {
             sent.push({ project, url: url.href, address: address.address, auth: new Headers(init.headers).get('authorization') ?? undefined });
@@ -249,6 +251,77 @@ describe('a token goes only where it was set to go (security review)', () => {
     expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(500);
     expect(sent.length).toBe(before);
     expect(await listed('a')).toEqual({ secrets: [], settings: [] });
+  });
+});
+
+/** The sample's content service, with a header whose value is an ordinary setting that any writer may set. */
+function withRegion(base = 'cms.url'): Definition {
+  const definition = withCms(base);
+  return { ...definition, contract: { ...definition.contract, calls: { ...definition.contract.calls, 'cms.entry': { ...(definition.contract.calls['cms.entry'] as Call), headers: { 'X-Region': { $setting: 'cms.region' } } } } } };
+}
+
+describe("a setting is an API's address only when an owner set it as one (0058, #383)", () => {
+  test('a writer cannot set an ordinary setting and then point an API at it', async () => {
+    await setUp();
+    definitions['a'] = withRegion();
+    expect((await setTokens('a', { settings: { 'cms.region': 'https://cms-two.example' } }, 'writer')).status).toBe(200);
+    // Any writer may change an API through the door, so the address is held here.
+    definitions['a'] = withRegion('cms.region');
+    expect((await setTokens('a', { secrets: { 'cms.token': TOKEN_A } }, 'owner')).status).toBe(200);
+    const before = sent.length;
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(500);
+    expect(sent.length).toBe(before);
+    expect(await listed('a')).toEqual({ secrets: ['cms.token'], settings: [] });
+  });
+
+  test('a value a writer changed while no API used it as an address is not one again', async () => {
+    await setUp();
+    definitions['a'] = { ...withRegion('cms.other'), contract: { ...withRegion('cms.other').contract, calls: { ...withRegion('cms.other').contract.calls, 'cms.entry': { ...(withRegion().contract.calls['cms.entry'] as Call), headers: { 'X-Region': { $setting: 'cms.url' } } } } } };
+    expect((await setTokens('a', { settings: { 'cms.url': 'https://cms-two.example' } }, 'writer')).status).toBe(200);
+    definitions['a'] = withCms();
+    expect((await setTokens('a', { secrets: { 'cms.token': TOKEN_A } }, 'owner')).status).toBe(200);
+    const before = sent.length;
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(500);
+    expect(sent.length).toBe(before);
+  });
+
+  test('once the owner sets the address, the call goes there', async () => {
+    await setUp();
+    definitions['a'] = withCms('cms.region');
+    expect((await setTokens('a', { settings: { 'cms.region': 'https://cms-two.example' }, secrets: { 'cms.token': TOKEN_A } }, 'owner')).status).toBe(200);
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(200);
+    expect(sent.at(-1)?.url).toBe('https://cms-two.example/entries/about');
+  });
+});
+
+describe('an address is approved for the APIs it was set for (0058, #383)', () => {
+  /** The sample with a second site-token API reading the same address setting, with a token of its own. */
+  function withSecond(): Definition {
+    const definition = withCms();
+    return {
+      ...definition,
+      contract: {
+        ...definition.contract,
+        apis: { ...definition.contract.apis, shop: { purpose: 'Shop.', base: { $setting: 'cms.url' }, session: { source: 'site-token', token: { $secret: 'shop.token' } } } },
+        calls: { ...definition.contract.calls, 'shop.all': { purpose: 'All.', backend: { method: 'GET', path: '/all', api: 'shop' }, returns: { type: 'object' } } },
+      },
+    };
+  }
+
+  test('a new API on it waits for an owner, and the first keeps working', async () => {
+    await setUp();
+    definitions['a'] = withSecond();
+    expect((await setTokens('a', { secrets: { 'shop.token': 'stand-in-shop' } }, 'writer')).status).toBe(200);
+    let before = sent.length;
+    expect((await call('a', 'shop.all')).status).toBe(500);
+    expect(sent.length).toBe(before);
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(200);
+    expect(logged.join('\n')).toContain('"shop"');
+    expect((await setTokens('a', { settings: { 'cms.url': 'https://cms.example' } }, 'owner')).status).toBe(200);
+    expect((await setTokens('a', { secrets: { 'shop.token': 'stand-in-shop' } }, 'writer')).status).toBe(200);
+    before = sent.length;
+    expect((await call('a', 'shop.all')).status).toBe(200);
+    expect(sent.length).toBe(before + 1);
   });
 });
 

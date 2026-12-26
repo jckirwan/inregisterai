@@ -1,11 +1,11 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { IMAGE_TYPES, imageUses, sniffImage, unsafeSvg, ownValue } from '@inregister/definition';
+import { IMAGE_TYPES, imageUses, sniffImage, unsafeSvg, ownValue, darkPictureKey, sideOf } from '@inregister/definition';
 import type { Definition, ImageAsset } from '@inregister/definition';
 import { SET_NAME } from './assets.ts';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
+import { closestIn } from './lookup.ts';
 
 /**
  * Images.
@@ -83,7 +83,7 @@ export function checkImages(definition: Definition): Problem[] {
     good[key] = image;
     for (const [variantKey, variant] of Object.entries(image.variants)) {
       const at = `${file}: variants.${variantKey}`;
-      if (variantKey !== 'default' && !brands.includes(variantKey)) {
+      if (variantKey !== 'default' && !brands.includes(variantKey) && !brands.some(brand => sideOf(definition, brand, 'dark') !== undefined && darkPictureKey(brand) === variantKey)) {
         out.push(error('IR823', `The image "${key}" has a variant for "${variantKey}", which is not a brand.`, at, `Name a brand (${quoteList(brands)}) or "default". The default variant is what every other brand shows.`));
       }
       const stored = Object.hasOwn(definition.assetFiles, variant.file) ? definition.assetFiles[variant.file] : undefined;
@@ -116,7 +116,7 @@ export function checkImages(definition: Definition): Problem[] {
   const names = Object.keys(good);
   for (const use of imageUses(definition)) {
     if (use.name === undefined || Object.hasOwn(good, use.name)) continue;
-    const near = closestNames(use.name, names);
+    const near = closestIn(definition, use.name, names);
     out.push(error('IR824', `"${use.card}" asks for the image "${use.name}", which is not registered.`, use.file, near.length > 0 ? `Use a registered image. The closest ${near.length === 1 ? 'is' : 'are'} ${quoteList(near)}. Or register "${use.name}" first.` : `Register "${use.name}" first (its file, then its entry), or use one of ${quoteList(names)}.`));
   }
   return out;

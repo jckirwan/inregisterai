@@ -1,6 +1,6 @@
 # 0074. Filter, sort and search a list by named tests
 
-**Status:** Proposed, 2026-12-22, #346. Builds more of the derivations box of [0054](0054-a-fourth-layer-content-language-and-region.md). Widens [0069](0069-a-small-set-of-named-operations-composed-through-args.md). Keeps [0008](0008-pages-are-described.md) (no inline expressions)
+**Status:** Accepted, 2026-12-22, with the merge of #353. Issue #346. Builds more of the derivations box of [0054](0054-a-fourth-layer-content-language-and-region.md). Widens [0069](0069-a-small-set-of-named-operations-composed-through-args.md). Keeps [0008](0008-pages-are-described.md) (no inline expressions)
 **Box:** State: derivations (named helpers and `via`)
 
 ## Context

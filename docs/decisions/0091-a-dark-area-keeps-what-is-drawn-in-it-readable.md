@@ -1,6 +1,6 @@
 # 0091. A dark area keeps what is drawn in it readable
 
-**Status:** Proposed, 2026-12-23. Asked for in issue [#350](https://github.com/jckirwan/inregisterai/issues/350).
+**Status:** Accepted, 2026-12-23, with the merge of #371. Asked for in issue [#350](https://github.com/jckirwan/inregisterai/issues/350).
 **Box:** UI config and brand: base UI config (the check at the door); Components: atoms (`stack`, `button`)
 
 Adds to [0047](0047-an-inverse-panel-keeps-brand-colours-and-overlays-take-steps.md) and [0090](0090-a-section-filled-with-the-action-colour.md). Where they say a panel leaves success and warning words alone, this record replaces them.

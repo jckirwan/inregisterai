@@ -22,7 +22,7 @@
     },
     "brand": {
       "title": "Brand is one setting.",
-      "body": "Here is the same block three times. Each one sits in a section with a different brand. Nothing in the block changed. Use the brand switch in the bar to change the rest of the page."
+      "body": "Here is the same block three times. Each one sits in a section with a different brand. Nothing in the block changed. A brand can have a dark side too, for a reader whose device asks for dark. Use the brand switch in the bar to change the rest of the page."
     },
     "words": {
       "title": "Every word comes from content.",
@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "One doorway to the backend.",
-      "body": "A screen asks for a call by its name. It never writes the call itself. Each call is written down once, in one file. This is the entry for the list of plans. A call that needs a token goes by the same name to a gateway, which adds the token on the server. The backend can search, sort and page a long list, and the address keeps your place. Data your backend sends as it changes shows up the same way. When a save fails, the steps after it do not run, so a form never closes on work it lost.",
+      "body": "A screen asks for a call by its name. It never writes the call itself. What a person types is held to named rules first, such as needed or an email, and each refusal has its words in every language. Each call is written down once, in one file. This is the entry for the list of plans. A call that needs a token goes by the same name to a gateway, which adds the token on the server. The backend can search, sort and page a long list, and the address keeps your place. Data your backend sends as it changes shows up the same way. When a save fails, the steps after it do not run, so a form never closes on work it lost.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {
