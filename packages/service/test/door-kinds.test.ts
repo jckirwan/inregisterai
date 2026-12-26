@@ -174,6 +174,16 @@ describe('a scale step through the door takes only its kind', () => {
   });
 });
 
+describe('a setting every brand sets takes only its kind', () => {
+  test.each([
+    ['--card-shadow', 'banana'],
+    ['--color-scheme', 'banana'],
+    ['--card-border-width', 'banana'],
+  ])('%s: %s is refused', (setting, value) => {
+    expect(refused({ brands: { a: { [setting]: value } } })).toContain(`IR536 brands/a.css: ${setting}`);
+  });
+});
+
 describe('APIs and maps through the door', () => {
   test('an API and a call to it are added by any writer', () => {
     expect(accepted(api)).toEqual(['contract/apis.json', 'contract/calls.json']);

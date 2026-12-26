@@ -350,6 +350,15 @@ function checkKinds(definition: Definition, out: Problem[]): void {
       out.push(error('IR537', `The optional setting "${name}" ${fault}, so any value could be written for it.`, `brands/optional.json: ${name}`, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));
     }
   }
+  for (const [name, rule] of Object.entries(definition.settingKinds ?? {})) {
+    const at = `brands/kinds.json: ${name}`;
+    const scale = said.get(name);
+    const optional = ownValue(definition.optionalSettings, name);
+    const where = scale !== undefined ? `the scale "${scale}"` : optional !== undefined && (optional.kind !== undefined || !fromLibrary.has(name)) ? 'brands/optional.json' : undefined;
+    const fault = kindFault(rule, definition, true);
+    if (where !== undefined) out.push(error('IR537', `"${name}" has a kind in brands/kinds.json, and ${where} already says it, so the two could disagree.`, at, `Take "${name}" out of brands/kinds.json.`));
+    else if (fault !== undefined) out.push(error('IR537', `The setting "${name}" ${fault}, so any value could be written for it.`, at, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));
+  }
 }
 
 /** A step setting of a locked scale with no kind, which a site cannot give one. */

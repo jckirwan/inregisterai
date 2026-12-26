@@ -1,4 +1,4 @@
-# 0129. Every optional brand setting says its kind
+# 0129. Every brand setting says its kind
 
 **Status:** Accepted, 2026-12-26 (#387)
 
@@ -10,7 +10,7 @@ A look is a named step, not a typed number ([0024](0024-per-use-looks-are-named-
 
 ## Decision
 
-**Each scale of `brands/scales.json` says its `kind`, and each entry of `brands/optional.json` that no scale reads says its own.** A measured kind also says a `least` and a `most`, or a `scale` whose steps it names. `values` lists the words of a keyword, or words another kind takes beside its own.
+**Every setting the product reads says its kind, in one place.** Each scale of `brands/scales.json` says its `kind` for the settings its steps read. Each entry of `brands/optional.json` that no scale reads says its own. The settings every brand sets that neither holds, such as `--card-shadow` and `--color-scheme`, are listed in the base's `brands/kinds.json`. No list carried them before: what a brand must set is worked out from what brands set, and from what the atoms read. A measured kind also says a `least` and a `most`, or a `scale` whose steps it names. `values` lists the words of a keyword, or words another kind takes beside its own.
 
 The kinds are `colour`, `length`, `length-or-share`, `margin`, `time`, `number`, `weight`, `tracking`, `share`, `angle`, `shadow`, `easing`, `keyword`, `font`, `stretch`, `place`, `extent`, `gradient`, `image`, `icon-set` and `synthesis`. None of them takes any text.
 
@@ -20,6 +20,10 @@ The kinds are `colour`, `length`, `length-or-share`, `margin`, `time`, `number`,
 - **A shadow step takes a real shadow**, not only the name of another step. A step such as `none` or `auto` lists the word in the scale's `values`.
 - **The registry cannot loosen a scale**: a change adds steps only ([0127](0127-every-kind-has-a-shape-the-door-checks.md)).
 - **A scale or a setting with no kind is refused (IR537)**, so a new look cannot be a free one.
+- **The palette stays free** (`--palette-*`): it is the brand's raw values, and each is held where a setting uses it.
+- **A site's own setting that the product never reads stays free.** Nothing the product draws depends on it. A site may hold it by giving it a kind in its own `brands/kinds.json`. That file cannot change a kind the product gives (IR100), or say one a scale or `optional.json` already says (IR537).
+- **A release ships `brands/kinds.json`**, and a test fails when the product reads a setting that nothing holds.
+- **A field's border takes one to four lengths**, so a brand may draw only the underline, as the sample's brand C does.
 - **An optional shadow setting names a step of the shadow scale**, or `none`. `--halo-size` and `--tip-arrow-size` are steps of the space scale, or `0px`. A step is named itself, or through a setting that names one, such as `var(--card-shadow)`.
 - **A length that follows the screen is held at both ends**: at screens from 320px to 3840px wide and 240px to 2160px tall.
 - **`--card-border-image` names a registered image** ([0014](0014-assets-registry.md)), then how it is cut, such as `frame 30 stretch`. The stylesheet writes the address. An image a brand names counts as used.
@@ -30,8 +34,9 @@ The kinds are `colour`, `length`, `length-or-share`, `margin`, `time`, `number`,
 ## Consequences
 
 - A value a site wrote that is not of its kind is now refused. `migrate upgrade` does not rewrite it: no one right value exists. The message says what the setting takes.
+- A required setting is now held too. The per-part shadows (`--card-shadow`, `--button-shadow`, `--overlay-shadow`) take a real shadow, typed or pointed at, as before.
 - A site's own `brands/optional.json` must give each entry a kind, unless a scale's step reads the setting: then the entry must say none.
 - A definition that holds its own whole copy of `brands/scales.json`, with no library, adds each scale's kind to it.
 - A shared or required setting that a step reads, such as `--shadow-low` or `--radius-card`, is now refused when it is not of the scale's kind.
-- A released library from before this record gives its settings and scales no kind. A library is locked, so those settings are left unchecked until the site takes a newer release. Steps a site added to such a scale are unchecked too.
+- A released library from before this record gives its settings and scales no kind, and has no `kinds.json`. A library is locked, so those settings are left unchecked until the site takes a newer release. Steps a site added to such a scale are unchecked too.
 - A new shadow is a new step of the shadow scale, set in every brand.

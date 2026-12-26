@@ -12,7 +12,7 @@ import { BASE_CONFIG, NEUTRAL_BRAND, loadDefinition, parseTokens } from '../src/
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const BASE = join(ROOT, 'packages', 'definition', 'base', 'brands');
-const FILES = ['floors.json', 'optional.json', 'scales.json', 'shared.css'];
+const FILES = ['floors.json', 'kinds.json', 'optional.json', 'scales.json', 'shared.css'];
 const made: string[] = [];
 afterAll(() => made.forEach(folder => rmSync(folder, { recursive: true, force: true })));
 

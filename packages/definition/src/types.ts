@@ -1269,6 +1269,8 @@ export interface Definition {
   readonly renames: readonly Rename[];
   /** Brand settings the blocks of a released library read. Every brand must set each one. Empty when there is no library. */
   readonly requiredSettings: readonly string[];
+  /** The kinds from `brands/kinds.json`: of the settings every brand sets that no scale reads (0129). */
+  readonly settingKinds?: Readonly<Record<string, KindRule>>;
   /** Names of the entries that came from a released library. Their code is locked and is not read by the check. */
   readonly locked: readonly string[];
   /**
