@@ -152,11 +152,15 @@
             },
             "message": {
               "type": "string"
+            },
+            "css": {
+              "type": "string"
             }
           },
           "required": [
             "accepted",
-            "message"
+            "message",
+            "css"
           ]
         }
       },
@@ -169,11 +173,15 @@
             },
             "message": {
               "type": "string"
+            },
+            "css": {
+              "type": "string"
             }
           },
           "required": [
             "accepted",
-            "message"
+            "message",
+            "css"
           ]
         }
       }

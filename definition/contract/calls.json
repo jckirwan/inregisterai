@@ -24,14 +24,14 @@
     "returns": { "ok": "boolean" }
   },
   "brand.try": {
-    "purpose": "Tries one colour for Brand A, on the registry, for ten minutes. The registry's real check may refuse it.",
+    "purpose": "Tries one colour for Brand A. The registry's real check may refuse it, and only the page that asked is given the CSS.",
     "backend": { "method": "POST", "path": "/try/brand" },
     "takes": { "--palette-blue": "string" },
-    "returns": { "accepted": "boolean", "message": "string" }
+    "returns": { "accepted": "boolean", "message": "string", "css": "string" }
   },
   "brand.reset": {
-    "purpose": "Clears the tried colour.",
+    "purpose": "Puts the tried colour back on the page that asks.",
     "backend": { "method": "DELETE", "path": "/try/brand" },
-    "returns": { "accepted": "boolean", "message": "string" }
+    "returns": { "accepted": "boolean", "message": "string", "css": "string" }
   }
 }
