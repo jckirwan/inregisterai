@@ -150,7 +150,8 @@ export class Projects {
   /** Gateway calls from one address, counted before any project is looked up, so names cannot be tried fast. */
   readonly #gatewayCalls = new RateWindow(CALLS_A_MINUTE, 60_000);
   /** Tickets for the live socket: single use, short lived, in memory only. */
-  readonly #tickets = new Map<string, { name: string; until: number }>();
+  /** The unused live codes of each project, so one project's asks never push out another's. */
+  readonly #tickets = new Map<string, Map<string, number>>();
   /** Names that are stored but could not be started. They still count toward the most. */
   readonly #broken = new Set<string>();
   /**
@@ -273,7 +274,7 @@ export class Projects {
       await this.#save(meta);
       running.meta = meta;
       // What the old key holder was given stops with it: tickets not yet used, and sockets already open.
-      for (const [ticket, held] of this.#tickets) if (held.name === name) this.#tickets.delete(ticket);
+      this.#tickets.delete(name);
       running.live.dropSubscribers();
       return key;
     });
@@ -472,20 +473,25 @@ export class Projects {
   /** A new ticket for the live socket of one project. Old and spent ones are let go. */
   #ticket(name: string): string {
     const now = Date.now();
-    for (const [ticket, held] of this.#tickets) if (held.until <= now) this.#tickets.delete(ticket);
-    // Never more than a thousand at once: the oldest goes first.
-    while (this.#tickets.size >= 1000) this.#tickets.delete(this.#tickets.keys().next().value as string);
+    let held = this.#tickets.get(name);
+    if (held === undefined) this.#tickets.set(name, (held = new Map()));
+    // They all live as long, so the oldest are first. Never more than a thousand at once for a project.
+    for (const [ticket, until] of held) {
+      if (until > now && held.size < 1000) break;
+      held.delete(ticket);
+    }
     const ticket = randomBytes(24).toString('hex');
-    this.#tickets.set(ticket, { name, until: now + TICKET_SECONDS * 1000 });
+    held.set(ticket, now + TICKET_SECONDS * 1000);
     return ticket;
   }
 
   /** Uses a ticket. It works once, for its own project, before it runs out. */
   #spend(ticket: string, name: string): boolean {
-    const held = this.#tickets.get(ticket);
-    if (held === undefined) return false;
-    this.#tickets.delete(ticket);
-    return held.name === name && held.until > Date.now();
+    const held = this.#tickets.get(name);
+    const until = held?.get(ticket);
+    if (held === undefined || until === undefined) return false;
+    held.delete(ticket);
+    return until > Date.now();
   }
 
   static #splitSafe(path: string): { name: string; rest: string } | undefined {
