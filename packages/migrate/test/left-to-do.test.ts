@@ -100,9 +100,16 @@ describe('the work list', () => {
 
   test('has the screens follow the registry, and the brand connected by the command, in that order', () => {
     const list = leftToDo(input());
-    const order = ['--registry <address>', 'Have it take one file at a time', "keys: ['definition', 'brands']"].map(one => list.indexOf(one));
+    const order = ['--registry <address>', 'Have it take one file at a time', 'followDefinition(address'].map(one => list.indexOf(one));
     expect(order.every((one, n) => one > (order[n - 1] ?? 0))).toBe(true);
     expect(list).not.toContain('brands.css` (`inregister/brands.css`');
+  });
+
+  test('has a moved site follow with followDefinition, and its layer made with the plan (0124, 0125)', () => {
+    const list = leftToDo(input());
+    expect(list).toContain('createContractLayer({ ...definition.contract, plan: definition.plan })');
+    expect(list).toContain('layer.setContract(contract, plan)');
+    expect(list).not.toContain('followRegistry');
   });
 
   test('tells the tool to register a recipe by name', () => expect(leftToDo(input())).toContain('"recipes": ["dialog"'));

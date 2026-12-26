@@ -1,12 +1,14 @@
 /**
  * Which newer app state a running site takes (records 0124 and #382). Each owner of state is taken whole or not at all.
  * Calls, APIs and maps never change live, so an owner is only taken when this site already holds what it calls, and no code
- * comes over the socket, so an owner with code keeps what it was built with. Nothing here changes anything: the layer does.
+ * comes over the socket, so an owner with code keeps what it was built with. What has to do with the visitor's state
+ * changes only with a build (0060), so which slices are a visitor's is always what the site was built with. Nothing here
+ * changes anything: the layer does.
  */
 import type { Action, Call, Constraint, StateSlice } from '@inregister/definition';
 import { knowsRule } from '@inregister/definition/constraints';
 import type { Plan } from '@inregister/definition/plan';
-import { ownValue } from '../own.ts';
+import { ownValue, setOwn } from '../own.ts';
 import { stableText } from './cache.ts';
 import { callOf } from './days.ts';
 
@@ -23,6 +25,8 @@ export interface Held extends Declared {
   /** The plan that says which owner each held slice and action belongs to. */
   readonly plan: Plan;
   readonly hasCode: (owner: string) => boolean;
+  /** Is this call's answer the visitor's own? */
+  readonly isVisitorCall: (call: string) => boolean;
 }
 
 export interface Taken extends Declared {
@@ -67,6 +71,46 @@ const strangeCall = (held: Held, next: Declared & { readonly calls: Readonly<Rec
     ...Object.values(constraintsFor(next, names)).flatMap(one => callOf(one) ?? []),
   ].find(call => !Object.hasOwn(held.calls, call) || stableText(held.calls[call]) !== stableText(ownValue(next.calls, call)));
 
+/** Whether two dotted paths are the same, or one is inside the other. */
+const reaches = (one: string, other: string): boolean => one === other || one.startsWith(`${other}.`) || other.startsWith(`${one}.`);
+
+/** The state a value written in an action reads. Today an action reads none: it takes `args` and `result` only. */
+const readFrom = (value: unknown): string[] => {
+  const bound = typeof value === 'object' && value !== null ? (value as { $bind?: unknown }).$bind : undefined;
+  return typeof bound === 'string' && bound.startsWith('state.') ? [bound.slice('state.'.length)] : [];
+};
+
+/**
+ * What has to do with the visitor's state, from what is held and what is offered together, since a built action may run a
+ * changed one. An action does when it writes into a visitor's slice, reads one, or makes a visitor's call and passes
+ * anything on, and so does every action that runs it or is run by it, to any depth. The paths are the visitor's slices
+ * and whatever those actions write.
+ */
+function visitorReach(both: readonly Declared[], isVisitorCall: (call: string) => boolean): { readonly actions: ReadonlySet<string>; readonly paths: readonly string[] } {
+  const theirs = both.flatMap(declared => Object.entries(declared.state).flatMap(([name, slice]) => (slice.visitor === true ? [name] : [])));
+  const touches = (path: string): boolean => theirs.some(name => reaches(path, name));
+  const all = both.flatMap(declared => Object.entries(declared.actions));
+  const found = new Set<string>();
+  for (const [name, action] of all) {
+    const paths = Object.keys(action.sets ?? {});
+    const passed = [...Object.values(action.sets ?? {}), ...(action.runs ?? []).flatMap(run => Object.values(run.with ?? {}))];
+    const passesOn = paths.length > 0 || (action.runs ?? []).length > 0;
+    if (paths.some(touches) || passed.flatMap(readFrom).some(touches) || (passesOn && action.call !== undefined && isVisitorCall(action.call))) found.add(name);
+  }
+  // Both ways along `runs`, until nothing more is found. A circle adds nothing the second time.
+  const links = all.flatMap(([name, action]) => (action.runs ?? []).map(run => [name, run.action] as const));
+  for (let again = true; again; ) {
+    again = false;
+    for (const [one, other] of links) {
+      if (found.has(one) === found.has(other)) continue;
+      found.add(one).add(other);
+      again = true;
+    }
+  }
+  const written = all.flatMap(([name, action]) => (found.has(name) ? Object.keys(action.sets ?? {}) : []));
+  return { actions: found, paths: [...theirs, ...written] };
+}
+
 const both = (one: readonly string[], other: readonly string[]): string[] => [...new Set([...one, ...other])];
 const keeps = 'so until a build this site keeps what it was built with, and a new name answers absent';
 
@@ -76,6 +120,8 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
   const will = new Map(owners.map(owner => [owner, namesOf(plan, next, owner)]));
   const refused = new Map<string, string>();
   const unchanged = new Set<string>();
+  const theirs = visitorReach([held, next], held.isVisitorCall);
+  const ofVisitor = (names: Names): boolean => names.slices.some(slice => theirs.paths.some(path => reaches(path, slice))) || names.actions.some(action => theirs.actions.has(action));
   for (const owner of owners) {
     const before = was.get(owner) as Names;
     const after = will.get(owner) as Names;
@@ -83,8 +129,21 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
       unchanged.add(owner);
       continue;
     }
+    if (ofVisitor(before) || ofVisitor(after)) {
+      refused.set(owner, `The state owner "${owner}" changed and has to do with the visitor's state, which changes only with a build. Until then this site keeps what it was built with, and a new name answers absent.`);
+      continue;
+    }
     if (held.hasCode(owner) || ownValue(plan.owners, owner)?.hasCode === true) {
-      refused.set(owner, `The state owner "${owner}" changed and has code, so it needs a build, ${keeps}.`);
+      // A layer made without "constraints" differs from the registry only in not holding them: say that, not that it changed.
+      const ungiven = Object.entries(constraintsFor(held, before)).flatMap(([name, one]) => (one === undefined ? [name] : []));
+      const theirs = Object.fromEntries(Object.entries(next.constraints ?? {}).filter(([name]) => !ungiven.includes(name)));
+      const onlyUngiven = ungiven.length > 0 && declarations(held, before) === declarations({ ...next, constraints: theirs }, after);
+      refused.set(
+        owner,
+        onlyUngiven
+          ? `The state owner "${owner}" has code and names the constraint${ungiven.length > 1 ? 's' : ''} ${ungiven.map(name => `"${name}"`).join(', ')}, which this layer was not given. The registry's ${ungiven.length > 1 ? 'are' : 'is'} used from now on. Give createContractLayer "constraints: definition.contract.constraints".`
+          : `The state owner "${owner}" changed and has code, so it needs a build. Until then this site keeps what it was built with, and a new name answers absent.`,
+      );
       continue;
     }
     const call = strangeCall(held, next, after);
@@ -93,7 +152,9 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
     const rule = Object.values(constraintsFor(next, after)).find(one => one !== undefined && !knowsRule(one.rule))?.rule;
     if (call === undefined && rule !== undefined) refused.set(owner, `The state owner "${owner}" changed and a constraint of it uses the rule "${rule}", which this site was built without, ${keeps}.`);
   }
-  const constraintsKept = (): Record<string, Constraint | undefined> => Object.assign({}, ...[...refused.keys()].map(owner => constraintsFor(held, was.get(owner) as Names))) as Record<string, Constraint | undefined>;
+  // One this site was never given holds nothing back: there is no other way for it to be.
+  const constraintsKept = (): Record<string, Constraint> =>
+    Object.fromEntries([...refused.keys()].flatMap(owner => Object.entries(constraintsFor(held, was.get(owner) as Names)).flatMap(([name, one]) => (one === undefined ? [] : [[name, one] as const]))));
   // A name an owner keeps cannot also go to another: that one then keeps what it has too.
   for (let again = true; again; ) {
     again = false;
@@ -128,7 +189,7 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
     if (kept && before !== undefined) {
       // Its own names stay its own; what the registry adds to it is named, and absent.
       planned.push([owner, { ...before, provides: both(before.provides, after?.provides ?? []), slices: both(before.slices, after?.slices ?? []) }]);
-      for (const name of [...mine.slices, ...mine.actions]) names[name] = owner;
+      for (const name of [...mine.slices, ...mine.actions]) setOwn(names, name, owner);
       if (held.plan.always.includes(owner) && !always.includes(owner)) always.push(owner);
     } else if (after !== undefined) planned.push([owner, after]);
   }
@@ -136,7 +197,7 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
   const named = Object.keys(constraintsOf([...state, ...actions].map(([, one]) => one), undefined));
   const constraints = named.flatMap((name): [string, Constraint][] => {
     const one = Object.hasOwn(kept, name) ? kept[name] : (ownValue(next.constraints ?? {}, name) ?? ownValue(held.constraints ?? {}, name));
-    return one === undefined ? [] : [[name, one]];
+    return one === undefined || !knowsRule(one.rule) ? [] : [[name, one]];
   });
   return { state: Object.fromEntries(state), actions: Object.fromEntries(actions), constraints: Object.fromEntries(constraints), plan: { ...plan, owners: Object.fromEntries(planned), names, always }, refused };
 }

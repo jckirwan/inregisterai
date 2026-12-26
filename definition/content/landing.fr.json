@@ -253,7 +253,7 @@
       {
         "title": "Faites suivre le registre à votre site.",
         "text": "Votre site montre d'abord ce avec quoi il a été construit. Puis il reçoit chaque changement que le registre accepte, dès qu'il arrive. C'est toute la boucle, et cette page fonctionne de la même façon.",
-        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+        "code": "ir.followDefinition(\"https://registry.example.com\", {\n  built: definition,\n  onDefinition: next => (page.definition = next),\n  onApp: ({ contract, plan }) => layer.setContract(contract, plan),\n  onState: ({ value }) => (brandStyle.textContent = value),\n});"
       }
     ]
   },

@@ -43,6 +43,8 @@ export interface VisitorOptions {
   readonly calls: Readonly<Record<string, Call>>;
   readonly slices: Readonly<Record<string, StateSlice>>;
   readonly store: Store<ContractState>;
+  /** Writes what is being forgotten. No rule of a slice may refuse it (0125). */
+  readonly clearing?: Store<ContractState>;
   readonly cache: () => Cache;
   readonly client: SessionClient | undefined;
   readonly keepAs: string;
@@ -136,7 +138,7 @@ export function departuresIn(state: ContractState): number {
 }
 
 export function createVisitor(options: VisitorOptions): Visitor {
-  const { apis = {}, calls, slices, store, keepAs } = options;
+  const { apis = {}, calls, slices, store, clearing = store, keepAs } = options;
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
@@ -149,7 +151,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const visitorCalls = Object.keys(calls).filter(name => ownValue(calls, name)?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
   /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
   const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
-  // Worked out each time, since newer app state may mark or take away a slice (`setContract`).
+  // Worked out each time, since slices join and leave. Which are the visitor's is as built: `setContract` keeps it so.
   const visitorSlices = (): string[] => Object.keys(slices).filter(name => ownValue(slices, name)?.visitor === true);
   const reaches = (path: string, name: string): boolean => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`);
   const status = (): VisitorStatus => (stateAt(store.get(), `${VISITOR_SLICE}.status`) as VisitorStatus | undefined) ?? 'unknown';
@@ -229,7 +231,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (stateAt(state, name) !== undefined) state = withStateAt(state, name, ownValue(slices, name)?.initial);
     }
     state = withStateAt(state, VISITOR_SLICE, at(next));
-    store.set(state);
+    clearing.set(state);
     // Held as unknown, storage is left alone: it may be the next visitor's. Their answer sorts each area by its marker.
     if (next !== 'unknown') forgetKept(visitorSlices(), keepAs);
     if (tell) channel?.postMessage({ kind: next });

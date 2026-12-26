@@ -206,7 +206,7 @@ describe('what happens to a held value', () => {
     expect(lines().filter(line => line.includes('"cart"') && line.includes('no longer fits'))).toHaveLength(1);
   });
 
-  for (const [what, change] of [['keep', { keep: 'tab' }], ['shareAcrossTabs', { keep: 'browser', shareAcrossTabs: true }], ['visitor', { keep: 'browser', visitor: true }]] as const) {
+  for (const [what, change] of [['keep', { keep: 'tab' }], ['shareAcrossTabs', { keep: 'browser', shareAcrossTabs: true }]] as const) {
     test(`${what} changed: back to initial, and the old stored copy is deleted`, async () => {
       const layer = await held(number(0, { keep: 'browser' }), 5);
       expect(local.getItem('live:cart')).toBe('{"n":5}');
@@ -254,16 +254,78 @@ describe('what happens to a held value', () => {
     expect(layer.active()).toEqual(['cart', 'wish']);
   });
 
-  test('a visitor slice removed has its stored copy deleted', async () => {
+  test('a visitor’s owner removed is kept as built: what has to do with the visitor changes with a build', async () => {
     const apis: Record<string, Api> = { me: { purpose: 'x', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } };
     const mine = number(0, { keep: 'browser', visitor: true });
     const layer = layerOf(app({ cart: { slices: { cart: mine }, actions: { 'cart.put': set('cart.n', 5) } } }), { apis, client: { call: async () => ({}), session: async () => ({ signedIn: true, subject: 'ana' }) } as never });
     await layer.visitor.check();
     await layer.run({ action: 'cart.put', args: {} });
-    expect(local.getItem('live:cart')).toBe('{"n":5}');
     give(layer, app({ cart: {} }));
+    expect(local.getItem('live:cart')).toBe('{"n":5}');
+    expect(at(layer, 'cart.n')).toBe(5);
+    await layer.visitor.signOut().catch(() => undefined);
     expect(local.getItem('live:cart')).toBeNull();
-    expect(at(layer, 'cart')).toBeUndefined();
+  });
+
+  const signed = { apis: { me: { purpose: 'x', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } } as Record<string, Api>, client: { call: async () => ({}), session: async () => ({ signedIn: false }) } as never };
+  const asks = { 'me.get': { purpose: 'x', backend: { method: 'GET', path: '/me', api: 'me' }, returns: { type: 'object' } } as unknown as Call };
+  const runs = (next: string, more: Record<string, unknown> = {}): Action => ({ purpose: 'x', runs: [{ action: next, with: { n: { $bind: 'result.n' } } }], ...more }) as unknown as Action;
+
+  test('a changed action that a built action of the visitor’s runs keeps its owner as built', () => {
+    const me: Owner = { actions: { 'me.load': runs('log.add', { call: 'me.get' }) } };
+    const log: Owner = { slices: { log: number() }, actions: { 'log.add': set('log.n') } };
+    const layer = layerOf(app({ me, log }, asks), signed);
+    give(layer, app({ me, log: { slices: { log: number(0, { keep: 'browser' }), 'log.more': number() }, actions: { 'log.add': set('log.n', 2) } } }, asks));
+    expect(layer.ask('log.more').status).toBe('absent');
+    expect(lines().filter(line => line.includes('"log"') && line.includes("visitor's state"))).toHaveLength(1);
+  });
+
+  test('a slice that such an action writes keeps how it is kept', () => {
+    const me: Owner = { actions: { 'me.load': { purpose: 'x', call: 'me.get', sets: { 'seen.n': 1 } } as unknown as Action } };
+    const layer = layerOf(app({ me, seen: { slices: { seen: number() } } }, asks), signed);
+    give(layer, app({ me, seen: { slices: { seen: number(0, { keep: 'browser' }), 'seen.more': number() } } }, asks));
+    expect(layer.ask('seen.more').status).toBe('absent');
+  });
+
+  test('an owner nothing of the visitor’s runs is still taken', () => {
+    const me: Owner = { actions: { 'me.load': runs('log.add', { call: 'me.get' }) } };
+    const log: Owner = { slices: { log: number() }, actions: { 'log.add': set('log.n') } };
+    const layer = layerOf(app({ me, log, cart: CART }, asks), signed);
+    give(layer, app({ me, log, cart: { ...CART, slices: { ...CART.slices, 'cart.more': number(3) } } }, asks));
+    expect(layer.ask('cart.more.n')).toEqual({ status: 'ready', value: 3 });
+  });
+
+  test('a slice declared round a visitor’s slice is not taken: it would hold theirs', () => {
+    const apis: Record<string, Api> = { me: { purpose: 'x', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } };
+    const theirs: Owner = { slices: { 'cart.mine': number(0, { visitor: true }) } };
+    const layer = layerOf(app({ mine: theirs }), { apis, client: { call: async () => ({}), session: async () => ({ signedIn: false }) } as never });
+    give(layer, app({ mine: theirs, cart: { slices: { cart: number(0, { keep: 'browser' }) } } }));
+    expect(layer.ask('cart.n').status).toBe('absent');
+    expect(lines().filter(line => line.includes('"cart"') && line.includes('visitor’s state'.replace('’', "'")))).toHaveLength(1);
+  });
+
+  test('a slice taken out of a slice that has a rule leaves, rule or no rule', () => {
+    const outer = { purpose: 'x', shape: { type: 'object', properties: { kid: { type: 'object', properties: { n: { type: 'number' } } } } }, initial: { kid: { n: 9 } }, must: { kid: ['cart.filled'] } } as unknown as StateSlice;
+    const filled = { 'cart.filled': { rule: 'required' } } as unknown as Record<string, Constraint>;
+    const both = app({ cart: { slices: { cart: outer, 'cart.kid': number(3) } } });
+    const layer = layerOf({ ...both, contract: { ...both.contract, constraints: filled } });
+    expect(at(layer, 'cart.kid.n')).toBe(9);
+    const alone = app({ cart: { slices: { cart: outer } } });
+    give(layer, { ...alone, contract: { ...alone.contract, constraints: filled } });
+    expect(at(layer, 'cart.kid')).toBeUndefined();
+  });
+
+  test('a slice whose name every object has is taken as any other', () => {
+    const made = app({ cart: CART });
+    const state = Object.fromEntries([...Object.entries(made.contract.state), ['__proto__', number(4)]]);
+    const planned = { provides: ['__proto__'], slices: ['__proto__'], hasCode: false, wait: 500 };
+    const owners = Object.fromEntries([...Object.entries(made.plan.owners), ['__proto__', planned]]);
+    const names = Object.fromEntries([...Object.entries(made.plan.names), ['__proto__', '__proto__']]);
+    const layer = layerOf(app({ cart: CART }));
+    layer.setContract({ ...made.contract, state }, { ...made.plan, owners, names, always: [...made.plan.always, '__proto__'] });
+    expect(layer.ask('__proto__.n')).toEqual({ status: 'ready', value: 4 });
+    expect(Object.getPrototypeOf(layer.state.get())).toBe(Object.prototype);
+    expect(lines()).toEqual([]);
   });
 
   for (const [what, next] of [

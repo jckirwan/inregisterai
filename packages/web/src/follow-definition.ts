@@ -27,6 +27,11 @@ export interface FollowDefinitionOptions {
   readonly built: WebDefinition | Pick<WebDefinition, 'manifest' | 'contract' | 'plan' | 'index'>;
   /** A newer definition was made the one in use (`useDefinition`). Draw again from it. Throwing puts the one before back. */
   readonly onDefinition?: (definition: WebDefinition) => void;
+  /**
+   * Called once, when the registry is first found to hold exactly what is drawn, so there is nothing to draw again. A
+   * page that waits for the registry before it draws, such as one a server drew, draws on this or on `onDefinition`.
+   */
+  readonly onInStep?: () => void;
   /** Newer app state. Called before `onDefinition`, in the same turn. */
   readonly onApp?: (app: LiveApp) => void;
   /** `app` takes the app state and no definition, for a site that draws its own screens. */
@@ -95,6 +100,13 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
   let appKey = `${built.index?.pieces['app']}\n`;
   /** A definition from the registry, or kept from it, has been confirmed or drawn. */
   let good = false;
+  /** The caller has been told what to draw: by `onDefinition`, or by `onInStep`. */
+  let told = false;
+  const inStep = (): void => {
+    if (told || !whole) return;
+    told = true;
+    options.onInStep?.();
+  };
 
   let latest: PieceIndex | undefined;
   /** The build's pieces, or the kept copy's when it matches the first index better. */
@@ -126,6 +138,7 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
       if (newApp) onApp(next);
       if (definition !== undefined) {
         useDefinition(definition);
+        told = true;
         options.onDefinition?.(definition);
       }
       app = next;
@@ -171,7 +184,10 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     const key = `${appPiece?.hash}\n${index.salt ?? ''}`;
     const same = wanted.every(([name, hash]) => drawn.pieces.get(name)?.hash === hash) && (!whole || wanted.length === drawn.pieces.size);
     if (same || !whole) {
-      if (apply(undefined, next, key)) good = true;
+      if (apply(undefined, next, key)) {
+        good = true;
+        inStep();
+      }
       return;
     }
     const signature = JSON.stringify(wanted);
@@ -285,6 +301,7 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     }
     if (text === asSent(drawn.definition)) {
       good = true;
+      inStep();
       return;
     }
     const taken = take(text, drawable);

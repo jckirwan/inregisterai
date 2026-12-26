@@ -21,3 +21,22 @@ describe('the README a release carries says atoms (0066, #298)', () => {
     expect(text).toContain('src/inregister/web/blocks.js');
   });
 });
+
+describe('the README a release carries teaches the way a site follows now (0124, 0125)', () => {
+  const text = readme(70);
+
+  test('follows with followDefinition, and takes app state with setContract', () => {
+    expect(text).toContain('ir.followDefinition(');
+    expect(text).toContain('layer.setContract(contract, plan)');
+    expect(text).not.toContain('followRegistry');
+  });
+
+  test('every layer it makes has the constraints and the plan', () => {
+    const made = text.split('createContractLayer(').slice(1).map(after => after.slice(0, after.indexOf('})')));
+    expect(made.length).toBeGreaterThan(0);
+    for (const one of made) {
+      expect(one).toContain('constraints: definition.contract.constraints');
+      expect(one).toContain('plan: definition.plan');
+    }
+  });
+});

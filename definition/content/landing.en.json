@@ -253,7 +253,7 @@
       {
         "title": "Have your site follow it.",
         "text": "Your site shows what it was built with first. Then it takes every change the registry accepts, as it lands. That is the whole loop, and this page runs the same way.",
-        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+        "code": "ir.followDefinition(\"https://registry.example.com\", {\n  built: definition,\n  onDefinition: next => (page.definition = next),\n  onApp: ({ contract, plan }) => layer.setContract(contract, plan),\n  onState: ({ value }) => (brandStyle.textContent = value),\n});"
       }
     ]
   },

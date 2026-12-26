@@ -74,7 +74,7 @@ The site follows `index` and `brands`. When an `index` arrives:
 1. It compares each hash with what it holds. At first it holds the build.
 2. For each piece that differs, it subscribes to `def:<piece>`, takes the value, and lets the key go. It asks for at most 60 at a time, under the limit of 64 keys a connection.
 3. It takes out every piece the index no longer lists.
-4. **It swaps only when every hash matches the newest index.** What it draws is then exactly one version of the registry.
+4. **It swaps only when every hash matches the newest index.** What it draws is then exactly one version of the registry. `brands` comes on its own key, so "exactly one version" is about the definition and app state.
 5. The whole is checked as `definition` is today. It is applied in one turn: app state first, then the definition.
 
 The rules for two keys out of step:
@@ -110,13 +110,30 @@ The contract layer gains `setContract`, beside `setPlan`. It takes each owner wh
 
 | Owner | What the running site does |
 |---|---|
-| No code, and every call its actions name is in the build, the same | Takes its new slices and actions |
+| No code, every call its actions name is in the build and the same, and nothing to do with the visitor | Takes its new slices and actions |
+| It has to do with the visitor's state (below) | Keeps what it was built with. A new name answers `absent`. One line says so |
 | No code, but an action names a call the build lacks or holds differently | Keeps what it was built with. A new owner answers `absent`. One line says which call |
 | Has code, in the build or in the registry | Keeps what it was built with. A new owner answers `absent`. One line says it needs a build |
 
 - **Calls, APIs and maps never change live.** The live definition lists them ([0127](0127-scale-steps-apis-and-maps-register-through-the-door.md)), and a running site does not act on a change to one. The client that sends them was written by the build. So a writer at the registry cannot send a visitor's browser to a new address, or send a call another way.
 - **Code and what it declares travel together.** An owner with code was written against its own slices. No code comes over the socket, and [0034](0034-owner-code-changes-need-the-maintainer.md) stands.
 - A site's own helper ([0084](0084-a-sites-own-helper-is-steps-not-code.md)) is steps, not code, and arrives in `def:library`.
+
+#### What has to do with the visitor changes only with a build
+
+**This narrows what was agreed above, and the maintainer has not seen it yet.** A security review found that a live change to the visitor's state could keep a visitor's value after they had gone ([0060](0060-the-signed-in-visitor-and-the-gateway.md)). So a running site takes no such change.
+
+An owner of state has to do with the visitor when, as the site holds it or as the registry offers it:
+
+- it has a slice marked `visitor`, or one inside or around such a slice;
+- it has an action that writes into such a slice, or reads one;
+- it has an action that makes a visitor's call and passes anything on, in `sets` or `runs`;
+- it has an action that runs one of those, or is run by one, to any depth;
+- it has a slice that one of those actions writes.
+
+Such an owner keeps what it was built with, and a new one answers `absent`. So which slices are a visitor's is always what the site was built with, at every load, whether or not the registry answers. A visitor's call that nothing is done with, and every owner none of this reaches, change live as above.
+
+This holds for app state. It does not hold for pages, which also follow live: a page can bind a visitor's answer into what it hands a public action, as a built page can.
 
 When a site holds a value and the declaration changes:
 
@@ -126,9 +143,9 @@ When a site holds a value and the declaration changes:
 | Only `initial` changed | Kept. Registering again never resets ([0012](0012-state-slices-keys-and-owners.md)) |
 | Shape changed, value still fits | Kept |
 | Shape changed, value does not fit | Back to the new `initial`, with one warning, as for a kept value today |
-| `visitor`, `keep` or `shareAcrossTabs` changed | Back to `initial`, and the old stored copy is deleted |
+| `keep` or `shareAcrossTabs` changed | Back to `initial`, and the old stored copy is deleted |
 | A constraint on it changed ([0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)) | Kept when it still fits, else back to `initial`, with one warning, as for a shape. A constraint travels in `def:app` and changes live with the owners that name it; an owner kept as built keeps its constraints, and an owner whose constraint uses a rule the site was built without is kept as built |
-| Slice or owner removed | Taken out of memory. Its names answer `absent`. A visitor's stored copy is deleted. Any other stored copy is left, so a rollback finds it, and its shape is checked when read |
+| Slice or owner removed | Taken out of memory, unless it has to do with the visitor. Its names answer `absent`. The stored copy is left, so a rollback finds it, and its shape is checked when read |
 | An action's call still on its way when its action or slice changed | Its answer sets nothing |
 
 The list of owners that have been active still only grows.

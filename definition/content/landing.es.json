@@ -253,7 +253,7 @@
       {
         "title": "Haz que tu sitio lo siga.",
         "text": "Tu sitio muestra primero con lo que se construyó. Luego recibe cada cambio que el registro acepta, en cuanto llega. Ese es todo el ciclo, y esta página funciona igual.",
-        "code": "ir.followRegistry(\"https://registry.example.com\", {\n  keys: [\"definition\", \"brands\"],\n  onState: ({ key, value }) => {\n    if (key === \"brands\") brandStyle.textContent = value;\n    else { const next = JSON.parse(value); ir.useDefinition(next); page.definition = next; }\n  },\n});"
+        "code": "ir.followDefinition(\"https://registry.example.com\", {\n  built: definition,\n  onDefinition: next => (page.definition = next),\n  onApp: ({ contract, plan }) => layer.setContract(contract, plan),\n  onState: ({ value }) => (brandStyle.textContent = value),\n});"
       }
     ]
   },

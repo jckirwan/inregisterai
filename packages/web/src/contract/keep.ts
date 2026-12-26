@@ -1,4 +1,4 @@
-import { ownValue } from '../own.ts';
+import { ownValue, setOwn } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { stateAt, withStateAt } from './store.ts';
@@ -28,14 +28,32 @@ function fits(slice: StateSlice, value: unknown): boolean {
   return validate(value, slice.shape, 'state').length === 0;
 }
 
-/** The paths under a slice that are another slice of the visitor's own, named inside it (0092). */
+/** The paths under a slice that are another slice's to keep, named inside it (0092). */
 export type Inside = (name: string) => readonly string[];
 const nothing: Inside = () => [];
 
+/** Whether a shape has a place for what is at `path` in its value. */
+function hasPlace(shape: StateSlice['shape'] | undefined, path: string): boolean {
+  let at = shape;
+  for (const part of path.split('.')) at = ownValue(at?.properties, part) ?? at?.values;
+  return at !== undefined;
+}
+
+/**
+ * A slice named inside another is kept and shared as itself. It is left out of the outer one when it is the visitor's and
+ * the outer one is not, and when the outer shape has no place for it, or the outer copy could never be read back.
+ */
 export const insideOf =
   (slices: Readonly<Record<string, StateSlice>>): Inside =>
-  name =>
-    slices[name]?.visitor === true ? [] : Object.keys(slices).filter(other => other.startsWith(`${name}.`) && slices[other]?.visitor === true).map(other => other.slice(name.length + 1));
+  name => {
+    const outer = slices[name];
+    return Object.keys(slices)
+      .filter(other => other.startsWith(`${name}.`))
+      .flatMap(other => {
+        const path = other.slice(name.length + 1);
+        return (outer?.visitor !== true && slices[other]?.visitor === true) || !hasPlace(outer?.shape, path) ? [path] : [];
+      });
+  };
 
 /** `value` without what is at `path` in it. */
 function without(value: unknown, path: string): unknown {
@@ -165,6 +183,8 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
       if (slice?.shareAcrossTabs !== true) return;
       const mine = tag(data.name);
       if (mine !== null && (mine === undefined || data.who !== mine)) return;
+      // Named as a visitor's by a tab that holds it so: never taken where it is public.
+      if (mine === null && data.who !== undefined) return;
       const theirs = inside(data.name);
       const here = stateAt(store.get(), data.name);
       const current = apart(here, theirs);
@@ -189,7 +209,7 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
   return {
     add(added) {
       for (const [name, slice] of Object.entries(added)) {
-        if (!Object.hasOwn(slices, name)) slices[name] = slice;
+        if (!Object.hasOwn(slices, name)) setOwn(slices, name, slice);
       }
       // The state a slice joined with is the one to compare its next change with.
       before = store.get();
