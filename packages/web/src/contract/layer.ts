@@ -1,4 +1,4 @@
-import { ownValue } from '../own.ts';
+import { ownValue, setOwn } from '../own.ts';
 import type { Action, AnswerMap, Api, Call, StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
@@ -273,6 +273,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // The visitor's guard has the last word, after the rules: no refusal may keep what a visitor who is gone left.
   const screen = (next: ContractState): ContractState => (visitor === undefined ? next : visitor.screen(next));
   const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(fitting(held.get(), screen(next)))) };
+  // The layer's own clearing, at a sign-out or as a slice leaves, is held to no rule: a rule never keeps what is being
+  // taken away. The visitor's guard still has its say.
+  const clearing: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(next)) };
   let plan = options.plan ?? fallbackPlan(options);
   /** The plan that says which owner each slice and action held here belongs to. `setPlan` does not change it. */
   let basis = plan;
@@ -281,7 +284,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
-  visitor = createVisitor({ apis: options.apis, calls, slices, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
+  visitor = createVisitor({ apis: options.apis, calls, slices, store: state, clearing, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
   // The overlay stack is made first, so it hears each pop before the address does and can say which were its own.
   const overlays = options.overlays ?? (typeof document === 'undefined' ? undefined : overlayStack());
   let said: ((reason: string) => void) | undefined;
@@ -298,6 +301,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     joining: address.joining,
     plan,
     slices,
+    clearing,
     constraints,
     actions,
     store: state,
@@ -641,7 +645,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         said?.('App state from the registry is not taken: this layer was made with no plan, so it cannot tell which owner holds what.');
         return;
       }
-      const taken = takeContract({ state: slices, actions, constraints, calls, plan: basis, hasCode: owner => ownValue(basis.owners, owner)?.hasCode === true || ownValue(options.modules, owner) !== undefined }, contract, next);
+      const taken = takeContract({ state: slices, actions, constraints, calls, plan: basis, hasCode: owner => ownValue(basis.owners, owner)?.hasCode === true || ownValue(options.modules, owner) !== undefined, isVisitorCall: name => visitor?.isVisitorCall(name) === true }, contract, next);
       // What a slice or an action must be is part of how it is declared, so a changed constraint changes all that name it.
       const heldAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], constraints)]);
       const takenAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], taken.constraints)]);
@@ -697,7 +701,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
 /** Makes one record hold what another does, in place, so those who were given it see the change. */
 function replace<T>(held: Record<string, T>, next: Readonly<Record<string, T>>): void {
   for (const name of Object.keys(held)) if (!Object.hasOwn(next, name)) delete held[name];
-  Object.assign(held, next);
+  for (const [name, value] of Object.entries(next)) setOwn(held, name, value);
 }
 
 /** With no plan, every slice and action is one owner, active from the start: slower to settle, never stuck. */

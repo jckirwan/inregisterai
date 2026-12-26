@@ -1,4 +1,4 @@
-import { ownValue } from '../own.ts';
+import { ownValue, setOwn } from '../own.ts';
 import type { StateSlice } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
 import { stateAt, withStateAt } from './store.ts';
@@ -183,6 +183,8 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
       if (slice?.shareAcrossTabs !== true) return;
       const mine = tag(data.name);
       if (mine !== null && (mine === undefined || data.who !== mine)) return;
+      // Named as a visitor's by a tab that holds it so: never taken where it is public.
+      if (mine === null && data.who !== undefined) return;
       const theirs = inside(data.name);
       const here = stateAt(store.get(), data.name);
       const current = apart(here, theirs);
@@ -207,7 +209,7 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
   return {
     add(added) {
       for (const [name, slice] of Object.entries(added)) {
-        if (!Object.hasOwn(slices, name)) slices[name] = slice;
+        if (!Object.hasOwn(slices, name)) setOwn(slices, name, slice);
       }
       // The state a slice joined with is the one to compare its next change with.
       before = store.get();

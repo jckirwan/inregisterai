@@ -1,12 +1,14 @@
 /**
  * Which newer app state a running site takes (records 0124 and #382). Each owner of state is taken whole or not at all.
  * Calls, APIs and maps never change live, so an owner is only taken when this site already holds what it calls, and no code
- * comes over the socket, so an owner with code keeps what it was built with. Nothing here changes anything: the layer does.
+ * comes over the socket, so an owner with code keeps what it was built with. What has to do with the visitor's state
+ * changes only with a build (0060), so which slices are a visitor's is always what the site was built with. Nothing here
+ * changes anything: the layer does.
  */
 import type { Action, Call, Constraint, StateSlice } from '@inregister/definition';
 import { knowsRule } from '@inregister/definition/constraints';
 import type { Plan } from '@inregister/definition/plan';
-import { ownValue } from '../own.ts';
+import { ownValue, setOwn } from '../own.ts';
 import { stableText } from './cache.ts';
 
 export interface Declared {
@@ -22,6 +24,8 @@ export interface Held extends Declared {
   /** The plan that says which owner each held slice and action belongs to. */
   readonly plan: Plan;
   readonly hasCode: (owner: string) => boolean;
+  /** Is this call's answer the visitor's own? */
+  readonly isVisitorCall: (call: string) => boolean;
 }
 
 export interface Taken extends Declared {
@@ -65,6 +69,25 @@ const strangeCall = (held: Held, next: Declared & { readonly calls: Readonly<Rec
     })
     .find(call => !Object.hasOwn(held.calls, call) || stableText(held.calls[call]) !== stableText(ownValue(next.calls, call)));
 
+/** Whether two dotted paths are the same, or one is inside the other. */
+const reaches = (one: string, other: string): boolean => one === other || one.startsWith(`${other}.`) || other.startsWith(`${one}.`);
+
+/**
+ * Whether what an owner declares has to do with the visitor's state: a slice of the visitor's, or one inside or around it,
+ * an action that writes into one, or one that sets state from the answer to a visitor's call.
+ */
+function ofVisitor(declared: Declared, names: Names, theirs: readonly string[], isVisitorCall: (call: string) => boolean): boolean {
+  const touches = (path: string): boolean => theirs.some(name => reaches(path, name));
+  return (
+    names.slices.some(touches) ||
+    names.actions.some(name => {
+      const action = ownValue(declared.actions, name) as Action;
+      const paths = Object.keys(action.sets ?? {});
+      return paths.some(touches) || (paths.length > 0 && action.call !== undefined && isVisitorCall(action.call));
+    })
+  );
+}
+
 const both = (one: readonly string[], other: readonly string[]): string[] => [...new Set([...one, ...other])];
 const keeps = 'so until a build this site keeps what it was built with, and a new name answers absent';
 
@@ -74,11 +97,16 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
   const will = new Map(owners.map(owner => [owner, namesOf(plan, next, owner)]));
   const refused = new Map<string, string>();
   const unchanged = new Set<string>();
+  const theirs = [held.state, next.state].flatMap(state => Object.entries(state).flatMap(([name, slice]) => (slice.visitor === true ? [name] : [])));
   for (const owner of owners) {
     const before = was.get(owner) as Names;
     const after = will.get(owner) as Names;
     if (declarations(held, before) === declarations(next, after)) {
       unchanged.add(owner);
+      continue;
+    }
+    if (ofVisitor(held, before, theirs, held.isVisitorCall) || ofVisitor(next, after, theirs, held.isVisitorCall)) {
+      refused.set(owner, `The state owner "${owner}" changed and has to do with the visitor's state, which changes only with a build. Until then this site keeps what it was built with, and a new name answers absent.`);
       continue;
     }
     if (held.hasCode(owner) || ownValue(plan.owners, owner)?.hasCode === true) {
@@ -137,7 +165,7 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
     if (kept && before !== undefined) {
       // Its own names stay its own; what the registry adds to it is named, and absent.
       planned.push([owner, { ...before, provides: both(before.provides, after?.provides ?? []), slices: both(before.slices, after?.slices ?? []) }]);
-      for (const name of [...mine.slices, ...mine.actions]) names[name] = owner;
+      for (const name of [...mine.slices, ...mine.actions]) setOwn(names, name, owner);
       if (held.plan.always.includes(owner) && !always.includes(owner)) always.push(owner);
     } else if (after !== undefined) planned.push([owner, after]);
   }

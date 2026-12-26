@@ -581,9 +581,10 @@ const following = ir.followDefinition('https://registry.example.com', {
 `layer.setContract(contract, plan)` takes newer slices, actions and owners into a running page, one owner whole or not at all:
 
 - An owner made of declarations alone is taken, when every call its actions name was in the build and is the same.
+- **What has to do with the visitor changes only with a build:** a slice marked `visitor`, one inside or around it, an action that writes into one, or one that sets state from the answer to a visitor's call. Such an owner keeps what it was built with.
 - An owner with code, or with an action that names a new or changed call, keeps what it was built with. A new one answers `absent`. The console says why, once. It needs a build.
 - **Calls, APIs and maps never change live.** The client that sends calls was written by the build, so a writer at the registry cannot send a visitor's browser to a new address.
-- A value you hold is kept when only `initial` changed, or when it still fits a new shape. Otherwise it goes back to `initial`, with a warning. A change to `keep`, `visitor` or `shareAcrossTabs` sets it back and deletes the old stored copy. A removed slice leaves memory.
+- A value you hold is kept when only `initial` changed, or when it still fits a new shape. Otherwise it goes back to `initial`, with a warning. A change to `keep` or `shareAcrossTabs` sets it back and deletes the old stored copy. A removed slice leaves memory.
 - The layer needs `plan: definition.plan` and `constraints: definition.contract.constraints`.
 
 - **A project on a hosted registry** opens its socket only with a one-time code. See [following a project](#following-a-project). A shared registry asks for none.

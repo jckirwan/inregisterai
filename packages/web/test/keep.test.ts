@@ -125,3 +125,18 @@ describe('a kept slice with another slice named inside it', () => {
     expect(readKept(declared, initialState(declared), 'declared', insideOf(declared))).toEqual(held);
   });
 });
+
+describe('a tab that holds a slice as public', () => {
+  test('leaves out what another tab says is a visitor’s', async () => {
+    freshStorage();
+    const store = createStore(initialState(SLICES));
+    stops.push(keepAndShare(SLICES, store, 'who-test'));
+    const stranger = new BroadcastChannel('who-test:state');
+    stranger.postMessage({ name: 'picker', value: { chosen: 'theirs' }, who: 'ana' });
+    stranger.postMessage({ name: 'picker', fields: { chosen: 'theirs too' }, who: 'ana' });
+    await new Promise(resolve => setTimeout(resolve, 50));
+    stranger.close();
+    expect(store.get()).toEqual(initialState(SLICES));
+    expect(session.getItem('who-test:picker')).toBeNull();
+  });
+});

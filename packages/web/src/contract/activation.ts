@@ -65,6 +65,8 @@ export interface ActivationOptions {
    */
   readonly actions?: Readonly<Record<string, unknown>>;
   readonly store: Store<ContractState>;
+  /** Writes a slice that is leaving or going back to its start, which no rule may refuse (0125). Left out, `store`. */
+  readonly clearing?: Store<ContractState>;
   /** What a slice's `must` names (0125). The layer changes it in place, as it does `slices`. */
   readonly constraints?: Constraints;
   readonly keepAs: string;
@@ -163,7 +165,7 @@ function defaultIdle(then: () => void): void {
 const underTest = (): boolean => typeof process !== 'undefined' && process.env?.['NODE_ENV'] === 'test';
 
 export function createActivation(options: ActivationOptions): Activation {
-  const { slices, store, keepAs, mayKeep = () => true, tag } = options;
+  const { slices, store, clearing = store, keepAs, mayKeep = () => true, tag } = options;
   // The plan can be replaced while the page runs (the registry's live `plan` key). The active set only grows.
   let plan = options.plan;
   const now = options.now ?? Date.now;
@@ -209,12 +211,7 @@ export function createActivation(options: ActivationOptions): Activation {
   };
 
   const ownSlices = (owner: string): Record<string, StateSlice> => {
-    const out: Record<string, StateSlice> = {};
-    for (const name of ownValue(plan.owners, owner)?.slices ?? []) {
-      const slice = Object.hasOwn(slices, name) ? slices[name] : undefined;
-      if (slice !== undefined) out[name] = slice;
-    }
-    return out;
+    return Object.fromEntries((ownValue(plan.owners, owner)?.slices ?? []).flatMap(name => (Object.hasOwn(slices, name) ? [[name, slices[name] as StateSlice] as const] : [])));
   };
 
   /**
@@ -253,7 +250,7 @@ export function createActivation(options: ActivationOptions): Activation {
     const state = store.get();
     let next = withStateAt(state, name, ownValue(slices, name)?.initial);
     for (const other of within(name)) if (stateAt(state, other) !== undefined) next = withStateAt(next, other, stateAt(state, other));
-    store.set(next);
+    clearing.set(next);
   };
 
   const without = (state: unknown, [head = '', ...rest]: readonly string[]): ContractState => {
@@ -269,7 +266,7 @@ export function createActivation(options: ActivationOptions): Activation {
     if (stateAt(state, name) !== undefined) {
       let next = without(state, name.split('.'));
       for (const other of within(name)) if (stateAt(state, other) !== undefined) next = withStateAt(next, other, stateAt(state, other));
-      store.set(next);
+      clearing.set(next);
     }
     if (was.visitor === true) forgetKept([name], keepAs);
   };
