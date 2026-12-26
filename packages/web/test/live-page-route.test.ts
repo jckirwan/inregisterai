@@ -168,4 +168,24 @@ describe('newer app state taken with no page', () => {
       expect(await status('note.name', undefined)).toBe('error');
     }
   });
+
+  test('an input handed on by "runs" into the address is shut the same way, with a sign-in or without', async () => {
+    const name = { $bind: 'args.name' };
+    const pass = (value: unknown) => ({ runs: [{ action: 'find.put', with: { name: value } }] });
+    const slices = { note: { purpose: 'x', shape, initial: { name: '' } }, find: { purpose: 'x', shape, initial: { name: '' }, address: { name: 'q' } } };
+    const of = (save: Record<string, unknown>) => ({ state: slices, actions: { 'note.save': { purpose: 'x', ...save }, 'find.put': { purpose: 'x', sets: { 'find.name': name } } }, calls: {} }) as never;
+    const owners = { owners: { note: { provides: ['note', 'note.save'], slices: ['note'], hasCode: false, wait: 500 }, find: { provides: ['find', 'find.put'], slices: ['find'], hasCode: false, wait: 500 } }, names: { note: 'note', 'note.save': 'note', find: 'find', 'find.put': 'find' }, always: ['note', 'find'], pages: {} } as never;
+    for (const source of ['visitor-session', 'none']) {
+      const status = async (offered: Record<string, unknown>) => {
+        const layer = createContractLayer({ ...(of(pass(name)) as { state: never; actions: never }), plan: owners, apis: { me: { purpose: 'x', base: 'x', session: { source } } } as never, client: { session: async () => ({ signedIn: true, subject: 'a' }) } as never });
+        layer.heed(of(offered));
+        const outcome = await save(layer, 'typed');
+        layer.close();
+        return outcome.status;
+      };
+      expect(await status(pass(name))).toBe('done');
+      expect(await status({ sets: { 'note.name': name } })).toBe('error');
+      expect(await status({ sets: { 'note.name': name }, ...pass('fixed') })).toBe('error');
+    }
+  });
 });

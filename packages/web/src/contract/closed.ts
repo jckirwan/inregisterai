@@ -53,12 +53,13 @@ export function shutBy(held: Holding, offered: Pick<WebContract, 'state' | 'acti
   const paths = [...new Set(offeredTheirs.flatMap(name => Object.keys(held.state).flatMap(one => (inside(name, one) ? [name] : inside(one, name) ? [one] : []))))].filter(isPublic);
   const calls = Object.keys(held.calls).filter(name => !held.isVisitorCall(name) && held.isOfferedVisitorCall(name, offered));
 
-  /** Does this action, or one it runs, write anything public? */
-  const writesPublic = (action: Action | undefined, seen: Set<Action> = new Set()): boolean => {
+  /** Does this action, or one it runs, write to a path of this kind? */
+  const writes = (kind: (path: string) => boolean, action: Action | undefined, seen: Set<Action> = new Set()): boolean => {
     if (action === undefined || seen.has(action)) return false;
     seen.add(action);
-    return Object.keys(action.sets ?? {}).some(isPublic) || (action.runs ?? []).some(run => writesPublic(ownValue(held.actions, run.action), seen));
+    return Object.keys(action.sets ?? {}).some(kind) || (action.runs ?? []).some(run => writes(kind, ownValue(held.actions, run.action), seen));
   };
+  const addressed = (path: string): boolean => inAddress(held.state, path);
   // The door has judged every input the offered action writes to public state: a page that gives a visitor's value there is
   // refused. So only an input this build writes there, and the registry does not, could be one. A fixed value never is.
   const actions = Object.keys(held.actions).filter(name => {
@@ -66,17 +67,19 @@ export function shutBy(held: Holding, offered: Pick<WebContract, 'state' | 'acti
     const is = ownValue(offered.actions, name);
     // A name the registry no longer has cannot be on a page it sends.
     if (is === undefined) return false;
-    const judged = new Set(Object.entries(is.sets ?? {}).flatMap(([path, value]) => (offeredTheirs.some(one => reaches(path, one)) ? [] : inputsOf(value))));
-    const unjudged = (value: unknown): boolean => inputsOf(value).some(input => !judged.has(input));
-    // An address is kept in history and sent on, and the door lets less into one than into other state.
-    const forAddress = new Set(Object.entries(is.sets ?? {}).flatMap(([path, value]) => (inAddress(offered.state, path) ? inputsOf(value) : [])));
-    if (Object.entries(was.sets ?? {}).some(([path, value]) => inAddress(held.state, path) && inputsOf(value).some(input => !forAddress.has(input)))) return true;
-    if (!held.signIn) return false;
+    const inputsTo = (kind: (path: string) => boolean): ReadonlySet<string> => new Set(Object.entries(is.sets ?? {}).flatMap(([path, value]) => (kind(path) ? inputsOf(value) : [])));
     const offeredRuns = new Set((is.runs ?? []).map(run => stableText(run)));
-    return (
-      Object.entries(was.sets ?? {}).some(([path, value]) => isPublic(path) && unjudged(value)) ||
-      (was.runs ?? []).some(run => !offeredRuns.has(stableText(run)) && unjudged(run) && writesPublic(ownValue(held.actions, run.action)))
-    );
+    /** Does this build write an input to a place of this kind, itself or through what it runs, that is not among those judged? A run the registry has too is judged with the action it runs. */
+    const strays = (kind: (path: string) => boolean, judged: ReadonlySet<string>): boolean => {
+      const unjudged = (value: unknown): boolean => inputsOf(value).some(input => !judged.has(input));
+      return (
+        Object.entries(was.sets ?? {}).some(([path, value]) => kind(path) && unjudged(value)) ||
+        (was.runs ?? []).some(run => !offeredRuns.has(stableText(run)) && unjudged(run) && writes(kind, ownValue(held.actions, run.action)))
+      );
+    };
+    // An address is kept in history and sent on, and the door lets less into one than into other state.
+    if (strays(addressed, inputsTo(path => inAddress(offered.state, path)))) return true;
+    return held.signIn && strays(isPublic, inputsTo(path => !offeredTheirs.some(one => reaches(path, one))));
   });
   return held.signIn ? { paths, calls, actions } : { paths: [], calls: [], actions };
 }
