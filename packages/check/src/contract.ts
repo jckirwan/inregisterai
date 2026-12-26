@@ -15,6 +15,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
 /**
  * Contract.
  *
+ * IR684 a call's path does not start with one "/", or holds what would change the address it is added to
  * IR601 a call names a backend method and path the backend does not have
  * IR602 the backend does not return what the frontend says the call returns
  * IR603 the call does not send what the backend says it takes
@@ -173,6 +174,18 @@ function checkNamed(name: string, call: Call, where: string, out: Problem[]): vo
   }
 }
 
+/** One "/" and then a path: no second "/", no backslash, space, control character, "#" or "." and ".." step. */
+function staysOnItsAddress(path: string): boolean {
+  if (!/^\/(?!\/)[^\\\u0000-\u0020\u007f#]*$/.test(path)) return false;
+  return !path.replace(/%2e/gi, '.').replace(/%2f/gi, '/').replace(/%5c/gi, '/').split(/[\\/]/).some(step => /^\.\.?(?:;|%3b|\?|$)/i.test(step));
+}
+
+/** A path is added to the backend's or the API's address as it is, so it must stay under it. */
+function checkPath(name: string, call: Call, where: string, out: Problem[]): void {
+  if (call.backend.method === undefined || staysOnItsAddress(String(call.backend.path))) return;
+  out.push(error('IR684', `The call "${name}" has a path that is not a plain path under its address.`, `${where}.backend.path`, 'Start it with one "/", such as "/plans/{id}", with no backslash, space, "#" or "." and ".." step. The address itself comes from the setting of the API, or from the client\'s "baseUrl".'));
+}
+
 function checkCalls(definition: Definition, out: Problem[]): void {
   // One warning for each operation the backend says nothing about, however many calls use it.
   const unsaidSaid = new Set<string>();
@@ -180,6 +193,7 @@ function checkCalls(definition: Definition, out: Problem[]): void {
     const where = `contract/calls.json: ${name}`;
     const backend = backendFor(definition, name);
     checkNamed(name, call, where, out);
+    checkPath(name, call, where, out);
     // The client holds every answer to "returns", a REST call's and a connector's alike (0096), so none may leave it out.
     if (call.returns === undefined) {
       out.push(error('IR674', `The call "${name}" does not say what it returns, so no answer of it can be checked.`, `${where}.returns`, 'Add "returns" with the shape of the answer. Where it is not known yet, write "returns": {}, and say the shape before a page reads it.'));
