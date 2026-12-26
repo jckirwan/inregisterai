@@ -22,3 +22,4 @@ Each registry has an arrow into the state registry, and there is one door. A new
 
 - A site's typed client and its gateway code are generated. A new API or call reaches the live definition at once, and reaches that code when the site is built again.
 - The registry's own gateway clears a stored token when an API or call that uses it changes ([0060](0060-the-signed-in-visitor-and-the-gateway.md)). Set it again.
+- Any writer may point an API at a setting, so a setting is an API's address only when an owner set it as one ([0058](0058-a-project-has-owners-who-sign-in.md)). The registry's gateway clears any other value, and the owner sets it again.

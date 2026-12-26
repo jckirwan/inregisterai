@@ -17,6 +17,7 @@ import { RateWindow, addressGroup, clientAddress } from './rate.ts';
  *   the connection is pinned to the address that was checked.
  * - `PUT /gateway/tokens` with `{ "secrets": { ... }, "settings": { ... } }`: a writer of this registry sets the site's
  *   token by the names the definition gives. An API's address is set only by a project's owner or the maintainer (0058).
+ *   A setting that becomes an API's address later is cleared until an owner sets it as one.
  *   `GET` lists the names that are set, never a value. `DELETE` takes them all away.
  *
  * Each stored token is bound to the addresses of the APIs that use it when it was set. When any of those changes, in the
@@ -181,6 +182,8 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
   const fetchPinned = pinnedFetch(resolve, options.connect);
   const secrets = new Map<string, { readonly value: string; readonly binding: string }>();
   const settings = new Map<string, string>();
+  /** The settings an owner set while an API used them as its address, so the address was checked. No other value is an address. */
+  const addresses = new Set<string>();
   const rate = new RateWindow(CALLS_A_MINUTE, 60_000);
 
   const say = (response: ServerResponse, status: number, body: unknown, extra: Record<string, string> = {}): void => {
@@ -188,8 +191,15 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     response.end(JSON.stringify(body));
   };
 
-  /** Clears every token whose APIs or addresses changed since it was set. Says which, by name. */
+  /**
+   * Clears every address no owner set as one, then every token whose APIs or addresses changed since it was set. Says
+   * which tokens, by name. Any writer may change an API (0127), so a value set as an ordinary setting must not become an
+   * address because an API now names it (0058).
+   */
   const unbindChanged = (definition: Definition, keep: ReadonlySet<string> = new Set()): string[] => {
+    for (const name of siteTokenNames(definition).bases) {
+      if (!addresses.has(name) && settings.delete(name)) log(`gateway: the setting "${name}" was cleared, because an API now uses it as its address and no owner set it as one`);
+    }
     const cleared: string[] = [];
     for (const [name, stored] of secrets) {
       if (keep.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
@@ -228,6 +238,7 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
       if (!access.owner) return say(response, 403, { error: "Only the project's owner or the maintainer may take every value away, the addresses included." });
       secrets.clear();
       settings.clear();
+      addresses.clear();
       log('gateway: every token was taken away');
       return say(response, 200, { secrets: [], settings: [] });
     }
@@ -282,6 +293,9 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     for (const [name, value] of Object.entries(newSettings)) {
       if (value === null) settings.delete(name);
       else settings.set(name, value as string);
+      // Only a name that was an address when it was given went through the owner and address checks above.
+      if (value !== null && named.bases.has(name)) addresses.add(name);
+      else addresses.delete(name);
     }
     // A token is bound to where it goes as that stands now, after this request's addresses.
     for (const [name, value] of Object.entries(newSecrets)) {

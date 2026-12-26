@@ -252,6 +252,46 @@ describe('a token goes only where it was set to go (security review)', () => {
   });
 });
 
+/** The sample's content service, with a header whose value is an ordinary setting that any writer may set. */
+function withRegion(base = 'cms.url'): Definition {
+  const definition = withCms(base);
+  return { ...definition, contract: { ...definition.contract, calls: { ...definition.contract.calls, 'cms.entry': { ...(definition.contract.calls['cms.entry'] as Call), headers: { 'X-Region': { $setting: 'cms.region' } } } } } };
+}
+
+describe("a setting is an API's address only when an owner set it as one (0058, #383)", () => {
+  test('a writer cannot set an ordinary setting and then point an API at it', async () => {
+    await setUp();
+    definitions['a'] = withRegion();
+    expect((await setTokens('a', { settings: { 'cms.region': 'https://cms-two.example' } }, 'writer')).status).toBe(200);
+    // Any writer may change an API through the door, so the address is held here.
+    definitions['a'] = withRegion('cms.region');
+    expect((await setTokens('a', { secrets: { 'cms.token': TOKEN_A } }, 'owner')).status).toBe(200);
+    const before = sent.length;
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(500);
+    expect(sent.length).toBe(before);
+    expect(await listed('a')).toEqual({ secrets: ['cms.token'], settings: [] });
+  });
+
+  test('a value a writer changed while no API used it as an address is not one again', async () => {
+    await setUp();
+    definitions['a'] = { ...withRegion('cms.other'), contract: { ...withRegion('cms.other').contract, calls: { ...withRegion('cms.other').contract.calls, 'cms.entry': { ...(withRegion().contract.calls['cms.entry'] as Call), headers: { 'X-Region': { $setting: 'cms.url' } } } } } };
+    expect((await setTokens('a', { settings: { 'cms.url': 'https://cms-two.example' } }, 'writer')).status).toBe(200);
+    definitions['a'] = withCms();
+    expect((await setTokens('a', { secrets: { 'cms.token': TOKEN_A } }, 'owner')).status).toBe(200);
+    const before = sent.length;
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(500);
+    expect(sent.length).toBe(before);
+  });
+
+  test('once the owner sets the address, the call goes there', async () => {
+    await setUp();
+    definitions['a'] = withCms('cms.region');
+    expect((await setTokens('a', { settings: { 'cms.region': 'https://cms-two.example' }, secrets: { 'cms.token': TOKEN_A } }, 'owner')).status).toBe(200);
+    expect((await call('a', 'cms.entry', { slug: 'about' })).status).toBe(200);
+    expect(sent.at(-1)?.url).toBe('https://cms-two.example/entries/about');
+  });
+});
+
 describe('a token is never sent to a private address (security review)', () => {
   test('every private, loopback, link-local and metadata form is refused; public addresses pass', () => {
     const blocked = ['127.0.0.1', '127.1.2.3', '10.0.0.1', '172.16.0.1', '192.168.1.1', '169.254.169.254', '100.64.0.1', '0.0.0.0', '224.0.0.1', '255.255.255.255', '::', '::1', '::ffff:127.0.0.1', '::ffff:7f00:1', '::ffff:a9fe:a9fe', '::127.0.0.1', '64:ff9b::a9fe:a9fe', '2002:7f00:1::1', '2001::1', 'fc00::1', 'fd00:ec2::254', 'fe80::1', 'fe80::1%en0', 'ff02::1', '2001:db8::1', 'not-an-address'];
