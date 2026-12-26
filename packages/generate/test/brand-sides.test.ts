@@ -37,6 +37,10 @@ describe('the dark side in the brand stylesheet (0130)', () => {
     expect(dark).toContain('[data-brand="a"]:where(:not([data-color-scheme="light"], [data-color-scheme="light"] *))');
   });
 
+  test('a part says its scheme to the browser, whether its host names a brand or not', () => {
+    expect(dark).toContain(':where([data-brand]),\n:host {\n  color-scheme: var(--color-scheme);\n}');
+  });
+
   test('a page or a part held to a side wins over the reader, both ways', () => {
     for (const selector of [
       ':root:not([data-brand]):where(:not([data-color-scheme="light"]))',
