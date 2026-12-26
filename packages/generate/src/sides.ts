@@ -95,7 +95,7 @@ export function darkStylesheet(definition: Definition, writer: BlockWriter): str
   return [
     '/* Brands\' dark sides (0130): only what differs. data-color-scheme on the root or a part\'s host wins over the reader. */',
     // A section in another brand says its own scheme, rather than taking the dark one round it.
-    ':where([data-brand]),\n:host {\n  color-scheme: var(--color-scheme);\n}\n',
+    ':where([data-brand]),\n:host(:not([data-brand])),\n:host([data-brand]) {\n  color-scheme: var(--color-scheme);\n}\n',
     `@media screen and (prefers-color-scheme: dark) {\n${reader.join('')}}\n`,
     `@media screen {\n${held.join('')}}\n`,
     ...(still.reader.length === 0 ? [] : [`@media screen and (scripting: none) and (prefers-color-scheme: dark) {\n${still.reader.join('')}}\n`, `@media screen and (scripting: none) {\n${still.held.join('')}}\n`]),

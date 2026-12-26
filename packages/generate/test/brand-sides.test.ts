@@ -38,7 +38,7 @@ describe('the dark side in the brand stylesheet (0130)', () => {
   });
 
   test('a part says its scheme to the browser, whether its host names a brand or not', () => {
-    expect(dark).toContain(':where([data-brand]),\n:host {\n  color-scheme: var(--color-scheme);\n}');
+    expect(dark).toContain(':where([data-brand]),\n:host(:not([data-brand])),\n:host([data-brand]) {\n  color-scheme: var(--color-scheme);\n}');
   });
 
   test('a page or a part held to a side wins over the reader, both ways', () => {
