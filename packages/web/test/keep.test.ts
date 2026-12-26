@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from 'bun:test';
 import type { StateSlice } from '@inregister/definition';
-import { keepAndShare, readKept } from '../src/contract/keep.ts';
+import { createKeeper, insideOf, keepAndShare, readKept } from '../src/contract/keep.ts';
 import { createStore, initialState } from '../src/contract/store.ts';
 
 /** A browser's storage, kept in memory for the test. */
@@ -81,5 +81,46 @@ describe('sharing shared state across tabs', () => {
     await new Promise(resolve => setTimeout(resolve, 50));
     stranger.close();
     expect(second.get()['picker']).toEqual({ chosen: 'b' });
+  });
+});
+
+describe('a kept slice with another slice named inside it', () => {
+  const one = (more: Partial<StateSlice>): StateSlice => ({ purpose: 'x', shape: { type: 'object', properties: { n: { type: 'number' } } }, initial: { n: 0 }, keep: 'tab', ...more }) as StateSlice;
+  const NESTED: Readonly<Record<string, StateSlice>> = { cart: one({ shareAcrossTabs: true }), 'cart.extra': one({}) };
+  /** As the layer keeps them: told which paths are another slice's. */
+  const keep = (slices: Readonly<Record<string, StateSlice>>, store: ReturnType<typeof createStore>, prefix: string): void => {
+    const keeper = createKeeper(store, prefix, undefined, undefined, insideOf(slices));
+    keeper.add(slices);
+    stops.push(() => keeper.close());
+  };
+  const held = { cart: { n: 1, extra: { n: 2 } } };
+
+  test('is written without it, and both read back', () => {
+    freshStorage();
+    const store = createStore(initialState(NESTED));
+    keep(NESTED, store, 'nested');
+    store.set(held);
+    expect(session.getItem('nested:cart')).toBe('{"n":1}');
+    expect(session.getItem('nested:cart.extra')).toBe('{"n":2}');
+    expect(readKept(NESTED, initialState(NESTED), 'nested', insideOf(NESTED))).toEqual(held);
+  });
+
+  test('a copy written before, with the inner one in it, reads back too', () => {
+    freshStorage();
+    session.setItem('nested:cart', '{"n":1,"extra":{"n":9}}');
+    session.setItem('nested:cart.extra', '{"n":2}');
+    expect(readKept(NESTED, initialState(NESTED), 'nested', insideOf(NESTED))).toEqual(held);
+  });
+
+  test('where the outer shape has a place for it, the outer copy still holds it', () => {
+    freshStorage();
+    const declared: Readonly<Record<string, StateSlice>> = {
+      cart: one({ shape: { type: 'object', properties: { n: { type: 'number' }, extra: { type: 'object', properties: { n: { type: 'number' } } } } } as StateSlice['shape'] }),
+      'cart.extra': one({ keep: 'page' }),
+    };
+    const store = createStore(initialState(declared));
+    keep(declared, store, 'declared');
+    store.set(held);
+    expect(readKept(declared, initialState(declared), 'declared', insideOf(declared))).toEqual(held);
   });
 });
