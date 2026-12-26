@@ -149,7 +149,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const visitorCalls = Object.keys(calls).filter(name => ownValue(calls, name)?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
   /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
   const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
-  const visitorSlices = Object.keys(slices).filter(name => ownValue(slices, name)?.visitor === true);
+  // Worked out each time, since newer app state may mark or take away a slice (`setContract`).
+  const visitorSlices = (): string[] => Object.keys(slices).filter(name => ownValue(slices, name)?.visitor === true);
   const reaches = (path: string, name: string): boolean => path === name || path.startsWith(`${name}.`) || name.startsWith(`${path}.`);
   const status = (): VisitorStatus => (stateAt(store.get(), `${VISITOR_SLICE}.status`) as VisitorStatus | undefined) ?? 'unknown';
   /** The product's slice as it is written, with the count of those who have left beside it. */
@@ -224,13 +225,13 @@ export function createVisitor(options: VisitorOptions): Visitor {
     // One who was shown is leaving: what anyone asked with an input may have held their value, so it goes too (0092).
     options.cache().forget(visitorCalls, status() === 'signed-in');
     let state = store.get();
-    for (const name of visitorSlices) {
+    for (const name of visitorSlices()) {
       if (stateAt(state, name) !== undefined) state = withStateAt(state, name, ownValue(slices, name)?.initial);
     }
     state = withStateAt(state, VISITOR_SLICE, at(next));
     store.set(state);
     // Held as unknown, storage is left alone: it may be the next visitor's. Their answer sorts each area by its marker.
-    if (next !== 'unknown') forgetKept(visitorSlices, keepAs);
+    if (next !== 'unknown') forgetKept(visitorSlices(), keepAs);
     if (tell) channel?.postMessage({ kind: next });
   };
 
@@ -345,7 +346,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     if (before === 'signed-in' && changed) forget('unknown', false);
     // Each area's slices stay only when its own marker names this visitor. Otherwise they go before anything reads them.
     for (const area of AREAS) {
-      if (who === undefined || ownerOf(area) !== who) forgetKept(visitorSlices, keepAs, [area]);
+      if (who === undefined || ownerOf(area) !== who) forgetKept(visitorSlices(), keepAs, [area]);
     }
     subject = who;
     writeOwner(who);
@@ -354,7 +355,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. A slice that joins later reads its own.
       const next = withStateAt(store.get(), VISITOR_SLICE, at('signed-in'));
-      const here = Object.fromEntries(visitorSlices.filter(name => stateAt(next, name) !== undefined).map(name => [name, ownValue(slices, name) as StateSlice]));
+      const here = Object.fromEntries(visitorSlices().filter(name => stateAt(next, name) !== undefined).map(name => [name, ownValue(slices, name) as StateSlice]));
       store.set(readKept(here, next, keepAs, insideOf(slices)));
     }
     // Other tabs are told of a new visitor. What one of them said is passed on only when the answer differs, and once.
@@ -472,13 +473,13 @@ export function createVisitor(options: VisitorOptions): Visitor {
       forget('expired', true);
     },
     isVisitorCall: call => visitorCalls.includes(call),
-    theirs: item => visitorCalls.includes(item.call) || statesRead(item.input).some(path => visitorSlices.some(name => reaches(path, name))),
+    theirs: item => visitorCalls.includes(item.call) || statesRead(item.input).some(path => visitorSlices().some(name => reaches(path, name))),
     mayHold: call => !visitorCalls.includes(call) || status() === 'signed-in',
     turn: () => forgotten,
     screen(next) {
       if (stateAt(next, `${VISITOR_SLICE}.status`) === 'signed-in') return next;
       let state = next;
-      for (const name of visitorSlices) {
+      for (const name of visitorSlices()) {
         const initial = ownValue(slices, name)?.initial;
         if (stateAt(state, name) !== undefined && JSON.stringify(stateAt(state, name)) !== JSON.stringify(initial)) state = withStateAt(state, name, initial);
       }
@@ -500,11 +501,11 @@ export function createVisitor(options: VisitorOptions): Visitor {
     asking: () => suspected !== undefined && status() === 'signed-in',
     left: () => left,
     signal: () => epoch.signal,
-    tag: name => (visitorSlices.includes(name) ? (status() === 'signed-in' ? subject : undefined) : null),
-    writes: paths => paths.some(path => visitorSlices.some(name => reaches(path, name))),
-    keeps: () => visitorSlices.length > 0,
+    tag: name => (visitorSlices().includes(name) ? (status() === 'signed-in' ? subject : undefined) : null),
+    writes: paths => paths.some(path => visitorSlices().some(name => reaches(path, name))),
+    keeps: () => visitorSlices().length > 0,
     mayKeep(name) {
-      const keep = visitorSlices.includes(name) ? ownValue(slices, name)?.keep : undefined;
+      const keep = visitorSlices().includes(name) ? ownValue(slices, name)?.keep : undefined;
       if (keep !== 'tab' && keep !== 'browser') return true;
       return status() === 'signed-in' && subject !== undefined && ownerOf(keep) === subject;
     },
