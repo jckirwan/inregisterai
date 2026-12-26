@@ -131,6 +131,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0129](0129-every-optional-brand-setting-says-its-kind.md) | Accepted, #387: each optional brand setting says its kind, and its scale or least and most; the door refuses another kind (IR536) and a setting with no kind (IR537); `--card-border-image` names a registered image | UI config and brand: base UI config |
 | [0130](0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md) | Proposed, #391, nothing built: dark is a condition of a brand, in a file of what differs; a brand may answer dark and more contrast, and may not change reduced motion, forced colours or text size | UI config and brand: base UI config, UI config registry |
 | [0131](0131-a-native-app-runs-the-plan-itself.md) | Proposed, #91, scoping only: a native app runs the registry's plan itself, from data `generate` writes and worked cases both sides run; .NET first; no live link and no calls in the first slice | State: state registry and UI only |
+| [0132](0132-the-base-config-is-the-products-with-one-neutral-brand.md) | Accepted, #388: the base UI config is in the product's base, under every definition; one neutral brand ships, and a new project starts from it | UI config and brand: base UI config, base assets, the UI config registry |
 
 ## Status
 

@@ -61,7 +61,7 @@ describe('motion is a brand setting', () => {
   });
 
   test('the brands set the motion, each in its own character, and the library gives a default for the rest', () => {
-    const optional = JSON.parse(read(join(ROOT, 'definition', 'brands', 'optional.json'))) as Record<string, { default: string }>;
+    const optional = JSON.parse(read(join(ROOT, 'packages', 'definition', 'base', 'brands', 'optional.json'))) as Record<string, { default: string }>;
     for (const name of ['--motion-quick', '--motion-steady', '--motion-ease', '--motion-rise', '--motion-wait']) {
       expect(optional[name]?.default).toBeDefined();
       for (const brand of ['a', 'b', 'c']) expect(read(join(ROOT, 'definition', 'brands', `${brand}.css`))).toContain(`${name}:`);

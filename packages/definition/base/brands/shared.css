@@ -1,0 +1,69 @@
+/* Settings every brand shares. A brand file may hold only settings, with no selectors. */
+--space-0: 0px;
+--font-code: ui-monospace, monospace;
+
+/* Sizes the atoms share. */
+--icon-line: 2px;
+--avatar-size: 40px;
+--dot-size: 10px;
+--text-area-min: 96px;
+--scroll-max: 240px;
+
+/* Sizes the controls share. The tap size and the small and body type sizes are brand settings with floors (0029, 0030); these stay the same in every brand. */
+--group-label-height: 2rem;
+--badge-height: 1.375rem;
+--tag-height: 1.375rem;
+--text-badge: 0.75rem;
+--badge-icon-size: 0.875rem;
+--meter-height: 0.5rem;
+
+/* Shapes and widths a picture may take. The ratios are fixed by the product. */
+--radius-none: 0px;
+--media-full: 100%;
+--ratio-square: 1;
+--ratio-wide: 1.7778;
+--ratio-classic: 1.3333;
+--ratio-tall: 0.75;
+--ratio-portrait: 0.6667;
+
+/* Icon sizes past the shared one, for a busy ring or a symbol that leads an empty place. */
+--icon-size-small: 16px;
+--icon-size-large: 32px;
+--icon-size-huge: 40px;
+
+/* No ring and no glow round a picture. */
+--ring-none: 0 0 0 0 transparent;
+--glow-none: 0 0 0 0 transparent;
+
+/* How wide a frame or a set of columns grows, a step of the frame scale. A brand may set its own. */
+--frame-narrow: 40rem;
+--frame-regular: 64rem;
+--frame-wide: 80rem;
+--frame-wider: 96rem;
+
+/* How long a line of words runs, a step of the measure scale. Regular is the 70 characters a text block keeps by default. */
+--measure-narrow: 45ch;
+--measure-regular: 70ch;
+--measure-wide: 90ch;
+--measure-none: none;
+
+/* How wide one column of a table is, a step of the column scale. A brand may set its own. */
+--column-narrow: 6rem;
+--column-regular: 9rem;
+--column-wide: 14rem;
+
+/* How long each item of a list waits after the one before it to arrive, a step of the stagger scale. */
+--stagger-short: 40ms;
+--stagger-regular: 80ms;
+--stagger-long: 140ms;
+
+/* How much the page behind a dialog or a drawer is blurred. None is no blur. */
+--blur-none: 0px;
+--blur-soft: 4px;
+--blur-strong: 12px;
+
+/* How tall a dialog is, from as tall as what is in it to the whole screen. A dialog is never taller than the screen. */
+--panel-height-fit: auto;
+--panel-height-half: 50dvh;
+--panel-height-tall: 85dvh;
+--panel-height-full: 100dvh;

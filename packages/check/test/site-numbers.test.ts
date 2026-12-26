@@ -10,7 +10,7 @@ const sources = (folder: string): string[] =>
 /** The public site says how many there are of each. A number that is out of date is a false claim, in every language. */
 test('the numbers the landing page gives are true', () => {
   const rules = new Set(sources('packages/check/src').flatMap(source => source.match(/'IR\d{3}'/g) ?? [])).size;
-  const pairs = (JSON.parse(read('definition', 'brands', 'floors.json')) as { kind?: string }[]).filter(floor => (floor.kind ?? 'text') === 'text').length;
+  const pairs = (JSON.parse(read('packages/definition/base', 'brands', 'floors.json')) as { kind?: string }[]).filter(floor => (floor.kind ?? 'text') === 'text').length;
   const atoms = readdirSync(join(ROOT, 'definition', 'atoms')).filter(file => file.endsWith('.json')).length;
   for (const language of ['en', 'es', 'fr']) {
     const page = read('definition', 'content', `landing.${language}.json`);

@@ -57,12 +57,20 @@ export function withoutPrefix(store: Store, prefix: string): Store {
   };
 }
 
+export interface StarterBrand {
+  readonly id: string;
+  readonly name: string;
+  readonly css: string;
+}
+
 interface Meta {
   readonly name: string;
   readonly keyHash: string;
   readonly created: string;
   /** The project's owners, as `login:id`. Left out, or empty, it has none. */
   readonly owners?: readonly string[];
+  /** Set on a project that started from the product's neutral brand (0132). One made before it started from the registry's own. */
+  readonly start?: 'neutral';
 }
 
 /** A signed-in GitHub account. */
@@ -80,8 +88,10 @@ export interface ProjectsOptions {
   readonly root: string;
   /** The release's library folder. A project's definition is built on it. */
   readonly library: string;
-  /** What a new project starts from: one brand, copied from the shared registry. */
-  readonly brand: { readonly id: string; readonly name: string; readonly css: string };
+  /** What a new project starts from: the product's neutral brand, as the release carries it (0132). */
+  readonly brand: StarterBrand;
+  /** What a project made before 0132 started from, and still does: one brand copied from the shared registry. */
+  readonly earlierBrand?: StarterBrand;
   readonly store?: Store;
   readonly hosts: readonly string[];
   /** The most projects. */
@@ -123,7 +133,7 @@ interface Running {
 }
 
 /** What a project starts as: a definition on the release, with one brand, no pages and no words. */
-function writeStarter(folder: string, library: string, name: string, brand: ProjectsOptions['brand']): void {
+function writeStarter(folder: string, library: string, name: string, brand: StarterBrand): void {
   const manifest = {
     name,
     brands: [brand.id],
@@ -200,7 +210,9 @@ export class Projects {
       meta = rest;
     }
     const folder = join(this.#options.root, meta.name, 'definition');
-    writeStarter(folder, this.#options.library, meta.name, this.#options.brand);
+    // A project keeps the brand it started from: its saved changes are laid back over these same files.
+    const brand = meta.start === 'neutral' ? this.#options.brand : (this.#options.earlierBrand ?? this.#options.brand);
+    writeStarter(folder, this.#options.library, meta.name, brand);
     const store = this.#options.store === undefined ? undefined : scopedStore(this.#options.store, `${PROJECT_PREFIX}${meta.name}/files/`);
     const kept = store === undefined ? undefined : await restore(folder, store, this.#log);
     const inner = randomBytes(32).toString('hex');
@@ -257,7 +269,7 @@ export class Projects {
     if (this.#running.has(name) || this.#broken.has(name)) return { ok: false, status: 409, message: `There is already a project called "${name}".` };
     if (this.#running.size + this.#broken.size >= this.#max) return { ok: false, status: 429, message: `This service holds at most ${this.#max} projects.` };
     const key = randomBytes(32).toString('hex');
-    const meta: Meta = { name, keyHash: SHA(key), created: new Date().toISOString() };
+    const meta: Meta = { name, keyHash: SHA(key), created: new Date().toISOString(), start: 'neutral' };
     await this.#save(meta);
     await this.#start(meta);
     return { ok: true, key };

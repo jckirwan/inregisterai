@@ -1,4 +1,4 @@
-import { ownValue } from '@inregister/definition';
+import { NEUTRAL_BRAND, ownValue } from '@inregister/definition';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { existsSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
@@ -300,9 +300,11 @@ export async function runServe(args: readonly string[], version: string, parts?:
     // Projects: a registry of their own for each team, on this service. Off unless asked for.
     const projectsOn = ['1', 'true', 'on', 'yes'].includes((env['INREGISTER_PROJECTS'] ?? '').trim().toLowerCase());
     const library = resolve(env['INREGISTER_LIBRARY'] ?? parts.library ?? 'dist/release/library');
+    // A new project starts from the release's neutral brand, not from this registry's (0132). One made before keeps this one.
+    const neutralFile = join(library, 'brands', `${NEUTRAL_BRAND.id}.css`);
     const brandFile = join(registry.root, 'brands', `${registry.definition.manifest.defaultBrand}.css`);
     const behindProxy = /^(1|true|yes|on)$/i.test((env['INREGISTER_BEHIND_PROXY'] ?? '').trim());
-    const projectsPossible = projectsOn && existsSync(join(library, 'library.json')) && existsSync(brandFile);
+    const projectsPossible = projectsOn && existsSync(join(library, 'library.json')) && existsSync(neutralFile);
     if (projectsOn && !projectsPossible) log(`projects: INREGISTER_PROJECTS is on, but there is no release library at ${library} (set INREGISTER_LIBRARY), so projects are off.`);
     const trial = trialFromEnv(env);
     if (trial !== undefined) log(`trial: anyone may try ${trial.settings.join(', ')} of brand "${trial.brand}" at /try/brand.${registry.definition.manifest.brands.includes(trial.brand) ? '' : ' There is no such brand, so it answers 404.'}`);
@@ -317,7 +319,8 @@ export async function runServe(args: readonly string[], version: string, parts?:
               const projects = await Projects.open({
                 root: resolve(env['INREGISTER_PROJECTS_DIR'] ?? join(tmpdir(), 'inregister-projects')),
                 library,
-                brand: { id: registry.definition.manifest.defaultBrand, name: ownValue(registry.definition.manifest.brandNames, registry.definition.manifest.defaultBrand) ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') },
+                brand: { ...NEUTRAL_BRAND, css: readFileSync(neutralFile, 'utf8') },
+                ...(!existsSync(brandFile) ? {} : { earlierBrand: { id: registry.definition.manifest.defaultBrand, name: ownValue(registry.definition.manifest.brandNames, registry.definition.manifest.defaultBrand) ?? registry.definition.manifest.defaultBrand, css: readFileSync(brandFile, 'utf8') } }),
                 ...(store === undefined ? {} : { store }),
                 hosts,
                 behindProxy,

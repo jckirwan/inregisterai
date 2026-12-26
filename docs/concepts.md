@@ -38,7 +38,7 @@ More: [the blocks guide](blocks-guide.md), [how it works](how-it-works.md).
 
 ## Brands and brand settings
 
-A brand is one file of settings, such as `definition/brands/a.css`. A setting has a name and a value: `--button-surface: var(--palette-blue);`. A block never holds a colour, a size or a timing. It asks for a setting by name, and the brand decides what it is.
+A brand is one file of settings, such as `definition/brands/a.css`. Under every brand is the base, the same settings and limits for all, which the product ships with one neutral brand to start from. A setting has a name and a value: `--button-surface: var(--palette-blue);`. A block never holds a colour, a size or a timing. It asks for a setting by name, and the brand decides what it is.
 
 Every brand must set the same list. Names that start with `--palette-` are a brand's own raw values and may differ. Switching brand sets one attribute, `data-brand`, and every block takes its new look with no code run. Two brands can be on one screen at once.
 

@@ -195,7 +195,7 @@ describe('the page frame (#77)', () => {
 
 describe('the new brand settings', () => {
   test('each has a default, so every brand has a value', () => {
-    const optional = JSON.parse(readFileSync(join(ROOT, 'definition', 'brands', 'optional.json'), 'utf8')) as Record<string, { default?: string }>;
+    const optional = JSON.parse(readFileSync(join(ROOT, 'packages', 'definition', 'base', 'brands', 'optional.json'), 'utf8')) as Record<string, { default?: string }>;
     for (const name of ['--motion-spring', '--motion-nudge', '--card-hover-lift', '--card-press-lift', '--card-hover-line', '--card-hover-shadow', '--rule-gradient-start', '--rule-gradient-end', '--panel-small', '--panel-regular', '--panel-large', '--panel-half', '--panel-full']) {
       expect(optional[name]?.default).toBeDefined();
     }
