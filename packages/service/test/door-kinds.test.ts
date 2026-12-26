@@ -139,6 +139,29 @@ describe('scale steps through the door', () => {
   });
 });
 
+/** A scale's steps are held to the scale's kind, a step the door adds too (0129). */
+describe('a scale step through the door takes only its kind', () => {
+  test.each([
+    ['space', '--space-99'],
+    ['shadow', '--shadow-99'],
+    ['radius', '--radius-99'],
+  ])('a new %s step set to banana', (scale, setting) => {
+    const said = refused({ scales: { [scale]: { steps: ['99'] } }, brands: { shared: { [setting]: 'banana' } } });
+    expect(said).toContain(`IR536 brands/shared.css: ${setting}`);
+  });
+
+  test('a step the product requires takes no other kind either', () => {
+    expect(refused({ brands: { a: { '--shadow-low': 'banana' } } })).toContain('IR536 brands/a.css: --shadow-low');
+    expect(refused({ brands: { a: { '--radius-card': 'var(--color-text)' } } })).toContain('IR536 brands/a.css: --radius-card');
+  });
+
+  test('a shadow step is added with a real shadow, and another setting may name it', () => {
+    accepted({ scales: { shadow: { steps: ['deep'] } }, brands: Object.fromEntries(['a', 'b', 'c'].map(brand => [brand, { '--shadow-deep': '0 24px 64px -8px rgb(0 0 0 / 0.3), inset 0 1px 2px var(--color-line)' }])) });
+    accepted({ brands: { a: { '--switch-thumb-shadow': 'var(--shadow-deep)' } } });
+    expect(refused({ brands: { a: { '--switch-thumb-shadow': '0 0 4px #000000' } } })).toContain('IR536');
+  });
+});
+
 describe('APIs and maps through the door', () => {
   test('an API and a call to it are added by any writer', () => {
     expect(accepted(api)).toEqual(['contract/apis.json', 'contract/calls.json']);

@@ -48,7 +48,7 @@ A brand file holds only settings, one per line, with no selectors:
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out, each with a purpose, a default and a kind ([0129](decisions/0129-every-optional-brand-setting-says-its-kind.md)). A measured kind also has a `least` and a `most`, or a `scale`. A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
+`brands/optional.json` lists settings a brand may leave out, each with a purpose, a default and a kind ([0129](decisions/0129-every-optional-brand-setting-says-its-kind.md)). A measured kind also has a `least` and a `most`, or a `scale`. A setting that a scale's step reads says none of these: its scale does ([below](#what-a-scales-steps-take)). A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -66,7 +66,18 @@ A brand file holds only settings, one per line, with no selectors:
 
 Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 
-The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+Where the title's letters are see-through, each colour of `--title-fill` must reach 3 to 1 on the page (IR505).
+
+### What a scale's steps take
+
+Each scale in `brands/scales.json` says its `kind`, with the same words as an optional setting: `kind`, `least`, `most` and `values`. Every setting its steps read is held to it, whether a brand must set it, may leave it out, or gets it with a new step: each step's own setting, each suffix of an `emphasis` step, and each setting a floor of the scale names, such as `--data-1-text`.
+
+```json
+"shadow": { "steps": ["none", "low"], "reads": "--shadow-{step}", "kind": "shadow" },
+"measure": { "steps": ["narrow", "none"], "reads": "--measure-{step}", "kind": "length", "least": "0px", "most": "3840px", "values": ["none"] }
+```
+
+A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-every-kind-has-a-shape-the-door-checks.md)).
 
 ## A definition built on a release
 

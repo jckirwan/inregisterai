@@ -18,6 +18,9 @@
         8
       ],
       "reads": "--space-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "320px",
       "ramp": true,
       "css": {
         "gap": "gap",
@@ -72,6 +75,9 @@
         "figure"
       ],
       "reads": "--text-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "400px",
       "settings": {
         "heading": "--heading-size",
         "display": "--display-size"
@@ -91,6 +97,9 @@
         "heavy"
       ],
       "reads": "--weight-{step}",
+      "kind": "weight",
+      "least": "100",
+      "most": "900",
       "ramp": true,
       "css": {
         "weight": "font-weight"
@@ -108,6 +117,7 @@
         "display"
       ],
       "reads": "--font-{step}",
+      "kind": "font",
       "css": {
         "face": "font-family"
       },
@@ -124,6 +134,9 @@
         "loose"
       ],
       "reads": "--leading-{step}",
+      "kind": "number",
+      "least": "0.8",
+      "most": "3",
       "ramp": true,
       "unit": "number",
       "owns": [
@@ -142,6 +155,9 @@
         "wider"
       ],
       "reads": "--tracking-{step}",
+      "kind": "tracking",
+      "least": "-0.1em",
+      "most": "0.5em",
       "ramp": true,
       "unit": "em",
       "owns": [
@@ -163,6 +179,7 @@
         "text"
       ],
       "reads": "--button-{step}",
+      "kind": "colour",
       "settings": {
         "primary": "--button",
         "text": "--button-bare"
@@ -253,6 +270,9 @@
         "roomy"
       ],
       "reads": "--control-height-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
       "settings": {
         "regular": "--control-height",
         "compact": "--control-height-compact",
@@ -274,6 +294,9 @@
         "roomy"
       ],
       "reads": "--tap-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
       "ramp": true,
       "minPixels": 24,
       "owns": [
@@ -301,6 +324,9 @@
         "portrait"
       ],
       "reads": "--ratio-{step}",
+      "kind": "number",
+      "least": "0.1",
+      "most": "10",
       "owns": [
         "ratio"
       ],
@@ -320,6 +346,9 @@
         "round"
       ],
       "reads": "--radius-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "9999px",
       "settings": {
         "none": "--radius-none",
         "control": "--radius-control",
@@ -346,6 +375,9 @@
         "full"
       ],
       "reads": "--media-{step}",
+      "kind": "length-or-share",
+      "least": "0px",
+      "most": "1200px",
       "settings": {
         "icon": "--icon-size",
         "avatar": "--avatar-size",
@@ -370,6 +402,9 @@
         "full"
       ],
       "reads": "--panel-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
       "css": {
         "panel": {
           "--ir-panel": "{setting}"
@@ -385,6 +420,10 @@
         "wider"
       ],
       "reads": "--frame-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
+      "values": ["none"],
       "ramp": true,
       "owns": [
         "frame",
@@ -410,6 +449,9 @@
         "full"
       ],
       "reads": "--max-width-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
       "ramp": true,
       "owns": [
         "maxwidth",
@@ -431,6 +473,10 @@
         "none"
       ],
       "reads": "--measure-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
+      "values": ["none"],
       "owns": [
         "measure"
       ],
@@ -446,6 +492,9 @@
         "wide"
       ],
       "reads": "--column-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
       "ramp": true,
       "owns": [
         "colwidth"
@@ -464,6 +513,9 @@
         "huge"
       ],
       "reads": "--icon-size-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
       "settings": {
         "regular": "--icon-size"
       },
@@ -480,6 +532,7 @@
         "thick"
       ],
       "reads": "--ring-{step}",
+      "kind": "shadow",
       "owns": [
         "ring"
       ],
@@ -497,6 +550,7 @@
         "strong"
       ],
       "reads": "--glow-{step}",
+      "kind": "shadow",
       "owns": [
         "glow"
       ],
@@ -516,6 +570,7 @@
         "top"
       ],
       "reads": "--shadow-{step}",
+      "kind": "shadow",
       "css": {
         "shadow": {
           "--ir-shadow": "{setting}"
@@ -547,6 +602,7 @@
         "data-8"
       ],
       "reads": "--color-{step}",
+      "kind": "colour",
       "floors": [
         {
           "on": "--color-surface",
@@ -670,6 +726,7 @@
         "data-8"
       ],
       "reads": "--{step}",
+      "kind": "colour",
       "floors": [
         {
           "on": "--color-surface",
@@ -700,6 +757,9 @@
         "long"
       ],
       "reads": "--stagger-{step}",
+      "kind": "time",
+      "least": "0s",
+      "most": "2s",
       "css": {
         "stagger": {
           "--ir-stagger": "{setting}"
@@ -715,6 +775,7 @@
         "inverse"
       ],
       "reads": "--color-{step}",
+      "kind": "colour",
       "settings": {
         "page": "--color-surface",
         "inverse": "--inverse-panel"
@@ -763,6 +824,9 @@
         "strong"
       ],
       "reads": "--blur-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
       "ramp": true,
       "owns": [
         "backdropblur"
@@ -782,6 +846,10 @@
         "full"
       ],
       "reads": "--panel-height-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "2160px",
+      "values": ["auto"],
       "css": {
         "height": {
           "--ir-panel-height": "{setting}"
@@ -796,6 +864,9 @@
         "tall"
       ],
       "reads": "--media-height-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "2160px",
       "ramp": true,
       "owns": [
         "maxheight",
@@ -819,6 +890,7 @@
         "solid"
       ],
       "reads": "--wash-{step}",
+      "kind": "colour",
       "floors": [
         {
           "text": "{setting}-text",
@@ -842,6 +914,7 @@
         "tone"
       ],
       "reads": "--edge-{step}",
+      "kind": "colour",
       "css": {
         "outline": {
           "border-color": "{setting}"

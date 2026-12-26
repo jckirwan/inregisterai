@@ -209,7 +209,7 @@ A `text` or a `badge` then takes `size: micro`. A table cell holds its own block
 
 ### Scales
 
-A page never types a size or a colour. When one use of a block needs its own look, it names a **step** on a scale: `gap: 4`, not `gap: 20px`. The steps are the same in every brand, and each brand gives every step its own value. `brands/scales.json` lists the scales:
+A page never types a size or a colour. When one use of a block needs its own look, it names a **step** on a scale: `gap: 4`, not `gap: 20px`. The steps are the same in every brand, and each brand gives every step its own value. `brands/scales.json` lists the scales, and each says what its steps take ([the definition format](definition-format.md#what-a-scales-steps-take)):
 
 | Scale | Steps | Each step reads | Used by |
 |---|---|---|---|
@@ -284,7 +284,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 | `--section-gap`, `--section-heading-gap` | `var(--space-6)`, `var(--space-3)` | The section rhythm: the room between the sections of a stack with `"look": "sections"`, and the room after a heading in it. A page that uses the look needs no spacers between its parts. A run of spacers is a warning (IR179) |
 | `--motion-quick`, `--motion-steady`, `--motion-ease`, `--motion-rise`, `--motion-wait` | see below | Motion |
 
-The three sample brands each set their own motion values. The floors cannot measure a gradient, so a title drawn with `--title-fill` is not checked for contrast.
+The three sample brands each set their own motion values. Where the title's letters are see-through, each colour of `--title-fill` must reach 3 to 1 on the page (IR505).
 
 ### One part with a look of its own
 
