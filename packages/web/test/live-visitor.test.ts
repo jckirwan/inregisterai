@@ -66,6 +66,12 @@ function app(owners: Owners): { contract: WebContract; plan: Plan } {
 }
 
 const { account, note } = BUILT as Required<Owners>;
+const from = (path: string): { $bind: string } => ({ $bind: path });
+const action = (more: Record<string, unknown>): Action => ({ purpose: 'x', ...more }) as unknown as Action;
+/** The note owner with more actions, beside its built ones. */
+const noting = (actions: Record<string, Action>): Owners => ({ account: account!, note: { ...note, actions: { ...note!.actions, ...actions } } });
+const ASKS = (next: string): Action => action({ call: 'me.get', runs: [{ action: next, with: { name: from('result.name') } }] });
+const PASSES = (next: string): Action => action({ runs: [{ action: next, with: { name: from('args.name') } }] });
 /** Each live change that has to do with the visitor's state, and the names it would add that must stay absent. */
 const CHANGES: readonly (readonly [string, Owners, readonly string[]])[] = [
   ['a visitor slice the build does not have', { ...BUILT, wish: { slices: { wish: mine() }, actions: { 'wish.save': writes('wish.name') } } }, ['wish.name']],
@@ -77,6 +83,12 @@ const CHANGES: readonly (readonly [string, Owners, readonly string[]])[] = [
   ['a visitor slice given another shape', { account: { ...account, slices: { account: mine({ shape: { type: 'object', properties: { name: { type: 'string' }, more: { type: 'string' } } } as never }) } }, note: note! }, []],
   ['an action of another owner that writes into it', { account: account!, note: { ...note, actions: { ...note!.actions, 'note.take': writes('account.name') } } }, ['note.take']],
   ['a visitor’s call that sets public state', { account: account!, note: { ...note, actions: { ...note!.actions, 'note.mine': { purpose: 'x', call: 'me.get', sets: { 'note.name': { $bind: 'result.name' } } } as unknown as Action } } }, ['note.mine']],
+  ['a visitor’s call whose answer is only passed to another action', noting({ 'note.ask': ASKS('note.save') }), ['note.ask']],
+  ['the answer passed on through two actions', noting({ 'note.ask': ASKS('note.on'), 'note.on': PASSES('note.save') }), ['note.ask', 'note.on']],
+  ['the answer passed round a circle', noting({ 'note.ask': ASKS('note.on'), 'note.on': PASSES('note.back'), 'note.back': PASSES('note.on') }), ['note.ask', 'note.on', 'note.back']],
+  ['an action that runs one that writes into a visitor’s slice', noting({ 'note.over': PASSES('account.save') }), ['note.over']],
+  ['an action that reads a visitor’s slice in what it passes on', noting({ 'note.peek': action({ runs: [{ action: 'note.save', with: { name: from('state.account.name') } }] }) }), ['note.peek']],
+  ['an action that reads a visitor’s slice in what it sets', noting({ 'note.copy': action({ sets: { 'note.name': from('state.account.name') } }) }), ['note.copy']],
   ['a slice named inside it', { account: account!, note: { ...note, slices: { ...note!.slices, 'account.extra': slice() } } }, ['account.extra']],
   ['the visitor slice renamed', { account: { slices: { profile: mine() }, actions: { 'account.save': writes('profile.name'), 'account.ping': PING } }, note: note! }, ['profile.name']],
   ['the visitor slice moved to another owner', { account: { actions: account!.actions! }, note: { ...note, slices: { ...note!.slices, ...account!.slices } } }, []],

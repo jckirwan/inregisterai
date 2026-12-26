@@ -72,20 +72,41 @@ const strangeCall = (held: Held, next: Declared & { readonly calls: Readonly<Rec
 /** Whether two dotted paths are the same, or one is inside the other. */
 const reaches = (one: string, other: string): boolean => one === other || one.startsWith(`${other}.`) || other.startsWith(`${one}.`);
 
+/** The state a value written in an action reads. Today an action reads none: it takes `args` and `result` only. */
+const readFrom = (value: unknown): string[] => {
+  const bound = typeof value === 'object' && value !== null ? (value as { $bind?: unknown }).$bind : undefined;
+  return typeof bound === 'string' && bound.startsWith('state.') ? [bound.slice('state.'.length)] : [];
+};
+
 /**
- * Whether what an owner declares has to do with the visitor's state: a slice of the visitor's, or one inside or around it,
- * an action that writes into one, or one that sets state from the answer to a visitor's call.
+ * What has to do with the visitor's state, from what is held and what is offered together, since a built action may run a
+ * changed one. An action does when it writes into a visitor's slice, reads one, or makes a visitor's call and passes
+ * anything on, and so does every action that runs it or is run by it, to any depth. The paths are the visitor's slices
+ * and whatever those actions write.
  */
-function ofVisitor(declared: Declared, names: Names, theirs: readonly string[], isVisitorCall: (call: string) => boolean): boolean {
+function visitorReach(both: readonly Declared[], isVisitorCall: (call: string) => boolean): { readonly actions: ReadonlySet<string>; readonly paths: readonly string[] } {
+  const theirs = both.flatMap(declared => Object.entries(declared.state).flatMap(([name, slice]) => (slice.visitor === true ? [name] : [])));
   const touches = (path: string): boolean => theirs.some(name => reaches(path, name));
-  return (
-    names.slices.some(touches) ||
-    names.actions.some(name => {
-      const action = ownValue(declared.actions, name) as Action;
-      const paths = Object.keys(action.sets ?? {});
-      return paths.some(touches) || (paths.length > 0 && action.call !== undefined && isVisitorCall(action.call));
-    })
-  );
+  const all = both.flatMap(declared => Object.entries(declared.actions));
+  const found = new Set<string>();
+  for (const [name, action] of all) {
+    const paths = Object.keys(action.sets ?? {});
+    const passed = [...Object.values(action.sets ?? {}), ...(action.runs ?? []).flatMap(run => Object.values(run.with ?? {}))];
+    const passesOn = paths.length > 0 || (action.runs ?? []).length > 0;
+    if (paths.some(touches) || passed.flatMap(readFrom).some(touches) || (passesOn && action.call !== undefined && isVisitorCall(action.call))) found.add(name);
+  }
+  // Both ways along `runs`, until nothing more is found. A circle adds nothing the second time.
+  const links = all.flatMap(([name, action]) => (action.runs ?? []).map(run => [name, run.action] as const));
+  for (let again = true; again; ) {
+    again = false;
+    for (const [one, other] of links) {
+      if (found.has(one) === found.has(other)) continue;
+      found.add(one).add(other);
+      again = true;
+    }
+  }
+  const written = all.flatMap(([name, action]) => (found.has(name) ? Object.keys(action.sets ?? {}) : []));
+  return { actions: found, paths: [...theirs, ...written] };
 }
 
 const both = (one: readonly string[], other: readonly string[]): string[] => [...new Set([...one, ...other])];
@@ -97,7 +118,8 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
   const will = new Map(owners.map(owner => [owner, namesOf(plan, next, owner)]));
   const refused = new Map<string, string>();
   const unchanged = new Set<string>();
-  const theirs = [held.state, next.state].flatMap(state => Object.entries(state).flatMap(([name, slice]) => (slice.visitor === true ? [name] : [])));
+  const theirs = visitorReach([held, next], held.isVisitorCall);
+  const ofVisitor = (names: Names): boolean => names.slices.some(slice => theirs.paths.some(path => reaches(path, slice))) || names.actions.some(action => theirs.actions.has(action));
   for (const owner of owners) {
     const before = was.get(owner) as Names;
     const after = will.get(owner) as Names;
@@ -105,7 +127,7 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
       unchanged.add(owner);
       continue;
     }
-    if (ofVisitor(held, before, theirs, held.isVisitorCall) || ofVisitor(next, after, theirs, held.isVisitorCall)) {
+    if (ofVisitor(before) || ofVisitor(after)) {
       refused.set(owner, `The state owner "${owner}" changed and has to do with the visitor's state, which changes only with a build. Until then this site keeps what it was built with, and a new name answers absent.`);
       continue;
     }

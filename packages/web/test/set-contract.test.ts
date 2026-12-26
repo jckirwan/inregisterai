@@ -267,6 +267,34 @@ describe('what happens to a held value', () => {
     expect(local.getItem('live:cart')).toBeNull();
   });
 
+  const signed = { apis: { me: { purpose: 'x', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } } as Record<string, Api>, client: { call: async () => ({}), session: async () => ({ signedIn: false }) } as never };
+  const asks = { 'me.get': { purpose: 'x', backend: { method: 'GET', path: '/me', api: 'me' }, returns: { type: 'object' } } as unknown as Call };
+  const runs = (next: string, more: Record<string, unknown> = {}): Action => ({ purpose: 'x', runs: [{ action: next, with: { n: { $bind: 'result.n' } } }], ...more }) as unknown as Action;
+
+  test('a changed action that a built action of the visitor’s runs keeps its owner as built', () => {
+    const me: Owner = { actions: { 'me.load': runs('log.add', { call: 'me.get' }) } };
+    const log: Owner = { slices: { log: number() }, actions: { 'log.add': set('log.n') } };
+    const layer = layerOf(app({ me, log }, asks), signed);
+    give(layer, app({ me, log: { slices: { log: number(0, { keep: 'browser' }), 'log.more': number() }, actions: { 'log.add': set('log.n', 2) } } }, asks));
+    expect(layer.ask('log.more').status).toBe('absent');
+    expect(lines().filter(line => line.includes('"log"') && line.includes("visitor's state"))).toHaveLength(1);
+  });
+
+  test('a slice that such an action writes keeps how it is kept', () => {
+    const me: Owner = { actions: { 'me.load': { purpose: 'x', call: 'me.get', sets: { 'seen.n': 1 } } as unknown as Action } };
+    const layer = layerOf(app({ me, seen: { slices: { seen: number() } } }, asks), signed);
+    give(layer, app({ me, seen: { slices: { seen: number(0, { keep: 'browser' }), 'seen.more': number() } } }, asks));
+    expect(layer.ask('seen.more').status).toBe('absent');
+  });
+
+  test('an owner nothing of the visitor’s runs is still taken', () => {
+    const me: Owner = { actions: { 'me.load': runs('log.add', { call: 'me.get' }) } };
+    const log: Owner = { slices: { log: number() }, actions: { 'log.add': set('log.n') } };
+    const layer = layerOf(app({ me, log, cart: CART }, asks), signed);
+    give(layer, app({ me, log, cart: { ...CART, slices: { ...CART.slices, 'cart.more': number(3) } } }, asks));
+    expect(layer.ask('cart.more.n')).toEqual({ status: 'ready', value: 3 });
+  });
+
   test('a slice declared round a visitor’s slice is not taken: it would hold theirs', () => {
     const apis: Record<string, Api> = { me: { purpose: 'x', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } };
     const theirs: Owner = { slices: { 'cart.mine': number(0, { visitor: true }) } };
