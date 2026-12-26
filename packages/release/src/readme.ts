@@ -54,7 +54,7 @@ ir.useDefinition(definition);          // the generated web/definition.json
 ir.definePage();
 const page = document.createElement('ir-page');
 page.setAttribute('page', 'press-kit-page');
-page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions });
+page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions, constraints: definition.contract.constraints });
 page.content = content;                // content from your content system, shaped as the page's card says
 host.append(page);
 \`\`\`

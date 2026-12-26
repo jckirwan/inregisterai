@@ -4,7 +4,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { ownValue, print, stepSetting, writtenSettings } from '@inregister/definition';
+import { CONSTRAINT_RULES, ownValue, print, stepSetting, writtenSettings } from '@inregister/definition';
 import type { Definition, Floor, Scale, ScaleFile } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Got } from './registry.ts';
@@ -145,6 +145,13 @@ export function kindsNamed(definition: Definition, name: string): Got[] {
   const api = ownValue(definition.contract.apis, name);
   if (api !== undefined) out.push({ name, file: `contract/apis.json: ${name}`, locked, note: `An API besides the app's own backend. A call goes to it with "backend": { "method": "GET", "path": "/...", "api": "${name}" }.`, card: api });
   const map = ownValue(definition.contract.maps, name);
+  const rule = ownValue(CONSTRAINT_RULES, name);
+  if (rule !== undefined) out.push({ name, file: `constraint rule: ${name}`, locked: true, note: `A rule a constraint can name (0125). A state owner writes "constraints": { "<owner>.<name>": { "rule": "${name}" } } with exactly the arguments in "takes", and an action says "must": { "<input>": ["<owner>.<name>"] }. Its words are "constraint.<owner>.<name>", or "constraint.${name}" for every use.`, card: rule });
+  const constraint = ownValue(definition.contract.constraints, name);
+  if (constraint !== undefined) {
+    const owner = Object.values(definition.owners).find(one => Object.hasOwn(one.constraints ?? {}, name));
+    out.push({ name, file: `${owner?.file ?? 'state'}: constraints.${name}`, locked, note: `A constraint of the owner "${owner?.name ?? ''}". Its words are "constraint.${name}", or else "constraint.${constraint.rule}". Change it by registering the owner in "owners".`, card: constraint });
+  }
   if (map !== undefined) out.push({ name, file: `contract/maps.json: ${name}`, locked, note: `A map: it turns the answer of "${map.from}" into "shape". A page names it in its "data"; its code is the site's own, registered by this name.`, card: map });
   return out;
 }
@@ -172,6 +179,8 @@ export function findKinds(definition: Definition, query: string): string {
   };
   const { manifest, scales, contract } = definition;
   return [
+    lines('Rules a constraint can name', ['constraint', 'constraints', 'rule', 'rules', 'validation'], Object.entries(CONSTRAINT_RULES).map(([name, card]) => ({ name, words: card.purpose, line: `${name}: ${card.purpose}` }))),
+    lines('Constraints this site named', ['constraint', 'constraints', 'validation'], Object.entries(contract.constraints ?? {}).map(([name, constraint]) => ({ name, words: constraint.rule, line: `${name}: ${constraint.rule}` }))),
     lines('Brands', ['brand', 'brands', 'theme'], manifest.brands.map(id => ({ name: id, words: manifest.brandNames[id] ?? '', line: `${id}: ${manifest.brandNames[id] ?? id}${id === manifest.defaultBrand ? ' (default)' : ''}` }))),
     lines('Scales of named steps', ['scale', 'scales', 'step', 'steps'], Object.entries(scales).map(([name, scale]) => ({ name, words: (scale as { purpose?: string }).purpose ?? '', line: `${name}: ${scale.steps.join(', ')}. ${firstSentence((scale as { purpose?: string }).purpose)}` }))),
     lines('APIs', ['api', 'apis', 'backend'], Object.entries(contract.apis ?? {}).map(([name, api]) => ({ name, words: api.purpose ?? '', line: `${name}: ${firstSentence(api.purpose)}` }))),

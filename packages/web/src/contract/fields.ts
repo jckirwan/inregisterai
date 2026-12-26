@@ -1,7 +1,9 @@
 /** The box whose fields belong to an action: the nearest real form, or else the nearest card. */
 const FIELD_SCOPE = 'ir-form, form, ir-card';
 
-type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+import { clearMarks } from './marks.ts';
+
+export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
 /** A tick box or radio that is not ticked sends nothing, and neither does a file control. */
 function sends(control: Control): boolean {
@@ -16,17 +18,31 @@ function sends(control: Control): boolean {
  * Fields named in `required` must be filled. The browser's own validation does the checking and
  * shows its own message, so no words are needed here. Gives `undefined` when a field is not valid,
  * and hands that field to `refused`, so the caller can say which it was: the browser shows nothing for a field it cannot focus.
+ * `judge` runs before the browser looks, so the words a constraint puts on a field are shown as the browser's own are (0125).
  */
-export function collectFields(origin: Element, required: readonly string[] = [], refused?: (name: string, message: string) => void): Readonly<Record<string, string>> | undefined {
+export function collectFields(
+  origin: Element,
+  required: readonly string[] = [],
+  refused?: (name: string, message: string) => void,
+  judge?: (scope: Element, inputs: readonly Control[]) => void,
+): Readonly<Record<string, string>> | undefined {
   const scope = origin.closest(FIELD_SCOPE) ?? origin.ownerDocument.body;
   const inputs = [...scope.querySelectorAll<Control>('input[name], select[name], textarea[name]')].filter(control => control.name !== '');
   // A field the call needs must be filled. A field the page itself marked as required stays required.
   for (const input of inputs) if (required.includes(input.name)) input.required = true;
+  // Words another press left are not this one's.
+  clearMarks(scope);
+  judge?.(scope, inputs);
   const invalid = inputs.find(input => !input.checkValidity());
   if (invalid !== undefined) {
     refused?.(invalid.name, invalid.validationMessage);
     invalid.reportValidity();
     return undefined;
   }
+  return valuesOf(inputs);
+}
+
+/** What these fields would send, by name. */
+export function valuesOf(inputs: readonly Control[]): Readonly<Record<string, string>> {
   return Object.fromEntries(inputs.filter(sends).map(input => [input.name, input.value]));
 }

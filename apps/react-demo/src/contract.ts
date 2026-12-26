@@ -18,6 +18,7 @@ export const layer = createContractLayer({
   state: definition.contract.state,
   actions: definition.contract.actions,
   calls: definition.contract.calls,
+  constraints: definition.contract.constraints ?? {},
   ...(definition.plan === undefined ? {} : { plan: definition.plan }),
   modules,
   chunks,

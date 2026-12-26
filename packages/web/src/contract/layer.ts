@@ -5,7 +5,8 @@ import { ownerOfName } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
-import { collectFields } from './fields.ts';
+import { judgeInputs } from './judge.ts';
+import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
@@ -61,6 +62,8 @@ export interface ContractLayerOptions {
   readonly state: Readonly<Record<string, StateSlice>>;
   /** `contract.actions` from the definition. */
   readonly actions: Readonly<Record<string, Action>>;
+  /** `contract.constraints` from the definition: what an action's `must` names (0125). */
+  readonly constraints?: Constraints;
   /** `contract.calls` from the definition. Used to know which calls exist, and which fields each must be given. */
   readonly calls?: Readonly<Record<string, Call>>;
   /**
@@ -190,7 +193,7 @@ export interface ContractLayer {
 }
 
 export function createContractLayer(options: ContractLayerOptions): ContractLayer {
-  const { actions, calls = {}, maps = {} } = options;
+  const { actions, calls = {}, constraints = {}, maps = {} } = options;
   for (const name of Object.keys(options.live ?? {})) {
     const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
     if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
@@ -408,6 +411,15 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       if (changed()) return stopped();
     }
 
+    const sends = known.call;
+    if (sends !== undefined && (client === undefined || !isCallName(sends))) return tell({ action, status: 'unknown' });
+    // A field the call needs must be filled on the page, unless the action's args give it: an empty string there is a value.
+    const needed = sends === undefined ? [] : (ownValue(calls, sends)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
+    // What the action says its inputs must be is judged before its call and its `sets` (0125).
+    const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor });
+    if ('reason' in judged) return tell({ action, status: 'invalid', ...judged });
+    const { fields } = judged;
+
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
       state.set(applySets(state.get(), known.sets, { args }));
@@ -416,18 +428,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       return tell({ action, status: 'done', result: undefined });
     }
 
-    if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
-    // A field the call needs must be filled on the page, unless the action's args give it: an empty string there is a value.
-    const needed = (ownValue(calls, known.call)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
-    let refused = { field: '', reason: '' };
-    const fields = origin === undefined ? {} : collectFields(origin, needed, (field, reason) => (refused = { field, reason }));
-    if (fields === undefined) return tell({ action, status: 'invalid', ...refused });
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     try {
-      const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
+      const result = await (client as AnyCall).call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
