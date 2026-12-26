@@ -5,8 +5,8 @@ There are three ways to add to the shared list, from the least to the most work:
 | You want | Write | Needs code? |
 |---|---|---|
 | A new page, or a section made of blocks that exist | A page or a **composition**: one JSON file | No |
-| A new thing with behaviour of its own | A **coded block**: a card and a web element | Yes |
-| A block from outside the product, like a company's own | A coded block in your own folder, named in `registerFrom` | Yes |
+| A new control or drawing the product does not have | A **coded atom**: a card and a web element | Yes |
+| An atom from outside the product, like a company's own | A coded atom in your own folder, named in `registerFrom` | Yes |
 
 Always ask the list first: `bun run find <words>`. What you want may exist. The rules for every block are further down.
 
@@ -57,9 +57,9 @@ Compose these from atoms. None needs a block of its own.
 | A swatch of a colour that comes from data | An `image` with `picture` bound to the data (`src` a small picture of the colour on your site, `alt` its name), `round: full`, `width: icon`. To pick colours to filter by, put it in a `row` beside a `checkbox` or `toggle-button` whose label is the colour's name. A setting never takes a colour ([0024](decisions/0024-per-use-looks-are-named-steps.md)); a step of the data palette is a `fill` |
 | A flag, or a logo in its own colours, where an icon would go | A registered `image` at `width: icon` |
 
-## A coded block
+## A coded atom
 
-A coded block is a card plus the code that draws it on a target. Keep the code in a folder of its own, named for the block, so it never sits beside a file with the same name (the card), which a bundler could pick instead of the code:
+Only atoms are coded ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A coded atom is a card plus the code that draws it on a target. Keep the code in a folder of its own, named for the atom, so it never sits beside a file with the same name (the card), which a bundler could pick instead of the code:
 
 ```text
 registered/
@@ -98,8 +98,6 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. The sampl
 | `purpose` | One sentence. People and AI tools search it |
 | `aliases` | Other names people search for. An alias may not be the name or alias of another entry (IR119) |
 | `targets` | The file that draws it per target, read from the card's own folder: `{ "web": "wordmark/web.ts" }` |
-| `madeFrom` | For anything above atom: the blocks its code uses. `[]` when it uses none |
-| `builtOn` | For a block with a surface of its own: the one browser element it is built on, such as `dialog` |
 | `control` | For an atom: the one element it makes once and keeps, by tag (`button`, `input`, `a`), or `self` when it draws on its own element. A behaviour writes to it, so a redraw changes its words, attributes and children, never the element itself (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). See [An atom keeps its control](#an-atom-keeps-its-control) |
 | `remakes` | For an atom: the settings that choose which element its control is, such as a heading's `rank` or a region's `kind`. The browser cannot change an element's tag, so these make the control again. Put a behaviour on such an atom only where they do not change after the first draw |
 | `props` | Settings. In the shorthand: `{ "size?": "regular | small" }` |
@@ -268,29 +266,27 @@ A site that changes brand settings another way says so with `document.dispatchEv
 
 ### What the check reads
 
-For a coded block above atom level, the check reads the card and the code, with patterns. It does not run the code.
+Only atoms are coded, so the check reads a coded atom's card and its code, with patterns. It does not run the code. It reads that one file, not what the file imports.
 
 | Code | It refuses |
 |---|---|
 | IR701 | A coded block whose card names no code, or names a file that is not there |
 | IR702 | Web code that does not export the element under the expected name |
-| IR703 | A coded block above atom level with no `madeFrom` |
-| IR704 | `madeFrom` names something not on the list, or not at a lower level |
-| IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other structural element it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "p": "why" }`. A control it may not name there (IR715): make a composition of the atom and the block that is that control |
-| IR707 | The code makes an element the card does not declare, or in a way the check cannot read (a name worked out while it runs, or markup written as text) |
+| IR706 | The code makes a browser element that another atom covers (`button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img`, `label`, `dialog`...). The message names the atom to use. An atom may make its own control (`control`) and the elements it covers itself; any other structural element it must name in `alsoMakes` with the reason, such as `"alsoMakes": { "p": "why" }`. A control it may not name there (IR715): make a composition of the atom and the block that is that control |
+| IR707 | The code writes or copies markup (`innerHTML`, `outerHTML`, `insertAdjacentHTML`, `createContextualFragment`, `DOMParser`, `cloneNode` and the like). For a site's own atom, also an element named by a value worked out while the page runs |
 | IR708 | The code has words typed in. This holds for atoms too |
 | IR709 | The code has a colour typed in. This holds for atoms too |
-| IR710 | The code uses a block that is not in `madeFrom` |
-| IR711 | `madeFrom` names a block the code never uses |
 | IR712 | Warning. A page uses an entry that a target in `inregister.json` cannot draw |
 | IR713 | Web code that sits beside a file of the same name (its card), where an import without an extension could reach the wrong one |
 | IR715 | An atom that lists a control (`button`, `a`, `input`, `select`, `textarea`, `summary`, `details`) in `alsoMakes`. No atom may, the product's own included; the one exception is the links inside rich text's document ([0068](decisions/0068-no-atom-draws-a-control-it-does-not-keep.md)). Make it a composition of the atom and the block that is that control, as `removable-tag` and `linked-image` are |
-| IR714 | An atom whose card names no `control`, or names one that is not an element name or `self`, or a `remakes` that names no setting of the card; or a block above atom level that names a control |
+| IR714 | An atom whose card names no `control`, or names one that is not an element name or `self`, or a `remakes` that names no setting of the card |
 | IR716 | Warning, for a site's own atom. A look typed into the code: a length in a look utility (`ir:h-[0.75rem]`, `ir:rounded-[2px]`, `ir:text-[1.75rem]`) or on its style (`style.borderRadius = '2px'`), or a mix with a typed share (`color-mix(... 40% ...)`). The fix names the utility that reads a brand setting: a space step (`ir:h-ir-3`), a corner (`ir:rounded-ir-control`), a type size, a tracking or leading step, or the rule width. Geometry may stay: a view box, plot margins as plain numbers, a share of the box (`ir:w-[18%]`), grid tracks, insets and moves, and any length that reads a setting with `var()` |
 | IR717 | Warning, for a site's own atom. A utility written without `ir:`, such as `overflow-visible`. The registry builds a registered atom's classes with the product's stylesheet, where every utility starts with `ir:`, so the class makes nothing. Write `ir:overflow-visible` |
+| IR718 | An atom's code writes a look as text: `cssText`, a `style` attribute or `element.style = '...'`, or a stylesheet of its own. Use the `ir:` utilities, or set one property by name with `style.setProperty` for a value worked out while the page runs |
+| IR719 | A site's own atom names a control that a product atom already makes, such as `button`, `a`, `input` or `h3`. The fix names the atom: register a composition that holds it. `div`, `span`, `self`, `svg` and an element no product atom makes, such as `canvas`, are welcome ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
+| IR720 | A coded card above atom level. Only atoms are coded: write it as a composition ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 
-So the code may make its `builtOn` element, plain wrappers (`div`, `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`. Write each element name out in full so it can be read.
+So a site's own atom is one the product does not have. It makes its control and plain wrappers (`div`, `span`). Write each element name out in full so it can be read.
 
 ## An atom keeps its control
 
@@ -349,7 +345,7 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 2. **No words.** A block draws only the words it is given by attribute. Words come from the words files or from content. A word a screen reader needs, such as the label of an icon button, is a required text slot, so a page cannot leave it out (IR203). Set text with `textContent`, so words can never be read as markup.
 3. **WCAG 2.2 Level AA, proved by the gate.** See [accessibility](accessibility.md). In short: use the browser's own element where there is one, give every control an accessible name, keep focus visible, keep targets at least `--tap-min`, never rely on hover alone, honour `prefers-reduced-motion`, and look right in all three sample brands.
 4. **Use an atom, not a hand-rolled one.** If the block needs a button, a link, a field or a heading, make the `ir-button`, `ir-link`, a field block or `ir-heading` (IR706).
-5. **Say what it is made from.** `madeFrom` must match what the code uses (IR710, IR711).
+5. **Code only an atom the product does not have.** A site's own atom may not name a control a product atom makes (IR719): compose that atom. Its code writes no markup and no look as text (IR707, IR718), and nothing above atom level is coded (IR720).
 6. **Watch exactly what the card lists.** `observedAttributes` must be every setting and every word on the card, and nothing else. A test checks this for every block.
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
