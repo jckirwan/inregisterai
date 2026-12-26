@@ -42,7 +42,7 @@ The registry is one process that stays up. It keeps every subscriber's socket op
 
 ## Environment variables
 
-All are read in `packages/service/src/serve.ts`, and only with `--public`.
+All are read in `packages/service/src/serve.ts`, and only with `--public`, except the two for the trial of a brand colour, which a local registry with `--port` reads too.
 
 | Variable | What it does |
 |---|---|
@@ -58,6 +58,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, and name a project's owners, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
 | `INREGISTER_BEHIND_PROXY` | `1` when a proxy sits in front of the service and adds the caller's address as the last `X-Forwarded-For` entry, which projects then use to count a caller's tries. It also tells sockets of one client from another. Off by default: with no proxy, that header is written by the caller and is not trusted. Render and the `deploy/` Caddy setup both put a proxy in front |
+| `INREGISTER_TRIAL_BRAND`, `INREGISTER_TRIAL_SETTINGS` | The brand, and the settings of it, that anyone may try at `/try/brand`. Both unset, which is the default, means the route answers `404`. See [the trial](#the-trial-of-a-brand-colour) |
 | `INREGISTER_PROJECTS` | `1` turns on projects: a registry of its own for each team, on this service. See [projects](#projects) |
 | `INREGISTER_MAX_PROJECTS` | The most projects. Default 20 |
 | `INREGISTER_PROJECT_MAX_BYTES`, `INREGISTER_PROJECT_MAX_FILES` | The most a project may hold, in bytes and in files. Defaults 8388608 and 1000 |
@@ -87,7 +88,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
-| `/try/brand` | POST, DELETE | A trial of one brand colour, open to anyone. See below |
+| `/try/brand` | POST, DELETE | A trial of a brand colour, open to anyone. Off by default: `404`. See below |
 | `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
 
 Any other path is `404`. Methods other than GET and HEAD are `405`, except where the table says.
@@ -137,7 +138,18 @@ curl -X PUT https://registry.example/assets/files \
 
 ### The trial of a brand colour
 
-`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` lays one colour over brand `a` for ten minutes, so a visitor can see it live. It runs the real check with nothing written, holds the colour in memory only, and pushes it to subscribers of `stylesheet` and `brands`. `DELETE` clears it. Only `--palette-blue` may be tried, as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). Real changes never see it.
+A visitor may try a colour before anyone signs in. It is **off by default**: `/try/brand` answers `404` until the owner of the registry names the brand and the settings that may be tried, with two environment variables. Both are needed. They are read with `--public` and on your own machine with `--port`.
+
+```sh
+INREGISTER_TRIAL_BRAND=a
+INREGISTER_TRIAL_SETTINGS=--palette-blue     # more than one, separated by commas
+```
+
+`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` runs the real check with nothing written. When the colour passes, the answer is `{"accepted":true,"message":"","css":"..."}`. The `css` is a small rule that lays the colour over that brand, and only the page that asked puts it in. **The registry keeps nothing and sends nothing to followers**, so no one else sees it. `DELETE` answers with an empty `css`, for the page to take the colour out again. Each try stands alone: send every colour that should show.
+
+Each value is a colour written as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). A definition with no brand of that name answers `404`. Projects have no trial.
+
+The sample's landing page asks for `--palette-blue` of brand `a`, so set the two variables above to see its demo. The demo app keeps the `css` of the answer in the `trial.css` value of its state and puts it in the page.
 
 ## Projects
 
