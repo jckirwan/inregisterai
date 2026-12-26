@@ -45,6 +45,19 @@ Scan first, with finding keys:
 bun run scan apps/messy-app --json --no-report > findings.json
 ```
 
+### What moves with nobody touching it
+
+A trial on eight public sites, four built on shadcn/ui and four on MUI, as plans with `--swap` and nothing written:
+
+| What | How much |
+|---|---|
+| shadcn/ui sites with their own colours to connect | 3 of 4, with 20, 26 and 33 settings. All three have a dark look, so none of their components is swapped |
+| MUI sites whose theme is connected | 4 of 4 |
+| Library components swapped on the other five sites | 1 of about 1,700 uses |
+| Findings with one right answer | 0 of about 2,300 |
+
+So the first run moves the brand and little else. The screens are your AI tool's part.
+
 ## Then your AI tool
 
 Step two is two things, in this order ([0099](decisions/0099-migration-connects-the-brand-first.md), proposed).
