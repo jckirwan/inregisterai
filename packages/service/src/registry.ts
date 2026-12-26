@@ -84,6 +84,11 @@ export interface Change {
    */
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
+   * dark[brand][setting]: what a brand's dark side differs by (0130), written to brands/<brand>.dark.css. `null` removes a
+   * setting, and a side with nothing left is taken away.
+   */
+  readonly dark?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /**
    * scales[scale]: new steps for a scale the definition has (0024, 0127), written to brands/scales.json. Send the setting
    * each step reads in every brand. A floor the scale asks for is added with the step. A step cannot be taken out.
    */
@@ -237,6 +242,7 @@ const CHANGE_PARTS = {
   remove: REMOVE_PARTS,
   content: true,
   brands: true,
+  dark: true,
   scales: true,
   apis: true,
   maps: true,
@@ -287,6 +293,7 @@ function absentNames(change: Change, before: Definition): Problem[] {
   const maps: [Readonly<Record<string, unknown>> | undefined, Readonly<Record<string, unknown>>, string][] = [
     ...Object.entries(change.words ?? {}).map(([language, words]): [typeof words, typeof anyWord, string] => [words, anyWord, `words.${language}`]),
     [shared, before.sharedTokens, 'brands.shared'],
+    ...Object.entries(change.dark ?? {}).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.sides?.dark, brand) ?? {}, `dark.${brand}`]),
     ...Object.entries(brands).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.brands, brand) ?? {}, `brands.${brand}`]),
     [change.owners, before.owners, 'owners'],
     [change.state, before.contract.state, 'state'],
@@ -939,6 +946,16 @@ export class Registry {
         if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
       }
     }
+    for (const [brand, settings] of Object.entries(change.dark ?? {})) {
+      if (!isObject(settings as Json)) {
+        refused.push(refusal(`The dark side of "${brand}" was not sent with settings.`, `brands/${brand}.dark.css`, 'Send { "--setting": "value" }, or null for a setting to take out.'));
+        continue;
+      }
+      for (const [setting, value] of Object.entries(settings)) {
+        const why = value === null ? undefined : unsafeBrandText(setting, String(value), before.optionalSettings[setting]?.kind);
+        if (why !== undefined) refused.push(refusal(`On the dark side of brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as a plain value such as a colour.`));
+      }
+    }
     refused.push(...scaleStepProblems(change.scales, before), ...apiMapProblems(change.apis, change.maps));
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
@@ -998,6 +1015,7 @@ export class Registry {
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
+      ...(change.dark === undefined ? {} : { dark: change.dark }),
       ...(change.content === undefined ? {} : { content: change.content }),
       ...(change.scales === undefined ? {} : { scales: change.scales, floors: stepFloors }),
       // Assets registered through the door are checked too, by name, as the loader would read them. One being removed is null.
@@ -1120,6 +1138,14 @@ export class Registry {
       const path = join('brands', `${brand}.css`);
       writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
+    // Only a brand the definition has gets a file, so no name sent here reaches outside its folder.
+    for (const [brand, settings] of Object.entries(change.dark ?? {})) {
+      if (!candidate.manifest.brands.includes(brand)) continue;
+      const path = join('brands', `${brand}.dark.css`);
+      const held = existsSync(join(this.root, path));
+      if (ownValue(candidate.sides?.dark, brand) !== undefined) writes.set(path, withSettings(held ? readFileSync(join(this.root, path), 'utf8') : '', settings));
+      else if (held) removals.push(path);
+    }
     if (change.scales !== undefined && Object.keys(change.scales).length > 0) writes.set(join('brands', 'scales.json'), scalesFile(this.root, before, candidate, change.scales));
     if (stepFloors.length > 0) {
       const path = join(this.root, 'brands', 'floors.json');
@@ -1166,7 +1192,7 @@ export class Registry {
 
     // Older errors where this change writes are said. A brand change touches the brands' rules too, such as floors.json,
     // where an error may wait for the very settings that were sent, such as the colours of a step added by hand.
-    const touched = [...writes.keys(), ...(change.brands === undefined ? [] : ['brands/'])];
+    const touched = [...writes.keys(), ...(change.brands === undefined && change.dark === undefined ? [] : ['brands/'])];
     const left = after.filter(problem => problem.severity === 'error' && touched.some(file => problem.where.startsWith(file)));
     const standing = left.length === 0 ? {} : { standing: left };
 

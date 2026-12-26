@@ -117,6 +117,7 @@ const changeShape = {
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
+  dark: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('dark[brand]["--setting"] = value: a brand\'s dark side, only what differs when the reader wants dark. Colours, gradients, shadows and images, with "--color-scheme": "dark". null removes a setting'),
   scales: z
     .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
     .optional()

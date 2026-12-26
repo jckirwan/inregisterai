@@ -7,6 +7,8 @@ export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSett
 export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export { iconsMeant } from './icon-meanings.ts';
 export { ownValue } from './own.ts';
+export { SIDE_FILE, SIDE_NAMES, darkPictureKey, sideFile, sideOf, withSide } from './sides.ts';
+export type { BrandSides, SideName } from './sides.ts';
 export { fillOptional, writtenSettings } from './optional.ts';
 export { SETTING_KINDS, borderImage, gradientStops, heldKinds, stepReads, isExtent, isPlace, kindFault, kindWords, settingTakes, spanOf } from './kinds.ts';
 export { BIND_LIMITS, bindProblem, givesTypedWords, HELPER_LIMITS, isStepBind, runSteps, stepsProblem } from './steps.ts';

@@ -412,13 +412,17 @@ function checkTitleFill(id: string, tokens: Tokens, definition: Definition, out:
 }
 
 function checkText(id: string, tokens: Tokens, out: Problem[], definition: Definition): void {
-  const file = `brands/${id}.css`;
   for (const [name, value] of Object.entries(tokens)) {
-    const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind) ?? (followsTooFar(name, tokens, definition.sharedTokens) ? `the value of "${name}", with every var() followed, is longer than ${MOST_BRAND_VALUE} characters` : undefined);
-    if (why !== undefined) {
-      out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
-    }
+    const problem = unsafeValueProblem(id, `brands/${id}.css`, name, value, tokens, definition);
+    if (problem !== undefined) out.push(problem);
   }
+}
+
+/** IR514 for one setting of a brand, said of `file`, or undefined. A side asks it of each value it sets (0130). */
+export function unsafeValueProblem(id: string, file: string, name: string, value: string, tokens: Tokens, definition: Definition): Problem | undefined {
+  const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind) ?? (followsTooFar(name, tokens, definition.sharedTokens) ? `the value of "${name}", with every var() followed, is longer than ${MOST_BRAND_VALUE} characters` : undefined);
+  if (why === undefined) return undefined;
+  return error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`);
 }
 
 /** IR517: `--font-synthesis` takes only what the stylesheet can write as `font-synthesis`. */

@@ -15,6 +15,7 @@
  */
 import { constraintMessage } from '../contract/messages.ts';
 import type { MessageFor } from '../contract/judge.ts';
+import { keepScheme } from './part-scheme.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
@@ -313,6 +314,7 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     host.setAttribute('data-ir-part', '');
     host.style.display = 'contents';
   }
+  keepScheme(host);
   let inside = make(strip(node), scope, drawing, 1);
   const holder: ParentNode = adopted !== undefined ? (host.shadowRoot ?? host) : typeof host.attachShadow === 'function' && stylesheetReady() ? host.attachShadow({ mode: 'open' }) : host;
   if (holder !== host && (adopted === undefined || stylesheetReady())) adoptInstalled(holder as ShadowRoot);

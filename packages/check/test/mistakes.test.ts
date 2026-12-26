@@ -36,6 +36,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Layout carried in the words: a word of one non-breaking space, in each language (#294).
   'word-only-spaces.json': ['IR218', 'IR218', 'IR218'],
   'unreadable-brand.json': ['IR505'],
+  // A brand's dark side (0130).
+  'side-of-no-brand.json': ['IR538'],
+  'side-sets-a-new-setting.json': ['IR539'],
+  'dark-side-changes-a-size.json': ['IR540'],
+  'dark-side-says-light.json': ['IR541'],
+  'dark-side-unreadable.json': ['IR505'],
+  'smaller-tap-for-a-finger.json': ['IR542'],
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
@@ -252,7 +259,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // One for each surface words are read on in brand A (#369).
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
-  'dark-side-with-no-current-mark.json': ['IR505'],
+  'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
   'side-links-too-faint.json': ['IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],

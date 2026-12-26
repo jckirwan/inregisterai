@@ -48,6 +48,8 @@ function firstCompound(selector: string): [string, string] {
 function anchorOf(selector: string): Anchor {
   const trimmed = selector.trim();
   if (trimmed.startsWith(':host')) return { kind: 'host' };
+  // A dark side's rules write their `:host` twins themselves, with the same conditions (0130).
+  if (trimmed.includes('data-color-scheme')) return { kind: 'none' };
   const [compound, rest] = firstCompound(trimmed);
   const brand = /^\[data-brand(?:="[^"]*")?\]$/.exec(compound);
   if (brand !== null) return { kind: 'twin', twin: `:host(${compound})${rest}` };

@@ -19,7 +19,7 @@ export function checkUnusedAssets(definition: Definition): Problem[] {
   const own = (file: string | undefined): boolean => file !== undefined && !file.startsWith('..');
 
   const families = new Set<string>();
-  for (const tokens of [definition.sharedTokens, ...Object.values(definition.brands)]) {
+  for (const tokens of [definition.sharedTokens, ...Object.values(definition.brands), ...Object.values(definition.sides?.dark ?? {})]) {
     for (const [name, value] of Object.entries(tokens)) {
       if (!name.startsWith('--font-')) continue;
       const family = firstFamily(value);

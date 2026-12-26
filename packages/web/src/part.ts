@@ -13,7 +13,7 @@ import { installBlocksStylesheet } from './stylesheet.ts';
 import type { StylesheetMode } from './stylesheet.ts';
 
 /** Attributes the page sets on its root that the sheets read, copied onto a shadow part's host when the host has none. */
-export const MIRRORED_ATTRIBUTES = ['data-brand'] as const;
+export const MIRRORED_ATTRIBUTES = ['data-brand', 'data-color-scheme'] as const;
 
 export interface PartOptions {
   /** Draw inside the part's own shadow root. Left out, the part draws in the page. */

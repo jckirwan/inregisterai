@@ -1,0 +1,4 @@
+{
+  "story": "The dark side was copied from the light brand and still says light, so the browser would draw light scroll bars on a dark page.",
+  "dark": { "a": { "--color-scheme": "light" } }
+}

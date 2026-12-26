@@ -12,11 +12,18 @@ const INSTALLED: unique symbol = Symbol.for('inregister.stylesheet') as never;
 interface Block {
   readonly key: string;
   readonly rule: CSSStyleRule;
+  /** The media queries it sits under, outermost first. */
+  readonly media: readonly string[];
 }
+
+/** Before the key of a block of a brand's dark side (0130), which a newer sheet may bring or take away whole. */
+const SIDE = 'side ';
 
 /** Which block of settings a selector list is. A brand's names both forms of its gate, which a site's own rule does not. */
 function blockKey(selectors: string): string | undefined {
   const list = selectors.split(',').map(one => one.trim());
+  // A side's selectors are the product's alone: they name `data-color-scheme` beside a brand or the page behind it (0130).
+  if (/data-color-scheme|^:where\(\[data-brand\]\)/.test(selectors) && /data-brand|data-ir-behind/.test(selectors)) return `${SIDE}${selectors}`;
   const brand = list.map(one => /^\[data-brand=("[^"]*")\]$/.exec(one)?.[1]).find(Boolean);
   if (brand !== undefined) return list.includes(`:host([data-brand=${brand}])`) ? brand : undefined;
   return list.length === 2 && list.includes(':root') && list.includes(':host') ? ':root' : undefined;
@@ -32,13 +39,15 @@ const rulesOf = (sheet: CSSStyleSheet): CSSRule[] => {
 };
 
 /** The blocks of settings in some rules. `layers` also reads inside a layer, for the live sheet. */
-function blocks(rules: readonly CSSRule[], layers: boolean, under = ''): Block[] {
+function blocks(rules: readonly CSSRule[], layers: boolean, under: readonly string[] = []): Block[] {
   return rules.flatMap(rule => {
     if (rule instanceof CSSStyleRule) {
       const key = blockKey(rule.selectorText);
-      return key === undefined ? [] : [{ key: `${under}${key}`, rule }];
+      // A finger's tap size is written only by a brand that sets one, so a newer sheet may bring it or take it away whole.
+      const whole = under.some(one => one.includes('(pointer: coarse)')) && !key?.startsWith(SIDE);
+      return key === undefined ? [] : [{ key: `${under.map(one => `@${one} `).join('')}${whole ? SIDE : ''}${key}`, rule, media: under }];
     }
-    if (rule instanceof CSSMediaRule) return blocks(Array.from(rule.cssRules), layers, `${under}@${rule.media.mediaText} `);
+    if (rule instanceof CSSMediaRule) return blocks(Array.from(rule.cssRules), layers, [...under, rule.media.mediaText]);
     return layers && typeof CSSLayerBlockRule === 'function' && rule instanceof CSSLayerBlockRule ? blocks(Array.from(rule.cssRules), layers, under) : [];
   });
 }
@@ -58,12 +67,29 @@ function same(copy: CSSStyleDeclaration, live: CSSStyleDeclaration): boolean {
   return names.filter(name => live.getPropertyValue(name) !== '').length * 2 > names.length;
 }
 
+/** The rules of a newer side put at the end of a copy, by the record of what that follow holds. */
+const added = new WeakMap<Map<CSSStyleRule, string>, Set<CSSRule>>();
+
+/** Puts a side's rule the copy does not have at its end, under the same media queries. */
+function addSide(sheet: CSSStyleSheet, block: Block, held: Map<CSSStyleRule, string>): void {
+  const text = block.media.reduceRight((inner, media) => `@media ${media} {${inner}}`, block.rule.cssText);
+  try {
+    const rule = sheet.cssRules[sheet.insertRule(text, sheet.cssRules.length)];
+    if (rule === undefined) return;
+    const mine = added.get(held) ?? new Set<CSSRule>();
+    added.set(held, mine.add(rule));
+  } catch {
+    // A sheet that cannot be written takes the side at the next build.
+  }
+}
+
 /**
  * Gives each copy outside a layer the values of `live`. `held` keeps what each rule said first, so `restoreCopies` puts it
  * back.
  */
 export function renewCopies(live: CSSStyleSheet, held: Map<CSSStyleRule, string>): void {
-  const wanted = new Map(blocks(rulesOf(live), true).map(block => [block.key, block.rule.style]));
+  const fresh = blocks(rulesOf(live), true);
+  const wanted = new Map(fresh.map(block => [block.key, block.rule.style]));
   // A part in a shadow root adopts the installed brand sheet, which the document does not list (0051).
   const installed = (globalThis as { [INSTALLED]?: { installed: { brands?: { sheet?: CSSStyleSheet } } } })[INSTALLED]?.installed.brands?.sheet;
   const sheets = new Set([...Array.from(document.styleSheets), ...((document as { adoptedStyleSheets?: CSSStyleSheet[] }).adoptedStyleSheets ?? []), ...(installed === undefined ? [] : [installed])]);
@@ -72,9 +98,12 @@ export function renewCopies(live: CSSStyleSheet, held: Map<CSSStyleRule, string>
     for (const one of unlayered(sheet)) {
       const rules = rulesOf(one);
       if (!holdsMark(rules)) continue;
-      for (const { key, rule } of blocks(rules, false)) {
-        const next = wanted.get(key);
-        if (next === undefined || (!held.has(rule) && !same(rule.style, next))) continue;
+      const own = blocks(rules, false);
+      for (const { key, rule } of own) {
+        let next = wanted.get(key);
+        // A side the newer sheet no longer has stops saying anything.
+        if (next === undefined && key.includes(SIDE)) next = document.createElement('div').style;
+        else if (next === undefined || (!held.has(rule) && !same(rule.style, next))) continue;
         if (!held.has(rule)) held.set(rule, rule.style.cssText);
         for (const name of Array.from(rule.style)) if (next.getPropertyValue(name) === '') rule.style.removeProperty(name);
         for (const name of Array.from(next)) {
@@ -82,6 +111,9 @@ export function renewCopies(live: CSSStyleSheet, held: Map<CSSStyleRule, string>
           if (rule.style.getPropertyValue(name) !== value) rule.style.setProperty(name, value, next.getPropertyPriority(name));
         }
       }
+      const has = new Set(own.map(block => block.key));
+      // A copy whose settings are all in a layer loses to the live sheet as it is, and needs nothing added.
+      for (const block of own.length === 0 ? [] : fresh) if (block.key.includes(SIDE) && !has.has(block.key)) addSide(one, block, held);
     }
   }
 }
@@ -89,6 +121,12 @@ export function renewCopies(live: CSSStyleSheet, held: Map<CSSStyleRule, string>
 export function restoreCopies(held: Map<CSSStyleRule, string>): void {
   for (const [rule, said] of held) rule.style.cssText = said;
   held.clear();
+  for (const rule of added.get(held) ?? []) {
+    const sheet = rule.parentStyleSheet;
+    const at = sheet === null ? -1 : Array.from(sheet.cssRules).indexOf(rule);
+    if (at >= 0) sheet?.deleteRule(at);
+  }
+  added.delete(held);
 }
 
 /** Calls `again` when a stylesheet arrives on the page. Returns the way to stop. */

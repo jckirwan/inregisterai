@@ -206,6 +206,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--display-wrap` | keyword, `balance` `wrap` | `balance` | How the lines of a heading at display size break: balance makes them about as long as each other (the default), and wrap fills each line before the next. | `balance` | `balance` | `balance` |
 | `--heading-stretch` | stretch | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes. | `75%` | `normal` | `normal` |
 | `--tap-min` | length, 0px to 160px | `44px` | The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5). | `44px` | `44px` | `44px` |
+| `--tap-min-coarse` | length, 0px to 160px | `var(--tap-min)` | The least width and height of anything a person presses where the pointer is coarse, such as a finger on a touch screen (record 0130). It takes the place of --tap-min there, and may only be larger. Left out, --tap-min is read everywhere. | `44px` | `44px` | `44px` |
 | `--tap-compact` | length, 0px to 160px | `32px` | The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step. | `32px` | `32px` | `32px` |
 | `--tap-roomy` | length, 0px to 160px | `56px` | The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step. | `56px` | `56px` | `56px` |
 | `--media-height-short` | length, 0px to 2160px | `12rem` | The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step. | `12rem` | `12rem` | `12rem` |
@@ -697,6 +698,7 @@ A page may change a setting while it runs, on the element that carries `data-bra
 | `--print-margin` | Read when the stylesheet is written, so a page cannot change it |
 | `--reason-place` | Read when the stylesheet is written, so a page cannot change it |
 | `--required-mark` | Read when the stylesheet is written, so a page cannot change it |
+| `--tap-min-coarse` | Read when the stylesheet is written, so a page cannot change it |
 
 ## Readability floors
 
@@ -862,3 +864,86 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-accent` | `--card-hover-surface` | 4.5 | text | Words in the second accent in a card under a pointer must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--wash-success-text` | `--wash-success` | 4.5 | text | The words on the success wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-warning-text` | `--wash-warning` | 4.5 | text | The words on the warning wash must be readable on it. | not measurable | not measurable | not measurable |
+
+## Brand a, its dark side
+
+What `brands/a.dark.css` writes: only what differs when the reader wants dark ([brands](../brands.md#a-dark-side)). Everything else is as brand `a` sets it.
+
+| Setting | Light | Dark |
+|---|---|---|
+| `--color-scheme` | `light` | `dark` |
+| `--palette-night` | - | `#101522` |
+| `--palette-dusk` | - | `#19213A` |
+| `--palette-moon` | - | `#E8ECF8` |
+| `--palette-haze` | - | `#AAB4D4` |
+| `--palette-shade` | - | `#33406A` |
+| `--palette-slate-light` | - | `#7A86AE` |
+| `--palette-sky` | - | `#8EA2FF` |
+| `--palette-coral` | - | `#FFA39B` |
+| `--color-surface` | `#FFFFFF` | `#101522` |
+| `--color-text` | `#111A33` | `#E8ECF8` |
+| `--color-muted` | `#55607F` | `#AAB4D4` |
+| `--color-line` | `#C5CEE6` | `#33406A` |
+| `--color-action` | `#2447F9` | `#8EA2FF` |
+| `--color-action-hover` | `#1A35C4` | `#B4C2FF` |
+| `--color-secondary` | `#3A4566` | `#C9D1EC` |
+| `--color-raised` | `#FFFFFF` | `#19213A` |
+| `--color-overlay` | `#FFFFFF` | `#19213A` |
+| `--color-accent` | `#0E7C66` | `#5EEAD4` |
+| `--color-danger` | `#B3261E` | `#FFA39B` |
+| `--color-warning` | `#92540C` | `#F1A650` |
+| `--color-success` | `#176B33` | `#4ACB76` |
+| `--color-disabled` | `#888D96` | `#79809A` |
+| `--card-top-color` | `#2447F9` | `#8EA2FF` |
+| `--button-surface` | `#2447F9` | `#8EA2FF` |
+| `--button-text` | `#FFFFFF` | `#101522` |
+| `--button-border-color` | `#2447F9` | `#8EA2FF` |
+| `--button-hover-text` | `#FFFFFF` | `#101522` |
+| `--button-secondary-border-color` | `#55607F` | `#7A86AE` |
+| `--button-secondary-hover-border-color` | `#2447F9` | `#8EA2FF` |
+| `--button-danger-text` | `#FFFFFF` | `#101522` |
+| `--button-danger-hover-surface` | `#8C1D17` | `#FFC2BC` |
+| `--button-danger-hover-text` | `#FFFFFF` | `#101522` |
+| `--button-danger-hover-border-color` | `#8C1D17` | `#FFC2BC` |
+| `--field-surface` | `#FFFFFF` | `#101522` |
+| `--field-line` | `#7683A6` | `#7A86AE` |
+| `--pick-surface` | `#FFFFFF` | `#101522` |
+| `--pick-line` | `#2447F9` | `#8EA2FF` |
+| `--badge-surface` | `#EEF1FD` | `#19213A` |
+| `--badge-text` | `#111A33` | `#E8ECF8` |
+| `--badge-border-color` | `#C5CEE6` | `#33406A` |
+| `--highlight-surface` | `#EEF1FD` | `#212B4A` |
+| `--avatar-surface` | `#2447F9` | `#8EA2FF` |
+| `--avatar-text` | `#FFFFFF` | `#101522` |
+| `--mark-surface` | `#FFE9A8` | `#5A4A0C` |
+| `--mark-text` | `#111A33` | `#E8ECF8` |
+| `--dialog-backdrop` | `#111A33` | `#05070D` |
+| `--tip-surface` | `#111A33` | `#E8ECF8` |
+| `--tip-text` | `#FFFFFF` | `#101522` |
+| `--inverse-accent` | `#5EEAD4` | `#0B6654` |
+| `--inverse-raised` | `#1F2B4F` | `#FFFFFF` |
+| `--inverse-line` | `#3B4A75` | `#C5CEE6` |
+| `--data-1` | `#275DA7` | `#8CB1E4` |
+| `--data-1-text` | `#FFFFFF` | `#000000` |
+| `--data-2` | `#196B3B` | `#2FC76E` |
+| `--data-2-text` | `#FFFFFF` | `#000000` |
+| `--data-3` | `#B47B2A` | `#C9944A` |
+| `--data-3-text` | `#000000` | `#000000` |
+| `--data-4` | `#AB285F` | `#E797B8` |
+| `--data-4-text` | `#FFFFFF` | `#000000` |
+| `--data-5` | `#7F30CD` | `#C49FE9` |
+| `--data-5-text` | `#FFFFFF` | `#000000` |
+| `--data-6` | `#239595` | `#2BA8A8` |
+| `--data-6-text` | `#000000` | `#000000` |
+| `--data-7` | `#655F18` | `#BDB12C` |
+| `--data-7-text` | `#FFFFFF` | `#000000` |
+| `--data-8` | `#B02929` | `#E79A9A` |
+| `--data-8-text` | `#FFFFFF` | `#000000` |
+| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #8EA2FF` |
+| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #8EA2FF` |
+| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(142 162 255 / 0.3)` |
+| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(142 162 255 / 0.45)` |
+| `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `0 1px 2px rgb(0 0 0 / 0.5)` |
+| `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `0 2px 8px -2px rgb(0 0 0 / 0.6)` |
+| `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.65)` |
+| `--shadow-top` | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `0 2px 4px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.75)` |

@@ -11,7 +11,7 @@
  *   helpers.md         every named helper: what it is passed, what it takes, what it gives, and its worked cases
  */
 import { dirname, relative, resolve } from 'node:path';
-import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames, heldKinds, stepReads } from '@inregister/definition';
+import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames, heldKinds, stepReads, sideFile, sideOf, withSide } from '@inregister/definition';
 import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together, KindRule } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
@@ -372,6 +372,19 @@ function brandSettingsPage(definition: Definition): OutputFile {
     ),
     '',
   );
+  for (const id of ids) {
+    const differs = sideOf(definition, id, 'dark');
+    if (differs === undefined) continue;
+    const dark = resolvedTokens(withSide(definition, id, 'dark'))[id] ?? {};
+    lines.push(
+      `## Brand ${id}, its dark side`,
+      '',
+      `What ${code(sideFile(id, 'dark'))} writes: only what differs when the reader wants dark ([brands](../brands.md#a-dark-side)). Everything else is as brand ${code(id)} sets it.`,
+      '',
+      ...table(['Setting', 'Light', 'Dark'], Object.keys(differs).map(name => [code(name), name in (definition.brands[id] ?? {}) ? valueIn(id, name) : '-', code(dark[name] ?? '')])),
+      '',
+    );
+  }
   return { path: 'brand-settings.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 

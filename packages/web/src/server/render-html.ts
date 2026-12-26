@@ -17,6 +17,11 @@ export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
    * works on any host, including one whose stack strips `<template>`.
    */
   readonly partStylesheets?: readonly string[];
+  /**
+   * The side the page is held to, as `data-color-scheme` on its root says it (0130). A part drawn in a shadow root cannot see
+   * the root, so its host says it too. Left out, each part follows the reader's setting.
+   */
+  readonly colorScheme?: 'light' | 'dark';
 };
 
 /** The query a responsive step sits under: a screen width, or a container's width. */
@@ -97,6 +102,7 @@ function draw(options: ServerPageOptions): string {
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
     markMade(host);
     const css = layoutCss(host);
+    if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
     return host.outerHTML;

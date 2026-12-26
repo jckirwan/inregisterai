@@ -13,12 +13,13 @@
  *
  * Every process it starts (the servers, the audits and their browsers) is stopped when it finishes, on success, on failure and on Ctrl-C.
  *
- * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `set`, `redraw`, `live` or `all`
+ * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `set`, `redraw`, `live`, `dark` or `all`
  * (the default), or several joined by commas. `part` audits every sample page drawn inside a shadow-root part (record 0051), from the page `partPage` builds.
  * `redraw` draws every atom, changes each thing it watches, and fails if the control its card names is ever replaced (0053),
  * from the list `atomList` writes. `set` draws every sample page in a brand that sets every optional setting to something
  * other than its default (0129), from `every-setting.css`. `live` sets every brand setting, under its live name, on the element that carries the brand
- * and fails if nothing the page draws changes (#151), from the list `liveList` writes.
+ * and fails if nothing the page draws changes (#151), from the list `liveList` writes. `dark` draws every route for a reader who
+ * prefers dark, in each brand with a dark side (0130).
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';

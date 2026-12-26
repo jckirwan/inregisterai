@@ -107,6 +107,11 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR534 | `--wash-action-direction` is not one of the four directions, or a colour of the wash's gradient is not a solid colour the check can read |
 | IR526 | Warning. Words are under 12px, which the site allows with `smallWords`. See [words under 12px](#words-under-12px) |
 | IR527 | `smallWords` in `inregister.json` has no reason, or no size under 12px, so it allows nothing |
+| IR538 | A dark side named after no brand |
+| IR539 | A side that sets a setting its brand does not have |
+| IR540 | A dark side that sets something other than a colour, a gradient, a shadow or an image |
+| IR541 | A dark side that does not leave `--color-scheme` at `dark` |
+| IR542 | `--tap-min-coarse` is smaller than `--tap-min`, or cannot be measured |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -575,6 +580,31 @@ The page binds the image block's `picture` to content, never types it in: `{ "us
 ## Colour scheme
 
 `--color-scheme` is `light` or `dark`. It is passed to the CSS `color-scheme` property inside the blocks, so the parts the browser draws itself, such as date picker icons, player controls and scrollbars, match the brand. A dark brand must set it to `dark`. The sample's `c` brand does.
+
+## A dark side
+
+A brand may have a **dark side**: a file beside it that holds only what differs when the reader wants dark ([0130](decisions/0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md)). It is still the same brand, so pages, blocks and `data-brand` say nothing new. The sample's brand `a` has one.
+
+```css
+/* definition/brands/a.dark.css */
+--color-scheme: dark;
+--palette-night: #101522;
+--color-surface: var(--palette-night);
+```
+
+- It applies on a screen whose reader prefers dark. It never applies in print.
+- To hold one side, put `data-color-scheme="light"` or `"dark"` on the root element or on a part's host. It wins over the reader's setting, both ways. A part drawn in the page, not in a shadow root, says `data-brand` beside it, since the values come from a brand. A page drawn on a server with parts in shadow roots passes `colorScheme` to `renderPageToHtml`.
+- It may set colours, gradients, shadows, images and `--color-scheme`, which must be `dark`. A size, a font, a motion time or a print ink is refused (IR540). A look that changes those is another brand.
+- A setting it names is one the brand has, or a raw value of its own that starts with `--palette-` (IR539).
+- Every brand rule runs on the side laid over its brand, so the floors hold in the dark too. A problem there is said of `brands/<brand>.dark.css`.
+- An image may have another picture on a dark side: the variant `a.dark` of brand `a`.
+- A brand with no dark side looks the same for everyone. A brand that is always dark, such as `c`, stays as it is.
+- Through the door it is `register { "dark": { "a": { "--color-surface": "#101522" } } }`. `null` takes a setting out, and a side with nothing left is taken away.
+- The phone outputs carry the light brand only, for now.
+
+## A finger needs more room
+
+`--tap-min-coarse` is the tap size where the pointer is coarse, such as a finger on a touch screen. It takes the place of `--tap-min` there and may only be larger (IR542). A brand that leaves it out reads `--tap-min` everywhere. A step one use names (`compact`, `roomy`) keeps its own size. It is read when the stylesheet is written, so a page cannot change it live.
 
 ## A dark area
 
