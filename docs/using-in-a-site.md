@@ -265,7 +265,13 @@ ir.definePage();
 const page = document.createElement('ir-page');
 page.setAttribute('page', 'home-page');   // or route="/"
 page.setAttribute('lang', 'en');
-page.contract = ir.createContractLayer({ state: definition.contract.state, actions: definition.contract.actions, calls: definition.contract.calls });
+page.contract = ir.createContractLayer({
+  state: definition.contract.state,
+  actions: definition.contract.actions,
+  calls: definition.contract.calls,
+  constraints: definition.contract.constraints, // what an action's inputs must be
+  plan: definition.plan,
+});
 document.body.append(page);
 ```
 
@@ -387,13 +393,15 @@ const layer = createContractLayer({
   state: definition.contract.state,
   actions: definition.contract.actions,
   calls: definition.contract.calls,
+  constraints: definition.contract.constraints,
+  plan: definition.plan,
 });
 ```
 
 - A long page is drawn in steps: its first screen at once, the rest just after the browser has painted. `<ir-page>` has `data-ir-drawing` until it is whole, so a test that reads the page waits for that to go. A page reached by Back, a reload or a `#name` is drawn whole. `drawPage` does the same when given `inSteps: true` ([0121](decisions/0121-a-long-page-is-drawn-in-steps.md)).
 - Owners of state activate just in time. Give the layer `plan: definition.plan` and `modules` from `generated/web/owners.ts`, and `<ir-page>` calls `enter(page)` for you: the page's `activates` owners join the store, and its `warms` owners' code is downloaded at idle. Without a plan every owner is active from the start, with a warning. `layer.ask(name)` only reads and answers `ready`, `pending`, `absent` or `error`; `layer.need(name, why)` activates, and only from an event or an effect, never while drawing (the layer refuses it and reports it). `layer.onReport(listener)` hears each activation, and each one leaves a `performance` measure named `ir:activate:<owner>`. An owner that fails to activate answers `error`, and the next `need`, `enter` or `run` tries again, at most once every two seconds.
 - A cold call waits in one slot for each action. `layer.run({ action, args, signal })` on an action whose owner is not active yet starts the activation and waits. A newer run of the same action takes the slot, and the older answers `superseded` at once, so a double click sends one call. If the owner's `wait` passes first, the answer is `timeout` (with how long it waited): the activation carries on, but that call is never sent. If the activation fails, the answer is `error` with the reason. `signal.abort()` before the call is sent answers `withdrawn`; after it is sent the signal goes to the client's `fetch`. Listeners of `onOutcome` hear `pending` while the call waits. Each `superseded`, `timeout` and `withdrawn` also leaves a `call` report.
-- `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
+- `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `constraints` (`definition.contract.constraints`: without it no `must` is judged, and the layer says so), `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
 - The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`. An action that was not done is never silent: it is also said on the console, and an `invalid` outcome names the `field`. A field the call needs must be filled on the page unless the action's `args` give it, and an empty string given there is sent.
 - The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no. With no calls at all, the generated client still type-checks.
 - A success with no body, such as a 204, is an empty answer, `{}`.
@@ -558,6 +566,7 @@ const following = ir.followDefinition('https://registry.example.com', {
 - `url` is the registry's address. `http` and `https` are turned into `ws` and `wss`, and `/live` is added.
 - `built` is your `web/definition.json`. Its `index` holds a hash for each piece: each block, each page, the words of each language and so on. Build again after you update the release, so that it is there.
 - The registry lists its own pieces under the `index` key. Only the pieces that differ are fetched. The site swaps when every one of them matches, so it never draws a mix of two versions. A set that is not complete in 15 seconds is said once in the console, and the site connects again.
+- `onInStep` is called once, when the registry holds exactly what was built. A page that waits for the registry before it draws uses it, such as one a [server drew](server-rendering.md#the-browser-takes-the-page-over).
 - `onDefinition` gets a definition that differs from the one drawn. It is already the one in use (`useDefinition`). If it throws, the one before is handed back.
 - `onApp` gets the app state, before `onDefinition` and in the same turn. See [app state that changes live](#app-state-that-changes-live).
 - `brands` is followed too, and arrives at `onState`. Give `keys` to follow others. `following.subscribe(keys)` and `following.unsubscribe(keys)` follow more on the same socket, such as the `changed:` keys a contract layer asks for.
@@ -575,7 +584,7 @@ const following = ir.followDefinition('https://registry.example.com', {
 - An owner with code, or with an action that names a new or changed call, keeps what it was built with. A new one answers `absent`. The console says why, once. It needs a build.
 - **Calls, APIs and maps never change live.** The client that sends calls was written by the build, so a writer at the registry cannot send a visitor's browser to a new address.
 - A value you hold is kept when only `initial` changed, or when it still fits a new shape. Otherwise it goes back to `initial`, with a warning. A change to `keep`, `visitor` or `shareAcrossTabs` sets it back and deletes the old stored copy. A removed slice leaves memory.
-- The layer needs `plan: definition.plan`.
+- The layer needs `plan: definition.plan` and `constraints: definition.contract.constraints`.
 
 - **A project on a hosted registry** opens its socket only with a one-time code. See [following a project](#following-a-project). A shared registry asks for none.
 - **A site trusts the registry it follows.** Its pages, words, styles, slices and actions come from there, so follow only a registry you run or trust, over `https`. What your backend calls are stays as the site's own build has them. A page's own `connect-src` rule can hold it to one address.

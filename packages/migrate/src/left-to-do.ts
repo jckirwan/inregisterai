@@ -228,9 +228,9 @@ const HOW_TO_WRITE = [
   '- A page holds no `local` values. What a person types goes in a composition: `"local"`, then `"on change": { "set": { "local.name": "@event.value" } }`.',
   '- A press runs an action, not a call. Register `"owners": { "orders": { "purpose": "...", "actions": { "orders.save": { "purpose": "...", "call": "orders.post" } } } }`, and name it in the page\'s `"activates"`.',
   '- A call needs what it `returns` and `takes`, and `contract/backend.json` in the draft needs the same method and path. The draft lists the calls it read, with no shapes. `register` cannot write that one file: for a new call or a shape, edit it by hand, then restart the server.',
-  '- Swap the file over: import the generated `web/blocks.js` and `web/definition.json`, call `useDefinition(definition)` and `definePage()` once, and draw `createElement(\'ir-page\', { page: \'orders-page\', lang: \'en\' })` with its `contract` property set to `createContractLayer(definition.contract)`.',
-  '- Take the registry\'s address from `REGISTRY` in the `mount` file, so the site holds it once. Follow `definition` and `brands` only: the contract stays the one the site was built with.',
-  '- The built `definition.json` is only the first view. Then follow the registry, once for the site: `followRegistry(address, { keys: [\'definition\', \'brands\'], onState })`, where `definition` goes to `useDefinition` and the page, and `brands` to a style element. docs/using-in-a-site.md, "Following a registry live", has the code.',
+  '- Swap the file over: import the generated `web/blocks.js` and `web/definition.json`, call `useDefinition(definition)` and `definePage()` once, and draw `createElement(\'ir-page\', { page: \'orders-page\', lang: \'en\' })` with its `contract` property set to `createContractLayer({ ...definition.contract, plan: definition.plan })`.',
+  '- Take the registry\'s address from `REGISTRY` in the `mount` file, so the site holds it once.',
+  '- The built `definition.json` is only the first view. Then follow the registry, once for the site: `followDefinition(address, { built: definition, onDefinition, onApp, onState })`. `onDefinition` sets the page\'s `definition`, `onApp` is `({ contract, plan }) => layer.setContract(contract, plan)`, and `onState` puts `brands` in a style element. docs/using-in-a-site.md, "Following a registry live", has the code.',
 ];
 
 /** The work list, as the top file and, for a big site, the rest of it. */

@@ -142,6 +142,8 @@ const layer = createContractLayer({
   state: definition.contract.state,
   actions: definition.contract.actions,
   calls: definition.contract.calls,
+  constraints: definition.contract.constraints, // what an action's inputs must be
+  plan: definition.plan,
 });
 
 layer.state.subscribe(state => {});       // shared state

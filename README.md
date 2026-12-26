@@ -68,7 +68,7 @@ Everything is in [docs/](docs/README.md). The index has a reading order for a de
 | `packages/definition` | Reads a definition and describes its format. The shorthand and `format` |
 | `packages/check` | The check |
 | `packages/generate` | `generate`, `find`, `docs` and the card schema |
-| `packages/web` | The web blocks, the page drawer, the backend contract layer, `followRegistry` |
+| `packages/web` | The web blocks, the page drawer, the backend contract layer, `followDefinition` |
 | `packages/service` | The registry: MCP, pages, the WebSocket, sign-in, storage, and a gateway for site tokens |
 | `packages/gateway` | The gateway a site mounts: calls by name, every token on the server, the visitor in an HttpOnly cookie |
 | `packages/release` | Builds a release a site can use without this source |

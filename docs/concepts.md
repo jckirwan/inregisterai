@@ -102,6 +102,6 @@ More: [the registry service](registry.md), [AI tools](ai-tools.md).
 
 Everything the service serves is a piece of state with a key: the `stylesheet`, the `brands`, the `definition`, and each page in each language as `page:<name>:<language>`. A subscriber opens a WebSocket at `/live` and names the keys it wants. It is sent each value at once, and again every time a change alters it. Only keys whose value changed are sent.
 
-A site follows its registry with `followRegistry`: it draws first from what it was built with, then takes every accepted change as it lands.
+A site follows its registry with `followDefinition`: it draws first from what it was built with, then fetches only what changed, as each accepted change lands.
 
 More: [the registry service](registry.md#the-live-socket), [using it in a site](using-in-a-site.md#following-a-registry-live), [architecture](architecture.md).
