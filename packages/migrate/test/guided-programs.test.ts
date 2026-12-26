@@ -186,7 +186,7 @@ describe('the entry', () => {
   test('an entry with only the import is in the diff too', async () => {
     const root = site();
     expect((await run(root, { yes: false })).text).toContain('Would change 3 files:');
-    expect(read(root, 'drift-scan/plan.diff')).toContain("+++ b/src/main.tsx\n@@ -1,2 +1,3 @@\n+import './inregister/mount';\n");
+    expect(read(root, 'drift-scan/plan.diff')).toContain("+++ b/src/main.tsx\n@@ -1,1 +1,2 @@\n+import './inregister/mount';\n");
   });
 
   test('an edit made while the install ran is kept, and what the install changed is named', async () => {
