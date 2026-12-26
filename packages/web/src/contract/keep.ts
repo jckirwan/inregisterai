@@ -57,6 +57,9 @@ function beside(value: unknown, here: unknown, paths: readonly string[]): unknow
   }, value);
 }
 
+/** Does a value held as this slice still fit it? What `inside` names is another slice's to say. */
+export const stillFits = (slice: StateSlice, value: unknown, inside: readonly string[] = []): boolean => fits(slice, apart(value, inside));
+
 /** The starting state, with each kept slice read back from storage when what is there still fits its shape. */
 export function readKept(slices: Readonly<Record<string, StateSlice>>, starting: ContractState, prefix: string, inside: Inside = nothing): ContractState {
   let state: ContractState = starting;
@@ -110,6 +113,8 @@ function changes(name: string, was: unknown, now: unknown): Shared {
 export interface Keeper {
   /** Starts keeping and sharing these slices. A slice already added is left as it is. */
   add(slices: Readonly<Record<string, StateSlice>>): void;
+  /** Stops keeping and sharing these. Added again, they are taken as declared then. */
+  remove(names: readonly string[]): void;
   /** Stops keeping and sharing. */
   close(): void;
 }
@@ -189,6 +194,9 @@ export function createKeeper(store: Store<ContractState>, prefix: string, mayKee
       // The state a slice joined with is the one to compare its next change with.
       before = store.get();
       if (Object.values(slices).some(slice => slice.shareAcrossTabs === true)) listen();
+    },
+    remove(names) {
+      for (const name of names) delete slices[name];
     },
     close() {
       stop();

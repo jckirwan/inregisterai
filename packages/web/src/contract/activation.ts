@@ -3,7 +3,7 @@ import type { StateSlice } from '@inregister/definition';
 import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import { closestOf } from './closest.ts';
-import { createKeeper, insideOf, readKept } from './keep.ts';
+import { createKeeper, forgetKept, insideOf, readKept, stillFits } from './keep.ts';
 import { initialState, stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -93,6 +93,11 @@ export interface Activation {
   ask(name: string): Answer;
   /** Takes a newer plan: tiers, pages, waits. Owners already active stay active; new `always` owners start. */
   setPlan(next: Plan): void;
+  /**
+   * Takes newer declarations with their plan. The caller has already put them in `slices` and `actions`; `before` is what
+   * each changed or removed slice was, `added` the names not held before. `quiet` are owners the caller has spoken for.
+   */
+  update(next: Plan, before: Readonly<Record<string, StateSlice>>, added: ReadonlySet<string>, quiet: readonly string[]): void;
   need(name: string, why: Reason): Promise<Answer>;
   /** Makes the owner of this name active, or says why not. For actions that are asked for cold. */
   ensure(name: string, why: Reason): Promise<'ready' | { readonly error: string } | 'absent'>;
@@ -208,22 +213,80 @@ export function createActivation(options: ActivationOptions): Activation {
     return out;
   };
 
-  /** The slices join the one store. One that is already there keeps its value. */
-  const join = (owner: string): void => {
+  /**
+   * The slices join the one store. One that is already there keeps its value, unless it is `added`: then what is at its
+   * path is only the shell of a slice held inside it, which is kept.
+   */
+  const fill = (owner: string, added?: ReadonlySet<string>): void => {
     const own = ownSlices(owner);
     let next = store.get();
     for (const name of Object.keys(own).sort((a, b) => a.length - b.length)) {
       const slice = ownValue(own, name) as StateSlice;
-      if (stateAt(next, name) !== undefined) continue;
+      const isNew = added?.has(name) === true;
+      if (stateAt(next, name) !== undefined && !isNew) continue;
       const initial = initialState({ [name]: slice });
       const starting = mayKeep(name) ? readKept({ [name]: slice }, initial, keepAs, inside) : initial;
       const value = stateAt(starting, name);
+      const before = next;
       next = withStateAt(next, name, options.joining === undefined ? value : options.joining(name, value));
+      if (isNew) for (const other of within(name)) if (stateAt(before, other) !== undefined) next = withStateAt(next, other, stateAt(before, other));
     }
     store.set(next);
     keeper.add(own);
+  };
+
+  const join = (owner: string): void => {
+    fill(owner);
     activeSet.add(owner);
     order.push(owner);
+  };
+
+  /** The paths of the slices held inside this one, which are theirs to say and stay as they are. */
+  const within = (name: string): string[] => Object.keys(slices).filter(other => other.startsWith(`${name}.`));
+
+  /** A slice back at its starting value, with what other slices hold inside it left as it is. */
+  const reset = (name: string): void => {
+    const state = store.get();
+    let next = withStateAt(state, name, ownValue(slices, name)?.initial);
+    for (const other of within(name)) if (stateAt(state, other) !== undefined) next = withStateAt(next, other, stateAt(state, other));
+    store.set(next);
+  };
+
+  const without = (state: unknown, [head = '', ...rest]: readonly string[]): ContractState => {
+    const { [head]: inner, ...others } = state as ContractState;
+    if (rest.length === 0 || typeof inner !== 'object' || inner === null) return rest.length === 0 ? others : (state as ContractState);
+    return { ...others, [head]: without(inner, rest) };
+  };
+
+  /** A slice that is gone leaves memory. A visitor's stored copy goes too; any other is left, so a rollback finds it. */
+  const remove = (name: string, was: StateSlice): void => {
+    keeper.remove([name]);
+    const state = store.get();
+    if (stateAt(state, name) !== undefined) {
+      let next = without(state, name.split('.'));
+      for (const other of within(name)) if (stateAt(state, other) !== undefined) next = withStateAt(next, other, stateAt(state, other));
+      store.set(next);
+    }
+    if (was.visitor === true) forgetKept([name], keepAs);
+  };
+
+  /** A slice declared another way while its value may be held (record 0124, the second table). */
+  const redeclare = (name: string, was: StateSlice, is: StateSlice): void => {
+    keeper.remove([name]);
+    const moved = was.visitor !== is.visitor || was.keep !== is.keep || was.shareAcrossTabs !== is.shareAcrossTabs;
+    const held = stateAt(store.get(), name);
+    if (moved) {
+      if (held !== undefined) reset(name);
+      forgetKept([name], keepAs);
+      if (held !== undefined) keeper.add({ [name]: is });
+      return;
+    }
+    if (held === undefined) return;
+    // Added first, so a value that no longer fits is written over in storage too.
+    keeper.add({ [name]: is });
+    if (stillFits(is, held, inside(name))) return;
+    reset(name);
+    console.warn(`InRegisterAi: the value of the shared state "${name}" no longer fits its shape. The starting value is used.`);
   };
 
   const mark = (owner: string, made: Report): void => {
@@ -338,6 +401,19 @@ export function createActivation(options: ActivationOptions): Activation {
     ask,
     setPlan(next) {
       plan = next;
+      sayUnheld();
+      for (const owner of plan.always) void activate(owner, 'always', 'start');
+    },
+    update(next, before, added, quiet) {
+      plan = next;
+      for (const [name, was] of Object.entries(before)) {
+        const is = ownValue(slices, name);
+        if (is === undefined) remove(name, was);
+        else redeclare(name, was, is);
+      }
+      // An owner that was active takes what was added to it. The list of those that have been active only grows.
+      for (const owner of activeSet) fill(owner, added);
+      for (const owner of quiet) said.add(owner);
       sayUnheld();
       for (const owner of plan.always) void activate(owner, 'always', 'start');
     },

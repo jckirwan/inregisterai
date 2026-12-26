@@ -1,7 +1,8 @@
 /**
  * The pieces of a web definition, as `/live` sends them (0124): their names, their shapes, and how to put them back
  * together. This file has no import from the machine, so a browser can use it. `piecesOf` (in pieces-of.ts) cuts a web
- * definition into pieces and hashes each, for the registry and `generate`. A browser never hashes.
+ * definition into pieces and hashes each, for the registry and `generate`. A browser never hashes: it cuts what it was
+ * built with by the same `cutPieces`, and takes the hashes from the `index` it was built with.
  *
  *   atoms                        { entries: the atom cards, behaviours }
  *   block:<name>                 one block's card
@@ -81,4 +82,22 @@ export function assemble(pieces: Readonly<Record<string, unknown>>): Record<stri
     ['words', Object.fromEntries(words)],
     ['content', Object.fromEntries([...content].map(([key, languages]) => [key, Object.fromEntries(languages)]))],
   ]);
+}
+
+const fieldsOf = (value: unknown): [string, unknown][] => Object.entries((value ?? {}) as Fields);
+
+/** The value of every piece of a web definition, by piece name. `note`, `index` and `fixed` are part of none. */
+export function cutPieces(web: Fields): [string, unknown][] {
+  const pieces: [string, unknown][] = [];
+  const atoms: [string, unknown][] = [];
+  for (const [name, card] of fieldsOf(web['entries'])) {
+    const level = (card as { level?: unknown }).level;
+    if (level === 'block' || level === 'page') pieces.push([`${level}:${name}`, card]);
+    else atoms.push([name, card]);
+  }
+  pieces.push(['atoms', { entries: Object.fromEntries(atoms), ...(web['behaviours'] === undefined ? {} : { behaviours: web['behaviours'] }) }]);
+  for (const [language, words] of fieldsOf(web['words'])) pieces.push([`words:${language}`, words]);
+  for (const [key, languages] of fieldsOf(web['content'])) for (const [language, content] of fieldsOf(languages)) pieces.push([`content:${key}:${language}`, content]);
+  for (const [name, fields] of Object.entries(PIECE_FIELDS)) pieces.push([name, Object.fromEntries(fields.filter(field => web[field] !== undefined).map(field => [field, web[field]]))]);
+  return pieces;
 }

@@ -1,7 +1,6 @@
 # 0124. A site follows an index and fetches only what changed, and app state is one of the pieces
 
-**Status:** Proposed, #386 and #382. Not built
-**Waits for:** the maintainer to agree the keys, when a site fetches them, and what may change live
+**Status:** Accepted, 2026-12-26, #386 and #382. Built, apart from the constraint row in point 5, which waits for [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)
 **Box:** State: WebSocket and the state registry (just in time); the subscription in each layer
 
 Adds to [0004](0004-one-state-registry-register-and-listen.md), [0006](0006-first-paint-from-a-snapshot.md) and [0023](0023-state-pieces-tiers-file-and-one-api-cache.md). It replaces no part of an older record. It takes as built: an owner the site does not hold answers `absent` (#381), and a project's socket opens with a one-time code (#380).

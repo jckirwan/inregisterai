@@ -400,10 +400,10 @@ const layer = createContractLayer({
 - Settings and secrets are given to `createClient`, by the names the contract uses: `createClient({ baseUrl: '', settings: { 'cms.url': '...', 'cms.space': '...' }, secrets: { 'cms.token': process.env.CMS_TOKEN } })`. `SettingName` and `SecretName` in `client.ts` list them. A secret goes only in a header and is never written in the definition or sent to the registry. A missing one fails the call, naming it and never its value. A secret given to a client that runs in the browser is seen by every visitor, so give the browser only a token meant to be public (a read-only delivery token), and keep the others for drawing on the server.
 - A map's code is given to the layer by name: `createContractLayer({ ..., maps: definition.contract.maps, mappers: { 'posts.cards': toCards } })`, or `layer.registerMap('posts.cards', toCards)` later. `load(page)` turns each answer with its page's map, and `layer.map(name, answer)` does it by hand. What a map gives is checked against its `shape`, and the same answer gives the same object back. Registering a name again keeps the first code.
 - An owner's code is its own file. `generate` writes each owner's web code, as plain JavaScript with nothing bundled in, to `web/owners/<name>.js`, and `web/owners.ts` names that address in `chunks` (`/owners/<name>.js`) and imports the same address when the owner activates. A site serves the folder at `/owners/` (the demos copy it into their build), and the registry serves `GET /owners/<name>.js` for anyone, with CORS. An owner's code file must import nothing relative, because it stands alone at its address (the check refuses it, IR631). A page that lists an owner in `warms` gets a `<link rel="modulepreload">` for it from the server (`ownerHeadTags`, in `web/server.js`), and in the browser the layer adds the same link at idle if the server did not. A modulepreload downloads the file and runs nothing, so the owner is still not active. Activating it later imports the same address, which the browser already has.
-- The registry serves the plan as the live key `plan` (and `generate` writes `web/plan.json`, the same text). A site follows it with `followRegistry` and hands each new one to `layer.setPlan(plan)`, so a change to tiers or to what a page activates reaches open pages without a new build. Owners already active stay active, and an owner's code, slices and actions still come from the build. A name a newer plan gives that the site was not built with answers `absent`, never `ready`, and the console says once for each owner that the site needs a build to hold it.
+- The registry serves the plan as the live key `plan` (and `generate` writes `web/plan.json`, the same text). `followDefinition` hands it to you with the contract, for `layer.setContract` ([app state that changes live](#app-state-that-changes-live)). A site that follows only the plan, with `followRegistry`, hands each new one to `layer.setPlan(plan)`, so a change to tiers or to what a page activates reaches open pages without a new build. Owners already active stay active. With `setPlan` alone, an owner's code, slices and actions still come from the build. A name a newer plan gives that the site was not built with answers `absent`, never `ready`, and the console says once for each owner that the site needs a build to hold it.
 - One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). A read is stopped when nobody can use its answer: past its `wait`, when the visitor changes, or when the cache lets it go. An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
 - React reads it through `@inregister/release/react` (file `web/react.js`; inside this repository, `@inregister/web/react`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. For a page from the definition drawn inside React, use `usePageData(page)`: it gives `data`, `status` and `state`, asks a call again when the state its input reads changes, and keeps what is shown until the newest answer is in, as `ir-page` does. `useQuery` is for your own components: it keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
-- The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"] }` (fields of what it takes that pick out an entry; `[]` means all of it), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` instead, which every signal for that call also goes on. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setPlan` takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
+- The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"] }` (fields of what it takes that pick out an entry; `[]` means all of it), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` instead, which every signal for that call also goes on. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setContract` (or `setPlan`) takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
 The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
@@ -539,31 +539,46 @@ return (
 
 ## Following a registry live
 
-A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands.
+A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands. `followDefinition` does it, and fetches only what changed ([0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md)).
 
 ```js
-const stop = ir.followRegistry('https://registry.example.com', {
-  keys: ['definition', 'brands'],
-  onState: ({ key, version, value }) => {
+const definition = await (await fetch('/src/inregister/web/definition.json')).json();
+const following = ir.followDefinition('https://registry.example.com', {
+  built: definition,
+  onApp: ({ contract, plan }) => layer.setContract(contract, plan),
+  onDefinition: next => (page.definition = next),
+  onState: ({ key, value }) => {
     if (key === 'brands') brandStyleElement.textContent = value;
-    else {
-      const next = JSON.parse(value);
-      ir.useDefinition(next);
-      page.definition = next;
-    }
   },
   onConnection: connected => console.log(connected ? 'following' : 'reconnecting'),
 });
-// stop() to stop following.
+// following() to stop.
 ```
 
 - `url` is the registry's address. `http` and `https` are turned into `ws` and `wss`, and `/live` is added.
-- `keys` are the keys to follow. `definition` and `brands` are what a site that draws its own pages needs. `stylesheet` and `page:<name>:<language>` are also keys (see [the registry service](registry.md#the-live-socket)).
-- `onState` is called with each key's value when it first arrives, and again every time it changes. A value that has not changed since the last time is not handed over again after a reconnect.
-- It reconnects by itself, waiting longer each time (500 ms up to 15 s) with some chance in the wait, so many pages do not return at once.
+- `built` is your `web/definition.json`. Its `index` holds a hash for each piece: each block, each page, the words of each language and so on. Build again after you update the release, so that it is there.
+- The registry lists its own pieces under the `index` key. Only the pieces that differ are fetched. The site swaps when every one of them matches, so it never draws a mix of two versions. A set that is not complete in 15 seconds is said once in the console, and the site connects again.
+- `onDefinition` gets a definition that differs from the one drawn. It is already the one in use (`useDefinition`). If it throws, the one before is handed back.
+- `onApp` gets the app state, before `onDefinition` and in the same turn. See [app state that changes live](#app-state-that-changes-live).
+- `brands` is followed too, and arrives at `onState`. Give `keys` to follow others. `following.subscribe(keys)` and `following.unsubscribe(keys)` follow more on the same socket, such as the `changed:` keys a contract layer asks for.
+- **Last good.** One copy of the whole definition is kept in `localStorage`, per registry address and project, once it was complete, could be drawn and drew. With the registry down, the site draws it. A definition that cannot be drawn is never swapped in, and is said once with `console.error`, with the cause.
+- A registry that has no `index`, or a definition built without one, is followed by the `definition` and `plan` keys, whole. Nothing else to do.
+- A site that draws its own screens and wants only the app state adds `only: 'app'`. It takes the `def:app` piece and nothing else of the definition.
+
+`followRegistry(url, { keys, onState })` is what `followDefinition` is built on. It still follows any keys one by one: `onState` is called with each key's value when it first arrives, and again every time it changes. It reconnects by itself, waiting longer each time (500 ms up to 15 s) with some chance in the wait, so many pages do not return at once. `onMissing` is told when a key is not there. A site that follows `definition` this way still works as before.
+
+#### App state that changes live
+
+`layer.setContract(contract, plan)` takes newer slices, actions and owners into a running page, one owner whole or not at all:
+
+- An owner made of declarations alone is taken, when every call its actions name was in the build and is the same.
+- An owner with code, or with an action that names a new or changed call, keeps what it was built with. A new one answers `absent`. The console says why, once. It needs a build.
+- **Calls, APIs and maps never change live.** The client that sends calls was written by the build, so a writer at the registry cannot send a visitor's browser to a new address.
+- A value you hold is kept when only `initial` changed, or when it still fits a new shape. Otherwise it goes back to `initial`, with a warning. A change to `keep`, `visitor` or `shareAcrossTabs` sets it back and deletes the old stored copy. A removed slice leaves memory.
+- The layer needs `plan: definition.plan`.
 
 - **A project on a hosted registry** opens its socket only with a one-time code. See [following a project](#following-a-project). A shared registry asks for none.
-- **A site trusts the registry it follows.** Its pages, words and styles come from there, so follow only a registry you run or trust, over `https`. Keep the contract, which says what your backend calls are, from the site's own build: the example above does not take it from the live feed. A page's own `connect-src` rule can hold it to one address.
+- **A site trusts the registry it follows.** Its pages, words, styles, slices and actions come from there, so follow only a registry you run or trust, over `https`. What your backend calls are stays as the site's own build has them. A page's own `connect-src` rule can hold it to one address.
 
 #### Following a project
 
@@ -580,14 +595,15 @@ const gateway = createGateway({
 
 ```js
 // In the page.
-ir.followRegistry('https://registry.example.com/p/shop', {
-  keys: ['definition', 'brands'],
+ir.followDefinition('https://registry.example.com/p/shop', {
+  built: definition,
   ticket: '/ir-gateway/live-ticket',
+  onDefinition,
   onState,
 });
 ```
 
-The page asks your gateway for a code before it connects, and again each time it connects again. `followBrand` takes `ticket` too. `ticket` may also be your own function that gets a code. An ask is given up after 10 seconds (`ticketWait`), said once in the console, and tried again.
+The page asks your gateway for a code before it connects, and again each time it connects again. `followRegistry` and `followBrand` take `ticket` too. `ticket` may also be your own function that gets a code. An ask is given up after 10 seconds (`ticketWait`), said once in the console, and tried again.
 
 Anyone who can reach your gateway can follow the project: it gives a code to any caller from your site's own pages, within the gateway's limits. What a public site follows is what it is drawn from. If the project must stay private, check who is asking before the request reaches the gateway.
 
@@ -597,9 +613,9 @@ Anyone who can reach your gateway can follow the project: it gives a code to any
 INREGISTER_URL=https://registry.example.com bun run demo:react
 ```
 
-`apps/react-demo/src/live.ts` reads it. When it is empty, the site shows what it was built with and never follows. When it is set, the site follows `definition` and `brands` and draws again on each change. On Vercel, set it as a project environment variable.
+`apps/react-demo/src/live.ts` reads it. When it is empty, the site shows what it was built with and never follows. When it is set, the site follows with `followDefinition`, draws again on each change and hands app state to `layer.setContract`. On Vercel, set it as a project environment variable.
 
-**A site never goes blank because of its registry** (issue 247). Before it swaps to a definition from the registry, the React demo asks `whyNotDrawable(value)` from `@inregister/release/core`: the parts a drawing reads must be there, and every block or composition a card uses must have a card in the shared list. A definition that fails, or a message that is not JSON, is not drawn. The site keeps drawing the last good definition, which it keeps in `localStorage` per registry address and project (`keep`, `kept`, `keptKey` and `take` in `@inregister/release/core`; nothing over 3,000,000 characters is kept, and a copy that is corrupt or no longer drawable is ignored). If nothing was kept, the site draws the one built into it. The same happens when the registry is down at first load. Each bad definition is reported with one `console.error` that names the cause, such as `the shared list has no entry named "navbar"`. A later good definition is taken as normal. `bun run live-site` has a scenario for this: it hands the page a definition with a composition missing, then a message that is not JSON, and checks that the page stays drawn and each error is logged once.
+**A site never goes blank because of its registry** (issue 247). `followDefinition` asks `whyNotDrawable(value)` before it swaps: the parts a drawing reads must be there, and every block or composition a card uses must have a card in the shared list. A definition that fails, or a message that is not JSON, is not drawn. The site keeps drawing the last good one, which it keeps in `localStorage` per registry address and project (nothing over 3,000,000 characters is kept, and a copy that is corrupt or no longer drawable is ignored). If nothing was kept, the site draws the one built into it. The same happens when the registry is down at first load. Each bad definition is reported with one `console.error` that names the cause, such as `the shared list has no entry named "navbar"`. A later good definition is taken as normal. `bun run live-site` has a scenario for this: it hands the page an index with a composition missing, then a message that is not JSON, and checks that the page stays drawn and each error is logged once.
 
 A site that follows a registry still loads only the blocks it was built with. A change that needs a new block needs a new build. Set `INREGISTER_BUILD_HOOK` on the registry and each accepted change asks the host to build again. See [the registry service](registry.md#the-build-hook).
 
@@ -625,7 +641,7 @@ Name a block you place in code of your own, and on no page, in `keep`. In plain 
 { "fixedAtBuild": { "keep": ["slider"] } }
 ```
 
-`generate` refuses, and writes nothing, when `INREGISTER_URL` is set. `inregister draw` does not start with `--follow`. A fixed page that calls `followRegistry` says why on the console and stays as built.
+`generate` refuses, and writes nothing, when `INREGISTER_URL` is set. `inregister draw` does not start with `--follow`. A fixed page that calls `followDefinition` or `followRegistry` says why on the console and stays as built.
 
 For a sample shop of about twenty atoms on two pages, gzipped:
 

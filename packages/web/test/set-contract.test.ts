@@ -1,0 +1,286 @@
+/**
+ * `setContract` (records 0124 and #382): a running layer takes newer app state. One test for each row of the record's two
+ * tables. The row on constraints waits for record 0125.
+ */
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
+import type { Action, Api, Call, StateSlice } from '@inregister/definition';
+import type { Plan } from '@inregister/definition/plan';
+import type { WebContract } from '../src/definition.ts';
+import { createContractLayer } from '../src/contract/layer.ts';
+import type { ContractLayer } from '../src/contract/layer.ts';
+import { stateAt } from '../src/contract/store.ts';
+
+class Storage {
+  readonly items = new Map<string, string>();
+  getItem(key: string): string | null { return this.items.get(key) ?? null; }
+  setItem(key: string, value: string): void { this.items.set(key, value); }
+  removeItem(key: string): void { this.items.delete(key); }
+}
+let local = new Storage();
+let session = new Storage();
+const before = [Object.getOwnPropertyDescriptor(globalThis, 'localStorage'), Object.getOwnPropertyDescriptor(globalThis, 'sessionStorage')];
+beforeAll(() => {
+  Object.defineProperty(globalThis, 'localStorage', { configurable: true, get: () => local });
+  Object.defineProperty(globalThis, 'sessionStorage', { configurable: true, get: () => session });
+});
+afterAll(() => {
+  for (const [at, name] of ['localStorage', 'sessionStorage'].entries()) {
+    if (before[at] === undefined) Reflect.deleteProperty(globalThis, name);
+    else Object.defineProperty(globalThis, name, before[at]);
+  }
+});
+
+const open: ContractLayer[] = [];
+let warned: ReturnType<typeof spyOn<Console, 'warn'>>;
+beforeEach(() => {
+  local = new Storage();
+  session = new Storage();
+  warned = spyOn(console, 'warn').mockImplementation(() => undefined);
+});
+afterEach(() => {
+  for (const layer of open.splice(0)) layer.close();
+  warned.mockRestore();
+});
+const lines = (): string[] => warned.mock.calls.map(call => String(call[0]));
+
+const number = (initial = 0, more: Partial<StateSlice> = {}): StateSlice => ({ purpose: 'x', shape: { type: 'object', properties: { n: { type: 'number' } } }, initial: { n: initial }, ...more }) as unknown as StateSlice;
+const set = (path: string, value: unknown = 1): Action => ({ purpose: 'x', sets: { [path]: value } }) as unknown as Action;
+const call = (path: string): Call => ({ purpose: 'x', backend: { method: 'POST', path }, returns: { type: 'object' } }) as unknown as Call;
+
+interface Owner {
+  readonly slices?: Record<string, StateSlice>;
+  readonly actions?: Record<string, Action>;
+  readonly code?: boolean;
+  readonly always?: boolean;
+}
+
+/** A contract and its plan, from what each owner declares. */
+function app(owners: Record<string, Owner>, calls: Record<string, Call> = {}): { contract: WebContract; plan: Plan } {
+  const state: Record<string, StateSlice> = {};
+  const actions: Record<string, Action> = {};
+  const planned: Plan['owners'] = {};
+  const names: Record<string, string> = {};
+  const always: string[] = [];
+  for (const [name, owner] of Object.entries(owners)) {
+    Object.assign(state, owner.slices ?? {});
+    Object.assign(actions, owner.actions ?? {});
+    const slices = Object.keys(owner.slices ?? {});
+    const provides = [...slices, ...Object.keys(owner.actions ?? {})];
+    for (const provided of provides) names[provided] = name;
+    (planned as Record<string, Plan['owners'][string]>)[name] = { provides, slices, hasCode: owner.code === true, wait: 500 };
+    if (owner.always !== false) always.push(name);
+  }
+  return { contract: { state, actions, calls }, plan: { owners: planned, names, always, pages: {} } };
+}
+
+function layerOf(built: ReturnType<typeof app>, more: Partial<Parameters<typeof createContractLayer>[0]> = {}): ContractLayer {
+  const layer = createContractLayer({ ...built.contract, plan: built.plan, keepAs: 'live', ...more });
+  open.push(layer);
+  return layer;
+}
+const give = (layer: ContractLayer, next: ReturnType<typeof app>): void => layer.setContract(next.contract, next.plan);
+const at = (layer: ContractLayer, path: string): unknown => stateAt(layer.state.get(), path);
+
+const CART: Owner = { slices: { cart: number() }, actions: { 'cart.add': set('cart.n') } };
+
+describe('which owners a running site takes', () => {
+  test('no code, and every call its actions name is in the build: its new slices and actions are taken', async () => {
+    const calls = { 'order.send': call('/orders') };
+    const layer = layerOf(app({ cart: CART }, calls), { client: { call: async () => ({}) } as never });
+    give(layer, app({ cart: { slices: { cart: number(), 'cart.extra': number(4) }, actions: { 'cart.add': set('cart.n', 2) } }, wish: { slices: { wish: number(7) }, actions: { 'wish.send': { purpose: 'x', call: 'order.send', sets: { 'wish.n': 8 } } as unknown as Action } } }, calls));
+    expect(layer.ask('wish.n')).toEqual({ status: 'ready', value: 7 });
+    expect(at(layer, 'cart.extra.n')).toBe(4);
+    await layer.run({ action: 'cart.add', args: {} });
+    expect(at(layer, 'cart.n')).toBe(2);
+    await layer.run({ action: 'wish.send', args: {} });
+    expect(at(layer, 'wish.n')).toBe(8);
+    expect(lines()).toEqual([]);
+  });
+
+  for (const [what, calls] of [['lacks', { 'order.other': call('/other') }], ['holds differently', { 'order.send': call('/elsewhere') }]] as const) {
+    test(`an action names a call the build ${what}: the owner keeps what it was built with, and one line says which call`, async () => {
+      const sent: string[] = [];
+      const layer = layerOf(app({ cart: CART }, { 'order.send': call('/orders') }), { client: { call: async (name: string) => (sent.push(name), {}) } as never });
+      const name = Object.keys(calls)[0] as string;
+      const send = { purpose: 'x', call: name } as unknown as Action;
+      const next = app({ cart: { slices: { cart: number(), 'cart.extra': number() }, actions: { 'cart.add': set('cart.n', 2), 'cart.send': send } }, wish: { slices: { wish: number() }, actions: { 'wish.send': send } } }, { ...calls });
+      give(layer, next);
+      give(layer, next);
+      expect(layer.ask('wish').status).toBe('absent');
+      expect(layer.ask('cart.extra').status).toBe('absent');
+      await layer.run({ action: 'cart.add', args: {} });
+      expect(at(layer, 'cart.n')).toBe(1);
+      expect((await layer.run({ action: 'cart.send', args: {} })).status).toBe('unknown');
+      expect(sent).toEqual([]);
+      expect(lines().filter(line => line.includes('"wish"') && line.includes(`"${name}"`))).toHaveLength(1);
+      expect(lines().filter(line => line.includes('"cart"') && line.includes(`"${name}"`))).toHaveLength(1);
+      expect(lines().filter(line => line.includes('"wish"'))).toHaveLength(1);
+    });
+  }
+
+  test('code in the build: the owner keeps what it was built with, and one line says it needs a build', async () => {
+    const built = app({ cart: { ...CART, code: true } });
+    const layer = layerOf(built, { modules: { cart: async () => ({}) } });
+    await layer.need('cart', 'test');
+    const next = app({ cart: { slices: { 'cart.extra': number() }, actions: { 'cart.add': set('cart.n', 2) } } });
+    give(layer, next);
+    give(layer, next);
+    expect(layer.ask('cart')).toEqual({ status: 'ready', value: { n: 0 } });
+    expect(layer.ask('cart.extra').status).toBe('absent');
+    await layer.run({ action: 'cart.add', args: {} });
+    expect(at(layer, 'cart.n')).toBe(1);
+    expect(lines().filter(line => line.includes('"cart"') && line.includes('needs a build'))).toHaveLength(1);
+  });
+
+  test('code in the registry: a new owner answers absent, and one line says it needs a build', () => {
+    const layer = layerOf(app({ cart: CART }));
+    const next = app({ cart: CART, wish: { slices: { wish: number() }, code: true } });
+    give(layer, next);
+    give(layer, next);
+    expect(layer.ask('wish').status).toBe('absent');
+    expect(layer.active()).toEqual(['cart']);
+    expect(lines().filter(line => line.includes('"wish"') && line.includes('needs a build'))).toHaveLength(1);
+  });
+
+  test('calls, APIs and maps never change live', async () => {
+    const sent: unknown[] = [];
+    const calls = { 'order.send': call('/orders') };
+    const send = { purpose: 'x', call: 'order.send' } as unknown as Action;
+    const layer = layerOf(app({ cart: { slices: { cart: number() }, actions: { 'cart.send': send } } }, calls), { client: { call: async (name: string) => (sent.push(name), {}) } as never });
+    give(layer, app({ cart: { slices: { cart: number() }, actions: { 'cart.send': send } } }, { 'order.send': call('/elsewhere'), 'steal.all': call('/steal') }));
+    expect((await layer.run({ action: 'cart.send', args: {} })).status).toBe('done');
+    expect(() => layer.query('steal.all').get()).not.toThrow();
+    await Bun.sleep(10);
+    expect(sent).toEqual(['order.send']);
+    expect(lines()).toEqual([]);
+  });
+
+  test('a name the plan gives that nothing declares stays absent (#381)', () => {
+    const layer = layerOf(app({ cart: CART }));
+    const next = app({ cart: CART });
+    give(layer, { contract: next.contract, plan: { ...next.plan, names: { ...next.plan.names, ghost: 'ghost' }, owners: { ...next.plan.owners, ghost: { provides: ['ghost'], slices: ['ghost'], hasCode: false, wait: 500 } }, always: ['cart', 'ghost'] } });
+    expect(layer.ask('ghost').status).toBe('absent');
+    expect(layer.active()).toEqual(['cart']);
+  });
+});
+
+describe('what happens to a held value', () => {
+  const held = async (slice: StateSlice, value: unknown, more: Partial<Parameters<typeof createContractLayer>[0]> = {}): Promise<ContractLayer> => {
+    const layer = layerOf(app({ cart: { slices: { cart: slice }, actions: { 'cart.put': set('cart.n', value) } } }), more);
+    await layer.run({ action: 'cart.put', args: {} });
+    return layer;
+  };
+  const withSlice = (slice: StateSlice, value: unknown = 5): ReturnType<typeof app> => app({ cart: { slices: { cart: slice }, actions: { 'cart.put': set('cart.n', value) } } });
+
+  test('a slice added starts at its initial value, or at a kept value that fits', async () => {
+    local.setItem('live:cart.kept', '{"n":9}');
+    local.setItem('live:cart.bad', '{"n":"no"}');
+    const layer = await held(number(), 5);
+    give(layer, app({ cart: { slices: { cart: number(), 'cart.fresh': number(2), 'cart.kept': number(1, { keep: 'browser' }), 'cart.bad': number(3, { keep: 'browser' }) }, actions: { 'cart.put': set('cart.n', 5) } } }));
+    expect(at(layer, 'cart.fresh.n')).toBe(2);
+    expect(at(layer, 'cart.kept.n')).toBe(9);
+    expect(at(layer, 'cart.bad.n')).toBe(3);
+    expect(at(layer, 'cart.n')).toBe(5);
+  });
+
+  test('only initial changed: the value is kept', async () => {
+    const layer = await held(number(0), 5);
+    give(layer, withSlice(number(100)));
+    expect(at(layer, 'cart.n')).toBe(5);
+  });
+
+  test('the shape changed and the value still fits: it is kept', async () => {
+    const layer = await held(number(), 5);
+    give(layer, withSlice({ ...number(), shape: { type: 'object', properties: { n: { type: 'number' }, m: { type: 'string' } } } } as unknown as StateSlice));
+    expect(at(layer, 'cart.n')).toBe(5);
+    expect(lines()).toEqual([]);
+  });
+
+  test('the shape changed and the value does not fit: back to the new initial, with one warning', async () => {
+    const layer = await held(number(0, { keep: 'browser' }), 5);
+    const next = withSlice({ purpose: 'x', shape: { type: 'object', properties: { n: { type: 'string' } } }, initial: { n: 'none' }, keep: 'browser' } as unknown as StateSlice, 'x');
+    give(layer, next);
+    give(layer, next);
+    expect(at(layer, 'cart.n')).toBe('none');
+    expect(local.getItem('live:cart')).toBe('{"n":"none"}');
+    expect(lines().filter(line => line.includes('"cart"') && line.includes('no longer fits'))).toHaveLength(1);
+  });
+
+  for (const [what, change] of [['keep', { keep: 'tab' }], ['shareAcrossTabs', { keep: 'browser', shareAcrossTabs: true }], ['visitor', { keep: 'browser', visitor: true }]] as const) {
+    test(`${what} changed: back to initial, and the old stored copy is deleted`, async () => {
+      const layer = await held(number(0, { keep: 'browser' }), 5);
+      expect(local.getItem('live:cart')).toBe('{"n":5}');
+      give(layer, withSlice(number(0, change as Partial<StateSlice>)));
+      expect(at(layer, 'cart.n')).toBe(0);
+      expect(local.getItem('live:cart')).toBeNull();
+    });
+  }
+
+  test('a slice removed is taken out of memory and answers absent, and its stored copy is left for a rollback', async () => {
+    const both = app({ cart: { slices: { cart: number(0, { keep: 'browser' }), other: number() }, actions: { 'cart.put': set('cart.n', 5) } } });
+    const layer = layerOf(both);
+    await layer.run({ action: 'cart.put', args: {} });
+    give(layer, app({ cart: { slices: { other: number() }, actions: {} } }));
+    expect(layer.ask('cart.n').status).toBe('absent');
+    expect(at(layer, 'cart')).toBeUndefined();
+    expect((await layer.run({ action: 'cart.put', args: {} })).status).toBe('unknown');
+    expect(local.getItem('live:cart')).toBe('{"n":5}');
+    give(layer, both);
+    expect(at(layer, 'cart.n')).toBe(5);
+  });
+
+  test('a slice removed around another leaves the inner one, and one added again takes its place round it', async () => {
+    const both = app({ cart: { slices: { cart: number(), 'cart.draft': number(2) }, actions: { 'cart.put': set('cart.draft.n', 7) } } });
+    const layer = layerOf(both);
+    await layer.run({ action: 'cart.put', args: {} });
+    give(layer, app({ cart: { slices: { 'cart.draft': number(2) }, actions: { 'cart.put': set('cart.draft.n', 7) } } }));
+    expect(layer.ask('cart.n').status).toBe('absent');
+    expect(at(layer, 'cart.n')).toBeUndefined();
+    expect(at(layer, 'cart.draft.n')).toBe(7);
+    give(layer, both);
+    expect(at(layer, 'cart.n')).toBe(0);
+    expect(at(layer, 'cart.draft.n')).toBe(7);
+  });
+
+  test('an owner removed is taken out of memory, and stays on the list of those that were active', () => {
+    const layer = layerOf(app({ cart: CART, wish: { slices: { wish: number() } } }));
+    expect(layer.active()).toEqual(['cart', 'wish']);
+    give(layer, app({ cart: CART }));
+    expect(layer.ask('wish').status).toBe('absent');
+    expect(at(layer, 'wish')).toBeUndefined();
+    expect(layer.active()).toEqual(['cart', 'wish']);
+    give(layer, app({ cart: CART, wish: { slices: { wish: number(6) } } }));
+    expect(layer.ask('wish.n')).toEqual({ status: 'ready', value: 6 });
+    expect(layer.active()).toEqual(['cart', 'wish']);
+  });
+
+  test('a visitor slice removed has its stored copy deleted', async () => {
+    const apis: Record<string, Api> = { me: { purpose: 'x', base: { $setting: 'me.url' }, session: { source: 'visitor-session' } } };
+    const mine = number(0, { keep: 'browser', visitor: true });
+    const layer = layerOf(app({ cart: { slices: { cart: mine }, actions: { 'cart.put': set('cart.n', 5) } } }), { apis, client: { call: async () => ({}), session: async () => ({ signedIn: true, subject: 'ana' }) } as never });
+    await layer.visitor.check();
+    await layer.run({ action: 'cart.put', args: {} });
+    expect(local.getItem('live:cart')).toBe('{"n":5}');
+    give(layer, app({ cart: {} }));
+    expect(local.getItem('live:cart')).toBeNull();
+    expect(at(layer, 'cart')).toBeUndefined();
+  });
+
+  for (const [what, next] of [
+    ['its action changed', app({ cart: { slices: { cart: number() }, actions: { 'cart.send': { purpose: 'x', call: 'order.send', sets: { 'cart.n': 9 }, invalidates: [] } as unknown as Action } } }, { 'order.send': call('/orders') })],
+    ['its slice changed', app({ cart: { slices: { cart: number(1) }, actions: { 'cart.send': { purpose: 'x', call: 'order.send', sets: { 'cart.n': 5 } } as unknown as Action } } }, { 'order.send': call('/orders') })],
+    ['its action was removed', app({ cart: { slices: { cart: number() } } }, { 'order.send': call('/orders') })],
+  ] as const) {
+    test(`a call still on its way sets nothing when ${what}`, async () => {
+      let answer: (value: unknown) => void = () => undefined;
+      const calls = { 'order.send': call('/orders') };
+      const layer = layerOf(app({ cart: { slices: { cart: number() }, actions: { 'cart.send': { purpose: 'x', call: 'order.send', sets: { 'cart.n': 5 } } as unknown as Action } } }, calls), { client: { call: () => new Promise(done => (answer = done)) } as never });
+      const running = layer.run({ action: 'cart.send', args: {} });
+      await Bun.sleep(5);
+      give(layer, next);
+      answer({});
+      expect((await running).status).toBe('done');
+      expect(at(layer, 'cart.n')).toBe(0);
+    });
+  }
+});

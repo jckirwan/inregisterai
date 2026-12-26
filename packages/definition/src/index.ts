@@ -41,6 +41,6 @@ export { addressFields } from './address.ts';
 export type { AddressField } from './address.ts';
 export { raisedIn } from './raised.ts';
 export { childLists } from './types.ts';
-export { assemble, INDEX_KEY, PIECE_FIELDS, PIECE_PREFIX, pieceKey } from './pieces.ts';
+export { assemble, cutPieces, INDEX_KEY, PIECE_FIELDS, PIECE_PREFIX, pieceKey } from './pieces.ts';
 export type { Piece, PieceIndex } from './pieces.ts';
 export { piecesOf } from './pieces-of.ts';
