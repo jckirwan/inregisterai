@@ -164,6 +164,9 @@ export function kindsNamed(definition: Definition, name: string): Got[] {
 const MOST_LINES = 8;
 const MOST_MORE = 40;
 
+/** What a person types who wants a rule and does not know which: every rule answers it. */
+const ANY_RULE = ['validate field', 'validate input', 'field validation', 'form validation'];
+
 /**
  * The brands, scales, APIs and maps a search asks for, as the lines `find` adds. Every word of the search must fit, and one
  * of them must be its name or its kind, so a search for a block is not filled with them.
@@ -172,8 +175,12 @@ export function findKinds(definition: Definition, query: string): string {
   const split = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(word => word !== '');
   const wanted = [...new Set(split(query))];
   if (wanted.length === 0) return '';
-  const lines = (title: string, kinds: readonly string[], all: readonly { name: string; words: string; line: string }[]): string => {
-    const found = all.filter(({ name, words }) => {
+  // A question of two words or more may also be one of the things an item is asked for by, whole.
+  const meant = wanted.filter(word => !['a', 'an', 'the'].includes(word));
+  const askedFor = (asks: readonly string[]): boolean => meant.length > 1 && asks.some(ask => meant.every(word => split(ask).includes(word)));
+  const lines = (title: string, kinds: readonly string[], all: readonly { name: string; words: string; line: string; asks?: readonly string[] }[]): string => {
+    const found = all.filter(({ name, words, asks }) => {
+      if (askedFor(asks ?? [])) return true;
       const own = [name.toLowerCase(), ...split(name), ...kinds];
       const about = new Set([...own, ...split(words)]);
       return wanted.some(word => own.includes(word)) && wanted.every(word => about.has(word));
@@ -184,7 +191,7 @@ export function findKinds(definition: Definition, query: string): string {
   };
   const { manifest, scales, contract } = definition;
   return [
-    lines('Rules a constraint can name', ['constraint', 'constraints', 'rule', 'rules', 'validation'], Object.entries(CONSTRAINT_RULES).map(([name, card]) => ({ name, words: card.purpose, line: `${name}: ${card.purpose}` }))),
+    lines('Rules a constraint can name', ['constraint', 'constraints', 'rule', 'rules', 'validation'], Object.entries(CONSTRAINT_RULES).map(([name, card]) => ({ name, words: card.purpose, asks: [...card.asks, ...ANY_RULE], line: `${name}: ${card.purpose}` }))),
     lines('Constraints this site named', ['constraint', 'constraints', 'validation'], Object.entries(contract.constraints ?? {}).map(([name, constraint]) => ({ name, words: constraint.rule, line: `${name}: ${constraint.rule}` }))),
     lines('Brands', ['brand', 'brands', 'theme'], manifest.brands.map(id => ({ name: id, words: manifest.brandNames[id] ?? '', line: `${id}: ${manifest.brandNames[id] ?? id}${id === manifest.defaultBrand ? ' (default)' : ''}` }))),
     lines('Scales of named steps', ['scale', 'scales', 'step', 'steps'], Object.entries(scales).map(([name, scale]) => ({ name, words: (scale as { purpose?: string }).purpose ?? '', line: `${name}: ${scale.steps.join(', ')}. ${firstSentence((scale as { purpose?: string }).purpose)}` }))),

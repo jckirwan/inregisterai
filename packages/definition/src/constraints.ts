@@ -21,6 +21,8 @@ export interface RuleCase {
 
 export interface RuleCard {
   readonly purpose: string;
+  /** What a person types to find it. */
+  readonly asks: readonly string[];
   /** The arguments a constraint gives, exactly these. */
   readonly takes: Readonly<Record<string, RuleArg>>;
   readonly fits: readonly RuleFit[];
@@ -96,6 +98,7 @@ const CODE: Readonly<Record<string, Holds>> = {
 export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   required: {
     purpose: 'Something must be given: words, a number, a ticked box or at least one item.',
+    asks: ['required field', 'field must be filled'],
     takes: {},
     fits: ['text', 'number', 'yes or no', 'list'],
     cases: [
@@ -109,6 +112,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   'min-length': {
     purpose: 'At least so many characters, or items in a list.',
+    asks: ['minimum length', 'shortest password'],
     takes: { length: 'length' },
     fits: ['text', 'list'],
     cases: [
@@ -120,6 +124,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   'max-length': {
     purpose: 'At most so many characters, or items in a list.',
+    asks: ['maximum length', 'character limit'],
     takes: { length: 'length' },
     fits: ['text', 'list'],
     cases: [
@@ -130,6 +135,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   digits: {
     purpose: 'Only the digits 0 to 9.',
+    asks: ['digits only', 'numbers only'],
     takes: {},
     fits: ['text'],
     cases: [
@@ -141,6 +147,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   email: {
     purpose: 'An email address, as a browser reads one.',
+    asks: ['valid email', 'email validation'],
     takes: {},
     fits: ['text'],
     cases: [
@@ -152,6 +159,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   url: {
     purpose: 'A whole web address, with its scheme.',
+    asks: ['valid url', 'web address validation'],
     takes: {},
     fits: ['text'],
     cases: [
@@ -162,6 +170,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   'at-least': {
     purpose: 'A number or a day that is no less than "min".',
+    asks: ['minimum value', 'earliest date'],
     takes: { min: 'bound' },
     fits: ['number', 'day'],
     cases: [
@@ -177,6 +186,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   'at-most': {
     purpose: 'A number or a day that is no more than "max".',
+    asks: ['maximum value', 'latest date'],
     takes: { max: 'bound' },
     fits: ['number', 'day'],
     cases: [
@@ -187,6 +197,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
   },
   matches: {
     purpose: 'The same as another input of the same action, such as a password typed twice.',
+    asks: ['passwords match', 'password must match', 'confirm password', 'repeat password'],
     takes: { field: 'input' },
     fits: ['text', 'number', 'yes or no', 'list', 'day'],
     cases: [
