@@ -66,7 +66,7 @@ function accepted(change: Change): readonly string[] {
 
 const step: Change = { scales: { space: { steps: [9] } }, brands: { shared: { '--space-9': '8rem' } } };
 const api: Change = {
-  apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' }, headers: { Authorization: { $secret: 'cms.token', prefix: 'Bearer ' } } } },
+  apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' }} },
   calls: { 'cms.posts': { purpose: 'The posts.', backend: { method: 'GET', path: '/posts', api: 'cms' }, returns: [{ title: 'string' }] } },
 };
 const map: Change = { ...api, maps: { 'post-cards': { purpose: 'Posts as cards.', from: 'cms.posts', shape: [{ title: 'string' }] } } };

@@ -11,7 +11,7 @@
  *
  * A project may also name owners (record 0058): GitHub accounts as `login:id`, named by a signed-in maintainer of the
  * registry. An owner opens the project by signing in, in place of the key, and passes the owner rules (IR901, IR902,
- * IR903, IR905) on that project only. The key is a writer and never the owner. Who the owner is crosses from this front
+ * IR903, IR905, IR906) on that project only. The key is a writer and never the owner. Who the owner is crosses from this front
  * door to the project through the request object itself, never through anything a caller can send.
  */
 import { createHash, randomBytes } from 'node:crypto';
