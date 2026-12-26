@@ -243,6 +243,14 @@ describe('the trial of a brand colour', () => {
     expect(statuses[30]).toBe(429);
   });
 
+  test('hosted: addresses in one IPv6 /64 are one client', async () => {
+    const { live } = await start(true);
+    const from = (last: string): Record<string, string> => ({ host: HOST, 'x-forwarded-for': `2001:db8:1:2::${last}` });
+    for (let index = 0; index < 30; index++) await tryColour(live, { '--palette-blue': '#1a7f37' }, from(index.toString(16)));
+    expect((await tryColour(live, { '--palette-blue': '#1a7f37' }, from('ffff'))).status).toBe(429);
+    expect((await tryColour(live, { '--palette-blue': '#1a7f37' }, { host: HOST, 'x-forwarded-for': '2001:db8:1:3::1' })).status).not.toBe(429);
+  });
+
   test('hosted: no key is needed, behind a proxy the first x-forwarded-for address is the client, and the answer is open to any site', async () => {
     const { live } = await start(true);
     const one = { host: HOST, 'x-forwarded-for': '203.0.113.7, 10.0.0.1' };

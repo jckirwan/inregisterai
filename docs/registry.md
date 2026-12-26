@@ -164,6 +164,7 @@ Point an AI tool at the `mcp` address with the project key as its bearer token. 
 
 What to know:
 
+- A new project starts from the product's neutral brand, `library/brands/neutral.css` in the release, not from a brand of the shared registry. A project made before that keeps the brand it started from, copied from the shared registry at each start ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)).
 - A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. A browser follows the `/live` socket with a ticket: `POST /p/<name>/live-ticket` (key in the `Authorization` header) answers `{"ticket":"...","expiresIn":30}`, and the socket is opened at `/live?ticket=<ticket>`. A ticket works once, for its own project, for 30 seconds. The key itself is never accepted in an address. A site does not put the key in a page: its own gateway asks for the code ([following a project](using-in-a-site.md#following-a-project)).
 - A project holds at most `INREGISTER_PROJECT_MAX_BYTES` (default 8 MB) and `INREGISTER_PROJECT_MAX_FILES` (default 1000). A change past either is refused and writes nothing.
 - Projects are saved in the same database as the shared registry, under their own paths. With no database they are lost at a restart.
@@ -171,7 +172,7 @@ What to know:
 
 ### A project's owners
 
-[Decision 0058](decisions/0058-a-project-has-owners-who-sign-in.md). Some changes need the owner of a registry, not just a writer: the tiers file (IR901), an owner's code (IR902), a behaviour's code (IR903) and locks (IR905). A project's key is a writer and never its owner. A project's owners are GitHub accounts named on it.
+[Decision 0058](decisions/0058-a-project-has-owners-who-sign-in.md). Some changes need the owner of a registry, not just a writer: the tiers file (IR901), an owner's code (IR902), a behaviour's code (IR903), locks (IR905) and sending a visitor's login or a secret to a new place (IR906). A project's key is a writer and never its owner. A project's owners are GitHub accounts named on it.
 
 ```sh
 curl -X PUT https://registry.example/projects/acme/owners -H "Authorization: Bearer <a maintainer's sign-in>" -d '{"owners":["alice:12345"]}'
@@ -180,7 +181,7 @@ curl -X PUT https://registry.example/projects/acme/owners -H "Authorization: Bea
 
 - Only a maintainer of the registry (`INREGISTER_MAINTAINERS`), signed in, names a project's owners. The write key cannot, so a key holder cannot make anyone an owner. The log says who changed the list, never a key.
 - An owner signs in with GitHub as on the shared registry, and must be on `INREGISTER_WRITERS` too. Point an AI tool at `/p/<name>/mcp` with no key: the `401` names `/.well-known/oauth-protected-resource/p/<name>/mcp`, and the tool signs in from there. The sign-in opens the project in place of its key.
-- On their project, an owner passes IR901, IR902, IR903 and IR905. Every other rule holds, and a refused change writes nothing. The project's key is refused at those four rules, whoever holds it.
+- On their project, an owner passes IR901, IR902, IR903, IR905 and IR906. Every other rule holds, and a refused change writes nothing. The project's key is refused at those five rules, whoever holds it.
 - Owning a project gives nothing anywhere else: not on the shared registry, where the owner is still a login on `INREGISTER_MAINTAINERS`, and not on another project. A maintainer of the shared registry is not a project's owner unless the project names them.
 - The list is read on every request, so taking an owner off, or taking them off `INREGISTER_WRITERS`, stops them at once. It is saved with the project.
 - A hosted registry with no GitHub sign-in set has no project owners, and one with no `INREGISTER_MAINTAINERS` cannot name any.
@@ -234,10 +235,10 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file. A brand the definition does not have is added when every setting the default brand sets is sent ([add a brand](brands.md#add-a-brand)) |
 | `scales` | `scales[scale] = { steps, after?, before? }`: new steps for a scale that is there, such as `{ "space": { "steps": [9] } }`. Send the brand setting each step reads in every brand, or in `brands.shared`, in the same change. A floor the scale asks for is added to `brands/floors.json` with the step. A step cannot be taken out, so a scale holds at most 64 ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)) |
-| `apis`, `maps` | APIs besides the app's own backend, and maps from an answer to a shape, by name, written to `contract/apis.json` and `contract/maps.json` ([calls to other APIs](definition-format.md)). `null` removes one, and one still used is refused. Any writer may send them |
+| `apis`, `maps` | APIs besides the app's own backend, and maps from an answer to a shape, by name, written to `contract/apis.json` and `contract/maps.json` ([calls to other APIs](definition-format.md)). `null` removes one, and one still used is refused. Any writer may send them, except that a visitor's login or a secret goes to a new place only on the maintainer's word (IR906, [0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)) |
 | `assets` | `assets.fonts`: a list of font entries, each `{ name, kind: "font", family, fallback: "sans", "serif" or "mono", display?: "swap" or "optional", licence, faces }`. Each face is `{ file, weight, style, stretch?, unicodeRange?, subset? }` and `file` is the SHA-256 of a WOFF2 file already stored (sent in `files`, or uploaded to `PUT /assets/files`). A font the site loads itself is `{ name, kind: "font", family, fallback, licence, loaded: "site", variable? }` with no faces: a brand may then name its family with no warning, and `variable` is the CSS variable the site's loader sets, such as `--font-inter`. The name has the same rule as an icon set's and the entry becomes `assets/<name>.json`. An entry over 2 MB is refused. `assets.images`: a list of image entries, each `{ name, kind: "image", variants, alt?, decorative?, licence }`. A variant is `{ file, width, height }`, and `file` is the SHA-256 of a file already uploaded. `variants.default` is required, and a key that is a brand id is that brand's own picture. Give `alt` (a shared word key, in every language) or `decorative: true`, never neither. The check refuses a missing file (IR818), an SVG that could run code (IR820) and a missing alt (IR821). `assets.iconSets`: a list of icon sets, each `{ name, kind: "icon-set", style: "line" or "fill", viewBox, licence, icons, aliases?, flip? }`. `icons[name]` is a list of `[element, { attribute: value }]`. The name is lowercase letters, digits and hyphens, and becomes `assets/<name>.json`. A set over 2 MB is refused. The check refuses scripts and other unsafe drawing (IR801). A brand then picks the set with `--icon-set`, and a page may pin one icon as `set:name` |
 | `files` | Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files, each `{ base64 }`. Each goes through the same door as `PUT /assets/files`: what it is comes from its bytes, an SVG that could run code is refused, and the size limit is the same. Each is stored under the SHA-256 of its bytes, which the answer gives, before the rest of the change is checked, so an entry in the same call may name it. A stored file stays stored when the rest of the change is refused; the check then names it (IR826) until something uses it or it is removed. Over HTTP the whole call is held to 2 MB, so a file over about 1.5 MB goes through `PUT /assets/files` instead |
-| `state`, `actions`, `calls` | Contract items by name. `null` removes one |
+| `state`, `actions`, `calls` | Contract items by name. `null` removes one. A call that sends a secret to a new place needs the maintainer (IR906) |
 | `helpers` | The site's own helpers by name, such as `stock.tone`: steps made of the product's helpers, with worked cases the door runs. Never code, so any writer may send one. `null` removes one, and one a page still uses is refused. See [a helper of your own](definition-format.md#a-helper-of-your-own) |
 | `locks` | The owner's locks, written to `locks.json`: `locks[composition]["<handle>.<setting>"] = why it is locked`. Each composition given replaces its locks, and `null` lifts them; when none are left the file is removed. Only the maintainer may send it (IR905). Each lock is held to IR307, and every page is checked again, so a lock that a use already breaks is refused (IR308) and names the use. See [the definition format](definition-format.md#the-owner-locks-a-setting) |
 
@@ -278,10 +279,34 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 ```
 
 - On subscribing you are sent each key's current value at once, so a subscriber that reconnects is never left behind. After that you are sent a key only when its value changed, and its `version` is one higher. The version counts changes to that key for as long as the service runs.
-- The keys are `stylesheet`, `brands`, `definition` and `page:<name>:<language>`. A key that names nothing gets the second error and is not subscribed.
+- The keys are `stylesheet`, `brands`, `definition`, `plan`, `index`, `def:<piece>`, `page:<name>:<language>` and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
+- A followed key that is taken out of the registry, a page or a piece, gets an `error` with that `key`, and is let go.
 - Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
 - The service pings every 30 seconds and drops a connection that does not answer.
 - Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
+
+### The index and the pieces
+
+`definition` is the whole definition as one value. The same definition is also served in pieces, so a site can take only what changed ([record 0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md), proposed).
+
+| Key | Value, as JSON |
+|---|---|
+| `index` | `{"salt": "...", "pieces": {"block:dialog": "<hash>", ...}}` |
+| `def:<piece>` | `{"hash": "<hash>", "value": ...}` |
+
+| Piece | What `value` holds |
+|---|---|
+| `atoms` | `entries`, the atom cards, and `behaviours` |
+| `block:<name>`, `page:<name>` | One card |
+| `words:<language>` | The shared words of one language |
+| `content:<key>:<language>` | The content of one key in one language |
+| `library` | `manifest`, `helpers`, `formatters` and, where there are any, `variants` |
+| `assets` | `icons`, `fonts` and `images` |
+| `app` | `contract` and `plan` |
+
+A hash is SHA-256 of the value written with its names sorted, cut to 16 hex characters. A follower compares hashes and never works one out. `generate` writes the hashes of what it built into `web/definition.json` as `index`, except for a site fixed at build time. A registry that says its own public address writes it before font and picture addresses, so its `assets` hash differs from a build made without it.
+
+`piecesOf` and `assemble`, in `@inregister/definition`, cut a definition into pieces and put it back.
 
 A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followRegistry` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
 

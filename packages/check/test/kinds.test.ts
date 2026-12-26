@@ -1,6 +1,9 @@
 import { describe, expect, test } from 'bun:test';
-import { join } from 'node:path';
-import { loadDefinition, settingTakes, spanOf } from '../../definition/src/index.ts';
+import { mkdirSync, mkdtempSync, cpSync, rmSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { dirname, join } from 'node:path';
+import { libraryFiles } from '../../release/src/library.ts';
+import { heldKinds, loadDefinition, settingTakes, spanOf } from '../../definition/src/index.ts';
 import type { Definition, OptionalSetting } from '../../definition/src/index.ts';
 import { applyOverlay, check, unsafeBrandText } from '../src/index.ts';
 
@@ -64,8 +67,8 @@ describe('IR536: a value of the wrong kind is refused', () => {
   test('every default is of its own kind in every brand', () => {
     const wrong = Object.entries(definition.optionalSettings).flatMap(([name, setting]) => {
       // The default is always taken, so it is read here as a value a brand wrote, against a setting with no default.
-      const bare = { ...setting, default: '' };
-      return Object.entries(definition.brands).filter(([, tokens]) => setting.default !== 'initial' && !settingTakes(bare, setting.default, definition, tokens)).map(([id]) => `${id} ${name}: ${setting.default}`);
+      const rules = heldKinds(definition).get(name) ?? [];
+      return Object.entries(definition.brands).filter(([, tokens]) => setting.default !== 'initial' && !rules.every(rule => settingTakes(rule, setting.default, definition, tokens))).map(([id]) => `${id} ${name}: ${setting.default}`);
     });
     expect(wrong.filter(line => !KEPT_BY_DEFAULT.test(line))).toEqual([]);
   });
@@ -116,5 +119,86 @@ describe('the grammar behind the kinds', () => {
   test('IR505: a title drawn in a gradient is readable at every colour', () => {
     const problems = set({ '--title-fill': 'linear-gradient(to right, #123a63, #f3eb80)', '--title-fill-ink': 'transparent' });
     expect(problems.map(problem => problem.code)).toEqual(['IR505']);
+  });
+});
+
+describe('a scale says what its steps take', () => {
+  const told = (on: Definition) => check(on).filter(problem => problem.code === 'IR537');
+  const scale = { purpose: 'A test.', steps: ['one'], reads: '--test-{step}' };
+  const withScale = (more: Record<string, unknown>): Definition => ({ ...definition, scales: { ...definition.scales, test: { ...scale, ...more } as never } });
+
+  test('every scale of the sample says it', () => {
+    expect(Object.entries(definition.scales).filter(([, one]) => one.kind === undefined)).toEqual([]);
+  });
+
+  test.each([
+    ['no kind', {}],
+    ['a kind that is not one', { kind: 'text' }],
+    ['a measured kind with no least and most', { kind: 'length' }],
+  ])('%s', (_name, more) => {
+    expect(told(withScale(more)).map(problem => problem.where)).toEqual(['brands/scales.json: test']);
+  });
+
+  test('an optional setting a scale reads does not say it a second time', () => {
+    const twice = withSettings({ '--space-4': { purpose: 'A test.', default: '20px', kind: 'colour' } });
+    expect(told(twice).map(problem => problem.where)).toEqual(['brands/optional.json: --space-4']);
+  });
+
+  test.each([
+    ['--shadow-low', 'banana'],
+    ['--shadow-low', 'var(--color-text)'],
+    ['--ring-thin', '2px'],
+    ['--radius-card', '#000000'],
+    ['--font-body', '12px'],
+    ['--color-muted', '4px'],
+    ['--button-secondary-surface', '4px'],
+    ['--data-1-text', 'banana'],
+    ['--wash-muted-text', 'banana'],
+    ['--heading-size', 'banana'],
+    ['--radius-card', 'var(--nothing, banana)'],
+  ])('%s: %s is refused', (name, value) => {
+    expect(codes({ [name]: value })).toContain('IR536');
+  });
+
+  test.each([
+    ['--shadow-low', 'none'],
+    ['--shadow-low', 'inset 0 0 0 1px var(--color-line), 0 2px 8px -2px rgb(0 0 0 / 0.2)'],
+    ['--radius-card', '0'],
+  ])('%s: %s is taken', (name, value) => {
+    expect(codes({ [name]: value })).toEqual([]);
+  });
+
+  test.each([
+    ['--ratio-square', '16 / 9'],
+    ['--measure-narrow', 'none'],
+    ['--media-full', '100%'],
+    ['--panel-height-fit', 'auto'],
+  ])('the shared word or amount %s: %s is taken', (name, value) => {
+    expect(check({ ...definition, sharedTokens: { ...definition.sharedTokens, [name]: value } }).filter(problem => problem.code === 'IR536')).toEqual([]);
+  });
+});
+
+describe('a site on a library from before kinds', () => {
+  test('still loads, and nothing is refused for having no kind', () => {
+    const tmp = mkdtempSync(join(tmpdir(), 'inregister-old-'));
+    try {
+      const unkinded = (content: string): string =>
+        JSON.stringify(JSON.parse(content), (key, value: unknown) => (['kind', 'least', 'most'].includes(key) ? undefined : value));
+      for (const file of libraryFiles(definition, '')) {
+        const at = join(tmp, file.path);
+        mkdirSync(dirname(at), { recursive: true });
+        const old = /brands\/(scales|optional)\.json$/.test(file.path);
+        writeFileSync(at, old ? unkinded(String(file.content)) : file.content);
+      }
+      const site = join(tmp, 'site');
+      mkdirSync(join(site, 'brands'), { recursive: true });
+      mkdirSync(join(site, 'words'), { recursive: true });
+      writeFileSync(join(site, 'inregister.json'), JSON.stringify({ name: 'p', brands: ['a'], defaultBrand: 'a', brandNames: { a: 'A' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'], library: join(tmp, 'library') }));
+      cpSync(join(definition.root, 'brands', 'a.css'), join(site, 'brands', 'a.css'));
+      writeFileSync(join(site, 'words', 'en.json'), '{}\n');
+      expect(check(loadDefinition(site)).filter(problem => problem.code === 'IR537' || problem.code === 'IR536')).toEqual([]);
+    } finally {
+      rmSync(tmp, { recursive: true, force: true });
+    }
   });
 });

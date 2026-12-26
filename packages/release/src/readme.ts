@@ -158,6 +158,7 @@ const stop = ir.followRegistry('https://your-registry.example', {
 
 - The library's atoms are locked. Their code was checked when this release was made.
 - Every brand must set each setting in \`library/brands/required.json\`. The check says which are missing.
+- \`library/brands/neutral.css\` is a brand that sets them all: the reader\'s own fonts, plain greys, no files. Copy it to start your own.
 - Settings in \`library/brands/optional.json\` may be left out. Each has a default, which a brand gets when it says nothing.
 `;
 }

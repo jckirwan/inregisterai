@@ -8,6 +8,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
+- **Breaking.** An atom may make no other atom in its code, and no other of itself: `createElement('ir-button')`, `new IrButton()` and markup such as `<ir-button></ir-button>` are refused (IR721). Reading one with a selector or `closest` is fine. Something that joins atoms is a composition ([0128](docs/decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md), #385).
+- The base UI config (shared settings, floors, optional settings and scales) is the product's own, in `packages/definition/base/brands/`, not the sample's. Every definition stands on it: a release carries a copy, and a definition built on no library reads it directly, with its own files added on top. The product ships one neutral brand, `library/brands/neutral.css`, and a new project on a hosted registry starts from it. A project made before keeps its brand. A copy saved in a registry's store at an old path, such as `brands/shared.css`, is dropped at the next start, with the change it was saved with. The base's code font, `--font-code`, is now the reader's own monospace, not `"JetBrains Mono"`: a site that bundles that font sets it in its own `brands/shared.css` ([0132](docs/decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md), #388).
 - The registry never sends out what fails the check ([0126](docs/decisions/0126-nothing-is-sent-that-fails-the-check.md), proposed, #384). `PUT /content/<page>` refuses content that a `register` would refuse (`422`). A hosted registry takes a file changed outside it, and lays a saved file back at start, only when it passes; `/health` says what it holds back. A registry on your own machine takes edits as before.
 - The trial of a brand colour, `/try/brand`, is off by default and answers `404`. When it is on, the colour comes back in the answer as `css`, and no follower is sent it. It no longer lasts ten minutes on the registry (#393).
 - The `table` card says when to give `minwidth`, so `find` lists it for a wide table on a phone. The setting itself is as it was, and now has browser tests (#375).
@@ -15,6 +17,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The registry also serves the definition in pieces: `index` on `/live` lists each with a hash, and `def:<piece>` holds one, so a follower can take only what changed. `web/definition.json` carries the hashes it was built with, as `index`. `definition` and every other key stay as they are ([0124](docs/decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md), proposed, #386).
 - A site can follow a project on a hosted registry. `followRegistry` and `followBrand` take `ticket`, a one-time code asked for before every connect; the gateway takes `live` and answers `POST /ir-gateway/live-ticket` with the code only, so no browser holds the project key; `inregister draw --follow` asks with `INREGISTER_PROJECT_KEY` ([0123](docs/decisions/0123-a-site-gets-its-live-code-from-its-own-gateway.md), proposed, #380).
 - `ir-page` draws a long page in steps: its first screen, then the rest after the browser has painted, from the top down. `drawPage` does so with `inSteps`. The element has `data-ir-drawing` until the page is whole, for a test to wait on (0121, #375).
 - The `scroll-to-top` behaviour and the `back-to-top` recipe: an arrow at the bottom corner, shown once a person has gone down the page. `bar` takes `bare`, with `hug`: nothing is drawn behind it, for filled buttons alone (IR188) (0122, #375).
@@ -31,6 +34,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Upgrading from 0.17.0
 
+- A site's own atom that makes an `ir-` element is refused (IR721, once for each element). Run the check to see each one. Take the element out of the atom's code, register a composition that places the atom and the one it made, and use the composition on the pages. `migrate upgrade` does not do this: how the two are joined has no one right answer (#385).
 - A registry that offered the colour trial: set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`. A page that tries a colour puts the answer's `css` in its own document, as `apps/react-demo/src/trial.ts` does (#393).
 - A script that sends `PUT /content/<page>`: send content of the shape on the page card. A `422` names each problem and its fix. `Live.setContent` answers the problems, so check them (#384).
 

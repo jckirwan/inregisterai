@@ -11,7 +11,7 @@
  *
  * A project may also name owners (record 0058): GitHub accounts as `login:id`, named by a signed-in maintainer of the
  * registry. An owner opens the project by signing in, in place of the key, and passes the owner rules (IR901, IR902,
- * IR903, IR905) on that project only. The key is a writer and never the owner. Who the owner is crosses from this front
+ * IR903, IR905, IR906) on that project only. The key is a writer and never the owner. Who the owner is crosses from this front
  * door to the project through the request object itself, never through anything a caller can send.
  */
 import { createHash, randomBytes } from 'node:crypto';
@@ -57,12 +57,20 @@ export function withoutPrefix(store: Store, prefix: string): Store {
   };
 }
 
+export interface StarterBrand {
+  readonly id: string;
+  readonly name: string;
+  readonly css: string;
+}
+
 interface Meta {
   readonly name: string;
   readonly keyHash: string;
   readonly created: string;
   /** The project's owners, as `login:id`. Left out, or empty, it has none. */
   readonly owners?: readonly string[];
+  /** Set on a project that started from the product's neutral brand (0132). One made before it started from the registry's own. */
+  readonly start?: 'neutral';
 }
 
 /** A signed-in GitHub account. */
@@ -80,8 +88,10 @@ export interface ProjectsOptions {
   readonly root: string;
   /** The release's library folder. A project's definition is built on it. */
   readonly library: string;
-  /** What a new project starts from: one brand, copied from the shared registry. */
-  readonly brand: { readonly id: string; readonly name: string; readonly css: string };
+  /** What a new project starts from: the product's neutral brand, as the release carries it (0132). */
+  readonly brand: StarterBrand;
+  /** What a project made before 0132 started from, and still does: one brand copied from the shared registry. */
+  readonly earlierBrand?: StarterBrand;
   readonly store?: Store;
   readonly hosts: readonly string[];
   /** The most projects. */
@@ -123,7 +133,7 @@ interface Running {
 }
 
 /** What a project starts as: a definition on the release, with one brand, no pages and no words. */
-function writeStarter(folder: string, library: string, name: string, brand: ProjectsOptions['brand']): void {
+function writeStarter(folder: string, library: string, name: string, brand: StarterBrand): void {
   const manifest = {
     name,
     brands: [brand.id],
@@ -150,7 +160,8 @@ export class Projects {
   /** Gateway calls from one address, counted before any project is looked up, so names cannot be tried fast. */
   readonly #gatewayCalls = new RateWindow(CALLS_A_MINUTE, 60_000);
   /** Tickets for the live socket: single use, short lived, in memory only. */
-  readonly #tickets = new Map<string, { name: string; until: number }>();
+  /** The unused live codes of each project, so one project's asks never push out another's. */
+  readonly #tickets = new Map<string, Map<string, number>>();
   /** Names that are stored but could not be started. They still count toward the most. */
   readonly #broken = new Set<string>();
   /**
@@ -200,7 +211,9 @@ export class Projects {
       meta = rest;
     }
     const folder = join(this.#options.root, meta.name, 'definition');
-    writeStarter(folder, this.#options.library, meta.name, this.#options.brand);
+    // A project keeps the brand it started from: its saved changes are laid back over these same files.
+    const brand = meta.start === 'neutral' ? this.#options.brand : (this.#options.earlierBrand ?? this.#options.brand);
+    writeStarter(folder, this.#options.library, meta.name, brand);
     const store = this.#options.store === undefined ? undefined : scopedStore(this.#options.store, `${PROJECT_PREFIX}${meta.name}/files/`);
     const kept = store === undefined ? undefined : await restore(folder, store, this.#log);
     const inner = randomBytes(32).toString('hex');
@@ -257,7 +270,7 @@ export class Projects {
     if (this.#running.has(name) || this.#broken.has(name)) return { ok: false, status: 409, message: `There is already a project called "${name}".` };
     if (this.#running.size + this.#broken.size >= this.#max) return { ok: false, status: 429, message: `This service holds at most ${this.#max} projects.` };
     const key = randomBytes(32).toString('hex');
-    const meta: Meta = { name, keyHash: SHA(key), created: new Date().toISOString() };
+    const meta: Meta = { name, keyHash: SHA(key), created: new Date().toISOString(), start: 'neutral' };
     await this.#save(meta);
     await this.#start(meta);
     return { ok: true, key };
@@ -273,7 +286,7 @@ export class Projects {
       await this.#save(meta);
       running.meta = meta;
       // What the old key holder was given stops with it: tickets not yet used, and sockets already open.
-      for (const [ticket, held] of this.#tickets) if (held.name === name) this.#tickets.delete(ticket);
+      this.#tickets.delete(name);
       running.live.dropSubscribers();
       return key;
     });
@@ -472,20 +485,25 @@ export class Projects {
   /** A new ticket for the live socket of one project. Old and spent ones are let go. */
   #ticket(name: string): string {
     const now = Date.now();
-    for (const [ticket, held] of this.#tickets) if (held.until <= now) this.#tickets.delete(ticket);
-    // Never more than a thousand at once: the oldest goes first.
-    while (this.#tickets.size >= 1000) this.#tickets.delete(this.#tickets.keys().next().value as string);
+    let held = this.#tickets.get(name);
+    if (held === undefined) this.#tickets.set(name, (held = new Map()));
+    // They all live as long, so the oldest are first. Never more than a thousand at once for a project.
+    for (const [ticket, until] of held) {
+      if (until > now && held.size < 1000) break;
+      held.delete(ticket);
+    }
     const ticket = randomBytes(24).toString('hex');
-    this.#tickets.set(ticket, { name, until: now + TICKET_SECONDS * 1000 });
+    held.set(ticket, now + TICKET_SECONDS * 1000);
     return ticket;
   }
 
   /** Uses a ticket. It works once, for its own project, before it runs out. */
   #spend(ticket: string, name: string): boolean {
-    const held = this.#tickets.get(ticket);
-    if (held === undefined) return false;
-    this.#tickets.delete(ticket);
-    return held.name === name && held.until > Date.now();
+    const held = this.#tickets.get(name);
+    const until = held?.get(ticket);
+    if (held === undefined || until === undefined) return false;
+    held.delete(ticket);
+    return until > Date.now();
   }
 
   static #splitSafe(path: string): { name: string; rest: string } | undefined {
