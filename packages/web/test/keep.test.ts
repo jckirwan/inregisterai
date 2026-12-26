@@ -2,6 +2,7 @@ import { afterEach, describe, expect, test } from 'bun:test';
 import type { StateSlice } from '@inregister/definition';
 import { createKeeper, insideOf, keepAndShare, readKept } from '../src/contract/keep.ts';
 import { createStore, initialState } from '../src/contract/store.ts';
+import type { ContractState } from '../src/contract/store.ts';
 
 /** A browser's storage, kept in memory for the test. */
 class MemoryStorage {
@@ -88,7 +89,7 @@ describe('a kept slice with another slice named inside it', () => {
   const one = (more: Partial<StateSlice>): StateSlice => ({ purpose: 'x', shape: { type: 'object', properties: { n: { type: 'number' } } }, initial: { n: 0 }, keep: 'tab', ...more }) as StateSlice;
   const NESTED: Readonly<Record<string, StateSlice>> = { cart: one({ shareAcrossTabs: true }), 'cart.extra': one({}) };
   /** As the layer keeps them: told which paths are another slice's. */
-  const keep = (slices: Readonly<Record<string, StateSlice>>, store: ReturnType<typeof createStore>, prefix: string): void => {
+  const keep = (slices: Readonly<Record<string, StateSlice>>, store: ReturnType<typeof createStore<ContractState>>, prefix: string): void => {
     const keeper = createKeeper(store, prefix, undefined, undefined, insideOf(slices));
     keeper.add(slices);
     stops.push(() => keeper.close());
