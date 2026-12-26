@@ -32,6 +32,8 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { chromium } from '../browser/playwright.ts';
 import type { Page } from 'playwright';
+import { piecesOf } from '../../packages/definition/src/pieces-of.ts';
+import { INDEX_KEY, pieceKey } from '../../packages/definition/src/pieces.ts';
 import { changedKey } from '../../packages/definition/src/plan.ts';
 import { listCost } from './list.ts';
 import type { ListBudget } from './list.ts';
@@ -51,7 +53,7 @@ const listLines: string[] = [];
 
 // 1. A stand-in registry: the /live protocol of the real one, and a way for the runner to push a value.
 const ROWS = changedKey('rows.list');
-const values = new Map<string, string>([['definition', JSON.stringify(costDefinition('Title 0'))], [ROWS, '0']]);
+const values = new Map<string, string>([[ROWS, '0']]);
 const sockets = new Map<Bun.ServerWebSocket<unknown>, Set<string>>();
 let open = false;
 let version = 0;
@@ -63,6 +65,16 @@ const push = (key: string, value: string): void => {
   values.set(key, value);
   for (const [socket, keys] of sockets) if (keys.has(key)) send(socket, key);
 };
+/** Sets a definition as a registry serves it to a site (0124): every piece with its hash, and then the index. */
+const pushDefinition = (definition: unknown): void => {
+  const pieces = piecesOf(definition as Record<string, unknown>);
+  for (const [name, piece] of Object.entries(pieces)) {
+    const value = JSON.stringify(piece);
+    if (values.get(pieceKey(name)) !== value) push(pieceKey(name), value);
+  }
+  push(INDEX_KEY, JSON.stringify({ pieces: Object.fromEntries(Object.entries(pieces).map(([name, piece]) => [name, piece.hash])) }));
+};
+pushDefinition(costDefinition('Title 0'));
 /** Until released, the registry says nothing, so first paint can be watched with its definition still to come. */
 const release = (): void => {
   open = true;
@@ -159,7 +171,7 @@ const STEPS: readonly Step[] = [
     before: answered,
     change: async page => {
       title = `Title ${(titles += 1)}`;
-      push('definition', JSON.stringify(costDefinition(title)));
+      pushDefinition(costDefinition(title));
       await call(page, 'settle');
     },
   },
@@ -168,7 +180,7 @@ const STEPS: readonly Step[] = [
     readers: [],
     before: answered,
     change: async page => {
-      push('definition', JSON.stringify(costDefinition(title, `Other ${(titles += 1)}`)));
+      pushDefinition(costDefinition(title, `Other ${(titles += 1)}`));
       await call(page, 'settle');
     },
   },
