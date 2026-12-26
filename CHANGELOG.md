@@ -13,12 +13,14 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A site can follow a project on a hosted registry. `followRegistry` and `followBrand` take `ticket`, a one-time code asked for before every connect; the gateway takes `live` and answers `POST /ir-gateway/live-ticket` with the code only, so no browser holds the project key; `inregister draw --follow` asks with `INREGISTER_PROJECT_KEY` ([0123](docs/decisions/0123-a-site-gets-its-live-code-from-its-own-gateway.md), proposed, #380).
 - `ir-page` draws a long page in steps: its first screen, then the rest after the browser has painted, from the top down. `drawPage` does so with `inSteps`. The element has `data-ir-drawing` until the page is whole, for a test to wait on (0121, #375).
 - The `scroll-to-top` behaviour and the `back-to-top` recipe: an arrow at the bottom corner, shown once a person has gone down the page. `bar` takes `bare`, with `hug`: nothing is drawn behind it, for filled buttons alone (IR188) (0122, #375).
 - `--reason-place: request` shows the reason a control is disabled on request: heard with the control as before, and drawn in a box on focus, hover or a touch press, so a form is no taller. A radio keeps its reason in sight. The default is `below`, as before ([0120](docs/decisions/0120-a-brand-may-show-a-reason-on-request.md), proposed, #375).
 
 ### Fixed
 
+- A running site given a newer plan no longer answers `ready` for a state owner it was not built with. Such a name answers `absent`, and the console says once which owner needs a build (#381).
 - A disabled `text-field` with something in its box, and a disabled `select` whose choices changed, stay fully off when they draw themselves again: read only, with the reason still heard. A hint or an error that arrives later no longer takes the reason away (#375).
 - A page no longer has all its styles worked out again at each small change, such as a menu opening. Two rules asked the document what it holds (`:root:has(...)` in the brand stylesheet and `html:has(ir-bar)` in the blocks'), and the document holds every brand setting. The page drawer now writes the page's brand on the document (`data-ir-behind`). A rule for the blocks of a page that holds a spacer did the same to the page, and is now a value the page sets. On the sample's longest page, drawing goes from about 1.3 to 0.55 seconds, going there from another page from about 1.2 to 0.4, and a press that opens something from about 90 to 16 milliseconds (#375).
 - Images with a picture for each brand, a sticky bar and a disabled control's reason ask the browser for sizes and styles once the page is whole, not each as it goes on the page (#375).

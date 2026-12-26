@@ -36,6 +36,7 @@ node vendor/inregister/cli.mjs draw src/inregister/web/definition.json --port 41
 | `--port` | The port on this machine. There is no option for another address |
 | `--follow` | Your registry, or a project's address on one (`https://registry.example.com/p/shop`). It needs `https://`, or `http://` on this machine. Without it, a change needs a new build and a restart. Refused for a [site fixed at build time](using-in-a-site.md#a-site-fixed-at-build-time), whose browser follows none |
 | `INREGISTER_DRAW_KEY` | At least 32 characters. It does not start without one |
+| `INREGISTER_PROJECT_KEY` | Only to follow a [project](registry.md#projects): the project's key. The program asks the registry for a one-time code with it before every connect. Leave it unset for a shared registry |
 
 Run it as you run your server, under the same supervisor, so it starts again if it stops. In containers, let it share the site's network (`network_mode: "service:web"` in Compose, or the same pod), since it answers on `127.0.0.1` only.
 

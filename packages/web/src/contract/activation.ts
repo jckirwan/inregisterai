@@ -57,6 +57,11 @@ export interface ActivationOptions {
   readonly plan: Plan;
   /** Every slice of every owner, by name. A slice joins the store when its owner activates. */
   readonly slices: Readonly<Record<string, StateSlice>>;
+  /**
+   * Every action this site holds, by name. With `slices`, what it was built with: a name the plan gives that is in neither
+   * is absent (#381). Left out, the plan is taken at its word.
+   */
+  readonly actions?: Readonly<Record<string, unknown>>;
   readonly store: Store<ContractState>;
   readonly keepAs: string;
   /** May this slice be read from storage, and written to it, now? A visitor's only when the storage says it is theirs. */
@@ -174,6 +179,26 @@ export function createActivation(options: ActivationOptions): Activation {
     for (const listener of listeners) listener(made);
   };
 
+  /** Whether this build has the slice or action of a name. A newer plan may name one it does not (#381). */
+  const holds = (name: string): boolean => options.actions === undefined || Object.hasOwn(slices, name) || Object.hasOwn(options.actions, name);
+  /** The plan gives this name to an owner, and this build does not have what it names, so it is absent. */
+  const unheld = (name: string): boolean => {
+    const provided = sliceOfPath(plan.names, name)?.slice;
+    return provided !== undefined && !holds(provided);
+  };
+  const said = new Set<string>();
+  /** Says, once for each owner, what the plan names that only a new build can bring. */
+  const sayUnheld = (): void => {
+    for (const [owner, entry] of Object.entries(plan.owners)) {
+      const missing = [...new Set([...entry.provides, ...entry.slices])].filter(name => !holds(name));
+      if (missing.length === 0 || said.has(owner)) continue;
+      said.add(owner);
+      const reason = `The plan names the state owner "${owner}", and this site does not hold ${missing.map(name => `"${name}"`).join(', ')}. The site needs a build to hold them, so until then they answer absent.`;
+      report({ kind: 'fallback', reason });
+      console.warn(`InRegisterAi: ${reason}`);
+    }
+  };
+
   const ownSlices = (owner: string): Record<string, StateSlice> => {
     const out: Record<string, StateSlice> = {};
     for (const name of ownValue(plan.owners, owner)?.slices ?? []) {
@@ -240,6 +265,9 @@ export function createActivation(options: ActivationOptions): Activation {
     const earlier = failed.get(owner);
     // One owner is tried again at most once every two seconds, so an effect that reruns cannot loop.
     if (earlier !== undefined && now() - earlier.at < RETRY_GAP) return Promise.resolve();
+    const entry = ownValue(plan.owners, owner);
+    // Nothing of it is in this build: joining would call an owner with no state ready.
+    if (entry !== undefined && entry.provides.length > 0 && !entry.provides.some(holds)) return Promise.resolve();
     const started = now();
     try {
       if (typeof performance !== 'undefined') performance.mark(`ir:activate:${owner}:start`);
@@ -251,7 +279,6 @@ export function createActivation(options: ActivationOptions): Activation {
       report(made);
       mark(owner, made);
     };
-    const entry = ownValue(plan.owners, owner);
     const loader = ownValue(options.modules, owner);
     if (entry === undefined || !entry.hasCode || loader === undefined) {
       if (entry?.hasCode === true) report({ kind: 'fallback', reason: `The owner "${owner}" has code that is not in this build, so only its data was activated.` });
@@ -296,13 +323,14 @@ export function createActivation(options: ActivationOptions): Activation {
 
   const ask = (name: string): Answer => {
     const owner = ownerOfName(plan.names, name);
-    if (owner === undefined) return { status: 'absent', closest: closestOf(name, Object.keys(plan.names)) };
+    if (owner === undefined || unheld(name)) return { status: 'absent', closest: closestOf(name, Object.keys(plan.names).filter(holds)) };
     if (activeSet.has(owner)) return { status: 'ready', value: stateAt(store.get(), name) };
     const failure = failed.get(owner);
     if (failure !== undefined && !loading.has(owner)) return { status: 'error', owner, reason: failure.reason, at: failure.at };
     return { status: 'pending', owner };
   };
 
+  sayUnheld();
   // The `always` owners are in from the start.
   for (const owner of plan.always) void activate(owner, 'always', 'start');
 
@@ -310,17 +338,18 @@ export function createActivation(options: ActivationOptions): Activation {
     ask,
     setPlan(next) {
       plan = next;
+      sayUnheld();
       for (const owner of plan.always) void activate(owner, 'always', 'start');
     },
     async need(name, why) {
       if (refuseWhileDrawing(name)) return ask(name);
       const owner = ownerOfName(plan.names, name);
-      if (owner !== undefined) await activate(owner, 'ask', why);
+      if (owner !== undefined && !unheld(name)) await activate(owner, 'ask', why);
       return ask(name);
     },
     async ensure(name, why) {
       const owner = ownerOfName(plan.names, name);
-      if (owner === undefined) return 'absent';
+      if (owner === undefined || unheld(name)) return 'absent';
       if (!activeSet.has(owner)) {
         if (refuseWhileDrawing(name)) return { error: 'asked while drawing' };
         await activate(owner, 'ask', why);

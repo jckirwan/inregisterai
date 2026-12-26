@@ -152,7 +152,7 @@ Point an AI tool at the `mcp` address with the project key as its bearer token. 
 
 What to know:
 
-- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. A browser follows the `/live` socket with a ticket: `POST /p/<name>/live-ticket` (key in the `Authorization` header) answers `{"ticket":"...","expiresIn":30}`, and the socket is opened at `/live?ticket=<ticket>`. A ticket works once, for its own project, for 30 seconds. The key itself is never accepted in an address.
+- A project's pages are fetched with its key, by a build. A browser cannot send the key, so the page viewer at `/p/<name>/pages/<page>` is for tools, not people. A browser follows the `/live` socket with a ticket: `POST /p/<name>/live-ticket` (key in the `Authorization` header) answers `{"ticket":"...","expiresIn":30}`, and the socket is opened at `/live?ticket=<ticket>`. A ticket works once, for its own project, for 30 seconds. The key itself is never accepted in an address. A site does not put the key in a page: its own gateway asks for the code ([following a project](using-in-a-site.md#following-a-project)).
 - A project holds at most `INREGISTER_PROJECT_MAX_BYTES` (default 8 MB) and `INREGISTER_PROJECT_MAX_FILES` (default 1000). A change past either is refused and writes nothing.
 - Projects are saved in the same database as the shared registry, under their own paths. With no database they are lost at a restart.
 - The service needs the release's library. With none, projects stay off and the log says where it looked.

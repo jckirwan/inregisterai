@@ -28,6 +28,26 @@ export interface FollowOptions {
   readonly remember?: boolean;
   /** Called when the connection opens or is lost, for a site that wants to show it. */
   readonly onConnection?: (connected: boolean) => void;
+  /**
+   * For a project on a hosted registry, which opens its socket only with a one-time code (0025, 0123). Either the address
+   * of your gateway's route, such as `/ir-gateway/live-ticket`, or a function that gets a code. Asked before every
+   * connect. A page never holds the project's key: your server does. Left out, the socket is opened with no code.
+   */
+  readonly ticket?: string | ((signal: AbortSignal) => Promise<string>);
+  /** How long an ask for a code may take, in milliseconds. Default `TICKET_WAIT`. */
+  readonly ticketWait?: number;
+}
+
+/** The longest an ask for a one-time code may take. */
+const TICKET_WAIT = 10_000;
+
+/** Asks the site's gateway for a code. It answers `{ "ticket": "..." }` and nothing else is read. */
+async function askGateway(address: string, signal: AbortSignal): Promise<string> {
+  const answered = await fetch(address, { method: 'POST', signal });
+  if (!answered.ok) throw new Error(`"${address}" answered ${answered.status}`);
+  const { ticket } = (await answered.json()) as { ticket?: unknown };
+  if (typeof ticket !== 'string' || ticket === '') throw new Error(`"${address}" answered with no ticket`);
+  return ticket;
 }
 
 /** The version of the messages on the registry's web socket. */
@@ -64,9 +84,13 @@ export function followRegistry(url: string, options: FollowOptions): Following {
   let wait = FIRST_WAIT;
   let stopped = false;
 
-  const connect = (): void => {
-    if (stopped) return;
-    const opened = new WebSocket(address);
+  const again = (): void => {
+    timer = setTimeout(connect, wait + Math.random() * wait);
+    wait = Math.min(wait * 2, LONGEST_WAIT);
+  };
+
+  const open = (to: string): void => {
+    const opened = new WebSocket(to);
     socket = opened;
     opened.addEventListener('open', () => {
       wait = FIRST_WAIT;
@@ -93,9 +117,45 @@ export function followRegistry(url: string, options: FollowOptions): Following {
     opened.addEventListener('close', () => {
       if (stopped) return;
       options.onConnection?.(false);
-      timer = setTimeout(connect, wait + Math.random() * wait);
-      wait = Math.min(wait * 2, LONGEST_WAIT);
+      again();
     });
+  };
+
+  /** The ask for a code now on its way, so stopping gives it up. */
+  let asking: AbortController | undefined;
+  /** A code that cannot be had is said once, until one is had again. */
+  let complained = false;
+  const code = async (ticket: NonNullable<FollowOptions['ticket']>): Promise<string> => {
+    const over = new AbortController();
+    asking = over;
+    const most = options.ticketWait ?? TICKET_WAIT;
+    const late = setTimeout(() => over.abort(new Error(`no code within ${most} ms`)), most);
+    // Given up here too, so a function that does not hear the signal cannot leave the page waiting for ever.
+    const gaveUp = new Promise<never>((_resolve, reject) => over.signal.addEventListener('abort', () => reject(over.signal.reason), { once: true }));
+    try {
+      return await Promise.race([typeof ticket === 'string' ? askGateway(ticket, over.signal) : ticket(over.signal), gaveUp]);
+    } finally {
+      clearTimeout(late);
+    }
+  };
+
+  const connect = (): void => {
+    if (stopped) return;
+    const { ticket } = options;
+    if (ticket === undefined) return open(address);
+    void code(ticket)
+      .then(given => {
+        if (stopped) return;
+        complained = false;
+        open(`${address}?ticket=${encodeURIComponent(given)}`);
+      })
+      .catch((problem: unknown) => {
+        if (stopped) return;
+        if (!complained) console.warn(`InRegisterAi: there is no code to follow ${url} with, so it is asked for again: ${problem instanceof Error ? problem.message : String(problem)}.`);
+        complained = true;
+        options.onConnection?.(false);
+        again();
+      });
   };
   connect();
 
@@ -104,6 +164,7 @@ export function followRegistry(url: string, options: FollowOptions): Following {
   };
   const stop = (): void => {
     stopped = true;
+    asking?.abort();
     if (timer !== undefined) clearTimeout(timer);
     socket?.close(1000, 'the page stopped following');
   };
