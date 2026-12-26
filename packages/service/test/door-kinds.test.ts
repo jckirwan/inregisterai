@@ -113,6 +113,18 @@ describe('scale steps through the door', () => {
     expect(bad).toContain('IR505');
   });
 
+  test('a very long list is refused before it is searched', () => {
+    registry.problems;
+    const many = Array.from({ length: 150_000 }, (_, index) => `x-${index}`);
+    for (const scales of [{ space: { steps: many } }, { space: { steps: ['9'], after: Object.fromEntries(many.map(step => [step, 8])) } }, Object.fromEntries(many.map(name => [name, {}]))]) {
+      const from = performance.now();
+      const answer = registry.register({ scales } as unknown as Change);
+      expect(performance.now() - from).toBeLessThan(1500);
+      expect(answer.accepted).toBe(false);
+      expect(answer.problems.length).toBeLessThan(5);
+    }
+  });
+
   test('a fill step a brand can show is written with its floors', () => {
     const written = accepted({ scales: { wash: { steps: ['calm'] } }, brands: { shared: { '--wash-calm': '#FFFFFF', '--wash-calm-text': '#000000' } } });
     expect(written).toContain('brands/floors.json');
