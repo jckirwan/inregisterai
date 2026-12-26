@@ -4,5 +4,5 @@
   "version": "0.0.0",
   "private": true,
   "type": "module",
-  "exports": { ".": "./src/index.ts", "./schema": "./src/schema.ts", "./responsive": "./src/responsive.ts", "./plan": "./src/plan.ts", "./depth": "./src/depth.ts", "./steps": "./src/steps.ts", "./address": "./src/address.ts", "./raised": "./src/raised.ts" }
+  "exports": { ".": "./src/index.ts", "./schema": "./src/schema.ts", "./responsive": "./src/responsive.ts", "./plan": "./src/plan.ts", "./depth": "./src/depth.ts", "./steps": "./src/steps.ts", "./address": "./src/address.ts", "./constraints": "./src/constraints.ts", "./raised": "./src/raised.ts" }
 }
