@@ -54,7 +54,7 @@ describe('constraints through the door', () => {
     const written = JSON.parse(readFileSync(join(root, 'state', 'cart.json'), 'utf8'));
     expect(written.constraints).toEqual(cart.constraints);
     expect(written.actions['cart.send'].must).toEqual({ email: ['cart.need-email'] });
-    const bundle = webBundle(loadDefinition(root)) as { contract: { constraints: Record<string, unknown>; actions: Record<string, { must?: unknown }> } };
+    const bundle = webBundle(loadDefinition(root)) as unknown as { contract: { constraints: Record<string, unknown>; actions: Record<string, { must?: unknown }> } };
     expect(bundle.contract.constraints['cart.short-note']).toEqual({ rule: 'max-length', length: 140 });
     expect(bundle.contract.actions['cart.send']!.must).toEqual({ email: ['cart.need-email'] });
   });

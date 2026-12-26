@@ -5,6 +5,9 @@ import { clearMarks } from './marks.ts';
 
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
+/** The box whose fields belong to what was pressed, or the whole page when there is none. */
+export const scopeOf = (origin: Element): Element => origin.closest(FIELD_SCOPE) ?? origin.ownerDocument.body;
+
 /** A tick box or radio that is not ticked sends nothing, and neither does a file control. */
 function sends(control: Control): boolean {
   if (!(control instanceof HTMLInputElement)) return true;
@@ -26,7 +29,7 @@ export function collectFields(
   refused?: (name: string, message: string) => void,
   judge?: (scope: Element, inputs: readonly Control[]) => void,
 ): Readonly<Record<string, string>> | undefined {
-  const scope = origin.closest(FIELD_SCOPE) ?? origin.ownerDocument.body;
+  const scope = scopeOf(origin);
   const inputs = [...scope.querySelectorAll<Control>('input[name], select[name], textarea[name]')].filter(control => control.name !== '');
   // A field the call needs must be filled. A field the page itself marked as required stays required.
   for (const input of inputs) if (required.includes(input.name)) input.required = true;

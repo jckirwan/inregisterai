@@ -3,11 +3,13 @@
  * call and its `sets`. The rules are the product's own, coded once. No words are held here: `messageFor` gives them.
  */
 import { ruleHolds } from '@inregister/definition/constraints';
-import type { Constraint } from '@inregister/definition';
+import type { Constraint, StateSlice } from '@inregister/definition';
 import { ownValue } from '../own.ts';
-import { collectFields, valuesOf } from './fields.ts';
+import { collectFields, scopeOf, valuesOf } from './fields.ts';
 import type { Control } from './fields.ts';
 import { markInputs } from './marks.ts';
+import { stateAt } from './store.ts';
+import type { ContractState } from './store.ts';
 
 /** The words to say for a constraint that is not met, or nothing where the language has none. */
 export type MessageFor = (name: string, constraint: Constraint) => string | undefined;
@@ -35,6 +37,32 @@ export function judge(must: Readonly<Record<string, readonly string[]>> | undefi
     }
     return [];
   });
+}
+
+const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** The fields of a slice's value that do not meet what the slice says they must be. */
+export const judgeValue = (slice: StateSlice, constraints: Constraints, value: unknown): Refusal[] => (slice.must === undefined || !isRecord(value) ? [] : judge(slice.must, constraints, value));
+
+/** Each slice a write would change to a value that does not fit it. */
+export function judgeSlices(slices: Readonly<Record<string, StateSlice>>, constraints: Constraints, before: ContractState, after: ContractState): { readonly slice: string; readonly refusals: readonly Refusal[] }[] {
+  return Object.entries(slices).flatMap(([slice, declared]) => {
+    if (declared.must === undefined) return [];
+    const value = stateAt(after, slice);
+    if (value === undefined || Object.is(value, stateAt(before, slice))) return [];
+    const refusals = judgeValue(declared, constraints, value);
+    return refusals.length === 0 ? [] : [{ slice, refusals }];
+  });
+}
+
+/** Puts a refusal's words on the field of that name around the press, when there is one, as the browser shows its own. */
+export function showRefusal(origin: Element, refusal: Refusal, messageFor: MessageFor | undefined): void {
+  const scope = scopeOf(origin);
+  const input = scope.querySelector<Control>(`[name="${refusal.field.replace(/["\\]/g, '\\$&')}"]`);
+  const words = messageFor?.(refusal.name, refusal.constraint);
+  if (input === null || typeof input.setCustomValidity !== 'function' || words === undefined || words === '') return;
+  markInputs(scope, [[input, words]]);
+  input.reportValidity();
 }
 
 /** What is said of a refusal: the words, or the constraint's name where there are none. */

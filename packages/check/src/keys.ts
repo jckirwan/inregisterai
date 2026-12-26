@@ -8,7 +8,7 @@ import type { Problem } from './problem.ts';
 import { closestNames } from './suggest.ts';
 
 // Tied to the types, so a field added there and not here does not compile.
-const SLICE = { purpose: true, shape: true, initial: true, keep: true, shareAcrossTabs: true, visitor: true, address: true } as const satisfies Record<keyof Required<StateSlice>, true>;
+const SLICE = { purpose: true, shape: true, initial: true, keep: true, shareAcrossTabs: true, visitor: true, address: true, must: true } as const satisfies Record<keyof Required<StateSlice>, true>;
 const ACTION = { purpose: true, takes: true, call: true, sets: true, invalidates: true, runs: true, must: true } as const satisfies Record<keyof Required<Action>, true>;
 const CALL = { purpose: true, backend: true, headers: true, fixed: true, takes: true, returns: true, visitor: true, fresh: true, wait: true, changes: true } as const satisfies Record<keyof Required<Call>, true>;
 

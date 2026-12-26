@@ -12,6 +12,7 @@ const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
 /** Each mistake file and exactly the codes it must raise. */
 const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Constraints and their words (0125).
+  'slice-starts-against-its-rule.json': ['IR682'],
   'constraint-that-is-not-there.json': ['IR677'],
   'must-on-an-input-not-taken.json': ['IR678'],
   'constraint-with-a-rule-of-its-own.json': ['IR679'],

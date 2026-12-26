@@ -6,6 +6,7 @@ import type { StateSlice } from '@inregister/definition';
 import { stateForAddress } from './address-bar.ts';
 import { stateAt } from './store.ts';
 import type { ContractState } from './store.ts';
+import type { Constraints } from './judge.ts';
 
 const bindOf = (value: unknown): string | undefined => (typeof value === 'object' && value !== null && typeof (value as { $bind?: unknown }).$bind === 'string' ? (value as { $bind: string }).$bind : undefined);
 
@@ -33,7 +34,7 @@ export function inputOf(input: Readonly<Record<string, unknown>> | undefined, st
  * ask with. Fetch each, draw with the answers as `data`, and hand them to the browser's layer with `prime`.
  */
 export function pageInputs(
-  definition: { readonly contract: { readonly state: Readonly<Record<string, StateSlice>> } },
+  definition: { readonly contract: { readonly state: Readonly<Record<string, StateSlice>>; readonly constraints?: Constraints } },
   page: { readonly address?: readonly string[]; readonly data?: Readonly<Record<string, { readonly call: string; readonly input?: Readonly<Record<string, unknown>> }>> },
   search: string,
 ): Readonly<Record<string, { readonly call: string; readonly input: Readonly<Record<string, unknown>> | undefined }>> {

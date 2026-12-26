@@ -5,7 +5,7 @@ import { ownerOfName } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
-import { judgeInputs } from './judge.ts';
+import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
 import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
@@ -17,7 +17,7 @@ import { createActivation } from './activation.ts';
 import { overlayStack } from './overlays.ts';
 import type { OverlayStack } from './overlays.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
-import { applySets, createStore, stateAt } from './store.ts';
+import { applySets, createStore, stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 import { VISITOR_SLICE, createVisitor, isSignedOut } from './visitor.ts';
 import type { SessionClient, Visitor } from './visitor.ts';
@@ -242,7 +242,17 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const held = createStore<ContractState>({});
   // While no one is signed in, no write reaches a slice marked as the visitor's: not an action, an owner, another tab,
   // storage or /live (0060). Every write goes through this one store, so this one guard holds for all of them.
-  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
+  // A slice's `must` is held here too (0125): a write that does not fit keeps the old value, or the starting one as it joins.
+  let refusedWrite: ((slice: string, constraint: string) => void) | undefined;
+  const fitting = (before: ContractState, next: ContractState): ContractState => {
+    let held = next;
+    for (const { slice, refusals } of judgeSlices(options.state, constraints, before, next)) {
+      held = withStateAt(held, slice, stateAt(before, slice) ?? ownValue(options.state, slice)?.initial);
+      refusedWrite?.(slice, refusals[0]?.name ?? '');
+    }
+    return held;
+  };
+  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(fitting(held.get(), visitor === undefined ? next : visitor.screen(next))) };
   let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
@@ -255,6 +265,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     host: options.address ?? (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function' ? undefined : window),
     slices: options.state,
     store: state,
+    constraints,
     plan: () => plan,
     ...(overlays === undefined ? {} : { overlays }),
     report: reason => said?.(reason),
@@ -282,6 +293,11 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   said = reason => {
     activation.report({ kind: 'fallback', reason });
     console.warn(`InRegisterAi: ${reason}`);
+  };
+  refusedWrite = (slice, constraint) => {
+    const what = `wrote "${slice}" with a value that does not meet "${constraint}", so it was not taken`;
+    activation.report({ kind: 'refused', owner: ownerOfName(plan.names, slice) ?? slice, what });
+    console.warn(`InRegisterAi: something ${what}.`);
   };
   const signIn = visitor;
   // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
@@ -422,7 +438,14 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
-      state.set(applySets(state.get(), known.sets, { args }));
+      // An action sets all its values or none (0125).
+      const next = applySets(state.get(), known.sets, { args });
+      const unfit = judgeSlices(options.state, constraints, state.get(), next)[0]?.refusals[0];
+      if (unfit !== undefined) {
+        if (origin !== undefined) showRefusal(origin, unfit, request.messageFor);
+        return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) });
+      }
+      state.set(next);
       cache.invalidate(known.invalidates ?? []);
       void runAfter(known, args, undefined, signal, since);
       return tell({ action, status: 'done', result: undefined });
@@ -444,7 +467,16 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         if (missing.length > 0) return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" is empty, which does not fit what the call returns: ${missing.slice(0, 3).join('; ')}.`) });
       }
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
-      if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
+      if (turns.get(action) === turn) {
+        const next = applySets(state.get(), known.sets, { args, result });
+        const unfit = judgeSlices(options.state, constraints, state.get(), next)[0]?.refusals[0];
+        if (unfit !== undefined) {
+          // The call was made, so what it changed is marked old, and none of what it gave is set.
+          cache.invalidate(known.invalidates ?? []);
+          return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" does not meet "${unfit.name}" on "${unfit.field}", so nothing was set.`) });
+        }
+        state.set(next);
+      }
       // The answers this action made old are marked so, and fetched again where someone is listening.
       cache.invalidate(known.invalidates ?? []);
       void runAfter(known, args, result, signal, since);

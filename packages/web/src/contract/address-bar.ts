@@ -4,6 +4,8 @@ import { addressFields } from '@inregister/definition/address';
 import type { AddressField } from '@inregister/definition/address';
 import type { Plan } from '@inregister/definition/plan';
 import { validate } from '@inregister/definition/schema';
+import { judgeValue } from './judge.ts';
+import type { Constraints } from './judge.ts';
 import { initialState, stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -73,7 +75,7 @@ function fromAddress(all: readonly string[], shape: Shape, field: AddressField):
  * A slice's value as the address says it: each field kept there is what the address holds, or the starting value when the
  * name is missing or its words do not fit. Other fields stay. The same value is returned when nothing differs.
  */
-export function readAddress(slice: StateSlice, value: unknown, search: string): unknown {
+export function readAddress(slice: StateSlice, value: unknown, search: string, constraints: Constraints = {}): unknown {
   const fields = fieldsOf(slice);
   const initial: Fields = isRecord(slice.initial) ? slice.initial : {};
   const before: Fields = isRecord(value) ? value : initial;
@@ -94,7 +96,8 @@ export function readAddress(slice: StateSlice, value: unknown, search: string): 
     const found = fromAddress(all, shape, field);
     return found !== undefined && validate(found, shape, field.field).length === 0 ? found : ownValue(initial, field.field);
   });
-  if (validate(next, slice.shape, 'state').length > 0) next = make(field => ownValue(initial, field.field));
+  // A value that does not meet the slice's rules is the starting value, as one that does not fit its shape is (0125).
+  if (validate(next, slice.shape, 'state').length > 0 || judgeValue(slice, constraints, next).length > 0) next = make(field => ownValue(initial, field.field));
   return same(next, before) ? before : next;
 }
 
@@ -143,7 +146,7 @@ export function writeAddress(parts: readonly { readonly slice: StateSlice; reado
  * page's `address` slices read from the query.
  */
 export function stateForAddress(
-  definition: { readonly contract: { readonly state: Readonly<Record<string, StateSlice>> } },
+  definition: { readonly contract: { readonly state: Readonly<Record<string, StateSlice>>; readonly constraints?: Constraints } },
   address: readonly string[] | undefined,
   search: string,
   state: ContractState = initialState(definition.contract.state),
@@ -151,7 +154,7 @@ export function stateForAddress(
   let next = state;
   for (const name of address ?? []) {
     const slice = Object.hasOwn(definition.contract.state, name) ? definition.contract.state[name] : undefined;
-    if (slice !== undefined && fieldsOf(slice).length > 0) next = withStateAt(next, name, readAddress(slice, stateAt(next, name), search));
+    if (slice !== undefined && fieldsOf(slice).length > 0) next = withStateAt(next, name, readAddress(slice, stateAt(next, name), search, definition.contract.constraints));
   }
   return next;
 }
@@ -196,6 +199,8 @@ export interface AddressOptions {
   /** Left out, such as on a server, nothing is read or written. */
   readonly host: AddressHost | undefined;
   readonly slices: Readonly<Record<string, StateSlice>>;
+  /** What a slice's `must` names (0125). */
+  readonly constraints?: Constraints;
   readonly store: Store<ContractState>;
   /** The plan as it is now: it says which slices each page's address holds. */
   readonly plan: () => Plan;
@@ -261,7 +266,7 @@ export function createAddressKeeper(options: AddressOptions): AddressKeeper {
   };
 
   const read = (name: string, value: unknown): unknown => {
-    const next = readAddress(ownValue(slices, name) as StateSlice, value, host.location.search);
+    const next = readAddress(ownValue(slices, name) as StateSlice, value, host.location.search, options.constraints);
     seen.set(name, fieldsText(name, next));
     return next;
   };

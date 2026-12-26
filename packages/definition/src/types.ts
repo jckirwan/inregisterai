@@ -1103,6 +1103,8 @@ export interface StateSlice {
   readonly keep?: 'page' | 'tab' | 'browser';
   /** When true, a change in one browser tab reaches the same site's other open tabs. */
   readonly shareAcrossTabs?: boolean;
+  /** What the slice's fields must be: a field's name to the names of constraints, judged on every write (0125). */
+  readonly must?: Readonly<Record<string, readonly string[]>>;
   /** The value is this visitor's own (0060): sign-out puts it back to `initial` and takes it out of storage. */
   readonly visitor?: boolean;
   /**

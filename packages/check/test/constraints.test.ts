@@ -146,4 +146,35 @@ describe('constraints (0125)', () => {
       constrain(d, 'signup.not a name', { rule: 'required' });
     }))).toEqual(['IR612']);
   });
+
+  /** Puts a `must` on the `trial` slice, with the constraint it names and its word. */
+  function onTrial(d: Mutable<Definition>, constraint: Record<string, unknown>, field: string): void {
+    const owner = d.owners['trial']!;
+    owner.constraints = { 'trial.odd': constraint as unknown as Constraint };
+    d.contract.constraints = { ...d.contract.constraints, 'trial.odd': constraint as unknown as Constraint };
+    const slice = owner.slices['trial']!;
+    slice.must = { [field]: ['trial.odd'] };
+    d.contract.state['trial'] = slice;
+    word(d, 'constraint.trial.odd', 'Not this.');
+  }
+
+  test('a slice with a rule its starting value meets is fine', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'max-length', length: 200 }, 'message')))).toEqual([]);
+  });
+
+  test('IR682 a slice\'s starting value does not fit its rules', () => {
+    const problems = checkWith(d => onTrial(d, { rule: 'required' }, 'message'));
+    expect(codes(problems)).toEqual(['IR682']);
+    expect(problems[0]!.where).toBe('state/trial.json: slices.trial.initial.message');
+  });
+
+  test('IR678 a slice\'s must is on a field it does not have, and IR680 on one of the wrong type', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'required' }, 'nothing')))).toEqual(['IR678']);
+    expect(codes(checkWith(d => onTrial(d, { rule: 'email' }, 'accepted')))).toEqual(['IR680']);
+  });
+
+  test('IR681 matches is not for a slice', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'matches', field: 'css' }, 'message')))).toEqual(['IR681']);
+  });
+
 });

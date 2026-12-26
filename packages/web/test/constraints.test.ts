@@ -25,3 +25,22 @@ test('the layer judges what an action\'s inputs must be, and says it in the page
     messages: { own: 'The two passwords do not match.', one: 'Type at least 1 character.', number: 'At least 1.000.', day: 'At least 9 March 2026.', missing: null },
   });
 }, 60_000);
+
+test('a slice\'s rules hold every write, and what is read back (0125)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-slices.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const fits = { count: 7, note: 'fits' };
+  expect(seen, run.stderr.toString()).toEqual({
+    // What was kept does not fit, so the slice starts from its starting value.
+    joined: { count: 5, note: '' },
+    addressed: { query: '' },
+    refused: { status: 'invalid', field: 'count', reason: 'Five or more.', after: { count: 5, note: '' }, shown: 'Five or more.' },
+    set: fits,
+    loaded: { status: 'failed', after: fits },
+    written: fits,
+    tabbed: fits,
+    server: { query: '' },
+    serverFits: { query: 'ab' },
+    reported: true,
+  });
+}, 60_000);

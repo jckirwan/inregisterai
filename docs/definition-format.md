@@ -826,6 +826,12 @@ A field is matched by its `name`, so the page says nothing new.
 - A field's own `minlength`, `maxlength` and `digits` still work. Both are checked, and the check warns when they disagree (IR683).
 - These are not security. The backend checks again.
 
+A slice says it the same way, on its own fields: `"must": { "day": ["booking.from-today"] }`.
+
+- The store judges every write. A write that does not fit keeps the old value and is reported, and an action sets all its values or none.
+- A value read back from storage, another tab or the address that does not fit is left out, as one that does not fit the shape is. The slice then keeps what it has, which as it joins is its starting value.
+- The starting value fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
+
 A site that makes its own layer gives it `constraints: definition.contract.constraints`.
 
 ### Keeping fields in the page's address
