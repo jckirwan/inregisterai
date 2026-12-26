@@ -98,7 +98,7 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR507 | A floor names a setting the brand does not have |
 | IR508 | A brand does not set something the blocks of a released library read |
 | IR509 | Warning. A floor cannot be measured because a see-through colour has no solid colour behind it |
-| IR514 | A setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
+| IR514 | A value is longer than 2,000 characters, written or with every `var()` followed, or a name is longer than 128. Or a setting's name or value holds what would change the stylesheet around it: `;`, `{`, `}`, `<`, `/*`, `*/`, a backslash, a control character, `@import`, a function outside the plain colour, length and timing ones (`url(`, `image-set(` and the like), or a quote or bracket that is never closed |
 | IR515 | A step of a scale has a name that is not lowercase letters, digits and hyphens |
 | IR517 | `--font-synthesis` is not `auto`, `none`, or a list of `weight`, `style`, `small-caps` and `position` |
 | IR518 | A page backdrop glow that is not one colour the check can read, or whose place or size the frame cannot draw. See [Page backdrop](#page-backdrop) |

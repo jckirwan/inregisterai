@@ -1,4 +1,4 @@
-import { resolveToken, referencesIn } from './brand.ts';
+import { MOST_BRAND_VALUE, resolveToken, referencesIn } from './brand.ts';
 import { parseColour } from './measure.ts';
 import { ownValue } from './own.ts';
 import { stepSetting } from './scales.ts';
@@ -353,6 +353,7 @@ function isStep(value: string, scaleName: string, definition: Definition, tokens
  * lead nowhere is left to the rules about pointers (IR503, IR504).
  */
 export function settingTakes(setting: OptionalSetting, value: string, definition: Definition, tokens: Tokens): boolean {
+  if (value.length > MOST_BRAND_VALUE) return false;
   const text = value.trim();
   if (text === setting.default.trim() || setting.values?.includes(text) === true) return true;
   if (setting.scale !== undefined) return isStep(text, setting.scale, definition, tokens);

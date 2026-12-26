@@ -1,4 +1,4 @@
-import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, gradientStops, isExtent, isPlace, kindFault, kindWords, settingTakes, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
+import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, isExtent, isPlace, kindFault, kindWords, settingTakes, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, SettingKind, Tokens } from '@inregister/definition';
@@ -302,6 +302,9 @@ function bracketsBalance(value: string): boolean {
 
 /** Says why a setting's name or value cannot be written into a stylesheet, or undefined when it is fine. */
 export function unsafeBrandText(name: string, value: string, kind?: SettingKind): string | undefined {
+  // The length is held first, so what follows never reads a long text.
+  if (name.length > MOST_SETTING_NAME) return `the name "${name.slice(0, 40)}..." is longer than ${MOST_SETTING_NAME} characters`;
+  if (value.length > MOST_BRAND_VALUE) return `the value of "${name}" is longer than ${MOST_BRAND_VALUE} characters`;
   if (!SETTING_NAME.test(name)) return `the name "${name}" is not a setting name`;
   // The gradient of a setting of that kind is read whole by its grammar, which takes only colours, places and a direction.
   if (kind === 'gradient' && gradientStops(value) !== undefined) return undefined;
@@ -311,9 +314,12 @@ export function unsafeBrandText(name: string, value: string, kind?: SettingKind)
     return `the value of "${name}" holds ${/[\u0000-\u001f\u007f]/.test(bad) ? 'a control character or a new line' : `"${bad}"`}`;
   }
   // A function call is named, and only the plain colour, length and timing functions are allowed.
-  for (const call of value.matchAll(/([A-Za-z_-][\w-]*)\s*\(/g)) {
-    const fn = (call[1] ?? '').toLowerCase();
-    if (!ALLOWED_FUNCTIONS.includes(fn)) return `the value of "${name}" calls "${call[1] ?? ''}(", which a brand value may not (it may use ${ALLOWED_FUNCTIONS.join(', ')})`;
+  // A name starts where its run of letters starts, so a long run is read once. Digits before it are not part of it.
+  for (const call of value.matchAll(/(?<![\w-])([\w-]+)\s*\(/g)) {
+    const written = (call[1] ?? '').replace(/^\d+/, '');
+    if (written === '') continue;
+    const fn = written.toLowerCase();
+    if (!ALLOWED_FUNCTIONS.includes(fn)) return `the value of "${name}" calls "${written}(", which a brand value may not (it may use ${ALLOWED_FUNCTIONS.join(', ')})`;
   }
   if (!quotesBalance(value)) return `the value of "${name}" has a quote that is never closed`;
   if (!bracketsBalance(value)) return `the value of "${name}" has a bracket that is never closed, or closed before it opens`;
@@ -376,7 +382,7 @@ function checkTitleFill(id: string, tokens: Tokens, definition: Definition, out:
 function checkText(id: string, tokens: Tokens, out: Problem[], definition: Definition): void {
   const file = `brands/${id}.css`;
   for (const [name, value] of Object.entries(tokens)) {
-    const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind);
+    const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind) ?? (followsTooFar(name, tokens, definition.sharedTokens) ? `the value of "${name}", with every var() followed, is longer than ${MOST_BRAND_VALUE} characters` : undefined);
     if (why !== undefined) {
       out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
     }
