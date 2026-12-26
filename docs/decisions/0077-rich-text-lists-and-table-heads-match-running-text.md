@@ -1,6 +1,6 @@
 # 0077. Rich text, lists and table heads can match running text
 
-**Status:** Proposed, 2026-12-22, #352. Adds to [0048](0048-where-a-link-opens-quiet-edges-short-text-buttons-and-pictures-from-answers.md) (where a link opens) and [0044](0044-named-shapes-fixed-by-the-product.md) (named shapes). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) (links are rich text's one exception)
+**Status:** Accepted, 2026-12-23, with the merge of #363. Issue #352. Adds to [0048](0048-where-a-link-opens-quiet-edges-short-text-buttons-and-pictures-from-answers.md) (where a link opens) and [0044](0044-named-shapes-fixed-by-the-product.md) (named shapes). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) (links are rich text's one exception)
 **Box:** Components: atoms. UI config and brand
 
 ## Context

@@ -1,6 +1,6 @@
 # 0047. An inverse panel keeps a few brand colours of its own, and dialogs, drawers and tabs take their looks as steps
 
-**Status:** Proposed, 2026-12-14. Asked for in issues [#142](https://github.com/jckirwan/inregisterai/issues/142), [#143](https://github.com/jckirwan/inregisterai/issues/143) and [#144](https://github.com/jckirwan/inregisterai/issues/144).
+**Status:** Accepted, 2026-12-14, with the merge of #154. Asked for in issues [#142](https://github.com/jckirwan/inregisterai/issues/142), [#143](https://github.com/jckirwan/inregisterai/issues/143) and [#144](https://github.com/jckirwan/inregisterai/issues/144).
 **Box:** UI config and brand: base UI config (optional brand settings, floors, scales); Components: atoms (`list`), the block registry (`dialog`, `drawer`, `tabs`)
 
 **Partly replaced:** [0091](0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md) replaces what this record says about success and warning words inside a panel.

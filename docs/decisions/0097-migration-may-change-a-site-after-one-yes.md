@@ -1,6 +1,6 @@
 # 0097. Migration may change a site, after one yes, and ends in a bridge
 
-**Status:** Proposed, 2026-12-24. Replaces parts of [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md): that nothing is written in the scanned project but by `fix`, and that `findings.json` is the only tie to the scanner. Replaces one part of [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md): that a draft brand holds only the site's own settings. The rest of both stands. Issue [#375](https://github.com/jckirwan/inregisterai/issues/375)
+**Status:** Accepted, 2026-12-25, with the merge of #377. Replaces parts of [0026](0026-migration-is-a-separate-tool-built-on-the-scan.md): that nothing is written in the scanned project but by `fix`, and that `findings.json` is the only tie to the scanner. Replaces one part of [0033](0033-a-draft-is-built-on-the-release-and-writes-only-what-can-pass.md): that a draft brand holds only the site's own settings. The rest of both stands. Issue [#375](https://github.com/jckirwan/inregisterai/issues/375). Partly replaced by [0099](0099-migration-connects-the-brand-first.md): parts 2, 4 and 7.
 **Box:** None: outside the layers, as 0026 is. It drafts for the UI config registry and the contract, and uses recipes from the block registry.
 
 ## Context

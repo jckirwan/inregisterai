@@ -1,6 +1,6 @@
 # 0075. A sign-in check that cannot tell says so, and signs no one out
 
-**Status:** Proposed, 2026-12-22. Narrows [0060](0060-the-signed-in-visitor-and-the-gateway.md).
+**Status:** Accepted, 2026-12-22, with the merge of #353. Narrows [0060](0060-the-signed-in-visitor-and-the-gateway.md).
 
 **Box:** State: the gateway and the signed-in visitor.
 

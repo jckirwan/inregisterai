@@ -320,7 +320,7 @@ A brand value may not write a gradient (IR514). The product draws two from a bra
 
 ### A panel filled with a gradient
 
-A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md), proposed). This is the hero panel, the summary tile and the side of a sign-in page.
+A stack with `"wash": "action"` is one flat colour. Give the brand a second colour and it runs from one to the other ([0111](decisions/0111-the-action-wash-may-run-to-a-second-colour.md)). This is the hero panel, the summary tile and the side of a sign-in page.
 
 | Setting | What it decides | Default |
 |---|---|---|
@@ -373,7 +373,7 @@ With `--chosen-text` set, a picked card draws what it holds as an [inverse panel
 
 ## Page backdrop
 
-A page may sit on soft radial glows behind everything, such as a faint blue light in one top corner and a green one in the other. They are brand settings, drawn by the page frame (a page set to `full`, the default), so no site writes them in its own CSS ([0042](decisions/0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md), proposed).
+A page may sit on soft radial glows behind everything, such as a faint blue light in one top corner and a green one in the other. They are brand settings, drawn by the page frame (a page set to `full`, the default), so no site writes them in its own CSS ([0042](decisions/0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md)).
 
 ```css
 --page-backdrop-1: color-mix(in srgb, var(--palette-blue) 3%, transparent);
@@ -391,7 +391,7 @@ A page may sit on soft radial glows behind everything, such as a faint blue ligh
 - **Every floor still holds.** Words and edges on the page may sit over any glow, so the check lays every glow at full strength over the page colour, the way they meet at their brightest, and measures every floor that sits on the page against that again (IR505). A brand that wants stronger glows picks colours nearer its page colour.
 - **Only a look.** The glows are not drawn in print, where the page stays plain, or in forced colours, where the person's own colours rule. They carry no meaning. A page set to `plain` draws no frame, so no glows.
 - The sample's brand A has two faint glows. Brands B and C have none.
-- **Apart from the frame.** A page set to `full` has its backdrop unless it says `"backdrop": false`, and a page set to `plain` may ask for it with `"backdrop": true`, with no padding ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md), proposed).
+- **Apart from the frame.** A page set to `full` has its backdrop unless it says `"backdrop": false`, and a page set to `plain` may ask for it with `"backdrop": true`, with no padding ([0049](decisions/0049-type-per-screen-and-a-backdrop-apart-from-the-frame.md)).
 
 ### Page padding, grain, canvas and selected words
 

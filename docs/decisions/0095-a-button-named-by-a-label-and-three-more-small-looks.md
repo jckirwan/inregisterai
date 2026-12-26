@@ -1,6 +1,6 @@
 # 0095. A button named by a label, and three more small looks
 
-**Status:** Proposed, 2026-12-23. Asked for in issue [#369](https://github.com/jckirwan/inregisterai/issues/369).
+**Status:** Accepted, 2026-12-23, with the merge of #372. Asked for in issue [#369](https://github.com/jckirwan/inregisterai/issues/369).
 **Box:** Components: atoms (`button`, `toggle-button`, `field-label`); UI config and brand: base UI config
 
 ## Context

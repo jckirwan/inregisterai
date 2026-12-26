@@ -1,6 +1,6 @@
 # 0113. A bar may hold a corner
 
-**Status:** Proposed, 2026-12-25 (#375)
+**Status:** Accepted, 2026-12-26, with the merge of #394. Issue #375.
 
 **Box:** Components: atoms.
 

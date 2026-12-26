@@ -1,6 +1,6 @@
 # 0069. A small set of named operations, composed through args
 
-**Status:** Proposed, 2026-12-22, #333. Builds part of the derivations box of [0054](0054-a-fourth-layer-content-language-and-region.md). Keeps [0008](0008-pages-are-described.md) (no inline expressions) and the named helpers as they are
+**Status:** Accepted, 2026-12-22, with the merge of #344. Issue #333. Builds part of the derivations box of [0054](0054-a-fourth-layer-content-language-and-region.md). Keeps [0008](0008-pages-are-described.md) (no inline expressions) and the named helpers as they are. Narrowed by [0072](0072-a-shipped-helpers-card-is-the-products-own.md) and widened by [0074](0074-filter-sort-and-search-a-list-by-named-tests.md). Its last point is replaced by [0084](0084-a-sites-own-helper-is-steps-not-code.md): a site may add its own helper.
 **Box:** State: derivations (named helpers and `via`), and a composition's local state ([0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md))
 
 ## Context

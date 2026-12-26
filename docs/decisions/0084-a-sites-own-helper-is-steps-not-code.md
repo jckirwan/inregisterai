@@ -1,6 +1,6 @@
 # 0084. A site's own helper is a list of steps, not code
 
-**Status:** Proposed, 2026-12-23, #335. Built for the web. Replaces the last point of [0069](0069-a-small-set-of-named-operations-composed-through-args.md) (a site cannot add its own helper) and gives derivations the registry [0054](0054-a-fourth-layer-content-language-and-region.md) promised. Keeps [0008](0008-pages-are-described.md), [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0072](0072-a-shipped-helpers-card-is-the-products-own.md) as they are
+**Status:** Accepted, 2026-12-23, with the merge of #371. Issue #335. Built for the web. Replaces the last point of [0069](0069-a-small-set-of-named-operations-composed-through-args.md) (a site cannot add its own helper) and gives derivations the registry [0054](0054-a-fourth-layer-content-language-and-region.md) promised. Keeps [0008](0008-pages-are-described.md), [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0072](0072-a-shipped-helpers-card-is-the-products-own.md) as they are
 **Box:** State: derivations; the registry service: the door
 
 ## Context

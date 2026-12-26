@@ -1,6 +1,6 @@
 # 0102. Where things sit may change with the screen, and room may differ above and below
 
-**Status:** Proposed, 2026-12-25. Adds to [0040](0040-layout-steps-per-screen-and-motion-on-view.md). Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
+**Status:** Accepted, 2026-12-26, with the merge of #394. Adds to [0040](0040-layout-steps-per-screen-and-motion-on-view.md). Asked for in issue [#375](https://github.com/jckirwan/inregisterai/issues/375).
 **Box:** Components: atoms (row, stack, text, heading, card, region); the check.
 
 ## Context

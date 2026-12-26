@@ -1,6 +1,6 @@
 # 0106. A page keeps a named place for the site's own content
 
-**Status:** Proposed, 2026-12-25, for #375.
+**Status:** Accepted, 2026-12-26, with the merge of #394. For #375.
 **Box:** Components: page registry, the page drawer. Adds to [0008](0008-pages-are-described.md) and [0066](0066-atoms-blocks-and-pages.md).
 
 ## Context

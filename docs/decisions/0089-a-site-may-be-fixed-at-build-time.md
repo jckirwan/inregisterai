@@ -1,6 +1,6 @@
 # 0089. A site may be fixed at build time, and ships what its pages reach
 
-**Status:** Proposed and experimental, 2026-12-23, #365. Following a registry live is the normal way. This may change or go
+**Status:** Accepted and experimental, 2026-12-23, with the merge of #371. Issue #365. Following a registry live is the normal way. This may change or go
 **Box:** Components: page registry and block registry (what a site is handed from them). Releases
 
 ## Context

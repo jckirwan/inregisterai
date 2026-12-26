@@ -1,6 +1,6 @@
 # 0078. A long table keeps its heads, tints rows and gives cells room by side
 
-**Status:** Proposed, 2026-12-22, #354. Keeps [0005](0005-one-door-guarded-by-the-check.md) (one door) and [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded)
+**Status:** Accepted, 2026-12-23, with the merge of #363. Issue #354. Keeps [0005](0005-one-door-guarded-by-the-check.md) (one door) and [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded)
 **Box:** Components: atoms (table). UI config and brand
 
 ## Context

@@ -1,6 +1,7 @@
 # 0108. A calendar jumps to a month and a year
 
 **Status:** Proposed. Nothing is built.
+**Waits for:** the maintainer to choose between the three choices below.
 **Box:** Components: helpers and the `day-grid` atom
 
 ## Context

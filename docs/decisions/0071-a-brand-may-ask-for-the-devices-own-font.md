@@ -1,6 +1,6 @@
 # 0071. A brand may ask for the device's own font
 
-**Status:** Proposed, 2026-12-22, #339. Changes one line of [0021](0021-fonts-load-the-right-way.md): "A family nobody registered is allowed, with a warning (IR816)". Everything else in 0021 and [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) stands.
+**Status:** Accepted, 2026-12-22, with the merge of #353. Issue #339. Changes one line of [0021](0021-fonts-load-the-right-way.md): "A family nobody registered is allowed, with a warning (IR816)". Everything else in 0021 and [0036](0036-fonts-follow-the-site-and-files-go-through-register.md) stands.
 **Box:** UI config and brand: the assets registry (fonts)
 
 ## Context

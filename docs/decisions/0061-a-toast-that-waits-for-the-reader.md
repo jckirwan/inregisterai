@@ -1,6 +1,6 @@
 # 0061. A toast that waits for the reader comes back, as a composition
 
-**Status:** Proposed, 2026-12-15, for the maintainer, who asked for it in #226. Built in #226, ready to accept by merging it. Takes `toast` off the left-out list. Follows [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
+**Status:** Accepted, 2026-12-15, with the merge of #233. The maintainer asked for it in #226. Built in #226. Takes `toast` off the left-out list. Follows [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 **Box:** Components: behaviours, the block registry; UI config and brand: one timing setting
 
 ## Context

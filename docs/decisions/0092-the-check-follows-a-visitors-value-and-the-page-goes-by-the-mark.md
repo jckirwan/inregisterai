@@ -1,6 +1,6 @@
 # 0092. The check follows a visitor's value, and the page goes by the mark
 
-**Status:** Proposed, 2026-12-23. Adds to [0060](0060-the-signed-in-visitor-and-the-gateway.md), [0073](0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md) and [0075](0075-a-sign-in-that-cannot-tell-says-so.md)
+**Status:** Accepted, 2026-12-23, with the merge of #371. Adds to [0060](0060-the-signed-in-visitor-and-the-gateway.md), [0073](0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md) and [0075](0075-a-sign-in-that-cannot-tell-says-so.md)
 **Box:** State: API, UI only, the state registry (its door)
 
 ## Context

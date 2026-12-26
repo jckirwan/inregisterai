@@ -1,6 +1,6 @@
 # 0050. Capture names steps by size, keeps the space steps, and leads with a summary and a section map
 
-**Status:** Proposed, 2026-12-14. Built for issue [#148](https://github.com/jckirwan/inregisterai/issues/148); the maintainer accepts or changes this record.
+**Status:** Accepted, 2026-12-14, with the merge of #154. Built for issue [#148](https://github.com/jckirwan/inregisterai/issues/148).
 **Box:** Migrate (`migrate capture`), outside the three layers by design ([0026](0026-migration-is-a-separate-tool-built-on-the-scan.md), [0037](0037-capture-reads-the-rendered-site.md))
 
 ## Context

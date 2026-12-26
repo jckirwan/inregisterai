@@ -1,6 +1,6 @@
 # 0082. A site may choose words under 12px, and is warned
 
-**Status:** Proposed, 2026-12-22, #358. Replaces one part of [0030](0030-brands-set-their-own-type-sizes.md): the 12px least size of words is a refusal only until a site says otherwise
+**Status:** Accepted, 2026-12-23, with the merge of #363. Issue #358. Replaces one part of [0030](0030-brands-set-their-own-type-sizes.md): the 12px least size of words is a refusal only until a site says otherwise
 **Box:** UI config and brand: base UI config (the size scale and its floors)
 
 ## Context

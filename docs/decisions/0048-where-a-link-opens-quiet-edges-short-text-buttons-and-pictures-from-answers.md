@@ -1,6 +1,6 @@
 # 0048. Where a link opens, a link with no line, a quiet edge, a short text button, and pictures from a call's answer
 
-**Status:** Proposed, 2026-12-14
+**Status:** Accepted, 2026-12-14, with the merge of #154. One line each is changed by [0101](0101-small-display-parts.md) and [0112](0112-an-outside-link-may-leave-out-the-new-window-mark.md).
 **Box:** Components: atoms (`link`, `outside-link`, `button`, `close-button`, `tag`, `badge`, `image`), block registry (the check); UI config and brand: base UI config (a quiet edge, a picture height scale); State: API (a picture from a call's answer)
 
 Changes a line each of [0024](0024-per-use-looks-are-named-steps.md) and [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md), and adds to [0029](0029-tap-targets-the-aa-floor-and-a-brand-choice.md) and [0039](0039-settings-that-go-together-and-a-button-size-of-words.md). Issues [#138](https://github.com/jckirwan/inregisterai/issues/138), [#140](https://github.com/jckirwan/inregisterai/issues/140), [#141](https://github.com/jckirwan/inregisterai/issues/141), [#149](https://github.com/jckirwan/inregisterai/issues/149) and [#150](https://github.com/jckirwan/inregisterai/issues/150).

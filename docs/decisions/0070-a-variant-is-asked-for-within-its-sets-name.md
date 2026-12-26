@@ -1,6 +1,6 @@
 # 0070. A variant may be asked for within its set's name; a button's frame and move symbol are not variants
 
-**Status:** Proposed, 2026-12-22, #338 and #331. Narrows [0063](0063-a-variant-is-a-named-look-for-one-block.md): how a use names a variant, and when two sets clash. The guard of 0063 and the rest of it hold
+**Status:** Accepted, 2026-12-22, with the merge of #353. Issue #338 and #331. Narrows [0063](0063-a-variant-is-a-named-look-for-one-block.md): how a use names a variant, and when two sets clash. The guard of 0063 and the rest of it hold
 **Box:** Components: variants, the button atom; the block registry; the check (IR174)
 
 ## Context

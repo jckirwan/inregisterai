@@ -1,6 +1,6 @@
 # 0073. A slice may keep chosen fields in the page's address
 
-**Status:** Proposed, 2026-12-22. Builds "keep a value in the address" of the effects and timing box of [0054](0054-a-fourth-layer-content-language-and-region.md). Adds to [0012](0012-state-slices-keys-and-owners.md) and [0023](0023-state-pieces-tiers-file-and-one-api-cache.md)
+**Status:** Accepted, 2026-12-22, with the merge of #353. Builds "keep a value in the address" of the effects and timing box of [0054](0054-a-fourth-layer-content-language-and-region.md). Adds to [0012](0012-state-slices-keys-and-owners.md) and [0023](0023-state-pieces-tiers-file-and-one-api-cache.md)
 **Box:** State: effects and timing, the state registry, UI only
 
 ## Context

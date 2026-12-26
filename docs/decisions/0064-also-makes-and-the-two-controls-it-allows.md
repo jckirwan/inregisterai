@@ -1,6 +1,6 @@
 # 0064. `alsoMakes` leaves out structural elements, and allows two named controls
 
-**Status:** Proposed, 2026-12-20. Replaced by [0068](0068-no-atom-draws-a-control-it-does-not-keep.md): the tag and the image are recipes, and no atom lists a control in `alsoMakes`, but rich text's document links. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0005](0005-one-door-guarded-by-the-check.md) (one door, guarded by the check).
+**Status:** Replaced by [0068](0068-no-atom-draws-a-control-it-does-not-keep.md), 2026-12-21. Proposed 2026-12-20. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0005](0005-one-door-guarded-by-the-check.md) (one door, guarded by the check).
 **Box:** Components: atoms, the door (the check at the registry)
 
 ## Context

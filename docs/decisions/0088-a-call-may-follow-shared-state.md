@@ -1,6 +1,6 @@
 # 0088. A page's call may follow shared state
 
-**Status:** Proposed, 2026-12-23. Adds to [0011](0011-one-doorway-to-the-backend.md), [0012](0012-state-slices-keys-and-owners.md), [0062](0062-the-product-ships-atoms-and-recipes.md) and [0073](0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md)
+**Status:** Accepted, 2026-12-23, with the merge of #371. Adds to [0011](0011-one-doorway-to-the-backend.md), [0012](0012-state-slices-keys-and-owners.md), [0062](0062-the-product-ships-atoms-and-recipes.md) and [0073](0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md)
 **Box:** State: API, UI only, the state registry. Components: behaviours, the page registry
 
 ## Context

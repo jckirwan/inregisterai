@@ -1,6 +1,6 @@
 # 0083. Marks in a long list: a pressed symbol, waiting on a save, and a card skipped off screen
 
-**Status:** Proposed
+**Status:** Accepted, 2026-12-23, with the merge of #371. One consequence is corrected by [0093](0093-buttons-that-share-a-save-are-held-together.md).
 **Box:** Components: atoms (`toggle-button`, `button`) and the behaviour registry; UI config and brand: the floors on `--pick-line` and on a toggle button under a pointer
 
 ## Context
