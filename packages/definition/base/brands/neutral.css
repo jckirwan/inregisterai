@@ -3,10 +3,9 @@
  * It is a starting point, not a look. A new project starts from it: change any of it.
  */
 
-/* Fonts the reader already has. The base names a code font of its own, so it is set here too. */
+/* Fonts the reader already has. The base's code font is the reader's own too. */
 --font-body: system-ui, sans-serif;
 --font-heading: system-ui, sans-serif;
---font-code: ui-monospace, monospace;
 
 /* Page, words and lines. */
 --color-scheme: light;

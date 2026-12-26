@@ -1,6 +1,6 @@
 /* Settings every brand shares. A brand file may hold only settings, with no selectors. */
 --space-0: 0px;
---font-code: "JetBrains Mono", ui-monospace, monospace;
+--font-code: ui-monospace, monospace;
 
 /* Sizes the atoms share. */
 --icon-line: 2px;

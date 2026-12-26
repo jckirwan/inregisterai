@@ -47,12 +47,15 @@ function onRelease(): { folder: string; library: string } {
 describe('the base config', () => {
   test('is in the product, and the sample keeps only its own brands', () => {
     expect(readdirSync(BASE).sort()).toEqual([...FILES, 'neutral.css'].sort());
-    expect(readdirSync(join(ROOT, 'definition', 'brands')).sort()).toEqual(['a.css', 'b.css', 'c.css']);
+    expect(readdirSync(join(ROOT, 'definition', 'brands')).sort()).toEqual(['a.css', 'b.css', 'c.css', 'shared.css']);
+    // Its one shared setting is its own: the code font it registers a file for.
+    expect(parseTokens(readFileSync(join(ROOT, 'definition', 'brands', 'shared.css'), 'utf8')).tokens).toEqual({ '--font-code': '"JetBrains Mono", ui-monospace, monospace' });
+    expect(BASE_CONFIG.sharedTokens['--font-code']).toBe('ui-monospace, monospace');
   });
 
   test('stands under a definition built on no library, with no file of its own', () => {
     const definition = loadDefinition(join(ROOT, 'definition'));
-    expect(definition.sharedTokens).toEqual(BASE_CONFIG.sharedTokens);
+    expect(definition.sharedTokens).toEqual({ ...BASE_CONFIG.sharedTokens, '--font-code': '"JetBrains Mono", ui-monospace, monospace' });
     expect(definition.floors).toEqual(BASE_CONFIG.floors);
     expect(definition.optionalSettings).toEqual(BASE_CONFIG.optionalSettings);
     expect(Object.keys(definition.scales)).toEqual(Object.keys(BASE_CONFIG.scales.scales));
@@ -75,6 +78,8 @@ describe('a definition written before the base moved', () => {
   test('with whole base files of its own loads the same, and passes', () => {
     const root = sample();
     for (const file of FILES) cpSync(join(BASE, file), join(root, 'brands', file));
+    // The old shared file named the code font itself.
+    writeFileSync(join(root, 'brands', 'shared.css'), readFileSync(join(BASE, 'shared.css'), 'utf8').replace('--font-code: ui-monospace', '--font-code: "JetBrains Mono", ui-monospace'));
     const old = loadDefinition(root);
     const now = loadDefinition(join(ROOT, 'definition'));
     expect(old.floors).toEqual(now.floors);
@@ -123,8 +128,17 @@ describe('the neutral brand', () => {
     expect(check(loadDefinition(root)).filter(problem => !['IR115', 'IR823'].includes(problem.code))).toEqual([]);
   });
 
+  test('sits beside the sample brands, so a definition may hold it with brands of its own', () => {
+    const root = sample();
+    const manifest = JSON.parse(readFileSync(join(root, 'inregister.json'), 'utf8'));
+    put(join(root, 'inregister.json'), JSON.stringify({ ...manifest, brands: ['a', 'b', 'c', 'neutral'], brandNames: { ...manifest.brandNames, neutral: 'Neutral' } }));
+    put(join(root, 'brands', 'neutral.css'), NEUTRAL_BRAND.css);
+    expect(check(loadDefinition(root)).filter(problem => problem.severity === 'error')).toEqual([]);
+  });
+
   test('names no font file and fetches nothing', () => {
     expect(NEUTRAL_BRAND.css).not.toMatch(/url\(|https?:|@import|"/);
+    expect(Object.values(BASE_CONFIG.sharedTokens).join(' ')).not.toMatch(/url\(|https?:|"/);
     expect(existsSync(join(ROOT, 'packages', 'definition', 'base', 'assets'))).toBe(false);
   });
 });

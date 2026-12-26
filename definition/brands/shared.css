@@ -1,0 +1,2 @@
+/* The sample's own shared settings, over the product's base (0132). Its code font is a file the sample registers. */
+--font-code: "JetBrains Mono", ui-monospace, monospace;

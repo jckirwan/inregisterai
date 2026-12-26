@@ -82,7 +82,9 @@ describe('a store saved before the base moved', () => {
     expect(kept.restored).toEqual(['brands/b.css']);
     expect(kept.held).toBeUndefined();
     expect(lines.join('\n')).toContain('the repository\'s own copy has changed');
-    for (const file of ['shared.css', 'scales.json', 'floors.json']) expect(existsSync(join(root, 'brands', file))).toBe(false);
+    for (const file of ['scales.json', 'floors.json']) expect(existsSync(join(root, 'brands', file))).toBe(false);
+    // The sample's shared file is the repository's own, not the stored copy.
+    expect(readFileSync(join(root, 'brands', 'shared.css'), 'utf8')).toBe(readFileSync(join(ROOT, 'definition', 'brands', 'shared.css'), 'utf8'));
     expect(failures(root)).toEqual([]);
     expect(base()).toBe(before);
     expect((await store.load()).map(file => file.path)).toEqual(['brands/b.css']);
