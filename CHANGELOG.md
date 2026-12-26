@@ -37,6 +37,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A change that only sets values of a brand is answered about three times sooner. The rules that read no brand would find the same again, so the check uses what they found. Trying a colour at `/try/brand` took several seconds on a small server.
 - A running site given a newer plan no longer answers `ready` for a state owner it was not built with. Such a name answers `absent`, and the console says once which owner needs a build (#381).
 - A disabled `text-field` with something in its box, and a disabled `select` whose choices changed, stay fully off when they draw themselves again: read only, with the reason still heard. A hint or an error that arrives later no longer takes the reason away (#375).
 - A page no longer has all its styles worked out again at each small change, such as a menu opening. Two rules asked the document what it holds (`:root:has(...)` in the brand stylesheet and `html:has(ir-bar)` in the blocks'), and the document holds every brand setting. The page drawer now writes the page's brand on the document (`data-ir-behind`). A rule for the blocks of a page that holds a spacer did the same to the page, and is now a value the page sets. On the sample's longest page, drawing goes from about 1.3 to 0.55 seconds, going there from another page from about 1.2 to 0.4, and a press that opens something from about 90 to 16 milliseconds (#375).

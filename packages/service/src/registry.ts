@@ -14,7 +14,8 @@ import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
-import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
+import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, checkByRule, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
+import type { Checked } from '../../check/src/index.ts';
 import type { Overlay, Problem, Room } from '../../check/src/index.ts';
 import { held, newErrors, unreadable } from './guard.ts';
 import type { Held } from './guard.ts';
@@ -423,7 +424,7 @@ export class Registry {
   #definition: Definition;
   // Worked out from the definition the first time something asks, then kept until the files are read again. Reading
   // after an outside edit must stay cheap: a `get` needs the files, not the whole check (#217).
-  #problems: Problem[] | undefined;
+  #found: Checked | undefined;
   #version = 1;
   #recipes: readonly Recipe[] | undefined;
   #codeRecipes: readonly CodeRecipe[] | undefined;
@@ -447,7 +448,7 @@ export class Registry {
     this.#runPostGenerate = options.runPostGenerate === true;
     this.#options = options;
     this.#definition = loadDefinition(this.root);
-    this.#problems = undefined;
+    this.#found = undefined;
     this.#stamp = this.#stampNow();
     // A hosted registry checks what it starts with now, so a later outside edit is measured against it, not against itself.
     if (options.strict === true) this.#checked();
@@ -503,18 +504,22 @@ export class Registry {
   }
 
   /** The check, told which recipe gives each block a site may ask for and not hold, so a refusal can name it. */
-  #check(definition: Definition, room?: Room): Problem[] {
+  #check(definition: Definition, room?: Room, brandsChangedSince?: Checked): Checked {
     const fromRecipe: Record<string, string> = {};
     // A recipe of the block's own name wins over one that is only made with it.
     for (const recipe of this.recipes) for (const card of recipe.parts) fromRecipe[String(card['name'])] ??= recipe.name;
     for (const recipe of this.recipes) fromRecipe[recipe.name] = recipe.name;
-    return check({ ...definition, fromRecipe }, room === undefined ? {} : { room });
+    return checkByRule({ ...definition, fromRecipe }, { ...(room === undefined ? {} : { room }), ...(brandsChangedSince === undefined ? {} : { brandsChangedSince }) });
   }
 
   /** The check over the definition as it stands, run once per read of the files. */
   #checked(): Problem[] {
-    this.#problems ??= this.#check(this.#definition);
-    return this.#problems;
+    return this.#checkedByRule().problems;
+  }
+
+  #checkedByRule(): Checked {
+    this.#found ??= this.#check(this.#definition);
+    return this.#found;
   }
 
   /** Tells `listener` about every accepted change. Returns the way to stop. */
@@ -536,7 +541,7 @@ export class Registry {
   reload(): void {
     if (this.#options.strict !== true) {
       this.#definition = loadDefinition(this.root);
-      this.#problems = undefined;
+      this.#found = undefined;
       this.#stamp = this.#stampNow();
       return;
     }
@@ -544,10 +549,12 @@ export class Registry {
     // As at the door, a change with far more errors than there are now is refused whatever they are, so the check stops there.
     const now = roomFor(before);
     let next: Definition | undefined;
+    let found: Checked | undefined;
     let after: Problem[];
     try {
       next = loadDefinition(this.root);
-      after = this.#check(next, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS });
+      found = this.#check(next, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS });
+      after = found.problems;
     } catch (thrown) {
       next = undefined;
       after = [unreadable(thrown, this.root)];
@@ -564,7 +571,7 @@ export class Registry {
     this.#definition = next;
     // Again, for the folders the definition now registers from.
     this.#stamp = this.#stampNow();
-    this.#problems = after;
+    this.#found = found;
     this.#outside = undefined;
   }
 
@@ -1075,7 +1082,10 @@ export class Registry {
     const now = roomFor(this.#checked());
     let after: Problem[];
     try {
-      after = this.#check(candidate, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS });
+      // Values of brands that are already here change nothing for a rule that reads no brand, so only the others run again.
+      // The shared settings are not a brand's: rules of every kind read them.
+      const brandsOnly = newBrands.length === 0 && !Object.hasOwn(change.brands ?? {}, 'shared') && Object.entries(change).every(([part, value]) => part === 'brands' || value === undefined);
+      after = this.#check(candidate, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS }, brandsOnly ? this.#checkedByRule() : undefined).problems;
     } catch (thrown) {
       if (!(thrown instanceof TooMuchFound)) throw thrown;
       return { accepted: false, version: this.#version, problems: [refusal(`This change has more than ${MOST_FOUND} problems, too many to list.`, '(the change)', 'Send a few of its cards first, with the words and calls they need. Put right what the check says of them, then send the rest in parts.')], written: [] };

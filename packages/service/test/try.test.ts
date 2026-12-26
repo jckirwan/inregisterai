@@ -266,3 +266,14 @@ describe('the trial of a brand colour', () => {
     expect((await send(live, '/try/brand', { method: 'POST', headers: { host: 'evil.example' } })).status).toBe(403);
   });
 });
+
+describe('a change of brand values alone, which runs only the rules that read brands', () => {
+  test('is answered as the same change with an empty part beside it, which runs them all', () => {
+    const registry = new Registry(join(ROOT, 'definition'));
+    for (const brands of [{ a: { '--palette-blue': '#1d4ed8' } }, { a: { '--palette-blue': '#fdf6b2' } }, { b: { '--color-text': 'var(--nowhere)' } }, { shared: { '--scroll-max': 'red' } }]) {
+      const alone = registry.register({ brands }, { dryRun: true });
+      expect(alone).toEqual(registry.register({ brands, words: {} }, { dryRun: true }));
+      expect(alone.accepted).toBe('a' in brands && brands.a?.['--palette-blue'] === '#1d4ed8');
+    }
+  });
+});

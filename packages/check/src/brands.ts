@@ -88,10 +88,12 @@ export function checkBrands(definition: Definition): Problem[] {
     // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be
     // measured has been said once, not once more for every tint.
     const tinted: Problem[] = [];
-    for (const floor of rows.floors) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
+    const onRows = { ...tokens, ...rows.tints };
+    for (const floor of rows.floors) checkFloor(id, onRows, definition.sharedTokens, floor, tinted);
     const hover = toggleHoverFloors(definition, tokens);
-    for (const floor of hover.floors) checkFloor(id, { ...tokens, ...hover.tints }, definition.sharedTokens, floor, tinted);
-    for (const floor of tickFloors(ticks, tokens, definition.sharedTokens, rowLooks)) checkFloor(id, { ...tokens, ...rows.tints }, definition.sharedTokens, floor, tinted);
+    const onHover = { ...tokens, ...hover.tints };
+    for (const floor of hover.floors) checkFloor(id, onHover, definition.sharedTokens, floor, tinted);
+    for (const floor of tickFloors(ticks, tokens, definition.sharedTokens, rowLooks)) checkFloor(id, onRows, definition.sharedTokens, floor, tinted);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkWashGradient(id, tokens, definition, hover, out);
     checkBackdrop(id, tokens, definition, out);
