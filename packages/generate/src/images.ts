@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { IMAGE_TYPES } from '@inregister/definition';
+import { IMAGE_TYPES, borderImage, resolveToken } from '@inregister/definition';
 import type { Definition, Tokens } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -93,6 +93,19 @@ export function imageRules(definition: Definition, fontBase: string): string {
     for (const key of keys) rules.push(`.${imageClass(name, key)}{display:var(--${imageClass(name, key)},none)}\n`);
   }
   return rules.length === 0 ? '' : `/* Images: each picture of an image shows where the brand in force has it. */\n${rules.join('')}`;
+}
+
+/**
+ * A card's border picture as the stylesheet writes it: the brand names a registered image, and only here does the name
+ * become an address (0129). A name no image has draws the plain border.
+ */
+export function borderPicture(definition: Definition, brand: string, tokens: Tokens, fontBase: string): Tokens {
+  const value = resolveToken('--card-border-image', tokens, definition.sharedTokens);
+  if (value === undefined || value.trim() === 'none') return {};
+  const read = borderImage(value);
+  const image = read === undefined ? undefined : usedImages(definition, fontBase).get(read.image);
+  const url = (image?.variants[brand] ?? image?.variants['default'])?.url;
+  return { '--card-border-image': read === undefined || url === undefined ? 'none' : `url("${url}") ${read.rest}`.trim() };
 }
 
 /** The image files a site carries, byte for byte, under the hash and type that name them. */

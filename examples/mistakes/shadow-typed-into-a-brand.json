@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool copied a design's switch into brand A and typed its shadow and the size of the circle round a tick box as values of its own. Both take a step of the brand's scales.",
+  "brands": {
+    "a": { "--switch-thumb-shadow": "0 1px 3px rgb(0 0 0 / 0.4)", "--halo-size": "11px" }
+  }
+}

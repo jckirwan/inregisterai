@@ -4,10 +4,10 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
-import { imageFiles, imageRules, imageSettings, webImages } from './images.ts';
+import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
 import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
 import { codeOf, fixedBundle, leftOutByMistake, reach, trimStylesheet } from './fixed.ts';
@@ -33,10 +33,11 @@ export function webSettingName(name: string): string {
 /**
  * Brand settings the registry reads when it writes the stylesheet, not the page while it runs (#151). Setting one on a page
  * changes nothing: `--icon-set` picks which set's icons are shown, `--font-synthesis` is written as `font-synthesis`,
+ * `--card-border-image` is written with the address of the image it names,
  * `--reason-place` and `--required-mark` are written as what the stylesheet reads for them, and
  * `--print-margin` is the page's `@page` margin. Every other setting is changed live under its live name (`webSettingName`).
  */
-export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--print-margin', '--reason-place', '--required-mark'];
+export const BUILT_SETTINGS: readonly string[] = ['--icon-set', '--font-synthesis', '--card-border-image', '--print-margin', '--reason-place', '--required-mark'];
 
 /** A value as the generated stylesheet writes it: every `var(--font-*)` it reads is the prefixed name. */
 export function webSettingValue(value: string): string {
@@ -380,13 +381,13 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
   const rules = fontRules(definition, cleanFontBase(fontBase), measure);
   // Nothing here sets font-synthesis for the whole page: a brand that asks for it gets it in its own block, and a brand that
   // does not leaves the site's own choice alone.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase) })];
+  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shown(manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), ...borderPicture(definition, manifest.defaultBrand, sharedTokens, fontBase) })];
   for (const id of manifest.brands) {
     const gates = [`[data-brand="${id}"]`, `:host([data-brand="${id}"])`];
     // The default brand applies to a page that sets none, and to a shadow-root part whose host sets none (0051).
     if (id === manifest.defaultBrand) gates.unshift(':root:not([data-brand])', ':host(:not([data-brand]))');
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) })}`);
+    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), { ...fontStacks(definition, rules, id, brands[id] ?? {}, true), ...shown(id), ...imageSettings(definition, id, fontBase), ...borderPicture(definition, id, brands[id] ?? {}, fontBase), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) })}`);
   }
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);

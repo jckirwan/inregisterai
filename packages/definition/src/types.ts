@@ -787,7 +787,18 @@ export interface LibraryNote {
 export interface OptionalSetting {
   readonly purpose: string;
   readonly default: string;
+  /** What kind of value it takes (0129). The door refuses any other (IR536), and a setting with none is refused (IR537). */
+  readonly kind: SettingKind;
+  /** The brand scale a value must name a step of, such as `shadow`. It stands in for a least and a most. */
+  readonly scale?: string;
+  /** The least and most a measured kind takes, such as `0px` and `16px`. */
+  readonly least?: string;
+  readonly most?: string;
+  /** The words of a `keyword`, or words another kind takes beside its own, such as `auto`. */
+  readonly values?: readonly string[];
 }
+
+export type SettingKind = 'angle' | 'colour' | 'easing' | 'extent' | 'font' | 'gradient' | 'icon-set' | 'image' | 'keyword' | 'length' | 'length-or-share' | 'margin' | 'number' | 'place' | 'shadow' | 'share' | 'stretch' | 'synthesis' | 'time' | 'tracking' | 'weight';
 
 /** A brand scale: an ordered list of step names, the same in every brand (0024). */
 export interface Scale {
@@ -1221,6 +1232,8 @@ export interface Definition {
   readonly filled?: Readonly<Record<string, readonly string[]>>;
   /** Brand settings a brand may leave out, from `brands/optional.json`. Every brand has already been given the shared value, or the default, for each one it left out. */
   readonly optionalSettings: Readonly<Record<string, OptionalSetting>>;
+  /** The optional settings described by a released library alone. A library from before 0129 gives them no kind. */
+  readonly libraryOptional?: readonly string[];
   /** Brand scales, from `brands/scales.json`: the library's, then the definition's own steps added to them. */
   readonly scales: Readonly<Record<string, Scale>>;
   /**

@@ -1,5 +1,5 @@
 import { relative } from 'node:path';
-import { brandIconSet, firstFamily, iconUses, imageUses, splitIconName } from '@inregister/definition';
+import { borderImage, brandIconSet, firstFamily, resolveToken, iconUses, imageUses, splitIconName } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
 import { warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -42,6 +42,11 @@ export function checkUnusedAssets(definition: Definition): Problem[] {
   }
 
   const pictures = new Set(imageUses(definition).flatMap(use => (use.name === undefined ? [] : [use.name])));
+  // A brand's card border names its picture (0129).
+  for (const tokens of Object.values(definition.brands)) {
+    const border = borderImage(resolveToken('--card-border-image', tokens, definition.sharedTokens) ?? '');
+    if (border !== undefined) pictures.add(border.image);
+  }
   for (const [name, image] of Object.entries(definition.images)) {
     if (!own(image.file) || locked.has(name) || pictures.has(name)) continue;
     out.push(warning('IR830', `The image "${name}" is registered, but no page or composite shows it.`, image.file ?? `assets/${name}.json`, `Remove it with register, "remove": { "assets": ["${name}"] }, or show it with the image block.`));

@@ -122,6 +122,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0120](0120-a-brand-may-show-a-reason-on-request.md) | Accepted, #375: `--reason-place: request`, a disabled control's reason heard with it and shown in a box on focus, hover or a touch press, with nothing moving. A radio keeps its line. The line stays the default | UI config and brand: the UI config registry; Components: atoms |
 | [0121](0121-a-long-page-is-drawn-in-steps.md) | Accepted, #375: a long page draws its first screen, lets the browser paint, and draws the rest from the top down. Only layout blocks may have gaps, and a page opened at a place on it is drawn whole | Components: the page registry |
 | [0122](0122-back-to-top-is-a-behaviour-and-a-recipe.md) | Accepted, #375: the `scroll-to-top` behaviour takes the page and the keyboard's place to the top, and `back-to-top` is a recipe with it on a corner button | Components: the behaviour registry; the block registry |
+| [0129](0129-every-optional-brand-setting-says-its-kind.md) | Accepted, #387: each optional brand setting says its kind, and its scale or least and most; the door refuses another kind (IR536) and a setting with no kind (IR537); `--card-border-image` names a registered image | UI config and brand: base UI config |
 
 ## Adding one
 

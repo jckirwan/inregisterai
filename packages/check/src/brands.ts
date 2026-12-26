@@ -1,7 +1,7 @@
-import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
+import { FONT_SYNTHESIS, PAPER, composite, contrastOfColours, gradientStops, isExtent, isPlace, kindFault, kindWords, settingTakes, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
-import type { Definition, Floor, Tokens } from '@inregister/definition';
+import type { Definition, Floor, SettingKind, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
@@ -40,6 +40,8 @@ import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
  * IR532 `--required-mark` is not none, asterisk or asterisk-danger
  * IR534 the action wash's gradient cannot be drawn or measured: its direction is not listed, or a colour is not solid (0111)
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
+ * IR536 a brand writes a value that is not of the setting's kind (0129)
+ * IR537 an optional setting says no kind, or not all of it (0129)
  * IR535 (warning) a field's own size is under 16px on a phone, where an iPhone zooms in (0117); it is raised in field-look-floors.ts
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
@@ -49,7 +51,8 @@ export function checkBrands(definition: Definition): Problem[] {
   checkSameList(definition, out);
   // A shared optional setting is read in each brand that takes it, so what it points at is checked there.
   checkPointers('shared', Object.fromEntries(Object.entries(definition.sharedTokens).filter(([name]) => !Object.hasOwn(definition.optionalSettings, name))), definition.sharedTokens, out);
-  checkText('shared', definition.sharedTokens, out);
+  checkKinds(definition, out);
+  checkText('shared', definition.sharedTokens, out, definition);
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
   checkReasonPlace('shared', definition.sharedTokens, out);
@@ -65,7 +68,9 @@ export function checkBrands(definition: Definition): Problem[] {
     // A value filled in from the shared file is said once, at the shared file, so these read only the rest.
     const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
     const own = writtenSettings(tokens, [...taken]);
-    checkText(id, own, out);
+    checkText(id, own, out, definition);
+    checkValues(id, own, definition, out);
+    checkTitleFill(id, tokens, definition, out);
     checkSynthesis(id, own, out);
     checkHolds(id, own, out);
     checkReasonPlace(id, own, out);
@@ -166,22 +171,6 @@ function checkWashGradient(id: string, tokens: Tokens, definition: Definition, h
 export const BACKDROP_LAYERS = [1, 2, 3] as const;
 
 const LENGTH = /^(0|-?\d*\.?\d+(px|rem|em|vw|vh|vmin|vmax|dvh|svh|lvh))$/;
-const PERCENT = /^-?\d*\.?\d+%$/;
-const PLACE_WORD = /^(left|center|right|top|bottom)$/;
-
-/** Whether a layer's place is not a position, such as `20% 0%` or `right top`. */
-function badPlace(value: string): boolean {
-  const parts = value.trim().split(/\s+/);
-  return parts.length < 1 || parts.length > 2 || parts.some(part => !(LENGTH.test(part) || PERCENT.test(part) || PLACE_WORD.test(part)));
-}
-
-/** A layer's size: one length (a circle), or two lengths or percentages (an ellipse, across then down). */
-function badSize(value: string): boolean {
-  const parts = value.trim().split(/\s+/);
-  const positive = (part: string): boolean => !part.startsWith('-');
-  if (parts.length === 1) return !(LENGTH.test(parts[0] ?? '') && positive(parts[0] ?? ''));
-  return parts.length !== 2 || parts.some(part => !((LENGTH.test(part) || PERCENT.test(part)) && positive(part)));
-}
 
 /**
  * IR518 and IR505: the page backdrop. Each layer's colour must be one colour (a see-through brand colour such as
@@ -202,11 +191,11 @@ function checkBackdrop(id: string, tokens: Tokens, definition: Definition, out: 
       out.push(error('IR518', `In brand "${id}", "${setting}" (${value}) is not one colour the check can read, so the page backdrop would not be built from a brand colour.`, `${file}: ${setting}`, `Write "${setting}" as one colour, usually a see-through brand colour such as color-mix(in srgb, var(--palette-name) 14%, transparent), or transparent to turn the layer off.`));
     } else if (colour.alpha > 0) glows.push({ setting, colour });
     const place = resolveToken(`${setting}-at`, tokens, shared);
-    if (place !== undefined && badPlace(place)) {
+    if (place !== undefined && !isPlace(place)) {
       out.push(error('IR518', `In brand "${id}", "${setting}-at" (${place}) is not a place on the page.`, `${file}: ${setting}-at`, `Write "${setting}-at" as one or two of a percentage, a length, left, center, right, top or bottom, such as "20% 0%".`));
     }
     const size = resolveToken(`${setting}-size`, tokens, shared);
-    if (size !== undefined && badSize(size)) {
+    if (size !== undefined && !isExtent(size)) {
       out.push(error('IR518', `In brand "${id}", "${setting}-size" (${size}) is not the size of a glow.`, `${file}: ${setting}-size`, `Write "${setting}-size" as one length for a circle, such as "40rem", or two lengths or percentages for an ellipse, across then down, such as "60% 50%".`));
     }
   }
@@ -312,8 +301,10 @@ function bracketsBalance(value: string): boolean {
 }
 
 /** Says why a setting's name or value cannot be written into a stylesheet, or undefined when it is fine. */
-export function unsafeBrandText(name: string, value: string): string | undefined {
+export function unsafeBrandText(name: string, value: string, kind?: SettingKind): string | undefined {
   if (!SETTING_NAME.test(name)) return `the name "${name}" is not a setting name`;
+  // The gradient of a setting of that kind is read whole by its grammar, which takes only colours, places and a direction.
+  if (kind === 'gradient' && gradientStops(value) !== undefined) return undefined;
   const found = UNSAFE_VALUE.exec(value);
   if (found !== null) {
     const bad = found[0];
@@ -329,10 +320,63 @@ export function unsafeBrandText(name: string, value: string): string | undefined
   return undefined;
 }
 
-function checkText(id: string, tokens: Tokens, out: Problem[]): void {
+/** IR537: every optional setting says what it takes. A released library is locked, so what it does not say is left alone. */
+function checkKinds(definition: Definition, out: Problem[]): void {
+  const fromLibrary = new Set(definition.libraryOptional ?? []);
+  for (const [name, setting] of Object.entries(definition.optionalSettings)) {
+    if (setting.kind === undefined && fromLibrary.has(name)) continue;
+    const fault = kindFault(setting, definition);
+    if (fault !== undefined) {
+      out.push(error('IR537', `The optional setting "${name}" ${fault}, so any value could be written for it.`, `brands/optional.json: ${name}`, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));
+    }
+  }
+}
+
+/** IR536: a value a brand writes for an optional setting, its own or the shared file's, is of the setting's kind. */
+function checkValues(id: string, own: Tokens, definition: Definition, out: Problem[]): void {
+  for (const [name, setting] of Object.entries(definition.optionalSettings)) {
+    if (kindFault(setting, definition) !== undefined) continue;
+    const written = ownValue(own, name) ?? ownValue(definition.sharedTokens, name);
+    const tokens = ownValue(definition.brands, id) ?? {};
+    if (written === undefined || settingTakes(setting, written, definition, tokens)) continue;
+    // A value that only points at one already refused as unsafe is told there.
+    const whole = referencesIn(written).length === 0 ? undefined : resolveToken('--', { ...tokens, '--': written }, definition.sharedTokens);
+    if (whole !== undefined && unsafeBrandText(name, whole, setting.kind) !== undefined) continue;
+    const from = ownValue(own, name) === undefined ? 'shared' : id;
+    const where = `brands/${from}.css: ${name}`;
+    if (out.some(one => one.code === 'IR536' && one.where === where)) continue;
+    const place = from === 'shared' ? 'the shared settings' : `brand "${id}"`;
+    out.push(error('IR536', `In ${place}, "${name}" is "${written}", which is not ${kindWords(setting, definition)}.`, where, `Write "${name}" as ${kindWords(setting, definition)}, or leave it out to keep "${setting.default}".`));
+  }
+}
+
+/** A setting with a rule of its own is told by that rule, not once more as the wrong kind. */
+export function ownRuleFirst(problems: readonly Problem[]): Problem[] {
+  const told = new Set(problems.filter(problem => problem.code !== 'IR536' && problem.severity === 'error').map(problem => problem.where));
+  return problems.filter(problem => problem.code !== 'IR536' || !told.has(problem.where));
+}
+
+/** The least contrast of the title's own letters, which are large words (WCAG 1.4.3). */
+const TITLE_FILL_MIN = 3;
+
+/** IR505: a gradient that shows through the title's letters is readable on the page at every one of its colours. */
+function checkTitleFill(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+  const shared = definition.sharedTokens;
+  const fill = resolveToken('--title-fill', tokens, shared);
+  const stops = fill === undefined ? undefined : gradientStops(fill);
+  const ink = resolveToken('--title-fill-ink', tokens, shared);
+  // Letters drawn in a solid colour cover the gradient, and are read by the floors on the text colour.
+  if (stops === undefined || ink === undefined || parseColour(ink)?.alpha !== 0) return;
+  for (const stop of stops) {
+    const floor: Floor = { text: '--title-fill', on: '--color-surface', min: TITLE_FILL_MIN, kind: 'text', why: "The page's title is drawn in these colours, so each must be readable on the page." };
+    checkFloor(id, { ...tokens, '--title-fill': stop }, shared, floor, out);
+  }
+}
+
+function checkText(id: string, tokens: Tokens, out: Problem[], definition: Definition): void {
   const file = `brands/${id}.css`;
   for (const [name, value] of Object.entries(tokens)) {
-    const why = unsafeBrandText(name, value);
+    const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind);
     if (why !== undefined) {
       out.push(error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`));
     }
