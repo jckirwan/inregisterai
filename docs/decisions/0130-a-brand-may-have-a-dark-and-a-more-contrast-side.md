@@ -1,6 +1,6 @@
 # 0130. Dark is a condition of a brand, and a reader's own settings stay theirs
 
-**Status:** Proposed, #391, for the maintainer. Builds the conditions box of [0054](0054-a-fourth-layer-content-language-and-region.md). Adds to [0007](0007-brand-is-a-setting.md) and keeps [0032](0032-print-looks-are-brand-settings.md) and [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md). Nothing is built
+**Status:** Proposed, #391, for the maintainer. Builds the conditions box of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces its list in part: orientation is not a condition, and a step that differs on paper waits for a real page. Adds to [0007](0007-brand-is-a-setting.md) and keeps [0032](0032-print-looks-are-brand-settings.md) and [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md). Nothing is built
 **Waits for:** the maintainer to say whether dark is a condition of a brand, and which reader settings a brand may change
 **Box:** UI config and brand: base UI config, UI config registry
 
@@ -81,7 +81,7 @@ No condition is written in a page as a media query.
 ## What the check holds
 
 - A side names a brand that exists, and only settings that brand has. A raw value of its own starts with `--palette-`, as in a brand.
-- A dark side sets only colours, and values made of colours such as shadows and gradients, pictures, and `--color-scheme`, which must be `dark`. A size, a font or a motion time is refused. A look that changes those is another brand.
+- A dark side sets only settings of the kinds colour, gradient, shadow and image ([0129](0129-every-optional-brand-setting-says-its-kind.md)), required colours and shadow steps, and `--color-scheme`, which must be `dark`. A size, a font or a motion time is refused. A look that changes those is another brand.
 - A more contrast side sets only colours and line widths.
 - Each side is laid over its brand, and every rule for a brand runs on the result: floors, the wash, the backdrop and button fills.
 - With a more contrast side, the raised floors above. No pair it touches is lower than before.

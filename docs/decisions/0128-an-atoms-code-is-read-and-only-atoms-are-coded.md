@@ -29,6 +29,8 @@ The element alone. A second `button` is the same control, whatever role it is gi
 - The product's own atoms may share an element, as `button` and `toggle-button` do. The rule is only for a site's atoms.
 - A site's atom is any coded atom that did not come from the released library. In the product's own definition, which is built on no library, the atoms folder is the product's.
 
+- **`dialog` is a control too.** The `overlay` atom makes it, so it joins the list of 0068: no atom lists it in `alsoMakes`.
+
 ## Consequences
 
 - A site with its own button, field or link atom is refused when it takes this release. `migrate upgrade` does not change it: which atom to compose, and how, has no one right answer.

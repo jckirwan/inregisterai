@@ -1,6 +1,6 @@
 # 0125. Constraints are named rules held by state, and their words are content
 
-**Status:** Proposed, #391. Builds the constraints and messages boxes of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces two parts of it, for constraints only: "A field names its constraints", and that a company can add a rule of its own code. Keeps [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md). Nothing is built
+**Status:** Proposed, #391. Builds the constraints and messages boxes of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces three parts of it, for constraints only: "A field names its constraints", that a company can add a rule of its own code, and a pattern as a rule. Keeps [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md). Nothing is built
 **Waits for:** the maintainer to agree that state names the rules, and that a company adds no rule code of its own
 **Box:** State: constraints (and the state registry's door); Content, language and region: messages
 
@@ -104,6 +104,12 @@ The rule's arguments fill the blanks, written by the formatters for the reader's
 A day that `open-day` refuses says the day's own reason, when it has one.
 
 A `required` constraint needs words. A field's own `required` setting, and a field a call needs, keep the browser's words, as today.
+
+### How they reach a running site
+
+`constraints` and `must` are part of the contract, so they travel with the slices and actions they are on. If [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md) is agreed, that is `def:app`. The words travel as words do.
+
+A changed constraint is taken live. An owner whose `open-day` names a call the build lacks keeps what it was built with, as 0124 says of an action's call.
 
 ## Turned down
 

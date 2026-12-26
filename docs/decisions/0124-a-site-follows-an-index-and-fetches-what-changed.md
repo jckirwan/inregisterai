@@ -115,7 +115,7 @@ The contract layer gains `setContract`, beside `setPlan`. It takes each owner wh
 | No code, but an action names a call the build lacks or holds differently | Keeps what it was built with. A new owner answers `absent`. One line says which call |
 | Has code, in the build or in the registry | Keeps what it was built with. A new owner answers `absent`. One line says it needs a build |
 
-- **Calls, APIs and maps never change live.** The client that sends them was written by the build. So a writer at the registry cannot send a visitor's browser to a new address, or send a call another way.
+- **Calls, APIs and maps never change live.** The live definition lists them ([0127](0127-scale-steps-apis-and-maps-register-through-the-door.md)), and a running site does not act on a change to one. The client that sends them was written by the build. So a writer at the registry cannot send a visitor's browser to a new address, or send a call another way.
 - **Code and what it declares travel together.** An owner with code was written against its own slices. No code comes over the socket, and [0034](0034-owner-code-changes-need-the-maintainer.md) stands.
 - A site's own helper ([0084](0084-a-sites-own-helper-is-steps-not-code.md)) is steps, not code, and arrives in `def:library`.
 
@@ -128,6 +128,7 @@ When a site holds a value and the declaration changes:
 | Shape changed, value still fits | Kept |
 | Shape changed, value does not fit | Back to the new `initial`, with one warning, as for a kept value today |
 | `visitor`, `keep` or `shareAcrossTabs` changed | Back to `initial`, and the old stored copy is deleted |
+| A constraint on it changed ([0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md), if agreed) | Kept when it still fits, else back to `initial`, with one warning, as for a shape |
 | Slice or owner removed | Taken out of memory. Its names answer `absent`. A visitor's stored copy is deleted. Any other stored copy is left, so a rollback finds it, and its shape is checked when read |
 | An action's call still on its way when its action or slice changed | Its answer sets nothing |
 

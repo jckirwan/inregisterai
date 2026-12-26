@@ -182,8 +182,6 @@ Every block, composite and page has a card. All the cards together are the share
 | `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
 | `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
 | `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "wordmark/web.ts" }`. The path is read from the folder the card is in |
-| `madeFrom` | For a coded entry above atom level: the names of the entries its code uses. Use `[]` when it uses none |
-| `builtOn` | For a coded entry above atom level with a surface of its own: the one browser element it is built on, such as `"dialog"` |
 | `control` | For an atom: the one element it makes once and keeps, by tag, such as `"button"`, or `"self"` when it draws on its own element. A redraw never replaces it, so a behaviour can write to it (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `remakes` | Optional, for an atom: the settings that choose which element its control is, such as `["rank"]` on `heading`. A change to one makes the control again |
 | `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value), one setting and its value (`{ "look": "button" }`), or one setting and a list of values, any of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting, named alone. `needs` may also be a list of these, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136). It is the one way to say this: the check holds no other list ([0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
@@ -241,30 +239,28 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. In the sa
 
 `targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
-### Rules for a coded entry above atom level
+### Rules for a coded entry
 
-A coded group must be made from the blocks on the list. The check reads its card and its web code.
+Only atoms are coded ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)). A block or a page is a composition. The check reads an atom's card and its web code ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)). "A site's atom" is any coded atom that did not come from the released library.
 
 | Rule | What it refuses |
 |---|---|
-| IR701 | A coded block whose card names no code, or names a file that is not there |
+| IR701 | A coded card that names no code, or names a file that is not there |
 | IR702 | Web code that does not export the element under the expected name |
-| IR703 | A coded entry above atom level with no `madeFrom` |
-| IR704 | `madeFrom` names something that is not on the list, or not at a lower level |
-| IR705 | `builtOn` names an element an atom already covers, or a plain wrapper |
-| IR706 | The code makes a browser element that another atom covers (this holds for atoms too: an atom may make its own `control`, and any other it lists in `alsoMakes` with a reason), such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. The message names the atom to use |
-| IR707 | The code makes an element the card does not declare, or makes one in a way the check cannot read (a name worked out while the page runs, or markup written as text) |
-| IR708 | The code has words typed in. This holds for atoms too |
-| IR709 | The code has a colour typed in. This holds for atoms too |
-| IR710 | The code uses a block that is not in `madeFrom` |
-| IR711 | `madeFrom` names a block the code never uses |
+| IR706 | The code makes a browser element that another atom covers, such as `button`, `a`, `input`, `select`, `textarea`, `h1` to `h6`, `img` or `label`. An atom may make its own `control`. Any other goes in `alsoMakes`, with a reason. The message names the atom to use |
+| IR707 | The code writes or copies markup, such as `innerHTML` or `cloneNode`. A site's atom also may not name an element by a value worked out while the page runs |
+| IR708 | The code has words typed in |
+| IR709 | The code has a colour typed in |
 | IR712 | A warning. A page uses an entry that a target named in `inregister.json` cannot draw |
-| IR715 | An atom outside the product's base that lists a control in `alsoMakes` ([0064](decisions/0064-also-makes-and-the-two-controls-it-allows.md)) |
-| IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card; or a block above atom level that names a control |
+| IR714 | An atom whose card names no `control`, or one that is not an element name or `self`, or a `remakes` naming no setting of the card |
+| IR715 | An atom that lists a control in `alsoMakes`. Only the links of the product's `rich-text` may be there ([0068](decisions/0068-no-atom-draws-a-control-it-does-not-keep.md)) |
+| IR718 | The code writes a look as text: `cssText`, a `style` attribute, or a stylesheet of its own. Setting one property by name is allowed |
+| IR719 | A site's atom for a control one of the product's atoms already makes. The message names the atom to compose |
+| IR720 | A coded card above atom level |
 
-So the code of a coded group may make its `builtOn` element, plain wrappers (`div` and `span`), and blocks from the list. It uses a block by making its element: `document.createElement('ir-heading')` or `document.createElement(blockTag('heading'))`.
+IR703, IR704, IR705, IR710 and IR711 read what a coded block was made from. They are gone, and their numbers are not used again.
 
-The check reads the code as text, with patterns. It does not run it.
+The check reads the code as text, with patterns. It does not run it, and it does not follow what the file imports.
 
 ### Other names
 
@@ -941,14 +937,12 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
       "aliases": ["modal", "modal-dialog", "popup"],
       "level": "block",
       "purpose": "A window over the page that must be dealt with before going on.",
-      "kind": "coded",
+      "kind": "composition",
       "targets": ["web"],
-      "madeFrom": ["heading", "button"],
-      "builtOn": "dialog",
       "text": ["title", "closelabel"],
-      "props": ["open"],
-      "slots": ["body"],
-      "events": ["close"]
+      "props": ["width", "size"],
+      "slots": ["body", "footer"],
+      "events": []
     }
   ],
   "leftOut": [{ "name": "hover-card", "aliases": ["hovercard", "preview-card", "hover-popover"], "reason": "...", "instead": "...", "use": ["popover"] }]

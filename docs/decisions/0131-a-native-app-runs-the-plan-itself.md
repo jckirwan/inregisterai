@@ -79,6 +79,8 @@ The app hands the library a module for an owner. The registry never sends one. A
 
 ### 5. The first slice draws from the build and follows nothing
 
+This is a stage, not an exception. What a design system registers is followed live ([0004](0004-one-state-registry-register-and-listen.md)), and a native app is not done until it follows too.
+
 The app ships the data file and runs from it (0006). This is the smallest thing that is still true to the plan.
 
 When following is built, later:
