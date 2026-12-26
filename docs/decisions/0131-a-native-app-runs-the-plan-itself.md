@@ -118,7 +118,7 @@ An action with a call answers `error` and says calls are not built. A write to a
 3. Following live, after 0124.
 4. Behaviours, compositions, pages and blocks. These are the components layer and need a record of their own.
 
-Also left out: Swift and Kotlin, the address ([0073](0073-state-kept-in-the-page-address.md)), sharing across windows, helpers, and publishing a package.
+Also left out: Swift and Kotlin, the address ([0073](0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md)), sharing across windows, helpers, and publishing a package.
 
 ## What would prove it works
 
