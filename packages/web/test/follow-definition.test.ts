@@ -374,3 +374,42 @@ describe('followDefinition', () => {
 function pieceNames(definition: Fields): string[] {
   return Object.keys(piecesOf(definition)).map(name => `def:${name}`);
 }
+
+describe('onInStep: a site that waits to draw until it knows what the registry has', () => {
+  const watch = (registry: StandIn, from?: WebDefinition) => {
+    let inStep = 0;
+    const site = follow(registry, from, { onInStep: () => (inStep += 1) });
+    return { ...site, inStep: () => inStep };
+  };
+
+  test('is told once when the registry has what was built, and nothing is drawn again', async () => {
+    const registry = standIn(web());
+    const site = watch(registry);
+    await until(() => site.inStep() === 1, 'the index to be compared');
+    registry.drop();
+    await until(() => registry.opened() === 2, 'the site to connect again');
+    await settle();
+    expect(site.inStep()).toBe(1);
+    expect(site.drawn).toEqual([]);
+  });
+
+  test('is not told when the registry differs: onDefinition says it instead, then and later', async () => {
+    const registry = standIn(web({ words: { hello: 'Kia ora' } }));
+    const site = watch(registry);
+    await until(() => site.drawn.length === 1, 'the newer definition');
+    registry.serve(web({ words: { hello: 'Talofa' } }));
+    await until(() => site.drawn.length === 2, 'the next one');
+    expect(site.inStep()).toBe(0);
+  });
+
+  test('a registry with no index says the same of the whole definition', async () => {
+    const same = built();
+    const registry = standInRegistry();
+    registries.push(registry);
+    const { note: _note, index: _index, ...sent } = same as unknown as Fields;
+    registry.serve(sent, { index: false });
+    const site = watch(registry, same);
+    await until(() => site.inStep() === 1, 'the whole definition to be compared');
+    expect(site.drawn).toEqual([]);
+  });
+});
