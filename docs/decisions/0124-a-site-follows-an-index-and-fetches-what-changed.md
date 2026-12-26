@@ -1,6 +1,6 @@
 # 0124. A site follows an index and fetches only what changed, and app state is one of the pieces
 
-**Status:** Accepted, 2026-12-26, #386 and #382. Built, apart from the constraint row in point 5, which waits for [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)
+**Status:** Accepted, 2026-12-26, #386 and #382. Built
 **Box:** State: WebSocket and the state registry (just in time); the subscription in each layer
 
 Adds to [0004](0004-one-state-registry-register-and-listen.md), [0006](0006-first-paint-from-a-snapshot.md) and [0023](0023-state-pieces-tiers-file-and-one-api-cache.md). It replaces no part of an older record. It takes as built: an owner the site does not hold answers `absent` (#381), and a project's socket opens with a one-time code (#380).
@@ -127,7 +127,7 @@ When a site holds a value and the declaration changes:
 | Shape changed, value still fits | Kept |
 | Shape changed, value does not fit | Back to the new `initial`, with one warning, as for a kept value today |
 | `visitor`, `keep` or `shareAcrossTabs` changed | Back to `initial`, and the old stored copy is deleted |
-| A constraint on it changed ([0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md), if agreed) | Kept when it still fits, else back to `initial`, with one warning, as for a shape |
+| A constraint on it changed ([0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)) | Kept when it still fits, else back to `initial`, with one warning, as for a shape. A constraint travels in `def:app` and changes live with the owners that name it; an owner kept as built keeps its constraints, and an owner whose constraint uses a rule the site was built without is kept as built |
 | Slice or owner removed | Taken out of memory. Its names answer `absent`. A visitor's stored copy is deleted. Any other stored copy is left, so a rollback finds it, and its shape is checked when read |
 | An action's call still on its way when its action or slice changed | Its answer sets nothing |
 

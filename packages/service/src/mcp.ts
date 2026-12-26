@@ -130,7 +130,7 @@ const changeShape = {
     .array(closed({ base64: z.string().describe('The whole file, base64') }))
     .optional()
     .describe('Font (WOFF2) and image (PNG, JPEG, WebP, AVIF, SVG) files to store, each named by the sha256 of its bytes, which the answer gives. They are stored before the rest of the change is checked, so an entry in the same call may name them. A file that is not a font or an image, an SVG that could run script, or a file over the size limit is refused'),
-  owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, code?, wait? }. Every slice and action name starts with the owner name, such as cart, cart.draft, cart.add. null removes an owner'),
+  owners: z.record(z.string(), z.unknown()).optional().describe('Owners of state, by name, each written to state/<owner>.json: { purpose, slices, actions, constraints?, code?, wait? }. Every slice, action and constraint name starts with the owner name, such as cart, cart.draft, cart.add. A constraint names a listed rule, such as { "rule": "min-length", "length": 3 }, and an action says "must": { "<input>": ["<constraint>"] }, with words under "constraint.<name>" or "constraint.<rule>" (find "constraint rules"). null removes an owner'),
   tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer (on a project, one of its owners) may send this. null removes the file'),
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),

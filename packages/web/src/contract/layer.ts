@@ -5,7 +5,8 @@ import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
-import { collectFields } from './fields.ts';
+import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
+import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
@@ -16,8 +17,8 @@ import { createActivation } from './activation.ts';
 import { overlayStack } from './overlays.ts';
 import type { OverlayStack } from './overlays.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
-import { applySets, createStore, stateAt } from './store.ts';
-import { takeContract } from './set-contract.ts';
+import { applySets, createStore, stateAt, withStateAt } from './store.ts';
+import { constraintsOf, takeContract } from './set-contract.ts';
 import { stableText } from './cache.ts';
 import type { WebContract } from '../definition.ts';
 import type { ContractState, Store } from './store.ts';
@@ -64,6 +65,8 @@ export interface ContractLayerOptions {
   readonly state: Readonly<Record<string, StateSlice>>;
   /** `contract.actions` from the definition. */
   readonly actions: Readonly<Record<string, Action>>;
+  /** `contract.constraints` from the definition: what an action's `must` names (0125). */
+  readonly constraints?: Constraints;
   /** `contract.calls` from the definition. Used to know which calls exist, and which fields each must be given. */
   readonly calls?: Readonly<Record<string, Call>>;
   /**
@@ -144,7 +147,7 @@ export interface ContractLayer {
    * is taken whole or not at all: one with code, or one whose actions name a call this site was not built with, keeps what
    * it has. Calls, APIs and maps never change. Needs a layer made with a plan.
    */
-  setContract(contract: Pick<WebContract, 'state' | 'actions' | 'calls'>, plan: Plan): void;
+  setContract(contract: Pick<WebContract, 'state' | 'actions' | 'calls' | 'constraints'>, plan: Plan): void;
   /** Activates the owner of a name, and answers. For events and effects only: refused while a page is drawing. */
   need(name: string, why: Reason): Promise<Answer>;
   /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
@@ -200,9 +203,10 @@ export interface ContractLayer {
 
 export function createContractLayer(options: ContractLayerOptions): ContractLayer {
   const { calls = {}, maps = {} } = options;
-  // The layer's own copies: `setContract` changes them in place, and every part of the layer reads these two.
+  // The layer's own copies: `setContract` changes them in place, and every part of the layer reads these three.
   const actions: Record<string, Action> = { ...options.actions };
   const slices: Record<string, StateSlice> = { ...options.state };
+  const constraints: Record<string, Constraints[string]> = { ...options.constraints };
   for (const name of Object.keys(options.live ?? {})) {
     const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
     if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
@@ -251,7 +255,24 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const held = createStore<ContractState>({});
   // While no one is signed in, no write reaches a slice marked as the visitor's: not an action, an owner, another tab,
   // storage or /live (0060). Every write goes through this one store, so this one guard holds for all of them.
-  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(visitor === undefined ? next : visitor.screen(next)) };
+  // A slice's `must` is held here too (0125): a write that does not fit keeps the old value, or the starting one as it joins.
+  let refusedWrite: ((slice: string, constraint: string) => void) | undefined;
+  const fitting = (before: ContractState, next: ContractState): ContractState => {
+    let fitted = next;
+    for (const { slice, refusals } of judgeSlices(slices, constraints, before, next)) {
+      fitted = withStateAt(fitted, slice, stateAt(before, slice) ?? ownValue(slices, slice)?.initial);
+      // A slice named inside this one is its own: what the write gave it stands.
+      for (const inner of Object.keys(slices)) {
+        const given = inner.startsWith(`${slice}.`) ? stateAt(next, inner) : undefined;
+        if (given !== undefined) fitted = withStateAt(fitted, inner, given);
+      }
+      refusedWrite?.(slice, refusals[0]?.name ?? '');
+    }
+    return fitted;
+  };
+  // The visitor's guard has the last word, after the rules: no refusal may keep what a visitor who is gone left.
+  const screen = (next: ContractState): ContractState => (visitor === undefined ? next : visitor.screen(next));
+  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(fitting(held.get(), screen(next)))) };
   let plan = options.plan ?? fallbackPlan(options);
   /** The plan that says which owner each slice and action held here belongs to. `setPlan` does not change it. */
   let basis = plan;
@@ -268,6 +289,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     host: options.address ?? (typeof window === 'undefined' || typeof window.history?.replaceState !== 'function' ? undefined : window),
     slices,
     store: state,
+    constraints,
     plan: () => plan,
     ...(overlays === undefined ? {} : { overlays }),
     report: reason => said?.(reason),
@@ -276,6 +298,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     joining: address.joining,
     plan,
     slices,
+    constraints,
     actions,
     store: state,
     keepAs,
@@ -295,6 +318,11 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   said = reason => {
     activation.report({ kind: 'fallback', reason });
     console.warn(`InRegisterAi: ${reason}`);
+  };
+  refusedWrite = (slice, constraint) => {
+    const what = `wrote "${slice}" with a value that does not meet "${constraint}", so it was not taken`;
+    activation.report({ kind: 'refused', owner: ownerOfName(plan.names, slice) ?? slice, what });
+    console.warn(`InRegisterAi: something ${what}.`);
   };
   const signIn = visitor;
   // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
@@ -430,27 +458,37 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     known = ownValue(actions, action);
     if (known === undefined) return tell({ action, status: 'unknown' });
 
+    const sends = known.call;
+    if (sends !== undefined && (client === undefined || !isCallName(sends))) return tell({ action, status: 'unknown' });
+    // A field the call needs must be filled on the page, unless the action's args give it: an empty string there is a value.
+    const needed = sends === undefined ? [] : (ownValue(calls, sends)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
+    // What the action says its inputs must be is judged before its call and its `sets` (0125).
+    const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor, until: visitor?.signal() });
+    if ('reason' in judged) return tell({ action, status: 'invalid', ...judged });
+    const { fields } = judged;
+
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
-      state.set(applySets(state.get(), known.sets, { args }));
+      // An action sets all its values or none (0125).
+      const next = applySets(state.get(), known.sets, { args });
+      const unfit = judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0];
+      if (unfit !== undefined) {
+        if (origin !== undefined) showRefusal(origin, unfit, request.messageFor, visitor?.signal());
+        return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) });
+      }
+      state.set(next);
       cache.invalidate(known.invalidates ?? []);
       void runAfter(known, args, undefined, signal, since);
       return tell({ action, status: 'done', result: undefined });
     }
 
-    if (client === undefined || !isCallName(known.call)) return tell({ action, status: 'unknown' });
-    // A field the call needs must be filled on the page, unless the action's args give it: an empty string there is a value.
-    const needed = (ownValue(calls, known.call)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
-    let refused = { field: '', reason: '' };
-    const fields = origin === undefined ? {} : collectFields(origin, needed, (field, reason) => (refused = { field, reason }));
-    if (fields === undefined) return tell({ action, status: 'invalid', ...refused });
     // Calls of one action can finish in another order than they began. Only the latest call may set state.
     const turn = (turns.get(action) ?? 0) + 1;
     turns.set(action, turn);
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     const asDeclared = declared.get(action);
     try {
-      const result = await client.call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
+      const result = await (client as AnyCall).call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
@@ -466,7 +504,16 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         return tell({ action, status: 'done', result });
       }
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
-      if (turns.get(action) === turn) state.set(applySets(state.get(), known.sets, { args, result }));
+      if (turns.get(action) === turn) {
+        const next = applySets(state.get(), known.sets, { args, result });
+        const unfit = judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0];
+        if (unfit !== undefined) {
+          // The call was made, so what it changed is marked old, and none of what it gave is set.
+          cache.invalidate(known.invalidates ?? []);
+          return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" does not meet "${unfit.name}" on "${unfit.field}", so nothing was set.`) });
+        }
+        state.set(next);
+      }
       // The answers this action made old are marked so, and fetched again where someone is listening.
       cache.invalidate(known.invalidates ?? []);
       void runAfter(known, args, result, signal, since);
@@ -586,19 +633,23 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         said?.('App state from the registry is not taken: this layer was made with no plan, so it cannot tell which owner holds what.');
         return;
       }
-      const taken = takeContract({ state: slices, actions, calls, plan: basis, hasCode: owner => ownValue(basis.owners, owner)?.hasCode === true || ownValue(options.modules, owner) !== undefined }, contract, next);
-      const before: [string, StateSlice][] = Object.entries(slices).filter(([name, slice]) => !Object.hasOwn(taken.state, name) || stableText(slice) !== stableText(taken.state[name]));
+      const taken = takeContract({ state: slices, actions, constraints, calls, plan: basis, hasCode: owner => ownValue(basis.owners, owner)?.hasCode === true || ownValue(options.modules, owner) !== undefined }, contract, next);
+      // What a slice or an action must be is part of how it is declared, so a changed constraint changes all that name it.
+      const heldAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], constraints)]);
+      const takenAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], taken.constraints)]);
+      const before: [string, StateSlice][] = Object.entries(slices).filter(([name, slice]) => !Object.hasOwn(taken.state, name) || heldAs(slice) !== takenAs(taken.state[name]));
       const touched = new Set(before.map(([name]) => name));
       for (const name of new Set([...Object.keys(actions), ...Object.keys(taken.actions)])) {
         const was = ownValue(actions, name);
         const is = ownValue(taken.actions, name);
         const sets = Object.keys({ ...was?.sets, ...is?.sets });
-        if (stableText(was) !== stableText(is) || sets.some(path => touched.has(sliceOfPath(slices, path)?.slice ?? ''))) declared.set(name, (declared.get(name) ?? 0) + 1);
+        if (heldAs(was) !== takenAs(is) || sets.some(path => touched.has(sliceOfPath(slices, path)?.slice ?? ''))) declared.set(name, (declared.get(name) ?? 0) + 1);
       }
       const saltChanged = next.salt !== plan.salt;
       const added = new Set(Object.keys(taken.state).filter(name => !Object.hasOwn(slices, name)));
       replace(slices, taken.state);
       replace(actions, taken.actions);
+      replace(constraints, taken.constraints);
       plan = basis = taken.plan;
       for (const [owner, reason] of taken.refused) {
         if (spoken.has(reason)) continue;

@@ -13,6 +13,8 @@
  *
  * No framework, no signals: a walk over a small tree is cheaper than the bookkeeping, and the same code draws on a server.
  */
+import { constraintMessage } from '../contract/messages.ts';
+import type { MessageFor } from '../contract/judge.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
@@ -51,6 +53,8 @@ export interface ActionRequest {
   readonly origin: Element;
   /** Works `args` out again from the page as it is now. See `RunRequest.again`. */
   readonly again?: () => Readonly<Record<string, unknown>> | undefined;
+  /** The words for a constraint that is not met, in the page's language and region (0125). */
+  readonly messageFor?: MessageFor;
 }
 
 /** What every piece of one drawn page reads as it is now. The page drawer changes it, and walks the tree again. */
@@ -404,7 +408,7 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
       const from = later();
       return from === undefined ? undefined : work(from);
     };
-    const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }) });
+    const run = drawing.onAction?.({ action: ref.action, args: work(scope), origin, ...(again === undefined ? {} : { again }), messageFor: (name, constraint) => constraintMessage(name, constraint, { words: drawing.language.words, locale: drawing.language.locale ?? drawing.language.id }) });
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     // A failed action already says so where it runs; the steps after it are simply not taken.

@@ -7,7 +7,23 @@
         "team.invite": {
           "purpose": "Invites the person whose email is in the field.",
           "call": "team.invite",
-          "invalidates": ["team.members"]
+          "invalidates": [
+            "team.members"
+          ],
+          "must": {
+            "email": [
+              "team.need-email",
+              "team.email-address"
+            ]
+          }
+        }
+      },
+      "constraints": {
+        "team.need-email": {
+          "rule": "required"
+        },
+        "team.email-address": {
+          "rule": "email"
         }
       }
     }

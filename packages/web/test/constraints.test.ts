@@ -1,0 +1,60 @@
+import { expect, test } from 'bun:test';
+import { join } from 'node:path';
+
+test('the layer judges what an action\'s inputs must be, and says it in the page\'s words (0125)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraints.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const invalid = (field: string, reason: string) => ({ status: 'invalid', field, reason, sent: 0 });
+  expect(seen, run.stderr.toString()).toEqual({
+    empty: { ...invalid('password', 'Fill in this field.'), shown: 'Fill in this field.' },
+    cleared: '',
+    short: invalid('password', 'Type at least 12 characters.'),
+    differs: { ...invalid('again', 'The two passwords do not match.'), shown: 'The two passwords do not match.' },
+    stale: '',
+    fine: { status: 'done', field: null, reason: null, sent: 1 },
+    draft: { status: 'done', field: null, reason: null, sent: 1, shown: '' },
+    argued: invalid('password', 'Type at least 12 characters.'),
+    set: invalid('plan', 'Fill in this field.'),
+    // No words at all: the constraint is named, and nothing is set.
+    setBad: invalid('plan', 'signup.unworded'),
+    kept: { plan: '' },
+    setGood: { status: 'done', field: null, reason: null, sent: 0 },
+    now: { plan: '42' },
+    // A rule the layer was not given is said, and the backend is left to check it.
+    gone: { status: 'done', field: null, reason: null, sent: 1, warned: true },
+    messages: { own: 'The two passwords do not match.', one: 'Type at least 1 character.', number: 'At least 1.000.', day: 'At least 9 March 2026.', missing: null },
+  });
+}, 60_000);
+
+test('a slice\'s rules hold every write, and what is read back (0125)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-slices.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const fits = { count: 7, note: 'fits' };
+  expect(seen, run.stderr.toString()).toEqual({
+    // What was kept does not fit, so the slice starts from its starting value.
+    joined: { count: 5, note: '' },
+    addressed: { query: '' },
+    refused: { status: 'invalid', field: 'count', reason: 'Five or more.', after: { count: 5, note: '' }, shown: 'Five or more.' },
+    set: fits,
+    loaded: { status: 'failed', after: fits },
+    written: fits,
+    tabbed: fits,
+    server: { query: '' },
+    serverFits: { query: 'ab' },
+    reported: true,
+  });
+}, 60_000);
+
+test('clearing a visitor always wins over a rule (0125, 0060)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-clearing.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const gone = { before: true, held: JSON.stringify([{ name: '', count: 0 }, { item: '' }]), kept: false };
+  expect(seen, run.stderr.toString()).toEqual({
+    // While it is not known who is there, storage is left for their answer to sort.
+    paths: { signOut: gone, another: gone, unknown: { ...gone, kept: true }, refused: gone, gone, otherTab: gone, backCache: { ...gone, kept: true } },
+    clearedStatus: 'done',
+    clearedName: '',
+    outer: { note: 'fine', mine: { item: 'newest' } },
+    message: { shown: 'Too short.', after: '' },
+  });
+}, 60_000);

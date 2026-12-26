@@ -629,7 +629,7 @@ export function webBundle(definition: Definition, options: FontOptions = {}): Re
     entries: cards,
     words,
     content,
-    contract: { calls: contract.calls, actions: contract.actions, state: contract.state, ...(Object.keys(contract.maps ?? {}).length === 0 ? {} : { maps: contract.maps }), ...(Object.keys(contract.apis ?? {}).length === 0 ? {} : { apis: contract.apis }) },
+    contract: { calls: contract.calls, actions: contract.actions, state: contract.state, ...(Object.keys(contract.constraints ?? {}).length === 0 ? {} : { constraints: contract.constraints }), ...(Object.keys(contract.maps ?? {}).length === 0 ? {} : { maps: contract.maps }), ...(Object.keys(contract.apis ?? {}).length === 0 ? {} : { apis: contract.apis }) },
     // What the registry knows before anything loads: who provides each name, the tiers, and what each page activates and warms.
     plan: planOf(definition),
     helpers: definition.helpers,

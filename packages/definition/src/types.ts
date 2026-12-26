@@ -1,3 +1,4 @@
+import type { Constraint } from './constraints.ts';
 /** A small subset of JSON Schema. It is all the prototype needs to describe plain data. */
 export interface Schema {
   readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
@@ -1092,6 +1093,8 @@ export interface Action {
   readonly invalidates?: readonly string[];
   /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
   readonly runs?: readonly ActionRun[];
+  /** What the action's inputs must be: an input's name to the names of constraints, all judged before its call and `sets` (0125). */
+  readonly must?: Readonly<Record<string, readonly string[]>>;
 }
 
 /** One action to run after another, by name, with what it takes bound the way `sets` binds values. */
@@ -1112,6 +1115,8 @@ export interface StateSlice {
   readonly keep?: 'page' | 'tab' | 'browser';
   /** When true, a change in one browser tab reaches the same site's other open tabs. */
   readonly shareAcrossTabs?: boolean;
+  /** What the slice's fields must be: a field's name to the names of constraints, judged on every write (0125). */
+  readonly must?: Readonly<Record<string, readonly string[]>>;
   /** The value is this visitor's own (0060): sign-out puts it back to `initial` and takes it out of storage. */
   readonly visitor?: boolean;
   /**
@@ -1149,6 +1154,8 @@ export interface Owner {
   readonly purpose: string;
   readonly slices: Readonly<Record<string, StateSlice>>;
   readonly actions: Readonly<Record<string, Action>>;
+  /** The constraints the owner names (0125). Left out when it has none. */
+  readonly constraints?: Readonly<Record<string, Constraint>>;
   /** The module that goes with the owner on each target, relative to the owner's file. Optional. */
   readonly code?: Readonly<Record<string, string>>;
   /** The most, in milliseconds, a caller waits for this owner to activate. */
@@ -1162,6 +1169,7 @@ export interface OwnerFile {
   readonly purpose?: string;
   readonly slices?: Readonly<Record<string, unknown>>;
   readonly actions?: Readonly<Record<string, unknown>>;
+  readonly constraints?: Readonly<Record<string, unknown>>;
   readonly code?: Readonly<Record<string, string>>;
   readonly wait?: number;
   readonly [other: string]: unknown;
@@ -1181,6 +1189,8 @@ export interface Contract {
   readonly calls: Readonly<Record<string, Call>>;
   readonly actions: Readonly<Record<string, Action>>;
   readonly state: Readonly<Record<string, StateSlice>>;
+  /** Every owner's constraints by name (0125). Left out when there are none. */
+  readonly constraints?: Readonly<Record<string, Constraint>>;
   readonly backend: BackendDescription;
   /** APIs other than the app's own backend, from `contract/apis.json`. */
   readonly apis?: Readonly<Record<string, Api>>;

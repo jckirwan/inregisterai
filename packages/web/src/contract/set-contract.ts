@@ -3,7 +3,8 @@
  * Calls, APIs and maps never change live, so an owner is only taken when this site already holds what it calls, and no code
  * comes over the socket, so an owner with code keeps what it was built with. Nothing here changes anything: the layer does.
  */
-import type { Action, Call, StateSlice } from '@inregister/definition';
+import type { Action, Call, Constraint, StateSlice } from '@inregister/definition';
+import { knowsRule } from '@inregister/definition/constraints';
 import type { Plan } from '@inregister/definition/plan';
 import { ownValue } from '../own.ts';
 import { stableText } from './cache.ts';
@@ -11,6 +12,8 @@ import { stableText } from './cache.ts';
 export interface Declared {
   readonly state: Readonly<Record<string, StateSlice>>;
   readonly actions: Readonly<Record<string, Action>>;
+  /** What the `must` of a slice or an action names (0125). */
+  readonly constraints?: Readonly<Record<string, Constraint>> | undefined;
 }
 
 export interface Held extends Declared {
@@ -22,6 +25,7 @@ export interface Held extends Declared {
 }
 
 export interface Taken extends Declared {
+  readonly constraints: Readonly<Record<string, Constraint>>;
   readonly plan: Plan;
   /** Each owner kept as it was, with what to say about it. */
   readonly refused: ReadonlyMap<string, string>;
@@ -40,8 +44,17 @@ const namesOf = (plan: Plan, declared: Declared, owner: string): Names => {
   };
 };
 
+/** The constraints that the `must` of these slices and actions names, as they are declared here. One not declared is `undefined`. */
+export function constraintsOf(declared: readonly (StateSlice | Action | undefined)[], constraints: Readonly<Record<string, Constraint>> | undefined): Record<string, Constraint | undefined> {
+  const names = declared.flatMap(one => Object.values(one?.must ?? {}).flat());
+  return Object.fromEntries(names.map(name => [name, ownValue(constraints ?? {}, name)]));
+}
+
+const constraintsFor = (declared: Declared, names: Names): Record<string, Constraint | undefined> =>
+  constraintsOf([...names.slices.map(name => ownValue(declared.state, name)), ...names.actions.map(name => ownValue(declared.actions, name))], declared.constraints);
+
 const declarations = (declared: Declared, names: Names): string =>
-  stableText([Object.fromEntries(names.slices.map(name => [name, ownValue(declared.state, name)])), Object.fromEntries(names.actions.map(name => [name, ownValue(declared.actions, name)]))]);
+  stableText([constraintsFor(declared, names), Object.fromEntries(names.slices.map(name => [name, ownValue(declared.state, name)])), Object.fromEntries(names.actions.map(name => [name, ownValue(declared.actions, name)]))]);
 
 /** The first call an owner's actions name that this site lacks, or holds another way. */
 const strangeCall = (held: Held, next: Declared & { readonly calls: Readonly<Record<string, Call>> }, actions: readonly string[]): string | undefined =>
@@ -74,16 +87,23 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
     }
     const call = strangeCall(held, next, after.actions);
     if (call !== undefined) refused.set(owner, `The state owner "${owner}" changed and an action of it names the call "${call}", which this site was built without or holds another way, ${keeps}.`);
+    // A rule this site's code does not have could not be held, so what names it is not taken.
+    const rule = Object.values(constraintsFor(next, after)).find(one => one !== undefined && !knowsRule(one.rule))?.rule;
+    if (call === undefined && rule !== undefined) refused.set(owner, `The state owner "${owner}" changed and a constraint of it uses the rule "${rule}", which this site was built without, ${keeps}.`);
   }
+  const constraintsKept = (): Record<string, Constraint | undefined> => Object.assign({}, ...[...refused.keys()].map(owner => constraintsFor(held, was.get(owner) as Names))) as Record<string, Constraint | undefined>;
   // A name an owner keeps cannot also go to another: that one then keeps what it has too.
   for (let again = true; again; ) {
     again = false;
     const claimed = new Set([...refused.keys()].flatMap(owner => [...(was.get(owner)?.slices ?? []), ...(was.get(owner)?.actions ?? [])]));
+    const asBuilt = constraintsKept();
     for (const owner of owners) {
       if (refused.has(owner) || unchanged.has(owner)) continue;
       const name = [...(will.get(owner)?.slices ?? []), ...(will.get(owner)?.actions ?? [])].find(one => claimed.has(one));
-      if (name === undefined) continue;
-      refused.set(owner, `The state owner "${owner}" takes "${name}" from an owner this site keeps as built, ${keeps}.`);
+      // Nor can one constraint be two things at once.
+      const constraint = Object.entries(constraintsFor(next, will.get(owner) as Names)).find(([one, as]) => Object.hasOwn(asBuilt, one) && stableText(asBuilt[one]) !== stableText(as))?.[0];
+      if (name === undefined && constraint === undefined) continue;
+      refused.set(owner, name === undefined ? `The state owner "${owner}" names the constraint "${constraint}", which an owner this site keeps as built holds another way, ${keeps}.` : `The state owner "${owner}" takes "${name}" from an owner this site keeps as built, ${keeps}.`);
       again = true;
     }
   }
@@ -110,5 +130,11 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
       if (held.plan.always.includes(owner) && !always.includes(owner)) always.push(owner);
     } else if (after !== undefined) planned.push([owner, after]);
   }
-  return { state: Object.fromEntries(state), actions: Object.fromEntries(actions), plan: { ...plan, owners: Object.fromEntries(planned), names, always }, refused };
+  const kept = constraintsKept();
+  const named = Object.keys(constraintsOf([...state, ...actions].map(([, one]) => one), undefined));
+  const constraints = named.flatMap((name): [string, Constraint][] => {
+    const one = Object.hasOwn(kept, name) ? kept[name] : (ownValue(next.constraints ?? {}, name) ?? ownValue(held.constraints ?? {}, name));
+    return one === undefined ? [] : [[name, one]];
+  });
+  return { state: Object.fromEntries(state), actions: Object.fromEntries(actions), constraints: Object.fromEntries(constraints), plan: { ...plan, owners: Object.fromEntries(planned), names, always }, refused };
 }

@@ -117,8 +117,8 @@ describe('text and words', () => {
       d.manifest.languages.push('pl');
       d.words['pl'] = { ...structuredClone(d.words['en']), 'team.count': { one: '{count} osoba', many: '{count} osób', other: '{count} osoby' } };
     }).filter(problem => problem.code === 'IR212');
-    // Both words that count are copied from English, so both lack "few".
-    expect(problems.map(p => p.where)).toEqual(['words/pl.json: team.count', 'words/pl.json: team.seats']);
+    // Each word that counts is copied from English, so each lacks "few".
+    expect(problems.map(p => p.where)).toEqual(['words/pl.json: team.count', 'words/pl.json: team.seats', 'words/pl.json: constraint.max-length']);
     expect(problems[0]?.message).toContain('"few"');
     expect(problems[0]?.fix).toContain('"one", "few", "many" and "other"');
   });

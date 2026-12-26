@@ -6,11 +6,36 @@
       "actions": {
         "signup.start": {
           "purpose": "Starts a free trial with what was typed.",
-          "call": "signup.start"
+          "call": "signup.start",
+          "must": {
+            "name": [
+              "signup.need-name",
+              "signup.short-name"
+            ],
+            "email": [
+              "signup.need-email",
+              "signup.email-address"
+            ]
+          }
         }
       },
       "code": {
         "web": "../../../outside.ts"
+      },
+      "constraints": {
+        "signup.need-name": {
+          "rule": "required"
+        },
+        "signup.short-name": {
+          "rule": "max-length",
+          "length": 80
+        },
+        "signup.need-email": {
+          "rule": "required"
+        },
+        "signup.email-address": {
+          "rule": "email"
+        }
       }
     }
   }

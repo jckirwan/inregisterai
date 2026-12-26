@@ -25,6 +25,7 @@ const layer = createContractLayer({
   state: contract.state,
   actions: contract.actions,
   calls: contract.calls,
+  constraints: contract.constraints ?? {},
   // Owners of state activate just in time. A page lists what it activates, and the layer does the rest.
   ...(plan === undefined ? {} : { plan }),
   modules,

@@ -1,9 +1,9 @@
 /**
  * `setContract` (records 0124 and #382): a running layer takes newer app state. One test for each row of the record's two
- * tables. The row on constraints waits for record 0125.
+ * tables.
  */
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, spyOn, test } from 'bun:test';
-import type { Action, Api, Call, StateSlice } from '@inregister/definition';
+import type { Action, Api, Call, Constraint, StateSlice } from '@inregister/definition';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebContract } from '../src/definition.ts';
 import { createContractLayer } from '../src/contract/layer.ts';
@@ -283,4 +283,56 @@ describe('what happens to a held value', () => {
       expect(at(layer, 'cart.n')).toBe(0);
     });
   }
+});
+
+describe('a constraint changes live with the owners that name it (0125)', () => {
+  const least = (value: number): Constraint => ({ rule: 'at-least', min: value }) as unknown as Constraint;
+  const held = (initial = 0, more: Partial<StateSlice> = {}): StateSlice => number(initial, { must: { n: ['cart.least'] }, ...more } as Partial<StateSlice>);
+  const cart = (slice = held()): Owner => ({ slices: { cart: slice }, actions: { 'cart.set': set('cart.n', { $bind: 'args.n' }) } });
+  const withRules = (built: ReturnType<typeof app>, constraints: Record<string, Constraint>): ReturnType<typeof app> => ({ ...built, contract: { ...built.contract, constraints } });
+  const put = (layer: ContractLayer, n: number) => layer.run({ action: 'cart.set', args: { n } });
+
+  test('a stricter rule alone is taken: a value that breaks it goes back to the start with one warning, and the next write is held to it', async () => {
+    const layer = layerOf(withRules(app({ cart: cart() }), { 'cart.least': least(2) }));
+    await put(layer, 3);
+    expect(at(layer, 'cart.n')).toBe(3);
+    give(layer, withRules(app({ cart: cart() }), { 'cart.least': least(5) }));
+    expect(at(layer, 'cart.n')).toBe(0);
+    expect(lines().filter(line => line.includes('no longer fits what it must be'))).toHaveLength(1);
+    expect((await put(layer, 4)).status).toBe('invalid');
+    expect((await put(layer, 6)).status).toBe('done');
+    expect(at(layer, 'cart.n')).toBe(6);
+  });
+
+  test('a value that still fits is kept, and a looser rule lets more in', async () => {
+    const layer = layerOf(withRules(app({ cart: cart() }), { 'cart.least': least(5) }));
+    await put(layer, 6);
+    give(layer, withRules(app({ cart: cart() }), { 'cart.least': least(1) }));
+    expect(at(layer, 'cart.n')).toBe(6);
+    expect((await put(layer, 2)).status).toBe('done');
+    expect(lines()).toEqual([]);
+  });
+
+  test('a slice that is new here is held to its rule', async () => {
+    const layer = layerOf(app({ other: CART }));
+    give(layer, withRules(app({ other: CART, wish: { slices: { wish: number(0, { must: { n: ['wish.least'] } } as Partial<StateSlice>) }, actions: { 'wish.set': set('wish.n', { $bind: 'args.n' }) } } }), { 'wish.least': least(3) }));
+    expect((await layer.run({ action: 'wish.set', args: { n: 1 } })).status).toBe('invalid');
+    expect(at(layer, 'wish.n')).toBe(0);
+  });
+
+  test('an owner kept as built keeps its constraints, and another that needs the new one is kept too', async () => {
+    const other = (): Owner => ({ slices: { wish: number(0, { must: { n: ['cart.least'] } } as Partial<StateSlice>) }, actions: { 'wish.set': set('wish.n', { $bind: 'args.n' }) } });
+    const layer = layerOf(withRules(app({ cart: { ...cart(), code: true }, wish: other() }), { 'cart.least': least(2) }), { modules: { cart: () => ({}) } as never });
+    give(layer, withRules(app({ cart: { ...cart(), code: true }, wish: other() }), { 'cart.least': least(9) }));
+    expect((await layer.run({ action: 'wish.set', args: { n: 3 } })).status).toBe('done');
+    expect(lines().some(line => line.includes('"wish" names the constraint "cart.least"'))).toBe(true);
+  });
+
+  test('a rule this site was built without keeps its owner as built', async () => {
+    const layer = layerOf(withRules(app({ cart: cart() }), { 'cart.least': least(2) }));
+    give(layer, withRules(app({ cart: cart() }), { 'cart.least': { rule: 'not-known-yet' } as unknown as Constraint }));
+    expect((await put(layer, 1)).status).toBe('invalid');
+    expect((await put(layer, 3)).status).toBe('done');
+    expect(lines().some(line => line.includes('uses the rule "not-known-yet"'))).toBe(true);
+  });
 });

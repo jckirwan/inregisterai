@@ -4,6 +4,8 @@ import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import { closestOf } from './closest.ts';
 import { createKeeper, forgetKept, insideOf, readKept, stillFits } from './keep.ts';
+import { unfit } from './judge.ts';
+import type { Constraints } from './judge.ts';
 import { initialState, stateAt, withStateAt } from './store.ts';
 import type { ContractState, Store } from './store.ts';
 
@@ -63,6 +65,8 @@ export interface ActivationOptions {
    */
   readonly actions?: Readonly<Record<string, unknown>>;
   readonly store: Store<ContractState>;
+  /** What a slice's `must` names (0125). The layer changes it in place, as it does `slices`. */
+  readonly constraints?: Constraints;
   readonly keepAs: string;
   /** May this slice be read from storage, and written to it, now? A visitor's only when the storage says it is theirs. */
   readonly mayKeep?: (name: string) => boolean;
@@ -284,9 +288,10 @@ export function createActivation(options: ActivationOptions): Activation {
     if (held === undefined) return;
     // Added first, so a value that no longer fits is written over in storage too.
     keeper.add({ [name]: is });
-    if (stillFits(is, held, inside(name))) return;
+    const shaped = stillFits(is, held, inside(name));
+    if (shaped && unfit(is, options.constraints ?? {}, undefined, held).length === 0) return;
     reset(name);
-    console.warn(`InRegisterAi: the value of the shared state "${name}" no longer fits its shape. The starting value is used.`);
+    console.warn(`InRegisterAi: the value of the shared state "${name}" no longer fits ${shaped ? 'what it must be' : 'its shape'}. The starting value is used.`);
   };
 
   const mark = (owner: string, made: Report): void => {

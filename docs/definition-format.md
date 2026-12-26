@@ -24,7 +24,7 @@ definition/
   words/<language>/<area>.json   the same words, one file per area (the part of a key before its first dot; "common" for a key with no dot)
   content/<key>.<language>.json   page content, standing in for a content system
   contract/calls.json      backend calls, under frontend-chosen names
-  state/<owner>.json       one piece of the app: its shared state and its actions (see Owners of state)
+  state/<owner>.json       one piece of the app: its shared state, its actions and its constraints (see Owners of state)
   state/tiers.json         the owners that are always active (only the maintainer changes it through the door)
   contract/backend.json    the backend's own description (outside the product)
   contract/apis.json       APIs other than the app's own backend, such as a content service (optional)
@@ -802,6 +802,52 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 - A page may set `"frame": "plain"`. The drawn page then has no page padding, no least height and no surface fill, for a site that draws one page inside its own layout. The default, `"full"`, keeps all three. Any other value is refused when the definition is read. The padding is the brand's `--page-padding`, space step 5 unless a brand sets its own.
 - A page may set `"backdrop": true` or `false`: whether it draws the brand's page backdrop, its glows and grain over the surface. Left out, a `full` page draws it and a `plain` page does not. So a `plain` page, such as a page for a missing address, can have its glows with no padding and no least height. A page that draws its frame or its backdrop also paints the document canvas behind it in its surface. Anything but `true` or `false` is refused when the definition is read.
 - A page may also set `"budget": { "activates": 3 }`, the most owners that may be active right after entering it: the always owners plus those of its `activates`. Left out, it is `state.budget` in `inregister.json`, or 6. A page over its budget is refused (IR624). The check warns when a page shows or runs a name whose owner it does not activate (IR619), or warms what is already active or has no code (IR618).
+
+### What an input must be
+
+An owner names constraints, and an action says which of its inputs must meet them ([0125](decisions/0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)). The words are content.
+
+```json
+{
+  "purpose": "Starting a free trial.",
+  "constraints": {
+    "signup.long-password": { "rule": "min-length", "length": 12 },
+    "signup.same-password": { "rule": "matches", "field": "password" }
+  },
+  "actions": {
+    "signup.start": {
+      "purpose": "Starts a free trial with what was typed.",
+      "call": "signup.start",
+      "must": { "password": ["signup.long-password"], "again": ["signup.same-password"] }
+    }
+  }
+}
+```
+
+A field is matched by its `name`, so the page says nothing new.
+
+| Rule | Takes | Fits |
+|---|---|---|
+| `required` | nothing | text, number, yes or no, list |
+| `min-length`, `max-length` | `length` | text, list |
+| `digits`, `email`, `url` | nothing | text |
+| `at-least`, `at-most` | `min`, `max` (a number, or a day as `"2026-03-09"`) | number, day |
+| `matches` | `field`, another input of the same action | any |
+
+- The list is closed. There is no pattern and no formula, and a site adds no rule code.
+- A constraint's name starts with its owner's name. A `must` anywhere may ask for it by name.
+- The words are `constraint.<name>`, or else `constraint.<rule>`, in every language. `{length}`, `{min}` and `{max}` are filled for the reader's region, and a word with number forms picks by that number.
+- The fields around the press and the action's args are judged together, before its call and its `sets`. One refusal and nothing is called or set. A field that is refused has the words and the focus, as the browser does for its own rules.
+- A field's own `minlength`, `maxlength` and `digits` still work. Both are checked, and the check warns when they disagree (IR683).
+- These are not security. The backend checks again.
+
+A slice says it the same way, on its own fields: `"must": { "day": ["booking.from-today"] }`.
+
+- The store judges every write. A write that does not fit keeps the old value and is reported, and an action sets all its values or none.
+- A value read back from storage, another tab or the address that does not fit is left out, as one that does not fit the shape is. The slice then keeps what it has, which as it joins is its starting value.
+- A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
+
+A site that makes its own layer gives it `constraints: definition.contract.constraints`.
 
 ### Keeping fields in the page's address
 

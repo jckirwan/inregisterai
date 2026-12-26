@@ -1,0 +1,188 @@
+import { describe, expect, setDefaultTimeout, test } from 'bun:test';
+import type { Constraint } from '@inregister/definition';
+import type { Problem } from '../src/index.ts';
+import { checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import type { Mutable } from './helpers.ts';
+import type { Definition } from '@inregister/definition';
+
+setDefaultTimeout(WHOLE_CHECK_LIMIT);
+
+/** Puts one more constraint in the signup owner, and says which input of `signup.start` it is on. */
+function constrain(d: Mutable<Definition>, name: string, constraint: Constraint | Record<string, unknown>, input?: string): void {
+  const owner = d.owners['signup']!;
+  owner.constraints = { ...owner.constraints, [name]: constraint as Constraint };
+  d.contract.constraints = { ...d.contract.constraints, [name]: constraint as Constraint };
+  if (input === undefined) return;
+  const action = owner.actions['signup.start']!;
+  action.must = { ...action.must, [input]: [...(action.must?.[input] ?? []), name] };
+  d.contract.actions['signup.start'] = action;
+}
+
+function word(d: Mutable<Definition>, key: string, value: string | { one: string; other: string }): void {
+  for (const language of d.manifest.languages) (d.words[language] as Record<string, unknown>)[key] = value;
+}
+
+const found = (problems: readonly Problem[], code: string): Problem => {
+  const problem = problems.find(one => one.code === code);
+  if (problem === undefined) throw new Error(`no ${code} in ${codes(problems).join(', ')}`);
+  return problem;
+};
+
+describe('constraints (0125)', () => {
+  test('a constraint with its word, on an input the call takes, is fine', () => {
+    expect(codes(checkWith(d => {
+      constrain(d, 'signup.short-company', { rule: 'max-length', length: 40 }, 'company');
+      word(d, 'constraint.signup.short-company', 'Type a shorter name, at most {length} characters.');
+    }))).toEqual([]);
+  });
+
+  test('IR677 must names a constraint that does not exist', () => {
+    const problems = checkWith(d => {
+      d.owners['signup']!.actions['signup.start']!.must = { name: ['signup.need-nmae'] };
+    });
+    expect(found(problems, 'IR677').where).toBe('state/signup.json: actions.signup.start.must.name');
+  });
+
+  test('IR678 must is on an input the action does not take or send', () => {
+    const problems = checkWith(d => {
+      constrain(d, 'signup.need-phone', { rule: 'required' }, 'phone');
+      word(d, 'constraint.signup.need-phone', 'Add a phone number.');
+    });
+    expect(codes(problems)).toEqual(['IR678']);
+  });
+
+  test('IR678 must is not a map of inputs to lists of names', () => {
+    for (const must of [['signup.need-name'], { name: 'signup.need-name' }, { name: [1] }]) {
+      const problems = checkWith(d => {
+        (d.owners['signup']!.actions['signup.start'] as { must?: unknown }).must = must;
+      });
+      expect(codes(problems)).toContain('IR678');
+    }
+  });
+
+  test('IR679 a rule that is not on the list, a missing argument, one too many, and a wrong one', () => {
+    for (const constraint of [{ rule: 'pattern', pattern: 'a+' }, { rule: 'constructor' }, { rule: 'min-length' }, { rule: 'required', length: 2 }, { rule: 'min-length', length: 0 }, { rule: 'min-length', length: '3' }, { rule: 'at-least', min: '2026-02-30' }]) {
+      const problems = checkWith(d => {
+        constrain(d, 'signup.odd', constraint);
+      });
+      expect([constraint, codes(problems)]).toEqual([constraint, ['IR679']]);
+    }
+  });
+
+  test('IR680 the rule does not fit the type of the value', () => {
+    const problems = checkWith(d => {
+      constrain(d, 'signup.from-five', { rule: 'at-least', min: 5 }, 'name');
+      word(d, 'constraint.signup.from-five', 'At least {min}.');
+    });
+    expect(codes(problems)).toEqual(['IR680']);
+  });
+
+  test('IR681 matches names something that is not another input of the action', () => {
+    for (const field of ['password', 'email']) {
+      const problems = checkWith(d => {
+        constrain(d, 'signup.same', { rule: 'matches', field }, 'email');
+        word(d, 'constraint.signup.same', 'These do not match.');
+      });
+      expect([field, codes(problems)]).toEqual([field, ['IR681']]);
+    }
+  });
+
+  test('IR226 a constraint in use with no word, its own or its rule\'s', () => {
+    const problems = checkWith(d => {
+      constrain(d, 'signup.web', { rule: 'url' }, 'company');
+    });
+    expect(found(problems, 'IR226').message).toContain('constraint.url');
+  });
+
+  test('a word for the rule serves a constraint with none of its own, in every language', () => {
+    expect(codes(checkWith(d => {
+      constrain(d, 'signup.web', { rule: 'url' }, 'company');
+      word(d, 'constraint.url', 'Type a web address.');
+    }))).toEqual([]);
+    expect(codes(checkWith(d => {
+      constrain(d, 'signup.web', { rule: 'url' }, 'company');
+      (d.words['en'] as Record<string, unknown>)['constraint.url'] = 'Type a web address.';
+    }))).toEqual(['IR210', 'IR210']);
+  });
+
+  test('IR227 the word has a blank that is not one of the rule\'s arguments', () => {
+    for (const blank of ['{size}', '{field}']) {
+      const problems = checkWith(d => {
+        constrain(d, 'signup.same', { rule: 'matches', field: 'email' }, 'company');
+        word(d, 'constraint.signup.same', `Not the same as ${blank}.`);
+      });
+      expect([blank, codes(problems)]).toEqual([blank, ['IR227']]);
+    }
+  });
+
+  test('IR214 a constraint word nothing uses is warned about', () => {
+    const problems = checkWith(d => {
+      word(d, 'constraint.signup.gone', 'Nobody reads this.');
+    });
+    expect(new Set(codes(problems))).toEqual(new Set(['IR214']));
+  });
+
+  test('IR683 warns when a field\'s own rule disagrees with the action\'s', () => {
+    const problems = checkWith(d => {
+      constrain(d, 'signup.short-company', { rule: 'max-length', length: 40 }, 'company');
+      word(d, 'constraint.signup.short-company', 'At most {length}.');
+      const text = JSON.stringify(entry(d, 'signup-form').composition).replace('"name":"company"', '"name":"company","maxlength":60');
+      entry(d, 'signup-form').composition = JSON.parse(text);
+    });
+    expect(codes(problems)).toEqual(['IR683']);
+    expect(problems[0]!.severity).toBe('warning');
+    expect(problems[0]!.message).toContain('maxlength');
+  });
+
+  test('a constraint name starts with its owner, and has one owner', () => {
+    expect(codes(checkWith(d => {
+      constrain(d, 'team.odd', { rule: 'required' });
+    }))).toEqual(['IR626']);
+    expect(codes(checkWith(d => {
+      constrain(d, 'signup.odd', { rule: 'required' });
+      d.owners['team']!.constraints = { 'signup.odd': { rule: 'required' } };
+    }))).toEqual(expect.arrayContaining(['IR614']));
+    expect(codes(checkWith(d => {
+      constrain(d, 'signup.not a name', { rule: 'required' });
+    }))).toEqual(['IR612']);
+  });
+
+  /** Puts a `must` on the `trial` slice, with the constraint it names and its word. */
+  function onTrial(d: Mutable<Definition>, constraint: Record<string, unknown>, field: string): void {
+    const owner = d.owners['trial']!;
+    owner.constraints = { 'trial.odd': constraint as unknown as Constraint };
+    d.contract.constraints = { ...d.contract.constraints, 'trial.odd': constraint as unknown as Constraint };
+    const slice = owner.slices['trial']!;
+    slice.must = { [field]: ['trial.odd'] };
+    d.contract.state['trial'] = slice;
+    word(d, 'constraint.trial.odd', 'Not this.');
+  }
+
+  test('a slice with a rule its starting value meets is fine', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'max-length', length: 200 }, 'message')))).toEqual([]);
+  });
+
+  test('an empty start is how a form begins, so a rule it does not meet yet is not refused', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'required' }, 'message')))).toEqual([]);
+    expect(codes(checkWith(d => onTrial(d, { rule: 'min-length', length: 3 }, 'message')))).toEqual([]);
+  });
+
+  test('IR682 a slice starts with a value that does not fit its rules', () => {
+    const problems = checkWith(d => {
+      onTrial(d, { rule: 'min-length', length: 3 }, 'message');
+      (d.contract.state['trial']!.initial as { message: string }).message = 'no';
+    });
+    expect(codes(problems)).toEqual(['IR682']);
+    expect(problems[0]!.where).toBe('state/trial.json: slices.trial.initial.message');
+  });
+
+  test('IR678 a slice\'s must is on a field it does not have, and IR680 on one of the wrong type', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'required' }, 'nothing')))).toEqual(['IR678']);
+    expect(codes(checkWith(d => onTrial(d, { rule: 'email' }, 'accepted')))).toEqual(['IR680']);
+  });
+
+  test('IR681 matches is not for a slice', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'matches', field: 'css' }, 'message')))).toEqual(['IR681']);
+  });
+
+});
