@@ -153,7 +153,7 @@
     "most": "3s"
   },
   "--menu-hold-page": {
-    "purpose": "Whether an open menu holds the page still, as a shadcn/ui or MUI menu does, so scrolling goes to the menu and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The menu fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
+    "purpose": "Whether an open menu holds the page still, so scrolling goes to the menu and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The menu fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
     "default": "hold",
     "kind": "keyword",
     "values": [
@@ -162,7 +162,7 @@
     ]
   },
   "--select-hold-page": {
-    "purpose": "Whether an open select list holds the page still, as a shadcn/ui or MUI select does, so scrolling goes to the list and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The list fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
+    "purpose": "Whether an open select list holds the page still, so scrolling goes to the list and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The list fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
     "default": "hold",
     "kind": "keyword",
     "values": [
@@ -1651,7 +1651,7 @@
     "most": "160px"
   },
   "--dialog-shadow": {
-    "purpose": "The shadow under a dialog, a window in the middle of the screen, when its page names no shadow step. The default is the card shadow. It is not folded into the drawer's: a library draws a dialog higher than a drawer (MUI's is elevation 24 against 16).",
+    "purpose": "The shadow under a dialog, a window in the middle of the screen, when its page names no shadow step. The default is the card shadow. It is apart from the drawer's, so a brand can draw a dialog higher than a drawer.",
     "default": "var(--card-shadow)",
     "kind": "shadow",
     "scale": "shadow",
@@ -2060,7 +2060,7 @@
     "most": "48px"
   },
   "--button-quiet-padding-inline": {
-    "purpose": "How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones (MUI's) can say so. A text button, drawn as words alone, has none.",
+    "purpose": "How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones can say so. A text button, drawn as words alone, has none.",
     "default": "var(--button-padding-inline)",
     "kind": "length",
     "least": "0px",
@@ -2074,14 +2074,14 @@
     "most": "160px"
   },
   "--button-secondary-padding-block": {
-    "purpose": "How much room a second button has above and below its words. The default is the button's own, so a brand whose outlined button takes the edge out of its padding (MUI's) can say so.",
+    "purpose": "How much room a second button has above and below its words. The default is the button's own, so a brand whose outlined button takes the edge out of its padding can say so.",
     "default": "var(--button-padding-block)",
     "kind": "length",
     "least": "0px",
     "most": "160px"
   },
   "--button-min-width": {
-    "purpose": "The least width of a button, so a short word is not drawn as a narrow chip. 0px sets none. A brand sets it when its buttons keep a width (MUI's are at least 64px).",
+    "purpose": "The least width of a button, so a short word is not drawn as a narrow chip. 0px sets none. A brand sets it when its buttons keep a least width.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
@@ -2102,21 +2102,21 @@
     "most": "160px"
   },
   "--radio-gap": {
-    "purpose": "The room between a radio and its words. The default is the control gap. A library sets its own when its radio is drawn larger than its checkbox and its words must start at the same place (MUI's radio is 20px against the checkbox's 18px, so its gap is 1px less).",
+    "purpose": "The room between a radio and its words. The default is the control gap. A brand sets its own when its radio is drawn larger than its checkbox and the words of both must start at the same place.",
     "default": "var(--control-gap)",
     "kind": "length",
     "least": "0px",
     "most": "160px"
   },
   "--switch-gap": {
-    "purpose": "The room between a switch and its words. The default is the control gap. A library sets its own because its track is wider than a box and its words start from the edge of the track (shadcn's is 8px where its boxes keep 12px, MUI's is 9px).",
+    "purpose": "The room between a switch and its words. The default is the control gap. The words start from the edge of the track, which is wider than a box, so a brand may set a room of its own here.",
     "default": "var(--control-gap)",
     "kind": "length",
     "least": "0px",
     "most": "160px"
   },
   "--radio-size": {
-    "purpose": "The width and height of a radio. The default is the tick size, so a brand whose radio is drawn larger than its checkbox (MUI's is 20px against 18px) can say so.",
+    "purpose": "The width and height of a radio. The default is the tick size, so a brand whose radio is drawn larger than its checkbox can say so.",
     "default": "var(--tick-size)",
     "kind": "length",
     "least": "0px",
