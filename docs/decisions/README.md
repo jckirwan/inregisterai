@@ -132,7 +132,6 @@ Each record says what was decided, why, and what follows from it, and names the 
 - **Replaced by** another record, linked: no longer holds.
 
 `tools/records/records.test.ts` holds this in CI, as part of `bun test`.
-||||||| 609508e3
 
 ## Adding one
 
