@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createGateway } from '../src/index.ts';
+import { askLiveTicket } from '../../web/src/server/live-ticket.ts';
 import type { GatewayOptions } from '../src/index.ts';
 
 /** The site's gateway asks the registry for the one-time code, and hands the browser only the code (#380, 0123). */
@@ -83,5 +84,18 @@ describe('POST /live-ticket', () => {
     for (const live of [{ registry: REGISTRY, key: '' }, { registry: 'http://registry.example.com/p/shop', key: KEY }, { registry: `${REGISTRY}?key=1`, key: KEY }, { registry: 'not an address', key: KEY }]) {
       expect(() => createGateway({ contract: { calls: {} }, clientOf: () => 'caller', live })).toThrow();
     }
+  });
+});
+
+describe('asking for a code with a key that cannot be sent', () => {
+  test.each(['stand-in-key\nsecond-line', 'stand-in-key-\u2603', 'stand-in-key\r\n'.repeat(2)])('says only our own words for %j', async key => {
+    const problem = await askLiveTicket('http://127.0.0.1:9', key, AbortSignal.timeout(2_000)).then(
+      () => undefined,
+      (thrown: unknown) => thrown,
+    );
+    expect(problem).toBeInstanceOf(Error);
+    const all = `${String(problem)}\n${(problem as Error).stack ?? ''}\n${JSON.stringify(problem, Object.getOwnPropertyNames(problem as object))}`;
+    expect(all).not.toContain('stand-in-key');
+    expect((problem as Error).message).toBe('the registry could not be asked');
   });
 });

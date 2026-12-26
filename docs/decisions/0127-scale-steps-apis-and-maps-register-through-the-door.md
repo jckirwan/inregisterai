@@ -11,12 +11,16 @@ Each registry has an arrow into the state registry, and there is one door. A new
 
 ## Decision
 
-1. **A change may carry `scales`, `apis` and `maps`.** Each is checked as the files are. Any writer may send them, as with a new brand. The sign-in adapter an API may name still needs the maintainer.
+1. **A change may carry `scales`, `apis` and `maps`.** Each is checked as the files are. Writing or changing a call, and adding or changing an API that sends no login and no secret, is open to any writer, as with a new brand. The sign-in adapter an API may name still needs the maintainer, and so does what decision 7 says.
 2. **Steps go on scales that are there.** The door takes `steps`, `after` and `before`. It does not take a new scale, or change what a scale reads or draws.
 3. **The door adds the floors a new step needs.** Where a scale asks for a floor on each step, the door writes it with the step, from the scale's own rule. A writer cannot choose a weaker one, and every brand must meet it.
 4. **The door cannot take a step or a brand out.** So a scale holds at most 64 steps.
 5. **An API or a map is removed with `null`**, and one that a call or a page still uses stays.
 6. **The live definition carries every API**, not only those a session needs, so a site sees a new one.
+7. **Sending a visitor's login or a secret to a new place needs the maintainer** (on a project, one of its owners). Decided by the maintainer, for now. It is refused as IR906.
+   - The door lists each pair of what is sent (the visitor's login, or a named `$secret`) and where (the API and the setting its address is in, or the app's own backend). It counts an API's session and headers and the headers of every call to it. A pair the definition did not have before the change needs the maintainer. Taking a pair away is open to any writer.
+   - A login from another provider counts as something new to send. A session's `header` and `prefix` do not count: the same login goes to the same place.
+   - Files edited in a repository are not held to this, since a pull request reviews them.
 
 ## Consequences
 

@@ -66,7 +66,7 @@ function accepted(change: Change): readonly string[] {
 
 const step: Change = { scales: { space: { steps: [9] } }, brands: { shared: { '--space-9': '8rem' } } };
 const api: Change = {
-  apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' }, headers: { Authorization: { $secret: 'cms.token', prefix: 'Bearer ' } } } },
+  apis: { cms: { purpose: 'The content service.', base: { $setting: 'cms.url' }} },
   calls: { 'cms.posts': { purpose: 'The posts.', backend: { method: 'GET', path: '/posts', api: 'cms' }, returns: [{ title: 'string' }] } },
 };
 const map: Change = { ...api, maps: { 'post-cards': { purpose: 'Posts as cards.', from: 'cms.posts', shape: [{ title: 'string' }] } } };
@@ -111,6 +111,18 @@ describe('scale steps through the door', () => {
   test('a fill step brings the floors its scale asks for, and every brand is held to them', () => {
     const bad = refused({ scales: { wash: { steps: ['loud'] } }, brands: { shared: { '--wash-loud': '#FFFFFF', '--wash-loud-text': '#FFFFFF' } } });
     expect(bad).toContain('IR505');
+  });
+
+  test('a very long list is refused before it is searched', () => {
+    registry.problems;
+    const many = Array.from({ length: 150_000 }, (_, index) => `x-${index}`);
+    for (const scales of [{ space: { steps: many } }, { space: { steps: ['9'], after: Object.fromEntries(many.map(step => [step, 8])) } }, Object.fromEntries(many.map(name => [name, {}]))]) {
+      const from = performance.now();
+      const answer = registry.register({ scales } as unknown as Change);
+      expect(performance.now() - from).toBeLessThan(1500);
+      expect(answer.accepted).toBe(false);
+      expect(answer.problems.length).toBeLessThan(5);
+    }
   });
 
   test('a fill step a brand can show is written with its floors', () => {

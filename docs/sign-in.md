@@ -154,6 +154,6 @@ curl -X PUT https://<registry>/gateway/tokens -H "Authorization: Bearer <write k
   -H "content-type: application/json" -d '{ "secrets": { "cms.token": "<the token>" } }'
 ```
 
-Only the project's owner or the maintainer sets the address, or takes every value away with `DELETE`; any writer sets the token. The registry forwards only named `GET` calls of `site-token` APIs to that address, from any site, at most 120 a minute from one caller. Any other call or method gets the same 404 as a project that is not there. It never shows a token back.
+Only the project's owner or the maintainer sets the address, or takes every value away with `DELETE`; any writer sets the token. An address is set for the APIs that read it at that time. An API that reads it later is sent nothing until the owner sets the address again, and the others keep working. The registry forwards only named `GET` calls of `site-token` APIs to that address, from any site, at most 120 a minute from one caller. Any other call or method gets the same 404 as a project that is not there. It never shows a token back.
 
 A token is bound to everything that uses it: the whole API card and every call card to that API (method, path, what it takes, fixed values, headers, wait), with each setting's value. Only a call's words and the shape of its answer are left out. Change any of it, and the token is cleared and must be given again. The registry's gateway never handles a visitor's session.

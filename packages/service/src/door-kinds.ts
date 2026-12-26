@@ -32,6 +32,9 @@ export function scaleStepProblems(given: unknown, before: Definition): Problem[]
   if (given === undefined) return [];
   if (!isObject(given)) return [refusal('"scales" must be a map of scales.', '(the change): scales', 'Send { "space": { "steps": [9] } }.')];
   const names = Object.keys(before.scales);
+  // The counts are held before anything is walked or searched.
+  if (Object.keys(given).length > names.length) return [refusal(`This change names more scales than there are, and the door adds no new scales.`, '(the change): scales', `The scales are ${names.join(', ')}.`)];
+  const tooMany = (name: string, count: number): Problem => refusal(`This would give "${name}" ${count} steps or places. The most the door grows a scale to is ${MAX_SCALE_STEPS}.`, `brands/scales.json: ${name}`, 'Send fewer, and use a step that is there.');
   return Object.entries(given).flatMap(([name, sent]): Problem[] => {
     const where = `brands/scales.json: ${name}`;
     const scale = ownValue(before.scales, name);
@@ -40,13 +43,14 @@ export function scaleStepProblems(given: unknown, before: Definition): Problem[]
     const extra = Object.keys(sent).filter(key => !['steps', 'after', 'before'].includes(key));
     if (extra.length > 0) return [refusal(`The scale "${name}" was sent with ${extra.map(key => `"${key}"`).join(', ')}, which the door does not take. What a scale reads and draws does not change here.`, where, 'Send "steps", and "after" or "before" to say where they go.')];
     const steps = sent['steps'];
+    const count = Math.max(Array.isArray(steps) ? scale.steps.length + steps.length : 0, ...[sent['after'], sent['before']].map(one => (isObject(one) ? Object.keys(one).length : 0)));
+    if (count > MAX_SCALE_STEPS) return [tooMany(name, count)];
     if (!Array.isArray(steps) || steps.length === 0 || !steps.every(isStep)) return [refusal(`The new steps of "${name}" must be a list of names: lowercase letters, digits and hyphens, at most 32.`, where, 'Send { "steps": ["9"] }.')];
     const places = [sent['after'], sent['before']].filter(one => one !== undefined);
     if (!places.every(one => isObject(one) && Object.entries(one).every(([step, anchor]) => isStep(step) && isStep(anchor)))) return [refusal(`"after" and "before" of "${name}" must say a new step and the step it goes beside.`, where, 'Such as "after": { "9": 8 }.')];
     const have = scale.steps.map(String);
     const taken = steps.map(String).filter((step, index, all) => have.includes(step) || all.indexOf(step) !== index);
     if (taken.length > 0) return [refusal(`The scale "${name}" already has the step ${taken.map(step => `"${step}"`).join(', ')}, or it is sent twice.`, where, `Its steps are ${have.join(', ')}. To change what a step looks like, set its brand setting.`)];
-    if (have.length + steps.length > MAX_SCALE_STEPS) return [refusal(`This would give "${name}" ${have.length + steps.length} steps. The most the door grows a scale to is ${MAX_SCALE_STEPS}.`, where, 'Use a step that is there.')];
     return [];
   });
 }
@@ -149,8 +153,9 @@ export function kindsNamed(definition: Definition, name: string): Got[] {
   return out;
 }
 
-/** The most lines of one kind a search gives. */
+/** The most lines of one kind a search gives, and the most further names it then lists. */
 const MOST_LINES = 8;
+const MOST_MORE = 40;
 
 /**
  * The brands, scales, APIs and maps a search asks for, as the lines `find` adds. Every word of the search must fit, and one
@@ -158,7 +163,7 @@ const MOST_LINES = 8;
  */
 export function findKinds(definition: Definition, query: string): string {
   const split = (text: string): string[] => text.toLowerCase().split(/[^a-z0-9]+/).filter(word => word !== '');
-  const wanted = split(query);
+  const wanted = [...new Set(split(query))];
   if (wanted.length === 0) return '';
   const lines = (title: string, kinds: readonly string[], all: readonly { name: string; words: string; line: string }[]): string => {
     const found = all.filter(({ name, words }) => {
@@ -167,7 +172,7 @@ export function findKinds(definition: Definition, query: string): string {
       return wanted.some(word => own.includes(word)) && wanted.every(word => about.has(word));
     });
     if (found.length === 0) return '';
-    const more = found.length > MOST_LINES ? `\n- and ${found.length - MOST_LINES} more: ${found.slice(MOST_LINES).map(one => one.name).join(', ')}` : '';
+    const more = found.length > MOST_LINES ? `\n- and ${found.length - MOST_LINES} more: ${found.slice(MOST_LINES, MOST_LINES + MOST_MORE).map(one => one.name).join(', ')}${found.length > MOST_LINES + MOST_MORE ? ', and others. Search by name' : ''}` : '';
     return `\n\n${title} (read with get):\n${found.slice(0, MOST_LINES).map(one => `- ${one.line}`).join('\n')}${more}`;
   };
   const { manifest, scales, contract } = definition;

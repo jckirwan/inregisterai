@@ -121,7 +121,7 @@ const changeShape = {
     .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
     .optional()
     .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. A step cannot be taken out'),
-  apis: z.record(z.string(), z.union([items, z.null()])).optional().describe('APIs besides the app\'s own backend, by name: { purpose, base: { "$setting": "cms.url" }, headers?, session? }. No address or token is typed in: name a setting or a secret the site gives. A call then says "api". null removes one no call uses'),
+  apis: z.record(z.string(), z.union([items, z.null()])).optional().describe('APIs besides the app\'s own backend, by name: { purpose, base: { "$setting": "cms.url" }, headers?, session? }. No address or token is typed in: name a setting or a secret the site gives. A call then says "api". null removes one no call uses. A new place for a visitor\'s login or a secret needs the maintainer'),
   maps: z.record(z.string(), z.union([items, z.null()])).optional().describe('Maps from a call\'s answer to a block\'s shape, by name: { purpose, from: "<call>", shape }. The code is the site\'s own. null removes one no page uses'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
@@ -134,7 +134,7 @@ const changeShape = {
   tiers: z.unknown().optional().describe('What state/tiers.json holds, such as { "always": ["session"] }. Only the maintainer (on a project, one of its owners) may send this. null removes the file'),
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
-  calls: items.optional().describe('Calls by name'),
+  calls: items.optional().describe('Calls by name. A new place for a visitor\'s login or a secret needs the maintainer'),
   helpers: z.record(z.string(), z.unknown()).optional().describe('Helpers of your own by name, with a dot in it. Use find first: one may do this already. helpers["stock.tone"] = { purpose, value, takes, returns, steps: { low: { "@value": "compare", "is": "below", "than": "@args.few" }, tone: { "@steps.low": "match", "to": true, "then": "warning", "else": "success" } }, gives: "@steps.tone", cases: [{ value: 3, args: { few: 5 }, gives: "warning" }] }. Each step is one of the product\'s helpers and reads only @value, @args and the steps above. There is no code. The door runs every case. A page uses it as { "@item.left": "stock.tone", "few": 5 }. For real sums, call a backend. null removes one no page uses'),
   locks: z
     .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
@@ -257,7 +257,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'register',
     {
       description:
-        'Hand a change to the registry, with any font or image files it needs. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check.',
+        'Hand a change to the registry, with any font or image files it needs. It is checked first. If it would add a problem it is refused, nothing is written, and the answer says what is wrong and what to do. If it passes it is written to the definition files and the generated files, so there is no need to try it first or to run the check after. One call can carry several parts, such as new words and the edit that uses them. Use this in place of editing the definition files by hand. It is the one way to write: words, brand settings, blocks, pages. The answer names only the definition files that changed. Do not open generated files to check. Sending a visitor\'s login or a secret to a place it does not go yet needs the maintainer (IR906): when refused for that, ask your person, and send the rest of the change without that part.',
       inputSchema: closed(changeShape),
       annotations: { readOnlyHint: false, destructiveHint: false, idempotentHint: true },
     },
@@ -283,7 +283,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       if (!answer.accepted) {
         const wired = asked.map(one => (typeof one === 'string' ? one : one.name)).filter(name => registry.recipe(name)?.wiring !== undefined);
         const wiring = wired.length === 0 ? '' : `\nA recipe here is wired with pieces of your own, sent in the same call: get ${wired.map(name => `"${name}"`).join(', ')} shows them.`;
-        return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}${wiring}`, true);
+        // What only the maintainer may send, a person can: the tool is told to ask, and to carry on with the rest.
+        const ask = answer.problems.some(problem => problem.code === 'IR906') ? '\nFor IR906, ask your person: the maintainer, or on a project one of its owners, sends that part while signed in. Send the rest of the change now without it.' : '';
+        return text(`Refused. ${said === '' ? 'Nothing was written.' : `The files stay stored (${stored.join(', ')}); nothing else was written.`}\n${problemLines(answer.problems)}${wiring}${ask}`, true);
       }
       // What each recipe registered takes, so writing a screen with it needs no second read.
       const takes = asked.map(one => (typeof one === 'string' ? one : (one.as ?? one.name))).map(name => formatFound({ query: name, found: registry.find(name).found.filter(item => item.name === name), leftOut: [] }));

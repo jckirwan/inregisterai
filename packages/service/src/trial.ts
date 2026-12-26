@@ -8,7 +8,7 @@
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import { ownValue } from '@inregister/definition';
 import { readLimited } from './body.ts';
-import { RateWindow, clientAddress } from './rate.ts';
+import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import type { Registry } from './registry.ts';
 
 export interface TrialOptions {
@@ -58,7 +58,7 @@ export function createTrial(registry: Registry, options: TrialOptions, behindPro
         return void response.end();
       }
       if (request.method !== 'POST' && request.method !== 'DELETE') return refuse(405, 'Only POST and DELETE are answered here.', 'Send POST to try a colour, or DELETE to put it back.');
-      if (tries.over(clientAddress(request, behindProxy))) return refuse(429, 'Too many tries. Wait a minute and try again.', 'At most 30 tries a minute are answered.');
+      if (tries.over(addressGroup(clientAddress(request, behindProxy)))) return refuse(429, 'Too many tries. Wait a minute and try again.', 'At most 30 tries a minute are answered.');
       if (request.method === 'DELETE') {
         request.resume();
         return say(200, { accepted: true, message: '', css: '' });
