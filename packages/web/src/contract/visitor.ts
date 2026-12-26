@@ -108,6 +108,14 @@ export interface Visitor {
   close(): void;
 }
 
+/** Is this call's answer the visitor's own, by what these calls and APIs say: marked so, or made with their session. */
+export function isVisitorIn(calls: Readonly<Record<string, Call>>, apis: Readonly<Record<string, Api>> | undefined, name: string): boolean {
+  const call = ownValue(calls, name);
+  const api = call?.backend?.api;
+  const source = api === undefined ? undefined : ownValue(apis, api)?.session?.source;
+  return call?.visitor === true || (source !== undefined && VISITOR_SOURCES.includes(source));
+}
+
 /** Is an error the gateway's 401, which means the visitor is signed out? */
 export function isSignedOut(error: unknown): boolean {
   return typeof error === 'object' && error !== null && (error as { status?: unknown }).status === 401;
@@ -148,7 +156,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     const api = ownValue(calls, name)?.backend?.api;
     return (api === undefined ? undefined : ownValue(apis, api)?.session?.source) ?? 'none';
   };
-  const visitorCalls = Object.keys(calls).filter(name => ownValue(calls, name)?.visitor === true || VISITOR_SOURCES.includes(sourceOfCall(name)));
+  const visitorCalls = Object.keys(calls).filter(name => isVisitorIn(calls, apis, name));
   /** Calls that go through the gateway. Its 401 means the visitor is signed out; a public API's 401 is that API's own business. */
   const gatewayCalls = Object.keys(calls).filter(name => sourceOfCall(name) !== 'none');
   // Worked out each time, since slices join and leave. Which are the visitor's is as built: `setContract` keeps it so.

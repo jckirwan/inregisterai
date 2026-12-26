@@ -67,6 +67,8 @@ export interface CacheOptions {
   readonly salt?: () => string | undefined;
   /** May this call be made, and its answer kept, now? Asked before each fetch and again when the answer comes (0060). */
   readonly mayHold?: (call: string) => boolean;
+  /** Why a call is not made at all, or undefined. An entry for one says so, and is not asked again. */
+  readonly closed?: (call: string) => string | undefined;
   /** How long a failed call waits before it is asked again, in milliseconds: the first wait, doubled each failure up to the most. Default 1 second to 1 minute. */
   readonly backoff?: { readonly first: number; readonly most: number };
 }
@@ -357,6 +359,11 @@ export function createCache(options: CacheOptions): Cache {
   /** Starts one fetch for an entry. Two askers share it. A change that comes while it runs gives one more after it, never more. A failure waits out its back-off first. */
   const fetchEntry = (entry: Entry): Promise<void> => {
     if (entry.inflight !== undefined) return entry.inflight;
+    const shut = options.closed?.(entry.call);
+    if (shut !== undefined) {
+      if (entry.snapshot.status !== 'failed' || entry.snapshot.error !== shut) publish(entry, { status: 'failed', error: shut, fetching: false });
+      return Promise.resolve();
+    }
     if (waiting(entry)) {
       scheduleRetry(entry);
       return Promise.resolve();

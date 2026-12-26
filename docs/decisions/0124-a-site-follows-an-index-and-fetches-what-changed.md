@@ -133,7 +133,15 @@ An owner of state has to do with the visitor when, as the site holds it or as th
 
 Such an owner keeps what it was built with, and a new one answers `absent`. So which slices are a visitor's is always what the site was built with, at every load, whether or not the registry answers. A visitor's call that nothing is done with, and every owner none of this reaches, change live as above.
 
-This holds for app state. It does not hold for pages, which also follow live: a page can bind a visitor's answer into what it hands a public action, as a built page can.
+Pages follow live too, and the check reads a page against the contract that came with it. So the layer reads that contract before the page is drawn, also for a site that follows only `definition`. Where the contract and the build differ, the layer shuts what the build holds as public, until a build:
+
+| The registry has | This site |
+|---|---|
+| As the visitor's, a slice the build holds as public | Writes nothing more into it. An action that sets it is not done |
+| As the visitor's, a call the build makes as public | Does not make it, and drops the answer it had. An action that makes it is not done |
+| An action that no longer writes one of its inputs to public state, where the build still does | Does not do the action. The door has judged every input the registry's action does write there, and a fixed value is no one's |
+
+One line on the console says each. A site with no sign-in is left alone. A React app that reads pages with `usePageData` is covered only where it hands the app state to `setContract`, as `followDefinition` does with `onApp`.
 
 When a site holds a value and the declaration changes:
 
