@@ -1,5 +1,6 @@
 import type { Action, AnswerMap, Api, BehaviourCard, BlockCard, Call, Formatter, Helper, IconNode, Manifest, PageCard, StateSlice, Words } from '@inregister/definition';
 import type { Plan } from '@inregister/definition/plan';
+import type { PieceIndex } from '@inregister/definition/pieces';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
 
@@ -75,6 +76,8 @@ export interface WebImages {
 
 /** Everything in `generated/web/definition.json`. */
 export interface WebDefinition {
+  /** The hashes of the pieces this was built with (0124). `generate` writes it; a registry's `definition` key has none. */
+  readonly index?: PieceIndex;
   /** True where the site is fixed at build time (0089): it holds what its pages reach, and follows no registry. */
   readonly fixed?: boolean;
   readonly manifest: Manifest;
