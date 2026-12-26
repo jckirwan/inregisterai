@@ -2,6 +2,7 @@ import { validate } from '@inregister/definition/schema';
 import { isAllowedHeader, isRead, sentAs } from '@inregister/definition';
 import type { Api, Call, SessionSource } from '@inregister/definition';
 import type { Connector, ConnectorRequest } from '../../web/src/contract/connector.ts';
+import { TICKET_WAIT, askLiveTicket, ticketAddress } from '../../web/src/server/live-ticket.ts';
 
 export type { Connector, ConnectorRequest };
 
@@ -17,6 +18,9 @@ export type { Connector, ConnectorRequest };
  * - `POST <prefix>/call/<name>` with `{ "input": { ... } }`: makes the named call.
  * - `GET <prefix>/session`: `{ "signedIn": true | false }`, and nothing else about the visitor.
  * - `POST <prefix>/sign-out`: ends the session at the provider and clears the cookie.
+ *
+ * With `live`, a fourth: `POST <prefix>/live-ticket` answers `{ "ticket": "..." }`, a one-time code that opens a hosted
+ * project's live socket (0025, 0123). The project's key stays here.
  */
 
 /** What the gateway needs of the definition: the calls, the APIs, and which pages need a signed-in visitor. No token is in it. */
@@ -115,6 +119,12 @@ export interface GatewayOptions {
    * backend, for example. The registry's own gateway takes none.
    */
   readonly connectors?: Readonly<Record<string, GatewayConnector>>;
+  /**
+   * For a site that follows a project on a hosted registry (0123): the project's address, such as
+   * `https://registry.example.com/p/shop`, and its key. The gateway asks for one-time codes with the key and hands the
+   * browser only the code. Anyone who can reach the gateway can follow the project.
+   */
+  readonly live?: { readonly registry: string; readonly key: string };
   /** Told what happened to each call, by name and status. Never a token, a session or an input. */
   readonly log?: (line: string) => void;
   /**
@@ -373,6 +383,11 @@ export function createGateway(options: GatewayOptions): Gateway {
       const provider = api.session?.provider;
       if (api.session?.source === 'provider' && (provider === undefined || !adapters.has(provider))) throw new Error(`The API "${name}" takes the visitor's session from the provider "${provider ?? ''}", whose adapter was not given.`);
     }
+  }
+
+  if (options.live !== undefined) {
+    if (options.live.key === '') throw new Error('The project key in "live" is empty. Give the gateway its value, or leave "live" out.');
+    ticketAddress(options.live.registry);
   }
 
   const connectors = new Map(Object.entries(options.connectors ?? {}));
@@ -1114,6 +1129,17 @@ export function createGateway(options: GatewayOptions): Gateway {
           if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
           log('gateway: the session ask failed');
           return json(503, { error: 'Sign-in cannot be checked just now. Try again in a moment.' });
+        }
+      }
+      if (rest === '/live-ticket' && options.live !== undefined) {
+        if (request.method !== 'POST') return json(405, { error: 'Ask for a code with POST.' }, { allow: 'POST' });
+        try {
+          return json(200, { ticket: await askLiveTicket(options.live.registry, options.live.key, AbortSignal.timeout(TICKET_WAIT), send) });
+        } catch (problem) {
+          // Only our own words are said: what else an error holds may name the key.
+          const why = problem instanceof Error && problem.message.startsWith('the registry answered') ? problem.message : 'the registry could not be asked';
+          log(`gateway: live-ticket 502 (${why})`);
+          return json(502, { error: 'The registry gave no code to follow it with.' });
         }
       }
       if (rest === '/sign-out') {
