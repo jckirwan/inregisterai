@@ -2,7 +2,7 @@ import { DATE_SHOWS, DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATT
 import type { Bind, Definition, Formatter, FormatterKind, Schema } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
+import { closestIn } from './lookup.ts';
 
 /**
  * Named formatters (0067): how a value is shown as words, for the page's language and region. A structure never formats a value
@@ -113,7 +113,7 @@ export function formattedShape(definition: Definition, bind: Bind, given: Schema
     out.push(error('IR316', `"${bind.$bind}" is passed through the helper "${bind.via}" and shown by the formatter "${name}". A bind does one or the other.`, where, 'Keep "as" and take "via" away. A formatter shows the missing word for a value that is left out, so "or" is not needed.'));
   }
   if (formatter === undefined) {
-    const close = closestNames(name, Object.keys(formatters));
+    const close = closestIn(definition, name, formatters);
     const names = Object.keys(formatters);
     const fix =
       close.length > 0

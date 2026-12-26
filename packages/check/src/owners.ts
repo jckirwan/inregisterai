@@ -2,7 +2,6 @@ import { BUDGET_RANGE, DEFAULT_BUDGET, OWNER_FIELDS, WAIT_RANGE, isPage, ownerOf
 import type { Definition, Owner, PageCard } from '@inregister/definition';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { withoutComments } from './registry.ts';
 import { allCards } from './walk.ts';
 import { closestIn, ownerOf } from './lookup.ts';
@@ -133,7 +132,7 @@ function checkOwnerFile(definition: Definition, owner: Owner, out: Problem[]): v
         `${owner.file}: ${field}`,
         registryOnly
           ? 'Take it out. Tiers are set in state/tiers.json, and a page lists what it activates and warms on its own card.'
-          : `${closestNames(field, OWNER_FIELDS, 1).map(near => `Use "${near}" in place of "${field}", or take it out.`)[0] ?? 'Take it out.'} An owner's file has ${quoteList(OWNER_FIELDS)}.`,
+          : `${closestIn(definition, field, OWNER_FIELDS, 1).map(near => `Use "${near}" in place of "${field}", or take it out.`)[0] ?? 'Take it out.'} An owner's file has ${quoteList(OWNER_FIELDS)}.`,
       ),
     );
   }
@@ -230,7 +229,7 @@ function checkPageNames(definition: Definition, out: Problem[]): void {
     for (const list of ['activates', 'warms'] as const) {
       for (const name of card[list] ?? []) {
         if (ownerOfName(plan.names, name) !== undefined) continue;
-        const close = closestNames(name, known);
+        const close = closestIn(definition, name, known);
         out.push(error('IR615', `"${card.name}" ${list === 'activates' ? 'activates' : 'warms'} "${name}", but no owner declares that name.`, `${card.file}: ${list}`, close.length > 0 ? `Declare it in an owner first, or use a name that exists. The closest are ${quoteList(close)}.` : 'Declare it in an owner first, in state/<owner>.json.'));
       }
     }

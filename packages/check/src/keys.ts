@@ -5,7 +5,7 @@
 import type { Action, Call, Definition, StateSlice } from '@inregister/definition';
 import { error, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
+import { closestIn } from './lookup.ts';
 
 // Tied to the types, so a field added there and not here does not compile.
 const SLICE = { purpose: true, shape: true, initial: true, keep: true, shareAcrossTabs: true, visitor: true, address: true, must: true } as const satisfies Record<keyof Required<StateSlice>, true>;
@@ -15,13 +15,13 @@ const CALL = { purpose: true, backend: true, headers: true, fixed: true, takes: 
 /** Words other tools use for a field, which are not spelled like it. */
 const MEANT: Readonly<Record<string, string>> = { start: 'initial', default: 'initial', defaultValue: 'initial', initialValue: 'initial', value: 'initial', schema: 'shape', type: 'shape', description: 'purpose', persist: 'keep', args: 'takes', input: 'takes', output: 'returns', response: 'returns', set: 'sets', then: 'runs' };
 
-function held(item: unknown, fields: Readonly<Record<string, true>>, kind: string, name: string, where: string, out: Problem[]): void {
+function held(definition: Definition, item: unknown, fields: Readonly<Record<string, true>>, kind: string, name: string, where: string, out: Problem[]): void {
   if (typeof item !== 'object' || item === null || Array.isArray(item)) return;
   const known = Object.keys(fields);
   for (const key of Object.keys(item)) {
     if (Object.hasOwn(fields, key)) continue;
     const said = Object.hasOwn(MEANT, key) ? MEANT[key]! : '';
-    const near = Object.hasOwn(fields, said) ? said : closestNames(key, known, 1)[0];
+    const near = Object.hasOwn(fields, said) ? said : closestIn(definition, key, fields, 1)[0];
     const article = /^[aeiou]/.test(kind) ? 'an' : 'a';
     out.push(
       error(
@@ -36,8 +36,8 @@ function held(item: unknown, fields: Readonly<Record<string, true>>, kind: strin
 
 export function checkKeys(definition: Definition, out: Problem[]): void {
   for (const owner of Object.values(definition.owners)) {
-    for (const [name, slice] of Object.entries(owner.slices)) held(slice, SLICE, 'slice', name, owner.legacy === true ? `contract/state.json: ${name}` : `${owner.file}: ${name}`, out);
-    for (const [name, action] of Object.entries(owner.actions)) held(action, ACTION, 'action', name, owner.legacy === true ? `contract/actions.json: ${name}` : `${owner.file}: ${name}`, out);
+    for (const [name, slice] of Object.entries(owner.slices)) held(definition, slice, SLICE, 'slice', name, owner.legacy === true ? `contract/state.json: ${name}` : `${owner.file}: ${name}`, out);
+    for (const [name, action] of Object.entries(owner.actions)) held(definition, action, ACTION, 'action', name, owner.legacy === true ? `contract/actions.json: ${name}` : `${owner.file}: ${name}`, out);
   }
-  for (const [name, call] of Object.entries(definition.contract.calls)) held(call, CALL, 'call', name, `contract/calls.json: ${name}`, out);
+  for (const [name, call] of Object.entries(definition.contract.calls)) held(definition, call, CALL, 'call', name, `contract/calls.json: ${name}`, out);
 }

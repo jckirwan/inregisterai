@@ -5,9 +5,8 @@ import type { Trace } from './address-flow.ts';
 import { SPLIT_A_PRIVATE_LIST } from './session.ts';
 import { error, quoteList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { closestNames } from './suggest.ts';
 import { allCards } from './walk.ts';
-import { ownerOf } from './lookup.ts';
+import { closestIn, ownerOf } from './lookup.ts';
 
 /**
  * Fields of a slice kept in the page's address (record 0073).
@@ -34,7 +33,7 @@ export function checkAddress(definition: Definition, out: Problem[], trace: () =
   const slices = definition.contract.state;
   const addressed = Object.keys(slices).filter(name => ownValue(slices, name)?.address !== undefined);
 
-  for (const name of addressed) checkSlice(name, ownValue(slices, name) as StateSlice, `${fileOf(definition, name)}: ${name}`, out);
+  for (const name of addressed) checkSlice(definition, name, ownValue(slices, name) as StateSlice, `${fileOf(definition, name)}: ${name}`, out);
   checkRoutes(definition, out, trace());
 
   const listed = new Set<string>();
@@ -47,7 +46,7 @@ export function checkAddress(definition: Definition, out: Problem[], trace: () =
   }
 }
 
-function checkSlice(name: string, slice: StateSlice, where: string, out: Problem[]): void {
+function checkSlice(definition: Definition, name: string, slice: StateSlice, where: string, out: Problem[]): void {
   const address: unknown = slice.address;
   const at = `${where}.address`;
   const unwritable = (message: string, place: string, fix: string): void => void out.push(error('IR658', message, place, fix));
@@ -62,7 +61,7 @@ function checkSlice(name: string, slice: StateSlice, where: string, out: Problem
     const place = `${at}.${field}`;
     const shape = ownValue(slice.shape.properties, field) ?? slice.shape.values;
     if (shape === undefined) {
-      const close = closestNames(field, Object.keys(slice.shape.properties ?? {}));
+      const close = closestIn(definition, field, slice.shape.properties ?? NONE);
       unwritable(`"${name}" has no field "${field}" to keep in the address.`, place, close.length > 0 ? `Name a field of the slice. The closest are ${quoteList(close)}.` : 'Add the field to the slice, or take it out of "address".');
       continue;
     }
@@ -122,6 +121,16 @@ function checkRoutes(definition: Definition, out: Problem[], reaching: Trace): v
 const fileOf = (definition: Definition, slice: string): string => ownerOf(definition, 'slices', slice)?.file ?? 'contract/state.json';
 
 /** One page's address: every name it lists is a slice with `address`, and no two fields there have one name. */
+const NONE: Readonly<Record<string, never>> = {};
+const addressedIn = new WeakMap<object, readonly string[]>();
+
+/** The names of the slices with an address, read once for a definition. */
+function addressedSlices(slices: Readonly<Record<string, StateSlice>>): readonly string[] {
+  let found = addressedIn.get(slices);
+  if (found === undefined) addressedIn.set(slices, (found = Object.keys(slices).filter(known => ownValue(slices, known)?.address !== undefined)));
+  return found;
+}
+
 function checkPage(definition: Definition, page: PageCard, listed: Set<string>, out: Problem[]): void {
   const where = `${page.file}: address`;
   const slices = definition.contract.state;
@@ -134,7 +143,7 @@ function checkPage(definition: Definition, page: PageCard, listed: Set<string>, 
   for (const name of list as unknown[]) {
     const slice = typeof name === 'string' && Object.hasOwn(slices, name) ? slices[name] : undefined;
     if (typeof name !== 'string' || slice?.address === undefined) {
-      const close = closestNames(String(name), Object.keys(slices).filter(known => ownValue(slices, known)?.address !== undefined));
+      const close = closestIn(definition, String(name), addressedSlices(slices));
       out.push(error('IR660', `"${page.name}" keeps "${String(name)}" in its address, but that is not a slice with "address".`, where, close.length > 0 ? `Name a slice that has "address". The closest are ${quoteList(close)}.` : `Give the slice an "address", as { "<field>": "<name>" }, or take "${String(name)}" out of the page.`));
       continue;
     }

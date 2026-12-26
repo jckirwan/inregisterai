@@ -814,7 +814,11 @@ export function createGateway(options: GatewayOptions): Gateway {
     }
     if (hasDotStep(path)) throw new GatewayProblem(400, `The call "${name}" cannot put a "." or ".." step in its path.`);
     // Whatever the input was, the call goes to the API's own origin and nowhere else.
-    if (new URL(url).origin !== origin.origin) throw new GatewayProblem(400, `The call "${name}" would leave its API's address.`);
+    // And under the API's own path there, whatever the definition says of the call's path (IR685).
+    const to = new URL(url);
+    const under = origin.pathname.replace(/\/+$/, '');
+    const plain = template === '' || /^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/.test(template);
+    if (!plain || to.origin !== origin.origin || (to.pathname !== origin.pathname && to.pathname !== under && !to.pathname.startsWith(`${under}/`))) throw new GatewayProblem(400, `The call "${name}" would leave its API's address.`);
     return { url, init: { method, headers, redirect: 'manual', ...(body === undefined ? {} : { body }) }, base: origin, input: whole };
   };
 
