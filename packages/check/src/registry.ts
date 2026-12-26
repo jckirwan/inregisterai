@@ -32,6 +32,7 @@ import type { Card } from './walk.ts';
  * IR718 an atom's code writes a look as text: cssText, a style attribute or a stylesheet of its own (0128)
  * IR719 a site's own atom names a control that one of the product's atoms already makes (0128)
  * IR720 a coded card above atom level: only atoms are coded (0053, 0128)
+ * IR721 an atom's code makes an element of the shared list, an `ir-` element: what joins atoms is a composition (0128)
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
  */
@@ -51,6 +52,7 @@ export function checkRegistry(definition: Definition): Problem[] {
     checkSecondControl(definition, card, out);
     checkAtomText(definition, card, out);
     checkAtomElements(definition, card, out);
+    checkMakesNoAtom(definition, card, out);
   }
   checkTargets(definition, out);
   return out;
@@ -280,25 +282,81 @@ export function unmadeClasses(code: string): string[] {
   return found;
 }
 
+/** An element of the shared list that code makes itself. */
+export interface Placed {
+  readonly tag: string;
+  readonly how: string;
+}
+
 /** What a piece of web code makes, as far as patterns can tell. */
 export interface Made {
-  /** Browser elements, by tag. An `ir-` element is an atom or a block, not the browser's, and is not listed. */
+  /** Browser elements, by tag. An `ir-` element is an atom or a block, not the browser's, and is listed in `atoms`. */
   readonly elements: readonly string[];
+  /** The `ir-` elements the code makes, once each, with how it makes the first. */
+  readonly atoms: readonly Placed[];
   /** Ways of making elements that cannot be read, in plain words. */
   readonly unreadable: readonly string[];
 }
 
-const MAKERS = '(?:createElement|inner|wrap)';
+const MAKER_NAMES = 'createElement|inner|wrap';
+const MAKERS = `(?:${MAKER_NAMES})`;
 const WORKED_OUT = 'an element whose name is worked out while the page runs';
 const MARKUP = 'markup written as text, or copied from somewhere else';
 
-export function madeBy(code: string): Made {
+/** A name kept for later in the same file: a text that starts `ir-`, or what `blockTag` gives for a typed name. */
+const KEPT_TAG = /(?<![\w$])([A-Za-z_$][\w$]*)\s*(?::[^=;()'"`]+)?=\s*(?:blockTag\(\s*(['"`])([a-z0-9-]+)\2\s*\)|(['"`])(ir-[^'"`]*)\4)/g;
+
+/** A call that makes an `ir-` element: its name typed, given by `blockTag`, or kept in a name from the same file. */
+const MAKES_BY_NAME = new RegExp(
+  `\\b(createElementNS\\(\\s*[^,()]*,|${MAKERS}\\()\\s*(?:(['"\`])([Ii][Rr]-[^'"\`]*)\\2|blockTag\\(\\s*(['"\`])([a-z0-9-]+)\\4\\s*\\)|([A-Za-z_$][\\w$]*(?:\\.[A-Za-z_$][\\w$]*)*)(?=\\s*!?\\s*[),]))`,
+  'g',
+);
+
+/** Code that turns text into elements. Such markup is already refused (IR707), so it is not read a second time. */
+const PARSES_TEXT = /\b(?:innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment|DOMParser)\b|document\.write/;
+
+const QUOTED_TEXT = /(['"`])(?:\\.|(?!\1)[^\\])*\1/g;
+
+/**
+ * The `ir-` elements code makes, and the code with those calls taken out. Reading one is not making it: a selector,
+ * `closest`, `localName`, a type name and a cast are left alone. `names` are the coded cards, whose classes `new` makes.
+ */
+function placedBy(code: string, names: readonly string[]): { atoms: Placed[]; rest: string } {
+  const atoms = new Map<string, string>();
+  const add = (tag: string, how: string): void => {
+    if (!atoms.has(tag)) atoms.set(tag, how);
+  };
+  const kept = new Map<string, string>();
+  for (const match of code.matchAll(KEPT_TAG)) kept.set(match[1] ?? '', match[3] === undefined ? (match[5] ?? '') : `ir-${match[3]}`);
+  const rest = code.replace(MAKES_BY_NAME, (whole: string, call: string, _quote?: string, typed?: string, _other?: string, named?: string, held?: string) => {
+    const tag = typed?.toLowerCase() ?? (named !== undefined ? `ir-${named}` : kept.get(held?.split('.').at(-1) ?? ''));
+    if (tag === undefined) return whole;
+    add(tag, `with ${call.slice(0, call.indexOf('('))}`);
+    return '';
+  });
+  const classes = new Map([['page', 'IrPage'] as const, ...names.map(name => [name, elementExport(name)] as const)].map(([name, made]) => [made, `ir-${name}`]));
+  for (const match of code.replace(QUOTED_TEXT, '""').matchAll(/\bnew\s+(?:[\w$]+\.)*(Ir[A-Za-z0-9]*)/g)) {
+    const tag = classes.get(match[1] ?? '');
+    if (tag !== undefined) add(tag, `with new ${match[1]}()`);
+  }
+  if (!PARSES_TEXT.test(code)) {
+    // Markup closes an element of the list, or starts with a tag. A sentence that only mentions one is not markup.
+    const markup = stringsIn(code).filter(text => /<\/ir-[a-z]/.test(text) || (text.replace(/^(?:\s|\\[nrt])+/, '').startsWith('<') && /<ir-[a-z]/.test(text)));
+    for (const text of [...markup, code.replace(QUOTED_TEXT, '""')]) {
+      for (const match of text.matchAll(/<(ir-[a-z0-9-]+)(?=[\s/>\\]|$)/g)) add(match[1] ?? '', 'in markup written as text');
+    }
+  }
+  return { atoms: [...atoms].map(([tag, how]) => ({ tag, how })), rest };
+}
+
+export function madeBy(source: string, names: readonly string[] = []): Made {
+  const { atoms, rest: code } = placedBy(source, names);
   const elements = new Set<string>();
   const unreadable = new Set<string>();
   for (const match of code.matchAll(new RegExp(`\\b${MAKERS}\\(\\s*(['"\`])([^'"\`]*)\\1`, 'g'))) {
     const tag = (match[2] ?? '').toLowerCase();
     if (tag.includes('${')) unreadable.add(WORKED_OUT);
-    else if (!tag.startsWith('ir-')) elements.add(tag);
+    else elements.add(tag);
   }
   if (new RegExp(`\\b${MAKERS}\\(\\s*(?!['"\`]|blockTag\\(\\s*['"])[^)\\s]`).test(code) || /\bblockTag\(\s*(?!['"])[^)\s]/.test(code)) {
     unreadable.add(WORKED_OUT);
@@ -306,10 +364,10 @@ export function madeBy(code: string): Made {
   if (/\bcreateElementNS\(/.test(code)) elements.add('svg');
   // createElementNS with the page's own namespace makes any browser element, so its name is not read above.
   if (code.includes('http://www.w3.org/1999/xhtml')) unreadable.add(WORKED_OUT);
-  if (/\b(?:innerHTML|outerHTML|insertAdjacentHTML|setHTMLUnsafe|parseHTMLUnsafe|createContextualFragment|DOMParser|cloneNode|importNode)\b|document\.write/.test(code)) {
+  if (PARSES_TEXT.test(code) || /\b(?:cloneNode|importNode)\b/.test(code)) {
     unreadable.add(MARKUP);
   }
-  return { elements: [...elements], unreadable: [...unreadable] };
+  return { elements: [...elements], atoms, unreadable: [...unreadable] };
 }
 
 /** The ways code sets a look as a piece of text, where no rule can read what it says (0128). */
@@ -636,6 +694,26 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
     } else if (!made.elements.includes(tag)) {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes", but its web code never makes one.`, `${card.file}.alsoMakes`, `Take <${tag}> out of "alsoMakes".`));
     }
+  }
+}
+
+/**
+ * An atom makes no element of the shared list in its code, not another atom and not another of itself (0128). An atom draws one
+ * control; what joins atoms is a composition, which the registry, `find` and a page can read. Reading one is not making it.
+ */
+function checkMakesNoAtom(definition: Definition, card: Card, out: Problem[]): void {
+  const source = ownValue(definition.sources, card.name)?.['web'];
+  if (source === undefined) return;
+  const names = Object.values(definition.entries).filter(other => other.kind === 'coded').map(other => other.name);
+  for (const { tag, how } of madeBy(withoutComments(source), names).atoms) {
+    const name = tag.slice('ir-'.length);
+    const other = ownValue(definition.entries, name);
+    const is = other === undefined ? 'an element of the product' : other.name === card.name ? `"${name}" itself` : `the ${other.level} "${name}"`;
+    const fix =
+      other?.name === card.name
+        ? `Write a composition that places "${name}" once for each one needed, with "each" for a list, and take the <${tag}> out of the code of "${name}".`
+        : `Write a composition that places both "${card.name}" and ${other === undefined ? `what <${tag}> stands for` : `"${name}"`}, and take the <${tag}> out of the code of "${card.name}".`;
+    out.push(error('IR721', `The web code for atom "${card.name}" makes <${tag}> ${how}, which is ${is}. An atom makes no other atom.`, `${card.file}: targets.web`, fix));
   }
 }
 
