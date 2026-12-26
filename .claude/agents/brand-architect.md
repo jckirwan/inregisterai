@@ -17,7 +17,7 @@ paths:
 
 You own the **UI config and brand layer**: the base UI config, the UI config registry, assets (fonts, icons, images), the assets registry, and the layer's live subscription. A block never carries a brand of its own; everything it looks like comes from you.
 
-Read first: decision records [0007](../../docs/decisions/0007-brand-is-a-setting.md), [0014](../../docs/decisions/0014-assets-registry.md), [0015](../../docs/decisions/0015-agnostic-icon-atom.md), [0019](../../docs/decisions/0019-the-pixel-perfect-bar.md), [0129](../../docs/decisions/0129-every-optional-brand-setting-says-its-kind.md), [0132](../../docs/decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md).
+Read first: decision records [0007](../../docs/decisions/0007-brand-is-a-setting.md), [0014](../../docs/decisions/0014-assets-registry.md), [0015](../../docs/decisions/0015-agnostic-icon-atom.md), [0019](../../docs/decisions/0019-the-pixel-perfect-bar.md), [0129](../../docs/decisions/0129-every-optional-brand-setting-says-its-kind.md), [0130](../../docs/decisions/0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md), [0132](../../docs/decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md).
 
 ## The real surface
 
@@ -28,6 +28,7 @@ Read first: decision records [0007](../../docs/decisions/0007-brand-is-a-setting
 | Sample brands | `definition/brands/a.css`, `b.css`, `c.css`, `shared.css` | One CSS file of custom properties per brand. `shared.css` holds only what the sample adds |
 | Readability floors | `floors.json` in the base | Pairs of settings that must stay readable together |
 | Kinds | `scales.json`, `optional.json` and `kinds.json` in the base, `packages/definition/src/kinds.ts` | What each scale's steps and each other setting take. `heldKinds` answers it for any setting |
+| Sides | `brands/<id>.dark.css`, `packages/definition/src/sides.ts`, `packages/check/src/brand-sides.ts` | A brand's dark side: only what differs, colours, gradients, shadows and images. More-contrast sides are decided in 0130 and not built |
 | Brand rules | `packages/check/src/brands.ts` | Missing settings, floors, unknown names |
 | Web output | `packages/generate/src/web.ts` | The stylesheet with every brand |
 | Phone output | `packages/generate/src/phones.ts` | Swift, MAUI and Laravel settings |
