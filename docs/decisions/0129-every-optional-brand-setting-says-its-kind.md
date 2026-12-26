@@ -18,7 +18,7 @@ The kinds are `colour`, `length`, `length-or-share`, `margin`, `time`, `number`,
 - **Every setting a scale's step reads is held to the scale's kind**: required, optional, shared, or new with a step added through the registry. That is the step's setting, each suffix of an `emphasis` step, and each setting the scale's floors name. A setting two scales read must fit both.
 - **It is said once.** An optional entry that a scale reads keeps its purpose and default and says no kind. One that says it too is refused (IR537).
 - **A shadow step takes a real shadow**, not only the name of another step. A step such as `none` or `auto` lists the word in the scale's `values`.
-- **The registry cannot loosen a scale**: a change adds steps only ([0127](0127-every-kind-has-a-shape-the-door-checks.md)).
+- **The registry cannot loosen a scale**: a change adds steps only ([0127](0127-scale-steps-apis-and-maps-register-through-the-door.md)).
 - **A scale or a setting with no kind is refused (IR537)**, so a new look cannot be a free one.
 - **An optional shadow setting names a step of the shadow scale**, or `none`. `--halo-size` and `--tip-arrow-size` are steps of the space scale, or `0px`. A step is named itself, or through a setting that names one, such as `var(--card-shadow)`.
 - **A length that follows the screen is held at both ends**: at screens from 320px to 3840px wide and 240px to 2160px tall.

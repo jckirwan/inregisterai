@@ -21,9 +21,9 @@
 ## Consequences
 
 - A site on a released library changes nothing: its base is still in `library/brands/`.
-- A definition copied from the sample before this, with whole base files, loads as before. Removing the four files makes it follow the product's base.
+- A definition copied from the sample before this, with whole base files, still loads, but the check refuses it: its copy of each scale says no kind (IR537, [0129](0129-every-optional-brand-setting-says-its-kind.md)). Removing the four copies, and keeping only what the site added, makes it follow the product's base and pass.
 - A definition built on no library now stands on the base even with no file of its own, so its brand is held to the floors.
-- A registry's store may hold copies saved at the old paths, such as `brands/shared.css`. The repository no longer has that file, so the copy is dropped at the next start, with the rest of the change it was saved with, as for any file the repository changed. The log names each one.
+- A registry's store may hold copies saved at the old paths, such as `brands/scales.json` or `brands/shared.css`. The repository no longer has the first, and the second now holds one setting, so the copy is dropped at the next start, with the rest of the change it was saved with, as for any file the repository changed. The log names each one.
 - A draft from `migrate capture` with no library holds only the steps it adds, each placed with `after`.
 - The base's `--font-code` was `"JetBrains Mono"`, a file of the sample's. It is now the reader's own monospace. A site on a release that bundles JetBrains Mono and relied on the shared value writes `--font-code` in its own `brands/shared.css` ([0021](0021-fonts-load-the-right-way.md)).
 - The product ships no font files. Whether it should is not decided here.
