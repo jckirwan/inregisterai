@@ -18,6 +18,7 @@ import { mcpServer } from './mcp.ts';
 import { Registry } from './registry.ts';
 import { followBuilds } from './rebuild.ts';
 import { restore } from './store.ts';
+import type { TrialOptions } from './trial.ts';
 import { SCHEMES, describeDatabase, kindOfAddress, openDatabase } from './stores.ts';
 import type { Database } from './stores.ts';
 
@@ -116,6 +117,16 @@ export function hostsFromEnv(env: Readonly<Record<string, string | undefined>>):
   return [...(env['INREGISTER_HOSTS'] ?? '').split(','), env['RENDER_EXTERNAL_HOSTNAME'] ?? ''].map(host => host.trim()).filter(host => host !== '');
 }
 
+/**
+ * The trial of a brand colour (see trial.ts): `INREGISTER_TRIAL_BRAND` names the brand, `INREGISTER_TRIAL_SETTINGS` the
+ * settings (a comma list). Both are needed, or the trial is off.
+ */
+export function trialFromEnv(env: Readonly<Record<string, string | undefined>>): TrialOptions | undefined {
+  const brand = (env['INREGISTER_TRIAL_BRAND'] ?? '').trim();
+  const settings = (env['INREGISTER_TRIAL_SETTINGS'] ?? '').split(',').map(name => name.trim()).filter(name => /^--[a-z0-9-]+$/.test(name));
+  return brand === '' || settings.length === 0 ? undefined : { brand, settings };
+}
+
 /** What a hosted registry is told: who it answers for, how a script may write, and how a person signs in with GitHub. */
 export interface PublicOptions {
   readonly hosts: readonly string[];
@@ -199,6 +210,8 @@ export async function startLiveFor(
     /** The salt for entry hashes. Left out, each start makes its own. */
     signalSalt?: string;
     maxSignalCounts?: number;
+    /** What a visitor may try (see trial.ts). Left out, nothing. */
+    trial?: TrialOptions;
     /** For a registry that a front door routes to, as a project: do not listen, and say the path it is reached under. */
     attach?: boolean;
     behindProxy?: boolean;
@@ -230,6 +243,7 @@ export async function startLiveFor(
     ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }),
     ...(options.signalSalt === undefined ? {} : { signalSalt: options.signalSalt }),
     ...(options.maxSignalCounts === undefined ? {} : { maxSignalCounts: options.maxSignalCounts }),
+    ...(options.trial === undefined ? {} : { trial: options.trial }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
     mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }), ...(options.log === undefined ? {} : { log: options.log }) }),
@@ -290,9 +304,12 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const behindProxy = /^(1|true|yes|on)$/i.test((env['INREGISTER_BEHIND_PROXY'] ?? '').trim());
     const projectsPossible = projectsOn && existsSync(join(library, 'library.json')) && existsSync(brandFile);
     if (projectsOn && !projectsPossible) log(`projects: INREGISTER_PROJECTS is on, but there is no release library at ${library} (set INREGISTER_LIBRARY), so projects are off.`);
+    const trial = trialFromEnv(env);
+    if (trial !== undefined) log(`trial: anyone may try ${trial.settings.join(', ')} of brand "${trial.brand}" at /try/brand.${registry.definition.manifest.brands.includes(trial.brand) ? '' : ' There is no such brand, so it answers 404.'}`);
     const hosted = await startLiveFor(registry, parts, {
       port,
       behindProxy,
+      ...(trial === undefined ? {} : { trial }),
       ...(!projectsPossible
         ? {}
         : {
@@ -369,7 +386,8 @@ export async function runServe(args: readonly string[], version: string, parts?:
   let live: Live | undefined;
   if (options.port !== undefined) {
     if (parts === undefined) throw new Error('This build cannot serve pages.');
-    live = await startLiveFor(registry, parts, { port: options.port, version, ...(options.outDir === undefined ? {} : { outDir: options.outDir }), log });
+    const trial = trialFromEnv(process.env);
+    live = await startLiveFor(registry, parts, { ...(trial === undefined ? {} : { trial }), port: options.port, version, ...(options.outDir === undefined ? {} : { outDir: options.outDir }), log });
     console.error(`Pages are served at ${live.url}/ and changes are sent on ${live.url.replace('http', 'ws')}/live.`);
   }
   const handle = serveStdio(() => mcpServer(registry, version, live?.url));
