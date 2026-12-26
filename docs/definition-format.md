@@ -260,6 +260,7 @@ Only atoms are coded ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-
 | IR718 | The code writes a look as text: `cssText`, a `style` attribute, or a stylesheet of its own. Setting one property by name is allowed |
 | IR719 | A site's atom for a control one of the product's atoms already makes. The message names the atom to compose |
 | IR720 | A coded card above atom level |
+| IR721 | An atom's code makes an `ir-` element, so another atom or another of itself. Write a composition that places both ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
 
 IR703, IR704, IR705, IR710 and IR711 read what a coded block was made from. They are gone, and their numbers are not used again.
 
