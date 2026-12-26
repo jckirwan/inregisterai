@@ -1,7 +1,6 @@
 # 0125. Constraints are named rules held by state, and their words are content
 
-**Status:** Proposed, #391. Builds the constraints and messages boxes of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces three parts of it, for constraints only: "A field names its constraints", that a company can add a rule of its own code, and a pattern as a rule. Keeps [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md). Nothing is built
-**Waits for:** the maintainer to agree that state names the rules, and that a company adds no rule code of its own
+**Status:** Accepted, 2026-12-26, #391. Steps 1 to 3 of the order to build are built, and 4 to 6 are not: see [As built](#as-built). Builds the constraints and messages boxes of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces three parts of it, for constraints only: "A field names its constraints", that a company can add a rule of its own code, and a pattern as a rule. Keeps [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md)
 **Box:** State: constraints (and the state registry's door); Content, language and region: messages
 
 ## Context
@@ -145,6 +144,18 @@ Nothing changes. `constraints` and `must` are new and optional. Field settings a
 4. `not-past` and `open-day`. Then `calendar` and `date-range` may name the constraint, and the debt on `day-refusal` is paid.
 5. `file-type` and `file-size`.
 6. `field-error` shows a refused field's message in the brand's look, so it does not rest on the browser's bubble.
+
+## As built
+
+Steps 1 to 3 are built. `not-past`, `open-day`, `file-type`, `file-size` and the message in a `field-error` (steps 4 to 6) are not. Until step 6 a value refused with no field on the page is heard only by the host, as the action's outcome.
+
+Where the build differs from the text above:
+
+- **An empty start is not refused.** A slice that starts with no words, `false` or an empty list may have a rule it does not meet yet, since that is how a form begins. IR682 is said of a starting value that is not empty.
+- **A field's starting value is always taken at run time.** Only the fields a write changes to something else are judged. So no rule can refuse the clearing of a slice, a sign-out above all, and `visitor.screen` has the last word on what is held.
+- **A value from another tab that does not fit is left out**, as one that does not fit the shape is. The tab keeps its own value.
+- **A word's blanks are some of the rule's arguments**, not all of them. A message need not say the number. `{field}` cannot be filled, since an input's name is not words.
+- **A host that runs an action with no words**, such as its own button, gets the constraint's name as the reason, and no message is put on the field.
 
 ## Consequences
 

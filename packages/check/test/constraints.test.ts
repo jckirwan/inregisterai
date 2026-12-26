@@ -162,8 +162,16 @@ describe('constraints (0125)', () => {
     expect(codes(checkWith(d => onTrial(d, { rule: 'max-length', length: 200 }, 'message')))).toEqual([]);
   });
 
-  test('IR682 a slice\'s starting value does not fit its rules', () => {
-    const problems = checkWith(d => onTrial(d, { rule: 'required' }, 'message'));
+  test('an empty start is how a form begins, so a rule it does not meet yet is not refused', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'required' }, 'message')))).toEqual([]);
+    expect(codes(checkWith(d => onTrial(d, { rule: 'min-length', length: 3 }, 'message')))).toEqual([]);
+  });
+
+  test('IR682 a slice starts with a value that does not fit its rules', () => {
+    const problems = checkWith(d => {
+      onTrial(d, { rule: 'min-length', length: 3 }, 'message');
+      (d.contract.state['trial']!.initial as { message: string }).message = 'no';
+    });
     expect(codes(problems)).toEqual(['IR682']);
     expect(problems[0]!.where).toBe('state/trial.json: slices.trial.initial.message');
   });

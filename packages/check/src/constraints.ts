@@ -7,7 +7,7 @@
  * IR679 a constraint names no listed rule, or does not give exactly that rule's arguments
  * IR680 a constraint's rule does not fit the type of the value it is on
  * IR681 `matches` does not name another input of the same action, or is on a slice
- * IR682 a slice's starting value does not fit its rules
+ * IR682 a slice starts with a value, not an empty one, that does not fit its rules
  * IR683 a field's own rule disagrees with the action's (a warning)
  * IR226 a constraint in use has no word, its own or its rule's
  * IR227 a constraint's word has a blank that is not one of the rule's arguments
@@ -22,6 +22,9 @@ import { allCards, walkCard } from './walk.ts';
 import type { Card } from './walk.ts';
 
 const isRecord = (value: unknown): value is Readonly<Record<string, unknown>> => typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Nothing entered yet: what `required` asks for is not there. */
+const nothing = (value: unknown): boolean => !ruleHolds('required', value, {}, {});
 
 const ruleOf = (constraint: unknown): RuleCard | undefined => (isRecord(constraint) && typeof constraint['rule'] === 'string' ? ownValue(CONSTRAINT_RULES, constraint['rule']) : undefined);
 
@@ -134,7 +137,8 @@ function checkMusts(definition: Definition, out: Problem[]): void {
     const sound = checkMust(definition, { kind: 'slice', name, must: slice.must, where: `${file}: slices.${name}.must`, values }, out);
     for (const [field, constraint, wanted] of sound) {
       const initial = isRecord(slice.initial) ? ownValue(slice.initial, field) : undefined;
-      if (ruleHolds(constraint.rule, initial, constraint, {})) continue;
+      // An empty start is how a form begins, so a rule it does not meet yet says nothing wrong. It is always taken at run time.
+      if (nothing(initial) || ruleHolds(constraint.rule, initial, constraint, {})) continue;
       out.push(error('IR682', `The shared state "${name}" starts with "${field}" as ${JSON.stringify(initial) ?? 'nothing'}, which does not meet "${wanted}".`, `${file}: slices.${name}.initial.${field}`, 'Start it with a value that meets the rule, or take the rule off the slice and put it on the action that writes it.'));
     }
   }

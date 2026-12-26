@@ -830,7 +830,7 @@ A slice says it the same way, on its own fields: `"must": { "day": ["booking.fro
 
 - The store judges every write. A write that does not fit keeps the old value and is reported, and an action sets all its values or none.
 - A value read back from storage, another tab or the address that does not fit is left out, as one that does not fit the shape is. The slice then keeps what it has, which as it joins is its starting value.
-- The starting value fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
+- A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
 
 A site that makes its own layer gives it `constraints: definition.contract.constraints`.
 

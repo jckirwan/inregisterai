@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool said a message must never be empty, on state that starts empty.",
+  "story": "An AI tool asked for a message of three characters on state that starts with two.",
   "owners": {
     "trial": {
       "purpose": "The colour a visitor tries on the landing page.",
@@ -13,12 +13,12 @@
           },
           "initial": {
             "accepted": false,
-            "message": "",
+            "message": "no",
             "css": ""
           },
           "must": {
             "message": [
-              "trial.say-something"
+              "trial.long-message"
             ]
           }
         }
@@ -44,21 +44,22 @@
         }
       },
       "constraints": {
-        "trial.say-something": {
-          "rule": "required"
+        "trial.long-message": {
+          "rule": "min-length",
+          "length": 3
         }
       }
     }
   },
   "words": {
     "en": {
-      "constraint.trial.say-something": "Say something."
+      "constraint.trial.long-message": "Say a little more."
     },
     "es": {
-      "constraint.trial.say-something": "Say something."
+      "constraint.trial.long-message": "Say a little more."
     },
     "fr": {
-      "constraint.trial.say-something": "Say something."
+      "constraint.trial.long-message": "Say a little more."
     }
   }
 }
