@@ -101,6 +101,18 @@ describe('a release library', () => {
     expect(problems.filter(problem => problem.code !== 'IR816')).toEqual([]);
   });
 
+  test('a site built on it may give its brand a dark side, held to the library\'s floors (0130)', () => {
+    put('dark/inregister.json', siteManifest());
+    put('dark/words/en.json', {});
+    put('dark/brands/site.css', brandFile());
+    put('dark/brands/site.dark.css', '--color-scheme: dark;\n');
+    expect(check(loadDefinition(join(dir, 'dark'))).filter(problem => problem.severity === 'error')).toEqual([]);
+    put('dark/brands/site.dark.css', '--color-scheme: dark;\n--color-surface: #000000;\n');
+    const found = check(loadDefinition(join(dir, 'dark'))).filter(problem => problem.severity === 'error');
+    expect(found.length).toBeGreaterThan(0);
+    expect(found.every(problem => problem.where.startsWith('brands/site.dark.css: '))).toBe(true);
+  });
+
   test('a site built on it may choose words under 12px: warnings, check ends well, and the stylesheet gets its steps (0082)', () => {
     put('small/inregister.json', { ...(siteManifest() as object), smallWords: { least: '10px', reason: 'Second lines on a dense screen.' } });
     put('small/words/en.json', { 'press.note': 'Note' });

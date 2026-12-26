@@ -6,7 +6,7 @@
  * the colour, and only the page that asked puts it in. No follower is sent it, and no file or store is touched.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ownValue } from '@inregister/definition';
+import { ownValue, sideOf } from '@inregister/definition';
 import { readLimited } from './body.ts';
 import { RateWindow, clientAddress } from './rate.ts';
 import type { Registry } from './registry.ts';
@@ -24,10 +24,25 @@ const TRIAL_WINDOW = 60_000;
 
 const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
-/** The rule that lays the tried colours over the brand, on the asker's page only. Each name is written twice, so it wins over the brand stylesheet wherever that comes. */
-function trialCss(brand: string, isDefault: boolean, settings: Readonly<Record<string, string>>): string {
+/**
+ * The rules that lay the tried colours over the brand, on the asker's page only. Each name is written twice, so it wins over
+ * the brand stylesheet wherever that comes. A colour the brand's dark side sets itself is tried on the light side only, so
+ * the trial never puts a light colour on a dark page (0130).
+ */
+function trialCss(brand: string, isDefault: boolean, settings: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>> | undefined): string {
   const gates = [`[data-brand="${brand}"][data-brand]`, ...(isDefault ? [':root:not([data-brand]):not([data-brand])'] : [])];
-  return `${gates.join(',\n')} {\n${Object.entries(settings).map(([name, value]) => `  ${name}: ${value};\n`).join('')}}\n`;
+  const rule = (under: string, tried: readonly (readonly [string, string])[]): string => `${gates.map(gate => `${gate}${under}`).join(',\n')} {\n${tried.map(([name, value]) => `  ${name}: ${value};\n`).join('')}}\n`;
+  const both = Object.entries(settings).filter(([name]) => dark === undefined || !Object.hasOwn(dark, name));
+  const light = Object.entries(settings).filter(([name]) => dark !== undefined && Object.hasOwn(dark, name));
+  return [
+    ...(both.length === 0 ? [] : [rule('', both)]),
+    ...(light.length === 0
+      ? []
+      : [
+          `@media screen and (prefers-color-scheme: light) {\n${rule(':where(:not([data-color-scheme="dark"], [data-color-scheme="dark"] *))', light)}}\n`,
+          rule(':where([data-color-scheme="light"], [data-color-scheme="light"] *)', light),
+        ]),
+  ].join('');
 }
 
 export interface Trial {
@@ -88,7 +103,7 @@ export function createTrial(registry: Registry, options: TrialOptions, behindPro
         const [first] = answer.problems;
         return say(422, { accepted: false, message: first?.message ?? 'The change was refused.', css: '', problems: answer.problems.map(({ code, message, fix }) => ({ code, message, ...(fix === undefined ? {} : { fix }) })) });
       }
-      return say(200, { accepted: true, message: '', css: trialCss(options.brand, registry.definition.manifest.defaultBrand === options.brand, settings) });
+      return say(200, { accepted: true, message: '', css: trialCss(options.brand, registry.definition.manifest.defaultBrand === options.brand, settings, sideOf(registry.definition, options.brand, 'dark')) });
     },
   };
 }

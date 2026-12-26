@@ -7,6 +7,7 @@ import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { kindsNamed, findKinds } from '../src/door-kinds.ts';
 import { Registry } from '../src/registry.ts';
+import { MemoryStore, restore } from '../src/store.ts';
 import type { Change } from '../src/registry.ts';
 
 setDefaultTimeout(60_000);
@@ -60,6 +61,22 @@ describe('a dark side through the door (0130)', () => {
     // A name that climbs out of the folder, with nothing to write, writes nothing.
     send({ dark: { '../../escaped': {} } });
     expect(existsSync(join(tmp, 'escaped.dark.css'))).toBe(false);
+  });
+
+  test('a store keeps a side, and one taken away, and puts both back (0126)', async () => {
+    const store = new MemoryStore();
+    const kept = await restore(root, store);
+    const stop = kept.follow(registry);
+    expect(send({ dark: { b: { '--color-scheme': 'dark' } } }).accepted).toBe(true);
+    const sample = Object.fromEntries(Object.keys(registry.definition.sides?.dark?.['a'] ?? {}).map(name => [name, null]));
+    expect(send({ dark: { a: sample } }).accepted).toBe(true);
+    await kept.settled();
+    stop();
+    rmSync(root, { recursive: true, force: true });
+    cpSync(join(ROOT, 'definition'), root, { recursive: true });
+    await restore(root, store);
+    expect(Object.keys(loadDefinition(root).sides?.dark ?? {})).toEqual(['b']);
+    expect(existsSync(join(root, 'brands', 'a.dark.css'))).toBe(false);
   });
 
   test('find and get show it', () => {

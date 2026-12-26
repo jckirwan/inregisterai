@@ -47,7 +47,7 @@ function onRelease(): { folder: string; library: string } {
 describe('the base config', () => {
   test('is in the product, and the sample keeps only its own brands', () => {
     expect(readdirSync(BASE).sort()).toEqual([...FILES, 'neutral.css'].sort());
-    expect(readdirSync(join(ROOT, 'definition', 'brands')).sort()).toEqual(['a.css', 'b.css', 'c.css', 'shared.css']);
+    expect(readdirSync(join(ROOT, 'definition', 'brands')).sort()).toEqual(['a.css', 'a.dark.css', 'b.css', 'c.css', 'shared.css']);
     // Its one shared setting is its own: the code font it registers a file for.
     expect(parseTokens(readFileSync(join(ROOT, 'definition', 'brands', 'shared.css'), 'utf8')).tokens).toEqual({ '--font-code': '"JetBrains Mono", ui-monospace, monospace' });
     expect(BASE_CONFIG.sharedTokens['--font-code']).toBe('ui-monospace, monospace');
@@ -124,6 +124,8 @@ describe('the neutral brand', () => {
     const manifest = JSON.parse(readFileSync(join(root, 'inregister.json'), 'utf8'));
     put(join(root, 'inregister.json'), JSON.stringify({ ...manifest, brands: ['neutral'], defaultBrand: 'neutral', brandNames: { neutral: 'Neutral' } }));
     put(join(root, 'brands', 'neutral.css'), NEUTRAL_BRAND.css);
+    // A side goes with its brand (0130).
+    rmSync(join(root, 'brands', 'a.dark.css'));
     // The sample's own pages and logo name its brands a, b and c, which this leaves out. Nothing else is wrong.
     expect(check(loadDefinition(root)).filter(problem => !['IR115', 'IR823'].includes(problem.code))).toEqual([]);
   });
