@@ -152,6 +152,19 @@ describe('following a project', () => {
     expect(given.join('\n')).not.toContain(key);
   });
 
+  test('the index and a piece travel on the same socket, behind the same code (0124)', async () => {
+    const got = new Map<string, string>();
+    const ticket = async (): Promise<string> => (JSON.parse((await send('/p/acme/live-ticket', { method: 'POST', key })).body) as { ticket: string }).ticket;
+    const stop = followRegistry(project(), { keys: ['index', 'def:app'], ticket, onState: state => got.set(state.key, state.value) });
+    stops.push(stop);
+    await until(() => got.size === 2, 'the index and a piece');
+    const index = JSON.parse(got.get('index')!) as { pieces: Record<string, string> };
+    expect((JSON.parse(got.get('def:app')!) as { hash: string }).hash).toBe(index.pieces['app']!);
+    // Not without a code, and not over HTTP without the key.
+    expect((await send('/p/acme/state/index')).status).toBe(401);
+    expect((await send('/p/acme/state/def:app')).status).toBe(401);
+  });
+
   test('the drawing service follows it with the key itself', async () => {
     const lines: string[] = [];
     const definition = JSON.parse(readFileSync(join(ROOT, 'generated', 'web', 'definition.json'), 'utf8')) as Record<string, unknown>;
