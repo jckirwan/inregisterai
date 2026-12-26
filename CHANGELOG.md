@@ -15,6 +15,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The registry also serves the definition in pieces: `index` on `/live` lists each with a hash, and `def:<piece>` holds one, so a follower can take only what changed. `web/definition.json` carries the hashes it was built with, as `index`. `definition` and every other key stay as they are ([0124](docs/decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md), proposed, #386).
 - A site can follow a project on a hosted registry. `followRegistry` and `followBrand` take `ticket`, a one-time code asked for before every connect; the gateway takes `live` and answers `POST /ir-gateway/live-ticket` with the code only, so no browser holds the project key; `inregister draw --follow` asks with `INREGISTER_PROJECT_KEY` ([0123](docs/decisions/0123-a-site-gets-its-live-code-from-its-own-gateway.md), proposed, #380).
 - `ir-page` draws a long page in steps: its first screen, then the rest after the browser has painted, from the top down. `drawPage` does so with `inSteps`. The element has `data-ir-drawing` until the page is whole, for a test to wait on (0121, #375).
 - The `scroll-to-top` behaviour and the `back-to-top` recipe: an arrow at the bottom corner, shown once a person has gone down the page. `bar` takes `bare`, with `hug`: nothing is drawn behind it, for filled buttons alone (IR188) (0122, #375).

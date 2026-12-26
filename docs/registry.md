@@ -278,10 +278,34 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 ```
 
 - On subscribing you are sent each key's current value at once, so a subscriber that reconnects is never left behind. After that you are sent a key only when its value changed, and its `version` is one higher. The version counts changes to that key for as long as the service runs.
-- The keys are `stylesheet`, `brands`, `definition` and `page:<name>:<language>`. A key that names nothing gets the second error and is not subscribed.
+- The keys are `stylesheet`, `brands`, `definition`, `plan`, `index`, `def:<piece>`, `page:<name>:<language>` and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
+- A followed key that is taken out of the registry, a page or a piece, gets an `error` with that `key`, and is let go.
 - Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
 - The service pings every 30 seconds and drops a connection that does not answer.
 - Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
+
+### The index and the pieces
+
+`definition` is the whole definition as one value. The same definition is also served in pieces, so a site can take only what changed ([record 0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md), proposed).
+
+| Key | Value, as JSON |
+|---|---|
+| `index` | `{"salt": "...", "pieces": {"block:dialog": "<hash>", ...}}` |
+| `def:<piece>` | `{"hash": "<hash>", "value": ...}` |
+
+| Piece | What `value` holds |
+|---|---|
+| `atoms` | `entries`, the atom cards, and `behaviours` |
+| `block:<name>`, `page:<name>` | One card |
+| `words:<language>` | The shared words of one language |
+| `content:<key>:<language>` | The content of one key in one language |
+| `library` | `manifest`, `helpers`, `formatters` and, where there are any, `variants` |
+| `assets` | `icons`, `fonts` and `images` |
+| `app` | `contract` and `plan` |
+
+A hash is SHA-256 of the value written with its names sorted, cut to 16 hex characters. A follower compares hashes and never works one out. `generate` writes the hashes of what it built into `web/definition.json` as `index`, except for a site fixed at build time. A registry that says its own public address writes it before font and picture addresses, so its `assets` hash differs from a build made without it.
+
+`piecesOf` and `assemble`, in `@inregister/definition`, cut a definition into pieces and put it back.
 
 A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followRegistry` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).
 

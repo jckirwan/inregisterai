@@ -8,6 +8,8 @@
  *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
  *   definition                 the definition as the web runtime takes it, as JSON, for a site to draw its own pages from
  *   plan                       which owner of state each name belongs to, who is always active, and what each page activates
+ *   index                      every piece of the definition with its hash, and the salt: what a site follows (0124)
+ *   def:<piece>                one piece of the definition with its hash (see pieces.ts in packages/definition)
  *   page:<name>:<language>     one page, drawn to HTML
  *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data)
  *
@@ -41,8 +43,8 @@ import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
-import type { Definition } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, INDEX_KEY, MAX_BY_VALUE, PIECE_PREFIX, piecesOf, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
+import type { Definition, Piece } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
 import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
@@ -374,6 +376,18 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
   const backendRate = new RateWindow(CHANGED_RATE, 60_000);
 
+  /**
+   * The web definition of the registry as it stands, and its pieces, each worked out once for each version however many
+   * keys and connections ask. A Map, so a key a caller wrote finds only a piece.
+   */
+  let built: { readonly of: Definition; readonly at: number; bundle?: ReturnType<typeof webDefinition>; pieces?: ReadonlyMap<string, Piece> } | undefined;
+  const current = (): NonNullable<typeof built> => {
+    if (built?.of !== registry.definition || built.at !== registry.version) built = { of: registry.definition, at: registry.version };
+    return built;
+  };
+  const bundle = (): ReturnType<typeof webDefinition> => (current().bundle ??= webDefinition(registry.definition, generatorOptions));
+  const pieces = (): ReadonlyMap<string, Piece> => (current().pieces ??= new Map(Object.entries(piecesOf(bundle()))));
+
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
     if (key.startsWith('changed:')) {
@@ -384,8 +398,13 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     }
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(registry.definition, generatorOptions)}`;
     if (key === 'brands') return brandStylesheet(registry.definition, generatorOptions);
-    if (key === 'definition') return JSON.stringify(webDefinition(registry.definition, generatorOptions));
+    if (key === 'definition') return JSON.stringify(bundle());
     if (key === 'plan') return JSON.stringify({ ...planOf(registry.definition), salt: signalSalt });
+    if (key === INDEX_KEY) return JSON.stringify({ salt: signalSalt, pieces: Object.fromEntries([...pieces()].map(([name, piece]) => [name, piece.hash])) });
+    if (key.startsWith(PIECE_PREFIX)) {
+      const piece = pieces().get(key.slice(PIECE_PREFIX.length));
+      return piece === undefined ? undefined : JSON.stringify(piece);
+    }
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
@@ -427,7 +446,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       heldChanged.delete(key);
       if (states.delete(key)) {
         // The version is kept, so the key counts on from here if it comes back. Those who followed it are told and let go.
-        for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message: `The page for "${key}" is gone. It was taken out of the registry.` });
+        const message = key.startsWith(PIECE_PREFIX) ? `There is no piece "${key.slice(PIECE_PREFIX.length)}" any more. It was taken out of the registry.` : `The page for "${key}" is gone. It was taken out of the registry.`;
+        for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message });
         subscribers.delete(key);
       }
       return undefined;
