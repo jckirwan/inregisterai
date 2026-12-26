@@ -260,11 +260,11 @@
   "foot": "InRegisterAi. Assertive Interfaces for Agentic Frontends. This page is a description in a registry, drawn by the product it describes.",
   "try": {
     "title": "Try it: change Brand A's blue.",
-    "intro": "Pick a colour and send it. The registry runs its real check on it. If the colour passes, the registry sends the new CSS to this page over its web socket and Brand A's blue changes. If it is too pale to read, the check refuses it. A tried colour is held in memory for ten minutes, and everyone looking at this page sees it. Nothing is saved.",
+    "intro": "Pick a colour and send it. The registry runs its real check on it. If the colour passes, the registry answers with the CSS and Brand A's blue changes on this page only. If it is too pale to read, the check refuses it. Nothing is saved, and a reload puts the blue back.",
     "label": "Brand A's main colour",
     "send": "Try this colour",
     "reset": "Put it back",
-    "arrived": "Accepted. The registry sent the new CSS to this page over its web socket.",
+    "arrived": "Accepted. The registry answered with the new CSS, and only this page uses it.",
     "refused": "The check refused it. This is what it said:"
   }
 }

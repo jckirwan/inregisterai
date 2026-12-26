@@ -8,6 +8,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
+- The registry never sends out what fails the check ([0126](docs/decisions/0126-nothing-is-sent-that-fails-the-check.md), proposed, #384). `PUT /content/<page>` refuses content that a `register` would refuse (`422`). A hosted registry takes a file changed outside it, and lays a saved file back at start, only when it passes; `/health` says what it holds back. A registry on your own machine takes edits as before.
+- The trial of a brand colour, `/try/brand`, is off by default and answers `404`. When it is on, the colour comes back in the answer as `css`, and no follower is sent it. It no longer lasts ten minutes on the registry (#393).
 - The `table` card says when to give `minwidth`, so `find` lists it for a wide table on a phone. The setting itself is as it was, and now has browser tests (#375).
 - Focus is kept when one part of a page takes the place of another, such as an open item in place of its list. It goes to the first thing to press in what arrived. Going back puts it on the item that was opened, known by its `each` key, or on the next one if that item has gone. No setting asks for it (#375).
 
@@ -26,6 +28,11 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - Images with a picture for each brand, a sticky bar and a disabled control's reason ask the browser for sizes and styles once the page is whole, not each as it goes on the page (#375).
 - The deploy's live-site check no longer passes when the host's bot protection refused it on every page. With `--registry` it builds the same commit's site and watches that follow the live registry; without it, it fails (#375).
 - A `table` whose `pagescroll`, `stickyheads` or `stickycolumns` changes while the page is open, as when a registry sends a new definition, fits its box at once, and keeps a focused control clear of the columns that stay. It kept the old fit until something changed size (#375).
+
+### Upgrading from 0.17.0
+
+- A registry that offered the colour trial: set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`. A page that tries a colour puts the answer's `css` in its own document, as `apps/react-demo/src/trial.ts` does (#393).
+- A script that sends `PUT /content/<page>`: send content of the shape on the page card. A `422` names each problem and its fix. `Live.setContent` answers the problems, so check them (#384).
 
 ## 0.17.0 - 2026-12-26
 

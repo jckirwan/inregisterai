@@ -16,6 +16,8 @@ import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, 
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem, Room } from '../../check/src/index.ts';
+import { held, newErrors, unreadable } from './guard.ts';
+import type { Held } from './guard.ts';
 import { partsNamed } from './parts.ts';
 import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
 import type { ScaleSteps } from './door-kinds.ts';
@@ -175,6 +177,13 @@ export interface RegistryOptions {
    * Answer a sentence to refuse the change, with nothing written.
    */
   readonly room?: (added: { readonly bytes: number; readonly files: number }) => string | undefined;
+  /**
+   * A hosted registry (record 0126): files changed outside the service are taken only when they add no error. Otherwise
+   * the last good definition stays, and `held` says why. Left out, as on your own machine, every edit is taken.
+   */
+  readonly strict?: boolean;
+  /** What was not taken before this registry was made, such as saved files held back at start. */
+  readonly held?: Held;
   /** The folder of recipes (0062) `find` and `get` give. Left out, a `recipes` folder beside the definition, inside it, or beside its library. */
   readonly recipes?: string;
 }
@@ -412,6 +421,8 @@ export class Registry {
   #codeRecipes: readonly CodeRecipe[] | undefined;
   #names: string[] | undefined;
   #stamp = 0;
+  /** What is on disk and not taken, on a hosted registry. */
+  #outside: Held | undefined;
   readonly #outDir: string | undefined;
   readonly #filesDir: string | undefined;
   readonly #runPostGenerate: boolean;
@@ -430,6 +441,8 @@ export class Registry {
     this.#definition = loadDefinition(this.root);
     this.#problems = undefined;
     this.#stamp = this.#stampNow();
+    // A hosted registry checks what it starts with now, so a later outside edit is measured against it, not against itself.
+    if (options.strict === true) this.#checked();
   }
 
   /** The definition's own files and any folders it registers from. A released library does not change while the service runs. */
@@ -458,7 +471,13 @@ export class Registry {
     // Something outside changed the files. That is a change too: the version goes up and listeners hear of it. The
     // definition's own files are left as they are; only the `--out` folder is brought up to date.
     if (this.#stampNow() === this.#stamp) return;
-    this.#adopt([]);
+    try {
+      this.#adopt([]);
+    } catch (problem) {
+      // A hosted registry has said why in `reload`, and goes on serving what it has.
+      if (this.#options.strict !== true) throw problem;
+      return;
+    }
     this.writeOut();
   }
 
@@ -496,11 +515,49 @@ export class Registry {
     return () => this.#listeners.delete(listener);
   }
 
-  /** Reads the files again. For when something outside the service changed them. */
+  /** What a hosted registry is not taking, and why. `undefined` when it serves what its files and its store hold. */
+  get held(): Held | undefined {
+    if (this.#options.strict === true) this.#catchUp();
+    return this.#outside ?? this.#options.held;
+  }
+
+  /**
+   * Reads the files again. For when something outside the service changed them. A hosted registry throws, and keeps what
+   * it has, when the files fail the check. So a write through the door is put back too, rather than bring them with it.
+   */
   reload(): void {
-    this.#definition = loadDefinition(this.root);
-    this.#problems = undefined;
+    if (this.#options.strict !== true) {
+      this.#definition = loadDefinition(this.root);
+      this.#problems = undefined;
+      this.#stamp = this.#stampNow();
+      return;
+    }
+    const before = this.#checked();
+    // As at the door, a change with far more errors than there are now is refused whatever they are, so the check stops there.
+    const now = roomFor(before);
+    let next: Definition | undefined;
+    let after: Problem[];
+    try {
+      next = loadDefinition(this.root);
+      after = this.#check(next, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS });
+    } catch (thrown) {
+      next = undefined;
+      after = [unreadable(thrown, this.root)];
+    }
+    const added = next === undefined ? after : newErrors(after, before);
+    // The same files are not read again until they change.
     this.#stamp = this.#stampNow();
+    if (next === undefined || added.length > 0) {
+      const why = held(added);
+      if (why.reason !== this.#outside?.reason) this.#options.log?.(`The files on disk are not taken, and the last good definition is still served. ${added.length} problem(s):\n${added.slice(0, 20).map(one => `  ${one.code}: ${one.message} (${one.where})`).join('\n')}`);
+      this.#outside = why;
+      throw new Error(`The files on disk fail the check, so they are not taken: ${why.reason} Put them right, then send this again.`);
+    }
+    this.#definition = next;
+    // Again, for the folders the definition now registers from.
+    this.#stamp = this.#stampNow();
+    this.#problems = after;
+    this.#outside = undefined;
   }
 
   /** Every recipe (0062) this registry can give, whether or not the site has registered it. Read once. */

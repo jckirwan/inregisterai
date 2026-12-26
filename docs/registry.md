@@ -42,7 +42,7 @@ The registry is one process that stays up. It keeps every subscriber's socket op
 
 ## Environment variables
 
-All are read in `packages/service/src/serve.ts`, and only with `--public`.
+All are read in `packages/service/src/serve.ts`, and only with `--public`, except the two for the trial of a brand colour, which a local registry with `--port` reads too.
 
 | Variable | What it does |
 |---|---|
@@ -58,6 +58,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`.
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, and name a project's owners, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
 | `INREGISTER_BEHIND_PROXY` | `1` when a proxy sits in front of the service and adds the caller's address as the last `X-Forwarded-For` entry, which projects then use to count a caller's tries. It also tells sockets of one client from another. Off by default: with no proxy, that header is written by the caller and is not trusted. Render and the `deploy/` Caddy setup both put a proxy in front |
+| `INREGISTER_TRIAL_BRAND`, `INREGISTER_TRIAL_SETTINGS` | The brand, and the settings of it, that anyone may try at `/try/brand`. Both unset, which is the default, means the route answers `404`. See [the trial](#the-trial-of-a-brand-colour) |
 | `INREGISTER_PROJECTS` | `1` turns on projects: a registry of its own for each team, on this service. See [projects](#projects) |
 | `INREGISTER_MAX_PROJECTS` | The most projects. Default 20 |
 | `INREGISTER_PROJECT_MAX_BYTES`, `INREGISTER_PROJECT_MAX_FILES` | The most a project may hold, in bytes and in files. Defaults 8388608 and 1000 |
@@ -71,12 +72,12 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 
 | Route | Method | What it does |
 |---|---|---|
-| `/health` | GET | `{"ok":true,"version":1,"release":"0.0.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` when run from source, as in this example, and the release's own version, such as `0.7.0`, when run from a release), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works |
+| `/health` | GET | `{"ok":true,"version":1,"release":"0.0.0","saved":false}`. When the definition fails the check it answers `503` with `ok: false`, `problems` (how many errors) and `reason` (the first one, with its code), so a host's health check and the deploy workflow stop before the site follows it. `version` is the registry's version, `release` is the product release (`0.0.0` when run from source, as in this example, and the release's own version, such as `0.7.0`, when run from a release), `saved` says whether changes are kept somewhere that outlasts the process. `commit` is the commit the service was built from, when the host gives it (`RENDER_GIT_COMMIT` on Render, or `INREGISTER_COMMIT`); the deploy workflow waits for it before it deploys the site. Answered before the host is checked, so a host's own health check works. A hosted registry that is [not taking something](#what-fails-the-check-is-not-sent) adds `held`, with `reason` and `problems`, and stays `200`: what it serves passes |
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
 | `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once and start 600 new follows a minute; a further follow is refused with an error message. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
-| `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise |
+| `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise. It gets the check a `register` of the same content would get: `422` with each problem and its fix, and nothing is sent. See [what fails the check](#what-fails-the-check-is-not-sent) |
 | `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
 | `/projects` | GET, POST | Only with projects on. `GET` lists project names, for any writer of the shared registry. `POST {"name":"acme"}` is for the write key or a signed-in maintainer (`INREGISTER_MAINTAINERS`) only: any other writer gets `403`, and the log says who made it. It makes one and answers `201` with its `key` (shown once), `url` and `mcp` address. A name is 3 to 40 lower case letters, digits and hyphens. `422` for a bad name, `409` for a taken one, `429` over the limit |
@@ -87,7 +88,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
-| `/try/brand` | POST, DELETE | A trial of one brand colour, open to anyone. See below |
+| `/try/brand` | POST, DELETE | A trial of a brand colour, open to anyone. Off by default: `404`. See below |
 | `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
 
 Any other path is `404`. Methods other than GET and HEAD are `405`, except where the table says.
@@ -137,7 +138,18 @@ curl -X PUT https://registry.example/assets/files \
 
 ### The trial of a brand colour
 
-`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` lays one colour over brand `a` for ten minutes, so a visitor can see it live. It runs the real check with nothing written, holds the colour in memory only, and pushes it to subscribers of `stylesheet` and `brands`. `DELETE` clears it. Only `--palette-blue` may be tried, as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). Real changes never see it.
+A visitor may try a colour before anyone signs in. It is **off by default**: `/try/brand` answers `404` until the owner of the registry names the brand and the settings that may be tried, with two environment variables. Both are needed. They are read with `--public` and on your own machine with `--port`.
+
+```sh
+INREGISTER_TRIAL_BRAND=a
+INREGISTER_TRIAL_SETTINGS=--palette-blue     # more than one, separated by commas
+```
+
+`POST /try/brand` with `{"settings":{"--palette-blue":"#2447f9"}}` runs the real check with nothing written. When the colour passes, the answer is `{"accepted":true,"message":"","css":"..."}`. The `css` is a small rule that lays the colour over that brand, and only the page that asked puts it in. **The registry keeps nothing and sends nothing to followers**, so no one else sees it. `DELETE` answers with an empty `css`, for the page to take the colour out again. Each try stands alone: send every colour that should show.
+
+Each value is a colour written as `#rrggbb`. A refusal is `422` with the check's problems. At most 30 tries a minute per address (`429` over that). A definition with no brand of that name answers `404`. Projects have no trial.
+
+The sample's landing page asks for `--palette-blue` of brand `a`, so set the two variables above to see its demo. The demo app keeps the `css` of the answer in the `trial.css` value of its state and puts it in the page.
 
 ## Projects
 
@@ -308,6 +320,19 @@ How it goes: the tool registers itself at `/register` and sends the browser to `
 | Problems | A change that brings more than 10,000 is refused in one sentence. Send a few of its cards to see what the check says of them |
 
 On a hosted service the address of a caller is the last entry of `X-Forwarded-For`, the one the proxy added. There is no limit on reading pages.
+
+## What fails the check is not sent
+
+[Decision 0126](decisions/0126-nothing-is-sent-that-fails-the-check.md). The registry never sends out what fails the check. It keeps serving the last good version and says why. "Fails" means it adds an error that was not there before, as with `register`.
+
+| Way in | What happens |
+|---|---|
+| `register` (MCP) | Refused, with each problem and its fix |
+| `PUT /content/<page>` | Checked as the same content in every language, also for a page whose content is handed in. `422` with each problem and its fix. A page that takes no content takes none |
+| A file changed outside the service, on a hosted registry | Taken only when it passes. Otherwise the last good version stays, the version does not move, the problems are logged, and `/health` says so in `held`. A change through the door that would bring the broken file in is refused too |
+| Saved files laid back at start | A saved change that fails is held back and the repository's own file is served. The copy stays in the store, the log names it, and `/health` says so in `held` |
+
+**On your own machine** (no `--public`) every file edit is taken at once, broken or not, and its problems are shown. That is how a definition is written. There is nothing to set.
 
 ## Storage
 

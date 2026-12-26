@@ -52,6 +52,12 @@ services:
       # GitHub account number). A bare login matches no one.
       - key: INREGISTER_MAINTAINERS
         sync: false
+      # A colour a visitor may try at /try/brand, such as brand a and --palette-blue for the sample's landing page. Off
+      # unless both are given. Only the visitor who asked sees it.
+      - key: INREGISTER_TRIAL_BRAND
+        sync: false
+      - key: INREGISTER_TRIAL_SETTINGS
+        sync: false
       # A domain of your own, when there is one. Render's own address is answered without it.
       - key: INREGISTER_HOSTS
         sync: false

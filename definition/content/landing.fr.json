@@ -260,11 +260,11 @@
   "foot": "InRegisterAi. Assertive Interfaces for Agentic Frontends. Cette page est une description dans un registre, dessinée par le produit qu'elle décrit.",
   "try": {
     "title": "Essayez : changez le bleu de la marque A.",
-    "intro": "Choisissez une couleur et envoyez-la. Le registre lui applique sa vraie vérification. Si la couleur passe, le registre envoie le nouveau CSS à cette page par son web socket et le bleu de la marque A change. Si elle est trop pâle pour être lue, la vérification la refuse. Une couleur essayée reste en mémoire dix minutes, et tous ceux qui regardent cette page la voient. Rien n'est enregistré.",
+    "intro": "Choisissez une couleur et envoyez-la. Le registre lui applique sa vraie vérification. Si la couleur passe, le registre répond avec le CSS et le bleu de la marque A change sur cette page seulement. Si elle est trop pâle pour être lue, la vérification la refuse. Rien n'est enregistré, et un rechargement remet le bleu.",
     "label": "Couleur principale de la marque A",
     "send": "Essayer cette couleur",
     "reset": "Remettre",
-    "arrived": "Accepté. Le registre a envoyé le nouveau CSS à cette page par son web socket.",
+    "arrived": "Accepté. Le registre a répondu avec le nouveau CSS, et seule cette page l'utilise.",
     "refused": "La vérification l'a refusée. Voici ce qu'elle a dit, en anglais :"
   }
 }
