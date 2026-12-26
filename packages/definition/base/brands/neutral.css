@@ -1,0 +1,133 @@
+/*
+ * The neutral brand: the one brand the product ships (0132). The reader's own fonts, plain greys, no files to fetch.
+ * It is a starting point, not a look. A new project starts from it: change any of it.
+ */
+
+/* Fonts the reader already has. The base names a code font of its own, so it is set here too. */
+--font-body: system-ui, sans-serif;
+--font-heading: system-ui, sans-serif;
+--font-code: ui-monospace, monospace;
+
+/* Page, words and lines. */
+--color-scheme: light;
+--color-surface: #FFFFFF;
+--color-raised: var(--color-surface);
+--color-overlay: var(--color-surface);
+--color-text: #1A1A1A;
+--color-secondary: #3D3D3D;
+--color-muted: #5C5C5C;
+--color-disabled: #8A8A8A;
+--color-line: #D4D4D4;
+--color-line-strong: var(--color-text);
+--color-action: #333333;
+--color-action-hover: #111111;
+--color-accent: #5C5C5C;
+--highlight-surface: #F0F0F0;
+
+/* The only colours: what has to be told apart by its meaning. */
+--color-danger: #B3261E;
+--color-warning: #8A4B08;
+--color-success: #176B33;
+
+/* Eight data colours, apart from each other, with the words that go on each. */
+--data-1: #275DA7;
+--data-1-text: #FFFFFF;
+--data-2: #196B3B;
+--data-2-text: #FFFFFF;
+--data-3: #B47B2A;
+--data-3-text: #000000;
+--data-4: #AB285F;
+--data-4-text: #FFFFFF;
+--data-5: #7F30CD;
+--data-5-text: #FFFFFF;
+--data-6: #239595;
+--data-6-text: #000000;
+--data-7: #655F18;
+--data-7-text: #FFFFFF;
+--data-8: #B02929;
+--data-8-text: #FFFFFF;
+
+/* Headings. */
+--heading-size: 24px;
+--heading-weight: 700;
+--heading-style: normal;
+--heading-case: none;
+--heading-tracking: 0em;
+--quote-style: normal;
+
+/* Corners and rules. */
+--radius-control: 4px;
+--radius-card: 4px;
+--radius-avatar: 9999px;
+--rule-width: 1px;
+--tier-border-width: 2px;
+
+/* Cards. */
+--card-border-width: 1px;
+--card-top-width: 1px;
+--card-top-color: var(--color-line);
+--card-shadow: var(--shadow-low);
+
+/* Buttons. */
+--button-size: 15px;
+--button-weight: 600;
+--button-case: none;
+--button-tracking: 0;
+--button-shadow: var(--shadow-none);
+--button-surface: var(--color-action);
+--button-text: var(--color-surface);
+--button-border-width: 0px;
+--button-border-color: var(--color-action);
+--button-secondary-surface: var(--color-surface);
+--button-secondary-text: var(--color-text);
+--button-secondary-border-color: var(--color-muted);
+--button-secondary-border-width: 1px;
+--button-quiet-surface: var(--color-surface);
+--button-quiet-text: var(--color-action);
+--button-quiet-border-color: var(--color-surface);
+--button-danger-surface: var(--color-danger);
+--button-danger-text: var(--color-surface);
+--button-danger-border-color: var(--color-danger);
+
+/* Fields and ticks. */
+--field-surface: var(--color-surface);
+--field-line: #757575;
+--field-border-width: 1px;
+--pick-surface: var(--color-surface);
+--pick-line: var(--color-action);
+
+/* Badges, marks, initials, tooltips and dialogs. */
+--badge-surface: var(--highlight-surface);
+--badge-text: var(--color-text);
+--badge-border-width: 1px;
+--badge-border-color: var(--color-line);
+--badge-style: normal;
+--mark-surface: #E6E6E6;
+--mark-text: var(--color-text);
+--avatar-surface: var(--color-action);
+--avatar-text: var(--color-surface);
+--tip-surface: var(--color-text);
+--tip-text: var(--color-surface);
+--dialog-backdrop: var(--color-text);
+--dialog-backdrop-cover: 60%;
+
+/* The ring and glow round a picture. */
+--ring-thin: 0 0 0 2px var(--color-action);
+--ring-thick: 0 0 0 4px var(--color-action);
+--glow-soft: 0 0 16px 2px rgb(0 0 0 / 0.18);
+--glow-strong: 0 0 32px 8px rgb(0 0 0 / 0.28);
+
+/* Shadows, from flat to highest, and the one under a floating panel. */
+--shadow-none: 0 0 0 0 transparent;
+--shadow-low: 0 1px 2px rgb(0 0 0 / 0.06);
+--shadow-raised: 0 2px 8px -2px rgb(0 0 0 / 0.14);
+--shadow-floating: 0 1px 2px rgb(0 0 0 / 0.08), 0 8px 24px -6px rgb(0 0 0 / 0.18);
+--shadow-top: 0 2px 4px rgb(0 0 0 / 0.08), 0 24px 48px -12px rgb(0 0 0 / 0.28);
+--overlay-shadow: var(--shadow-floating);
+
+/* Motion: short and even. A reader who asks for less gets none. */
+--motion-quick: 140ms;
+--motion-steady: 220ms;
+--motion-ease: cubic-bezier(0.2, 0, 0, 1);
+--motion-rise: 4px;
+--motion-wait: 150ms;
