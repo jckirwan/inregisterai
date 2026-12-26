@@ -90,6 +90,15 @@ describe('working out a mount', () => {
     expect(mount.byHand[0]).toContain("import './inregister/mount';");
   });
 
+  test('a MUI theme to follow is reason enough, with no atom and no setting of the site to connect', () => {
+    const root = temp();
+    put(root, VITE);
+    const { mount } = planMount(root, [], { theme: true });
+    expect(mount?.theme).toBe(true);
+    expect(mount?.atoms).toEqual([]);
+    expect(planMount(root, [], {})).toEqual({});
+  });
+
   test('a site that mounts the release itself, or has its own inregister folder, is left as it is', () => {
     const own = temp();
     put(own, { ...VITE, 'src/mount.ts': "import '@inregister/release';\n" });
@@ -202,5 +211,23 @@ describe('the run with the built packages', () => {
     expect(existsSync(join(root, 'src', 'inregister'))).toBe(false);
     expect(read(root, 'src/main.tsx')).toBe(VITE['src/main.tsx']);
     expect(read(root, 'drift-scan/left-to-do.md')).toContain('Held back until then: 1 to `ir-button`');
+  }, 120_000);
+
+  // The commonest MUI site keeps its colours in its theme alone, with no CSS custom property and no component swapped.
+  test('a MUI site whose settings are all in its theme is connected', () => {
+    const root = site({
+      ...VITE,
+      'src/index.css': 'body {\n  margin: 0;\n}\n',
+      'src/theme.ts': "import { createTheme } from '@mui/material/styles';\nexport const theme = createTheme({ palette: { primary: { main: '#7b1fa2' } } });\n",
+      'src/App.tsx': "import { ThemeProvider } from '@mui/material/styles';\nimport Button from '@mui/material/Button';\nimport { theme } from './theme';\n\nexport const App = () => (\n  <ThemeProvider theme={theme}>\n    <Button>Create account</Button>\n  </ThemeProvider>\n);\n",
+    });
+    const dry = migrate(root, '--release-package', tarball);
+    expect(dry.out).toContain('Would connect your MUI theme, in src/App.tsx');
+    const run = migrate(root, '--yes', '--release-package', tarball);
+    expect(run.code).toBe(0);
+    expect(read(root, 'src/App.tsx')).toContain('<InRegisterAiThemeProvider theme={theme}>');
+    expect(existsSync(join(root, 'src', 'inregister', 'theme-provider.ts'))).toBe(true);
+    expect(read(root, 'src/inregister/brands.css')).toContain('--color-action');
+    expect(read(root, 'src/main.tsx')).toContain("import './inregister/mount';");
   }, 120_000);
 });

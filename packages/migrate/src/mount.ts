@@ -190,7 +190,7 @@ const imported = (text: string): string[] => [...text.matchAll(/release\/blocks\
  * A site that mounts the release itself, in any way, is left as it is.
  */
 export function planMount(root: string, atoms: readonly string[], options: MountOptions = {}): MountPlan {
-  if (atoms.length === 0 && options.connect !== true && options.registry === undefined) return {};
+  if (atoms.length === 0 && options.connect !== true && options.theme !== true && options.registry === undefined) return {};
   const pack = readPackage(root);
   if (pack === undefined) return { why: 'There is no package.json here to add the release to.' };
   const deps = { ...pack.dependencies, ...pack.devDependencies };
