@@ -9,6 +9,7 @@
 import { renewCopies, restoreCopies, watchSheets } from './brand-copies.ts';
 import { BRAND_COPIES, LIVE_SHEET, layerRootSettings } from './brand-layer.ts';
 import { followRegistry } from './follow.ts';
+import type { FollowOptions } from './follow.ts';
 
 /** The resolved value of a brand setting, such as `--color-action`, on the document root. */
 export type ReadSetting = (setting: string) => string | undefined;
@@ -16,6 +17,8 @@ export type ReadSetting = (setting: string) => string | undefined;
 export interface FollowBrandOptions {
   /** Called after each change is applied, and at once when the page holds a change already. */
   readonly onBrand?: (read: ReadSetting) => void;
+  /** For a project on a hosted registry: see `followRegistry`. The first caller for an address gives it for all of them. */
+  readonly ticket?: FollowOptions['ticket'];
 }
 
 interface Followed {
@@ -41,7 +44,7 @@ function tell(one: FollowBrandOptions): void {
 
 const renewals = (): Set<() => void> => ((globalThis as { [BRAND_COPIES]?: Set<() => void> })[BRAND_COPIES] ??= new Set());
 
-function start(url: string): Followed {
+function start(url: string, ticket: FollowOptions['ticket']): Followed {
   let sheet: (CSSStyleSheet & { [LIVE_SHEET]?: true }) | undefined;
   let style: HTMLStyleElement | undefined;
   const held = new Map<CSSStyleRule, string>();
@@ -65,6 +68,7 @@ function start(url: string): Followed {
   };
   const following = followRegistry(url, {
     keys: ['brands'],
+    ...(ticket === undefined ? {} : { ticket }),
     onState: ({ value }) => {
       if (!WHOLE.test(value)) return;
       put(layerRootSettings(value));
@@ -104,7 +108,7 @@ export function followBrand(url: string, options: FollowBrandOptions = {}): () =
   let followed = all.get(url);
   if (followed === undefined) {
     try {
-      followed = start(url);
+      followed = start(url, options.ticket);
     } catch (problem) {
       console.error(`InRegisterAi: the brand at ${url} is not followed: ${problem instanceof Error ? problem.message : String(problem)}`);
       return () => undefined;
