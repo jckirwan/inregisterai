@@ -6,7 +6,7 @@ export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed
 export { iconsMeant } from './icon-meanings.ts';
 export { ownValue } from './own.ts';
 export { fillOptional, writtenSettings } from './optional.ts';
-export { SETTING_KINDS, borderImage, gradientStops, isExtent, isPlace, kindFault, kindWords, settingTakes, spanOf } from './kinds.ts';
+export { SETTING_KINDS, borderImage, gradientStops, heldKinds, stepReads, isExtent, isPlace, kindFault, kindWords, settingTakes, spanOf } from './kinds.ts';
 export { BIND_LIMITS, bindProblem, givesTypedWords, HELPER_LIMITS, isStepBind, runSteps, stepsProblem } from './steps.ts';
 export type { StepsProblem } from './steps.ts';
 export type { FoundIcon } from './icons.ts';

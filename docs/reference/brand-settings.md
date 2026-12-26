@@ -156,6 +156,43 @@ There are 96. A brand that leaves one out, or sets one the others do not, is ref
 | `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `9px 9px 0 #000000` | `0 16px 40px -12px rgb(0 0 0 / 0.6)` |
 | `--shadow-top` | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `12px 12px 0 #000000` | `0 28px 64px -16px rgb(0 0 0 / 0.75)` |
 
+## Scales
+
+What every setting a step reads takes, whether the brand must set it or not (0129). `brands/scales.json` says it.
+
+| Scale | Its steps take | Settings |
+|---|---|---|
+| `space` | length, 0px to 320px | `--space-0` `--space-1` `--space-1-5` `--space-2` `--space-2-5` `--space-3` `--space-3-5` `--space-4` `--space-4-5` `--space-5` `--space-6` `--space-7` `--space-8` |
+| `size` | length, 0px to 400px | `--text-small` `--text-body` `--text-lede` `--text-title` `--heading-size` `--display-size` `--text-figure` |
+| `weight` | weight, 100 to 900 | `--weight-regular` `--weight-medium` `--weight-semibold` `--weight-bold` `--weight-heavy` |
+| `face` | font | `--font-body` `--font-heading` `--font-code` `--font-display` |
+| `leading` | number, 0.8 to 3 | `--leading-tight` `--leading-snug` `--leading-normal` `--leading-loose` |
+| `tracking` | tracking, -0.1em to 0.5em | `--tracking-tight` `--tracking-normal` `--tracking-wide` `--tracking-wider` |
+| `emphasis` | colour | `--button-surface` `--button-text` `--button-border-color` `--button-hover-surface` `--button-hover-text` `--button-hover-border-color` `--button-press-surface` `--button-press-text` `--button-press-border-color` `--button-secondary-surface` `--button-secondary-text` `--button-secondary-border-color` `--button-secondary-hover-surface` `--button-secondary-hover-text` `--button-secondary-hover-border-color` `--button-secondary-press-surface` `--button-secondary-press-text` `--button-secondary-press-border-color` `--button-quiet-surface` `--button-quiet-text` `--button-quiet-border-color` `--button-quiet-hover-surface` `--button-quiet-hover-text` `--button-quiet-hover-border-color` `--button-quiet-press-surface` `--button-quiet-press-text` `--button-quiet-press-border-color` `--button-danger-surface` `--button-danger-text` `--button-danger-border-color` `--button-danger-hover-surface` `--button-danger-hover-text` `--button-danger-hover-border-color` `--button-danger-press-surface` `--button-danger-press-text` `--button-danger-press-border-color` `--button-success-surface` `--button-success-text` `--button-success-border-color` `--button-success-hover-surface` `--button-success-hover-text` `--button-success-hover-border-color` `--button-success-press-surface` `--button-success-press-text` `--button-success-press-border-color` `--button-warning-surface` `--button-warning-text` `--button-warning-border-color` `--button-warning-hover-surface` `--button-warning-hover-text` `--button-warning-hover-border-color` `--button-warning-press-surface` `--button-warning-press-text` `--button-warning-press-border-color` `--button-bare-surface` `--button-bare-text` `--button-bare-border-color` `--button-bare-hover-surface` `--button-bare-hover-text` `--button-bare-hover-border-color` `--button-bare-press-surface` `--button-bare-press-text` `--button-bare-press-border-color` |
+| `density` | length, 0px to 160px | `--control-height-compact` `--control-height` `--control-height-roomy` |
+| `tap` | length, 0px to 160px | `--tap-compact` `--tap-roomy` |
+| `ratio` | number, 0.1 to 10 | `--ratio-square` `--ratio-wide` `--ratio-classic` `--ratio-tall` `--ratio-portrait` |
+| `radius` | length, 0px to 9999px | `--radius-none` `--radius-control` `--radius-card` `--radius-avatar` |
+| `media` | length-or-share, 0px to 1200px | `--icon-size` `--avatar-size` `--media-thumb` `--media-card` `--media-full` |
+| `panel` | length, 0px to 3840px | `--panel-small` `--panel-regular` `--panel-large` `--panel-half` `--panel-full` |
+| `frame` | length, 0px to 3840px, `none` | `--frame-narrow` `--frame-regular` `--frame-wide` `--frame-wider` |
+| `maxwidth` | length, 0px to 3840px | `--max-width-tiny` `--max-width-short` `--max-width-narrow` `--max-width-regular` `--max-width-wide` `--max-width-full` |
+| `measure` | length, 0px to 3840px, `none` | `--measure-narrow` `--measure-regular` `--measure-wide` `--measure-none` |
+| `column` | length, 0px to 3840px | `--column-narrow` `--column-regular` `--column-wide` |
+| `icon` | length, 0px to 160px | `--icon-size-tiny` `--icon-size-small` `--icon-size` `--icon-size-large` `--icon-size-huge` |
+| `ring` | shadow | `--ring-none` `--ring-thin` `--ring-thick` |
+| `glow` | shadow | `--glow-none` `--glow-soft` `--glow-strong` |
+| `shadow` | shadow | `--shadow-none` `--shadow-low` `--shadow-raised` `--shadow-floating` `--shadow-top` |
+| `tone` | colour | `--color-text` `--color-muted` `--color-secondary` `--color-action` `--color-accent` `--color-danger` `--color-success` `--color-warning` `--color-disabled` `--data-1` `--data-2` `--data-3` `--data-4` `--data-5` `--data-6` `--data-7` `--data-8` |
+| `fill` | colour | `--data-1` `--data-1-text` `--data-2` `--data-2-text` `--data-3` `--data-3-text` `--data-4` `--data-4-text` `--data-5` `--data-5-text` `--data-6` `--data-6-text` `--data-7` `--data-7-text` `--data-8` `--data-8-text` |
+| `stagger` | time, 0s to 2s | `--stagger-short` `--stagger-regular` `--stagger-long` |
+| `surface` | colour | `--color-surface` `--color-raised` `--color-overlay` `--inverse-panel` |
+| `blur` | length, 0px to 160px | `--blur-none` `--blur-soft` `--blur-strong` |
+| `panelheight` | length, 0px to 2160px, `auto` | `--panel-height-fit` `--panel-height-half` `--panel-height-tall` `--panel-height-full` |
+| `mediaheight` | length, 0px to 2160px | `--media-height-short` `--media-height-regular` `--media-height-tall` |
+| `wash` | colour | `--wash-muted` `--wash-muted-text` `--wash-danger` `--wash-danger-text` `--wash-clear` `--wash-clear-text` `--wash-action` `--wash-action-text` `--wash-success` `--wash-success-text` `--wash-warning` `--wash-warning-text` `--wash-scrim` `--wash-scrim-text` `--wash-solid` `--wash-solid-text` |
+| `edge` | colour | `--edge-none` `--edge-faint` `--edge-strong` `--edge-tone` |
+
 ## Optional settings
 
 A brand may leave these out. It is then given the default, so every brand still ends up with the same list.
@@ -176,9 +213,9 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--media-height-tall` | length, 0px to 2160px | `40rem` | The most a picture given the tall step of the mediaheight scale may be tall before it is cut. It may not be shorter than the regular step. | `40rem` | `40rem` | `40rem` |
 | `--button-quiet-border-width` | length, 0px to 16px | `0px` | How thick the edge of a quiet button is, drawn in --button-quiet-border-color and, under a pointer and while pressed, in its hover and press edge colours. A quiet button's words already mark it, so this edge has no contrast floor and may be faint. 0px draws no edge. | `0px` | `0px` | `0px` |
 | `--button-secondary-border-width` | length, 0px to 16px | `var(--button-border-width)` | How thick the edge of a second button is, drawn in --button-secondary-border-color. The default is the button's own edge, so a brand whose main button has no edge (a filled one) can still draw an outlined second button. 0px draws no edge. The edge keeps its contrast floor. | `0px` | `3px` | `1px` |
-| `--text-small` | length, 0px to 96px | `13px` | The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text. | `13px` | `13px` | `13px` |
-| `--text-body` | length, 0px to 96px | `15px` | The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030). | `15px` | `15px` | `15px` |
-| `--text-lede` | length, 0px to 96px | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text. | `clamp(1.1rem, 1.6vw, 1.4rem)` | `calc(15px * 1.35)` | `calc(15px * 1.35)` |
+| `--text-small` | length, 0px to 400px | `13px` | The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text. | `13px` | `13px` | `13px` |
+| `--text-body` | length, 0px to 400px | `15px` | The size of body text, the body step of the size scale, read by text, rich-text, list and every block that holds running words. It may not be under 14px (record 0030). | `15px` | `15px` | `15px` |
+| `--text-lede` | length, 0px to 400px | `calc(var(--text-body) * 1.35)` | The size of text set as a lede: the opening lines of a page or a section. The default is a third larger than body text. | `clamp(1.1rem, 1.6vw, 1.4rem)` | `calc(15px * 1.35)` | `calc(15px * 1.35)` |
 | `--motion-quick` | time, 0s to 2s | `150ms` | How long a small thing takes to appear or go: a popover, a menu, a list of choices, a tooltip. A time such as 150ms. 0s turns the motion off. | `140ms` | `160ms` | `240ms` |
 | `--motion-steady` | time, 0s to 2s | `250ms` | How long a bigger thing takes to open or close: a drawer, a dialog, an accordion, a panel of links. A time such as 250ms. 0s turns the motion off. | `220ms` | `260ms` | `400ms` |
 | `--motion-ease` | easing | `cubic-bezier(0.2, 0, 0, 1)` | The pace of every move: how it speeds up and slows down, as a CSS timing function. The default starts quickly and settles gently. A value that goes past 1, such as cubic-bezier(0.34, 1.4, 0.64, 1), overshoots a little. | `cubic-bezier(0.2, 0, 0, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.25, 0.1, 0.25, 1)` |
@@ -205,7 +242,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--space-8` | length, 0px to 320px | `96px` | Space step 8 of the space scale: the room a block puts between or inside things when a page names step 8. Steps must not shrink as they go up. | `96px` | `96px` | `96px` |
 | `--section-gap` | length, 0px to 320px | `var(--space-6)` | The room between the sections of a stack with the sections look, such as the parts of a page, in place of a gap per use. It is one value for the whole brand, so every page keeps the same rhythm. The default is space step 6. | `48px` | `48px` | `48px` |
 | `--section-heading-gap` | length, 0px to 160px | `var(--space-3)` | The room between a heading and what follows it in a stack with the sections look, so a heading sits with its own section rather than halfway between two. The default is space step 3. | `14px` | `14px` | `14px` |
-| `--text-title` | length, 0px to 96px | `calc(var(--heading-size) * 0.85)` | The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading. | `calc(27px * 0.85)` | `calc(30px * 0.85)` | `calc(28px * 0.85)` |
+| `--text-title` | length, 0px to 400px | `calc(var(--heading-size) * 0.85)` | The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading. | `calc(27px * 0.85)` | `calc(30px * 0.85)` | `calc(28px * 0.85)` |
 | `--text-figure` | length, 0px to 400px | `var(--display-size)` | The size of the figure step of the size scale: a large number such as a score or a price. The default is the display size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |
 | `--weight-regular` | weight, 100 to 900 | `400` | The weight of the regular step of the weight scale. A number from 100 to 900. The font must have a face at this weight. | `400` | `400` | `400` |
 | `--weight-medium` | weight, 100 to 900 | `500` | The weight of the medium step of the weight scale. | `500` | `500` | `500` |
@@ -241,8 +278,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--max-width-regular` | length, 0px to 3840px | `20rem` | The most a field, a button or a card given the regular step of the maxwidth scale may be wide. | `20rem` | `20rem` | `20rem` |
 | `--max-width-wide` | length, 0px to 3840px | `24rem` | The most a field, a button or a card given the wide step of the maxwidth scale may be wide. It may not be narrower than the regular step. | `24rem` | `24rem` | `24rem` |
 | `--max-width-full` | length, 0px to 3840px | `100%` | The most a field, a button or a card given the full step of the maxwidth scale may be wide: the whole width it is given. | `100%` | `100%` | `100%` |
-| `--media-thumb` | length, 0px to 1200px | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
-| `--media-card` | length, 0px to 1200px | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
+| `--media-thumb` | length-or-share, 0px to 1200px | `96px` | The width of a picture at the thumb step. | `96px` | `96px` | `96px` |
+| `--media-card` | length-or-share, 0px to 1200px | `320px` | The width of a picture at the card step. | `320px` | `320px` | `320px` |
 | `--sheet-max` | length, 0px to 2160px | `80dvh` | How tall a sheet that slides in from the top or the bottom may grow. | `80dvh` | `80dvh` | `80dvh` |
 | `--motion-slide` | length, 0px to 400px | `24px` | How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace. | `24px` | `24px` | `24px` |
 | `--motion-spring` | easing | `cubic-bezier(0.34, 1.4, 0.64, 1)` | The pace of a move that springs: it goes a little past where it stops and settles back, as a CSS timing function. A drawer set to spring uses it. The default overshoots gently. | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` | `cubic-bezier(0.34, 1.4, 0.64, 1)` |
@@ -407,7 +444,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--edge-strong` | colour | `var(--color-line-strong)` | The edge colour for the strong step of the edge scale. The brand's stronger line colour. | `#111A33` | `#000000` | `#F3EBDD` |
 | `--tick-radius` | length, 0px to 9999px | `0.25rem` | The corner radius of a drawn checkbox (a variant that asks the box to be drawn from the brand, not by the browser). A radio is always round. | `0.25rem` | `0.25rem` | `0.25rem` |
 | `--tip-arrow-size` | length, a step of space | `0px` | How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow. | `0px` | `0px` | `0px` |
-| `--icon-size` | length, 0px to 160px | `20px` | How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own. | `20px` | `20px` | `20px` |
+| `--icon-size` | length-or-share, 0px to 1200px | `20px` | How big a symbol is when its use names no size: the regular step of the icon scale. A brand that draws its symbols at 16px or 24px sets its own. | `20px` | `20px` | `20px` |
 | `--row-height` | length, 0px to 160px | `2.25rem` | The least height of a row of links or choices: a menu item, a nav link, a crumb, a page number. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). | `2.25rem` | `2.25rem` | `2.25rem` |
 | `--tab-height` | length, 0px to 160px | `var(--row-height)` | The least height of a tab, apart from the rows of a menu, so a brand can draw 32px tabs beside 36px menu rows. It may not be under 24px (IR512). The default is the row height. | `2.25rem` | `2.25rem` | `2.25rem` |
 | `--tab-weight` | weight, 100 to 900 | `500` | How heavy the words of a tab are, as a font weight. The default is 500. | `500` | `500` | `500` |

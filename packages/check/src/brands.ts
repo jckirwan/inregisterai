@@ -1,7 +1,7 @@
-import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, isExtent, isPlace, kindFault, kindWords, settingTakes, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
+import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, heldKinds, isExtent, isPlace, kindFault, kindWords, settingTakes, stepReads, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
-import type { Definition, Floor, SettingKind, Tokens } from '@inregister/definition';
+import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
@@ -52,6 +52,7 @@ export function checkBrands(definition: Definition): Problem[] {
   // A shared optional setting is read in each brand that takes it, so what it points at is checked there.
   checkPointers('shared', Object.fromEntries(Object.entries(definition.sharedTokens).filter(([name]) => !Object.hasOwn(definition.optionalSettings, name))), definition.sharedTokens, out);
   checkKinds(definition, out);
+  const held = heldKinds(definition);
   checkText('shared', definition.sharedTokens, out, definition);
   checkSynthesis('shared', definition.sharedTokens, out);
   checkHolds('shared', definition.sharedTokens, out);
@@ -69,7 +70,7 @@ export function checkBrands(definition: Definition): Problem[] {
     const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
     const own = writtenSettings(tokens, [...taken]);
     checkText(id, own, out, definition);
-    checkValues(id, own, definition, out);
+    checkValues(id, own, definition, held, out);
     checkTitleFill(id, tokens, definition, out);
     checkSynthesis(id, own, out);
     checkHolds(id, own, out);
@@ -326,11 +327,24 @@ export function unsafeBrandText(name: string, value: string, kind?: SettingKind)
   return undefined;
 }
 
-/** IR537: every optional setting says what it takes. A released library is locked, so what it does not say is left alone. */
+/** IR537: every scale, and every optional setting, says what it takes. A released library is locked, so what it does not say is left alone. */
 function checkKinds(definition: Definition, out: Problem[]): void {
+  const libraryScales = new Set(definition.libraryScales ?? []);
+  const said = new Map<string, string>();
+  for (const [name, scale] of Object.entries(definition.scales)) {
+    if (scale.kind === undefined && libraryScales.has(name)) continue;
+    const fault = kindFault(scale, definition, true);
+    if (fault === undefined) for (const setting of scale.steps.flatMap(step => stepReads(scale, step))) said.set(setting, name);
+    else out.push(error('IR537', `The scale "${name}" ${fault}, so any value could be written for its steps.`, `brands/scales.json: ${name}`, `Give the scale "${name}" a "kind". A measured kind also takes a "least" and a "most".`));
+  }
   const fromLibrary = new Set(definition.libraryOptional ?? []);
   for (const [name, setting] of Object.entries(definition.optionalSettings)) {
-    if (setting.kind === undefined && fromLibrary.has(name)) continue;
+    const scale = said.get(name);
+    if (scale !== undefined) {
+      if (setting.kind !== undefined && !fromLibrary.has(name)) out.push(error('IR537', `The optional setting "${name}" says a kind, and the scale "${scale}" says it for the step that reads it, so the two could disagree.`, `brands/optional.json: ${name}`, `Take "kind", "least", "most" and "values" off "${name}". The scale "${scale}" holds it.`));
+      continue;
+    }
+    if (setting.kind === undefined && (fromLibrary.has(name) || readByLibraryScale(definition, name))) continue;
     const fault = kindFault(setting, definition);
     if (fault !== undefined) {
       out.push(error('IR537', `The optional setting "${name}" ${fault}, so any value could be written for it.`, `brands/optional.json: ${name}`, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));
@@ -338,13 +352,22 @@ function checkKinds(definition: Definition, out: Problem[]): void {
   }
 }
 
-/** IR536: a value a brand writes for an optional setting, its own or the shared file's, is of the setting's kind. */
-function checkValues(id: string, own: Tokens, definition: Definition, out: Problem[]): void {
-  for (const [name, setting] of Object.entries(definition.optionalSettings)) {
-    if (kindFault(setting, definition) !== undefined) continue;
+/** A step setting of a locked scale with no kind, which a site cannot give one. */
+function readByLibraryScale(definition: Definition, name: string): boolean {
+  return (definition.libraryScales ?? []).some(scaleName => {
+    const scale = ownValue(definition.scales, scaleName);
+    return scale !== undefined && scale.kind === undefined && scale.steps.some(step => stepReads(scale, step).includes(name));
+  });
+}
+
+/** IR536: a value a brand writes for a held setting, its own or the shared file's, is of the setting's kind. */
+function checkValues(id: string, own: Tokens, definition: Definition, held: ReadonlyMap<string, readonly KindRule[]>, out: Problem[]): void {
+  for (const [name, rules] of held) {
     const written = ownValue(own, name) ?? ownValue(definition.sharedTokens, name);
     const tokens = ownValue(definition.brands, id) ?? {};
-    if (written === undefined || settingTakes(setting, written, definition, tokens)) continue;
+    const fallback = ownValue(definition.optionalSettings, name)?.default;
+    const setting = written === undefined ? undefined : rules.find(rule => !settingTakes(rule, written, definition, tokens, fallback));
+    if (written === undefined || setting === undefined) continue;
     // A value that only points at one already refused as unsafe is told there.
     const whole = referencesIn(written).length === 0 ? undefined : resolveToken('--', { ...tokens, '--': written }, definition.sharedTokens);
     if (whole !== undefined && unsafeBrandText(name, whole, setting.kind) !== undefined) continue;
@@ -352,7 +375,7 @@ function checkValues(id: string, own: Tokens, definition: Definition, out: Probl
     const where = `brands/${from}.css: ${name}`;
     if (out.some(one => one.code === 'IR536' && one.where === where)) continue;
     const place = from === 'shared' ? 'the shared settings' : `brand "${id}"`;
-    out.push(error('IR536', `In ${place}, "${name}" is "${written}", which is not ${kindWords(setting, definition)}.`, where, `Write "${name}" as ${kindWords(setting, definition)}, or leave it out to keep "${setting.default}".`));
+    out.push(error('IR536', `In ${place}, "${name}" is "${written}", which is not ${kindWords(setting, definition)}.`, where, `Write "${name}" as ${kindWords(setting, definition)}${fallback === undefined ? '' : `, or leave it out to keep "${fallback}"`}.`));
   }
 }
 

@@ -9,7 +9,7 @@ export const MOST_BRAND_VALUE = 2_000;
 /** The most letters a setting's name may have. */
 export const MOST_SETTING_NAME = 128;
 /** The most `var()` that one value is followed through. */
-const MOST_FOLLOWED = 2_000;
+export const MOST_FOLLOWED = 2_000;
 
 /** A comment that is never closed is left as it is. */
 function withoutComments(css: string): string {

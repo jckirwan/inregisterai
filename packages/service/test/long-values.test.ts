@@ -41,7 +41,7 @@ afterAll(() => {
 describe('a long value', () => {
   test.each(Object.entries(shapes))('of %s is refused at once', (_shape, value) => {
     expect(quick(() => unsafeBrandText('--color-action', value))).toContain(`${MOST_BRAND_VALUE}`);
-    expect(quick(() => settingTakes({ kind: 'time', least: '0ms', most: '1s', default: '1ms', purpose: '' }, value, loadDefinition(root), {}))).toBe(false);
+    expect(quick(() => settingTakes({ kind: 'time', least: '0ms', most: '1s' }, value, loadDefinition(root), {}))).toBe(false);
   });
 
   test('a long setting name is refused', () => {
@@ -90,4 +90,11 @@ describe('a long value', () => {
     expect(answer.problems.map(problem => problem.message).join('\n')).toContain('var()');
     expect(registry.definition.brands['a']?.['--one']).toBeUndefined();
   });
+});
+
+test.each([['a value', '4px'], ['nothing', ''], ['a setting that is not there', undefined]])('pointers with fallbacks that double at each step and end in %s are read quickly', (_, last) => {
+  const definition = loadDefinition(root);
+  const tokens: Record<string, string> = last === undefined ? {} : { '--d0': last };
+  for (let step = 1; step <= 40; step += 1) tokens[`--d${step}`] = `var(--d${step - 1}, 1px) var(--d${step - 1}, 1px)`;
+  expect(quick(() => settingTakes({ kind: 'length', least: '0px', most: '9px' }, 'var(--d40, 1px)', definition, tokens))).toBe(false);
 });

@@ -1,9 +1,9 @@
-import { MOST_BRAND_VALUE, resolveToken, referencesIn } from './brand.ts';
+import { MOST_BRAND_VALUE, MOST_FOLLOWED } from './brand.ts';
 import { parseColour } from './measure.ts';
 import { ownValue } from './own.ts';
 import { stepSetting } from './scales.ts';
 import { FONT_SYNTHESIS } from './fonts.ts';
-import type { Definition, OptionalSetting, SettingKind, Tokens } from './types.ts';
+import type { Definition, KindRule, Scale, SettingKind, Tokens } from './types.ts';
 
 /**
  * The kind of value each optional brand setting takes (0129). A kind is a small grammar. A value that does not fit it is
@@ -266,13 +266,68 @@ function isEasing(value: string): boolean {
 const FAMILY = /^("[^"]*"|'[^']*'|-?[A-Za-z][\w-]*( [A-Za-z][\w-]*)*)$/;
 const STRETCH_WORD = /^(normal|(ultra-|extra-|semi-)?(condensed|expanded))$/;
 
-/** What is wrong with a description of a setting, or undefined when its kind is whole. */
-export function kindFault(setting: OptionalSetting, definition: Definition): string | undefined {
+/** The colour of a shadow, at either end of it, and its two to four lengths. */
+function isShadow(value: string): boolean {
+  if (value === 'none') return true;
+  return commaParts(value).every(layer => {
+    const words: string[] = [];
+    let depth = 0;
+    let word = '';
+    for (const char of layer) {
+      if (char === '(') depth += 1;
+      else if (char === ')') depth -= 1;
+      if (depth === 0 && /\s/.test(char)) {
+        if (word !== '') words.push(word);
+        word = '';
+      } else word += char;
+    }
+    if (word !== '') words.push(word);
+    const inset = words.indexOf('inset');
+    if (inset !== -1) words.splice(inset, 1);
+    const isLength = (one: string): boolean => spanOf(one) !== undefined && (spanOf(one)!.length || isZero(spanOf(one)!));
+    const colours = words.filter(one => !isLength(one));
+    // The colour comes before the lengths or after them, never between.
+    if (colours.length > 1 || (colours.length === 1 && (!isColour(colours[0]!) || (words[0] !== colours[0] && words.at(-1) !== colours[0])))) return false;
+    const lengths = words.length - colours.length;
+    return lengths >= 2 && lengths <= 4;
+  });
+}
+
+/** The settings one step of a scale reads: its own, each with a suffix where steps are groups, and those its floors name. */
+export function stepReads(scale: Scale, step: string | number): string[] {
+  const own = stepSetting(scale, step);
+  const named = (scale.floors ?? []).flatMap(floor => [floor.text ?? '{setting}', floor.on].filter(one => one.includes('{setting}')).map(one => one.replaceAll('{setting}', own)));
+  return [...new Set([...(scale.suffixes ?? ['']).map(suffix => `${own}${suffix}`), ...named])];
+}
+
+/**
+ * Every setting that is held, and each rule it is held to: the kind of each scale whose steps read it, or else what its
+ * optional entry says. A value must fit every rule.
+ */
+export function heldKinds(definition: Definition): Map<string, KindRule[]> {
+  const held = new Map<string, KindRule[]>();
+  for (const scale of Object.values(definition.scales)) {
+    if (scale.kind === undefined || kindFault(scale, definition, true) !== undefined) continue;
+    const { kind, least, most, values } = scale;
+    const rule: KindRule = { kind, ...(least === undefined ? {} : { least }), ...(most === undefined ? {} : { most }), ...(values === undefined ? {} : { values }) };
+    for (const name of scale.steps.flatMap(step => stepReads(scale, step))) {
+      const rules = held.get(name) ?? [];
+      if (!rules.some(one => JSON.stringify(one) === JSON.stringify(rule))) held.set(name, [...rules, rule]);
+    }
+  }
+  for (const [name, setting] of Object.entries(definition.optionalSettings)) {
+    if (!held.has(name) && kindFault(setting, definition) === undefined) held.set(name, [setting]);
+  }
+  return held;
+}
+
+/** What is wrong with a description of a kind, or undefined when it is whole. A scale's shadow steps name no other scale. */
+export function kindFault(setting: KindRule, definition: Definition, ofScale = false): string | undefined {
   const { kind, scale, least, most, values } = setting;
   if (kind === undefined) return 'says no kind';
   if (!Object.hasOwn(BOUNDED, kind)) return `says the kind "${String(kind)}", which is not one`;
   if (scale !== undefined && !Object.hasOwn(definition.scales, scale)) return `names the scale "${scale}", which is not one`;
-  if (kind === 'shadow' && scale === undefined) return 'is a shadow and names no scale';
+  if (kind === 'shadow' && scale === undefined && !ofScale) return 'is a shadow and names no scale';
   if (kind === 'keyword' && (values === undefined || values.length === 0)) return 'is a keyword and lists no values';
   if (!BOUNDED[kind] || scale !== undefined) return undefined;
   if (least === undefined || most === undefined) return `is a ${kind} and says no least and most, and no scale`;
@@ -282,7 +337,7 @@ export function kindFault(setting: OptionalSetting, definition: Definition): str
 const spanOrAmount = (text: string): boolean => /^-?\d*\.?\d+[a-z%]*$/.test(text);
 
 /** Whether a value, with every `var()` followed, fits the kind. */
-function fits(value: string, setting: OptionalSetting, definition: Definition): boolean {
+function fits(value: string, setting: KindRule, definition: Definition): boolean {
   const text = value.trim();
   const least = setting.least ?? '';
   const most = setting.most ?? '';
@@ -308,7 +363,7 @@ function fits(value: string, setting: OptionalSetting, definition: Definition): 
     case 'angle':
       return amountWithin(text, least, most, { deg: 1 });
     case 'shadow':
-      return false;
+      return isShadow(text);
     case 'colour':
       return isColour(text);
     case 'easing':
@@ -333,6 +388,8 @@ function fits(value: string, setting: OptionalSetting, definition: Definition): 
       return /^[a-z0-9]+(-[a-z0-9]+)*$/.test(text);
     case 'synthesis':
       return FONT_SYNTHESIS.test(text);
+    default:
+      return false;
   }
 }
 
@@ -349,21 +406,51 @@ function isStep(value: string, scaleName: string, definition: Definition, tokens
 }
 
 /**
- * Whether one brand may write this value for this setting. The product's default is always taken. A value whose pointers
- * lead nowhere is left to the rules about pointers (IR503, IR504).
+ * A value with every `var()` followed, a fallback too: `var(--a, 4px)` is `--a` where it is set, and 4px where it is not.
+ * `undefined` when a pointer with no fallback leads nowhere, or round in a circle. `null` when it grows past what a value
+ * may be, or is followed through more pointers than one value may be (`left`).
  */
-export function settingTakes(setting: OptionalSetting, value: string, definition: Definition, tokens: Tokens): boolean {
+function follow(value: string, tokens: Tokens, shared: Tokens, left: { count: number }, seen: readonly string[] = []): string | undefined | null {
+  if (value.length > MOST_BRAND_VALUE) return null;
+  const at = value.indexOf('var(');
+  if (at === -1) return value;
+  left.count -= 1;
+  if (left.count < 0) return null;
+  let depth = 0;
+  let end = at + 3;
+  for (; end < value.length; end += 1) {
+    if (value[end] === '(') depth += 1;
+    else if (value[end] === ')' && (depth -= 1) === 0) break;
+  }
+  const [name = '', ...fallback] = commaParts(value.slice(at + 4, end));
+  if (seen.includes(name)) return undefined;
+  const set = ownValue(tokens, name) ?? ownValue(shared, name);
+  const inner = set !== undefined ? follow(set, tokens, shared, left, [...seen, name]) : fallback.length > 0 ? follow(fallback.join(', '), tokens, shared, left, seen) : undefined;
+  if (typeof inner !== 'string') return inner;
+  const rest = follow(value.slice(end + 1), tokens, shared, left, seen);
+  if (typeof rest !== 'string') return rest;
+  return at + inner.length + rest.length > MOST_BRAND_VALUE ? null : `${value.slice(0, at)}${inner}${rest}`;
+}
+
+/**
+ * Whether one brand may write this value under this rule. The setting's default, where it has one, is always taken. A value
+ * whose pointers lead nowhere is left to the rules about pointers (IR503, IR504). One that is too long, as written or with
+ * its pointers followed, is never taken.
+ */
+export function settingTakes(rule: KindRule, value: string, definition: Definition, tokens: Tokens, fallback?: string): boolean {
   if (value.length > MOST_BRAND_VALUE) return false;
   const text = value.trim();
-  if (text === setting.default.trim() || setting.values?.includes(text) === true) return true;
-  if (setting.scale !== undefined) return isStep(text, setting.scale, definition, tokens);
-  if (referencesIn(text).length === 0) return fits(text, setting, definition);
-  const resolved = resolveToken('--', { ...tokens, '--': text }, definition.sharedTokens);
-  return resolved === undefined || setting.values?.includes(resolved.trim()) === true || resolved.trim() === setting.default.trim() || fits(resolved, setting, definition);
+  const taken = (one: string): boolean => one === fallback?.trim() || rule.values?.includes(one) === true;
+  if (taken(text)) return true;
+  if (rule.scale !== undefined) return isStep(text, rule.scale, definition, tokens);
+  if (!text.includes('var(')) return fits(text, rule, definition);
+  const resolved = follow(text, tokens, definition.sharedTokens, { count: MOST_FOLLOWED });
+  if (resolved === null) return false;
+  return resolved === undefined || taken(resolved.trim()) || fits(resolved, rule, definition);
 }
 
 /** What the kind takes, in words, for the fix. */
-export function kindWords(setting: OptionalSetting, definition: Definition): string {
+export function kindWords(setting: KindRule, definition: Definition): string {
   const { kind, scale, least, most, values } = setting;
   const also = values === undefined || values.length === 0 || kind === 'keyword' ? '' : `, or ${values.join(' or ')}`;
   const range = `from ${least} to ${most}`;
@@ -382,7 +469,7 @@ export function kindWords(setting: OptionalSetting, definition: Definition): str
     tracking: `a letter spacing in em ${range}`,
     share: `a percentage ${range}`,
     angle: `an angle ${range}`,
-    shadow: 'a step of the shadow scale',
+    shadow: 'a shadow, such as 0 2px 8px rgb(0 0 0 / 0.2), or none',
     colour: 'a colour',
     easing: 'a timing function, such as cubic-bezier(0.2, 0, 0, 1)',
     keyword: `one of ${(values ?? []).join(', ')}`,
@@ -395,5 +482,5 @@ export function kindWords(setting: OptionalSetting, definition: Definition): str
     'icon-set': 'the name of an icon set',
     synthesis: 'auto, none, or a list of weight, style, small-caps and position',
   };
-  return `${words[kind]}${also}`;
+  return `${kind === undefined ? 'a value' : words[kind]}${also}`;
 }
