@@ -122,6 +122,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0120](0120-a-brand-may-show-a-reason-on-request.md) | Accepted, #375: `--reason-place: request`, a disabled control's reason heard with it and shown in a box on focus, hover or a touch press, with nothing moving. A radio keeps its line. The line stays the default | UI config and brand: the UI config registry; Components: atoms |
 | [0121](0121-a-long-page-is-drawn-in-steps.md) | Accepted, #375: a long page draws its first screen, lets the browser paint, and draws the rest from the top down. Only layout blocks may have gaps, and a page opened at a place on it is drawn whole | Components: the page registry |
 | [0122](0122-back-to-top-is-a-behaviour-and-a-recipe.md) | Accepted, #375: the `scroll-to-top` behaviour takes the page and the keyboard's place to the top, and `back-to-top` is a recipe with it on a corner button | Components: the behaviour registry; the block registry |
+| [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md) | Proposed, #391, nothing built: a closed list of rules, named in a state owner's file and held on an action's inputs and a slice; the words are found by the constraint's name | State: constraints; Content, language and region: messages |
+| [0130](0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md) | Proposed, #391, nothing built: dark is a condition of a brand, in a file of what differs; a brand may answer dark and more contrast, and may not change reduced motion, forced colours or text size | UI config and brand: base UI config, UI config registry |
 
 ## Adding one
 
