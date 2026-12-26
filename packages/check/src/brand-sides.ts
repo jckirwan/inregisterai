@@ -37,7 +37,8 @@ function darkFault(held: ReadonlyMap<string, readonly KindRule[]>, name: string,
   }
   if (name.endsWith('-shadow')) return undefined;
   // A light value that is unsafe is told of the brand (IR514), and says nothing about what the setting is.
-  if (light === undefined || (parseColour(light) === undefined && unsafeBrandText(name, light) === undefined)) return 'is not a colour, a gradient, a shadow or an image';
+  // A light value that cannot be worked out is told of the brand (IR503, IR504), and says nothing about what the setting is.
+  if (light !== undefined && parseColour(light) === undefined && unsafeBrandText(name, light) === undefined) return 'is not a colour, a gradient, a shadow or an image';
   return value === undefined || parseColour(value) !== undefined ? undefined : `is "${value}", which is not a colour`;
 }
 
