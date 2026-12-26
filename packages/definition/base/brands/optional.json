@@ -42,6 +42,13 @@
     "least": "0px",
     "most": "160px"
   },
+  "--tap-min-coarse": {
+    "purpose": "The least width and height of anything a person presses where the pointer is coarse, such as a finger on a touch screen (record 0130). It takes the place of --tap-min there, and may only be larger. Left out, --tap-min is read everywhere.",
+    "default": "var(--tap-min)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px"
+  },
   "--tap-compact": {
     "purpose": "The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step.",
     "default": "32px",

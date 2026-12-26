@@ -6,6 +6,7 @@ import { checkOneOf } from './one-of.ts';
 import { checkBrandSections } from './brand-sections.ts';
 import { checkBrandSides } from './brand-sides.ts';
 import { checkBrands, ownRuleFirst } from './brands.ts';
+import { checkCoarseTap } from './coarse-tap.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
 import { checkPictures } from './pictures.ts';
@@ -71,6 +72,7 @@ export function check(given: Definition, options: { readonly room?: Room } = {})
     ...checkBrands(definition),
     ...checkBrandSections(definition),
     ...checkBrandSides(definition),
+    ...checkCoarseTap(definition),
     ...checkScales(definition),
     ...checkVariants(definition),
     ...checkContract(definition),

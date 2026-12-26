@@ -4,7 +4,8 @@ import { loadDefinition, settingTakes, spanOf } from '../../definition/src/index
 import type { Definition, OptionalSetting } from '../../definition/src/index.ts';
 import { applyOverlay, check, unsafeBrandText } from '../src/index.ts';
 
-const definition = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+// Without the sample's dark side (0130), so a value tried on brand a is measured once.
+const { sides: _sides, ...definition } = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 
 /** The codes of one brand's values laid over brand A. */
 const set = (values: Record<string, string>, on: Definition = definition) => check(applyOverlay(on, { brands: { a: values } }, 'test.json'));

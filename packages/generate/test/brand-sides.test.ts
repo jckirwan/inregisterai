@@ -73,3 +73,18 @@ describe('the dark side in the brand stylesheet (0130)', () => {
     expect(image).toBeDefined();
   });
 });
+
+describe('a tap size for a finger in the brand stylesheet (0130)', () => {
+  const coarse = (value: string): Definition => ({ ...PLAIN, brands: { ...PLAIN.brands, b: { ...PLAIN.brands['b'], '--tap-min-coarse': value } }, filled: { ...PLAIN.filled, b: (PLAIN.filled?.['b'] ?? []).filter(name => name !== '--tap-min-coarse') } });
+
+  test('a brand that sets none says nothing of it', () => {
+    expect(sheet(PLAIN)).not.toContain('pointer: coarse');
+    expect(sheet(PLAIN)).not.toContain('--tap-min-coarse');
+  });
+
+  test('a brand that sets a larger one has it where the pointer is a finger, and nowhere else', () => {
+    const css = sheet(coarse('56px'));
+    expect(css).toContain('@media screen and (pointer: coarse) {\n[data-brand="b"],\n:host([data-brand="b"]) {\n  --tap-min: 56px;\n}\n}');
+    expect(css).not.toContain('--tap-min-coarse');
+  });
+});

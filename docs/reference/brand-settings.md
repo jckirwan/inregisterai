@@ -169,6 +169,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--display-wrap` | keyword, `balance` `wrap` | `balance` | How the lines of a heading at display size break: balance makes them about as long as each other (the default), and wrap fills each line before the next. | `balance` | `balance` | `balance` |
 | `--heading-stretch` | stretch | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes. | `75%` | `normal` | `normal` |
 | `--tap-min` | length, 0px to 160px | `44px` | The least width and height of anything a person presses: a button, a field, a tab, a menu item. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default, 44px, is the larger AAA size (2.5.5). | `44px` | `44px` | `44px` |
+| `--tap-min-coarse` | length, 0px to 160px | `var(--tap-min)` | The least width and height of anything a person presses where the pointer is coarse, such as a finger on a touch screen (record 0130). It takes the place of --tap-min there, and may only be larger. Left out, --tap-min is read everywhere. | `44px` | `44px` | `44px` |
 | `--tap-compact` | length, 0px to 160px | `32px` | The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step. | `32px` | `32px` | `32px` |
 | `--tap-roomy` | length, 0px to 160px | `56px` | The least width and height of a pressed block whose use names the roomy step of the tap scale, for a target that must be easy to hit. It may not be under 24px, and it may not be smaller than the compact step. | `56px` | `56px` | `56px` |
 | `--media-height-short` | length, 0px to 2160px | `12rem` | The most a picture given the short step of the mediaheight scale may be tall before it is cut. It may not be taller than the regular step. | `12rem` | `12rem` | `12rem` |
@@ -660,6 +661,7 @@ A page may change a setting while it runs, on the element that carries `data-bra
 | `--print-margin` | Read when the stylesheet is written, so a page cannot change it |
 | `--reason-place` | Read when the stylesheet is written, so a page cannot change it |
 | `--required-mark` | Read when the stylesheet is written, so a page cannot change it |
+| `--tap-min-coarse` | Read when the stylesheet is written, so a page cannot change it |
 
 ## Readability floors
 

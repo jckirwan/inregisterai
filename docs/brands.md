@@ -111,6 +111,7 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR539 | A side that sets a setting its brand does not have |
 | IR540 | A dark side that sets something other than a colour, a gradient, a shadow or an image |
 | IR541 | A dark side that does not leave `--color-scheme` at `dark` |
+| IR542 | `--tap-min-coarse` is smaller than `--tap-min`, or cannot be measured |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -598,6 +599,10 @@ A brand may have a **dark side**: a file beside it that holds only what differs 
 - A brand with no dark side looks the same for everyone. A brand that is always dark, such as `c`, stays as it is.
 - Through the door it is `register { "dark": { "a": { "--color-surface": "#101522" } } }`. `null` takes a setting out, and a side with nothing left is taken away.
 - The phone outputs carry the light brand only, for now.
+
+## A finger needs more room
+
+`--tap-min-coarse` is the tap size where the pointer is coarse, such as a finger on a touch screen. It takes the place of `--tap-min` there and may only be larger (IR542). A brand that leaves it out reads `--tap-min` everywhere. A step one use names (`compact`, `roomy`) keeps its own size. It is read when the stylesheet is written, so a page cannot change it live.
 
 ## A dark area
 

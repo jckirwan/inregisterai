@@ -6,7 +6,8 @@ import { applyOverlay, check } from '../src/index.ts';
 import { brandStylesheet } from '../../generate/src/web.ts';
 
 const root = join(import.meta.dir, '..', '..', '..');
-const definition = loadDefinition(join(root, 'definition'));
+// The brand here replaces brand a's look, so the sample's dark side of it (0130) is left out.
+const { sides: _sides, ...definition } = loadDefinition(join(root, 'definition'));
 const every = parseTokens(readFileSync(join(root, 'tools', 'a11y', 'every-setting.css'), 'utf8')).tokens;
 
 describe('the brand that sets every optional setting', () => {

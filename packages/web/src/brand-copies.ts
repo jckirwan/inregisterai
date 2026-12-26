@@ -43,7 +43,9 @@ function blocks(rules: readonly CSSRule[], layers: boolean, under: readonly stri
   return rules.flatMap(rule => {
     if (rule instanceof CSSStyleRule) {
       const key = blockKey(rule.selectorText);
-      return key === undefined ? [] : [{ key: `${under.map(one => `@${one} `).join('')}${key}`, rule, media: under }];
+      // A finger's tap size is written only by a brand that sets one, so a newer sheet may bring it or take it away whole.
+      const whole = under.some(one => one.includes('(pointer: coarse)')) && !key?.startsWith(SIDE);
+      return key === undefined ? [] : [{ key: `${under.map(one => `@${one} `).join('')}${whole ? SIDE : ''}${key}`, rule, media: under }];
     }
     if (rule instanceof CSSMediaRule) return blocks(Array.from(rule.cssRules), layers, [...under, rule.media.mediaText]);
     return layers && typeof CSSLayerBlockRule === 'function' && rule instanceof CSSLayerBlockRule ? blocks(Array.from(rule.cssRules), layers, under) : [];

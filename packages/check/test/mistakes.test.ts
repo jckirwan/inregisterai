@@ -30,6 +30,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'dark-side-changes-a-size.json': ['IR540'],
   'dark-side-says-light.json': ['IR541'],
   'dark-side-unreadable.json': ['IR505'],
+  'smaller-tap-for-a-finger.json': ['IR542'],
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.

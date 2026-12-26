@@ -69,3 +69,17 @@ describe('a brand may have a dark side (0130)', () => {
     expect(codes(dark({ '--color-text': '#000000;}' }))).toContain('IR514');
   });
 });
+
+describe('a tap size for a finger (0130)', () => {
+  const set = (value: string) => checkWith(d => Object.assign(d.brands['b'] as Record<string, string>, { '--tap-min-coarse': value }, { '--tap-min': '44px' }));
+
+  test('it may be as large as --tap-min or larger', () => {
+    expect(codes(set('48px'))).toEqual([]);
+    expect(codes(set('var(--tap-min)'))).toEqual([]);
+  });
+
+  test('IR542: smaller, or not a size the check can read', () => {
+    expect(codes(set('32px'))).toEqual(['IR542']);
+    expect(codes(set('50%'))).toContain('IR542');
+  });
+});

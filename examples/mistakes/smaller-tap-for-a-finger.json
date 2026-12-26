@@ -1,0 +1,4 @@
+{
+  "story": "Buttons looked too big on a phone, so the tap size for a finger was made smaller than the one for a mouse.",
+  "brands": { "a": { "--tap-min-coarse": "32px" } }
+}
