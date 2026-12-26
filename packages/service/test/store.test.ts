@@ -454,6 +454,9 @@ describe('round trips', () => {
   });
 });
 
+/** A page that passes the check: a saved file that does not is held back (record 0126). */
+const NEW_PAGE = JSON.stringify({ name: 'new-page', level: 'page', kind: 'composition', route: '/demo/new', purpose: 'Probe.', composition: [] });
+
 describe('restore: stale and unsafe copies', () => {
   test('a file the repository has changed since is not applied, is dropped from the store, and the rest still apply', async () => {
     const { tmp, root } = setup();
@@ -486,7 +489,7 @@ describe('restore: stale and unsafe copies', () => {
     const at = new Date().toISOString();
     store.files.set('pages/home.json', { path: 'pages/home.json', content: '{"b":2}', base: '', version: 2, at });
     store.files.set('words/en.json', { path: 'words/en.json', content: '{"x":"y"}', base: sha(read(root, 'words/en.json')), version: 2, at });
-    store.files.set('pages/new.json', { path: 'pages/new.json', content: '{"a":1}', base: '', version: 3, at });
+    store.files.set('pages/new.json', { path: 'pages/new.json', content: NEW_PAGE, base: '', version: 3, at });
     const kept = await restore(root, store);
     expect([...kept.dropped].sort()).toEqual(['pages/home.json', 'words/en.json']);
     expect(kept.restored).toEqual(['pages/new.json']);
@@ -505,12 +508,12 @@ describe('restore: stale and unsafe copies', () => {
   test('a stored new file (empty base) is applied only while the repository still has no such file', async () => {
     const { root } = setup();
     const store = new MemoryStore();
-    store.files.set('pages/new.json', { path: 'pages/new.json', content: '{"a":1}', base: '', version: 3, at: new Date().toISOString() });
+    store.files.set('pages/new.json', { path: 'pages/new.json', content: NEW_PAGE, base: '', version: 3, at: new Date().toISOString() });
     store.files.set('pages/home.json', { path: 'pages/home.json', content: '{"b":2}', base: '', version: 2, at: new Date().toISOString() });
     const kept = await restore(root, store);
     expect(kept.restored).toEqual(['pages/new.json']);
     expect(kept.dropped).toEqual(['pages/home.json']);
-    expect(read(root, 'pages/new.json')).toBe('{"a":1}');
+    expect(read(root, 'pages/new.json')).toBe(NEW_PAGE);
   });
 
   test('paths that start with / or contain .. are never written and are dropped', async () => {

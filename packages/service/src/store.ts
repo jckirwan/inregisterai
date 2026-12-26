@@ -12,6 +12,8 @@ import { createHash } from 'node:crypto';
 import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, relative } from 'node:path';
 import { MongoClient } from 'mongodb';
+import { failures, held, newErrors } from './guard.ts';
+import type { Held } from './guard.ts';
 import type { Registry } from './registry.ts';
 
 /** One file an accepted change wrote or removed. */
@@ -128,6 +130,8 @@ export interface Kept {
   readonly restored: readonly string[];
   /** Stored copies that were dropped because the repository's own file has changed since. */
   readonly dropped: readonly string[];
+  /** Set when saved copies that fail the check were not laid over the folder, saying why. The store still has them. */
+  readonly held?: Held;
   /** Call once the registry is running, so every change it accepts from then on is saved. Returns the way to stop. */
   follow(registry: Registry): () => void;
   /** Waits until everything accepted so far has been saved. */
@@ -140,6 +144,9 @@ export interface Kept {
  * the change is still in the running registry. Its files are kept in memory and saved again with the next save, before
  * the new files. They are lost only if the machine restarts before a later save succeeds.
  * The files of one saved version stand or fall together: if one fails its check, the whole version is dropped.
+ *
+ * What is laid back must add no error to the files the service was started with (record 0126). A saved version that does
+ * is held back: the repository's own files stay, the copies stay in the store, and `held` says why.
  */
 export async function restore(root: string, store: Store, log: (line: string) => void = () => undefined): Promise<Kept> {
   const original = fingerprints(root);
@@ -174,12 +181,16 @@ export async function restore(root: string, store: Store, log: (line: string) =>
     const others = stored.filter(file => file.version === version && !unusable(file)).length;
     if (others > 0) wholeVersions.push(`version ${version} (${path} could not be applied)`);
   }
+  // Taken before anything is laid: what the folder had is what a held back version goes back to.
+  const baseline = stored.length === 0 ? [] : failures(root);
+  const laid = new Map<string, { readonly version: number; readonly was: Buffer | undefined }>();
   for (const file of stored) {
     if (failing.has(file.version)) {
       dropped.push(file.path);
       continue;
     }
     const target = join(root, file.path);
+    laid.set(file.path, { version: file.version, was: existsSync(target) ? readFileSync(target) : undefined });
     if (file.content === null) rmSync(target, { force: true });
     else {
       mkdirSync(dirname(target), { recursive: true });
@@ -188,6 +199,24 @@ export async function restore(root: string, store: Store, log: (line: string) =>
     bases.set(file.path, file.base);
     restored.push(file.path);
   }
+  const back: string[] = [];
+  let why: Held | undefined;
+  for (let added = laid.size === 0 ? [] : newErrors(failures(root), baseline); added.length > 0 && laid.size > 0; added = newErrors(failures(root), baseline)) {
+    why ??= held(added);
+    // The versions of the files the problems name. When they name none of them, every version goes back.
+    const named = new Set([...laid].filter(([path]) => added.some(one => `${one.where} ${one.message}`.includes(path))).map(([, file]) => file.version));
+    for (const [path, file] of [...laid]) {
+      if (named.size > 0 && !named.has(file.version)) continue;
+      const target = join(root, path);
+      if (file.was === undefined) rmSync(target, { force: true });
+      else writeFileSync(target, file.was);
+      laid.delete(path);
+      bases.delete(path);
+      restored.splice(restored.indexOf(path), 1);
+      back.push(path);
+    }
+  }
+  if (why !== undefined) log(`store: held back ${back.length} saved file(s), which fail the check: ${back.join(', ')}. ${why.reason} They are still in the store.`);
   if (wholeVersions.length > 0) log(`store: dropped every saved file of ${wholeVersions.join(', ')}, because one change is kept whole or not at all`);
   if (dropped.length > 0) {
     await store.drop(dropped);
@@ -201,6 +230,7 @@ export async function restore(root: string, store: Store, log: (line: string) =>
   return {
     restored,
     dropped,
+    ...(why === undefined ? {} : { held: why }),
     settled: () => saving,
     follow(registry) {
       return registry.subscribe(event => {

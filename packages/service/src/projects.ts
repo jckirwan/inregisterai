@@ -204,7 +204,7 @@ export class Projects {
     const store = this.#options.store === undefined ? undefined : scopedStore(this.#options.store, `${PROJECT_PREFIX}${meta.name}/files/`);
     const kept = store === undefined ? undefined : await restore(folder, store, this.#log);
     const inner = randomBytes(32).toString('hex');
-    const registry = new Registry(folder, { room: added => this.#room(folder, meta.name, added), log: this.#log });
+    const registry = new Registry(folder, { room: added => this.#room(folder, meta.name, added), log: this.#log, strict: true, ...(kept?.held === undefined ? {} : { held: kept.held }) });
     const name = meta.name;
     const owner = (request: IncomingMessage): SignedIn | undefined => {
       const held = this.#owners.get(request);

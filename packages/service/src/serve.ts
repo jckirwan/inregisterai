@@ -278,7 +278,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
   const { store, openAuth } = await openDatabase(database);
   const databaseName = describeDatabase(database);
   const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
-  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), ...(options.filesDir === undefined ? {} : { filesDir: options.filesDir }), runPostGenerate: options.runPostGenerate === true, log });
+  const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), ...(options.filesDir === undefined ? {} : { filesDir: options.filesDir }), runPostGenerate: options.runPostGenerate === true, log, ...(options.public === true ? { strict: true } : {}), ...(kept?.held === undefined ? {} : { held: kept.held }) });
   // The `--out` folder says what the definition says from the start, not only after the first change through the door.
   registry.writeOut();
   const failing = registry.problems.filter(problem => problem.severity === 'error').length;
