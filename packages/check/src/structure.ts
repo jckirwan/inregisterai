@@ -877,7 +877,7 @@ function checkStep(visit: Visit, ref: OnRef, carries: Schema | undefined, at: st
 }
 
 /** Where the short form of a bind starts, apart from the names a node's lists give their items. */
-const BIND_ROOTS = ['event', 'state', 'local', 'props', 'text', 'content', 'data'];
+const BIND_ROOTS = ['event', 'state', 'local', 'props', 'text', 'content', 'data', 'constraint'];
 
 /**
  * IR321: inside a step written long, `{ "action": ..., "args": ... }`, values are read long, so `"@event.value"` there would be

@@ -12,6 +12,7 @@ import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
 import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
+import { withCalledDays } from './days.ts';
 import type { AddressHost } from './address-bar.ts';
 import { createActivation } from './activation.ts';
 import { overlayStack } from './overlays.ts';
@@ -193,7 +194,7 @@ export interface ContractLayer {
 }
 
 export function createContractLayer(options: ContractLayerOptions): ContractLayer {
-  const { actions, calls = {}, constraints = {}, maps = {} } = options;
+  const { actions, calls = {}, maps = {} } = options;
   for (const name of Object.keys(options.live ?? {})) {
     const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
     if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
@@ -262,6 +263,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(fitting(held.get(), screen(next)))) };
   let plan = options.plan ?? fallbackPlan(options);
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
+  // Days an `open-day` takes from a call are read from the cache as it is judged (0125).
+  const constraints = withCalledDays(options.constraints ?? {}, cache);
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
   visitor = createVisitor({ apis: options.apis, calls, slices: options.state, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });

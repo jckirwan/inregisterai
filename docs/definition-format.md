@@ -833,6 +833,8 @@ A field is matched by its `name`, so the page says nothing new.
 | `digits`, `email`, `url` | nothing | text |
 | `at-least`, `at-most` | `min`, `max` (a number, or a day as `"2026-03-09"`) | number, day |
 | `matches` | `field`, another input of the same action | any |
+| `not-past` | nothing | day |
+| `open-day` | `days`: a list of `{ "date", "to" }`, or `{ "call": "..." }`. If wanted, `from`: another input of the same action | day |
 
 - The list is closed. There is no pattern and no formula, and a site adds no rule code.
 - A constraint's name starts with its owner's name. A `must` anywhere may ask for it by name.
@@ -840,6 +842,22 @@ A field is matched by its `name`, so the page says nothing new.
 - The fields around the press and the action's args are judged together, before its call and its `sets`. One refusal and nothing is called or set. A field that is refused has the words and the focus, as the browser does for its own rules.
 - A field's own `minlength`, `maxlength` and `digits` still work. Both are checked, and the check warns when they disagree (IR683).
 - These are not security. The backend checks again.
+
+#### Days
+
+`not-past` is today or later, on the person's own calendar, as the calendar block has it. `open-day` refuses a closed day. With `from`, no day between that input and this one may be closed.
+
+```json
+"constraints": {
+  "booking.from-today": { "rule": "not-past" },
+  "booking.open": { "rule": "open-day", "days": { "call": "booking.closed-days" } },
+  "booking.holidays": { "rule": "open-day", "days": [{ "date": "2026-12-24", "to": "2026-12-26" }] }
+}
+```
+
+- Days listed in state are dates only. A reason is words, so give each reason its own constraint and word.
+- A call that lists the days must read, need no input and return a list of `{ "date", "to", "reason" }` (IR684). A day with a `reason` says it in place of the constraint's words. The days are read from the cache and never waited for: with no answer yet, nothing is refused.
+- A page shows a constraint on `calendar`, `date-range` or `date-field` with `"min": "@constraint.booking.from-today.min"` or `"unavailable": "@constraint.booking.holidays.days"`. For days from a call, bind the page's data from the same call.
 
 A slice says it the same way, on its own fields: `"must": { "day": ["booking.from-today"] }`.
 

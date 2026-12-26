@@ -1,5 +1,5 @@
 import { bindProblem, childLists, isBind, isPage, provides, schemaAt, sliceOfPath, validate, ownValue, hasSlot } from '@inregister/definition';
-import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
+import type { Bind, BlockCard, CompositionNode, Constraint, Definition, PageCard, Schema } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { error, plainIssues, quoteList, quoteNames } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -37,7 +37,7 @@ export interface Visit {
 }
 
 function validStarts(scope: Scope): string[] {
-  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'address', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
+  const starts = isPage(scope.card) ? ['content', 'data', 'status', 'state', 'address', 'constraint', 'handle', 'open', 'overlays'] : ['props', 'text', ...(scope.card.local === undefined ? [] : ['local']), ...((scope.card.slots ?? []).length === 0 ? [] : ['slots']), 'handle', 'open', 'overlays'];
   if (scope.event !== undefined) starts.push('event');
   return [...starts, ...Object.keys(scope.loops)];
 }
@@ -290,6 +290,30 @@ function resolveSlot(card: Card, rest: readonly string[], path: string): Resolve
 /** `overlays.open` and `overlays.count`: whether any overlay on the page is open, and how many (0053). */
 const OVERLAYS: Schema = { type: 'object', properties: { open: { type: 'boolean' }, count: { type: 'number' } } };
 
+/** The days and the bounds of a constraint a page can show, by rule (0125). */
+function constraintParts(constraint: Constraint): Readonly<Record<string, Schema>> {
+  if (constraint.rule === 'open-day' && Array.isArray(constraint['days'])) return { days: { type: 'array', items: { type: 'object', properties: { date: { type: 'string' }, to: { type: 'string' }, reason: { type: 'string' } }, required: ['date', 'reason'] } } };
+  const bound: Schema = { type: typeof (constraint['min'] ?? constraint['max']) === 'number' ? 'number' : 'string' };
+  if (constraint.rule === 'at-least' || constraint.rule === 'not-past') return { min: bound };
+  return constraint.rule === 'at-most' ? { max: bound } : {};
+}
+
+/** `constraint.<name>.<part>`: what a calendar or a date field is held to, from the constraint that also judges it (0125). */
+function resolveConstraint(definition: Definition, rest: readonly string[], path: string): Resolved {
+  const name = rest.slice(0, -1).join('.');
+  const part = rest.at(-1) ?? '';
+  const constraint = ownValue(definition.contract.constraints, name);
+  const parts = constraint === undefined ? {} : constraintParts(constraint);
+  const schema = ownValue(parts, part);
+  if (schema !== undefined) return { ok: true, schema };
+  return {
+    ok: false,
+    code: 'IR302',
+    message: constraint === undefined ? `"${path}" names the constraint "${name}", which does not exist.` : `"${path}" asks "${name}" for "${part}", which its rule "${constraint.rule}" does not give a page.`,
+    fix: 'Bind "constraint.<name>.days" of an open-day that lists its days, "constraint.<name>.min" of not-past or at-least, or "constraint.<name>.max" of at-most. For days from a call, bind the page\'s data.',
+  };
+}
+
 /** Works out what a `$bind` path points at. */
 export function resolveBind(scope: Scope, path: string): Resolved {
   const [head = '', ...rest] = path.split('.');
@@ -309,6 +333,7 @@ export function resolveBind(scope: Scope, path: string): Resolved {
     if (head === 'data') return resolveData(scope, card, rest, path);
     if (head === 'status') return resolveStatus(card, rest, path);
     if (head === 'address') return resolveAddress(scope, card, rest, path);
+    if (head === 'constraint') return resolveConstraint(scope.definition, rest, path);
   } else {
     if (head === 'props') return follow(card.props, rest, path, `the settings of "${card.name}"`);
     if (head === 'text') return resolveText(card, rest, path);

@@ -58,3 +58,23 @@ test('clearing a visitor always wins over a rule (0125, 0060)', () => {
     message: { shown: 'Too short.', after: '' },
   });
 }, 60_000);
+
+test('days: not-past and open-day, from a list or a call, and what a page shows of them (0125)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-days.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const invalid = (reason: string) => ({ status: 'invalid', reason });
+  const done = { status: 'done', reason: null };
+  expect(seen, run.stderr.toString()).toEqual({
+    early: done,
+    past: invalid('said stay.from-today'),
+    // A day from a call says its own reason, and a range never passes over one.
+    closed: invalid('Painting'),
+    through: invalid('Painting'),
+    holiday: invalid('said stay.holiday'),
+    open: done,
+    asked: 1,
+    sent: 2,
+    bound: { days: [{ date: '2026-03-20', to: '2026-03-22', reason: 'said stay.holiday' }], today: '2026-03-09', none: null },
+    drawn: '2026-03-09',
+  });
+}, 60_000);
