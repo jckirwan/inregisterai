@@ -1,9 +1,11 @@
 /**
- * What `get` gives for a name that is no block, page or variant set: a behaviour, a formatter, or a name left out on purpose.
+ * What `get` gives for a name that is no block, page or variant set: a behaviour, a formatter, a name left out on purpose,
+ * a brand, a scale, an API or a map.
  * `find` names them, so a tool must be able to read them, with one use of each.
  */
 import { shortenCard, shortenValue } from '@inregister/definition';
 import type { BehaviourCard, Definition, WrittenCard } from '@inregister/definition';
+import { kindsNamed } from './door-kinds.ts';
 import type { Recipe } from './recipes.ts';
 import type { Got } from './registry.ts';
 
@@ -67,6 +69,7 @@ export function partsNamed(definition: Definition, recipes: readonly Recipe[], n
   }
   const left = definition.leftOut.find(item => item.name === name);
   if (left !== undefined) parts.push({ name, file: 'left-out.json', locked: false, card: left as unknown as Json, note: 'This is left out on purpose, so there is no such block. "instead" says what to do, and "use" what to build it from.' });
+  parts.push(...kindsNamed(definition, name));
   return parts;
 }
 

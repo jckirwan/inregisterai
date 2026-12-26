@@ -117,6 +117,12 @@ const changeShape = {
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
+  scales: z
+    .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
+    .optional()
+    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. A step cannot be taken out'),
+  apis: z.record(z.string(), z.union([items, z.null()])).optional().describe('APIs besides the app\'s own backend, by name: { purpose, base: { "$setting": "cms.url" }, headers?, session? }. No address or token is typed in: name a setting or a secret the site gives. A call then says "api". null removes one no call uses'),
+  maps: z.record(z.string(), z.union([items, z.null()])).optional().describe('Maps from a call\'s answer to a block\'s shape, by name: { purpose, from: "<call>", shape }. The code is the site\'s own. null removes one no page uses'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
     .optional()
     .describe('assets.iconSets = icon sets to register. A brand then picks one with "--icon-set". assets.fonts = font entries, each naming its faces by file hash. assets.images = images and logos, each with a variant per brand and alt text or decorative. Their files go in "files" first, in this call or an earlier one'),
@@ -143,7 +149,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", and icon names, for a word such as "trash" or "more". Use this before building anything: the block may already exist, or a recipe may cover it.',
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", icon names, for a word such as "trash" or "more", and the brands, scale steps, APIs and maps, for a search that names one or its kind. Use this before building anything: the block may already exist, or a recipe may cover it.',
       // A search is a few words. A long one costs work for every name searched, so it is refused.
       inputSchema: z.object({ query: z.string().max(MAX_QUERY, { error: `A search is at most ${MAX_QUERY} characters. Say what you need in a few words.` }) }),
       annotations: { readOnlyHint: true },
@@ -161,7 +167,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const note = registry.iconNote(query);
       const noteLine = note === '' ? '' : `\n${note}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${iconLines}${noteLine}`);
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${registry.findKinds(query)}${iconLines}${noteLine}`);
     },
   );
 

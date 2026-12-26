@@ -17,6 +17,8 @@ import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, 
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, check, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
 import type { Overlay, Problem, Room } from '../../check/src/index.ts';
 import { partsNamed } from './parts.ts';
+import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
+import type { ScaleSteps } from './door-kinds.ts';
 import { find, findFormatters } from '../../generate/src/find.ts';
 import type { FindResult } from '../../generate/src/find.ts';
 import { writeGenerated } from '../../generate/src/index.ts';
@@ -78,6 +80,15 @@ export interface Change {
    * does not have is added, when it is sent with every setting the default brand sets.
    */
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /**
+   * scales[scale]: new steps for a scale the definition has (0024, 0127), written to brands/scales.json. Send the setting
+   * each step reads in every brand. A floor the scale asks for is added with the step. A step cannot be taken out.
+   */
+  readonly scales?: Readonly<Record<string, ScaleSteps>>;
+  /** APIs besides the app's own backend (0035, 0127), by name, written to contract/apis.json. `null` removes one. */
+  readonly apis?: Readonly<Record<string, Json>>;
+  /** Maps from a call's answer to a shape (0035, 0127), by name, written to contract/maps.json. `null` removes one. */
+  readonly maps?: Readonly<Record<string, Json>>;
   /**
    * Brand assets. An icon set or a font with the name of an existing one replaces it. Each is written to assets/<name>.json.
    * A font names its faces, and an image its variants, by the hash of their files, which must already be stored: see `addAssetFile`.
@@ -216,6 +227,9 @@ const CHANGE_PARTS = {
   remove: REMOVE_PARTS,
   content: true,
   brands: true,
+  scales: true,
+  apis: true,
+  maps: true,
   assets: ASSET_PARTS,
   owners: true,
   tiers: true,
@@ -269,6 +283,8 @@ function absentNames(change: Change, before: Definition): Problem[] {
     [change.actions, before.contract.actions, 'actions'],
     [change.calls, before.contract.calls, 'calls'],
     [change.helpers, before.helpers, 'helpers'],
+    [change.apis, before.contract.apis ?? {}, 'apis'],
+    [change.maps, before.contract.maps ?? {}, 'maps'],
     [change.locks, before.locks ?? {}, 'locks'],
   ];
   return maps.flatMap(([given, held, where]) =>
@@ -607,6 +623,12 @@ export class Registry {
     return [...keys].sort().map(key => ({ key, text: ownValue(said, key), missing: Object.keys(words).filter(language => ownValue(ownValue(words, language), key) === undefined) }));
   }
 
+  /** The brands, scales, APIs and maps a search asks for, as the lines `find` adds. */
+  findKinds(words: string): string {
+    this.#catchUp();
+    return findKinds(this.#definition, words);
+  }
+
   /** The behaviours, formatters and names left out on purpose that have this name. `get` gives the first where no block has it. */
   parts(name: string): readonly Got[] {
     return partsNamed(this.#definition, this.recipes, name);
@@ -617,7 +639,8 @@ export class Registry {
     this.#catchUp();
     if ((at === undefined || at === '') && !Object.hasOwn(this.#definition.entries, name) && !Object.hasOwn(this.#definition.variants ?? {}, name)) {
       const [part] = this.parts(name);
-      if (part !== undefined) return part;
+      // A helper of the same name, such as "tone", comes first. `get` gives the part after it.
+      if (part !== undefined && ownValue(this.#definition.helpers, name) === undefined) return part;
     }
     const entry = Object.hasOwn(this.#definition.entries, name) ? this.#definition.entries[name] : undefined;
     if (entry === undefined) {
@@ -849,11 +872,16 @@ export class Registry {
     const newBrands = Object.keys(change.brands ?? {}).filter(brand => brand !== 'shared' && !before.manifest.brands.includes(brand));
     if (newBrands.length > 0) refused.push(...this.#newBrandProblems(newBrands, change.brands ?? {}, before));
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
+      if (!isObject(settings as Json)) {
+        refused.push(refusal(`The brand "${brand}" was not sent with settings. The door cannot take a brand out, so nothing changes for the pages and sites that show it.`, `brands/${brand}.css`, `Send { "--setting": "value" }. To take a brand out, delete brands/${brand}.css and its lines in inregister.json by hand, once nothing uses it.`));
+        continue;
+      }
       for (const [setting, value] of Object.entries(settings)) {
         const why = value === null ? undefined : unsafeBrandText(setting, String(value));
         if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
       }
     }
+    refused.push(...scaleStepProblems(change.scales, before), ...apiMapProblems(change.apis, change.maps));
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
       if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
@@ -898,7 +926,10 @@ export class Registry {
       calls: this.#items(change.calls, 'calls', shapeProblems),
       actions: this.#items(change.actions, 'actions', shapeProblems),
       state: this.#items(change.state, 'state', shapeProblems),
+      ...(change.apis === undefined ? {} : { apis: change.apis }),
+      ...(change.maps === undefined ? {} : { maps: this.#items(change.maps, 'maps', shapeProblems) }),
     };
+    const stepFloors = change.scales === undefined ? [] : newStepFloors(before, change.scales);
     const overlay = {
       entries: [...cards.values()],
       ...(behaviourCards.size === 0 ? {} : { behaviours: Object.fromEntries([...behaviourCards].map(([name, card]) => [name, card as unknown as Omit<BehaviourCard, 'file'>])) }),
@@ -910,6 +941,7 @@ export class Registry {
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
       ...(change.content === undefined ? {} : { content: change.content }),
+      ...(change.scales === undefined ? {} : { scales: change.scales, floors: stepFloors }),
       // Assets registered through the door are checked too, by name, as the loader would read them. One being removed is null.
       iconSets: { ...Object.fromEntries(goneAssets.filter(gone => gone.kind === 'iconSets').map(gone => [gone.name, null])), ...Object.fromEntries((change.assets?.iconSets ?? []).map(set => [set.name, set])) },
       fonts: { ...Object.fromEntries(goneAssets.filter(gone => gone.kind === 'fonts').map(gone => [gone.name, null])), ...Object.fromEntries((change.assets?.fonts ?? []).map(font => [font.name, { ...font, ...(font.faces === undefined ? { faces: [] } : {}) }])) },
@@ -1028,6 +1060,14 @@ export class Registry {
       const path = join('brands', `${brand}.css`);
       writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
+    if (change.scales !== undefined && Object.keys(change.scales).length > 0) writes.set(join('brands', 'scales.json'), scalesFile(this.root, before, candidate, change.scales));
+    if (stepFloors.length > 0) {
+      const path = join(this.root, 'brands', 'floors.json');
+      const held = existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Json[]) : [];
+      writes.set(join('brands', 'floors.json'), print([...held, ...stepFloors] as unknown as Json));
+    }
+    if (change.apis !== undefined) writes.set(join('contract', 'apis.json'), print((candidate.contract.apis ?? {}) as unknown as Json));
+    if (change.maps !== undefined) writes.set(join('contract', 'maps.json'), print(shortenItems((candidate.contract.maps ?? {}) as unknown as Record<string, Json>)));
     for (const set of change.assets?.iconSets ?? []) writes.set(join('assets', `${set.name}.json`), `${JSON.stringify(set, null, 2)}\n`);
     for (const image of change.assets?.images ?? []) writes.set(join('assets', `${image.name}.json`), `${JSON.stringify(image, null, 2)}\n`);
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);
