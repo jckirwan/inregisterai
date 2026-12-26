@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { extname } from 'node:path';
-import { IMAGE_TYPES, imageUses, sniffImage, unsafeSvg, ownValue } from '@inregister/definition';
+import { IMAGE_TYPES, imageUses, sniffImage, unsafeSvg, ownValue, darkPictureKey, sideOf } from '@inregister/definition';
 import type { Definition, ImageAsset } from '@inregister/definition';
 import { SET_NAME } from './assets.ts';
 import { error, quoteList, problemList } from './problem.ts';
@@ -83,7 +83,7 @@ export function checkImages(definition: Definition): Problem[] {
     good[key] = image;
     for (const [variantKey, variant] of Object.entries(image.variants)) {
       const at = `${file}: variants.${variantKey}`;
-      if (variantKey !== 'default' && !brands.includes(variantKey)) {
+      if (variantKey !== 'default' && !brands.includes(variantKey) && !brands.some(brand => sideOf(definition, brand, 'dark') !== undefined && darkPictureKey(brand) === variantKey)) {
         out.push(error('IR823', `The image "${key}" has a variant for "${variantKey}", which is not a brand.`, at, `Name a brand (${quoteList(brands)}) or "default". The default variant is what every other brand shows.`));
       }
       const stored = Object.hasOwn(definition.assetFiles, variant.file) ? definition.assetFiles[variant.file] : undefined;

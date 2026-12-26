@@ -1,0 +1,4 @@
+{
+  "story": "Headings looked small on a dark page, so the dark side made them bigger. A look that changes sizes is another brand.",
+  "dark": { "a": { "--heading-size": "34px" } }
+}

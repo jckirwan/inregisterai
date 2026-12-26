@@ -1,0 +1,89 @@
+/* Brand A, its dark side (0130): only what differs when the reader asks for dark. It is still brand a. */
+
+--color-scheme: dark;
+
+--palette-night: #101522;
+--palette-dusk: #19213A;
+--palette-moon: #E8ECF8;
+--palette-haze: #AAB4D4;
+--palette-shade: #33406A;
+--palette-slate-light: #7A86AE;
+--palette-sky: #8EA2FF;
+--palette-coral: #FFA39B;
+
+--color-surface: var(--palette-night);
+--color-text: var(--palette-moon);
+--color-muted: var(--palette-haze);
+--color-line: var(--palette-shade);
+--color-action: var(--palette-sky);
+--color-action-hover: #B4C2FF;
+--color-secondary: #C9D1EC;
+--color-raised: var(--palette-dusk);
+--color-overlay: var(--palette-dusk);
+--color-accent: #5EEAD4;
+--color-danger: var(--palette-coral);
+--color-warning: #F1A650;
+--color-success: #4ACB76;
+--color-disabled: #79809A;
+
+--card-top-color: var(--palette-sky);
+
+--button-surface: var(--palette-sky);
+--button-text: var(--palette-night);
+--button-border-color: var(--palette-sky);
+--button-hover-text: var(--palette-night);
+--button-secondary-border-color: var(--palette-slate-light);
+--button-secondary-hover-border-color: var(--palette-sky);
+--button-danger-text: var(--palette-night);
+--button-danger-hover-surface: #FFC2BC;
+--button-danger-hover-text: var(--palette-night);
+--button-danger-hover-border-color: #FFC2BC;
+
+--field-surface: var(--palette-night);
+--field-line: var(--palette-slate-light);
+--pick-surface: var(--palette-night);
+--pick-line: var(--palette-sky);
+
+--badge-surface: var(--palette-dusk);
+--badge-text: var(--palette-moon);
+--badge-border-color: var(--palette-shade);
+--highlight-surface: #212B4A;
+
+--avatar-surface: var(--palette-sky);
+--avatar-text: var(--palette-night);
+--mark-surface: #5A4A0C;
+--mark-text: var(--palette-moon);
+--dialog-backdrop: #05070D;
+--tip-surface: var(--palette-moon);
+--tip-text: var(--palette-night);
+
+--inverse-accent: #0B6654;
+--inverse-raised: #FFFFFF;
+--inverse-line: #C5CEE6;
+
+--data-1: #8CB1E4;
+--data-1-text: #000000;
+--data-2: #2FC76E;
+--data-2-text: #000000;
+--data-3: #C9944A;
+--data-3-text: #000000;
+--data-4: #E797B8;
+--data-4-text: #000000;
+--data-5: #C49FE9;
+--data-5-text: #000000;
+--data-6: #2BA8A8;
+--data-6-text: #000000;
+--data-7: #BDB12C;
+--data-7-text: #000000;
+--data-8: #E79A9A;
+--data-8-text: #000000;
+
+--ring-thin: 0 0 0 2px var(--palette-sky);
+--ring-thick: 0 0 0 4px var(--palette-sky);
+--glow-soft: 0 0 16px 2px rgb(142 162 255 / 0.3);
+--glow-strong: 0 0 32px 8px rgb(142 162 255 / 0.45);
+
+--shadow-low: 0 1px 2px rgb(0 0 0 / 0.5);
+--shadow-raised: 0 2px 8px -2px rgb(0 0 0 / 0.6);
+--shadow-floating: 0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.65);
+--shadow-top: 0 2px 4px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.75);

@@ -25,6 +25,8 @@ export interface Overlay {
   readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
   /** brands[brand][setting]. Use the brand id "shared" for the shared file. */
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** dark[brand][setting]: what a brand's dark side differs by (0130), laid over the side it has. `null` takes a setting out. */
+  readonly dark?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** Extra floors, added to the existing ones. */
   readonly floors?: readonly Floor[];
   /** A customer's own `brands/scales.json`, laid over the scales the way the loader lays it: new steps, and where they go (`after`). */
@@ -221,6 +223,13 @@ function brandsLaidOver(definition: Definition, sharedTokens: Tokens, changes: R
   return { sharedTokens, brands, filled };
 }
 
+/** The sides of the brands after a change. A side left with nothing in it is no side. */
+function sidesLaidOver(definition: Definition, overlay: Overlay): Pick<Definition, 'sides'> {
+  if (overlay.dark === undefined) return {};
+  const dark = Object.fromEntries(Object.entries(mergedDeep(definition.sides?.dark ?? {}, overlay.dark) as Record<string, Record<string, string>>).filter(([, settings]) => Object.keys(settings).length > 0));
+  return { sides: { ...definition.sides, dark } };
+}
+
 export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {
   const { overlay, tooDeep } = withoutDeep(given, file);
   const { shared, ...brandChanges } = overlay.brands ?? {};
@@ -254,6 +263,7 @@ export function applyOverlay(definition: Definition, given: Overlay, file: strin
     siteSteps: overlay.scales === undefined ? (definition.siteSteps ?? {}) : addedSteps({ scales: definition.scales }, { scales: overlay.scales }, definition.siteSteps),
     words: mergedDeep(definition.words, overlay.words),
     ...brandsLaidOver(definition, merged(definition.sharedTokens, shared), brandChanges),
+    ...sidesLaidOver(definition, overlay),
     floors: [...definition.floors, ...(overlay.floors ?? [])],
     content: mergedDeep(definition.content, overlay.content),
     owners,

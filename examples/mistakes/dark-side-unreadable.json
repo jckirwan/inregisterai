@@ -1,0 +1,4 @@
+{
+  "story": "The dark page was drawn with the button's words left pale on its pale blue fill.",
+  "dark": { "a": { "--button-text": "#C5CEE6" } }
+}

@@ -1,4 +1,6 @@
 /** A small subset of JSON Schema. It is all the prototype needs to describe plain data. */
+import type { BrandSides } from './sides.ts';
+
 export interface Schema {
   readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
   readonly enum?: readonly (string | number | boolean)[];
@@ -1184,6 +1186,8 @@ export interface Definition {
   readonly manifest: Manifest;
   readonly sharedTokens: Tokens;
   readonly brands: Readonly<Record<string, Tokens>>;
+  /** What a brand's side files write (0130): only what differs from the brand. Absent where no brand has a side. */
+  readonly sides?: BrandSides;
   readonly floors: readonly Floor[];
   /** Every block, composite and page, by name. This is the shared list. */
   readonly entries: Readonly<Record<string, BlockCard | PageCard>>;
