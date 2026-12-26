@@ -13,17 +13,19 @@
  *
  * Every process it starts (the servers, the audits and their browsers) is stopped when it finishes, on success, on failure and on Ctrl-C.
  *
- * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `redraw`, `live` or `all`
+ * `section` is one of `axe`, `states`, `checks`, `controls`, `bands`, `layout`, `motion`, `panels`, `brand`, `print`, `part`, `set`, `redraw`, `live` or `all`
  * (the default), or several joined by commas. `part` audits every sample page drawn inside a shadow-root part (record 0051), from the page `partPage` builds.
  * `redraw` draws every atom, changes each thing it watches, and fails if the control its card names is ever replaced (0053),
- * from the list `atomList` writes. `live` sets every brand setting, under its live name, on the element that carries the brand
+ * from the list `atomList` writes. `set` draws every sample page in a brand that sets every optional setting to something
+ * other than its default (0129), from `every-setting.css`. `live` sets every brand setting, under its live name, on the element that carries the brand
  * and fails if nothing the page draws changes (#151), from the list `liveList` writes.
  */
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
-import { loadDefinition } from '../../packages/definition/src/index.ts';
+import { loadDefinition, parseTokens } from '../../packages/definition/src/index.ts';
+import { applyOverlay } from '../../packages/check/src/overlay.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
-import { BUILT_SETTINGS, resolvedTokens, webSettingName } from '../../packages/generate/src/web.ts';
+import { BUILT_SETTINGS, brandStylesheet, resolvedTokens, webSettingName } from '../../packages/generate/src/web.ts';
 import { flag, jobsFrom, runShards } from '../shards/pool.ts';
 import { BRANDS, GROUPS } from './groups.ts';
 
@@ -90,15 +92,18 @@ async function listening(server: Bun.Subprocess<'ignore', 'pipe', 'inherit'>, ad
 /**
  * The page the `part` section audits (record 0051): `dist/part/`, with the runtime, the release's atoms stylesheet and the
  * sample's brand stylesheet. Each sample page is drawn inside a shadow-root part, with nothing on the page itself.
+ *
+ * `dist/set/`, for the `set` section, is the same page with brand A drawn with every optional setting set (0129).
  */
-async function partPage(dist: string): Promise<void> {
-  const at = join(dist, 'part');
+async function partPage(dist: string, folder: 'part' | 'set' = 'part'): Promise<void> {
+  const at = join(dist, folder);
   mkdirSync(at, { recursive: true });
   const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'part-entry.ts')], outdir: at, target: 'browser', naming: 'part.js', define: { 'process.env.NODE_ENV': '"development"' } });
   if (!built.success) throw new AggregateError(built.logs, 'The part page did not build.');
   const definition = loadDefinition(join(root, 'definition'));
   writeFileSync(join(at, 'blocks.css'), await blocksStylesheet(join(root, 'packages', 'web', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder))));
-  writeFileSync(join(at, 'brands.css'), readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8'));
+  const every = parseTokens(readFileSync(join(import.meta.dir, 'every-setting.css'), 'utf8')).tokens;
+  writeFileSync(join(at, 'brands.css'), folder === 'part' ? readFileSync(join(root, 'generated', 'web', 'brands.css'), 'utf8') : brandStylesheet(applyOverlay(definition, { brands: { a: every } }, 'every-setting.css')));
   writeFileSync(join(at, 'index.html'), '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>A page in a shadow-root part</title></head><body><div id="part"></div><script type="module" src="part.js"></script></body></html>\n');
 }
 
@@ -208,6 +213,7 @@ async function main(): Promise<number> {
   }
   if (!skipPrepare) {
     await partPage(resolve(root, 'apps/react-demo/dist'));
+    await partPage(resolve(root, 'apps/react-demo/dist'), 'set');
     atomList(lists);
     liveList(lists);
   }

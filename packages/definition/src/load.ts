@@ -95,10 +95,10 @@ export function loadDefinition(root: string): Definition {
   const libraryShared = libraryRoot === undefined ? {} : readBrand(join(libraryRoot, 'brands', 'shared.css'));
   // With a library, a definition needs a shared file only when it has shared settings of its own.
   const sharedTokens = { ...libraryShared, ...(libraryRoot !== undefined && !existsSync(ownShared) ? {} : readBrand(ownShared)) };
-  const optionalSettings = {
-    ...fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {}),
-    ...optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {}),
-  };
+  const libraryOptions = fromLibrary<Record<string, OptionalSetting>>(join('brands', 'optional.json'), {});
+  const ownOptions = optionalJson<Record<string, OptionalSetting>>(join(root, 'brands', 'optional.json'), {});
+  const optionalSettings = { ...libraryOptions, ...ownOptions };
+  const libraryOptional = Object.keys(libraryOptions).filter(name => !Object.hasOwn(ownOptions, name));
   const libraryScales = fromLibrary<ScaleFile>(join('brands', 'scales.json'), { scales: {} });
   const ownScales = optionalJson<ScaleFile>(join(root, 'brands', 'scales.json'), { scales: {} });
   const scaleFile = mergeScales(libraryScales, ownScales, loadProblems);
@@ -372,6 +372,7 @@ export function loadDefinition(root: string): Definition {
     sources,
     ownerSources,
     optionalSettings,
+    ...(libraryOptional.length > 0 ? { libraryOptional } : {}),
     scales: scaleFile.scales,
     siteSteps,
     renames: scaleFile.renames ?? [],

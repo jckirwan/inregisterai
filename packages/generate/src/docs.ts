@@ -12,7 +12,7 @@
  */
 import { dirname, relative, resolve } from 'node:path';
 import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames } from '@inregister/definition';
-import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together } from '@inregister/definition';
+import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together, OptionalSetting } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
 
@@ -249,6 +249,14 @@ function behavioursPage(definition: Definition, base: string): OutputFile {
   return { path: 'behaviours.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }
 
+/** What a setting takes, short: its kind, then its scale, its least and most, or its words (0129). */
+function takes(setting: OptionalSetting | undefined): string {
+  if (setting === undefined) return '';
+  const { kind, scale, least, most, values } = setting;
+  const held = scale !== undefined ? `a step of ${scale}` : least !== undefined ? `${least} to ${most}` : '';
+  return [kind, held, (values ?? []).map(value => code(value)).join(' ')].filter(part => part !== '').join(', ');
+}
+
 /** Which group a setting belongs to, by the start of its name. The first match wins. */
 const GROUPS: readonly (readonly [string, RegExp])[] = [
   ['Palette: each brand\'s own raw values', /^--palette-/],
@@ -309,7 +317,7 @@ function brandSettingsPage(definition: Definition): OutputFile {
     '',
     'A brand may leave these out. It is then given the default, so every brand still ends up with the same list.',
     '',
-    ...table(['Setting', 'Default', 'What it does', ...heads], optional.map(name => [code(name), code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
+    ...table(['Setting', 'Takes', 'Default', 'What it does', ...heads], optional.map(name => [code(name), takes(optionalSettings[name]), code(optionalSettings[name]?.default ?? ''), optionalSettings[name]?.purpose ?? '', ...ids.map(id => valueIn(id, name))])),
     '',
     '## Palette',
     '',

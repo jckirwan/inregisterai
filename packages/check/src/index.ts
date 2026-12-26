@@ -4,7 +4,7 @@ import { checkBehaviours } from './behaviours.ts';
 import { checkOwn } from './own.ts';
 import { checkOneOf } from './one-of.ts';
 import { checkBrandSections } from './brand-sections.ts';
-import { checkBrands } from './brands.ts';
+import { checkBrands, ownRuleFirst } from './brands.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
 import { checkPictures } from './pictures.ts';
@@ -77,5 +77,5 @@ export function check(given: Definition, options: { readonly room?: Room } = {})
     ...checkPictures(definition),
     ...checkRichText(definition),
   ]);
-  return problems.sort((a, b) => a.code.localeCompare(b.code));
+  return ownRuleFirst(problems).sort((a, b) => a.code.localeCompare(b.code));
 }

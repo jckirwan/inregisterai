@@ -48,11 +48,11 @@ A brand file holds only settings, one per line, with no selectors:
 
 ### Optional settings
 
-`brands/optional.json` lists settings a brand may leave out, each with a purpose and a default. A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
+`brands/optional.json` lists settings a brand may leave out, each with a purpose, a default and a kind ([0129](decisions/0129-every-optional-brand-setting-says-its-kind.md)). A measured kind also has a `least` and a `most`, or a `scale`. A brand that leaves one out is given the default, so every brand still ends up with the same list. A default is what a brand gets when it says nothing, and the three sample brands each set their own value for the motion settings below.
 
 | Setting | Default | What it does |
 |---|---|---|
-| `--card-border-image` | `none` | A picture drawn in a card's border, as a CSS `border-image` value. The card's border widths say how thick it is |
+| `--card-border-image` | `none` | A registered image drawn in a card's border, by name, then how it is cut, such as `frame 30 stretch`. The card's border widths say how thick it is |
 | `--title-fill` | `none` | A gradient drawn inside the letters of the page's own title (the rank 1 heading) |
 | `--title-fill-ink` | `currentColor` | The colour of the title's letters over the fill. Set it to `transparent` so a gradient shows |
 | `--display-size` | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the screen, such as `clamp(2.75rem, 7.5vw, 6.5rem)` |

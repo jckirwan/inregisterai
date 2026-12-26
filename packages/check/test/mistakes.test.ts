@@ -252,6 +252,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
   'line-height-in-pixels.json': ['IR516'],
+  // A shadow and a halo typed in as values of their own, where each takes a step of a scale (0129).
+  'shadow-typed-into-a-brand.json': ['IR536', 'IR536'],
   // The tap size, and the regular control height that reads it, are both under 24px.
   'tap-size-too-small.json': ['IR512', 'IR512', 'IR512', 'IR512', 'IR512', 'IR512'],
   'button-too-short.json': ['IR512'],
