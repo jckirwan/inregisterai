@@ -1,6 +1,6 @@
 # 0044. Named shapes are fixed by the product and read as their tree spelled out
 
-**Status:** Proposed, 2026-12-13
+**Status:** Accepted, 2026-12-13, with the merge of #136.
 **Box:** State: API (the contract layer: maps and calls)
 
 Adds to [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md). Issue [#133](https://github.com/jckirwan/inregisterai/issues/133).

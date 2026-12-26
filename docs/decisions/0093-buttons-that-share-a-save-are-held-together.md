@@ -1,6 +1,6 @@
 # 0093. Buttons that share a save are held together, steps after a failed action do not run, and the control shows the data again
 
-**Status:** Proposed, 2026-12-23. Adds to [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and corrects a consequence of [0083](0083-marks-in-a-long-list.md)
+**Status:** Accepted, 2026-12-23, with the merge of #372. Adds to [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and corrects a consequence of [0083](0083-marks-in-a-long-list.md)
 **Box:** State: UI only, API. Components: behaviours and the behaviour registry
 
 ## Context

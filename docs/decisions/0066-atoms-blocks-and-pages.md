@@ -1,6 +1,6 @@
 # 0066. Three levels: atoms, blocks and pages
 
-**Status:** Proposed, 2026-12-21, decided by the maintainer in discussion; built in #286. Replaces the levels of [0010](0010-atomic-levels-and-one-list.md) (its first decision line: atoms, then molecules and organisms, then pages) and the words "molecule, organism" in [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0062](0062-the-product-ships-atoms-and-recipes.md): where they say "every molecule, organism and page is a composition", read "every block and page". Renames the stylesheet that [0051](0051-several-parts-on-one-page.md) calls `web/blocks.css`. The rest of each stands.
+**Status:** Accepted, 2026-12-21, with the merge of #281. Decided by the maintainer in discussion; built in #286. Replaces the levels of [0010](0010-atomic-levels-and-one-list.md) (its first decision line: atoms, then molecules and organisms, then pages) and the words "molecule, organism" in [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0062](0062-the-product-ships-atoms-and-recipes.md): where they say "every molecule, organism and page is a composition", read "every block and page". Renames the stylesheet that [0051](0051-several-parts-on-one-page.md) calls `web/blocks.css`. The rest of each stands.
 **Box:** Components: atoms, the block registry, the page registry; the release (its stylesheet)
 
 ## Context

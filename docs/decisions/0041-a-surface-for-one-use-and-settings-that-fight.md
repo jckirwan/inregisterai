@@ -1,6 +1,6 @@
 # 0041. A surface for one use names a brand surface, and two settings that fight are refused
 
-**Status:** Proposed, 2026-12-13. Asked for in issues #130 and #131. Extended by [0047](0047-an-inverse-panel-keeps-brand-colours-and-overlays-take-steps.md) (an inverse panel keeps four brand colours of its own).
+**Status:** Accepted, 2026-12-13, with the merge of #136. Asked for in issues #130 and #131. Extended by [0047](0047-an-inverse-panel-keeps-brand-colours-and-overlays-take-steps.md) (an inverse panel keeps four brand colours of its own).
 **Box:** UI config and brand: base UI config (the surface, blur and panel height scales); Components: atoms (`image`, `rich-text`, `scroll-box`), the block registry (`dialog`, `drawer`, `tabs`, `lightbox`) and the check's block rules
 
 Extends [0024](0024-per-use-looks-are-named-steps.md). Nothing in it is replaced.

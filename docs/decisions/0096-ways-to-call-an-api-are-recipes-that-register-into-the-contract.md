@@ -1,6 +1,6 @@
 # 0096. Ways to call an API are recipes that register into the contract
 
-**Status:** Proposed, 2026-12-24. Adds to [0011](0011-one-doorway-to-the-backend.md), [0023](0023-state-pieces-tiers-file-and-one-api-cache.md), [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md), [0060](0060-the-signed-in-visitor-and-the-gateway.md) and [0062](0062-the-product-ships-atoms-and-recipes.md). Issues [#237](https://github.com/jckirwan/inregisterai/issues/237) and [#90](https://github.com/jckirwan/inregisterai/issues/90)
+**Status:** Accepted, 2026-12-25, with the merge of #377. Adds to [0011](0011-one-doorway-to-the-backend.md), [0023](0023-state-pieces-tiers-file-and-one-api-cache.md), [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md), [0060](0060-the-signed-in-visitor-and-the-gateway.md) and [0062](0062-the-product-ships-atoms-and-recipes.md). Issues [#237](https://github.com/jckirwan/inregisterai/issues/237) and [#90](https://github.com/jckirwan/inregisterai/issues/90)
 **Box:** State: API, the gateway, the signed-in visitor. The registry service: MCP
 
 ## Context

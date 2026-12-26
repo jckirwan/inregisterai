@@ -1,6 +1,6 @@
 # 0098. A call may stay live, by a stream the site's own tool holds
 
-**Status:** Proposed, 2026-12-25. Adds to [0011](0011-one-doorway-to-the-backend.md), [0023](0023-state-pieces-tiers-file-and-one-api-cache.md) and [0096](0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md). Issue [#378](https://github.com/jckirwan/inregisterai/issues/378)
+**Status:** Accepted, 2026-12-25, with the merge of #379. Adds to [0011](0011-one-doorway-to-the-backend.md), [0023](0023-state-pieces-tiers-file-and-one-api-cache.md) and [0096](0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md). Issue [#378](https://github.com/jckirwan/inregisterai/issues/378)
 **Box:** State: API
 
 ## Context

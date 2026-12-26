@@ -1,6 +1,6 @@
 # 0049. Type steps per screen, and a page backdrop apart from the frame
 
-**Status:** Proposed, 2026-12-14. Asked for in issues #145 and #146; the maintainer accepts or changes this record.
+**Status:** Accepted, 2026-12-14, with the merge of #154. Asked for in issues #145 and #146.
 **Box:** UI config and brand: base UI config (the size and leading scales, the page backdrop, the grain, the selection colours); Components: atoms (text, heading, dialog, drawer), the page drawer (the page frame)
 
 Extends [0040](0040-layout-steps-per-screen-and-motion-on-view.md). Changes one line of [0042](0042-a-page-backdrop-from-brand-colours-and-site-steps-in-the-middle.md): a page set to `plain` may now have glows. Nothing else in either is replaced. Keeps [0030](0030-brands-set-their-own-type-sizes.md) as it is.

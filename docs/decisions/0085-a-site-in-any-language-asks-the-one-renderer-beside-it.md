@@ -1,6 +1,6 @@
 # 0085. A site in any language asks the one renderer, run beside it
 
-**Status:** Proposed, 2026-12-23, #342. Adds to [0016](0016-html-first-and-agnostic.md). Keeps [0004](0004-one-state-registry-register-and-listen.md), [0006](0006-first-paint-from-a-snapshot.md) and [0060](0060-the-signed-in-visitor-and-the-gateway.md)
+**Status:** Accepted, 2026-12-23, with the merge of #371. Issue #342. Adds to [0016](0016-html-first-and-agnostic.md). Keeps [0004](0004-one-state-registry-register-and-listen.md), [0006](0006-first-paint-from-a-snapshot.md) and [0060](0060-the-signed-in-visitor-and-the-gateway.md)
 **Box:** Components: page registry and subscription; State: WebSocket
 
 ## Context

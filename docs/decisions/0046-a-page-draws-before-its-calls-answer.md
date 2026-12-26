@@ -1,6 +1,6 @@
 # 0046. A page draws before its calls answer, and reads where each call is
 
-**Status:** Proposed, 2026-12-14
+**Status:** Accepted, 2026-12-14, with the merge of #154.
 **Box:** State: API (calls, pending and failed answers). Components: page registry (the page drawer).
 
 Adds to [0023](0023-state-pieces-tiers-file-and-one-api-cache.md), which gives a name four answers (ready, pending, absent, error) but says nothing of how a page shows a call that has not answered. Replaces nothing. Issue [#147](https://github.com/jckirwan/inregisterai/issues/147).

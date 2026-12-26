@@ -88,4 +88,8 @@ Report the real output of these, not what you expect them to say. The sharded ru
 - Plain words, short sentences, one idea each. No jargon a reader would not say aloud.
 - No em dashes.
 - Nothing from any other codebase: no code, names or numbers from elsewhere. Ideas only, written for this project.
+- One exception, where matching is the job. Recipes, `recipe.json`, variant sets and the migrate tool, with the bridge it writes into a site, may name the kit and the component they match, and give its measured figures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md), [0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md)). No copied code, there or anywhere.
+  - The MCP `find` description in `packages/service/src/mcp.ts` says recipes match shadcn/ui or MUI. That is how a tool finds one. Keep it.
+  - The layout atoms `container`, `columns` and `masonry` name Tailwind's breakpoints and its way of writing columns, on purpose: a writer needs the format.
+  - `tools/kit-names/kit-names.test.ts` searches the definition and the product's code. Docs and decision records may discuss kits.
 - No text typed into a block, and no colour or size typed into one. Words come from content, looks from brand settings.

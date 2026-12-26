@@ -1,6 +1,6 @@
 # 0110. A side bar has a surface of its own
 
-**Status:** Proposed, 2026-12-25. Asked for in issue #375.
+**Status:** Accepted, 2026-12-26, with the merge of #394. Asked for in issue #375.
 **Box:** UI config and brand: base UI config; Components: atoms (`stack`, `region`, `bar`)
 
 Extends [0047](0047-an-inverse-panel-keeps-brand-colours-and-overlays-take-steps.md). It keeps [0024](0024-per-use-looks-are-named-steps.md): no colour on one use.

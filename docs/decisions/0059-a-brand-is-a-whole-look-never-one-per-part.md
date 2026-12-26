@@ -1,6 +1,6 @@
 # 0059. A brand is a whole look, never one per part
 
-**Status:** Proposed, 2026-12-15, for the maintainer, who accepts it by merging. Builds on [0007](0007-brand-is-a-setting.md) and [0024](0024-per-use-looks-are-named-steps.md). Built for #121
+**Status:** Accepted, 2026-12-15, with the merge of #212. Builds on [0007](0007-brand-is-a-setting.md) and [0024](0024-per-use-looks-are-named-steps.md). Built for #121
 **Box:** UI config and brand: base UI config, UI config registry; Components: atoms (`brand-section`)
 
 ## Context

@@ -1,6 +1,6 @@
 # 0057. Outlets that pick by key, one owner for a choice, and grouped sidebars
 
-**Status:** Proposed, 2026-12-15, for the maintainer, who accepts it by merging. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0055](0055-looks-for-slotted-content-on-atoms.md), and answers the sidebar question 0055 left open
+**Status:** Accepted, 2026-12-15, with the merge of #205. Builds on [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0055](0055-looks-for-slotted-content-on-atoms.md), and answers the sidebar question 0055 left open
 **Box:** Components: atoms, behaviours, the block registry
 
 ## Context

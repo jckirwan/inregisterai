@@ -1,6 +1,6 @@
 # 0058. A project has owners who sign in, apart from its key
 
-**Status:** Proposed, 2026-12-15, for the maintainer, who accepts it by merging. Built in #191. Adds to [0025](0025-a-hosted-registry-holds-projects.md) and [0028](0028-the-registry-owners-make-projects.md), and makes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) answer 6 true for a project
+**Status:** Accepted, 2026-12-15, with the merge of #212. Built in #191. Adds to [0025](0025-a-hosted-registry-holds-projects.md) and [0028](0028-the-registry-owners-make-projects.md), and makes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) answer 6 true for a project
 **Box:** The registry service: projects on a hosted registry, sign-in, the door
 
 ## Context

@@ -1,6 +1,6 @@
 # 0040. Layout steps per screen, settings that fight, otherwise, and motion on view
 
-**Status:** Proposed, 2026-12-13. Asked for in issues #127, #128 and #129.
+**Status:** Accepted, 2026-12-13, with the merge of #136. Asked for in issues #127, #128 and #129.
 **Box:** Components: atoms (row, columns, container, text, list), the page drawer; UI config and brand: base UI config (the frame, measure and stagger scales)
 
 Extends [0024](0024-per-use-looks-are-named-steps.md). Nothing in it is replaced.

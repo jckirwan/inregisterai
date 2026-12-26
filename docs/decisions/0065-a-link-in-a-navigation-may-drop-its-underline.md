@@ -1,6 +1,6 @@
 # 0065. A link in a navigation may drop its underline, through one brand setting
 
-**Status:** Proposed, 2026-12-21, agreed by the maintainer in #283. Amends one line of [0024](0024-per-use-looks-are-named-steps.md) ("a link keeps an underline"). Builds on [0055](0055-looks-for-slotted-content-on-atoms.md) (the navigation look) and [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md) and [0063](0063-a-variant-is-a-named-look-for-one-block.md) (a look is a brand setting whose default keeps today's).
+**Status:** Accepted, 2026-12-21, with the merge of #281. Agreed by the maintainer in #283. Amends one line of [0024](0024-per-use-looks-are-named-steps.md) ("a link keeps an underline"). Builds on [0055](0055-looks-for-slotted-content-on-atoms.md) (the navigation look) and [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md) and [0063](0063-a-variant-is-a-named-look-for-one-block.md) (a look is a brand setting whose default keeps today's).
 **Box:** Components: atoms (link, button); UI config and brand: brand settings
 
 ## Context

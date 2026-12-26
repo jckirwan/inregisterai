@@ -1,6 +1,6 @@
 # 0072. A shipped helper's card is the product's own
 
-**Status:** Proposed, 2026-12-22, #345. Narrows [0069](0069-a-small-set-of-named-operations-composed-through-args.md): its Consequences said `keepsShape` trusts the args. Everything else in 0069 stands.
+**Status:** Accepted, 2026-12-22, with the merge of #353. Issue #345. Narrows [0069](0069-a-small-set-of-named-operations-composed-through-args.md): its Consequences said `keepsShape` trusts the args. Everything else in 0069 stands.
 **Box:** State: derivations; the check
 
 ## Context
