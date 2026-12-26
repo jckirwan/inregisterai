@@ -11,8 +11,7 @@ import { drawIcon } from './icons.ts';
  * changes something. Where focus moves to the field as they appear, they are not announced too: the field reads them.
  */
 export class IrFieldError extends IrNote {
-  // `data-refused` and `data-quiet` are the contract layer's, not settings a page writes.
-  static readonly observedAttributes = ['text', 'for', 'data-refused', 'data-quiet'] as const;
+  static readonly observedAttributes = ['text', 'for'] as const;
 
   declare text: string;
   declare for: string;
@@ -20,13 +19,22 @@ export class IrFieldError extends IrNote {
   protected override readonly noteKind = 'error';
   protected override readonly drawnAs = 'ir:flex ir:items-center ir:gap-ir-1 ir:font-ir-body ir:text-ir-size-small ir:text-ir-danger';
 
+  /** What a constraint says of the field for now, and whether the field's focus is what reads it. Not a setting. */
+  #refusal: { readonly words: string; readonly quiet: boolean } | undefined;
+
+  /** Called by the contract layer while the field is refused, and with nothing once it no longer is (0125). */
+  refuse(words?: string, quiet = false): void {
+    this.#refusal = words === undefined ? undefined : { words, quiet };
+    this.redraw();
+  }
+
   protected override words(): string {
-    return this.getAttribute('data-refused') ?? super.words();
+    return this.#refusal?.words ?? super.words();
   }
 
   /** Not announced while the field it belongs to is given the focus, which reads it. */
   #quiet(): boolean {
-    return this.hasAttribute('data-refused') && this.hasAttribute('data-quiet');
+    return this.#refusal?.quiet === true;
   }
 
   protected override decorate(note: HTMLParagraphElement): void {

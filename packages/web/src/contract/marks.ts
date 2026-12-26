@@ -5,15 +5,18 @@
  */
 type Markable = Pick<HTMLInputElement, 'setCustomValidity'>;
 
+/** A `field-error`, as far as the layer knows one. */
+type Note = Element & { refuse(words?: string, quiet?: boolean): void };
+
 const marked = new WeakMap<Element, () => void>();
 /** The inputs whose words stand in a `field-error` on the page, so no bubble says them a second time. */
 const inNote = new WeakSet<Markable>();
 
 /** The `field-error` written for an input: the one whose `for` is the input's id, in the tree the input is in. */
-function noteFor(input: HTMLInputElement): Element | undefined {
+function noteFor(input: HTMLInputElement): Note | undefined {
   if (!input.id) return undefined;
   const tree = input.getRootNode() as ParentNode;
-  return [...tree.querySelectorAll('ir-field-error')].find(note => note.getAttribute('for') === input.id);
+  return [...tree.querySelectorAll('ir-field-error')].find((note): note is Note => note.getAttribute('for') === input.id && typeof (note as Partial<Note>).refuse === 'function');
 }
 
 /**
@@ -32,15 +35,14 @@ export function clearMarks(scope: Element): void {
 export function markInputs(scope: Element, marks: readonly (readonly [Markable, string])[], until?: AbortSignal): void {
   clearMarks(scope);
   if (marks.length === 0) return;
-  const notes: Element[] = [];
+  const notes: Note[] = [];
   for (const [input, words] of marks) {
     input.setCustomValidity(words);
     const field = input as HTMLInputElement;
     const note = typeof field.getRootNode === 'function' ? noteFor(field) : undefined;
     if (note === undefined) continue;
     // A field that already has the focus is not read again, so then the message has to announce itself.
-    if ((field.getRootNode() as Document).activeElement !== field) note.setAttribute('data-quiet', '');
-    note.setAttribute('data-refused', words);
+    note.refuse(words, (field.getRootNode() as Document).activeElement !== field);
     inNote.add(input);
     notes.push(note);
   }
@@ -49,10 +51,7 @@ export function markInputs(scope: Element, marks: readonly (readonly [Markable, 
       input.setCustomValidity('');
       inNote.delete(input);
     }
-    for (const note of notes) {
-      note.removeAttribute('data-refused');
-      note.removeAttribute('data-quiet');
-    }
+    for (const note of notes) note.refuse();
     scope.removeEventListener('input', off, true);
     scope.removeEventListener('change', off, true);
     until?.removeEventListener('abort', off);
