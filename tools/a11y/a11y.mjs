@@ -1,5 +1,5 @@
 // WCAG 2.2 AA gate for InRegisterAi. Normally started by `bun run a11y` (tools/a11y/run.mjs), which builds the site, serves it and sets BASE.
-// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|all][,more]
+// Usage: BASE=http://localhost:4377 node a11y.mjs [axe|states|checks|controls|bands|layout|motion|panels|brand|print|part|redraw|live|dark|all][,more]
 // Writes JSON into ./out (or $OUT), and reads the lists run.ts wrote from $IN (or $OUT). Exits 1 when any section finds a failure.
 import { chromium, webkit } from 'playwright';
 import AxeBuilder from '@axe-core/playwright';
@@ -35,8 +35,8 @@ const browser = await chromium.launch();
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void browser.close().finally(() => process.exit(130)));
 try {
 
-async function open(route, width, brand = 'a', lang = 'en') {
-  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
+async function open(route, width, brand = 'a', lang = 'en', scheme = 'light') {
+  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 }, colorScheme: scheme });
   const page = await ctx.newPage();
   page.setDefaultTimeout(STUCK);
   started(`${route} ${width}px brand ${brand} ${lang}`);
@@ -517,6 +517,28 @@ if (runs('controls')) {
     await ctx.close();
   }
   console.log('controls done');
+}
+
+// ---------- 1b. each brand's dark side (0130) ----------
+// The reader prefers dark, and every route is drawn in each brand that has a dark side: axe, the non-text contrast of
+// controls, and the open navigation. A brand whose dark side does not take over fails too, so a pass means it was drawn.
+if (runs('dark')) {
+  const store = {};
+  const sides = BRANDS.filter((brand) => fs.existsSync(new URL(`../../definition/brands/${brand}.dark.css`, import.meta.url)));
+  for (const route of ROUTES) for (const width of WIDTHS) for (const brand of sides) {
+    const { ctx, page } = await open(route, width, brand, 'en', 'dark');
+    const scheme = await page.evaluate(() => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue('--color-scheme').trim());
+    if (scheme !== 'dark') fail('dark', `${route} ${width}px brand ${brand}: the reader prefers dark and the page is drawn in "${scheme}"`);
+    await page.evaluate(inPage.helpers);
+    collect(store, await axe(page), { route, width, brand, lang: 'en', state: 'dark' });
+    for (const r of await page.evaluate(nonText)) fail('dark', `1.4.11 brand ${brand} dark, ${route} ${width}px: ${r.sel} ${r.what} ${r.ratio}`);
+    // Kept for a person to look at: the floors do not say whether a page looks right.
+    if (width === 1440) await page.screenshot({ path: `${OUT}/dark-${brand}${route.replaceAll('/', '-')}.png` });
+    await ctx.close();
+  }
+  dump('dark', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('dark', `${e.rule} (${e.impact}) brand ${e.brand} dark ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('dark done', sides.join(','), Object.keys(store).length);
 }
 
 // ---------- 5. every block inside the strong and inverse tones of a band ----------

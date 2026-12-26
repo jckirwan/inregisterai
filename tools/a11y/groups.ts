@@ -21,5 +21,5 @@ export const GROUPS: Readonly<Record<string, Group>> = {
   part: { sections: ['part'] },
   'states-ab': { sections: ['states'], brands: ['a', 'b'] },
   'states-c': { sections: ['states'], brands: ['c'] },
-  small: { sections: ['bands', 'brand', 'redraw', 'controls', 'print', 'motion', 'set'] },
+  small: { sections: ['bands', 'brand', 'redraw', 'controls', 'print', 'motion', 'set', 'dark'] },
 };
