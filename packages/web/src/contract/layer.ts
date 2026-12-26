@@ -23,7 +23,8 @@ import { constraintsOf, takeContract } from './set-contract.ts';
 import { stableText } from './cache.ts';
 import type { WebContract } from '../definition.ts';
 import type { ContractState, Store } from './store.ts';
-import { VISITOR_SLICE, createVisitor, isSignedOut } from './visitor.ts';
+import { reaches, shutBy } from './closed.ts';
+import { VISITOR_SLICE, createVisitor, isSignedOut, isVisitorIn } from './visitor.ts';
 import type { SessionClient, Visitor } from './visitor.ts';
 
 /**
@@ -148,7 +149,15 @@ export interface ContractLayer {
    * is taken whole or not at all: one with code, or one whose actions name a call this site was not built with, keeps what
    * it has. Calls, APIs and maps never change. Needs a layer made with a plan.
    */
-  setContract(contract: Pick<WebContract, 'state' | 'actions' | 'calls' | 'constraints'>, plan: Plan): void;
+  setContract(contract: Pick<WebContract, 'state' | 'actions' | 'calls' | 'constraints' | 'apis'>, plan: Plan): void;
+  /**
+   * Reads the contract of a definition that is about to be drawn, as `ir-page` and `setContract` do. Where it has as a
+   * visitor's what this build holds as public, the layer writes nothing more there, and does not make such a call or
+   * run such an action, until a build. It only ever shuts.
+   */
+  heed(contract: Pick<WebContract, 'state' | 'actions' | 'calls' | 'apis'>): void;
+  /** Has `heed` shut this call, so that nothing it ever answered is shown? */
+  isShut(call: string): boolean;
   /** Activates the owner of a name, and answers. For events and effects only: refused while a page is drawing. */
   need(name: string, why: Reason): Promise<Answer>;
   /** The route's effect: activates the page's `activates` and warms its `warms` at idle. Waits while the page is prefetched or hidden. */
@@ -273,7 +282,21 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   };
   // The visitor's guard has the last word, after the rules: no refusal may keep what a visitor who is gone left.
   const screen = (next: ContractState): ContractState => (visitor === undefined ? next : visitor.screen(next));
-  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(fitting(held.get(), screen(next)))) };
+  // What a definition has shut until a build (see `heed`). Nothing is taken out of these.
+  const shutPaths = new Set<string>();
+  const shutCalls = new Set<string>();
+  const shutActions = new Set<string>();
+  /** A shut place keeps what it holds. A slice still joins with what it kept while it was public, and still leaves. */
+  const unwritten = (before: ContractState, next: ContractState): ContractState => {
+    let kept = next;
+    for (const path of shutPaths) {
+      const was = stateAt(before, path);
+      const is = stateAt(kept, path);
+      if (was !== undefined && is !== undefined && was !== is) kept = withStateAt(kept, path, was);
+    }
+    return kept;
+  };
+  const state: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(fitting(held.get(), screen(unwritten(held.get(), next))))) };
   // The layer's own clearing, at a sign-out or as a slice leaves, is held to no rule: a rule never keeps what is being
   // taken away. The visitor's guard still has its say.
   const clearing: typeof held = { get: held.get, subscribe: held.subscribe, set: next => held.set(screen(next)) };
@@ -282,7 +305,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   let basis = plan;
   /** Goes up for an action each time it, or a slice it sets, is declared another way. */
   const declared = new Map<string, number>();
-  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
+  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => !shutCalls.has(call) && (visitor?.mayHold(call) ?? true), closed: call => (shutCalls.has(call) ? `The call "${call}" is the visitor's in the registry, so it is not made until a build.` : undefined), ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
   // Days an `open-day` takes from a call are read from the cache as it is judged (0125).
   const constraints = withCalledDays(heldConstraints, cache);
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
@@ -352,6 +375,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
 
   /** What has been said about owners kept as built, so each is said once. */
   const spoken = new Set<string>();
+  /** The contracts already read by `heed`, so a redraw costs nothing. */
+  const heeded = new WeakSet<object>();
 
   /** An action that was asked for and not done is always said on the console: it never stops in silence. */
   function say(outcome: ActionOutcome, byConstraint: boolean): void {
@@ -424,11 +449,48 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
+  /** Why an action is not done until a build, or undefined. */
+  function shut(action: string, known: Action): string | undefined {
+    const writes = Object.keys(known.sets ?? {});
+    const touches = shutActions.has(action) || (known.call !== undefined && shutCalls.has(known.call)) || writes.some(path => [...shutPaths].some(one => reaches(path, one)));
+    return touches ? 'what it keeps or asks for is the visitor\'s in the registry and public in this build, so it is not done until a build' : undefined;
+  }
+
+  function heed(offered: Pick<WebContract, 'state' | 'actions' | 'calls' | 'apis'>): void {
+    // With no sign-in no one leaves, so there is no one whose values could outlive them.
+    if (visitor?.used !== true || heeded.has(offered)) return;
+    heeded.add(offered);
+    const found = shutBy(
+      { state: slices, actions, calls, isVisitorCall: name => visitor?.isVisitorCall(name) === true, isOfferedVisitorCall: (name, from) => isVisitorIn(from.calls, from.apis ?? options.apis, name) },
+      offered,
+    );
+    const newly = (into: Set<string>, names: readonly string[], line: (name: string) => string): string[] => {
+      const added = names.filter(name => !into.has(name));
+      for (const name of added) {
+        into.add(name);
+        const reason = line(name);
+        activation.report({ kind: 'fallback', reason });
+        console.warn(`InRegisterAi: ${reason}`);
+      }
+      return added;
+    };
+    newly(shutPaths, found.paths, name => `The registry has "${name}" as the visitor's, and this build holds it as public, so nothing more is written to it until a build.`);
+    newly(shutActions, found.actions, name => `The action "${name}" writes public state in this build and not in the registry's way, so it is not done until a build.`);
+    const unmade = newly(shutCalls, found.calls, name => `The registry has the call "${name}" as the visitor's, and this build makes it as public, so it is not made until a build.`);
+    // An answer already held was held as public. It goes, and whoever listens is told why there is no other.
+    if (unmade.length > 0) {
+      cache.forget(unmade);
+      cache.invalidate(unmade);
+    }
+  }
+
   async function attempt(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
     let known = ownValue(actions, action);
     if (known === undefined) return tell({ action, status: 'unknown' });
+    const closed = shut(action, known);
+    if (closed !== undefined) return tell({ action, status: 'error', reason: closed });
     if (activation.refuseWhileDrawing(action)) return tell({ action, status: 'error', reason: 'asked while a page was drawing' });
     const aborted = (): boolean => signal?.aborted === true;
     if (aborted()) return tell(withdrawn(action));
@@ -472,6 +534,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     // It may have been declared anew while this waited.
     known = ownValue(actions, action);
     if (known === undefined) return tell({ action, status: 'unknown' });
+    // A definition may have shut it while this waited.
+    const shutSince = shut(action, known);
+    if (shutSince !== undefined) return tell({ action, status: 'error', reason: shutSince });
 
     const sends = known.call;
     if (sends !== undefined && (client === undefined || !isCallName(sends))) return tell({ action, status: 'unknown' });
@@ -674,7 +739,11 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       activation.update(taken.plan, Object.fromEntries(before), added, [...taken.refused.keys()]);
       if (saltChanged) cache.rewatch();
+      // What was not taken may still say what is a visitor's.
+      heed(contract);
     },
+    heed,
+    isShut: call => shutCalls.has(call),
     need: activation.need,
     // The page is bound first, so a slice that joins as its owner activates reads this page's address.
     enter(page) {
