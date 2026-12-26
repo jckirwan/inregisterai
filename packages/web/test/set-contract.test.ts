@@ -335,4 +335,20 @@ describe('a constraint changes live with the owners that name it (0125)', () => 
     expect((await put(layer, 3)).status).toBe('done');
     expect(lines().some(line => line.includes('uses the rule "not-known-yet"'))).toBe(true);
   });
+
+  test('a rule that reads its days from a call is taken only when this site holds that call the same way', async () => {
+    const text = { purpose: 'x', shape: { type: 'object', properties: { day: { type: 'string' } } }, initial: { day: '' }, must: { day: ['cart.least'] } } as unknown as StateSlice;
+    const owner = (): Owner => ({ slices: { cart: text }, actions: { 'cart.set': set('cart.day', { $bind: 'args.day' }) } });
+    const days = (name: string): Constraint => ({ rule: 'open-day', days: { call: name } }) as unknown as Constraint;
+    const closed = { rule: 'open-day', days: [{ date: '2026-03-09' }] } as unknown as Constraint;
+    for (const [name, calls, taken] of [['days.get', { 'days.get': call('/days') }, true], ['days.get', { 'days.get': call('/elsewhere') }, false], ['days.new', { 'days.new': call('/days') }, false]] as const) {
+      const asked: string[] = [];
+      const layer = layerOf(withRules(app({ cart: owner() }, { 'days.get': call('/days') }), { 'cart.least': closed }), { client: { call: async (one: string) => (asked.push(one), []) } as never });
+      give(layer, withRules(app({ cart: owner() }, calls as Record<string, Call>), { 'cart.least': days(name) }));
+      expect((await layer.run({ action: 'cart.set', args: { day: '2026-03-09' } })).status).toBe(taken ? 'done' : 'invalid');
+      expect(asked).toEqual(taken ? ['days.get'] : []);
+      expect(lines().some(line => line.includes(`names the call "${name}"`))).toBe(!taken);
+      warned.mockClear();
+    }
+  });
 });

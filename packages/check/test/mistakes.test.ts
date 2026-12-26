@@ -13,6 +13,8 @@ const CLI = join(ROOT, 'packages', 'check', 'src', 'cli.ts');
 const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Constraints and their words (0125).
   'slice-starts-against-its-rule.json': ['IR682'],
+  'file-kinds-by-their-endings.json': ['IR679'],
+  'closed-days-from-a-call-that-changes.json': ['IR684'],
   'constraint-that-is-not-there.json': ['IR677'],
   'must-on-an-input-not-taken.json': ['IR678'],
   'constraint-with-a-rule-of-its-own.json': ['IR679'],

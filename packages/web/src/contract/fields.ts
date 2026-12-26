@@ -1,7 +1,7 @@
 /** The box whose fields belong to an action: the nearest real form, or else the nearest card. */
 const FIELD_SCOPE = 'ir-form, form, ir-card';
 
-import { clearMarks } from './marks.ts';
+import { clearMarks, report } from './marks.ts';
 
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -39,10 +39,16 @@ export function collectFields(
   const invalid = inputs.find(input => !input.checkValidity());
   if (invalid !== undefined) {
     refused?.(invalid.name, invalid.validationMessage);
-    invalid.reportValidity();
+    report(invalid);
     return undefined;
   }
   return valuesOf(inputs);
+}
+
+/** The files chosen in each file field a `must` names, as the rules read them: their type and size (0125). They are not sent. */
+export function filesOf(inputs: readonly Control[], must: Readonly<Record<string, unknown>> | undefined): Readonly<Record<string, unknown>> {
+  const chosen = inputs.filter((control): control is HTMLInputElement => control instanceof HTMLInputElement && control.type === 'file' && must !== undefined && Object.hasOwn(must, control.name));
+  return Object.fromEntries(chosen.map(control => [control.name, [...(control.files ?? [])].map(({ type, size }) => ({ type, size }))]));
 }
 
 /** What these fields would send, by name. */

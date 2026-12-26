@@ -838,13 +838,40 @@ A field is matched by its `name`, so the page says nothing new.
 | `digits`, `email`, `url` | nothing | text |
 | `at-least`, `at-most` | `min`, `max` (a number, or a day as `"2026-03-09"`) | number, day |
 | `matches` | `field`, another input of the same action | any |
+| `not-past` | nothing | day |
+| `open-day` | `days`: a list of `{ "date", "to" }`, or `{ "call": "..." }`. If wanted, `from`: another input of the same action | day |
+| `file-type` | `types`: media types, such as `"application/pdf"` or `"image/*"` | the files of a `file-field` |
+| `file-size` | `bytes`: the most one file may be | the files of a `file-field` |
 
 - The list is closed. There is no pattern and no formula, and a site adds no rule code.
 - A constraint's name starts with its owner's name. A `must` anywhere may ask for it by name.
 - The words are `constraint.<name>`, or else `constraint.<rule>`, in every language. `{length}`, `{min}` and `{max}` are filled for the reader's region, and a word with number forms picks by that number.
 - The fields around the press and the action's args are judged together, before its call and its `sets`. One refusal and nothing is called or set. A field that is refused has the words and the focus, as the browser does for its own rules.
 - A field's own `minlength`, `maxlength` and `digits` still work. Both are checked, and the check warns when they disagree (IR683).
+- A `field-error` whose `for` is the field's shows the words in the brand's look, and no browser bubble says them again. It needs no `text` of its own: `{ "field-error": { "for": "email" } }`. The field is tied to it, has the focus and reads it. It is announced by itself only when the field already had the focus. Any words the page had there come back once the person changes something.
 - These are not security. The backend checks again.
+
+#### Days
+
+`not-past` is today or later, on the person's own calendar, as the calendar block has it. `open-day` refuses a closed day. With `from`, no day between that input and this one may be closed.
+
+```json
+"constraints": {
+  "booking.from-today": { "rule": "not-past" },
+  "booking.open": { "rule": "open-day", "days": { "call": "booking.closed-days" } },
+  "booking.holidays": { "rule": "open-day", "days": [{ "date": "2026-12-24", "to": "2026-12-26" }] }
+}
+```
+
+- Days listed in state are dates only. A reason is words, so give each reason its own constraint and word.
+- A call that lists the days must read, need no input and return a list of `{ "date", "to", "reason" }` (IR684). A day with a `reason` says it in place of the constraint's words. The days are read from the cache and never waited for: with no answer yet, nothing is refused.
+- A page shows a constraint on `calendar`, `date-range` or `date-field` with `"min": "@constraint.booking.from-today.min"` or `"unavailable": "@constraint.booking.holidays.days"`. For days from a call, bind the page's data from the same call.
+
+#### Files
+
+A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. A file is never part of a call's JSON, so the call need not take that name. `required` and the two lengths may stand beside it, and count the files.
+
+A file's kind is the type the browser gives it, which it reads from the file's name. A file with no type is refused. This is for the person's sake only: **the backend must check the kind and the size again.**
 
 A slice says it the same way, on its own fields: `"must": { "day": ["booking.from-today"] }`.
 

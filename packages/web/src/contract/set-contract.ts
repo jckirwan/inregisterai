@@ -8,6 +8,7 @@ import { knowsRule } from '@inregister/definition/constraints';
 import type { Plan } from '@inregister/definition/plan';
 import { ownValue } from '../own.ts';
 import { stableText } from './cache.ts';
+import { callOf } from './days.ts';
 
 export interface Declared {
   readonly state: Readonly<Record<string, StateSlice>>;
@@ -56,14 +57,15 @@ const constraintsFor = (declared: Declared, names: Names): Record<string, Constr
 const declarations = (declared: Declared, names: Names): string =>
   stableText([constraintsFor(declared, names), Object.fromEntries(names.slices.map(name => [name, ownValue(declared.state, name)])), Object.fromEntries(names.actions.map(name => [name, ownValue(declared.actions, name)]))]);
 
-/** The first call an owner's actions name that this site lacks, or holds another way. */
-const strangeCall = (held: Held, next: Declared & { readonly calls: Readonly<Record<string, Call>> }, actions: readonly string[]): string | undefined =>
-  actions
-    .flatMap(name => {
+/** The first call an owner's actions, or the constraints it names, use that this site lacks or holds another way. */
+const strangeCall = (held: Held, next: Declared & { readonly calls: Readonly<Record<string, Call>> }, names: Names): string | undefined =>
+  [
+    ...names.actions.flatMap(name => {
       const action = ownValue(next.actions, name) as Action;
       return [...(action.call === undefined ? [] : [action.call]), ...(action.invalidates ?? [])];
-    })
-    .find(call => !Object.hasOwn(held.calls, call) || stableText(held.calls[call]) !== stableText(ownValue(next.calls, call)));
+    }),
+    ...Object.values(constraintsFor(next, names)).flatMap(one => callOf(one) ?? []),
+  ].find(call => !Object.hasOwn(held.calls, call) || stableText(held.calls[call]) !== stableText(ownValue(next.calls, call)));
 
 const both = (one: readonly string[], other: readonly string[]): string[] => [...new Set([...one, ...other])];
 const keeps = 'so until a build this site keeps what it was built with, and a new name answers absent';
@@ -85,8 +87,8 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
       refused.set(owner, `The state owner "${owner}" changed and has code, so it needs a build, ${keeps}.`);
       continue;
     }
-    const call = strangeCall(held, next, after.actions);
-    if (call !== undefined) refused.set(owner, `The state owner "${owner}" changed and an action of it names the call "${call}", which this site was built without or holds another way, ${keeps}.`);
+    const call = strangeCall(held, next, after);
+    if (call !== undefined) refused.set(owner, `The state owner "${owner}" changed and an action or a constraint of it names the call "${call}", which this site was built without or holds another way, ${keeps}.`);
     // A rule this site's code does not have could not be held, so what names it is not taken.
     const rule = Object.values(constraintsFor(next, after)).find(one => one !== undefined && !knowsRule(one.rule))?.rule;
     if (call === undefined && rule !== undefined) refused.set(owner, `The state owner "${owner}" changed and a constraint of it uses the rule "${rule}", which this site was built without, ${keeps}.`);

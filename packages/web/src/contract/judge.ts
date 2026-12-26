@@ -2,12 +2,12 @@
  * Judging what an action's inputs must be (0125): the fields around the press and the action's args together, before its
  * call and its `sets`. The rules are the product's own, coded once. No words are held here: `messageFor` gives them.
  */
-import { ruleHolds } from '@inregister/definition/constraints';
+import { closedReason, ruleHolds } from '@inregister/definition/constraints';
 import type { Constraint, StateSlice } from '@inregister/definition';
 import { ownValue } from '../own.ts';
-import { collectFields, scopeOf, valuesOf } from './fields.ts';
+import { collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
 import type { Control } from './fields.ts';
-import { markInputs } from './marks.ts';
+import { markInputs, report } from './marks.ts';
 import { stateAt } from './store.ts';
 import type { ContractState } from './store.ts';
 
@@ -21,6 +21,8 @@ export interface Refusal {
   readonly field: string;
   readonly name: string;
   readonly constraint: Constraint;
+  /** The closed day's own reason, which is said in place of the constraint's words. */
+  readonly said?: string;
 }
 
 const warned = new Set<string>();
@@ -33,7 +35,10 @@ export function judge(must: Readonly<Record<string, readonly string[]>> | undefi
         // The check refuses a name with no constraint, so the layer was not given them. The backend still checks.
         if (!warned.has(name)) console.warn(`InRegisterAi: the constraint "${name}" is not known here, so it is not judged. Give the layer "constraints" from the contract.`);
         warned.add(name);
-      } else if (!ruleHolds(constraint.rule, ownValue(values, field), constraint, values)) return [{ field, name, constraint }];
+      } else if (!ruleHolds(constraint.rule, ownValue(values, field), constraint, values)) {
+        const said = constraint.rule === 'open-day' ? closedReason(constraint, ownValue(values, field), values) : undefined;
+        return [{ field, name, constraint, ...(said === undefined ? {} : { said }) }];
+      }
     }
     return [];
   });
@@ -72,14 +77,14 @@ export function judgeSlices(slices: Readonly<Record<string, StateSlice>>, constr
 export function showRefusal(origin: Element, refusal: Refusal, messageFor: MessageFor | undefined, until?: AbortSignal): void {
   const scope = scopeOf(origin);
   const input = scope.querySelector<Control>(`[name="${refusal.field.replace(/["\\]/g, '\\$&')}"]`);
-  const words = messageFor?.(refusal.name, refusal.constraint);
+  const words = refusal.said ?? messageFor?.(refusal.name, refusal.constraint);
   if (input === null || typeof input.setCustomValidity !== 'function' || words === undefined || words === '') return;
   markInputs(scope, [[input, words]], until);
-  input.reportValidity();
+  report(input);
 }
 
 /** What is said of a refusal: the words, or the constraint's name where there are none. */
-export const reasonOf = (refusal: Refusal, messageFor: MessageFor | undefined): string => messageFor?.(refusal.name, refusal.constraint) || refusal.name;
+export const reasonOf = (refusal: Refusal, messageFor: MessageFor | undefined): string => refusal.said ?? (messageFor?.(refusal.name, refusal.constraint) || refusal.name);
 
 export interface InputsToJudge {
   readonly must: Readonly<Record<string, readonly string[]>> | undefined;
@@ -109,13 +114,13 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
           needed,
           (field, reason) => (refused = { field, reason }),
           (scope, inputs) => {
-            refusals = judge(must, constraints, { ...valuesOf(inputs), ...args });
+            refusals = judge(must, constraints, { ...valuesOf(inputs), ...filesOf(inputs, must), ...args });
             const marks = refusals.flatMap(refusal => {
               const input = inputs.find(one => one.name === refusal.field);
               const given = ownValue(args, refusal.field);
               // A value the args give in place of what the field holds is not the field's to answer for.
               if (input === undefined || (given !== undefined && String(given) !== input.value)) return [];
-              const words = messageFor?.(refusal.name, refusal.constraint);
+              const words = refusal.said ?? messageFor?.(refusal.name, refusal.constraint);
               if (words === undefined || words === '' || input.willValidate === false) {
                 unshown ??= input;
                 return [];

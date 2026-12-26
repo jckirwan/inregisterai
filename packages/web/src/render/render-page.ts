@@ -1,3 +1,5 @@
+import { constraintDays } from '../contract/days.ts';
+import { constraintMessage } from '../contract/messages.ts';
 import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
@@ -248,12 +250,19 @@ interface Mounted {
 
 const mounted = new WeakMap<HTMLElement, Mounted>();
 
+/** What `constraint.<name>` gives a page, in the page's words (0125). Nothing for a definition with no constraints. */
+function constraintsFor({ source, language }: Drawing): { constraints?: Readonly<Record<string, unknown>> } {
+  const constraints = source.contract.constraints;
+  if (constraints === undefined) return {};
+  return { constraints: constraintDays(constraints, (name, constraint) => constraintMessage(name, constraint, { words: language.words, locale: language.locale ?? language.id })) };
+}
+
 /** The page's own scope: its content, its data, where each call is, and shared state. */
 function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
   const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
   const overlays = held.drawing.overlays;
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, ...constraintsFor(held.drawing), address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** How many walks one change may ask for, one after another, before the page stops asking. */

@@ -150,7 +150,7 @@ export function kindsNamed(definition: Definition, name: string): Got[] {
   if (api !== undefined) out.push({ name, file: `contract/apis.json: ${name}`, locked, note: `An API besides the app's own backend. A call goes to it with "backend": { "method": "GET", "path": "/...", "api": "${name}" }.`, card: api });
   const map = ownValue(definition.contract.maps, name);
   const rule = ownValue(CONSTRAINT_RULES, name);
-  if (rule !== undefined) out.push({ name, file: `constraint rule: ${name}`, locked: true, note: `A rule a constraint can name (0125). A state owner writes "constraints": { "<owner>.<name>": { "rule": "${name}" } } with exactly the arguments in "takes", and an action says "must": { "<input>": ["<owner>.<name>"] }. Its words are "constraint.<owner>.<name>", or "constraint.${name}" for every use.`, card: rule });
+  if (rule !== undefined) out.push({ name, file: `constraint rule: ${name}`, locked: true, note: `A rule a constraint can name (0125). A state owner writes "constraints": { "<owner>.<name>": { "rule": "${name}" } } with the arguments in "takes", and any in "optional" it wants, and an action says "must": { "<input>": ["<owner>.<name>"] }. Its words are "constraint.<owner>.<name>", or "constraint.${name}" for every use.`, card: rule });
   const constraint = ownValue(definition.contract.constraints, name);
   if (constraint !== undefined) {
     const owner = Object.values(definition.owners).find(one => Object.hasOwn(one.constraints ?? {}, name));

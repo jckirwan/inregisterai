@@ -12,6 +12,7 @@ import { createCache } from './cache.ts';
 import type { Cache, QueryHandle } from './cache.ts';
 import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
+import { withCalledDays } from './days.ts';
 import type { AddressHost } from './address-bar.ts';
 import { createActivation } from './activation.ts';
 import { overlayStack } from './overlays.ts';
@@ -206,7 +207,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   // The layer's own copies: `setContract` changes them in place, and every part of the layer reads these three.
   const actions: Record<string, Action> = { ...options.actions };
   const slices: Record<string, StateSlice> = { ...options.state };
-  const constraints: Record<string, Constraints[string]> = { ...options.constraints };
+  const heldConstraints: Record<string, Constraints[string]> = { ...options.constraints };
   for (const name of Object.keys(options.live ?? {})) {
     const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
     if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
@@ -279,6 +280,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   /** Goes up for an action each time it, or a slice it sets, is declared another way. */
   const declared = new Map<string, number>();
   const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => visitor?.mayHold(call) ?? true, ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
+  // Days an `open-day` takes from a call are read from the cache as it is judged (0125).
+  const constraints = withCalledDays(heldConstraints, cache);
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
   visitor = createVisitor({ apis: options.apis, calls, slices, store: state, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
@@ -633,9 +636,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         said?.('App state from the registry is not taken: this layer was made with no plan, so it cannot tell which owner holds what.');
         return;
       }
-      const taken = takeContract({ state: slices, actions, constraints, calls, plan: basis, hasCode: owner => ownValue(basis.owners, owner)?.hasCode === true || ownValue(options.modules, owner) !== undefined }, contract, next);
+      const taken = takeContract({ state: slices, actions, constraints: heldConstraints, calls, plan: basis, hasCode: owner => ownValue(basis.owners, owner)?.hasCode === true || ownValue(options.modules, owner) !== undefined }, contract, next);
       // What a slice or an action must be is part of how it is declared, so a changed constraint changes all that name it.
-      const heldAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], constraints)]);
+      const heldAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], heldConstraints)]);
       const takenAs = (one: StateSlice | Action | undefined): string => stableText([one, constraintsOf([one], taken.constraints)]);
       const before: [string, StateSlice][] = Object.entries(slices).filter(([name, slice]) => !Object.hasOwn(taken.state, name) || heldAs(slice) !== takenAs(taken.state[name]));
       const touched = new Set(before.map(([name]) => name));
@@ -649,7 +652,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       const added = new Set(Object.keys(taken.state).filter(name => !Object.hasOwn(slices, name)));
       replace(slices, taken.state);
       replace(actions, taken.actions);
-      replace(constraints, taken.constraints);
+      replace(heldConstraints, taken.constraints);
       plan = basis = taken.plan;
       for (const [owner, reason] of taken.refused) {
         if (spoken.has(reason)) continue;

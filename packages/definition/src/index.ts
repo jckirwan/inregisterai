@@ -1,5 +1,5 @@
 export * from './types.ts';
-export { CONSTRAINT_RULES, isDay, ruleHolds } from './constraints.ts';
+export { CONSTRAINT_RULES, closedReason, isDay, ruleHolds } from './constraints.ts';
 export type { Constraint, RuleArg, RuleCard, RuleCase, RuleFit } from './constraints.ts';
 export { BASE_CONFIG, NEUTRAL_BRAND } from './base.ts';
 export type { BaseConfig } from './base.ts';

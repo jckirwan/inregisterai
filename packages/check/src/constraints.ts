@@ -9,6 +9,7 @@
  * IR681 `matches` does not name another input of the same action, or is on a slice
  * IR682 a slice starts with a value, not an empty one, that does not fit its rules
  * IR683 a field's own rule disagrees with the action's (a warning)
+ * IR684 the call an `open-day` names for its days is not a reading call that lists days
  * IR226 a constraint in use has no word, its own or its rule's
  * IR227 a constraint's word has a blank that is not one of the rule's arguments
  */
@@ -41,10 +42,25 @@ function inUse(definition: Definition): Use[] {
     if (!isRecord(item.must)) continue;
     for (const list of Object.values(item.must)) if (Array.isArray(list)) for (const name of list) if (typeof name === 'string') names.add(name);
   }
+  // A page that shows a constraint's closed days says each with the constraint's words.
+  for (const name of boundDays(definition)) names.add(name);
   return [...names].flatMap(name => {
     const constraint = ownValue(definition.contract.constraints, name);
     return constraint === undefined || ruleOf(constraint) === undefined ? [] : [{ name, constraint }];
   });
+}
+
+/** The constraints whose days a page binds, as `constraint.<name>.days`. */
+function boundDays(definition: Definition): string[] {
+  const found: string[] = [];
+  const visit = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    const bind = (value as { $bind?: unknown }).$bind;
+    if (typeof bind === 'string' && bind.startsWith('constraint.') && bind.endsWith('.days')) found.push(bind.slice('constraint.'.length, -'.days'.length));
+    Object.values(value).forEach(visit);
+  };
+  visit(Object.values(definition.entries).map(card => (card.kind === 'coded' ? undefined : card.composition)));
+  return found;
 }
 
 /** The keys a constraint's words may be under: its own name first, then its rule's. */
@@ -64,12 +80,43 @@ export function checkConstraints(definition: Definition): Problem[] {
   return out;
 }
 
-const ARG_SAYS: Readonly<Record<RuleArg, string>> = { length: 'a whole number, 1 or more', bound: 'a number, or a day written as "2026-03-09"', input: 'the name of another input' };
+const ARG_SAYS: Readonly<Record<RuleArg, string>> = { length: 'a whole number, 1 or more', bound: 'a number, or a day written as "2026-03-09"', input: 'the name of another input', days: 'a list of { "date", "to" } days, or { "call": "<a reading call>" }', types: 'a list of media types, such as "application/pdf" or "image/*"', bytes: 'a whole number of bytes, 1 or more' };
 
-const argFits = (kind: RuleArg, value: unknown): boolean =>
-  kind === 'length' ? Number.isInteger(value) && (value as number) >= 1 : kind === 'bound' ? (typeof value === 'number' && Number.isFinite(value)) || isDay(value) : typeof value === 'string' && value !== '';
+/** The reading call an `open-day` names for its days, when it names one. */
+const callOfDays = (days: unknown): string | undefined => (isRecord(days) && typeof days['call'] === 'string' && days['call'] !== '' && Object.keys(days).length === 1 ? days['call'] : undefined);
+
+/** A closed day typed in state: days and nothing else, since a reason is words and words are content. */
+const closedDay = (one: unknown): boolean =>
+  isRecord(one) && Object.keys(one).every(key => key === 'date' || key === 'to') && isDay(one['date']) && (one['to'] === undefined || (isDay(one['to']) && one['to'] >= one['date']));
+
+const ARG_FITS: Readonly<Record<RuleArg, (value: unknown) => boolean>> = {
+  length: value => Number.isInteger(value) && (value as number) >= 1,
+  bound: value => (typeof value === 'number' && Number.isFinite(value)) || isDay(value),
+  input: value => typeof value === 'string' && value !== '',
+  types: value => Array.isArray(value) && value.length > 0 && value.every(one => typeof one === 'string' && /^[a-z0-9.+-]+\/(\*|[a-z0-9.+-]+)$/i.test(one)),
+  bytes: value => Number.isInteger(value) && (value as number) >= 1,
+  days: value => (Array.isArray(value) ? value.length > 0 && value.every(closedDay) : callOfDays(value) !== undefined),
+};
 
 const listed = (card: RuleCard): string => (Object.keys(card.takes).length === 0 ? 'takes no arguments' : `takes ${Object.entries(card.takes).map(([arg, kind]) => `"${arg}" (${ARG_SAYS[kind]})`).join(' and ')}`);
+
+/** IR684: the days of an `open-day` may come from a call, which must read, be askable with nothing given, and list days. */
+function checkDaysCall(definition: Definition, name: string, constraint: Constraint, where: string, out: Problem[]): void {
+  const wanted = callOfDays(constraint['days']);
+  if (wanted === undefined) return;
+  const call = ownValue(definition.contract.calls, wanted);
+  const fault =
+    call === undefined
+      ? 'the contract does not have it'
+      : call.backend.reads !== true && call.backend.method !== 'GET'
+        ? 'it does not only read'
+        : (call.takes?.required ?? []).length > 0
+          ? 'it needs inputs, and there are none to give it'
+          : call.returns?.type !== 'array' || call.returns.items?.properties?.['date'] === undefined
+            ? 'it does not return a list of days'
+            : undefined;
+  if (fault !== undefined) out.push(error('IR684', `The constraint "${name}" takes its days from the call "${wanted}", but ${fault}.`, `${where}.days`, 'Name a reading call with no required input that returns a list of { "date", "to", "reason" }, or list the days in "days".'));
+}
 
 function checkDeclared(definition: Definition, out: Problem[]): void {
   for (const owner of Object.values(definition.owners)) {
@@ -83,8 +130,10 @@ function checkDeclared(definition: Definition, out: Problem[]): void {
         continue;
       }
       const given = Object.keys(constraint).filter(key => key !== 'rule');
-      const wrong = [...given.filter(key => !Object.hasOwn(card.takes, key)), ...Object.entries(card.takes).flatMap(([arg, kind]) => (argFits(kind, ownValue(constraint, arg)) ? [] : [arg]))];
-      if (wrong.length > 0) out.push(error('IR679', `The constraint "${name}" does not give the rule "${constraint.rule}" what it takes: ${quoteList(wrong)}.`, where, `"${constraint.rule}" ${listed(card)}. Give exactly that beside "rule".`));
+      const optional = Object.entries(card.optional ?? {}).filter(([arg]) => Object.hasOwn(constraint, arg));
+      const wrong = [...given.filter(key => !Object.hasOwn(card.takes, key) && !Object.hasOwn(card.optional ?? {}, key)), ...[...Object.entries(card.takes), ...optional].flatMap(([arg, kind]) => (ARG_FITS[kind](ownValue(constraint, arg)) ? [] : [arg]))];
+      if (wrong.length > 0) out.push(error('IR679', `The constraint "${name}" does not give the rule "${constraint.rule}" what it takes: ${quoteList(wrong)}.`, where, `"${constraint.rule}" ${listed(card)}. Give ${card.optional === undefined ? 'exactly that' : `that, and if wanted ${quoteList(Object.keys(card.optional))},`} beside "rule".`));
+      else checkDaysCall(definition, name, constraint, where, out);
     }
   }
 }
@@ -140,7 +189,8 @@ function checkMusts(definition: Definition, out: Problem[]): void {
     for (const [field, constraint, wanted] of sound) {
       const initial = isRecord(slice.initial) ? ownValue(slice.initial, field) : undefined;
       // An empty start is how a form begins, so a rule it does not meet yet says nothing wrong. It is always taken at run time.
-      if (nothing(initial) || ruleHolds(constraint.rule, initial, constraint, {})) continue;
+      // Whether a day has passed depends on when the check runs, so a start is not held to it.
+      if (nothing(initial) || constraint.rule === 'not-past' || ruleHolds(constraint.rule, initial, constraint, {})) continue;
       out.push(error('IR682', `The shared state "${name}" starts with "${field}" as ${JSON.stringify(initial) ?? 'nothing'}, which does not meet "${wanted}".`, `${file}: slices.${name}.initial.${field}`, 'Start it with a value that meets the rule, or take the rule off the slice and put it on the action that writes it.'));
     }
   }
@@ -163,7 +213,9 @@ function checkMust(definition: Definition, held: Held, out: Problem[]): (readonl
       out.push(error('IR678', `${whose} says what "${input}" must be with something that is not a list of constraint names.`, at, NAMES_FIX));
       continue;
     }
-    const schema = ownValue(values, input);
+    // A file is never in a call's JSON, so a file rule is on a file field's name, and its value is the files chosen.
+    const files = kind === 'action' && (names as readonly string[]).some(wanted => ruleOf(ownValue(declared, wanted))?.fits.includes('file') === true);
+    const schema: Schema | undefined = files ? { type: 'array' } : ownValue(values, input);
     if (schema === undefined) {
       const all = Object.keys(values);
       const fix = all.length > 0 ? `Use one of its ${value}s: ${quoteList(all)}.` : kind === 'action' ? 'Give the action a "takes" with its inputs, or a call that takes them.' : 'Give the slice a shape with named fields.';
@@ -179,19 +231,20 @@ function checkMust(definition: Definition, held: Held, out: Problem[]): (readonl
       }
       const card = ruleOf(constraint);
       if (card === undefined) continue;
-      if (constraint.rule === 'matches' && kind === 'slice') {
-        out.push(error('IR681', `${whose} uses "${wanted}" (matches), but two fields of a slice could never be changed one at a time.`, at, 'Put "matches" on the action that writes them, on one of its inputs.'));
+      if ((constraint.rule === 'matches' || constraint['from'] !== undefined) && kind === 'slice') {
+        out.push(error('IR681', `${whose} uses "${wanted}" (${constraint.rule}), which reads a second field, but two fields of a slice could never be changed one at a time.`, at, 'Put "matches" on the action that writes them, on one of its inputs.'));
         continue;
       }
-      if (!fitsShape(constraint, card, schema)) {
+      if (!(files && card.fits.includes('file')) && !fitsShape(constraint, card, schema)) {
         out.push(error('IR680', `The constraint "${wanted}" uses "${constraint.rule}", which does not fit the ${value} "${input}" of "${name}", ${schema.type === undefined ? 'a value' : `a value of type "${schema.type}"`}.`, at, `"${constraint.rule}" fits ${quoteList(card.fits)}. Use a rule that fits this ${value}, or take the constraint off it.`));
         continue;
       }
-      if (constraint.rule === 'matches') {
-        const other = constraint['field'];
+      const names = constraint.rule === 'matches' ? constraint['field'] : constraint.rule === 'open-day' ? constraint['from'] : undefined;
+      if (names !== undefined) {
+        const other = names;
         if (typeof other === 'string' && (other === input || ownValue(values, other) === undefined)) {
           const others = Object.keys(values).filter(one => one !== input);
-          out.push(error('IR681', `The constraint "${wanted}" says "${input}" must match "${other}", which is ${other === input ? 'the same input' : `not an input of "${name}"`}.`, at, others.length > 0 ? `Name another input of the same action: ${quoteList(others)}.` : 'Give the action a second input to match.'));
+          out.push(error('IR681', `The constraint "${wanted}" reads the input "${other}" beside "${input}", which is ${other === input ? 'the same input' : `not an input of "${name}"`}.`, at, others.length > 0 ? `Name another input of the same action: ${quoteList(others)}.` : 'Give the action a second input to read.'));
           continue;
         }
       }
@@ -224,7 +277,7 @@ function checkWords(definition: Definition, out: Problem[]): void {
     const key = has[0] as string;
     if (said.has(`${key} ${constraint.rule}`)) continue;
     said.add(`${key} ${constraint.rule}`);
-    const fills = Object.entries(card.takes).filter(([, kind]) => kind !== 'input').map(([arg]) => arg);
+    const fills = Object.entries(card.takes).filter(([, kind]) => kind === 'length' || kind === 'bound' || kind === 'bytes').map(([arg]) => arg);
     const unknown = blanksIn(ownValue(words, key)).filter(blank => !fills.includes(blank));
     if (unknown.length > 0) {
       out.push(error('IR227', `The word "${key}" has ${quoteList(unknown.map(blank => `{${blank}}`))}, which the rule "${constraint.rule}" does not fill.`, `${file}: ${key}`, fills.length > 0 ? `Use only ${quoteList(fills.map(arg => `{${arg}}`))}.` : 'Take the blank out: this rule has nothing to put in one.'));

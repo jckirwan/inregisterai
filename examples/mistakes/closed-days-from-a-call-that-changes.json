@@ -1,0 +1,75 @@
+{
+  "story": "An AI tool took the closed days of a rule from a call that changes a brand, not one that lists days.",
+  "owners": {
+    "trial": {
+      "purpose": "The colour a visitor tries on the landing page.",
+      "slices": {
+        "trial": {
+          "purpose": "What became of the last colour tried on the landing page.",
+          "shape": {
+            "accepted": "boolean",
+            "message": "string",
+            "css": "string"
+          },
+          "initial": {
+            "accepted": false,
+            "message": "",
+            "css": ""
+          }
+        }
+      },
+      "actions": {
+        "trial.tryBrand": {
+          "purpose": "Tries the colour that was picked.",
+          "call": "brand.try",
+          "sets": {
+            "trial.accepted": "@result.accepted",
+            "trial.message": "@result.message",
+            "trial.css": "@result.css"
+          },
+          "takes": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              }
+            }
+          },
+          "must": {
+            "day": [
+              "trial.open"
+            ]
+          }
+        },
+        "trial.resetBrand": {
+          "purpose": "Puts Brand A's colour back.",
+          "call": "brand.reset",
+          "sets": {
+            "trial.accepted": "@result.accepted",
+            "trial.message": "@result.message",
+            "trial.css": "@result.css"
+          }
+        }
+      },
+      "constraints": {
+        "trial.open": {
+          "rule": "open-day",
+          "days": {
+            "call": "brand.reset"
+          }
+        }
+      }
+    }
+  },
+  "words": {
+    "en": {
+      "constraint.trial.open": "Pick another day."
+    },
+    "es": {
+      "constraint.trial.open": "Pick another day."
+    },
+    "fr": {
+      "constraint.trial.open": "Pick another day."
+    }
+  }
+}

@@ -5,17 +5,23 @@
  * The check, the web runtime and `find` all read this one list. It knows no framework.
  */
 
-/** What a rule's argument is: a count of characters or items, a number or day to compare with, or another input's name. */
-export type RuleArg = 'length' | 'bound' | 'input';
+/**
+ * What a rule's argument is: a count of characters or items, a number or day to compare with, another input's name, the
+ * days that are closed (a list of them, or the reading call that gives the list), kinds of file, or a number of bytes.
+ */
+export type RuleArg = 'length' | 'bound' | 'input' | 'days' | 'types' | 'bytes';
 
 /** What kind of value a rule can be on. */
-export type RuleFit = 'text' | 'number' | 'yes or no' | 'list' | 'day';
+/** `file` is what a file field holds: it is never part of a call, so it is judged by the field's name. */
+export type RuleFit = 'text' | 'number' | 'yes or no' | 'list' | 'day' | 'file';
 
 /** One worked case: what is judged, with what, and whether it passes. `inputs` are the action's other values. */
 export interface RuleCase {
   readonly value?: unknown;
   readonly args?: Readonly<Record<string, unknown>>;
   readonly inputs?: Readonly<Record<string, unknown>>;
+  /** The day it is, for a rule that asks. */
+  readonly today?: string;
   readonly passes: boolean;
 }
 
@@ -24,6 +30,8 @@ export interface RuleCard {
   /** The arguments a constraint gives, exactly these. */
   readonly takes: Readonly<Record<string, RuleArg>>;
   readonly fits: readonly RuleFit[];
+  /** Arguments a constraint may give and need not. */
+  readonly optional?: Readonly<Record<string, RuleArg>>;
   readonly cases: readonly RuleCase[];
 }
 
@@ -33,7 +41,14 @@ export interface Constraint {
   readonly [arg: string]: unknown;
 }
 
-type Holds = (value: unknown, args: Readonly<Record<string, unknown>>, inputs: Readonly<Record<string, unknown>>) => boolean;
+type Holds = (value: unknown, args: Readonly<Record<string, unknown>>, inputs: Readonly<Record<string, unknown>>, today: () => string) => boolean;
+
+/** Today where the person is, on their own calendar, as the calendar block has it (0086). */
+function localDay(): string {
+  const now = new Date();
+  const two = (value: number): string => String(value).padStart(2, '0');
+  return `${String(now.getFullYear()).padStart(4, '0')}-${two(now.getMonth() + 1)}-${two(now.getDate())}`;
+}
 
 const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -77,6 +92,40 @@ function isUrl(value: string): boolean {
 
 const text = (value: unknown, is: (words: string) => boolean): boolean => blank(value) || (typeof value === 'string' && is(value));
 
+/**
+ * The closed day that stands in the way of a day, or of every day from the input `from` names up to it, with its reason when
+ * it has one. A range never passes over a closed day.
+ */
+function closedOn(args: Readonly<Record<string, unknown>>, value: string, inputs: Readonly<Record<string, unknown>>): { readonly reason?: string } | undefined {
+  const name = args['from'];
+  const given = typeof name === 'string' && Object.hasOwn(inputs, name) ? inputs[name] : undefined;
+  const from = isDay(given) && given <= value ? given : value;
+  // Days a call has not answered yet close nothing: the backend checks again.
+  const days: readonly unknown[] = Array.isArray(args['days']) ? args['days'] : [];
+  let found: { day: string; reason?: string } | undefined;
+  for (const one of days) {
+    const { date, to, reason } = (typeof one === 'object' && one !== null ? one : {}) as Record<string, unknown>;
+    if (!isDay(date)) continue;
+    const last = isDay(to) && to > date ? to : date;
+    if (date > value || last < from) continue;
+    const day = date < from ? from : date;
+    if (found === undefined || day < found.day) found = { day, ...(typeof reason === 'string' && reason.trim() !== '' ? { reason } : {}) };
+  }
+  return found;
+}
+
+/** The reason of the closed day that refuses a value, when the day has one of its own. */
+export function closedReason(args: Readonly<Record<string, unknown>>, value: unknown, inputs: Readonly<Record<string, unknown>>): string | undefined {
+  return isDay(value) ? closedOn(args, value, inputs)?.reason : undefined;
+}
+
+/** Every chosen file passes, as the browser describes it: its `type` and `size`. With no file there is nothing to refuse. */
+const everyFile = (value: unknown, is: (file: { readonly type: string; readonly size: number }) => boolean): boolean =>
+  blank(value) || (Array.isArray(value) && value.every(one => typeof one === 'object' && one !== null && is({ type: String((one as { type?: unknown }).type ?? ''), size: Number((one as { size?: unknown }).size) })));
+
+/** Whether a media type is one of those asked for. `image/*` takes every image. */
+const typeIn = (type: string, types: unknown): boolean => Array.isArray(types) && types.some(wanted => typeof wanted === 'string' && (wanted.endsWith('/*') ? type.toLowerCase().startsWith(wanted.slice(0, -1).toLowerCase()) : type.toLowerCase() === wanted.toLowerCase()));
+
 const CODE: Readonly<Record<string, Holds>> = {
   required: value => !blank(value) && value !== false && !(Array.isArray(value) && value.length === 0),
   'min-length': (value, args) => blank(value) || lengthOf(value) >= Number(args['length']),
@@ -86,6 +135,10 @@ const CODE: Readonly<Record<string, Holds>> = {
   url: value => text(value, isUrl),
   'at-least': (value, args) => blank(value) || (compare(value, args['min']) ?? -1) >= 0,
   'at-most': (value, args) => blank(value) || (compare(value, args['max']) ?? 1) <= 0,
+  'not-past': (value, _args, _inputs, today) => blank(value) || (isDay(value) && value >= today()),
+  'open-day': (value, args, inputs) => blank(value) || (isDay(value) && closedOn(args, value, inputs) === undefined),
+  'file-type': (value, args) => everyFile(value, file => typeIn(file.type, args['types'])),
+  'file-size': (value, args) => everyFile(value, file => file.size <= Number(args['bytes'])),
   matches: (value, args, inputs) => {
     const field = String(args['field']);
     const other = Object.hasOwn(inputs, field) ? inputs[field] : undefined;
@@ -185,6 +238,54 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
       { value: '2026-03-10', args: { max: '2026-03-09' }, passes: false },
     ],
   },
+  'not-past': {
+    purpose: 'A day that is today or later, where the person is.',
+    takes: {},
+    fits: ['day'],
+    cases: [
+      { value: '2026-03-09', today: '2026-03-09', passes: true },
+      { value: '2026-03-10', today: '2026-03-09', passes: true },
+      { value: '', today: '2026-03-09', passes: true },
+      { value: '2026-03-08', today: '2026-03-09', passes: false },
+      { value: 'soon', today: '2026-03-09', passes: false },
+    ],
+  },
+  'open-day': {
+    purpose: 'A day that is not closed. "days" lists the closed ones, or names the reading call that does. With "from", no day between that input and this one may be closed.',
+    takes: { days: 'days' },
+    optional: { from: 'input' },
+    fits: ['day'],
+    cases: [
+      { value: '2026-12-27', args: { days: [{ date: '2026-12-24', to: '2026-12-26' }] }, passes: true },
+      { value: '', args: { days: [{ date: '2026-12-25' }] }, passes: true },
+      { value: '2026-12-28', args: { days: [{ date: '2026-12-25' }], from: 'arrive' }, inputs: { arrive: '2026-12-26' }, passes: true },
+      { value: '2026-12-25', args: { days: { call: 'closed.list' } }, passes: true },
+      { value: '2026-12-25', args: { days: [{ date: '2026-12-24', to: '2026-12-26' }] }, passes: false },
+      { value: '2026-12-28', args: { days: [{ date: '2026-12-25' }], from: 'arrive' }, inputs: { arrive: '2026-12-20' }, passes: false },
+    ],
+  },
+  'file-type': {
+    purpose: 'Only files of these media types, as the browser gives them, such as "application/pdf" or "image/*". The browser reads the name, not the content, so the backend must check the file again.',
+    takes: { types: 'types' },
+    fits: ['file'],
+    cases: [
+      { value: [{ type: 'application/pdf', size: 1 }], args: { types: ['application/pdf'] }, passes: true },
+      { value: [{ type: 'image/png', size: 1 }], args: { types: ['image/*'] }, passes: true },
+      { value: [], args: { types: ['image/*'] }, passes: true },
+      { value: [{ type: 'image/png', size: 1 }, { type: 'text/html', size: 1 }], args: { types: ['image/*'] }, passes: false },
+      { value: [{ type: '', size: 1 }], args: { types: ['image/*'] }, passes: false },
+    ],
+  },
+  'file-size': {
+    purpose: 'No file bigger than "bytes". The backend must check the size again.',
+    takes: { bytes: 'bytes' },
+    fits: ['file'],
+    cases: [
+      { value: [{ type: 'image/png', size: 100 }], args: { bytes: 100 }, passes: true },
+      { value: [], args: { bytes: 100 }, passes: true },
+      { value: [{ type: 'image/png', size: 1 }, { type: 'image/png', size: 101 }], args: { bytes: 100 }, passes: false },
+    ],
+  },
   matches: {
     purpose: 'The same as another input of the same action, such as a password typed twice.',
     takes: { field: 'input' },
@@ -202,7 +303,7 @@ export const CONSTRAINT_RULES: Readonly<Record<string, RuleCard>> = {
 export const knowsRule = (rule: string): boolean => Object.hasOwn(CODE, rule);
 
 /** Whether a value fits a rule. A name that is not a rule refuses nothing: the check names it, and the backend checks again. */
-export function ruleHolds(rule: string, value: unknown, args: Readonly<Record<string, unknown>>, inputs: Readonly<Record<string, unknown>>): boolean {
+export function ruleHolds(rule: string, value: unknown, args: Readonly<Record<string, unknown>>, inputs: Readonly<Record<string, unknown>>, today?: string): boolean {
   const code = Object.hasOwn(CODE, rule) ? CODE[rule] : undefined;
-  return code === undefined || code(value, args, inputs);
+  return code === undefined || code(value, args, inputs, () => today ?? localDay());
 }

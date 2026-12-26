@@ -185,4 +185,94 @@ describe('constraints (0125)', () => {
     expect(codes(checkWith(d => onTrial(d, { rule: 'matches', field: 'css' }, 'message')))).toEqual(['IR681']);
   });
 
+  const DAY = '2026-03-09';
+  const trialDay = (d: Mutable<Definition>): void => {
+    d.contract.actions['signup.start'] = d.owners['signup']!.actions['signup.start']!;
+    d.owners['signup']!.actions['signup.start']!.takes = { type: 'object', properties: { arrive: { type: 'string' }, leave: { type: 'string' }, count: { type: 'number' } } };
+  };
+  const onDay = (constraint: Record<string, unknown>, input: string) => checkWith(d => {
+    trialDay(d);
+    constrain(d, 'signup.day', constraint, input);
+    word(d, 'constraint.signup.day', 'Pick another day.');
+  });
+  /** A reading call that lists closed days. */
+  const closed = (d: Mutable<Definition>, more: Record<string, unknown> = {}): void => {
+    d.contract.calls['closed.list'] = { purpose: 'Days that are closed.', backend: { method: 'GET', path: '/closed' }, returns: { type: 'array', items: { type: 'object', properties: { date: { type: 'string' }, reason: { type: 'string' } } } }, ...more } as never;
+  };
+
+  test('not-past and open-day go on a day, with a list or a reading call for the days', () => {
+    expect(codes(onDay({ rule: 'not-past' }, 'arrive'))).toEqual([]);
+    expect(codes(onDay({ rule: 'open-day', days: [{ date: DAY }, { date: DAY, to: '2026-03-12' }] }, 'arrive'))).toEqual([]);
+    expect(codes(onDay({ rule: 'open-day', days: [{ date: DAY }], from: 'arrive' }, 'leave'))).toEqual([]);
+    expect(codes(checkWith(d => {
+      trialDay(d);
+      closed(d);
+      constrain(d, 'signup.day', { rule: 'open-day', days: { call: 'closed.list' } }, 'arrive');
+      word(d, 'constraint.signup.day', 'Pick another day.');
+    }))).not.toContain('IR684');
+    expect(codes(onDay({ rule: 'not-past' }, 'count'))).toEqual(['IR680']);
+  });
+
+  test('IR679 closed days are days, and a reason typed in state is refused, since words are content', () => {
+    for (const days of [[], [{ date: '2026-02-30' }], [{ date: DAY, to: '2026-03-01' }], [{ date: DAY, reason: 'Closed' }], 'closed', { call: '' }]) {
+      expect([days, codes(onDay({ rule: 'open-day', days }, 'arrive'))]).toEqual([days, ['IR679']]);
+    }
+  });
+
+  test('IR681 from names another input of the action', () => {
+    expect(codes(onDay({ rule: 'open-day', days: [{ date: DAY }], from: 'gone' }, 'leave'))).toEqual(['IR681']);
+  });
+
+  test('IR684 the call for the days exists, reads, takes nothing that must be given and lists days', () => {
+    const problems = (make: (d: Mutable<Definition>) => void) => checkWith(d => {
+      trialDay(d);
+      make(d);
+      constrain(d, 'signup.day', { rule: 'open-day', days: { call: 'closed.list' } }, 'arrive');
+      word(d, 'constraint.signup.day', 'Pick another day.');
+    });
+    for (const make of [
+      () => undefined,
+      (d: Mutable<Definition>) => closed(d, { backend: { method: 'POST', path: '/closed' } }),
+      (d: Mutable<Definition>) => closed(d, { takes: { type: 'object', properties: { site: { type: 'string' } }, required: ['site'] } }),
+      (d: Mutable<Definition>) => closed(d, { returns: { type: 'object' } }),
+    ]) {
+      expect(codes(problems(make))).toContain('IR684');
+    }
+  });
+
+  test('a page binds the days and bounds of a constraint, for calendar and date-range', () => {
+    const page = (path: string, constraint: Record<string, unknown>, said = true) => checkWith(d => {
+      constrain(d, 'signup.day', constraint);
+      if (said) word(d, 'constraint.signup.day', 'Closed.');
+      d.entries['team-page']!.composition = [...(entry(d, 'team-page').composition ?? []), { use: 'date-field', props: { name: 'arrive', min: { $bind: path }, field: 'arrive' } }, { use: 'field-label', props: { for: 'arrive' }, text: { text: { $bind: 'content.title' } } }] as never;
+    }).filter(problem => ['IR301', 'IR302', 'IR226', 'IR214'].includes(problem.code));
+    expect(codes(page('constraint.signup.day.min', { rule: 'not-past' }, false))).toEqual([]);
+    expect(codes(page('constraint.signup.day.min', { rule: 'open-day', days: [{ date: DAY }] }))).toContain('IR302');
+    expect(codes(page('constraint.signup.gone.min', { rule: 'not-past' }, false))).toEqual(['IR302']);
+    // Days a block shows each need their reason, so words are asked for even when no `must` names the constraint.
+    expect(codes(page('constraint.signup.day.days', { rule: 'open-day', days: [{ date: DAY }] }, false))).toContain('IR226');
+  });
+
+  /** A file is never in a call's JSON, so a file rule goes on the file field's name, taken or not. */
+  const onFile = (constraint: Record<string, unknown>, more: Record<string, unknown>[] = []) => checkWith(d => {
+    constrain(d, 'signup.cv', constraint, 'cv');
+    more.forEach((other, index) => constrain(d, `signup.cv-${index}`, other, 'cv'));
+    for (const name of ['signup.cv', ...more.map((_, index) => `signup.cv-${index}`)]) word(d, `constraint.${name}`, 'Pick another file.');
+  });
+
+  test('file rules go on a file field, with how many there must be beside them', () => {
+    expect(codes(onFile({ rule: 'file-type', types: ['application/pdf', 'image/*'] }))).toEqual([]);
+    expect(codes(onFile({ rule: 'file-size', bytes: 2000000 }, [{ rule: 'required' }, { rule: 'max-length', length: 3 }]))).toEqual([]);
+    expect(codes(onFile({ rule: 'file-size', bytes: 1 }, [{ rule: 'email' }]))).toEqual(['IR680']);
+  });
+
+  test('IR679 a kind of file is a media type, as the browser gives it, and a size is a whole number of bytes', () => {
+    for (const constraint of [{ rule: 'file-type', types: [] }, { rule: 'file-type', types: ['.pdf'] }, { rule: 'file-type', types: 'image/*' }, { rule: 'file-type', types: ['*/*'] }, { rule: 'file-size', bytes: 0 }, { rule: 'file-size', bytes: '2MB' }]) {
+      expect([constraint, codes(onFile(constraint))]).toEqual([constraint, ['IR679']]);
+    }
+  });
+
+  test('IR680 a slice holds no files', () => {
+    expect(codes(checkWith(d => onTrial(d, { rule: 'file-size', bytes: 10 }, 'message')))).toEqual(['IR680']);
+  });
 });
