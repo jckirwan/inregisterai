@@ -43,6 +43,26 @@
       "access": {
         "name": "Lacunes d'accessibilité",
         "home": "Les blocs et la vérification. Les libellés et l'usage au clavier sont intégrés aux blocs, et la vérification arrête une page qui en oublie un."
+      },
+      "overrides": {
+        "name": "Styles forcés",
+        "home": "Les réglages de marque, ou une variante nommée. L'apparence d'un bloc partagé se change en un seul endroit, jamais depuis les styles d'un écran."
+      },
+      "overlays": {
+        "name": "Fenêtres à la main",
+        "home": "Des blocs et des comportements enregistrés. Échap, le focus et la page derrière sont gérés une seule fois."
+      },
+      "keys": {
+        "name": "Touches à la main",
+        "home": "Les comportements. Chacun fait une seule chose, comme se déplacer avec les flèches, et s'attache par son nom."
+      },
+      "local": {
+        "name": "État à la main",
+        "home": "Le registre d'état. Chaque donnée a une clé et un propriétaire, et se réveille quand une page en a besoin."
+      },
+      "formats": {
+        "name": "Dates à la main",
+        "home": "Les formats, pour les dates, les montants et les nombres. Une page en nomme un, et la langue et la région décident de l'écriture."
       }
     }
   },

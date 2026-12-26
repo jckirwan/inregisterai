@@ -22,7 +22,7 @@
     },
     "brand": {
       "title": "La marque est un seul réglage.",
-      "body": "Voici le même bloc trois fois. Chacun est dans une section avec une marque différente. Rien n'a changé dans le bloc. Utilisez le sélecteur de marque dans la barre pour changer le reste de la page."
+      "body": "Voici le même bloc trois fois. Chacun est dans une section avec une marque différente. Rien n'a changé dans le bloc. Une marque peut aussi avoir un côté sombre, pour un lecteur dont l'appareil le demande. Utilisez le sélecteur de marque dans la barre pour changer le reste de la page."
     },
     "words": {
       "title": "Chaque mot vient du contenu.",
@@ -30,7 +30,7 @@
     },
     "doorway": {
       "title": "Une seule porte vers le serveur.",
-      "body": "Un écran demande un appel par son nom. Il n'écrit jamais l'appel lui-même. Chaque appel est écrit une seule fois, dans un seul fichier. Voici l'entrée pour la liste des offres. Un appel qui a besoin d'un jeton passe, sous le même nom, par une passerelle qui ajoute le jeton sur le serveur. Le backend peut chercher, trier et paginer une longue liste, et l'adresse garde votre place. Les données que votre backend envoie quand elles changent s'affichent de la même façon. Si un enregistrement échoue, les étapes suivantes ne sont pas lancées, donc un formulaire ne se ferme jamais sur un travail perdu.",
+      "body": "Un écran demande un appel par son nom. Il n'écrit jamais l'appel lui-même. Ce qu'une personne tape passe d'abord par des règles nommées, comme obligatoire ou une adresse e-mail, et chaque refus a ses mots dans chaque langue. Chaque appel est écrit une seule fois, dans un seul fichier. Voici l'entrée pour la liste des offres. Un appel qui a besoin d'un jeton passe, sous le même nom, par une passerelle qui ajoute le jeton sur le serveur. Le backend peut chercher, trier et paginer une longue liste, et l'adresse garde votre place. Les données que votre backend envoie quand elles changent s'affichent de la même façon. Si un enregistrement échoue, les étapes suivantes ne sont pas lancées, donc un formulaire ne se ferme jamais sur un travail perdu.",
       "code": "\"plans.list\": {\n  \"purpose\": \"The plans someone can choose from.\",\n  \"backend\": { \"method\": \"GET\", \"path\": \"/v2/pricing/plans\" },\n  \"returns\": [{ \"id\": \"string\", \"name\": \"string\", \"features\": [\"string\"] }]\n}"
     },
     "fit": {

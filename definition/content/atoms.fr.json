@@ -626,7 +626,7 @@
     "intro": "Un bloc est un groupe fait d'atomes, avec un comportement propre. Chacun est sur la liste partagée parce qu'il a été enregistré, comme une fiche sans code propre.",
     "dialog": {
       "code": "dialog",
-      "body": "Une fenêtre par-dessus la page. C'est le dialogue du navigateur lui-même : la page derrière est hors d'atteinte, Échap le ferme et le focus revient au bouton qui l'a ouvert. Son titre et son bouton de fermeture sont les atomes de la liste partagée. Il est enregistré dans le produit.",
+      "body": "Une fenêtre par-dessus la page. C'est le dialogue du navigateur lui-même : la page derrière est hors d'atteinte, Échap le ferme et le focus revient au bouton qui l'a ouvert. Son titre et son bouton de fermeture sont les atomes de la liste partagée. Il est enregistré à partir d'une des recettes du produit.",
       "open": "Ouvrir le dialogue",
       "heading": "Changer de formule ?",
       "message": "Ce dialogue a été ouvert par une action nommée, et il reste ouvert jusqu'à ce que l'état partagé dise qu'il est fermé.",
@@ -894,7 +894,7 @@
     "intro": "Certains blocs sont une section entière d'une page, faits d'autres blocs et d'atomes, comme une barre d'en-tête ou une navigation latérale.",
     "navbar": {
       "code": "navbar",
-      "body": "La barre en haut d'un site. Rétrécissez cette boîte et les liens se replient derrière le bouton de menu, puis s'ouvrent dessous. La barre se mesure elle-même, pas l'écran. Elle est faite avec région, rangée et bouton d'icône.",
+      "body": "La barre en haut d'un site. Rétrécissez cette boîte et les liens se replient derrière le bouton de menu, puis s'ouvrent dessous. La barre se mesure elle-même, pas l'écran. Elle est faite avec région, rangée et bouton.",
       "label": "Principale",
       "toggle": "Menu",
       "brand": "Société d'exemple",
@@ -905,7 +905,7 @@
     },
     "sidebar": {
       "code": "sidebar",
-      "body": "Une navigation sur le côté, avec ses liens en groupes. La page où vous êtes est marquée. Le bouton la replie en une bande étroite. Elle est faite avec région, liste, bouton d'icône, titre et lien.",
+      "body": "Une navigation sur le côté, avec ses liens en groupes. La page où vous êtes est marquée. Le bouton la replie en une bande étroite. Elle est faite avec région, pile, bouton et lien.",
       "label": "Rubrique",
       "toggle": "Menu",
       "groupOne": "Commencer ici",

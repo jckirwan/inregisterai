@@ -626,7 +626,7 @@
     "intro": "Un bloque es un grupo hecho de átomos, con un comportamiento propio. Cada uno está en la lista compartida porque se registró, como una ficha sin código propio.",
     "dialog": {
       "code": "dialog",
-      "body": "Una ventana sobre la página. Es el diálogo del propio navegador, así que no se puede llegar a la página de detrás, Escape lo cierra y el foco vuelve al botón que lo abrió. Su título y su botón de cerrar son los átomos de la lista compartida. Está registrado dentro del producto.",
+      "body": "Una ventana sobre la página. Es el diálogo del propio navegador, así que no se puede llegar a la página de detrás, Escape lo cierra y el foco vuelve al botón que lo abrió. Su título y su botón de cerrar son los átomos de la lista compartida. Está registrado desde una de las recetas del producto.",
       "open": "Abrir el diálogo",
       "heading": "¿Cambiar de plan?",
       "message": "Este diálogo se abrió con una acción con nombre, y sigue abierto hasta que el estado compartido dice que está cerrado.",
@@ -894,7 +894,7 @@
     "intro": "Algunos bloques son una sección entera de una página, hechos de otros bloques y átomos, como una barra de cabecera o una navegación lateral.",
     "navbar": {
       "code": "navbar",
-      "body": "La barra en lo alto de un sitio. Estrecha esta caja y los enlaces se pliegan tras el botón de menú, y se abren debajo. La barra se mide a sí misma, no la pantalla. Está hecha con región, fila y botón de icono.",
+      "body": "La barra en lo alto de un sitio. Estrecha esta caja y los enlaces se pliegan tras el botón de menú, y se abren debajo. La barra se mide a sí misma, no la pantalla. Está hecha con región, fila y botón.",
       "label": "Principal",
       "toggle": "Menú",
       "brand": "Empresa de ejemplo",
@@ -905,7 +905,7 @@
     },
     "sidebar": {
       "code": "sidebar",
-      "body": "Una navegación al lado, con sus enlaces en grupos. La página en la que estás está marcada. El botón la pliega a una franja estrecha. Está hecha con región, lista, botón de icono, título y enlace.",
+      "body": "Una navegación al lado, con sus enlaces en grupos. La página en la que estás está marcada. El botón la pliega a una franja estrecha. Está hecha con región, pila, botón y enlace.",
       "label": "Sección",
       "toggle": "Menú",
       "groupOne": "Empieza aquí",
