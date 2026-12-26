@@ -1,7 +1,7 @@
 /** The box whose fields belong to an action: the nearest real form, or else the nearest card. */
 const FIELD_SCOPE = 'ir-form, form, ir-card';
 
-import { clearMarks } from './marks.ts';
+import { clearMarks, report } from './marks.ts';
 
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
 
@@ -39,7 +39,7 @@ export function collectFields(
   const invalid = inputs.find(input => !input.checkValidity());
   if (invalid !== undefined) {
     refused?.(invalid.name, invalid.validationMessage);
-    invalid.reportValidity();
+    report(invalid);
     return undefined;
   }
   return valuesOf(inputs);

@@ -843,6 +843,7 @@ A field is matched by its `name`, so the page says nothing new.
 - The words are `constraint.<name>`, or else `constraint.<rule>`, in every language. `{length}`, `{min}` and `{max}` are filled for the reader's region, and a word with number forms picks by that number.
 - The fields around the press and the action's args are judged together, before its call and its `sets`. One refusal and nothing is called or set. A field that is refused has the words and the focus, as the browser does for its own rules.
 - A field's own `minlength`, `maxlength` and `digits` still work. Both are checked, and the check warns when they disagree (IR683).
+- A `field-error` whose `for` is the field's shows the words in the brand's look, and no browser bubble says them again. It needs no `text` of its own: `{ "field-error": { "for": "email" } }`. The field is tied to it, has the focus and reads it. It is announced by itself only when the field already had the focus. Any words the page had there come back once the person changes something.
 - These are not security. The backend checks again.
 
 #### Days

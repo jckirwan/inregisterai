@@ -33,7 +33,7 @@ Read [concepts](../concepts.md) for what the levels mean, and [the blocks guide]
 | [disclosure](#disclosure) | atom | Words that open to show more. The browser's own details and summary, so it works with the keyboard and a screen reader and needs no script. How it looks (its words, its room, its arrow and which way it points, and whether a stack of them is raised) is the brand's, in the --disclosure-* settings. For an arrow that points right while closed and down while open, the brand sets --disclosure-arrow-turn to -90deg and --disclosure-arrow-open-turn to 0deg. |
 | [divider](#divider) | atom | A line between two sections. It runs the full width unless given a length. Inside a row set to grow it, it fills the rest of the row, such as the space after a title. A solid or dashed line is the brand's line colour, or a step of the brand's tones when given one, such as a coloured rule under a title. For words in the middle of a line, such as "or continue with", place a divider, a text and a divider in a row with grow ends and narrow keep. With direction down it runs from top to bottom, such as the line between two markers of a timeline or between two parts of a row. |
 | [drift-picture](#drift-picture) | atom | A picture of one kind of drift going from out of line to in register, as it is scrolled into view: one section rebuilt three ways (architecture), twelve different buttons (design), or a field the backend renamed (contract). |
-| [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. |
+| [field-error](#field-error) | atom | Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. Where a constraint refuses its field, it shows that constraint's words, so it needs no text of its own. |
 | [field-group](#field-group) | atom | A set of fields that belong together, with a title. |
 | [field-hint](#field-hint) | atom | A line of help under a field. It is read out with the field. |
 | [field-label](#field-label) | atom | Names a field. Read aloud by screen readers. |
@@ -893,7 +893,7 @@ A picture of one kind of drift going from out of line to in register, as it is s
 
 ### field-error
 
-Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken.
+Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. Where a constraint refuses its field, it shows that constraint's words, so it needs no text of its own.
 
 - **Level:** atom
 - **Web element:** `<ir-field-error>`, exported as `IrFieldError`
@@ -913,7 +913,7 @@ Says what is wrong with a field. It is read out with the field, and marks the fi
 
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
-| `text` | plain | yes | What is wrong. |
+| `text` | plain | no | What is wrong. Left out, it shows only what a constraint on its field says. |
 
 ### field-group
 

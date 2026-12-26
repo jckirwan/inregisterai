@@ -2,13 +2,13 @@
   "name": "field-error",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken.",
+  "purpose": "Says what is wrong with a field. It is read out with the field, and marks the field as not valid. It has a live role, so an error that appears after the page has loaded is spoken. Where a constraint refuses its field, it shows that constraint's words, so it needs no text of its own.",
   "aliases": ["error-message", "validation-message"],
   "targets": { "web": "../../packages/web/src/blocks/field-error.ts" },
   "control": "p",
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." }
   },
-  "text": { "text": { "shape": "plain", "required": true, "purpose": "What is wrong." } },
+  "text": { "text": { "shape": "plain", "required": false, "purpose": "What is wrong. Left out, it shows only what a constraint on its field says." } },
   "print": "hidden"
 }

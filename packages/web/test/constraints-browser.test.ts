@@ -60,6 +60,32 @@ describe('constraints in a real browser', () => {
     await page.close();
   }, 30_000);
 
+  test('a field-error on the page shows the words, is tied to the field and is announced once', async () => {
+    const page = await open('en');
+    await page.evaluate(() => {
+      const input = document.querySelector('ir-page input[name="name"]') as HTMLInputElement;
+      const note = document.createElement('ir-field-error');
+      note.setAttribute('for', input.id);
+      input.closest('ir-text-field')?.after(note);
+    });
+    await submit(page);
+    const read = (): Promise<unknown> =>
+      page.evaluate(() => {
+        const input = document.activeElement as HTMLInputElement;
+        const note = document.querySelector('ir-field-error p') as HTMLElement;
+        return { name: input.name, invalid: input.getAttribute('aria-invalid'), described: (input.getAttribute('aria-describedby') ?? '').split(' ').includes(note.id), words: note.textContent, seen: note.getBoundingClientRect().height > 0, role: note.getAttribute('role') };
+      });
+    expect(await read()).toEqual({ name: 'name', invalid: 'true', described: true, words: 'Tell us your name.', seen: true, role: null });
+    // The field's description, as a screen reader gets it.
+    const session = await page.context().newCDPSession(page);
+    const { nodes } = (await session.send('Accessibility.getFullAXTree')) as { nodes: { role?: { value: string }; description?: { value: string }; focused?: unknown; properties?: { name: string; value: { value: unknown } }[] }[] };
+    const focusedNode = nodes.find(node => node.role?.value === 'textbox' && node.properties?.some(one => one.name === 'focused' && one.value.value === true));
+    expect(focusedNode?.description?.value).toBe('Tell us your name.');
+    await page.keyboard.type('Ada');
+    expect(await read()).toEqual({ name: 'name', invalid: null, described: true, words: '', seen: false, role: 'alert' });
+    await page.close();
+  }, 30_000);
+
   test('the words follow the reader\'s language', async () => {
     const page = await open('fr');
     await submit(page);

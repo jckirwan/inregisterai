@@ -1,6 +1,6 @@
 # 0125. Constraints are named rules held by state, and their words are content
 
-**Status:** Accepted, 2026-12-26, #391. Steps 1 to 3 of the order to build are built, and 4 to 6 are not: see [As built](#as-built). Builds the constraints and messages boxes of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces three parts of it, for constraints only: "A field names its constraints", that a company can add a rule of its own code, and a pattern as a rule. Keeps [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md)
+**Status:** Accepted, 2026-12-26, #391. Built, all six steps of the order to build: see [As built](#as-built) for where it differs. Builds the constraints and messages boxes of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces three parts of it, for constraints only: "A field names its constraints", that a company can add a rule of its own code, and a pattern as a rule. Keeps [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md)
 **Box:** State: constraints (and the state registry's door); Content, language and region: messages
 
 ## Context
@@ -147,15 +147,18 @@ Nothing changes. `constraints` and `must` are new and optional. Field settings a
 
 ## As built
 
-Steps 1 to 3 are built. `not-past`, `open-day`, `file-type`, `file-size` and the message in a `field-error` (steps 4 to 6) are not. Until step 6 a value refused with no field on the page is heard only by the host, as the action's outcome.
+All six steps are built. Where the build differs from the text above:
 
-Where the build differs from the text above:
-
-- **An empty start is not refused.** A slice that starts with no words, `false` or an empty list may have a rule it does not meet yet, since that is how a form begins. IR682 is said of a starting value that is not empty.
+- **An empty start is not refused.** A slice that starts with no words, `false` or an empty list may have a rule it does not meet yet, since that is how a form begins. IR682 is said of a starting value that is not empty, and not of `not-past`, since whether a day has passed depends on when the check runs.
 - **A field's starting value is always taken at run time.** Only the fields a write changes to something else are judged. So no rule can refuse the clearing of a slice, a sign-out above all, and `visitor.screen` has the last word on what is held.
 - **A value from another tab that does not fit is left out**, as one that does not fit the shape is. The tab keeps its own value.
-- **A word's blanks are some of the rule's arguments**, not all of them. A message need not say the number. `{field}` cannot be filled, since an input's name is not words.
+- **A word's blanks are some of the rule's arguments**, not all of them. A message need not say the number. `{field}` cannot be filled, since an input's name is not words, and `{types}` is not filled.
 - **A host that runs an action with no words**, such as its own button, gets the constraint's name as the reason, and no message is put on the field.
+- **Closed days listed in state have no reason of their own.** A reason is words. Each reason is its own constraint with its own word. A day from a call says the call's reason.
+- **`open-day` may also give `from`**, another input of the same action, so that no range passes over a closed day. This is what `day-refusal` does with its `from`.
+- **`calendar` and `date-range` name a constraint by binding it.** A page writes `"unavailable": "@constraint.<name>.days"` or `"min": "@constraint.<name>.min"`. Neither recipe changed, and a page that binds none draws as before. For days from a call, the page binds its data from the same call. `day-refusal` stays.
+- **A file rule is on the file field's name**, whether or not the call takes that name, since a file is never part of a call. It judges the type the browser gives, which comes from the file's name, and the size. **The backend must check both again.** A file with no type is refused.
+- **`field-error` needs no text.** While its field is refused it shows the constraint's words.
 
 ## Consequences
 

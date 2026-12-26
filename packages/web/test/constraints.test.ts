@@ -93,3 +93,17 @@ test('files: their kind and size are judged before anything is sent, and no file
     sent: [{ note: 'hi' }],
   });
 }, 60_000);
+
+test('a field-error shows a refused field’s message, tied to the field and said once (0125)', () => {
+  const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'constraint-error.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  const seen: unknown = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) || '{}');
+  const shown = { words: 'Fill in this field.', describedBy: 'email-error', invalid: 'true', focused: true, bubbles: 0 };
+  expect(seen, run.stderr.toString()).toEqual({
+    pressed: { ...shown, role: null },
+    typed: { words: '', role: 'alert', describedBy: 'email-error', invalid: null, focused: true },
+    entered: { ...shown, role: 'alert' },
+    replaced: { ...shown, role: null },
+    restored: { words: 'That address is taken.', role: 'alert', describedBy: 'email-error', invalid: 'true', focused: true },
+    bare: { words: null, role: null, describedBy: null, invalid: null, focused: false, bubbles: 1 },
+  });
+}, 60_000);

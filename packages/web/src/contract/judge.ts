@@ -7,7 +7,7 @@ import type { Constraint, StateSlice } from '@inregister/definition';
 import { ownValue } from '../own.ts';
 import { collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
 import type { Control } from './fields.ts';
-import { markInputs } from './marks.ts';
+import { markInputs, report } from './marks.ts';
 import { stateAt } from './store.ts';
 import type { ContractState } from './store.ts';
 
@@ -80,7 +80,7 @@ export function showRefusal(origin: Element, refusal: Refusal, messageFor: Messa
   const words = refusal.said ?? messageFor?.(refusal.name, refusal.constraint);
   if (input === null || typeof input.setCustomValidity !== 'function' || words === undefined || words === '') return;
   markInputs(scope, [[input, words]], until);
-  input.reportValidity();
+  report(input);
 }
 
 /** What is said of a refusal: the words, or the constraint's name where there are none. */
