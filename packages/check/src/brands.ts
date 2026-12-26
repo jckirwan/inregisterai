@@ -531,7 +531,9 @@ function checkPointers(id: string, tokens: Tokens, shared: Tokens, out: Problem[
       out.push(error('IR503', `"${name}" points at ${quoteList(unknown)}, which is not set in ${place}.`, `${file}: ${name}`, `Point at a setting in ${place}, or add the missing one.`));
       continue;
     }
-    if (resolveToken(name, tokens, shared) === undefined) {
+    if (followsTooFar(name, tokens, shared)) {
+      out.push(error('IR504', `The value of "${name}" cannot be worked out. It goes through more than ${MOST_DEEP} settings, or comes to more than ${MOST_BRAND_VALUE} characters.`, `${file}: ${name}`, 'Point it at a setting nearer the plain value.'));
+    } else if (resolveToken(name, tokens, shared) === undefined) {
       out.push(error('IR504', `The value of "${name}" cannot be worked out. Its settings point at each other in a circle, or at something missing.`, `${file}: ${name}`, 'Give one of the settings in the chain a plain value.'));
     }
   }

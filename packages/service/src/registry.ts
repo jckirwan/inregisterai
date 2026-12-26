@@ -942,7 +942,7 @@ export class Registry {
         continue;
       }
       for (const [setting, value] of Object.entries(settings)) {
-        const why = value === null ? undefined : unsafeBrandText(setting, String(value), before.optionalSettings[setting]?.kind);
+        const why = typeof value !== 'string' ? undefined : unsafeBrandText(setting, value, before.optionalSettings[setting]?.kind);
         if (value !== null && typeof value !== 'string') refused.push(refusal(`In brand "${brand}", "${setting}" is not text.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as text in quotes, or null to take it out.`));
         else if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
       }
@@ -953,7 +953,7 @@ export class Registry {
         continue;
       }
       for (const [setting, value] of Object.entries(settings)) {
-        const why = value === null ? undefined : unsafeBrandText(setting, String(value), before.optionalSettings[setting]?.kind);
+        const why = typeof value !== 'string' ? undefined : unsafeBrandText(setting, value, before.optionalSettings[setting]?.kind);
         if (value !== null && typeof value !== 'string') refused.push(refusal(`On the dark side of brand "${brand}", "${setting}" is not text.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as text in quotes, or null to take it out.`));
         else if (why !== undefined) refused.push(refusal(`On the dark side of brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as a plain value such as a colour.`));
       }

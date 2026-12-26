@@ -76,12 +76,13 @@ describe('a long value', () => {
       expect(answer.accepted).toBe(false);
       // Past a point there are too many problems to list, which is a refusal of its own.
       expect(answer.problems.some(one => one.code === 'IR514' || one.code === 'IR900')).toBe(true);
+      expect(JSON.stringify(answer.problems)).not.toContain('in a circle');
     }
   });
 
   test('a value that is not text is refused with a fix', () => {
     const registry = new Registry(root);
-    for (const value of [4, { a: 1 }, ['x'], true]) {
+    for (const value of [4, { a: 1 }, { toString: 1, valueOf: 1 }, ['x'], true]) {
       for (const change of [{ brands: { a: { '--color-action': value } } }, { dark: { a: { '--color-surface': value } } }]) {
         const answer = registry.register(change as never);
         expect(answer.accepted).toBe(false);
