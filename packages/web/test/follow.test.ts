@@ -5,6 +5,12 @@ import { SOURCE_LIVE } from '../../service/src/cli.ts';
 import type { Live } from '../../service/src/live.ts';
 import { Registry } from '../../service/src/registry.ts';
 import { startLiveFor } from '../../service/src/serve.ts';
+import { useDefinition } from '../src/defaults.ts';
+import { piecesOf } from '../../definition/src/index.ts';
+import { webBundle } from '../../generate/src/web.ts';
+import { definition } from '../src/definition.ts';
+import type { WebDefinition } from '../src/definition.ts';
+import { followDefinition } from '../src/follow-definition.ts';
 import { followRegistry } from '../src/follow.ts';
 import type { RegistryState } from '../src/follow.ts';
 
@@ -199,5 +205,42 @@ describe('followRegistry', () => {
     await Bun.sleep(300);
     expect(followed.of('nope')).toEqual([]);
     followed.stop();
+  });
+});
+
+describe('followDefinition against the registry service', () => {
+  const WORD = Object.keys(JSON.parse(readFileSync(join(ROOT, 'definition', 'words', 'en.json'), 'utf8')) as object)[0] as string;
+
+  test('what generate built is what the registry serves, so only a change is drawn', async () => {
+    const registry = new Registry(copySample());
+    const live = await serve(registry);
+    // As `generate` would write this copy's definition (its code paths differ from the sample's, so the sample's build would not do).
+    const bundle = webBundle(registry.definition) as unknown as Record<string, unknown>;
+    const built = { ...bundle, index: { pieces: Object.fromEntries(Object.entries(piecesOf(bundle)).map(([name, piece]) => [name, piece.hash])) } } as unknown as WebDefinition;
+    const drawn: WebDefinition[] = [];
+    const apps: string[] = [];
+    let brands = 0;
+    const values: Record<string, string> = {};
+    const following = followDefinition(live.url, {
+      built,
+      onDefinition: definition => drawn.push(definition),
+      onApp: app => apps.push(app.plan.salt ?? ''),
+      onState: () => (brands += 1),
+      keeper: { getItem: key => values[key] ?? null, setItem: (key, value) => void (values[key] = value) },
+    });
+    stops.push(following);
+    await until(() => apps.length === 1 && brands === 1, 'the index and brands');
+    await Bun.sleep(400);
+    expect(drawn).toEqual([]);
+    expect(apps[0]).not.toBe('');
+    expect(registry.register({ words: { en: { [WORD]: 'Another word' } } }).accepted).toBe(true);
+    await until(() => drawn.length === 1, 'the changed word');
+    expect(drawn[0]?.words['en']?.[WORD]).toBe('Another word');
+    // The rest is what the site was built with.
+    expect(Object.keys(drawn[0]?.entries ?? {}).sort()).toEqual(Object.keys(built.entries).sort());
+    expect(Object.values(values)).toHaveLength(1);
+    expect(apps).toHaveLength(1);
+    following();
+    useDefinition(definition);
   });
 });
