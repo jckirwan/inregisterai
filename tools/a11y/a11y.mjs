@@ -1449,6 +1449,35 @@ if (runs('part')) {
   await ctx.close();
   console.log('part done', Object.keys(store).length, planted ? 'planted fault found' : 'planted fault MISSED');
 }
+// ---------- every sample page in a brand that sets every optional setting (0129) ----------
+// The page at /set/ is the part page, with brand A's stylesheet written with every optional setting set to something other
+// than its default, so the gate sees each setting set and not only its default. It is brand A's, so a group that audits
+// other brands only has nothing to do here.
+if (runs('set')) {
+  const store = {};
+  if (BRANDS.includes('a')) {
+    for (const route of ROUTES) for (const width of WIDTHS) {
+      const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 } });
+      const page = await ctx.newPage();
+      page.setDefaultTimeout(STUCK);
+      const errors = [];
+      page.on('pageerror', (error) => errors.push(error.message));
+      started(`/set ${route} ${width}px`);
+      await page.goto(`${BASE}/set/?route=${encodeURIComponent(route)}&brand=a&lang=en`);
+      const drawn = await page
+        .waitForFunction(() => document.body.hasAttribute('data-part-drawn') && (document.getElementById('part')?.shadowRoot?.querySelector('[data-ir-page]')?.childElementCount ?? 0) > 0)
+        .then(() => true, () => false);
+      if (!drawn) fail('set', `${route}@${width}: the page was not drawn with every setting set`);
+      await scrollAll(page);
+      for (const error of errors) fail('set', `${route}@${width}: ${error}`);
+      collect(store, await axe(page), { route, width, brand: 'a', lang: 'en', state: 'set' });
+      await ctx.close();
+    }
+  }
+  dump('set', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('set', `${e.rule} (${e.impact}) ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('set done', Object.keys(store).length);
+}
 // ---------- 13. every atom keeps its control through a redraw (record 0053) ----------
 // Each atom is drawn with what its card requires, then every attribute it watches is set to each value worth trying and
 // taken off again, but for the settings its card says choose which element the control is (`remakes`). The control its card names (by tag, or `self`) must be the same element the whole time, so a behaviour
