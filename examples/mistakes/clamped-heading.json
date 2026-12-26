@@ -35,5 +35,10 @@
         }
       }
     }
-  ]
+  ],
+  "sources": {
+    "heading": {
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrHeading extends IrBlock {\n  static readonly observedAttributes = ['text'] as const;\n\n  protected override update(): void {\n    this.inner('h2').textContent = this.getAttribute('text') ?? '';\n  }\n}\n\nreflect(IrHeading);\n"
+    }
+  }
 }

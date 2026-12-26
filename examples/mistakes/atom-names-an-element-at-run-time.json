@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool made a stamp's inner element from a value worked out while the page runs, so it could be a button and the check could not tell.",
+  "entries": [
+    {
+      "name": "stamp",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A small stamp.",
+      "targets": {
+        "web": "stamp.ts"
+      },
+      "control": "span",
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What the stamp says."
+        }
+      }
+    }
+  ],
+  "sources": {
+    "stamp": {
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrStamp extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const tag = ['butt', 'on'].join('');\n    const press = document.createElement(tag);\n    press.textContent = this.getAttribute('label') ?? '';\n    this.replaceChildren(press);\n  }\n}\n\nreflect(IrStamp);\n"
+    }
+  }
+}

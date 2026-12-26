@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool registered its own button atom. The card was honest and said so, but the site then had two buttons, and only one was the product's.",
+  "entries": [
+    {
+      "name": "shop-button",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A button in the shop's own shape.",
+      "targets": {
+        "web": "shop-button.ts"
+      },
+      "control": "button",
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What the stamp says."
+        }
+      }
+    }
+  ],
+  "sources": {
+    "shop-button": {
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrShopButton extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const press = this.inner('button');\n    press.textContent = this.getAttribute('label') ?? '';\n  }\n}\n\nreflect(IrShopButton);\n"
+    }
+  }
+}

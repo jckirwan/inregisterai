@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool registered a cookie banner as a coded block and made its own button inside it, when the shared list already has a button.",
+  "story": "An AI tool registered a cookie banner as a coded block and made its own button inside it, when the shared list already has a button. A block is a composition, so it may not be coded at all.",
   "entries": [
     {
       "name": "cookie-banner",

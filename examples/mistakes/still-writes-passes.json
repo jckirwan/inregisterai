@@ -3,11 +3,11 @@
   "entries": [
     {
       "name": "closing-note",
-      "level": "block",
+      "level": "atom",
+      "control": "self",
       "kind": "coded",
       "purpose": "A note with a close button of its own.",
       "targets": { "web": "closing-note.ts" },
-      "madeFrom": ["text", "button"],
       "props": { "closetap?": "scale:tap" },
       "passes": { "closetap": "button.tap" },
       "text": {

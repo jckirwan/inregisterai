@@ -89,8 +89,16 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'days-with-no-way-on.json': ['IR181'],
   'days-bound-to-a-month-nothing-sets.json': ['IR181'],
   'asks-for-a-hover-card.json': ['IR120'],
-  'registered-block-rolls-a-button.json': ['IR706'],
+  // Only atoms are coded (0128): a coded block is refused, whatever its code makes.
+  'registered-block-rolls-a-button.json': ['IR720'],
+  'coded-block.json': ['IR720'],
   'atom-rolls-a-button.json': ['IR706'],
+  // An atom's code is read, so markup, looks and names it could hide behind are refused (0128).
+  'atom-writes-markup.json': ['IR707'],
+  'atom-writes-looks-as-text.json': ['IR718'],
+  'atom-names-an-element-at-run-time.json': ['IR707'],
+  // A site may not code a second copy of one of the product's atoms (0128).
+  'atom-copies-a-button.json': ['IR719'],
   // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
   'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).

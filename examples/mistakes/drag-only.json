@@ -3,11 +3,11 @@
   "entries": [
     {
       "name": "swipe-card",
-      "level": "block",
+      "level": "atom",
+      "control": "self",
       "kind": "coded",
       "purpose": "A note that goes away when it is dragged off the side.",
       "targets": { "web": "swipe-card.ts" },
-      "madeFrom": ["text"],
       "text": { "text": { "shape": "plain", "required": true, "purpose": "What the note says." } }
     }
   ],
