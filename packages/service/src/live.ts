@@ -43,6 +43,7 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { ASSET_FILE, assetMime, changedKey, entryHash, MAX_BY_VALUE, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
+import type { Problem } from '../../check/src/index.ts';
 import { brandStylesheet, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
 import { ownerHeadTags } from '../../web/src/server/owner-links.ts';
 import { fontHeadTags } from '../../web/src/server/font-links.ts';
@@ -53,6 +54,7 @@ import { plainLog } from './log-line.ts';
 import { createRegistryGateway } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
+import { contentProblems } from './guard.ts';
 import { createTrial } from './trial.ts';
 import type { TrialOptions } from './trial.ts';
 import type { Registry } from './registry.ts';
@@ -143,8 +145,11 @@ export interface Live {
   readonly url: string;
   /** The current value of a key, worked out now if it has not been asked for before. `undefined` for a key that names nothing. */
   state(key: string): Promise<StateValue | undefined>;
-  /** Content for a page whose content comes from a content system. Kept in memory, for previews. */
-  setContent(page: string, content: unknown): Promise<void>;
+  /**
+   * Content for a page whose content comes from a content system. Kept in memory, for previews. It gets the check a
+   * `register` of the same content would get: what is wrong is answered, and then nothing changes.
+   */
+  setContent(page: string, content: unknown): Promise<readonly Problem[]>;
   /** How many open sockets follow a key. For checks. */
   watching(key: string): number;
   /** How many `changed:` keys are held, each for a socket that follows it. */
@@ -253,7 +258,21 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const subscribers = new Map<string, Set<WebSocket>>();
   /** The `changed:` keys held in `states`. A key is held only while a socket follows it. */
   const heldChanged = new Set<string>();
-  const handedIn = new Map<string, unknown>();
+  /** Content handed in for a page, with what the check said of it against one definition. */
+  const handedIn = new Map<string, { readonly content: unknown; definition: Definition; problems: readonly Problem[] }>();
+  /** The handed-in content of a page, checked again when the definition has changed. Throws rather than draw what now fails. */
+  const handedContent = (page: string): { readonly content?: unknown } => {
+    const held = handedIn.get(page);
+    // A page that no longer takes content is drawn without it.
+    if (held === undefined || pageCard(page)?.contentKey === undefined) return {};
+    if (held.definition !== registry.definition) {
+      held.problems = contentProblems(registry.definition, page, held.content);
+      held.definition = registry.definition;
+    }
+    const [first] = held.problems;
+    if (first !== undefined) throw new Error(`the content handed in for "${page}" now fails the check: ${first.code}: ${first.message} Hand it in again.`);
+    return { content: held.content };
+  };
   const trial = options.trial === undefined ? undefined : createTrial(registry, options.trial, options.behindProxy === true);
   // The registry's own gateway, for site tokens only (0060). Its tokens are this registry's: a project has its own.
   const gateway = createRegistryGateway({ definition: () => registry.definition, behindProxy: options.behindProxy === true, log });
@@ -370,8 +389,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     const [kind, name, language] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
-    const content = handedIn.get(name);
-    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...(content === undefined ? {} : { content }) });
+    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...handedContent(name) });
   };
 
   const send = (socket: WebSocket, message: Readonly<Record<string, unknown>>): void => {
@@ -764,9 +782,11 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     // A host's own health check does not name the service's public address, so it is answered before the host is looked at.
     if (url.pathname === '/health') {
       // A definition that fails the check is not served as fine: a deploy that waits on this stops before the site follows it (issue 247).
+      // Asked first: a hosted registry looks at its files again here.
+      const held = registry.held;
       const failing = registry.problems.filter(problem => problem.severity === 'error');
       const reason = failing[0] === undefined ? {} : { reason: `${failing[0].code}: ${failing[0].message} (${failing[0].where})`, problems: failing.length };
-      return answer(response, failing.length === 0 ? 200 : 503, 'application/json', JSON.stringify({ ok: failing.length === 0, ...reason, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
+      return answer(response, failing.length === 0 ? 200 : 503, 'application/json', JSON.stringify({ ok: failing.length === 0, ...reason, version: registry.version, release: options.release ?? '0.0.0', saved: options.saved === true, ...(held === undefined ? {} : { held }), ...(options.commit === undefined || options.commit === '' ? {} : { commit: options.commit }) }));
     }
     if (!allowed(request)) return answer(response, 403, 'text/plain', hosted === undefined ? 'This service answers its own machine only.' : 'This service does not answer for that host name.');
     if (options.before !== undefined && (await options.before(request, response))) return;
@@ -848,7 +868,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       } catch {
         return answer(response, 400, 'text/plain', 'The content must be JSON, and under 2 MB.');
       }
-      await live.setContent(parts[1], content);
+      const problems = await live.setContent(parts[1], content);
+      if (problems.length > 0) return answer(response, 422, 'application/json', JSON.stringify({ accepted: false, problems: problems.map(({ code, message, where, fix }) => ({ code, message, where, ...(fix === undefined ? {} : { fix }) })) }));
       log(`content: ${who.who} handed in content for ${parts[1]}`);
       return answer(response, 200, 'text/plain', `Content for "${parts[1]}" is in place.`);
     }
@@ -1012,8 +1033,11 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     watching: key => subscribers.get(key)?.size ?? 0,
     heldChanged: () => heldChanged.size,
     async setContent(page, content) {
-      handedIn.set(page, content);
+      const problems = contentProblems(registry.definition, page, content);
+      if (problems.length > 0) return problems;
+      handedIn.set(page, { content, definition: registry.definition, problems });
       await inTurn(() => refreshKeys([...states.keys()].filter(key => key.startsWith(`page:${page}:`))));
+      return [];
     },
     async close() {
       stopListening();
