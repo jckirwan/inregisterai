@@ -21,6 +21,8 @@ const quietInside = (d: Mutable<Definition>): void => {
 const setInside = (id: string, settings: Readonly<Record<string, string>>) =>
   checkWith((d: Mutable<Definition>) => {
     quietInside(d);
+    // Without the sample's dark side (0130), so each fill is measured once.
+    delete (d as { sides?: unknown }).sides;
     Object.assign(d.brands[id] ?? {}, settings);
     // The card is bare, so only this rule is read.
   }).filter(one => one.code === 'IR528');
