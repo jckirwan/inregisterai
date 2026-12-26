@@ -127,6 +127,8 @@ interface Held {
 function checkMusts(definition: Definition, out: Problem[]): void {
   for (const [name, action] of Object.entries(definition.contract.actions)) {
     if (action.must === undefined) continue;
+    // With a call the contract lacks, its inputs are not known. IR605 says so, and one mistake gets one problem.
+    if (action.call !== undefined && ownValue(definition.contract.calls, action.call) === undefined) continue;
     const where = `${ownerOf(definition, 'actions', name)?.file ?? 'contract/actions.json'}: actions.${name}.must`;
     checkMust(definition, { kind: 'action', name, must: action.must, where, values: inputsOf(definition, action) }, out);
   }
