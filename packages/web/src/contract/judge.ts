@@ -94,7 +94,7 @@ export interface InputsToJudge {
   readonly until?: AbortSignal | undefined;
 }
 
-export type Judged = { readonly fields: Readonly<Record<string, string>> } | { readonly field: string; readonly reason: string };
+export type Judged = { readonly fields: Readonly<Record<string, string>> } | { readonly field: string; readonly reason: string; readonly byConstraint?: true };
 
 /** Reads the fields and judges them with the args. One refusal and nothing is to be called or set. */
 export function judgeInputs({ must, constraints, origin, needed, args, messageFor, until }: InputsToJudge): Judged {
@@ -131,5 +131,5 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
   if (first === undefined) return { fields };
   // The browser does not judge this field, or there are no words for it, so it is at least given the focus.
   unshown?.focus();
-  return { field: first.field, reason: reasonOf(first, messageFor) };
+  return { field: first.field, reason: reasonOf(first, messageFor), byConstraint: true };
 }

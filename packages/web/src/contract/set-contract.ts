@@ -82,7 +82,16 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
       continue;
     }
     if (held.hasCode(owner) || ownValue(plan.owners, owner)?.hasCode === true) {
-      refused.set(owner, `The state owner "${owner}" changed and has code, so it needs a build, ${keeps}.`);
+      // A layer made without "constraints" differs from the registry only in not holding them: say that, not that it changed.
+      const ungiven = Object.entries(constraintsFor(held, before)).flatMap(([name, one]) => (one === undefined ? [name] : []));
+      const theirs = Object.fromEntries(Object.entries(next.constraints ?? {}).filter(([name]) => !ungiven.includes(name)));
+      const onlyUngiven = ungiven.length > 0 && declarations(held, before) === declarations({ ...next, constraints: theirs }, after);
+      refused.set(
+        owner,
+        onlyUngiven
+          ? `The state owner "${owner}" has code and names the constraint${ungiven.length > 1 ? 's' : ''} ${ungiven.map(name => `"${name}"`).join(', ')}, which this layer was not given. The registry's ${ungiven.length > 1 ? 'are' : 'is'} used from now on. Give createContractLayer "constraints: definition.contract.constraints".`
+          : `The state owner "${owner}" changed and has code, so it needs a build. Until then this site keeps what it was built with, and a new name answers absent.`,
+      );
       continue;
     }
     const call = strangeCall(held, next, after.actions);
@@ -91,7 +100,9 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
     const rule = Object.values(constraintsFor(next, after)).find(one => one !== undefined && !knowsRule(one.rule))?.rule;
     if (call === undefined && rule !== undefined) refused.set(owner, `The state owner "${owner}" changed and a constraint of it uses the rule "${rule}", which this site was built without, ${keeps}.`);
   }
-  const constraintsKept = (): Record<string, Constraint | undefined> => Object.assign({}, ...[...refused.keys()].map(owner => constraintsFor(held, was.get(owner) as Names))) as Record<string, Constraint | undefined>;
+  // One this site was never given holds nothing back: there is no other way for it to be.
+  const constraintsKept = (): Record<string, Constraint> =>
+    Object.fromEntries([...refused.keys()].flatMap(owner => Object.entries(constraintsFor(held, was.get(owner) as Names)).flatMap(([name, one]) => (one === undefined ? [] : [[name, one] as const]))));
   // A name an owner keeps cannot also go to another: that one then keeps what it has too.
   for (let again = true; again; ) {
     again = false;
@@ -134,7 +145,7 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
   const named = Object.keys(constraintsOf([...state, ...actions].map(([, one]) => one), undefined));
   const constraints = named.flatMap((name): [string, Constraint][] => {
     const one = Object.hasOwn(kept, name) ? kept[name] : (ownValue(next.constraints ?? {}, name) ?? ownValue(held.constraints ?? {}, name));
-    return one === undefined ? [] : [[name, one]];
+    return one === undefined || !knowsRule(one.rule) ? [] : [[name, one]];
   });
   return { state: Object.fromEntries(state), actions: Object.fromEntries(actions), constraints: Object.fromEntries(constraints), plan: { ...plan, owners: Object.fromEntries(planned), names, always }, refused };
 }

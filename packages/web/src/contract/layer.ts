@@ -332,6 +332,13 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     activation.report({ kind: 'fallback', reason });
     if (typeof console !== 'undefined') console.warn(`InRegisterAi: ${reason}`);
   }
+  // A layer made without them judges nothing by them, so it says so before anything is asked (0125).
+  const ungiven = Object.keys(constraintsOf([...Object.values(slices), ...Object.values(actions)], constraints)).filter(name => !Object.hasOwn(constraints, name));
+  if (ungiven.length > 0) {
+    const reason = `The "must" of this contract names constraints the layer was not given: ${ungiven.map(name => `"${name}"`).join(', ')}. They are not judged. Give createContractLayer "constraints: definition.contract.constraints".`;
+    activation.report({ kind: 'fallback', reason });
+    if (typeof console !== 'undefined') console.warn(`InRegisterAi: ${reason}`);
+  }
   const listeners = new Set<(outcome: ActionOutcome) => void>();
   /** The number of the latest call of each action, so an answer that comes late can be told from the newest one. */
   const turns = new Map<string, number>();
@@ -340,9 +347,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const spoken = new Set<string>();
 
   /** An action that was asked for and not done is always said on the console: it never stops in silence. */
-  function say(outcome: ActionOutcome): void {
+  function say(outcome: ActionOutcome, byConstraint: boolean): void {
     let why: string;
-    if (outcome.status === 'invalid') why = `the field "${outcome.field}" is not valid (${outcome.reason || 'no reason given'}), so no call was made. A value given in the action's args is sent as it is, even when empty`;
+    if (outcome.status === 'invalid') why = `the field "${outcome.field}" is not valid (${outcome.reason || 'no reason given'}), so no call was made${byConstraint ? '' : ". A value given in the action's args is sent as it is, even when empty"}`;
     else if (outcome.status === 'failed') why = outcome.error.message;
     else if (outcome.status === 'error') why = outcome.reason;
     else if (outcome.status === 'timeout') why = `its owner did not activate within ${outcome.waited} ms`;
@@ -351,8 +358,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (typeof console !== 'undefined') console.warn(`InRegisterAi: the action "${outcome.action}" was not done: ${why.replace(/\.$/, '')}.`);
   }
 
-  function tell(outcome: ActionOutcome): ActionOutcome {
-    say(outcome);
+  /** `byConstraint` says an `invalid` outcome is a constraint's refusal, and not an empty field the call needs. */
+  function tell(outcome: ActionOutcome, byConstraint = false): ActionOutcome {
+    say(outcome, byConstraint);
     for (const listener of listeners) listener(outcome);
     return outcome;
   }
@@ -464,7 +472,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     const needed = sends === undefined ? [] : (ownValue(calls, sends)?.takes?.required ?? []).filter(name => ownValue(args, name) === undefined);
     // What the action says its inputs must be is judged before its call and its `sets` (0125).
     const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor, until: visitor?.signal() });
-    if ('reason' in judged) return tell({ action, status: 'invalid', ...judged });
+    if ('reason' in judged) return tell({ action, status: 'invalid', field: judged.field, reason: judged.reason }, judged.byConstraint);
     const { fields } = judged;
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
@@ -474,7 +482,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       const unfit = judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0];
       if (unfit !== undefined) {
         if (origin !== undefined) showRefusal(origin, unfit, request.messageFor, visitor?.signal());
-        return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) });
+        return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) }, true);
       }
       state.set(next);
       cache.invalidate(known.invalidates ?? []);
