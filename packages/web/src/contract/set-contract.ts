@@ -11,6 +11,7 @@ import type { Plan } from '@inregister/definition/plan';
 import { ownValue, setOwn } from '../own.ts';
 import { stableText } from './cache.ts';
 import { callOf } from './days.ts';
+import { VISITOR_SLICE } from './visitor.ts';
 
 export interface Declared {
   readonly state: Readonly<Record<string, StateSlice>>;
@@ -87,7 +88,8 @@ const readFrom = (value: unknown): string[] => {
  * and whatever those actions write.
  */
 function visitorReach(both: readonly Declared[], isVisitorCall: (call: string) => boolean): { readonly actions: ReadonlySet<string>; readonly paths: readonly string[] } {
-  const theirs = both.flatMap(declared => Object.entries(declared.state).flatMap(([name, slice]) => (slice.visitor === true ? [name] : [])));
+  // The product's own `visitor` slice is in neither contract, and no action may write it.
+  const theirs = [VISITOR_SLICE, ...both.flatMap(declared => Object.entries(declared.state).flatMap(([name, slice]) => (slice.visitor === true ? [name] : [])))];
   const touches = (path: string): boolean => theirs.some(name => reaches(path, name));
   const all = both.flatMap(declared => Object.entries(declared.actions));
   const found = new Set<string>();
@@ -168,6 +170,23 @@ export function takeContract(held: Held, next: Declared & { readonly calls: Read
       if (name === undefined && constraint === undefined) continue;
       refused.set(owner, name === undefined ? `The state owner "${owner}" names the constraint "${constraint}", which an owner this site keeps as built holds another way, ${keeps}.` : `The state owner "${owner}" takes "${name}" from an owner this site keeps as built, ${keeps}.`);
       again = true;
+    }
+    // Actions run one step deep (IR627). Each contract holds to that alone, and a mix of the two may not.
+    const from = (action: string): { readonly owner: string | undefined; readonly action: Action | undefined } => {
+      const owner = owners.find(one => ((refused.has(one) ? was : will).get(one)?.actions ?? []).includes(action));
+      return { owner, action: ownValue(owner === undefined || refused.has(owner) ? held.actions : next.actions, action) };
+    };
+    for (const owner of owners) {
+      for (const name of (refused.has(owner) ? was : will).get(owner)?.actions ?? []) {
+        for (const run of from(name).action?.runs ?? []) {
+          const other = from(run.action);
+          if ((other.action?.runs ?? []).length === 0) continue;
+          const taken = [other.owner, owner].find(one => one !== undefined && !refused.has(one) && !unchanged.has(one));
+          if (taken === undefined) continue;
+          refused.set(taken, `The state owner "${taken}" changed, and with an owner this site keeps as built its actions would run each other more than one step deep, ${keeps}.`);
+          again = true;
+        }
+      }
     }
   }
 

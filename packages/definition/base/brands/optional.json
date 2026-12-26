@@ -1,6 +1,6 @@
 {
   "--card-border-image": {
-    "purpose": "A picture drawn in a card's border, as a CSS border-image value such as url(/flames.jpg) 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border.",
+    "purpose": "A registered image drawn in a card's border, by its name, then how it is cut, such as frame 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border.",
     "default": "none",
     "kind": "image"
   },

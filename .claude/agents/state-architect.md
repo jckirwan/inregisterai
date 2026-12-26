@@ -32,7 +32,7 @@ Read first: decision records [0004](../../docs/decisions/0004-one-state-registry
 | Typed client | `packages/generate/src/contract.ts` | Generated from the contract; never hand-written |
 | Contract rules | `packages/check/src/contract.ts` | Where one-owner and declared-before-published rules belong |
 | Constraints | `packages/definition/src/constraints.ts`, `packages/web/src/contract/judge.ts` | A fixed list of named rules. An action's or a slice's `must` names them; their words are content |
-| Live app state | `packages/web/src/follow-definition.ts`, `packages/web/src/contract/set-contract.ts` | A site fetches the pieces that changed. `setContract` takes owners made of declarations alone; code, calls, APIs and maps wait for a build |
+| Live app state | `packages/web/src/follow-definition.ts`, `packages/web/src/contract/set-contract.ts` | A site fetches the pieces that changed. `setContract` takes owners made of declarations alone; code, calls, APIs, maps and what has to do with a signed-in visitor wait for a build |
 | The visitor | `packages/web/src/contract/visitor.ts` | Who is signed in, and what is theirs |
 | Live keys | `packages/service/src/live.ts` | Sends only keys whose value changed, and the definition as `index` and `def:<piece>` |
 

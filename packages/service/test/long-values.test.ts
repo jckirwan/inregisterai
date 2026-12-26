@@ -67,6 +67,29 @@ describe('a long value', () => {
     expect(definition.loadProblems.join('\n')).toContain('--extra-thing is longer than');
   });
 
+  test('a value that goes through a long chain of settings is refused at once, on a brand and on its dark side', () => {
+    const chain = (length: number) => Object.fromEntries(Array.from({ length }, (_, at) => [`--palette-c${at}`, at === 0 ? '#101010' : `var(--palette-c${at - 1})`]));
+    const registry = new Registry(root);
+    registry.problems;
+    for (const length of [60, 2_000]) for (const change of [{ brands: { a: chain(length) } }, { dark: { a: { '--color-scheme': 'dark', ...chain(length) } } }]) {
+      const answer = quick(() => registry.register(change), DOOR_MS);
+      expect(answer.accepted).toBe(false);
+      // Past a point there are too many problems to list, which is a refusal of its own.
+      expect(answer.problems.some(one => one.code === 'IR514' || one.code === 'IR900')).toBe(true);
+    }
+  });
+
+  test('a value that is not text is refused with a fix', () => {
+    const registry = new Registry(root);
+    for (const value of [4, { a: 1 }, ['x'], true]) {
+      for (const change of [{ brands: { a: { '--color-action': value } } }, { dark: { a: { '--color-surface': value } } }]) {
+        const answer = registry.register(change as never);
+        expect(answer.accepted).toBe(false);
+        expect(JSON.stringify(answer.problems)).toContain('is not text');
+      }
+    }
+  });
+
   test('the door refuses it at once and writes nothing', () => {
     const registry = new Registry(root);
     registry.problems;

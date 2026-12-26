@@ -150,4 +150,22 @@ describe('newer app state taken with no page', () => {
     expect((await layer.run({ action: 'note.save', args: { more: 'theirs' } })).status).toBe('error');
     layer.close();
   });
+
+  test('an input the build keeps in the address and the registry does not is shut, with a sign-in or without', async () => {
+    for (const source of ['visitor-session', 'none']) {
+      const search = (address?: unknown) => ({ purpose: 'x', shape, initial: { name: '' }, ...(address === undefined ? {} : { address }) });
+      const of = (state: Record<string, unknown>, path: string) => ({ state, actions: { 'note.save': { purpose: 'x', sets: { [path]: { $bind: 'args.name' } } } }, calls: {} }) as never;
+      const status = async (path: string, address: unknown) => {
+        const built = of({ note: search({ name: 'q' }) }, 'note.name') as { state: never; actions: never };
+        const layer = createContractLayer({ ...built, plan, apis: { me: { purpose: 'x', base: 'x', session: { source } } } as never, client: { session: async () => ({ signedIn: true, subject: 'a' }) } as never });
+        layer.heed(of({ note: search(address), other: search() }, path));
+        const outcome = await save(layer, 'typed');
+        layer.close();
+        return outcome.status;
+      };
+      expect(await status('note.name', { name: 'q' })).toBe('done');
+      expect(await status('other.name', { name: 'q' })).toBe('error');
+      expect(await status('note.name', undefined)).toBe('error');
+    }
+  });
 });

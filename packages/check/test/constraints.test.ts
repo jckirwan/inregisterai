@@ -275,4 +275,11 @@ describe('constraints (0125)', () => {
   test('IR680 a slice holds no files', () => {
     expect(codes(checkWith(d => onTrial(d, { rule: 'file-size', bytes: 10 }, 'message')))).toEqual(['IR680']);
   });
+
+  test('IR626 a constraint named inside another', () => {
+    const problems = checkWith(d => {
+      d.owners['signup']!.constraints = { ...d.owners['signup']!.constraints, 'signup.age': { rule: 'at-least', min: 1 }, 'signup.age.min.a': { rule: 'at-least', min: 1 } } as never;
+    });
+    expect(found(problems, 'IR626').where).toContain('constraints.signup.age.min.a');
+  });
 });

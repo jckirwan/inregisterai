@@ -32,10 +32,14 @@ export function withCalledDays(constraints: Constraints, cache: Pick<Cache, 'que
   });
 }
 
-/** Sets a value at a dotted name, making the objects on the way. */
+/** Sets a value at a dotted name, making the objects on the way. A name that runs into another's value is left out. */
 function place(into: Record<string, unknown>, name: string, value: Readonly<Record<string, unknown>>): void {
   let at = into;
-  for (const part of name.split('.')) at = (at[part] ??= Object.create(null)) as Record<string, unknown>;
+  for (const part of name.split('.')) {
+    const next = (at[part] ??= Object.create(null)) as Record<string, unknown>;
+    if (typeof next !== 'object' || Object.getPrototypeOf(next) !== null) return;
+    at = next;
+  }
   Object.assign(at, value);
 }
 

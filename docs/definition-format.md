@@ -81,7 +81,7 @@ Each scale in `brands/scales.json` says its `kind`, with the same words as an op
 "measure": { "steps": ["narrow", "none"], "reads": "--measure-{step}", "kind": "length", "least": "0px", "most": "3840px", "values": ["none"] }
 ```
 
-A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-every-kind-has-a-shape-the-door-checks.md)).
+A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)).
 
 ### The settings every brand sets
 

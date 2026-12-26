@@ -141,7 +141,7 @@ Nothing changes. `constraints` and `must` are new and optional. Field settings a
 1. Cards and functions for `required`, the two lengths, `digits`, `email`, `url`, `at-least`, `at-most` and `matches`.
 2. `constraints` and `must` on actions, the check's rules, messages from words, and judging in the contract layer. State and messages ship together: neither is done alone.
 3. `must` on slices, at the store and where values are read back.
-4. `not-past` and `open-day`. Then `calendar` and `date-range` may name the constraint, and the debt on `day-refusal` is paid.
+4. `not-past` and `open-day`. Then `calendar` and `date-range` may name the constraint, and a new page has no need of `day-refusal`.
 5. `file-type` and `file-size`.
 6. `field-error` shows a refused field's message in the brand's look, so it does not rest on the browser's bubble.
 

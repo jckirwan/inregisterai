@@ -113,6 +113,7 @@ The contract layer gains `setContract`, beside `setPlan`. It takes each owner wh
 | No code, every call its actions name is in the build and the same, and nothing to do with the visitor | Takes its new slices and actions |
 | It has to do with the visitor's state (below) | Keeps what it was built with. A new name answers `absent`. One line says so |
 | No code, but an action names a call the build lacks or holds differently | Keeps what it was built with. A new owner answers `absent`. One line says which call |
+| No code, but beside an owner this site keeps as built its actions would run one another more than one step deep | Keeps what it was built with, with one line on the console. An action that another ran never runs a further one |
 | Has code, in the build or in the registry | Keeps what it was built with. A new owner answers `absent`. One line says it needs a build |
 
 - **Calls, APIs and maps never change live.** The live definition lists them ([0127](0127-scale-steps-apis-and-maps-register-through-the-door.md)), and a running site does not act on a change to one. The client that sends them was written by the build. So a writer at the registry cannot send a visitor's browser to a new address, or send a call another way.
@@ -167,7 +168,7 @@ The list of owners that have been active still only grows.
 
 ## What happens to sites already running
 
-Nothing. Every key they follow stays and holds what it held. Deploy the registry first, as always.
+Nothing. Every key they follow stays and holds what it held. Deploy the registry first, as always. Once a site builds with this release, its layer also reads the contract a definition brings before it draws, whichever way it follows.
 
 A site takes the new way by moving to `followDefinition` and building again.
 
@@ -193,23 +194,10 @@ A site takes the new way by moving to `followDefinition` and building again.
 - **Card text for people and tools** is a large part of `entries`, and a running page does not read it. [0089](0089-a-site-may-be-fixed-at-build-time.md) already trims it for a fixed site. Trimming it for every site is its own choice.
 - The per key switch for following live that [0012](0012-state-slices-keys-and-owners.md) mentions is not added.
 
-## Order of building
-
-Two lanes. The registry lane goes first with one shared step, then both run side by side.
-
-| Step | Registry lane | Web lane |
-|---|---|---|
-| 1 | `piecesOf` and `assemble` in `packages/definition`, with a test that assembling the pieces gives the definition back | (waits for the shapes) |
-| 2 | `/live` serves `index` and `def:*`, worked out once for each version. `generate` writes `index`. A test holds that the sample's build and registry give the same hashes, fonts aside | `followRegistry` tells of a missing key. `followDefinition`, with tests for out of step, timeout, fallback and last good |
-| 3 | Deploy the registry | `setContract` in the contract layer (#382), after #381, with a test for each row of the two tables |
-| 4 | | The demo site, `tools/live-site`, `docs/using-in-a-site.md` and the gap map move to `followDefinition` |
-
-No new door rule and no new check code.
-
 ## Consequences
 
 - A change costs about what changed, plus an index that grows with the number of blocks and pages.
 - A site never draws a mix of two versions.
-- A new owner made of declarations alone works on open pages. One with code, or with a new call, still needs a build.
+- A new owner made of declarations alone works on open pages. One with code, with a new call, or that has to do with the visitor still needs a build.
 - A writer's change to actions reaches visitors at once, with no build in between. It can only use calls the site already has.
 - The registry keeps and compares about a hundred more keys for the sample.

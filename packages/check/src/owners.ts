@@ -168,6 +168,8 @@ function checkOwnerNames(owner: Owner, out: Problem[]): void {
     const where = `${owner.file}: constraints.${name}`;
     if (!CONSTRAINT_NAME.test(name)) out.push(error('IR612', `The constraint name ${JSON.stringify(name)} is not a plain name.`, where, `Rename it "${owner.name}.<name>", with letters, digits and hyphens, such as "${owner.name}.long-password".`));
     else if (owner.legacy !== true && !name.startsWith(`${owner.name}.`)) out.push(error('IR626', `The owner "${owner.name}" publishes the constraint "${name}", which does not start with its name.`, where, `Rename it "${owner.name}.<name>", such as "${owner.name}.long-password".`));
+    const around = Object.keys(owner.constraints ?? {}).find(other => name.startsWith(`${other}.`));
+    if (around !== undefined) out.push(error('IR626', `The constraint "${name}" is named inside the constraint "${around}".`, where, `Rename one of them, such as "${around}-${name.slice(around.length + 1).replaceAll('.', '-')}", so a path such as "constraint.${around}.min" can only mean one thing.`));
   }
   if (owner.legacy === true) return;
   for (const name of Object.keys(owner.actions)) {

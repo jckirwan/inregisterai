@@ -9,6 +9,12 @@
   "props": {
     "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." }
   },
-  "text": { "text": { "shape": "plain", "required": false, "purpose": "What is wrong. Left out, it shows only what a constraint on its field says." } },
+  "text": {
+    "text": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What is wrong. Left out, it shows only what a constraint on its field says."
+    }
+  },
   "print": "hidden"
 }

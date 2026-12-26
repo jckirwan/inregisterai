@@ -413,4 +413,37 @@ describe('a constraint changes live with the owners that name it (0125)', () => 
       warned.mockClear();
     }
   });
+
+  test('owners kept and taken never make actions run each other round', async () => {
+    const runs = (action: string, more: Partial<Action> = {}): Action => ({ purpose: 'x', runs: [{ action }], ...more }) as unknown as Action;
+    const plainOne = (more: Partial<Action> = {}): Action => ({ purpose: 'x', ...more }) as unknown as Action;
+    const calls = { 'one.send': call('/one') };
+    const sent: string[] = [];
+    const client = { call: async (name: string) => (sent.push(name), {}) } as never;
+    const built = app({ pa: { actions: { 'pa.x': runs('qa.y') } }, qa: { actions: { 'qa.y': plainOne({ call: 'one.send' }) } } }, calls);
+    // "pa" is kept for its new call. "qa" alone would then run what runs it.
+    const next = app({ pa: { actions: { 'pa.x': plainOne(), 'pa.new': plainOne({ call: 'two.send' }) } }, qa: { actions: { 'qa.y': runs('pa.x', { call: 'one.send' }) } } }, { ...calls, 'two.send': call('/two') });
+    const layer = layerOf(built, { client });
+    give(layer, next);
+    await layer.run({ action: 'pa.x', args: {} });
+    await new Promise(done => setTimeout(done, 50));
+    expect(sent).toEqual(['one.send']);
+    expect(lines().some(line => line.includes('"qa"') && line.includes('one step deep'))).toBe(true);
+  });
+
+  test('an action another ran runs nothing further, whatever the contract says', async () => {
+    const sent: string[] = [];
+    const loop = (other: string): Action => ({ purpose: 'x', call: 'one.send', runs: [{ action: other }] }) as unknown as Action;
+    const layer = layerOf(app({ pa: { actions: { 'pa.x': loop('qa.y') } }, qa: { actions: { 'qa.y': loop('pa.x') } } }, { 'one.send': call('/one') }), { client: { call: async (name: string) => (sent.push(name), {}) } as never });
+    await layer.run({ action: 'pa.x', args: {} });
+    await new Promise(done => setTimeout(done, 50));
+    expect(sent).toHaveLength(2);
+  });
+
+  test('an action that writes the product\'s own visitor slice is not taken', async () => {
+    const layer = layerOf(app({ cart: CART }));
+    give(layer, app({ cart: { slices: { cart: number() }, actions: { 'cart.add': set('cart.n'), 'cart.in': set('visitor.status', 'signed-in') } } }));
+    expect((await layer.run({ action: 'cart.in', args: {} })).status).not.toBe('done');
+    expect(at(layer, 'visitor.status')).not.toBe('signed-in');
+  });
 });

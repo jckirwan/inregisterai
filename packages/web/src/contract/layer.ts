@@ -443,9 +443,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   /** As `attempt`, and whatever it throws is an outcome too, so a caller and the console both hear of it. */
-  async function run(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
+  async function run(request: RunRequest, since = visitor?.left() ?? 0, ran = false): Promise<ActionOutcome> {
     try {
-      return await attempt(request, since);
+      return await attempt(request, since, ran);
     } catch (error) {
       return tell({ action: request.action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
     }
@@ -455,15 +455,14 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   function shut(action: string, known: Action): string | undefined {
     const writes = Object.keys(known.sets ?? {});
     const touches = shutActions.has(action) || (known.call !== undefined && shutCalls.has(known.call)) || writes.some(path => [...shutPaths].some(one => reaches(path, one)));
-    return touches ? 'what it keeps or asks for is the visitor\'s in the registry and public in this build, so it is not done until a build' : undefined;
+    return touches ? 'what it keeps or asks for is private in the registry and public in this build, so it is not done until a build' : undefined;
   }
 
   function heed(offered: Pick<WebContract, 'state' | 'actions' | 'calls' | 'apis'>): void {
-    // With no sign-in no one leaves, so there is no one whose values could outlive them.
-    if (visitor?.used !== true || heeded.has(offered)) return;
+    if (heeded.has(offered)) return;
     heeded.add(offered);
     const found = shutBy(
-      { state: slices, actions, calls, isVisitorCall: name => visitor?.isVisitorCall(name) === true, isOfferedVisitorCall: (name, from) => isVisitorIn(from.calls, from.apis ?? options.apis, name) },
+      { state: slices, actions, calls, signIn: visitor?.used === true, isVisitorCall: name => visitor?.isVisitorCall(name) === true, isOfferedVisitorCall: (name, from) => isVisitorIn(from.calls, from.apis ?? options.apis, name) },
       offered,
     );
     const newly = (into: Set<string>, names: readonly string[], line: (name: string) => string): string[] => {
@@ -477,7 +476,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       return added;
     };
     newly(shutPaths, found.paths, name => `The registry has "${name}" as the visitor's, and this build holds it as public, so nothing more is written to it until a build.`);
-    newly(shutActions, found.actions, name => `The action "${name}" writes to public state in this build what the registry's does not, so it is not done until a build.`);
+    newly(shutActions, found.actions, name => `The action "${name}" writes to public state or the address in this build what the registry's does not, so it is not done until a build.`);
     const unmade = newly(shutCalls, found.calls, name => `The registry has the call "${name}" as the visitor's, and this build makes it as public, so it is not made until a build.`);
     // An answer already held was held as public. It goes, and whoever listens is told why there is no other.
     if (unmade.length > 0) {
@@ -486,7 +485,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
-  async function attempt(request: RunRequest, since = visitor?.left() ?? 0): Promise<ActionOutcome> {
+  async function attempt(request: RunRequest, since: number, ran: boolean): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
     let known = ownValue(actions, action);
@@ -560,7 +559,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       state.set(next);
       cache.invalidate(known.invalidates ?? []);
-      void runAfter(known, args, undefined, signal, since);
+      if (!ran) void runAfter(known, args, undefined, signal, since);
       return tell({ action, status: 'done', result: undefined });
     }
 
@@ -598,7 +597,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       // The answers this action made old are marked so, and fetched again where someone is listening.
       cache.invalidate(known.invalidates ?? []);
-      void runAfter(known, args, result, signal, since);
+      if (!ran) void runAfter(known, args, result, signal, since);
       return tell({ action, status: 'done', result });
     } catch (error) {
       // An abort after the call was sent is the caller's own withdrawal, not a failure.
@@ -618,10 +617,10 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return { action, status: 'withdrawn' };
   }
 
-  /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome. */
+  /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome, and runs nothing further (IR627). */
   async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number): Promise<void> {
     for (const next of known.runs ?? []) {
-      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since);
+      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since, true);
     }
   }
 

@@ -1,4 +1,4 @@
-import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, heldKinds, isExtent, isPlace, kindFault, kindWords, settingTakes, stepReads, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
+import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, heldKinds, isExtent, isPlace, kindFault, kindWords, settingTakes, stepReads, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
@@ -420,7 +420,7 @@ function checkText(id: string, tokens: Tokens, out: Problem[], definition: Defin
 
 /** IR514 for one setting of a brand, said of `file`, or undefined. A side asks it of each value it sets (0130). */
 export function unsafeValueProblem(id: string, file: string, name: string, value: string, tokens: Tokens, definition: Definition): Problem | undefined {
-  const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind) ?? (followsTooFar(name, tokens, definition.sharedTokens) ? `the value of "${name}", with every var() followed, is longer than ${MOST_BRAND_VALUE} characters` : undefined);
+  const why = unsafeBrandText(name, value, ownValue(definition.optionalSettings, name)?.kind) ?? (followsTooFar(name, tokens, definition.sharedTokens) ? `the value of "${name}", with every var() followed, is longer than ${MOST_BRAND_VALUE} characters or goes through more than ${MOST_DEEP} settings` : undefined);
   if (why === undefined) return undefined;
   return error('IR514', `In brand "${id}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${name}`, `Write "${name}" as a plain value such as a colour, a length or a font stack, with none of those in it.`);
 }

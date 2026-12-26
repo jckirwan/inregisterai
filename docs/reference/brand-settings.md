@@ -199,7 +199,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 
 | Setting | Takes | Default | What it does | a: Calm and corporate | b: Loud and bold | c: Quiet luxury |
 |---|---|---|---|---|---|---|
-| `--card-border-image` | image | `none` | A picture drawn in a card's border, as a CSS border-image value such as url(/flames.jpg) 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border. | `none` | `none` | `none` |
+| `--card-border-image` | image | `none` | A registered image drawn in a card's border, by its name, then how it is cut, such as frame 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border. | `none` | `none` | `none` |
 | `--title-fill` | gradient | `none` | A gradient drawn inside the letters of the page's own title, such as linear-gradient(to top right, #bc5e3c 45%, #f3eb80). none keeps the plain text colour. | `none` | `none` | `none` |
 | `--title-fill-ink` | colour | `currentColor` | The colour of the title's letters over the fill. Set it to transparent when --title-fill is a gradient, so the gradient shows. currentColor keeps the text colour. | `currentColor` | `currentColor` | `currentColor` |
 | `--display-size` | length, 0px to 400px | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |

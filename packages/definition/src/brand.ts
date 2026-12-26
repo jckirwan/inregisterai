@@ -10,6 +10,8 @@ export const MOST_BRAND_VALUE = 2_000;
 export const MOST_SETTING_NAME = 128;
 /** The most `var()` that one value is followed through. */
 export const MOST_FOLLOWED = 2_000;
+/** The most settings one value may go through, each pointing at the next. */
+export const MOST_DEEP = 32;
 
 /** A comment that is never closed is left as it is. */
 function withoutComments(css: string): string {
@@ -56,9 +58,10 @@ export function referencesIn(value: string): string[] {
   return [...value.matchAll(/var\(\s*(--[\w-]+)\s*\)/g)].map(match => match[1] as string);
 }
 
-/** A value with `var()` followed: `undefined` when it leads nowhere, `null` when it grows past what a value may be. */
+/** A value with `var()` followed: `undefined` when it leads nowhere, `null` when it grows past what a value may be, or goes through too many settings. */
 function follow(name: string, brand: Tokens, shared: Tokens, seen: readonly string[], left: { count: number }): string | undefined | null {
   if (seen.includes(name)) return undefined;
+  if (seen.length > MOST_DEEP) return null;
   const raw = ownValue(brand, name) ?? ownValue(shared, name);
   if (raw === undefined) return undefined;
   if (raw.length > MOST_BRAND_VALUE) return null;
@@ -87,7 +90,7 @@ export function resolveToken(name: string, brand: Tokens, shared: Tokens, seen: 
   return follow(name, brand, shared, seen, { count: MOST_FOLLOWED }) ?? undefined;
 }
 
-/** Whether a setting, with `var()` followed, grows past what a value may be. */
+/** Whether a setting, with `var()` followed, grows past what a value may be or goes through too many settings. */
 export function followsTooFar(name: string, brand: Tokens, shared: Tokens): boolean {
   return follow(name, brand, shared, [], { count: MOST_FOLLOWED }) === null;
 }

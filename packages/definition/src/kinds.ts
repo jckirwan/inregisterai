@@ -1,4 +1,4 @@
-import { MOST_BRAND_VALUE, MOST_FOLLOWED } from './brand.ts';
+import { MOST_BRAND_VALUE, MOST_DEEP, MOST_FOLLOWED } from './brand.ts';
 import { parseColour } from './measure.ts';
 import { ownValue } from './own.ts';
 import { stepSetting } from './scales.ts';
@@ -408,7 +408,7 @@ function isStep(value: string, scaleName: string, definition: Definition, tokens
   if (target === undefined) return false;
   if (scale.steps.some(step => stepSetting(scale, step) === target)) return true;
   const next = ownValue(tokens, target) ?? ownValue(definition.sharedTokens, target);
-  return next !== undefined && !seen.includes(target) && isStep(next, scaleName, definition, tokens, [...seen, target]);
+  return next !== undefined && seen.length <= MOST_DEEP && !seen.includes(target) && isStep(next, scaleName, definition, tokens, [...seen, target]);
 }
 
 /**
@@ -417,7 +417,7 @@ function isStep(value: string, scaleName: string, definition: Definition, tokens
  * may be, or is followed through more pointers than one value may be (`left`).
  */
 function follow(value: string, tokens: Tokens, shared: Tokens, left: { count: number }, seen: readonly string[] = []): string | undefined | null {
-  if (value.length > MOST_BRAND_VALUE) return null;
+  if (value.length > MOST_BRAND_VALUE || seen.length > MOST_DEEP) return null;
   const at = value.indexOf('var(');
   if (at === -1) return value;
   left.count -= 1;

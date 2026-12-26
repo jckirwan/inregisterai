@@ -4,6 +4,7 @@
  * a visitor's, the build would keep their value as public. Nothing here changes anything: the layer does.
  */
 import type { Action, Call, StateSlice } from '@inregister/definition';
+import { addressFields } from '@inregister/definition/address';
 import type { WebContract } from '../definition.ts';
 import { ownValue } from '../own.ts';
 import { stableText } from './cache.ts';
@@ -21,6 +22,8 @@ export interface Holding {
   readonly state: Readonly<Record<string, StateSlice>>;
   readonly actions: Readonly<Record<string, Action>>;
   readonly calls: Readonly<Record<string, Call>>;
+  /** Does this site sign visitors in? With no sign-in no one leaves, so only the page's address is looked at. */
+  readonly signIn: boolean;
   /** Is this call's answer the visitor's own, as this site holds it? */
   readonly isVisitorCall: (call: string) => boolean;
   /** Is this call's answer the visitor's own, as the offered contract has it? */
@@ -29,6 +32,11 @@ export interface Holding {
 
 const inside = (path: string, name: string): boolean => path === name || path.startsWith(`${name}.`);
 export const reaches = (a: string, b: string): boolean => inside(a, b) || inside(b, a);
+
+/** Does a write to this path reach a field kept in the page's address? */
+function inAddress(state: Readonly<Record<string, StateSlice>>, path: string): boolean {
+  return Object.entries(state).some(([name, slice]) => slice.visitor !== true && addressFields(slice.address).some(({ field }) => reaches(path, `${name}.${field}`)));
+}
 
 /** Every input a value is made from, such as "args.name". */
 function inputsOf(value: unknown): string[] {
@@ -60,11 +68,15 @@ export function shutBy(held: Holding, offered: Pick<WebContract, 'state' | 'acti
     if (is === undefined) return false;
     const judged = new Set(Object.entries(is.sets ?? {}).flatMap(([path, value]) => (offeredTheirs.some(one => reaches(path, one)) ? [] : inputsOf(value))));
     const unjudged = (value: unknown): boolean => inputsOf(value).some(input => !judged.has(input));
+    // An address is kept in history and sent on, and the door lets less into one than into other state.
+    const forAddress = new Set(Object.entries(is.sets ?? {}).flatMap(([path, value]) => (inAddress(offered.state, path) ? inputsOf(value) : [])));
+    if (Object.entries(was.sets ?? {}).some(([path, value]) => inAddress(held.state, path) && inputsOf(value).some(input => !forAddress.has(input)))) return true;
+    if (!held.signIn) return false;
     const offeredRuns = new Set((is.runs ?? []).map(run => stableText(run)));
     return (
       Object.entries(was.sets ?? {}).some(([path, value]) => isPublic(path) && unjudged(value)) ||
       (was.runs ?? []).some(run => !offeredRuns.has(stableText(run)) && unjudged(run) && writesPublic(ownValue(held.actions, run.action)))
     );
   });
-  return { paths, calls, actions };
+  return held.signIn ? { paths, calls, actions } : { paths: [], calls: [], actions };
 }

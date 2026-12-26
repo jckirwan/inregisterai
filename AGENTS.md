@@ -17,7 +17,7 @@ The diagram and the gap map, which says what is built, partial or missing, are i
 
 ## The rule
 
-**Every issue and pull request names the box it serves.** Work that serves no box needs the maintainer's agreement before it starts ([0002](docs/decisions/0002-not-a-component-library.md)). Blocks are the most visible part and the easiest to demo, which is exactly why this rule exists.
+**Every issue and pull request names the box it serves.** Work that serves no box needs the maintainer's agreement before it starts ([0002](docs/decisions/0002-not-a-component-library.md)). Blocks are the most visible part and the easiest to demo, which is exactly why this rule exists. In the gap map, a row with something missing names an open issue. A closed one does not count.
 
 Before you design anything, read the decision records for the box you are in: [docs/decisions/](docs/decisions/README.md). If your change goes against one, stop and say so. A record is replaced by a new record, never by a quiet change.
 
@@ -44,7 +44,7 @@ Task skills live in `.claude/skills/`: `add-an-atom`, `add-a-check-rule`, `chang
 | `packages/definition` | Reads a definition, its types and shorthand, and holds the product's base in `base/`: the base brand config, the neutral brand and the base icons ([0132](docs/decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)) |
 | `packages/check` | The check: every rule, each problem with a code, a place and a fix |
 | `packages/generate` | Writes what each platform needs, plus `find` and the docs reference |
-| `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followRegistry` |
+| `packages/web` | The web target: blocks as custom elements, the page drawer, the contract layer, `followDefinition` and `followRegistry` |
 | `packages/service` | The registry: the door, MCP, HTTP, `/live`, sign-in, storage, its gateway for site tokens |
 | `packages/gateway` | The gateway a site mounts: calls by name, every token held on the server (0060) |
 | `packages/release` | A release a site can use without this source, also built as `@inregisterai/release` on npm (publish it before `migrate`) |

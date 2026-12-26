@@ -1,6 +1,6 @@
 # 0054. A fourth layer: content, language and region
 
-**Status:** Accepted, 2026-12-14, by the maintainer, in discussion. Not built yet. Adds to [0003](0003-three-layers-each-a-base-plus-an-empty-registry.md), which keeps its three layers and their shape Partly replaced by [0069](0069-a-small-set-of-named-operations-composed-through-args.md): for derivations, a site combines the product's helpers and cannot add its own until a helper code registry (#335). Partly replaced by [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md): state holds a constraint, not a field, the rules are a closed list with no pattern, and a company adds none of its own.
+**Status:** Accepted, 2026-12-14, by the maintainer, in discussion. Built in parts, which the [gap map](../architecture.md#the-four-layers-and-what-holds-them) lists. Adds to [0003](0003-three-layers-each-a-base-plus-an-empty-registry.md), which keeps its three layers and their shape. Partly replaced by [0069](0069-a-small-set-of-named-operations-composed-through-args.md): for derivations, a site combines the product's helpers and cannot add its own until a helper code registry (#335). Partly replaced by [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md): state holds a constraint, not a field, the rules are a closed list with no pattern, and a company adds none of its own.
 **Box:** All layers: a new layer, **Content, language and region**, and new boxes in State and in UI config and brand
 
 ## Context

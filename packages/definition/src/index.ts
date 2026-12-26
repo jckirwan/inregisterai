@@ -28,7 +28,7 @@ export { contrast, parseHex } from './color.ts';
 export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';
 export type { Colour, Measured } from './measure.ts';
 export { aliasOwner, aliasOwners, drawableTargets, elementExport, handledParts, hasSlot, knownTargets, leftOutFor, tiedToAnId, usedNames } from './registry.ts';
-export { MOST_BRAND_VALUE, MOST_SETTING_NAME, followsTooFar, parseTokens, referencesIn, resolveToken } from './brand.ts';
+export { MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, followsTooFar, parseTokens, referencesIn, resolveToken } from './brand.ts';
 export { BREAKPOINTS, BREAKPOINT_NAMES, CONTAINERS, isContainerName, parseResponsive, parseScreenSteps, valueAt } from './responsive.ts';
 export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep, ScreenStep, ScreenSteps } from './responsive.ts';
 export { expandCardComposition, expandCardShapes, expandItems, expandNode, expandSchema, expandValue, print, sameData, shortenCard, shortenItems, shortenNode, shortenSchema, shortenValue } from './shorthand.ts';
