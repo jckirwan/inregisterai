@@ -23,4 +23,4 @@
 - A restart of a hosted registry has no last good version of files already broken on its disk. It starts on them and `/health` answers `503`, as before.
 - A release with a stricter check may hold back saved changes. They are not lost, but a later change to the same file replaces the stored copy.
 - A change through the door is written from the version being served. It can write over a broken outside edit of the same words file.
-- The canned answers in `contract/mock/` are not part of the check, so this does not cover them.
+- The canned answers in `contract/mock/` were not part of the check when this was written. Since #399 they are (IR686), so this covers them too.
