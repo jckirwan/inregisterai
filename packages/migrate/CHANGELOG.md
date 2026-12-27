@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.2.0 - Unreleased
+## 0.2.0 - 2026-12-27
 
 It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 

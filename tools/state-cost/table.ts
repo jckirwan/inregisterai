@@ -29,16 +29,18 @@ interface Step {
   readonly change: Change;
   readonly back: Change;
   readonly rows: number;
+  /** How many times each page makes the change, where that is not `RUNS`. A quick change needs more: one pause of a few milliseconds is a large part of it. */
+  readonly runs?: number;
 }
 
 const STEPS: readonly Step[] = [
-  { name: 'filter-to-60', change: ['early'], back: ['early'], rows: 60 },
+  { name: 'filter-to-60', change: ['early'], back: ['early'], rows: 60, runs: 31 },
   { name: 'filter-back-to-300', from: ['early'], change: ['early'], back: ['early'], rows: 300 },
   { name: 'sort', change: ['sorted'], back: ['sorted'], rows: 300 },
-  { name: 'typed-letter', change: ['words', 'q'], back: ['words', ''], rows: 150 },
+  { name: 'typed-letter', change: ['words', 'q'], back: ['words', ''], rows: 150, runs: 31 },
 ];
 
-const RUNS = 7;
+const RUNS = 15;
 const STYLE_STEP = 'sort-style';
 const ROOT = resolve(import.meta.dir, '..', '..');
 const middle = (times: number[]): number => [...times].sort((a, b) => a - b)[times.length >> 1] ?? 0;
@@ -108,7 +110,8 @@ export async function tableCost(browser: Browser, budgets: Readonly<Record<strin
 
     for (const step of steps) {
       const times: number[][] = [[], []];
-      for (let run = 0; run < RUNS; run += 1) {
+      const runs = step.runs ?? RUNS;
+      for (let run = 0; run < runs; run += 1) {
         for (const [side, page] of pages.entries()) {
           await page.bringToFront();
           if (step.from !== undefined) await call(page, 'run', ...step.from);
@@ -123,7 +126,7 @@ export async function tableCost(browser: Browser, budgets: Readonly<Record<strin
       const budget = budgets[step.name];
       if (budget === undefined) failures.push(`table ${step.name}: no budget in budgets.json`);
       else if (ratio > budget.times) failures.push(`table ${step.name}: ${ratio.toFixed(2)} times plain DOM, over its ${budget.times}`);
-      lines.push(`table ${step.name.padEnd(28)} ${ours.toFixed(1).padStart(6)}ms, plain DOM ${theirs.toFixed(1).padStart(6)}ms, ${ratio.toFixed(2)} times (of ${RUNS}: ${Math.min(...(times[0] as number[])).toFixed(1)} to ${Math.max(...(times[0] as number[])).toFixed(1)})`);
+      lines.push(`table ${step.name.padEnd(28)} ${ours.toFixed(1).padStart(6)}ms, plain DOM ${theirs.toFixed(1).padStart(6)}ms, ${ratio.toFixed(2)} times (of ${runs}: ${Math.min(...(times[0] as number[])).toFixed(1)} to ${Math.max(...(times[0] as number[])).toFixed(1)})`);
     }
 
     if (styles) {
