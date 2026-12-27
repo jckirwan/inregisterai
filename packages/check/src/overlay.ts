@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast, fillOptional, writtenSettings } from '@inregister/definition';
+import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast, fillOptional, writtenSettings, ownWords, withBaseWords } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice, Tokens } from '@inregister/definition';
 
@@ -232,6 +232,17 @@ function sidesLaidOver(definition: Definition, overlay: Overlay): Pick<Definitio
   return { sides: { ...definition.sides, dark } };
 }
 
+/**
+ * The words after a change. The change is laid over the definition's own words, and the base is laid under them again (0139):
+ * a site's word taken out shows the product's once more. A null on a word that only the base holds takes it out.
+ */
+function wordsLaidOver(definition: Definition, overlay: Overlay, manifest: Definition['manifest']): Pick<Definition, 'words' | 'filledWords'> {
+  const own = Object.fromEntries(Object.entries(definition.words).map(([language, words]) => [language, ownWords(words, ownValue(definition.filledWords, language))]));
+  const nulled = Object.values(overlay.words ?? {}).flatMap(words => Object.entries(words ?? {}).flatMap(([key, value]) => (value === null ? [key] : [])));
+  const without = new Set(nulled.filter(key => !Object.values(own).some(words => Object.hasOwn(words, key))));
+  return withBaseWords(mergedDeep(own, overlay.words), definition.wordBase ?? {}, manifest.languages, without);
+}
+
 export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {
   const { overlay, tooDeep } = withoutDeep(given, file);
   const { shared, ...brandChanges } = overlay.brands ?? {};
@@ -263,7 +274,7 @@ export function applyOverlay(definition: Definition, given: Overlay, file: strin
     scales,
     // The overlay is a site's own scales file, so every step it adds is the site's.
     siteSteps: overlay.scales === undefined ? (definition.siteSteps ?? {}) : addedSteps({ scales: definition.scales }, { scales: overlay.scales }, definition.siteSteps),
-    words: mergedDeep(definition.words, overlay.words),
+    ...wordsLaidOver(definition, overlay, merged(definition.manifest as unknown as Readonly<Record<string, unknown>>, manifestChanges) as unknown as Definition['manifest']),
     ...brandsLaidOver(definition, merged(definition.sharedTokens, shared), brandChanges),
     ...sidesLaidOver(definition, overlay),
     floors: [...definition.floors, ...(overlay.floors ?? [])],

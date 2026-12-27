@@ -1,0 +1,17 @@
+{
+  "format.missing": "Inconnu",
+  "format.ordinal": { "one": "{count}er", "other": "{count}e" },
+  "constraint.required": "Remplissez ce champ.",
+  "constraint.min-length": { "one": "Saisissez au moins {length} caractère.", "many": "Saisissez au moins {length} caractères.", "other": "Saisissez au moins {length} caractères." },
+  "constraint.max-length": { "one": "Saisissez au plus {length} caractère.", "many": "Saisissez au plus {length} caractères.", "other": "Saisissez au plus {length} caractères." },
+  "constraint.digits": "Utilisez uniquement des chiffres.",
+  "constraint.email": "Saisissez une adresse e-mail, comme nom@example.com.",
+  "constraint.url": "Saisissez une adresse web, comme https://example.com.",
+  "constraint.at-least": "Le minimum autorisé est {min}.",
+  "constraint.at-most": "Le maximum autorisé est {max}.",
+  "constraint.not-past": "Choisissez aujourd'hui ou un jour plus tard.",
+  "constraint.matches": "Les deux valeurs ne correspondent pas.",
+  "constraint.open-day": "Ce jour est fermé.",
+  "constraint.file-type": "Ce type de fichier n'est pas accepté.",
+  "constraint.file-size": "Ce fichier est trop volumineux."
+}

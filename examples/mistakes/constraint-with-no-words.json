@@ -1,5 +1,5 @@
 {
-  "story": "An AI tool added a rule and no message for it.",
+  "story": "An AI tool added a rule and took out the product's message for it.",
   "owners": {
     "signup": {
       "purpose": "Starting a free trial.",
@@ -43,6 +43,17 @@
       "code": {
         "web": "signup.ts"
       }
+    }
+  },
+  "words": {
+    "en": {
+      "constraint.url": null
+    },
+    "es": {
+      "constraint.url": null
+    },
+    "fr": {
+      "constraint.url": null
     }
   }
 }

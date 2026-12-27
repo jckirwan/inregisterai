@@ -5,6 +5,7 @@ import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { BASE_CONFIG, floorsOnBase, scalesOnBase } from './base.ts';
+import { BASE_WORDS, withBaseWords } from './words.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { MOST_NESTED, nestsPast } from './depth.ts';
@@ -302,6 +303,11 @@ export function loadDefinition(root: string): Definition {
     for (const file of jsonFiles(join(root, 'words', language))) Object.assign(ownValue(words, language) as Words, readJson<Words>(file));
   }
 
+  // Under the definition's words is the base (0139): a library's copy of it, or the product's own when there is no library.
+  // A library from before it has none.
+  const wordBase: Readonly<Record<string, Words>> = libraryRoot === undefined ? BASE_WORDS : Object.fromEntries(jsonFiles(join(libraryRoot, 'words')).map(file => [basename(file, '.json'), readJson<Words>(file)]));
+  const layered = withBaseWords(words, wordBase, manifest.languages);
+
   const content: Record<string, Record<string, unknown>> = {};
   for (const file of jsonFiles(join(root, 'content'))) {
     const match = /([^/\\]+)\.([a-z-]+)\.json$/i.exec(file);
@@ -390,7 +396,9 @@ export function loadDefinition(root: string): Definition {
     behaviourSources,
     ...(Object.keys(variants).length === 0 ? {} : { variants }),
     ...(Object.keys(providers).length === 0 ? {} : { providers, providerSources }),
-    words,
+    words: layered.words,
+    wordBase,
+    filledWords: layered.filledWords,
     content,
     contract: {
       calls: expandItems(optionalJson<Record<string, Call>>(join(contractDir, 'calls.json'), {}), 'contract/calls.json', loadProblems),

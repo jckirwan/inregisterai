@@ -136,6 +136,7 @@ const changeShape = {
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name. A new place for a visitor\'s login or a secret needs the maintainer'),
+  formatters: z.record(z.string(), z.unknown()).optional().describe('Formatters of your own by name, written to formatters.json: { purpose, kind, cases, and the settings of its kind }, such as { "purpose": "A distance.", "kind": "unit", "unit": "kilometer", "cases": [{ "value": 5, "language": "en", "gives": "5 km" }] }. find one first. null removes one of yours'),
   helpers: z.record(z.string(), z.unknown()).optional().describe('Helpers of your own by name, with a dot in it. Use find first: one may do this already. helpers["stock.tone"] = { purpose, value, takes, returns, steps: { low: { "@value": "compare", "is": "below", "than": "@args.few" }, tone: { "@steps.low": "match", "to": true, "then": "warning", "else": "success" } }, gives: "@steps.tone", cases: [{ value: 3, args: { few: 5 }, gives: "warning" }] }. Each step is one of the product\'s helpers and reads only @value, @args and the steps above. There is no code. The door runs every case. A page uses it as { "@item.left": "stock.tone", "few": 5 }. For real sums, call a backend. null removes one no page uses'),
   locks: z
     .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
@@ -168,7 +169,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const note = registry.iconNote(query);
       const noteLine = note === '' ? '' : `\n${note}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${registry.findKinds(query)}${iconLines}${noteLine}`);
+      const said = registry.findWords(query);
+      const wordLines = said.length === 0 ? '' : `\n\nWords already written (use as "#<key>"):\n${said.map(one => `- ${one.key}: ${JSON.stringify(one.text)}`).join('\n')}`;
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${wordLines}${registry.findKinds(query)}${iconLines}${noteLine}`);
     },
   );
 
