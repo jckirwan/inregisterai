@@ -1,0 +1,43 @@
+{
+  "name": "shadcn-text-variants",
+  "kind": "variants",
+  "block": "text",
+  "as": "shadcn",
+  "purpose": "The shadcn/ui text styles as named looks of the text atom: lead, large, small and muted.",
+  "aliases": [
+    "text variants",
+    "typography variants",
+    "shadcn typography"
+  ],
+  "variants": {
+    "lead": {
+      "purpose": "The opening words of a page, larger and quieter.",
+      "settings": {
+        "size": "lede",
+        "tone": "muted"
+      }
+    },
+    "large": {
+      "purpose": "A few words that stand out.",
+      "settings": {
+        "size": "lede",
+        "weight": "semibold"
+      }
+    },
+    "small": {
+      "purpose": "A short, tight line such as a label.",
+      "settings": {
+        "size": "small",
+        "weight": "medium",
+        "leading": "tight"
+      }
+    },
+    "muted": {
+      "purpose": "A quiet note.",
+      "settings": {
+        "size": "small",
+        "tone": "muted"
+      }
+    }
+  }
+}
