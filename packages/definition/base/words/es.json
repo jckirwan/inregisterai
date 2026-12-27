@@ -1,6 +1,6 @@
 {
   "format.missing": "Sin dato",
-  "format.ordinal": { "other": "{count}.º" },
+  "format.ordinal": { "one": "{count}.º", "other": "{count}.º" },
   "constraint.required": "Rellena este campo.",
   "constraint.min-length": { "one": "Escribe al menos {length} carácter.", "many": "Escribe al menos {length} caracteres.", "other": "Escribe al menos {length} caracteres." },
   "constraint.max-length": { "one": "Escribe como máximo {length} carácter.", "many": "Escribe como máximo {length} caracteres.", "other": "Escribe como máximo {length} caracteres." },

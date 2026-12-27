@@ -734,6 +734,20 @@ export class Registry {
     return findKinds(this.#definition, words);
   }
 
+  /**
+   * One word by its key, in every language that has it, each said to be the site's own or the product's (0139). `find`
+   * names words, so `get` gives them. `undefined` when no language has the key.
+   */
+  word(key: string): { readonly language: string; readonly text: string | PluralForms; readonly product: boolean }[] | undefined {
+    this.#catchUp();
+    const { words, filledWords, manifest } = this.#definition;
+    const said = manifest.languages.flatMap(language => {
+      const text = ownValue(ownValue(words, language), key);
+      return text === undefined ? [] : [{ language, text, product: (ownValue(filledWords, language) ?? []).includes(key) }];
+    });
+    return said.length === 0 ? undefined : said;
+  }
+
   /** The behaviours, formatters and names left out on purpose that have this name. `get` gives the first where no block has it. */
   parts(name: string): readonly Got[] {
     return partsNamed(this.#definition, this.recipes, name);
