@@ -72,6 +72,8 @@ export interface Overlay {
   /** What `state/tiers.json` holds. `null` takes the file away. */
   readonly tiers?: Readonly<Record<string, unknown>> | null;
   readonly contract?: {
+    /** Canned answers, as the files in contract/mock/ hold them. */
+    readonly mock?: Readonly<Record<string, unknown>>;
     readonly calls?: Readonly<Record<string, Call | null>>;
     readonly apis?: Readonly<Record<string, Api | null>>;
     readonly maps?: Readonly<Record<string, AnswerMap | null>>;
@@ -307,6 +309,7 @@ export function applyOverlay(definition: Definition, given: Overlay, file: strin
       apis: merged(definition.contract.apis, contract.apis),
       maps: merged(definition.contract.maps, maps),
     },
+    ...(contract.mock === undefined ? {} : { mocks: merged(definition.mocks ?? {}, contract.mock) }),
   };
 }
 

@@ -1230,6 +1230,8 @@ export interface Definition {
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: Contract;
+  /** The canned answers in `contract/mock/`, by call name: they stand in for a backend and are never part of a release. */
+  readonly mocks?: Readonly<Record<string, unknown>>;
   /** Every owner of state, by name. `contract.state` and `contract.actions` hold what they all provide together. */
   readonly owners: Readonly<Record<string, Owner>>;
   /** The registry's own file of tiers. */

@@ -47,6 +47,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR675 a backend operation a call uses has "returns": {}, so it is not compared (a warning)
  * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
+ * IR686 a canned answer in contract/mock/ does not fit what its call returns, or is for a call there is not
  */
 export function checkContract(definition: Definition): Problem[] {
   const out = problemList();
@@ -66,10 +67,30 @@ export function checkContract(definition: Definition): Problem[] {
   checkCache(definition, out);
   checkSession(definition, out, trace);
   checkPaged(definition, out);
+  checkMocks(definition, out);
   for (const card of allCards(definition)) {
     if (isPage(card)) checkPageAgainstBackend(definition, card, out);
   }
   return out;
+}
+
+/**
+ * A canned answer stands in for the backend's own, so it is held to what the call returns, as a real one is when it arrives.
+ * A map is given the same answer, so a mapped call's is held to it too.
+ */
+function checkMocks(definition: Definition, out: Problem[]): void {
+  for (const [name, answer] of Object.entries(definition.mocks ?? {})) {
+    const where = `contract/mock/${name}.json`;
+    const call = ownValue(definition.contract.calls, name);
+    if (call === undefined) {
+      const [near] = closestIn(definition, name, definition.contract.calls, 1);
+      out.push(error('IR686', `The canned answer "${name}" is for a call the contract does not have.`, where, near === undefined ? 'Name the file after a call in contract/calls.json, or delete it.' : `Name the file after a call, such as "${near}.json", or delete it.`));
+      continue;
+    }
+    if (call.returns === undefined) continue;
+    const faults = validate(answer, call.returns, 'answer');
+    if (faults.length > 0) out.push(error('IR686', `The canned answer of "${name}" does not fit what the call returns: ${faults.slice(0, 3).join('; ')}.`, where, 'Write the answer the way the backend sends it, or correct "returns" on the call if the backend changed.'));
+  }
 }
 
 /** The cache: what a call may say about itself, and which actions may touch it. */

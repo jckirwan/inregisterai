@@ -16,6 +16,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'file-kinds-by-their-endings.json': ['IR679'],
   'closed-days-from-a-call-that-changes.json': ['IR684'],
   'constraint-that-is-not-there.json': ['IR677'],
+  // Canned answers.
+  'canned-answer-that-drifted.json': ['IR686'],
   'must-on-an-input-not-taken.json': ['IR678'],
   'constraint-with-a-rule-of-its-own.json': ['IR679'],
   'constraint-on-the-wrong-type.json': ['IR680'],
