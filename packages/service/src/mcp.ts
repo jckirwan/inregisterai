@@ -116,6 +116,7 @@ const changeShape = {
     })
     .optional()
     .describe('Things to take out'),
+  cleanUp: z.union([z.literal('list'), z.array(z.string())]).optional().describe('The clean-up of unused files, sent alone: "list" gives the stored files nothing has named since they were uploaded and writes nothing; then send their hashes to take those out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
@@ -295,6 +296,8 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const kept = answer.kept === undefined ? '' : `\nAlready here, so left as they are: ${answer.kept.join(', ')}.`;
       const standing = answer.standing === undefined ? '' : `\nStill wrong where you changed things, from before this change. The check fails until these are put right:\n${problemLines(answer.standing)}`;
       const warnings = `${standing}${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
+      // Only the clean-up's list is accepted with nothing written.
+      if (answer.written.length === 0 && (change as Change).cleanUp !== undefined) return text(`Nothing was written. ${answer.problems.length === 0 ? 'The clean-up finds no file to take out. A file uploaded before this list was kept is not on it: see IR831 and "remove.files".' : `\n${problemLines(answer.problems)}`}`);
       return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );

@@ -22,6 +22,7 @@ import type { Held } from './guard.ts';
 import { partsNamed } from './parts.ts';
 import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
 import { askedToTakeOut, stillUsed, takenFiles, withoutTaken } from './take-out.ts';
+import { UPLOADS_FILE, namedIn, neverNamed, uploadsText } from './clean-up.ts';
 import { newSends } from './sends.ts';
 import type { ScaleSteps } from './door-kinds.ts';
 import { find, findFormatters } from '../../generate/src/find.ts';
@@ -79,6 +80,11 @@ export interface Change {
    * (steps[scale]) take out a brand or a scale step nothing uses, on the maintainer's word only (0135).
    */
   readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[]; readonly brands?: readonly string[]; readonly steps?: Readonly<Record<string, readonly (string | number)[]>> };
+  /**
+   * The clean-up of unused files (0135), sent alone. "list" gives the stored files that nothing has named since they were
+   * uploaded, and writes nothing. A list of their hashes takes exactly those out.
+   */
+  readonly cleanUp?: 'list' | readonly string[];
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
   /**
@@ -257,6 +263,7 @@ const CHANGE_PARTS = {
   calls: true,
   helpers: true,
   locks: true,
+  cleanUp: true,
 } as const satisfies Record<keyof Required<Change>, true | Readonly<Record<string, true>>>;
 
 /** What is said about a part the door does not know, here and by the MCP tool's own reading of what it is sent. */
@@ -783,6 +790,7 @@ export class Registry {
     const lost = lostName(given);
     const unknown = lost === undefined ? unknownParts(given) : [refusal('"__proto__" cannot be a name, so what it holds would not be kept.', lost, 'Give it another name.')];
     if (unknown.length > 0) return { accepted: false, version: this.#version, problems: unknown, written: [] };
+    if (given.cleanUp !== undefined) return this.#cleanUp(given, before, options);
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
     const inLanguages = new Set(languages);
     const refused: Problem[] = absentNames(given, before);
@@ -1227,6 +1235,10 @@ export class Registry {
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
     const full = this.#options.room?.(adding);
     if (full !== undefined) return { accepted: false, version: this.#version, problems: [refusal(full, '(the definition folder)', 'Remove something that is not needed, then send the change again.')], written: [] };
+    // A stored file this change names, or takes out, is no longer one that nothing has named (0135).
+    const unnamed = neverNamed(this.root);
+    const still = unnamed.filter(hash => !goneHashes.has(hash) && ![...writes.values()].some(text => text.includes(hash)));
+    if (still.length < unnamed.length) writes.set(UPLOADS_FILE, uploadsText(still));
     const failure = this.#putInPlace(writes, removals);
     if (failure !== undefined) return { accepted: false, version: this.#version, problems: [refusal(`Nothing was written. ${failure}`, '(the definition folder)', 'Check that the folder can be written to, then send the change again.')], written: [] };
     written.push(...writes.keys(), ...removals);
@@ -1242,6 +1254,41 @@ export class Registry {
     }
     this.#postGenerate();
     return { accepted: true, version: this.#version, problems: warnings, written, ...standing };
+  }
+
+  /**
+   * The clean-up of unused files (0135). Only a file on the list of those nothing has named, that no file of the definition
+   * names now and that is the definition's own, is listed or taken out.
+   */
+  #cleanUp(change: Change, before: Definition, options: { dryRun?: boolean; who?: string }): Answer {
+    const no = (code: string, message: string, fix: string): Answer => ({ accepted: false, version: this.#version, problems: [{ code, severity: 'error', message, where: '(the change): cleanUp', fix }], written: [] });
+    const { cleanUp, ...rest } = change;
+    if (Object.values(rest).some(part => part !== undefined)) return no('IR912', '"cleanUp" is sent alone, so what it takes out is what it listed.', 'Send the rest of the change in a call of its own.');
+    if (cleanUp !== 'list' && !(Array.isArray(cleanUp) && cleanUp.length > 0 && cleanUp.every(hash => typeof hash === 'string'))) return no('IR912', '"cleanUp" is "list", or the hashes of the files to take out.', 'Send { "cleanUp": "list" } first.');
+    const listed = neverNamed(this.root);
+    const named = namedIn([this.root, ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))], listed);
+    const locked = new Set(before.lockedAssets ?? []);
+    const free = new Map(
+      listed.flatMap(hash => {
+        const stored = named.has(hash) || locked.has(hash) ? undefined : ownValue(before.assetFiles, hash);
+        const path = stored === undefined ? undefined : this.#ownAssetPath(stored.path, join('assets', 'files'));
+        return stored === undefined || path === undefined ? [] : [[hash, { path, size: stored.bytes }] as const];
+      }),
+    );
+    if (cleanUp === 'list') {
+      const problems: Problem[] = [...free].map(([hash, file]) => ({ code: 'IR910', severity: 'warning', message: `The clean-up would take out ${hash}, ${file.size} bytes, which nothing has named since it was uploaded.`, where: file.path, fix: `Send { "cleanUp": ["${hash}"] }, with each hash to take out.` }));
+      return { accepted: true, version: this.#version, problems, written: [] };
+    }
+    const wrong = cleanUp.filter(hash => !free.has(hash));
+    if (wrong.length > 0) return no('IR911', `The clean-up cannot take out ${wrong.map(hash => `"${hash.slice(0, 12)}"`).join(', ')}. Something names it, or once did, or there is no such stored file.`, 'Send { "cleanUp": "list" } and give hashes from its answer, whole.');
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: [], written: [] };
+    const removals = [...new Set(cleanUp)].map(hash => free.get(hash)!.path);
+    const writes = new Map([[UPLOADS_FILE, uploadsText(listed.filter(hash => !cleanUp.includes(hash)))]]);
+    const failure = this.#putInPlace(writes, removals);
+    if (failure !== undefined) return no('IR900', `Nothing was removed. ${failure}`, 'Check that the folder can be written to, then send the change again.');
+    const written = [...writes.keys(), ...removals];
+    this.#adopt(written, options.who, true);
+    return { accepted: true, version: this.#version, problems: [], written };
   }
 
   /** What stops each brand the definition does not have from being added. */
@@ -1358,13 +1405,16 @@ export class Registry {
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(temp, bytes);
       renameSync(temp, target);
+      // Nothing names it yet, so the clean-up may take it out until something does (0135).
+      writeFileSync(temp, uploadsText([...new Set([...neverNamed(this.root), file])]));
+      renameSync(temp, join(this.root, UPLOADS_FILE));
       this.reload();
     } catch (problem) {
       rmSync(temp, { force: true });
       rmSync(target, { force: true });
       return { accepted: false, status: 500, message: `Nothing was stored. ${problem instanceof Error ? problem.message : String(problem)} Check that the definition folder can be written to, then send the file again.` };
     }
-    this.#adopt([path], options.who, true);
+    this.#adopt([path, UPLOADS_FILE], options.who, true);
     return { accepted: true, file, type, created: true, version: this.#version };
   }
 
