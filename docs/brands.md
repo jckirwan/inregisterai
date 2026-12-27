@@ -633,7 +633,7 @@ A brand may also say what differs for a reader who asks for more contrast (`pref
 - A dark more contrast side needs a dark side to lie over (IR546). Taking a dark side away takes this one with it, in the same change.
 - It follows `data-color-scheme` as the dark side does. It applies on a screen, never in print. Forced colours still replace every colour.
 - Through the door it is `register { "more-contrast": { "a": { "--rule-width": "2px" } } }`, or `"dark.more-contrast"`.
-- A change to the brand itself is checked against its sides too. A colour made stronger than the side's own is refused until the side is changed with it.
+- A change to the brand itself is checked against its sides too. A colour made stronger than the side's own is refused until the side is changed with it. The message names the side's file.
 
 ## A finger needs more room
 

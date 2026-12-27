@@ -27,6 +27,16 @@ export function checkWith(change: (definition: Mutable<Definition>) => void): Pr
   return check(copy as Definition);
 }
 
+/**
+ * Takes the sample's more contrast sides off a test's own copy (0130). A test that writes a brand's settings straight into
+ * the definition leaves them marked as filled, so a side laid over it fills them again, which no loader or door does.
+ */
+export function dropContrastSides(definition: Mutable<Definition>): void {
+  const sides = definition.sides as Record<string, unknown> | undefined;
+  delete sides?.['more-contrast'];
+  delete sides?.['dark.more-contrast'];
+}
+
 export function codes(problems: readonly Problem[]): string[] {
   return problems.map(problem => problem.code);
 }

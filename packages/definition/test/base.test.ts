@@ -125,7 +125,7 @@ describe('the neutral brand', () => {
     put(join(root, 'inregister.json'), JSON.stringify({ ...manifest, brands: ['neutral'], defaultBrand: 'neutral', brandNames: { neutral: 'Neutral' } }));
     put(join(root, 'brands', 'neutral.css'), NEUTRAL_BRAND.css);
     // A side goes with its brand (0130).
-    for (const side of SIDE_NAMES) rmSync(join(root, 'brands', sideFile('a', side)));
+    for (const side of SIDE_NAMES) rmSync(join(root, sideFile('a', side)));
     // The sample's own pages and logo name its brands a, b and c, which this leaves out. Nothing else is wrong.
     expect(check(loadDefinition(root)).filter(problem => !['IR115', 'IR823'].includes(problem.code))).toEqual([]);
   });

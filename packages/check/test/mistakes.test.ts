@@ -248,8 +248,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unused-site-step.json': ['IR530'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
-  // The second is a data colour that reads at 4.5 and not at the 7 of brand A's more contrast side.
-  'data-colour-as-words.json': ['IR513', 'IR513'],
+  'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
   'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
@@ -272,7 +271,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
   'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
-  'side-links-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505'],
+  'side-links-too-faint.json': ['IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],

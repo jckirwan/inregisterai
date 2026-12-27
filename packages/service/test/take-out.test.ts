@@ -103,9 +103,11 @@ describe('a brand', () => {
 
   test('the files of its more contrast side go with it, and the side is not left behind', () => {
     accepted(newBrand());
-    accepted({ 'more-contrast': { d: { '--color-text': '#000000' } } });
+    // The new brand is a copy of brand a, so it takes brand a's side to reach the raised floors.
+    const side = { ...registry.definition.sides?.['more-contrast']?.['a'] };
+    accepted({ 'more-contrast': { d: side } });
     expect(existsSync(join(root, 'brands', 'd.more-contrast.css'))).toBe(true);
-    expect(refused({ remove: { brands: ['d'] }, 'more-contrast': { d: { '--color-text': '#000000' } } })).toContain('both sets and takes out');
+    expect(refused({ remove: { brands: ['d'] }, 'more-contrast': { d: side } })).toContain('both sets and takes out');
     accepted({ remove: { brands: ['d'] } });
     expect(readdirSync(join(root, 'brands')).filter(file => file.startsWith('d.'))).toEqual([]);
     expect(Object.keys(loadDefinition(root).sides?.['more-contrast'] ?? {})).not.toContain('d');
