@@ -4,10 +4,14 @@
  * newest index, so what it draws is one version of the registry. It is built on `followRegistry`: one socket, one client.
  *
  * With no index (an older build or an older registry) it follows the whole `definition` and `plan` instead.
+ *
+ * The `brands` key is followed in parts too (record 0135), and `onState` is still handed the whole sheet as `brands`.
  */
-import { assemble, cutPieces, INDEX_KEY, PIECE_PREFIX, pieceKey } from '@inregister/definition/pieces';
+import { assemble, BRANDS_INDEX_KEY, cutPieces, INDEX_KEY, PIECE_PREFIX, pieceKey } from '@inregister/definition/pieces';
 import type { Piece, PieceIndex } from '@inregister/definition/pieces';
 import type { Plan } from '@inregister/definition/plan';
+import { brandChanged } from './blocks/brand-watch.ts';
+import { brandParts } from './brand-parts.ts';
 import { useDefinition } from './defaults.ts';
 import type { WebContract, WebDefinition } from './definition.ts';
 import { followRegistry } from './follow.ts';
@@ -215,7 +219,7 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
   };
 
   /** How many keys are followed beside the pieces, under the registry's limit for one connection. */
-  const others = (): number => 1 + mine.size;
+  const others = (): number => 1 + mine.size + parts.pending;
 
   const letGo = (names: readonly string[]): void => {
     for (const name of names) pending.delete(name);
@@ -280,6 +284,19 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     compare();
   };
 
+  /** A key of the site's as the registry is asked for it: `brands` is asked for by its index. */
+  const asked = (key: string): string => (key === 'brands' ? BRANDS_INDEX_KEY : key);
+  const parts = brandParts({
+    following: () => following,
+    room: () => MOST_KEYS - 1 - mine.size - pending.size - parts.pending,
+    onSheet: (value, version) => {
+      options.onState?.({ key: 'brands', version, value });
+      brandChanged();
+    },
+    // An older registry: the whole sheet, as before.
+    onNoIndex: () => following.subscribe(['brands']),
+  });
+
   const onPiece = (name: string, text: string): void => {
     const value = read(text);
     if (!isRecord(value) || typeof value['hash'] !== 'string') return;
@@ -331,8 +348,8 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     following.subscribe(WHOLE_KEYS);
   };
 
-  const following = followRegistry(url, {
-    keys: [...(byWhole ? WHOLE_KEYS : [INDEX_KEY]), ...mine],
+  const following: Following = followRegistry(url, {
+    keys: [...(byWhole ? WHOLE_KEYS : [INDEX_KEY]), ...[...mine].map(asked)],
     ...(options.ticket === undefined ? {} : { ticket: options.ticket }),
     ...(options.ticketWait === undefined ? {} : { ticketWait: options.ticketWait }),
     onConnection: up => {
@@ -345,6 +362,7 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
       options.onConnection?.(up);
     },
     onMissing: key => {
+      if (parts.missing(key)) return;
       if (key === INDEX_KEY) return toWhole();
       if (!key.startsWith(PIECE_PREFIX)) return;
       const name = key.slice(PIECE_PREFIX.length);
@@ -354,8 +372,14 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     },
     onState: state => {
       const { key, value } = state;
+      // A part of the brands gave up a place, which pieces still to come may take.
+      if (parts.take(state)) return timer === undefined ? undefined : compare();
       if (key === INDEX_KEY) return onIndex(value);
-      if (key.startsWith(PIECE_PREFIX)) return onPiece(key.slice(PIECE_PREFIX.length), value);
+      if (key.startsWith(PIECE_PREFIX)) {
+        onPiece(key.slice(PIECE_PREFIX.length), value);
+        // A place a piece gave up may be one a part of the brands waits for.
+        return parts.more();
+      }
       if (byWhole && key === 'definition') onWhole(value);
       if (byWhole && key === 'plan') onPlan(value);
       if (mine.has(key)) options.onState?.(state);
@@ -370,11 +394,14 @@ export function followDefinition(url: string, options: FollowDefinitionOptions):
     subscribe(keys: readonly string[]) {
       for (const key of keys) mine.add(key);
       // The site's own keys come first: pieces give up their places, and are asked for again as others arrive.
+      parts.release();
       letGo([...pending].slice(0, Math.max(0, others() + pending.size - MOST_KEYS)));
-      following.subscribe(keys);
+      following.subscribe(keys.map(asked));
+      parts.more();
     },
     unsubscribe(keys: readonly string[]) {
       for (const key of keys) mine.delete(key);
+      if (keys.includes('brands')) parts.stop();
       following.unsubscribe(keys);
     },
     reconnect: following.reconnect,
