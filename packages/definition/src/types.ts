@@ -76,7 +76,7 @@ export interface Bind {
 }
 
 /** The kinds of formatter the product codes once on every platform (0067). A named formatter is one of these with its settings. */
-export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date'] as const;
+export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date', 'unit'] as const;
 export type FormatterKind = (typeof FORMATTER_KINDS)[number];
 
 /** How long the words of a formatter are: `long` writes units out, `short` shortens them, `narrow` is the shortest. */
@@ -108,10 +108,11 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
   list: ['join', 'display'],
   'relative-time': ['display'],
   date: ['shows', 'display'],
+  unit: ['unit', 'display', 'precision', 'steps'],
 };
 
-/** What a date formatter writes: the day with its year, the day and month alone, or the time. */
-export const DATE_SHOWS = ['date', 'day-month', 'time'] as const;
+/** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
+export const DATE_SHOWS = ['date', 'day-month', 'time', 'month'] as const;
 export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
@@ -125,6 +126,7 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
   list: [],
   'relative-time': ['now'],
   date: [],
+  unit: ['unit'],
 };
 
 /**
@@ -197,8 +199,11 @@ export interface Formatter {
   readonly steps?: readonly PrecisionStep[];
   /** The currency, an ISO 4217 code such as NZD, for money. A bind may hand it in `args` instead. */
   readonly currency?: string;
-  /** What a duration's value counts. Minutes when left out. */
-  readonly unit?: DurationUnit;
+  /**
+   * For a duration, what its value counts (`DURATION_UNITS`), minutes when left out. For a unit formatter, the unit the value is
+   * in, by its `Intl` name, such as `kilometer` or `kilometer-per-hour`. A bind may hand that one in `args` instead.
+   */
+  readonly unit?: string;
   readonly display?: FormatterDisplay;
   /** How a list's items are joined. `and` when left out. */
   readonly join?: ListJoin;

@@ -134,15 +134,27 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
   // A day or a moment, written short: "25 Dec 2026", "Dec 25", "3:40 PM". The parts are asked for by name, since a language's
   // own medium style may be all figures. A day with no time is the same day everywhere.
   date: (value, settings, _args, { locale }) => {
+    const shows = settings.shows ?? 'date';
     const time = timeOf(value);
     if (time === undefined) return undefined;
-    const day = typeof value === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(value);
+    // A month alone, such as 2026-12, is a value only for a formatter that shows the month.
+    const day = typeof value === 'string' && (shows === 'month' ? /^\d{4}-\d{2}(-\d{2})?$/ : /^\d{4}-\d{2}-\d{2}$/).test(value);
+    // A month and its year is a heading, so its name is written out unless the formatter says short. In the Gregorian
+    // calendar, as a calendar of days is (0086).
+    if (shows === 'month') return new Intl.DateTimeFormat(locale, { month: settings.display === undefined || settings.display === 'long' ? 'long' : 'short', year: 'numeric', calendar: 'gregory', ...(day ? { timeZone: 'UTC' } : {}) }).format(time);
     const month = settings.display === 'long' ? 'long' : 'short';
-    const shows = settings.shows ?? 'date';
     // A day has no time to write.
     if (shows === 'time' && day) return undefined;
     const parts: Intl.DateTimeFormatOptions = shows === 'time' ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month, ...(shows === 'date' ? { year: 'numeric' } : {}) };
     return new Intl.DateTimeFormat(locale, { ...parts, ...(day ? { timeZone: 'UTC' } : {}) }).format(time);
+  },
+  // A measure with its unit, "12 km" or "80 km/h". The number is written as it is handed: it is never turned into another unit.
+  unit: (value, settings, args, { locale }) => {
+    const number = numberOf(value);
+    const unit = typeof args['unit'] === 'string' && args['unit'] !== '' ? args['unit'] : settings.unit;
+    // With no unit a bare number would read as something else, so it is missing instead. A unit the platform refuses throws.
+    if (number === undefined || unit === undefined) return undefined;
+    return numberFormat(locale, { style: 'unit', unit, unitDisplay: settings.display ?? 'short', ...digitsFor(number, settings) }).format(number);
   },
   // How long ago or how soon, from now or from the time handed in as `now`: "3 days ago", "tomorrow".
   'relative-time': (value, settings, args, { locale }) => {

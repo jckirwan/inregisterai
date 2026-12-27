@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { FORMATTER_KINDS, MISSING_WORD as DEFINITION_MISSING_WORD, loadDefinition } from '@inregister/definition';
+import { monthAndYear } from '../src/blocks/dates.ts';
 import { MISSING_WORD, formatValue, formatWith, localeOf } from '../src/format.ts';
 import { resolveText, resolveValue } from '../src/render/resolve.ts';
 import type { Language, Scope } from '../src/render/resolve.ts';
@@ -52,6 +53,10 @@ describe('named formatters on the web (0067)', () => {
     expect(localeOf('en', 'NZ')).toBe('en-NZ');
     expect(localeOf('fr', undefined)).toBe('fr');
     expect(localeOf('fr', 'not a region')).toBe('fr');
+  });
+
+  test('the month formatter and a date-time showing a month read the same', () => {
+    for (const locale of ['en', 'es', 'fr', 'ar-EG']) expect(formatWith({ kind: 'date', shows: 'month' }, '2026-12', {}, { locale, words: {} })).toBe(monthAndYear(locale, '2026-12'));
   });
 
   test('the amount atom\'s kinds read the same as before formatters', () => {

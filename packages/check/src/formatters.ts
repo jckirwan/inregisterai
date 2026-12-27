@@ -10,7 +10,7 @@ import { closestIn } from './lookup.ts';
  *
  * IR314 a bind's `as` names a formatter that does not exist (raised in walk.ts)
  * IR315 a formatter's card is wrong: a kind that is not coded, a setting its kind does not take, or no worked cases
- * IR316 a bind shown by a formatter is wrong: a helper as well, an arg its kind does not take, money with no currency, or a
+ * IR316 a bind shown by a formatter is wrong: a helper as well, an arg its kind does not take, money with no currency or a unit formatter with no unit, or a
  *       value of a kind it cannot show (raised in walk.ts)
  * IR208 a formatter needs a word the default language does not have (raised in text.ts)
  */
@@ -29,6 +29,17 @@ function knownCurrency(code: unknown): boolean {
     return Intl.supportedValuesOf('currency').includes(code);
   } catch {
     return true;
+  }
+}
+
+/** True for a unit `Intl` can write: one it knows, or two of them joined by `-per-`. */
+function knownUnit(unit: unknown): boolean {
+  if (typeof unit !== 'string') return false;
+  try {
+    new Intl.NumberFormat('en', { style: 'unit', unit });
+    return true;
+  } catch {
+    return false;
   }
 }
 
@@ -66,7 +77,10 @@ function checkCard(name: string, formatter: Formatter, out: Problem[]): void {
     const value = formatter[key];
     if (value !== undefined && !allowed.includes(value)) fail(`The formatter "${name}" sets "${key}" to ${JSON.stringify(value)}.`, `Use one of ${quoteList(allowed)}.`, `${where}.${key}`);
   };
-  oneOf('unit', DURATION_UNITS);
+  if (formatter.kind === 'duration') oneOf('unit', DURATION_UNITS);
+  if (formatter.kind === 'unit' && formatter.unit !== undefined && !knownUnit(formatter.unit)) {
+    fail(`The formatter "${name}" names the unit ${JSON.stringify(formatter.unit)}, which the platform cannot write.`, 'Give the unit by its Intl name, one thing and in the singular, such as "kilometer", "kilogram", "celsius" or "kilometer-per-hour". Or leave it out and hand "unit" in the bind\'s args.', `${where}.unit`);
+  }
   oneOf('display', FORMATTER_DISPLAYS);
   oneOf('join', LIST_JOINS);
   oneOf('shows', DATE_SHOWS);
@@ -131,6 +145,9 @@ export function formattedShape(definition: Definition, bind: Bind, given: Schema
   }
   if (formatter.kind === 'money' && formatter.currency === undefined && !('currency' in args)) {
     out.push(error('IR316', `"${bind.$bind}" is shown as money by "${name}", but nothing says which currency.`, where, `Hand the currency in the bind, such as { "@${bind.$bind} as ${name}": { "currency": "@order.currency" } }, or use a formatter that names one.`));
+  }
+  if (formatter.kind === 'unit' && formatter.unit === undefined && !('unit' in args)) {
+    out.push(error('IR316', `"${bind.$bind}" is shown with a unit by "${name}", but nothing says which unit.`, where, `Hand the unit in the bind, such as { "@${bind.$bind} as ${name}": { "unit": "kilometer" } }, or use a formatter that names one.`));
   }
   if (given !== undefined && !fitsKind(formatter.kind, given)) {
     out.push(error('IR316', `"${bind.$bind}" is not a value the ${formatter.kind} formatter "${name}" can show.`, where, formatter.kind === 'list' ? 'Show a list with a list formatter, and a single value with a number, money or other formatter.' : `Bind "${name}" to a ${formatter.kind === 'relative-time' || formatter.kind === 'date' ? 'time, as text or a number' : 'number'}.`));

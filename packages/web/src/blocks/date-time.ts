@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
-import { monthAndYear, monthOf, readDay, readMonth } from './dates.ts';
+import { monthOf, readDay, readMonth } from './dates.ts';
+import { formatWith } from '../format.ts';
 
 const SHOWS = ['date', 'time', 'both', 'month'] as const;
 
@@ -38,7 +39,8 @@ export class IrDateTime extends IrBlock {
     const month = asked === 'month' ? readMonth(value) || monthOf(readDay(value)) : '';
     if (month !== '') {
       time.dateTime = month;
-      this.setText(time, monthAndYear(this.language(), month));
+      // The `month` formatter writes it (0067), so the atom and a page's words read the same.
+      this.setText(time, formatWith({ kind: 'date', shows: 'month' }, month, {}, { locale: this.language(), words: {} }));
       return;
     }
     const moment = new Date(value);
