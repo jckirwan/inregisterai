@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
-import { LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast, fillOptional, writtenSettings } from '@inregister/definition';
+import { SIDE_NAMES, LEGACY_OWNER, OLD_LEVELS, PROVIDER_FIELDS, addedSteps, withVariantSettings, expandCardComposition, expandCardShapes, expandItems, mergeOwners, mergeScales, ownerFromFile, resolveScales, tiersFrom, ownValue, MOST_NESTED, nestsPast, fillOptional, writtenSettings } from '@inregister/definition';
 import type { BehaviourCard, Owner, OwnerFile, ProviderCard, ScaleFile, VariantCard, WrittenCard } from '@inregister/definition';
 import type { Action, AnswerMap, Api, AssetFile, BlockCard, Call, Definition, Floor, FontAsset, Formatter, Helper, IconSet, ImageAsset, LeftOut, PageCard, PluralForms, Schema, StateSlice, Tokens } from '@inregister/definition';
 
@@ -27,6 +27,9 @@ export interface Overlay {
   readonly brands?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** dark[brand][setting]: what a brand's dark side differs by (0130), laid over the side it has. `null` takes a setting out. */
   readonly dark?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** The same for the side a reader who asks for more contrast sees, and for that side in the dark. */
+  readonly 'more-contrast'?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  readonly 'dark.more-contrast'?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /** Extra floors, added to the existing ones. */
   readonly floors?: readonly Floor[];
   /** A customer's own `brands/scales.json`, laid over the scales the way the loader lays it: new steps, and where they go (`after`). */
@@ -225,9 +228,13 @@ function brandsLaidOver(definition: Definition, sharedTokens: Tokens, changes: R
 
 /** The sides of the brands after a change. A side left with nothing in it is no side. */
 function sidesLaidOver(definition: Definition, overlay: Overlay): Pick<Definition, 'sides'> {
-  if (overlay.dark === undefined) return {};
-  const dark = Object.fromEntries(Object.entries(mergedDeep(definition.sides?.dark ?? {}, overlay.dark) as Record<string, Record<string, string>>).filter(([, settings]) => Object.keys(settings).length > 0));
-  return { sides: { ...definition.sides, dark } };
+  const changed = SIDE_NAMES.filter(side => overlay[side] !== undefined);
+  if (changed.length === 0) return {};
+  const laid = changed.map(side => {
+    const merged = mergedDeep(definition.sides?.[side] ?? {}, overlay[side]) as Record<string, Record<string, string>>;
+    return [side, Object.fromEntries(Object.entries(merged).filter(([, settings]) => Object.keys(settings).length > 0))] as const;
+  });
+  return { sides: { ...definition.sides, ...Object.fromEntries(laid) } };
 }
 
 export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {

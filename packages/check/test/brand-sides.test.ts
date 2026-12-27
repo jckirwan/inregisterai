@@ -105,3 +105,69 @@ describe('a tap size for a finger (0130)', () => {
     expect(codes(set('50%'))).toContain('IR542');
   });
 });
+
+/** The sample with brand `b` given a side of one kind, on top of what it has. */
+const sided = (side: 'more-contrast' | 'dark.more-contrast', settings: Readonly<Record<string, string>>, brand = 'b', more: (brand: Record<string, string>) => void = () => undefined) =>
+  checkWith(d => {
+    const sides = ((d as Mutable<Definition>).sides ??= {}) as Record<string, Record<string, Record<string, string>>>;
+    (sides[side] ??= {})[brand] = { ...settings };
+    if (d.brands[brand] !== undefined) more(d.brands[brand] as Record<string, string>);
+  });
+
+describe('a brand may have a more contrast side (0130)', () => {
+  test('its files are read beside the brand, and the dark one lies over the dark side', () => {
+    expect(SAMPLE.sides?.['more-contrast']?.['a']?.['--rule-width']).toBe('2px');
+    expect(SAMPLE.sides?.['dark.more-contrast']?.['a']?.['--palette-night']).toBe('#05070D');
+    const both = withSide(SAMPLE, 'a', 'dark.more-contrast').brands['a'] ?? {};
+    expect(both['--color-scheme']).toBe('dark');
+    expect(both['--palette-night']).toBe('#05070D');
+    // A brand with no file for both shows a reader who asks for both its dark side.
+    const { 'dark.more-contrast': _both, ...sides } = SAMPLE.sides ?? {};
+    expect(withSide({ ...SAMPLE, sides }, 'a', 'dark.more-contrast').brands['a']).toEqual(withSide(SAMPLE, 'a', 'dark').brands['a'] ?? {});
+  });
+
+  test('IR543: anything but a colour or a line width, a print ink, or a palette that is no colour', () => {
+    for (const [name, value] of [['--heading-size', '40px'], ['--font-body', 'serif'], ['--shadow-low', 'none'], ['--print-ink', '#000000'], ['--color-scheme', 'dark'], ['--palette-gap', '4px']] as const) {
+      expect(codes(sided('more-contrast', { [name]: value })).filter(code => code !== 'IR539')).toContain('IR543');
+    }
+  });
+
+  test('IR544: a line may be drawn thicker, never thinner', () => {
+    expect(codes(sided('more-contrast', { '--rule-width': '4px' }))).toEqual([]);
+    expect(codes(sided('more-contrast', { '--rule-width': '0px' }))).toEqual(['IR544']);
+    expect(codes(sided('more-contrast', { '--rule-width': 'thin' }))).toContain('IR544');
+  });
+
+  test('IR538 and IR539 are said of this side too', () => {
+    expect(codes(sided('more-contrast', {}, 'z'))).toEqual(['IR538']);
+    expect(codes(sided('more-contrast', { '--color-nope': '#000000' }))).toEqual(['IR539']);
+  });
+
+  test('text is measured at 7 and everything else at 4.5', () => {
+    // Brand b as it is passes at 4.5 and 3; with a side, however small, the higher floors are asked of it.
+    const found = sided('more-contrast', { '--color-muted': '#6A6A6A' }, 'b', brand => Object.assign(brand, { '--color-surface': '#FFFFFF' }));
+    const text = found.filter(problem => problem.code === 'IR505' && problem.where.startsWith('brands/b.more-contrast.css: '));
+    expect(text.some(problem => problem.message.includes('The least allowed is 7.'))).toBe(true);
+    expect(text.every(problem => problem.message.startsWith('On the more contrast side of brand "b"'))).toBe(true);
+  });
+
+  test('IR545: a pair is never brought closer, however far apart it stays', () => {
+    const found = checkWith(d => {
+      const sides = (d as Mutable<Definition>).sides as Record<string, Record<string, Record<string, string>>>;
+      sides['more-contrast']!['a']!['--color-text'] = '#2A3452';
+    });
+    expect([...new Set(found.map(problem => problem.code))]).toEqual(['IR545']);
+    expect(found.some(problem => problem.where === 'brands/a.more-contrast.css: --color-text on --color-surface')).toBe(true);
+  });
+
+  test('IR546: a dark more contrast side needs a dark side', () => {
+    expect(codes(sided('dark.more-contrast', { '--color-text': '#000000' }))).toEqual(['IR546']);
+  });
+
+  test('a fault the brand already has is said once, not again at the higher floor', () => {
+    const found = sided('more-contrast', { '--rule-width': '4px' }, 'b', brand => Object.assign(brand, { '--color-muted': brand['--color-surface'] as string }));
+    const places = found.filter(problem => problem.code === 'IR505').map(problem => problem.where.replace('.more-contrast', ''));
+    expect(places.length).toBeGreaterThan(0);
+    expect(new Set(places).size).toBe(places.length);
+  });
+});

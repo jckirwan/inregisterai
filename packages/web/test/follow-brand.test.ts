@@ -131,6 +131,24 @@ describe('followBrand', () => {
     }
   });
 
+  test('a more contrast side follows too, in a copy with no layer, and goes when it is taken away (0130)', async () => {
+    const { sides: _sides, ...rest } = sample;
+    const stronger = structuredClone(sample);
+    Object.assign(stronger.sides!['more-contrast']!['a']!, { '--color-action': '#330066' });
+    first = brandStylesheet(stronger);
+    const { page, errors } = await open('?copy=plain.css');
+    await page.emulateMedia({ contrast: 'more', colorScheme: 'light' });
+    const before = await colourOf(page);
+    await follow(page, `http://localhost:${fake.port}/?more`);
+    await becomes(page, 'rgb(51, 0, 102)');
+    send(brandStylesheet(rest as typeof sample));
+    await becomes(page, 'rgb(36, 71, 249)');
+    await page.evaluate(() => (window as any).stop());
+    expect(await colourOf(page)).toBe(before);
+    expect(errors).toEqual([]);
+    await page.close();
+  });
+
   test('the live brand wins over the copied one, a site setting stays the site\'s, and a bad value changes nothing', async () => {
     first = sheet('#ff0000');
     const { page, errors } = await open();

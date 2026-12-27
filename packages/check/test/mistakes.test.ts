@@ -41,6 +41,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'side-sets-a-new-setting.json': ['IR539'],
   'dark-side-changes-a-size.json': ['IR540'],
   'dark-side-says-light.json': ['IR541'],
+  // A brand's more contrast sides (0130).
+  'contrast-side-changes-a-size.json': ['IR543'],
+  'contrast-side-thins-a-line.json': ['IR544'],
+  'contrast-side-lowers-a-pair.json': ['IR545'],
+  'dark-contrast-side-with-no-dark-side.json': ['IR546'],
   'dark-side-unreadable.json': ['IR505'],
   'smaller-tap-for-a-finger.json': ['IR542'],
   // An allowance with no reason allows nothing (0082).
@@ -59,7 +64,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'scrim-too-weak.json': ['IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
-  'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
+  // Brand A's more contrast side is measured on the grain too, where two more colours fall under 7 (0130).
+  'grain-too-strong.json': [...Array(8).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
   'see-through-page-colour.json': Array(67).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
@@ -237,9 +243,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'unused-site-step.json': ['IR530'],
   'look-setting-with-margin.json': ['IR126', 'IR127'],
   'clamped-heading.json': ['IR129'],
-  'data-colour-as-words.json': ['IR513'],
+  // The second is a data colour that reads at 4.5 and not at the 7 of brand A's more contrast side.
+  'data-colour-as-words.json': ['IR513', 'IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
-  'toggle-hover-unreadable.json': ['IR505'],
+  'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
   'reason-place-typo.json': ['IR529'],
@@ -248,7 +255,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
   'site-hsl-as-hex.json': ['IR531'],
-  'resting-toggle-fill-unreadable.json': ['IR505', 'IR505'],
+  'resting-toggle-fill-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR545'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
   'toned-button-on-a-dark-fill.json': ['IR528', 'IR528'],
   'link-without-underline.json': ['IR132'],
@@ -260,7 +267,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
   'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
-  'side-links-too-faint.json': ['IR505', 'IR505'],
+  'side-links-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],

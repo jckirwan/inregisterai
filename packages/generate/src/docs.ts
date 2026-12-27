@@ -11,7 +11,7 @@
  *   helpers.md         every named helper: what it is passed, what it takes, what it gives, and its worked cases
  */
 import { dirname, relative, resolve } from 'node:path';
-import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames, heldKinds, stepReads, sideFile, sideOf, withSide } from '@inregister/definition';
+import { contrast, drawableTargets, elementExport, FORMATTER_ARGS, handledParts, MISSING_WORD, printDefault, tiedToAnId, usedNames, heldKinds, stepReads, SIDE_NAMES, SIDE_WORDS, sideFile, sideOf, withSide } from '@inregister/definition';
 import type { BlockCard, Definition, Level, PageCard, Schema, SettingGiven, Together, KindRule } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 import { BUILT_SETTINGS, resolvedTokens, webSettingName } from './web.ts';
@@ -20,6 +20,13 @@ const NOTE = 'This page is written by `bun run docs` from the definition. Do not
 
 const LEVEL_ORDER: readonly Level[] = ['atom', 'block', 'page'];
 const LEVEL_TITLES: Readonly<Record<Level, string>> = { atom: 'Atoms', block: 'Blocks', page: 'Pages' };
+
+/** For each side's table: what its two value columns are called, who reads it, and where the guide tells of it. */
+const SIDE_DOCS = {
+  dark: ['Light', 'Dark', 'wants dark', 'a-dark-side'],
+  'more-contrast': ['Without', 'More contrast', 'asks for more contrast', 'a-more-contrast-side'],
+  'dark.more-contrast': ['Dark', 'Dark, more contrast', 'wants dark and asks for more contrast', 'a-more-contrast-side'],
+} as const;
 
 /** A table cell: a pipe or a line break would break the table. */
 const cell = (text: string): string => text.replace(/\|/g, '\\|').replace(/\r?\n/g, ' ');
@@ -373,17 +380,20 @@ function brandSettingsPage(definition: Definition): OutputFile {
     '',
   );
   for (const id of ids) {
-    const differs = sideOf(definition, id, 'dark');
-    if (differs === undefined) continue;
-    const dark = resolvedTokens(withSide(definition, id, 'dark'))[id] ?? {};
-    lines.push(
-      `## Brand ${id}, its dark side`,
-      '',
-      `What ${code(sideFile(id, 'dark'))} writes: only what differs when the reader wants dark ([brands](../brands.md#a-dark-side)). Everything else is as brand ${code(id)} sets it.`,
-      '',
-      ...table(['Setting', 'Light', 'Dark'], Object.keys(differs).map(name => [code(name), name in (definition.brands[id] ?? {}) ? valueIn(id, name) : '-', code(dark[name] ?? '')])),
-      '',
-    );
+    for (const side of SIDE_NAMES) {
+      const differs = sideOf(definition, id, side);
+      if (differs === undefined) continue;
+      const laid = resolvedTokens(withSide(definition, id, side))[id] ?? {};
+      const [heading, column, reader, anchor] = SIDE_DOCS[side];
+      lines.push(
+        `## Brand ${id}, its ${SIDE_WORDS[side]}`,
+        '',
+        `What ${code(sideFile(id, side))} writes: only what differs when the reader ${reader} ([brands](../brands.md#${anchor})). Everything else is as brand ${code(id)} sets it${side === 'dark.more-contrast' ? ' on its dark side' : ''}.`,
+        '',
+        ...table(['Setting', heading, column], Object.keys(differs).map(name => [code(name), name in (definition.brands[id] ?? {}) ? (side === 'dark.more-contrast' ? code(resolvedTokens(withSide(definition, id, 'dark'))[id]?.[name] ?? '') : valueIn(id, name)) : '-', code(laid[name] ?? '')])),
+        '',
+      );
+    }
   }
   return { path: 'brand-settings.md', content: `${lines.join('\n').replace(/\n+$/, '')}\n` };
 }

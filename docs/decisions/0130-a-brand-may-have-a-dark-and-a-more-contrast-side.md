@@ -1,6 +1,6 @@
 # 0130. Dark is a condition of a brand, and a reader's own settings stay theirs
 
-**Status:** Accepted, 2026-12-26, #391. Steps 1 to 3 of the order below are built (the dark side, the door and live following, the tap size for a finger). Steps 4 and 5 (more contrast sides, phone outputs) are not. Builds the conditions box of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces its list in part: orientation is not a condition, and a step that differs on paper waits for a real page. Adds to [0007](0007-brand-is-a-setting.md) and keeps [0032](0032-print-looks-are-brand-settings.md) and [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md).
+**Status:** Accepted, 2026-12-26, #391. Steps 1 to 4 of the order below are built (the dark side, the door and live following, the tap size for a finger, the more contrast sides). Step 5 (phone outputs) is not. "No pair lower" is read over the pairs of settings the floors name; the row tints the product mixes are held to their floors. Builds the conditions box of [0054](0054-a-fourth-layer-content-language-and-region.md). Replaces its list in part: orientation is not a condition, and a step that differs on paper waits for a real page. Adds to [0007](0007-brand-is-a-setting.md) and keeps [0032](0032-print-looks-are-brand-settings.md) and [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md).
 **Box:** UI config and brand: base UI config, UI config registry
 
 ## Context
