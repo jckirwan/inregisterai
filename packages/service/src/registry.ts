@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional } from '@inregister/definition';
+import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, checkByRule, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -794,6 +794,10 @@ export class Registry {
       gone.length === 0
         ? given
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...ownValue(given.words, language), ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
+    // A word only the base holds (0139) is the product's. A site changes it by giving its own, and cannot take it out.
+    const ownHas = (key: string): boolean => Object.entries(before.words).some(([language, words]) => Object.hasOwn(words, key) && !(ownValue(before.filledWords, language) ?? []).includes(key));
+    const products = new Set(Object.values(change.words ?? {}).flatMap(words => Object.entries(words ?? {}).flatMap(([key, value]) => (value === null && !ownHas(key) && Object.values(before.filledWords ?? {}).some(keys => keys.includes(key)) ? [key] : []))));
+    for (const key of products) refused.push(refusal(`"${key}" is one of the product's words, so it cannot be taken out.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, `Give your own words under "${key}" to change what it says.`));
     for (const [name, card] of Object.entries(change.helpers ?? {})) {
       if (SHIPPED_HELPERS.includes(name)) refused.push(refusal(`"${name}" is one of the product's helpers, so it cannot be changed or taken out.`, `helpers.json: ${name}`, 'Use it as it is, or make your own from it, under a name with a dot such as "stock.tone".'));
       else if (card !== null && !isObject(card)) refused.push(refusal(`The helper "${name}" is not a card.`, `helpers.json: ${name}`, 'Give { "purpose", "value", "takes", "returns", "steps", "gives", "cases" }, or null to take it out.'));
@@ -1130,7 +1134,8 @@ export class Registry {
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
-      const all = ownValue(candidate.words, language) ?? {};
+      // The words the base fills are not written: the site's files hold its own (0139).
+      const all = ownWords(ownValue(candidate.words, language) ?? {}, ownValue(candidate.filledWords, language));
       if (!split && !existsSync(join(this.root, 'words', language))) {
         writes.set(join('words', `${language}.json`), `${JSON.stringify(all, null, 2)}\n`);
         continue;

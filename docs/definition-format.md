@@ -672,6 +672,10 @@ Words may be split by area so that changing one word means reading one small fil
 
 Every language must have every key. A word with number forms must give every form its language needs. English needs `one` and `other`. Spanish and French need `one`, `many` and `other`.
 
+### The product's own words
+
+The product has words of its own, in English, Spanish and French: `format.missing`, `format.ordinal`, and `constraint.<rule>` for every rule. They are under every definition ([0139](decisions/0139-the-base-of-words-is-the-products.md)), so a site need not write them. Give your own under the same key, or under `constraint.<name>` for one constraint, to say it your way. In a language the product does not ship, write them yourself.
+
 ### Words the app's own code reads
 
 The check warns about a word nothing uses (IR214). It knows the words pages, composites and images ask for. It cannot see the words an app's own code reads, such as the label of a menu the app draws itself. List those in `app-words.json`, at the top of the definition:

@@ -1,4 +1,4 @@
-import { BASE_CONFIG, NEUTRAL_BRAND, SHIPPED_HELPERS, inAtomsFolder, stepSetting, variantKeys } from '@inregister/definition';
+import { BASE_CONFIG, BASE_WORDS, NEUTRAL_BRAND, SHIPPED_HELPERS, inAtomsFolder, stepSetting, variantKeys } from '@inregister/definition';
 import type { BlockCard, Definition, Floor, LibraryNote, OptionalSetting, PageCard } from '@inregister/definition';
 import { sharedList } from '../../generate/src/web.ts';
 import type { OutputFile } from '../../generate/src/index.ts';
@@ -142,6 +142,8 @@ export function libraryFiles(built: Definition, styles: string): OutputFile[] {
     { path: 'library/helpers.json', content: json(Object.fromEntries(Object.entries(definition.helpers).filter(([name]) => SHIPPED_HELPERS.includes(name)))) },
     // The formatters (0067): the product's one of each kind. A site's own words say the missing value and the ordinal forms.
     { path: 'library/formatters.json', content: json(definition.formatters ?? {}) },
+    // The base of words (0139), one file a language.
+    ...Object.entries(BASE_WORDS).map(([language, words]) => ({ path: `library/words/${language}.json`, content: json(words) })),
     // A left-out entry may point at a recipe (0062). The library holds no recipe, so it keeps only the names that are in it.
     { path: 'library/left-out.json', content: json(definition.leftOut.map(item => ({ ...item, use: (item.use ?? []).filter(name => names.has(name)) }))) },
     { path: 'library/shared-list.json', content: json({ ...list, entries: list.entries.filter(entry => names.has(entry.name)) }) },

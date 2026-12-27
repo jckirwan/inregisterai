@@ -179,7 +179,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `constraint-with-a-rule-of-its-own.json` | A constraint names a pattern, a rule that is not on the list | IR679 |
 | `constraint-on-the-wrong-type.json` | A number rule on a typed company name | IR680 |
 | `constraint-matches-no-input.json` | A field must match an input the action does not have | IR681 |
-| `constraint-with-no-words.json` | A constraint in use has no message in any language | IR226 |
+| `constraint-with-no-words.json` | A constraint in use has no message: the product's own was taken out | IR226 |
 | `constraint-word-with-a-blank-not-filled.json` | A message has a blank its rule does not fill | IR227 |
 | `field-rule-that-disagrees-with-its-constraint.json` | A field allows more characters than the action it sends to (a warning) | IR683 |
 

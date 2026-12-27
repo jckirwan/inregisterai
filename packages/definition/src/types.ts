@@ -1232,6 +1232,10 @@ export interface Definition {
   /** The code of each behaviour: behaviourSources[name][target] is the text of the file. A file that is missing has no item. */
   readonly behaviourSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly words: Readonly<Record<string, Words>>;
+  /** The base of words under this definition (0139), by language: the product's, or the copy in its library. */
+  readonly wordBase?: Readonly<Record<string, Words>>;
+  /** The keys of each language in `words` that came from the base and are in none of the definition's own files. */
+  readonly filledWords?: Readonly<Record<string, readonly string[]>>;
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: Contract;

@@ -370,7 +370,10 @@ function checkUnusedWords(definition: Definition, out: Problem[]): void {
     open += starts.get(index) ?? 0;
     if (open > 0) inFamily.add(key);
   });
+  // A word the base brought (0139) is the product's, and waits there for the site that needs it.
+  const fromBase = new Set(ownValue(definition.filledWords, language) ?? []);
   for (const key of known) {
+    if (fromBase.has(key)) continue;
     // The product's own word for a missing value waits for the first formatter (IR208), so it is never unused.
     if (keys.has(key) || inFamily.has(key) || key === MISSING_WORD) continue;
     out.push(
