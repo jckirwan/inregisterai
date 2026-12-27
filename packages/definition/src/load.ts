@@ -48,6 +48,23 @@ function optionalJson<T>(file: string, fallback: T): T {
 }
 
 /**
+ * The canned answers in `contract/mock/<call>.json`, which stand in for a backend. A file that is not JSON is a load problem,
+ * not a throw, so the check can name it with everything else.
+ */
+function mocksIn(dir: string, root: string, loadProblems: string[]): Readonly<Record<string, unknown>> | undefined {
+  const found: [string, unknown][] = [];
+  for (const file of jsonFiles(dir)) {
+    try {
+      found.push([basename(file, '.json'), readJson<unknown>(file)]);
+    } catch (fault) {
+      if (!(fault instanceof SyntaxError)) throw fault;
+      loadProblems.push(`${relative(root, file)} is not JSON, so it cannot stand in for the call's answer`);
+    }
+  }
+  return found.length === 0 ? undefined : Object.fromEntries(found);
+}
+
+/**
  * `app-words.json`: the word keys an app's own code reads, as `{ "keys": ["nav.home", "footer.*"] }`. A site writes it by hand,
  * or has a script or a scan of its code write it. Undefined when the file is not there; a wrong shape is a load problem.
  */
@@ -359,6 +376,7 @@ export function loadDefinition(root: string): Definition {
   const appWords = appWordsFrom(join(root, 'app-words.json'), loadProblems);
   const tiersFile = join(root, 'state', 'tiers.json');
   const tiers = tiersFrom(optionalJson<unknown>(tiersFile, {}), existsSync(tiersFile));
+  const mocks = mocksIn(join(contractDir, 'mock'), root, loadProblems);
   return {
     root,
     manifest,
@@ -389,6 +407,7 @@ export function loadDefinition(root: string): Definition {
     // The application owner's locks (0053): from their own root only, never from a library, so the product's compositions ship open.
     ...(existsSync(join(root, 'locks.json')) ? { locks: readJson<Locks>(join(root, 'locks.json')) } : {}),
     ...(appWords === undefined ? {} : { appWords }),
+    ...(mocks === undefined ? {} : { mocks }),
     sources,
     ownerSources,
     optionalSettings,

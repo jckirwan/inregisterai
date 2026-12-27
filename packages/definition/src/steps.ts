@@ -52,6 +52,8 @@ const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | '
   equals: { how: 'none' },
   'grid-pages': { how: 'none' },
   'grid-rows': { how: 'value' },
+  // Every item once, and each group's name, read from a field of its items.
+  grouped: { how: 'all', of: ['value'], times: 2 },
   holds: { how: 'none' },
   'holds-all': { how: 'none' },
   'holds-part': { how: 'none' },

@@ -153,7 +153,13 @@ interface Env {
 }
 
 /** The arg of each operation that names a field to read (0074), or to put in, which a compare then reads. `where` names one in each of its tests. */
-const NAMES_A_FIELD: Readonly<Record<string, string>> = { at: 'key', sorted: 'by', values: 'field', 'with-field': 'key' };
+const NAMES_A_FIELD: Readonly<Record<string, string>> = { at: 'key', grouped: 'by', sorted: 'by', values: 'field', 'with-field': 'key' };
+
+/** Every field one test of `where` reads: `field`, and those in `also`. A list that is bound is kept whole, so it is not known. */
+const testFields = (test: Readonly<Record<string, unknown>>): readonly unknown[] => {
+  const also = test['also'];
+  return [test['field'], ...(also === undefined ? [] : Array.isArray(also) ? also : [also])];
+};
 
 /** The fields an operation is told to read, or `undefined` when one is not typed in, so nothing here can say which. */
 function fieldsRead(via: string, args: Bind['args']): readonly string[] | undefined {
@@ -162,7 +168,7 @@ function fieldsRead(via: string, args: Bind['args']): readonly string[] | undefi
     const tests = args?.['tests'];
     if (tests === undefined) return [];
     if (!Array.isArray(tests) || !tests.every(test => isObject(test) && !isBind(test))) return undefined;
-    return typed(tests.map(test => (test as Readonly<Record<string, unknown>>)['field']));
+    return typed(tests.flatMap(test => testFields(test as Readonly<Record<string, unknown>>)));
   }
   const arg = ownValue(NAMES_A_FIELD, via);
   return arg === undefined ? [] : typed([args?.[arg]]);
@@ -230,9 +236,11 @@ function comparedWhole(bind: Bind, shape: (path: string) => Schema | undefined, 
   if (arg === undefined) return NONE;
   const given = bind.args?.[arg];
   const value = shape(bind.$bind);
-  // `where` compares one field of each item, by each test.
+  // `where` compares the fields each test names, of each item.
   const pairs: (readonly [Schema | undefined, unknown])[] =
-    bind.via === 'where' && Array.isArray(given) ? given.map(test => (isObject(test) && typeof test['field'] === 'string' ? [schemaAt(value?.items, [test['field']]), test['to']] : [undefined, test])) : [[value, given]];
+    bind.via === 'where' && Array.isArray(given)
+      ? given.flatMap(test => (isObject(test) ? testFields(test).map(field => (typeof field === 'string' ? ([schemaAt(value?.items, [field]), test['to']] as const) : ([undefined, test] as const))) : [[undefined, test] as const]))
+      : [[value, given]];
   for (const [one, to] of pairs) {
     const other = may(one) === 'no' ? undefined : (typeof to === 'object' && to !== null ? pathsOnce(to) : []).find(path => may(shape(path)) !== 'no');
     if (other !== undefined) return marked('secret', `"@${bind.$bind}" compared whole with "@${other}", where a field may read as a secret`);

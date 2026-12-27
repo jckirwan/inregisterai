@@ -78,3 +78,23 @@ describe('the sample list page (0074)', () => {
     expect(found.filter(one => one.severity === 'error').map(one => `${one.code} ${one.where}: ${one.message}`)).toEqual([]);
   });
 });
+
+describe('any of the tests, a search over several fields, and groups at the door (0133)', () => {
+  test('a test may name more fields, and the list may pass any test', () => {
+    const tests = [{ field: 'genre', also: ['key'], is: 'contains', to: '@local.search.min' }];
+    expect(codes(problems(where(tests)))).toEqual([]);
+    expect(codes(problems({ '@local.records': 'where', pass: 'any', tests }))).toEqual([]);
+    expect(codes(problems({ '@local.records': 'where', pass: 'one', tests }))).toEqual(['IR311']);
+  });
+
+  test('IR320 a field in "also" or in "by" that the items do not have', () => {
+    expect(codes(problems(where([{ field: 'genre', also: ['titel'], is: 'contains', to: 'a' }])))).toEqual(['IR320']);
+    expect(codes(problems({ '@local.records': 'grouped', by: 'genra' }))).toEqual(['IR320']);
+  });
+
+  test('grouped is accepted, and its groups have keys to count', () => {
+    const grouped = { '@local.records': 'grouped', by: 'genre' };
+    expect(codes(problems(grouped))).toEqual([]);
+    expect(codes(problems({ '@local.records': 'grouped', by: 'genre', direction: 'ascending' }))).toEqual(['IR311']);
+  });
+});

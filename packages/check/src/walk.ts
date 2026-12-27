@@ -437,6 +437,8 @@ function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schem
     if (part === 'keys') return { type: 'array', items: { type: 'string' } };
     if (part === 'rows' && value !== undefined) return value;
   }
+  // `grouped` gives groups, each holding items of the list it was handed (0133).
+  if (bind.via === 'grouped' && value?.type === 'array') return { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, items: value }, required: ['key', 'items'] } };
   if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
   return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }

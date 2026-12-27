@@ -30,7 +30,7 @@ definition/
   contract/backend.json    the backend's own description (outside the product)
   contract/apis.json       APIs other than the app's own backend, such as a content service (optional)
   contract/maps.json       maps that turn a call's answer into the shape a block draws (optional)
-  contract/mock/*.json     canned answers, standing in for a backend
+  contract/mock/*.json     canned answers, standing in for a backend. Each is held to what its call returns (IR686)
   helpers.json             named helpers a bind can pass a value through (optional)
 ```
 

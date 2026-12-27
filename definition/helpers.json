@@ -334,6 +334,31 @@
       { "value": 2, "args": { "count": 5, "part": "next", "to": "" }, "gives": [] }
     ]
   },
+  "grouped": {
+    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value.",
+    "value": "array",
+    "takes": {
+      "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "genre": "history", "n": 1 },
+          { "n": 2 },
+          { "genre": "poetry", "n": 3 },
+          { "genre": "history", "n": 4 }
+        ],
+        "args": { "by": "genre" },
+        "gives": [
+          { "key": "history", "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4 }] },
+          { "key": "poetry", "items": [{ "genre": "poetry", "n": 3 }] },
+          { "key": "", "items": [{ "n": 2 }] }
+        ]
+      },
+      { "value": null, "args": { "by": "genre" }, "gives": [] }
+    ]
+  },
   "holds": {
     "purpose": "True when a list holds a value, such as whether a row's key is among the chosen ones.",
     "takes": {
@@ -846,13 +871,17 @@
     "cases": [{ "value": true, "gives": false }, { "value": false, "gives": true }, { "value": null, "gives": true }]
   },
   "where": {
-    "purpose": "The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.",
+    "purpose": "The items of a list that pass every test, or with pass set to any at least one, in the list's own order. Each test names a field of the items, with more in also to search several at once, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.",
     "value": "array",
     "keepsShape": true,
     "takes": {
+      "pass?": {
+        "enum": ["all", "any"],
+        "description": "Whether an item must pass every test, or any one of them. The default is all."
+      },
       "tests": {
         "type": "array",
-        "description": "The tests an item must pass, every one of them.",
+        "description": "The tests an item is put to.",
         "items": {
           "type": "object",
           "properties": {
@@ -860,6 +889,11 @@
               "type": "string",
               "format": "field-of-value",
               "description": "The name of the field of each item."
+            },
+            "also": {
+              "type": "array",
+              "items": { "type": "string", "format": "field-of-value" },
+              "description": "More fields the same test looks at, such as the other fields a search reads. It passes when any of them does."
             },
             "is": {
               "enum": ["at-least", "at-most", "equals", "one-of", "not-one-of", "has", "contains", "filled"],
@@ -873,6 +907,29 @@
     },
     "returns": "array",
     "cases": [
+      {
+        "value": [{ "title": "Dune", "author": "Herbert" }, { "title": "Emma", "author": "Austen" }],
+        "args": { "tests": [{ "field": "title", "also": ["author"], "is": "contains", "to": "aus" }] },
+        "gives": [{ "title": "Emma", "author": "Austen" }]
+      },
+      {
+        "value": [
+          { "pages": 90, "signed": false },
+          { "pages": 200, "signed": true },
+          { "pages": 80, "signed": true },
+          { "pages": 500, "signed": false }
+        ],
+        "args": {
+          "pass": "any",
+          "tests": [{ "field": "pages", "is": "at-most", "to": 90 }, { "field": "signed", "is": "equals", "to": true }]
+        },
+        "gives": [{ "pages": 90, "signed": false }, { "pages": 200, "signed": true }, { "pages": 80, "signed": true }]
+      },
+      {
+        "value": [{ "pages": 90 }],
+        "args": { "pass": "any", "tests": [{ "field": "pages", "is": "at-least", "to": "" }] },
+        "gives": [{ "pages": 90 }]
+      },
       {
         "value": [
           {
