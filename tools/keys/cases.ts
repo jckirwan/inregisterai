@@ -608,6 +608,30 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'select: an arrowicon is drawn in place of the down symbol, unread, and the keys pick as before (#399)',
+    page: {
+      ...base,
+      name: 'k-select-arrow',
+      route: '/k-select-arrow',
+      composition: [
+        { use: 'field-label', props: { for: 'fruit' }, text: { label: 'Fruit' } },
+        { use: 'select', props: { field: 'fruit', name: 'fruit', arrowicon: 'search' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      const select = page.getByRole('combobox', { name: 'Fruit', exact: true });
+      if ((await select.count()) !== 1) said.push('the select is not named by its label alone');
+      const drawn = await page.evaluate(() => [...document.querySelectorAll('ir-select [data-ir-icon]')].map(one => `${one.getAttribute('data-ir-icon')} ${one.getAttribute('aria-hidden')}`));
+      if (drawn.join() !== 'search true') said.push(`the arrow is ${drawn.join()}`);
+      await select.focus();
+      await page.keyboard.press('b');
+      await settle(page);
+      if ((await select.inputValue()) !== 'b') said.push('typing a letter did not pick');
+      return said;
+    },
+  },
   ...([['menu', 'Actions', { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } }], ['popover', 'Details', { use: 'popover', text: { label: 'Details' }, slots: { body: [{ use: 'button', text: { label: 'Inside' } }] } }], ['select list', 'Fruit', { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } }]] as const).map(([what, name, block]): Case => ({
     name: `opening: a ${what} button half out of the window is brought into view, and one in view stays put`,
     page: { ...base, name: `k-view-${what.replace(/ /g, '-')}`, route: `/k-view-${what.replace(/ /g, '-')}`, composition: [...fillerLines(20), block, ...fillerLines(20)] },
