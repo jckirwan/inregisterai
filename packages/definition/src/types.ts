@@ -142,6 +142,7 @@ const SHIPPED = [
   'equals',
   'grid-pages',
   'grid-rows',
+  'grouped',
   'holds',
   'holds-all',
   'holds-part',
