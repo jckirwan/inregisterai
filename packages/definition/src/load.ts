@@ -22,9 +22,23 @@ import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCa
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
 
-/** The product's web code, beside this package. In a release it is not there, and a released card's code is not read. */
+/**
+ * The product's web code: beside this package when it runs from source, and beside the definition when a release serves the
+ * product's own repository, as the registry's host does. Only a package that says it is the product's web target counts.
+ */
 // Worked out when it is asked for, so a bundle that takes one small function from this package holds no path of the machine it was built on.
-const productWeb = (): string => join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'src');
+function productWeb(root: string): string[] {
+  const here = dirname(fileURLToPath(import.meta.url));
+  return [join(here, '..', '..', 'web'), join(root, '..', 'packages', 'web')].filter(isProductWeb).map(folder => join(folder, 'src'));
+}
+
+function isProductWeb(folder: string): boolean {
+  try {
+    return (JSON.parse(readFileSync(join(folder, 'package.json'), 'utf8')) as { name?: unknown }).name === '@inregister/web';
+  } catch {
+    return false;
+  }
+}
 
 /** The files of the definition being read that nest too deep. Reading is one step with no wait in it, so one list serves. */
 let tooDeep: string[] = [];
@@ -202,7 +216,7 @@ export function loadDefinition(root: string): Definition {
 
   // The folders a card's code may be in: the definition, those the owner names in `registerFrom`, and the product's own web
   // code, which the cards of the product's definition name.
-  const homes = [root, ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)), productWeb()].filter(folder => existsSync(folder)).map(folder => realpathSync.native(folder));
+  const homes = [root, ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)), ...productWeb(root)].filter(folder => existsSync(folder)).map(folder => realpathSync.native(folder));
   /** The code a card names for one target. A file that is not there gives nothing, which the check says; any other fault is said here. */
   const codeOf = (file: string, target: string, path: unknown): { readonly text: string; readonly source: string; readonly real: string } | undefined => {
     const wrong = (why: string): undefined => void loadProblems.push(`${relative(root, file)} names its ${target} code as ${JSON.stringify(path)?.slice(0, 200)}, which ${why}`);
