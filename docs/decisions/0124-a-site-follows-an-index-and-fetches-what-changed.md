@@ -191,7 +191,7 @@ A site takes the new way by moving to `followDefinition` and building again.
 ## Not decided here
 
 - **`brands`** is 189,717 bytes on every load and every brand change. It is already a key of its own.
-- **Card text for people and tools** is a large part of `entries`, and a running page does not read it. [0089](0089-a-site-may-be-fixed-at-build-time.md) already trims it for a fixed site. Trimming it for every site is its own choice.
+- **Card text for people and tools** is a large part of `entries`, and a running page does not read it. [0143](0143-a-page-gets-what-it-draws-from.md) has since settled it: no site is sent it.
 - The per key switch for following live that [0012](0012-state-slices-keys-and-owners.md) mentions is not added.
 
 ## Consequences

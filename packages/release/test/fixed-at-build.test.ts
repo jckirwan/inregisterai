@@ -15,7 +15,7 @@ const out = mkdtempSync(join(tmpdir(), 'inregister-fixed-'));
 const release = join(out, 'release');
 
 /** What the sample site may weigh, gzipped, once it is fixed at build time. Raise one on purpose, in review. */
-const BUDGET = { definition: 6 * 1024, stylesheet: 19.5 * 1024 };
+const BUDGET = { definition: 6 * 1024, stylesheet: 19.5 * 1024, whole: 14 * 1024 };
 
 const run = (args: readonly string[], env: Record<string, string> = {}) =>
   Bun.spawnSync(['node', join(release, 'cli.mjs'), ...args], { cwd: out, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, INREGISTER_URL: '', ...env } });
@@ -78,6 +78,9 @@ const CONTACT = {
   composition: [{ use: 'region', props: { kind: 'main' }, slots: { body: [{ use: 'form', slots: { body: FIELDS } }] } }],
 };
 
+/** A helper of the site's own. */
+const HELPERS = { 'stock.low': { purpose: 'Whether little is left.', value: 'integer', returns: 'boolean', steps: { low: { '@value': 'compare', is: 'below', than: 3 } }, gives: '@steps.low', cases: [{ value: 1, gives: true }, { value: 5, gives: false }] } };
+
 const manifest = (more: Record<string, unknown> = {}) => ({ name: 'A shop', brands: ['site'], defaultBrand: 'site', brandNames: { site: 'Site' }, languages: ['en'], defaultLanguage: 'en', rightToLeft: [], targets: ['web'], library: '../release/library', ...more });
 
 function site(name: string, more: Record<string, unknown> = {}): void {
@@ -87,6 +90,7 @@ function site(name: string, more: Record<string, unknown> = {}): void {
   put(`${name}/inregister.json`, manifest(more));
   put(`${name}/brands/site.css`, `${required.map(setting => `${setting}: ${resolveToken(setting, a, sample.sharedTokens) ?? ''};`).join('\n')}\n`);
   put(`${name}/words/en.json`, WORDS);
+  put(`${name}/helpers.json`, HELPERS);
   put(`${name}/pages/home.json`, HOME);
   put(`${name}/pages/contact.json`, CONTACT);
 }
@@ -117,6 +121,11 @@ describe('a site fixed at build time (0089)', () => {
     expect(existsSync(join(out, 'plain-out', 'web', 'ir-atoms.css'))).toBe(false);
   });
 
+  test('a site that follows its registry is light too: every card, and none of what one says for its readers (0143)', () => {
+    expect(size(read('plain-out/web/definition.json'))).toBeLessThan(BUDGET.whole);
+    expect(bundle('plain-out').entries['slider']).not.toHaveProperty('purpose');
+  });
+
   test('passes the check', () => {
     const ran = run(['check', 'lean']);
     expect(ran.stdout.toString()).toContain('0 errors');
@@ -129,7 +138,9 @@ describe('a site fixed at build time (0089)', () => {
     expect(Object.keys(lean.entries)).not.toContain('slider');
     expect(Object.keys(lean.entries).length).toBeLessThan(30);
     for (const card of Object.values(lean.entries)) for (const key of ['purpose', 'aliases', 'distinctFrom', 'together']) expect(card[key]).toBeUndefined();
-    expect(Object.keys(lean.helpers)).toEqual([]);
+    // The product's helpers are code. The site's own is steps, which the page works through (0084).
+    expect(Object.keys(lean.helpers)).toEqual(['stock.low']);
+    expect(lean.helpers['stock.low']).toHaveProperty('steps.low');
   });
 
   test('imports the atoms its pages use, and types only those', () => {

@@ -4,10 +4,14 @@ import type { PieceIndex } from '@inregister/definition/pieces';
 import bundle from '../../../generated/web/definition.json';
 import { useDefinition } from './defaults.ts';
 
-/** A card as the web bundle carries it: the same card, without the path it was read from. */
-export type WebBlockCard = Omit<BlockCard, 'file'>;
-export type WebPageCard = Omit<PageCard, 'file'>;
+/** What only people and tools read may be missing: a bundle carries what a page needs to draw (0143). */
+type ForPages<T, Said extends keyof T> = Omit<T, Said> & Partial<Pick<T, Said>>;
+
+/** A card as the web bundle carries it: without the path it was read from, or what it says for people and tools. */
+export type WebBlockCard = ForPages<Omit<BlockCard, 'file'>, 'purpose'>;
+export type WebPageCard = ForPages<Omit<PageCard, 'file'>, 'purpose'>;
 export type WebCard = WebBlockCard | WebPageCard;
+export type WebHelper = ForPages<Helper, 'purpose' | 'cases'>;
 
 /** The part of the contract the web needs: calls, actions and shared state. */
 export interface WebContract {
@@ -90,10 +94,10 @@ export interface WebDefinition {
   readonly contract: WebContract;
   /** What the registry knows before anything loads: the owners of state, the tiers, and what each page activates and warms. Missing from an older bundle. */
   readonly plan?: Plan;
-  /** Named helpers: their shapes and worked cases. The code is in `helpers.ts`. */
-  readonly helpers: Readonly<Record<string, Helper>>;
+  /** Named helpers: their shapes, and the steps of a site's own (0084). The product's code is in `helpers.ts`. */
+  readonly helpers: Readonly<Record<string, WebHelper>>;
   /** Named formatters (0067): a kind and its settings each. The code for each kind is in `format.ts`. Missing from a bundle written before formatters. */
-  readonly formatters?: Readonly<Record<string, Formatter>>;
+  readonly formatters?: Readonly<Record<string, ForPages<Formatter, 'purpose' | 'cases'>>>;
   /** The icons in use, in each set a brand draws from. Missing from a bundle written before icon sets. */
   readonly icons?: WebIcons;
   /** The fonts the brands use. Missing from a bundle written before fonts. */
@@ -101,7 +105,7 @@ export interface WebDefinition {
   /** The registered images, by name. Missing from a bundle written before images. */
   readonly images?: WebImages;
   /** Every behaviour's card, by name (0053): what each reads, so the runtime knows which reads are parts. Missing from a bundle written before behaviours. */
-  readonly behaviours?: Readonly<Record<string, Omit<BehaviourCard, 'file'>>>;
+  readonly behaviours?: Readonly<Record<string, ForPages<Omit<BehaviourCard, 'file'>, 'purpose'>>>;
   /** The named looks of each block (0063): variants[block][name] is the settings that variant sets. Missing where no block has one. */
   readonly variants?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>>;
 }

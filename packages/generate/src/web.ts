@@ -14,6 +14,7 @@ import { BLOCKS_LAYER, inBlocksLayer } from './layer.ts';
 import type { WebImages } from './images.ts';
 import { codeOf, fixedBundle, leftOutByMistake, reach, trimStylesheet } from './fixed.ts';
 import type { Reach } from './fixed.ts';
+import { behaviourForPages, cardForPages, each, formatterForPages, helperForPages } from './for-pages.ts';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
 import { jsxTypes } from './jsx.ts';
 import { printStylesheet } from './print.ts';
@@ -669,28 +670,23 @@ export function webIcons(definition: Definition): { sets: Record<string, WebIcon
  */
 export function webBundle(definition: Definition, options: FontOptions = {}): Record<string, unknown> & { icons: ReturnType<typeof webIcons>; fonts: { base: string; preload: Record<string, string[]> }; images: WebImages } {
   const { manifest, entries, words, content, contract } = definition;
-  const cards = Object.fromEntries(
-    Object.entries(entries).map(([name, card]) => {
-      const { file: _file, ...rest } = card;
-      return [name, rest];
-    }),
-  );
-  // Everything the web target needs to draw pages, in one file. The backend's own description is left out.
+  // Everything the web target needs to draw pages, in one file. What a card says for people and tools is left out (0143), and
+  // so is the backend's own description.
   return {
     manifest,
-    entries: cards,
+    entries: each(entries, cardForPages),
     words,
     content,
     contract: { calls: contract.calls, actions: contract.actions, state: contract.state, ...(Object.keys(contract.constraints ?? {}).length === 0 ? {} : { constraints: contract.constraints }), ...(Object.keys(contract.maps ?? {}).length === 0 ? {} : { maps: contract.maps }), ...(Object.keys(contract.apis ?? {}).length === 0 ? {} : { apis: contract.apis }) },
     // What the registry knows before anything loads: who provides each name, the tiers, and what each page activates and warms.
     plan: planOf(definition),
-    helpers: definition.helpers,
-    formatters: definition.formatters ?? {},
+    helpers: each(definition.helpers, helperForPages),
+    formatters: each(definition.formatters ?? {}, formatterForPages),
     icons: webIcons(definition),
     fonts: { base: cleanFontBase(options.fontBase), preload: fontPreload(definition, options) },
     images: webImages(definition, cleanFontBase(options.fontBase)),
     // What each behaviour reads, so the runtime knows which reads are parts (0053).
-    behaviours: Object.fromEntries(Object.entries(definition.behaviours ?? {}).map(([name, { file: _file, ...card }]) => [name, card])),
+    behaviours: each(definition.behaviours ?? {}, (card, name) => behaviourForPages(name, card)),
     // The named looks of each block (0063): variants[block][name] is a bundle of that block's own settings, each a step.
     ...(Object.keys(definition.variants ?? {}).length === 0 ? {} : { variants: variantsOf(definition) }),
   };
@@ -1063,7 +1059,7 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   const mistakes = leftOutByMistake(whole, bundle, reached);
   if (mistakes.length > 0) throw new GenerateRefusal(`Fixed at build time: ${mistakes.join(', ')} would be left out and is still asked for. This is a fault in InRegisterAi. Take "fixedAtBuild" out of inregister.json and report it. Nothing was written.`);
   const css = fixedStylesheet(definition, outDir, reached);
-  say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards, with no text for people and tools. The shared list still holds them all.`);
+  say(`Fixed at build time (fixedAtBuild): web/definition.json holds ${reached.names.size} of ${Object.keys(definition.entries).length} cards. The shared list still holds them all.`);
   say('This is experimental, and may change or go. Following a registry live is the normal way. This site follows none, so a change of a word or a brand needs a new build too.');
   say(
     css === undefined

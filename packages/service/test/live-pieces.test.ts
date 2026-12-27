@@ -54,8 +54,8 @@ function change(registry: Registry, what: Change): void {
   if (!answer.accepted) throw new Error(JSON.stringify(answer.problems));
 }
 
-/** A block with one heading, taken from a shared word. `purpose` is what a test changes, so only the block changes. */
-const block = (name: string, purpose: string): Change => ({ cards: [{ name, level: 'block', kind: 'composition', purpose, composition: [{ heading: { rank: 2, text: { $word: WORD } } }] } as never] });
+/** A block with one heading, taken from a shared word. `rank` is what a test changes, so only the block changes. */
+const block = (name: string, rank: number, purpose = 'A block for the test.'): Change => ({ cards: [{ name, level: 'block', kind: 'composition', purpose, composition: [{ heading: { rank, text: { $word: WORD } } }] } as never] });
 const WORD = Object.keys((JSON.parse(readFileSync(join(ROOT, 'definition', 'words', 'en.json'), 'utf8')) as object))[0]!;
 
 interface Msg {
@@ -214,20 +214,35 @@ describe('the index and the pieces over /live', () => {
 describe('a change', () => {
   test('one changed block sends the index again with one new hash, and no other piece', async () => {
     const { live, registry } = await start();
-    change(registry, block('piece-note', 'The first words.'));
+    change(registry, block('piece-note', 2));
     const site = await connect(live);
     const other = 'words:en';
     site.send('subscribe', ['index', 'def:block:piece-note', pieceKey(other)]);
     await site.until(() => site.messages.length >= 3, 'the first values');
     const before = site.index();
     const count = site.messages.length;
-    change(registry, block('piece-note', 'The second words.'));
+    change(registry, block('piece-note', 3));
     await site.until(() => site.states('index').length === 2 && site.states('def:block:piece-note').length === 2, 'the change');
     await Bun.sleep(300);
     expect(site.messages.length).toBe(count + 2);
     expect(changedNames(before, site.index())).toEqual(['block:piece-note']);
     expect(site.piece('block:piece-note').hash).toBe(site.index().pieces['block:piece-note']!);
     expect(site.states('index')[1]!.version).toBe(site.states('index')[0]!.version! + 1);
+    site.close();
+  });
+
+  test('a change to what a card says for its readers sends no piece, and the index names the same hashes (0143)', async () => {
+    const { live, registry } = await start();
+    change(registry, block('piece-said', 2, 'What it is for.'));
+    const site = await connect(live);
+    site.send('subscribe', ['index', 'def:block:piece-said']);
+    await site.until(() => site.messages.length >= 2, 'the first values');
+    const before = site.index();
+    change(registry, block('piece-said', 2, 'What it is for, said better.'));
+    await Bun.sleep(400);
+    expect(site.states('def:block:piece-said')).toHaveLength(1);
+    expect(changedNames(before, site.index())).toEqual([]);
+    expect(JSON.stringify(site.piece('block:piece-said').value)).not.toContain('What it is for');
     site.close();
   });
 
@@ -245,7 +260,7 @@ describe('a change', () => {
 
   test('a piece that is taken out is said by its key, and leaves the index', async () => {
     const { live, registry } = await start();
-    change(registry, block('piece-gone', 'Here for now.'));
+    change(registry, block('piece-gone', 2));
     const site = await connect(live);
     site.send('subscribe', ['index', 'def:block:piece-gone']);
     await site.until(() => site.messages.length >= 2, 'the first values');
@@ -258,15 +273,15 @@ describe('a change', () => {
 
   test('a change while pieces are on the way ends with every piece matching the newest index', async () => {
     const { live, registry } = await start();
-    change(registry, block('piece-busy', 'Before.'));
+    change(registry, block('piece-busy', 2));
     const site = await connect(live);
     site.send('subscribe', ['index']);
     await site.until(() => site.states('index').length === 1, 'the index');
     const names = ['block:piece-busy', ...Object.keys(site.index().pieces).filter(name => name !== 'block:piece-busy')].slice(0, 60);
     site.send('subscribe', names.map(pieceKey));
-    change(registry, block('piece-busy', 'During.'));
+    change(registry, block('piece-busy', 3));
     await site.until(() => names.every(name => site.states(pieceKey(name)).length > 0 && site.piece(name).hash === site.index().pieces[name]) && site.states('index').length === 2, 'the pieces to match');
-    expect(JSON.stringify(site.piece('block:piece-busy').value)).toContain('During.');
+    expect(JSON.stringify(site.piece('block:piece-busy').value)).toContain('"rank":3');
     site.close();
   });
 });

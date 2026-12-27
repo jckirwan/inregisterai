@@ -72,43 +72,22 @@ export function reach(definition: Definition): Reach {
 
 type Plain = Record<string, unknown>;
 
-/** A schema, or a map of them, without the sentences that say what it is for. A property named `description` is kept. */
-function undescribed(value: unknown): unknown {
-  if (Array.isArray(value)) return value.map(undescribed);
-  if (typeof value !== 'object' || value === null) return value;
-  return Object.fromEntries(
-    Object.entries(value)
-      .filter(([key, inner]) => !(key === 'description' && typeof inner === 'string'))
-      .map(([key, inner]) => [key, undescribed(inner)]),
-  );
-}
-
-/** What a card says for people and tools. The runtime reads none of it. */
-const CARD_NOTES = ['purpose', 'aliases', 'distinctFrom', 'together', 'drag', 'alsoMakes', 'madeFrom', 'builtOn', 'remakes', 'targets'];
-
 function onlyNamed<T>(all: Readonly<Record<string, T>>, names: ReadonlySet<string>): [string, T][] {
   return Object.entries(all).filter(([name]) => names.has(name));
 }
 
 /** The web bundle with what nothing reaches left out. Words, content, icons, images and the contract are kept whole. */
 export function fixedBundle(bundle: Plain, reached: Reach): Plain {
-  const entries = bundle['entries'] as Record<string, Plain>;
-  const behaviours = bundle['behaviours'] as Record<string, Plain>;
-  const formatters = bundle['formatters'] as Record<string, Plain>;
   const variants = bundle['variants'] as Record<string, unknown> | undefined;
+  const formatters = bundle['formatters'] as Record<string, Plain>;
   return {
     ...bundle,
     fixed: true,
-    entries: Object.fromEntries(
-      onlyNamed(entries, reached.names).map(([name, card]) => [
-        name,
-        Object.fromEntries(Object.entries(card).filter(([key]) => !CARD_NOTES.includes(key)).map(([key, value]) => [key, ['props', 'text', 'events', 'local'].includes(key) ? undescribed(value) : value])),
-      ]),
-    ),
-    // A helper's card is for the check. The page runs the helper's code, which is in the runtime.
-    helpers: {},
-    formatters: Object.fromEntries((reached.formatters === undefined ? Object.entries(formatters) : onlyNamed(formatters, reached.formatters)).map(([name, { purpose: _purpose, ...rest }]) => [name, rest])),
-    behaviours: Object.fromEntries(onlyNamed(behaviours, reached.behaviours).map(([name, card]) => [name, { name, kind: card['kind'], reads: undescribed(card['reads'] ?? {}) }])),
+    entries: Object.fromEntries(onlyNamed(bundle['entries'] as Record<string, Plain>, reached.names)),
+    // The product's helpers are code in the runtime. A site's own is its card: named steps the page works through (0084).
+    helpers: Object.fromEntries(Object.entries(bundle['helpers'] as Record<string, Plain>).filter(([, helper]) => helper['steps'] !== undefined)),
+    formatters: reached.formatters === undefined ? formatters : Object.fromEntries(onlyNamed(formatters, reached.formatters)),
+    behaviours: Object.fromEntries(onlyNamed(bundle['behaviours'] as Record<string, Plain>, reached.behaviours)),
     ...(variants === undefined ? {} : { variants: Object.fromEntries(onlyNamed(variants, reached.names)) }),
   };
 }

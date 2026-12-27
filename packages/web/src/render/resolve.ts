@@ -1,9 +1,11 @@
 import { ownValue } from '../own.ts';
-import type { Bind, CompositionNode, Formatter, Helper, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
+import type { Bind, CompositionNode, PluralForms, TextValue, WordRef, Words } from '@inregister/definition';
 import { handleId } from '../handles.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { isOwn, oneValue, runHelper } from '../helpers.ts';
+import type { HelperCard } from '../helpers.ts';
 import { formatValue, numberFormat } from '../format.ts';
+import type { Settings } from '../format.ts';
 
 /** Slot content a parent handed down: the nodes as written, and the parent's scope, where they are drawn and kept up to date. */
 export interface SlotFill {
@@ -320,9 +322,9 @@ export interface Language {
   /** The language with the page's region, such as `en-NZ`, for formatters. The language alone when the page has no region. */
   readonly locale?: string;
   /** The definition's named formatters (0067). */
-  readonly formatters?: Readonly<Record<string, Formatter>>;
+  readonly formatters?: Readonly<Record<string, Settings>>;
   /** The definition's helper cards. Only a site's own are read here, for their steps (0084). */
-  readonly helpers?: Readonly<Record<string, Helper>>;
+  readonly helpers?: Readonly<Record<string, HelperCard>>;
 }
 
 const said = new Set<string>();
