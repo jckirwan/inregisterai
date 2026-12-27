@@ -6,7 +6,7 @@ import { allCards, bindShape, walkCard } from './walk.ts';
 import { formPickerOf, wordsFormattersNeed, wordsPickedByPlace } from './formatters.ts';
 import type { Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
-import { constraintWords } from './constraints.ts';
+import { constraintWords, ruleWordsInUse } from './constraints.ts';
 
 /**
  * Text and words. The rule: no block and no structure holds literal words.
@@ -261,7 +261,26 @@ function checkForms(language: string, words: Words, ordinal: ReadonlySet<string>
   }
 }
 
-function checkAgainstDefault(definition: Definition, language: string, out: Problem[]): void {
+/**
+ * The product's words no language has to add (0139): filled from the base in the default language, written by the site in no
+ * language, and used by nothing. A language the base does not ship is asked for every other word.
+ */
+function unaskedBaseWords(definition: Definition): Set<string> {
+  const unasked = new Set(ownValue(definition.filledWords, definition.manifest.defaultLanguage) ?? []);
+  if (unasked.size === 0) return unasked;
+  for (const language of definition.manifest.languages) {
+    const filled = new Set(ownValue(definition.filledWords, language) ?? []);
+    for (const key of Object.keys(ownValue(definition.words, language) ?? {})) if (!filled.has(key)) unasked.delete(key);
+  }
+  const used = new Set<string>([...wordsFormattersNeed(definition).needed, ...ruleWordsInUse(definition), ...(definition.appWords ?? [])]);
+  const families = new Set<string>((definition.appWords ?? []).flatMap(listed => (listed.endsWith('.*') ? [listed.slice(0, -2)] : [])));
+  for (const card of allCards(definition)) wordsAsked(card, used, families);
+  for (const image of Object.values(definition.images ?? {})) if (typeof image.alt === 'string') used.add(image.alt);
+  for (const key of unasked) if (used.has(key) || [...families].some(family => key.startsWith(`${family}.`))) unasked.delete(key);
+  return unasked;
+}
+
+function checkAgainstDefault(definition: Definition, language: string, unasked: ReadonlySet<string>, out: Problem[]): void {
   const base = definition.manifest.defaultLanguage;
   const baseWords = ownValue(definition.words, base) ?? {};
   const words = ownValue(definition.words, language) ?? {};
@@ -269,6 +288,7 @@ function checkAgainstDefault(definition: Definition, language: string, out: Prob
   for (const [key, baseWord] of Object.entries(baseWords)) {
     const word = ownValue(words, key);
     if (word === undefined) {
+      if (unasked.has(key)) continue;
       out.push(error('IR210', `The word "${key}" exists in "${base}" but not in "${language}".`, `${file}: ${key}`, `Add "${key}" to ${file}.`));
       continue;
     }
@@ -291,8 +311,9 @@ function checkAgainstDefault(definition: Definition, language: string, out: Prob
 
 function checkLanguages(definition: Definition, out: Problem[]): void {
   const ordinal = new Set([...wordsFormattersNeed(definition).ordinal.keys(), ...wordsPickedByPlace(definition)]);
+  const unasked = unaskedBaseWords(definition);
   for (const language of definition.manifest.languages) {
-    if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, out);
+    if (language !== definition.manifest.defaultLanguage) checkAgainstDefault(definition, language, unasked, out);
     checkForms(language, ownValue(definition.words, language) ?? {}, ordinal, out);
     checkBlank(language, ownValue(definition.words, language) ?? {}, out);
   }

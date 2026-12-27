@@ -247,7 +247,7 @@ function wordsLaidOver(definition: Definition, overlay: Overlay, manifest: Defin
   const own = Object.fromEntries(Object.entries(definition.words).map(([language, words]) => [language, ownWords(words, ownValue(definition.filledWords, language))]));
   const nulled = Object.values(overlay.words ?? {}).flatMap(words => Object.entries(words ?? {}).flatMap(([key, value]) => (value === null ? [key] : [])));
   const without = new Set(nulled.filter(key => !Object.values(own).some(words => Object.hasOwn(words, key))));
-  return withBaseWords(mergedDeep(own, overlay.words), definition.wordBase ?? {}, manifest.languages, without);
+  return withBaseWords(mergedDeep(own, overlay.words), definition.wordBase ?? {}, manifest.languages, manifest.defaultLanguage, without);
 }
 
 export function applyOverlay(definition: Definition, given: Overlay, file: string): Definition {

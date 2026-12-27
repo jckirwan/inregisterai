@@ -18,22 +18,21 @@ export interface LayeredWords {
 }
 
 /**
- * Lays a base under a definition's own words. A region, such as `en-NZ`, takes its language's. A key is filled only when
- * every language of the definition then has it, so a language the base does not ship is never left a word behind the
- * others (IR210): the site writes that word, as it writes all its own. `without` names keys that were taken out on purpose.
+ * Lays a base under a definition's own words. A region, such as `en-NZ`, takes its language's. A language the base does not
+ * ship takes nothing: the check asks it only for the words the site uses or writes (IR210). A key the default language
+ * would not have, from the base or its own, is filled nowhere, so no language is left a word ahead of it (IR211).
+ * `without` names keys that were taken out on purpose.
  */
-export function withBaseWords(own: Readonly<Record<string, Words>>, base: Readonly<Record<string, Words>>, languages: readonly string[], without: ReadonlySet<string> = new Set()): LayeredWords {
+export function withBaseWords(own: Readonly<Record<string, Words>>, base: Readonly<Record<string, Words>>, languages: readonly string[], defaultLanguage: string, without: ReadonlySet<string> = new Set()): LayeredWords {
   const baseOf = (language: string): Words => ownValue(base, language) ?? ownValue(base, language.split('-')[0] ?? language) ?? {};
   const words: Record<string, Words> = Object.fromEntries(languages.map(language => [language, { ...ownValue(own, language) }]));
   const filled: Record<string, string[]> = {};
-  const keys = new Set(languages.flatMap(language => Object.keys(baseOf(language))));
-  for (const key of keys) {
-    if (without.has(key)) continue;
-    if (!languages.every(language => Object.hasOwn(words[language] as Words, key) || Object.hasOwn(baseOf(language), key))) continue;
-    for (const language of languages) {
-      const said = words[language] as Record<string, Words[string]>;
-      if (Object.hasOwn(said, key)) continue;
-      said[key] = baseOf(language)[key] as Words[string];
+  const inDefault = (key: string): boolean => Object.hasOwn(ownValue(own, defaultLanguage) ?? {}, key) || Object.hasOwn(baseOf(defaultLanguage), key);
+  for (const language of languages) {
+    const said = words[language] as Record<string, Words[string]>;
+    for (const [key, word] of Object.entries(baseOf(language))) {
+      if (without.has(key) || Object.hasOwn(said, key) || !inDefault(key)) continue;
+      said[key] = word;
       (filled[language] ??= []).push(key);
     }
   }

@@ -11,7 +11,7 @@ Each layer is a base the product ships and an empty registry the customer fills.
 
 - **The base of words is in the product's base**, `packages/definition/base/words/<language>.json`, in English, Spanish and French. It holds `format.missing`, `format.ordinal` and `constraint.<rule>` for every rule. Nothing a page says by itself is in it.
 - **A site's own word under the same key wins.** The base is under the definition's words, as the base brand settings are.
-- **A key is filled only when every language of the definition then has it.** A definition with a language the base does not ship writes that word in that language, or in all of them, and nothing is left a word behind.
+- **A language the base does not ship is asked only for what the site uses.** It needs a product word where a constraint rule that something `must` meet has no words of its own, where a formatter in use needs it, where a page asks for it, or where the site wrote that word in another language (IR210). It is not asked for the words of rules the site does not use. The same holds for a language added through the door.
 - **The base is never written into a site's files.** The door writes the site's own words. A site's word may be taken out, and the product's shows again. A word only the base holds cannot be taken out.
 - **An unused base word is not warned of** (IR214).
 - **A release copies the base** to `library/words/`. A release from before this has none.

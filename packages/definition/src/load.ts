@@ -337,7 +337,7 @@ export function loadDefinition(root: string): Definition {
   // Under the definition's words is the base (0139): a library's copy of it, or the product's own when there is no library.
   // A library from before it has none.
   const wordBase: Readonly<Record<string, Words>> = libraryRoot === undefined ? BASE_WORDS : Object.fromEntries(jsonFiles(join(libraryRoot, 'words')).map(file => [basename(file, '.json'), readJson<Words>(file)]));
-  const layered = withBaseWords(words, wordBase, manifest.languages);
+  const layered = withBaseWords(words, wordBase, manifest.languages, manifest.defaultLanguage);
 
   const content: Record<string, Record<string, unknown>> = {};
   for (const file of jsonFiles(join(root, 'content'))) {
