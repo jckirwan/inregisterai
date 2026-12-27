@@ -9,6 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry } from '../src/registry.ts';
 import { neverNamed } from '../src/clean-up.ts';
+import { startLive } from '../src/live.ts';
 
 setDefaultTimeout(60_000);
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -74,5 +75,24 @@ describe('the clean-up of unused files', () => {
     const hash = upload(7);
     expect(registry.register({ cleanUp: [hash], removeCards: [] }).problems.map(problem => problem.code)).toEqual(['IR912']);
     expect(existsSync(stored(hash))).toBe(true);
+  });
+});
+
+describe('content handed in for a page', () => {
+  test('is a use: what only it names is not listed or taken out, also after a restart', async () => {
+    const hash = upload(11);
+    const live = await startLive(registry, { draw: async () => '', blocksCss: () => '' });
+    try {
+      const put = await fetch(`${live.url}/content/pricing-page`, { method: 'PUT', body: JSON.stringify({ title: `/assets/files/${hash}.svg`, intro: 'Plans.', faq: [] }) });
+      expect([put.status, await put.text()]).toEqual([200, 'Content for "pricing-page" is in place.']);
+      expect(registry.register({ cleanUp: 'list' }).problems).toEqual([]);
+      expect(registry.register({ cleanUp: [hash] }).problems.map(problem => problem.code)).toEqual(['IR911']);
+      expect(existsSync(stored(hash))).toBe(true);
+    } finally {
+      await live.close();
+    }
+    // The content is gone with the process. The file stays struck.
+    expect(neverNamed(root)).toEqual([]);
+    expect(new Registry(root).register({ cleanUp: 'list' }).problems).toEqual([]);
   });
 });
