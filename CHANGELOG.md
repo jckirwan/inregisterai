@@ -21,6 +21,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - **Breaking.** An atom built on another atom's class is refused (IR722). The rules on an atom's code also read a class under another name or fetched by its element name, an element made with `new`, `createElement` handed on, and the files an atom imports from its card's own folder (IR706, IR707, IR718, IR721) (0141, #399).
 - **Breaking.** A canned answer in `contract/mock/` that is not of the shape its call `returns` is refused (IR686) (0141, #399).
 - **Breaking.** Two pages that share a route are refused (IR189). `:id`, `[id]` and `{id}` count as one name. `/a/:id` beside `/a/new` is fine (0135, #399).
+- **Breaking.** One rule says which names can become a file: letters, digits, `.`, `-` and `_`, at most 100. The door holds every new name to it (IR913), and the check a definition's own files (IR190). Two names that differ only in capital letters are not both written (IR915) (0142, #399).
+- **Breaking.** A card's code is read only from the definition, the folders in `registerFrom` and the product's own code, and only from an ordinary file of at most 500,000 bytes. The registry writes only inside the definition's own folder (IR914). Only a coded atom, a behaviour or a provider names code: `targets` on another card is refused at the door (IR916) and warned of by the check (IR191) (0142, #399).
+- The stand-in backend, `/backend`, answers from the loaded definition, and a brand setting is written exactly as it was sent (#399).
 
 ### Added
 
@@ -75,6 +78,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - An atom built on another atom's class is refused (IR722). Register a composition that places the product's atom, with the settings it needs, and use that. `migrate upgrade` does not do this (#399).
 - The files an atom imports from its card's own folder are read with it, so a helper can raise IR706, IR707, IR718, IR721 or IR722 where the definition passed before. More than 40 such files, or 500,000 bytes, is refused (IR100) (0141, #399).
 - Canned answers that have drifted from their call are refused (IR686). Run the check and correct each file it names in `contract/mock/` (#399).
+- A name in the definition's files that cannot be a file's is refused (IR190). Rename it. Code that lives outside the definition is no longer read: add its folder to `registerFrom`, or move the file. A definition folder that is a link to somewhere else takes no change through the door (0142, #399).
 - Two pages on one route are refused (IR189). Give one of them another route. `migrate upgrade` does not do this (0135, #399).
 
 ## 0.17.0 - 2026-12-26

@@ -1,7 +1,6 @@
 # 0142. Names and code stay in the definition's own folders
 
-**Status:** Proposed, 2026-12-27, #399. Adds to [0005](0005-one-door-guarded-by-the-check.md), [0126](0126-nothing-is-sent-that-fails-the-check.md) and [0127](0127-scale-steps-apis-and-maps-register-through-the-door.md)
-**Waits for:** the maintainer's yes, with the pull request that builds it
+**Status:** Accepted, 2026-12-27, with the merge of the pull request for #398 and #399. Adds to [0005](0005-one-door-guarded-by-the-check.md), [0126](0126-nothing-is-sent-that-fails-the-check.md) and [0127](0127-scale-steps-apis-and-maps-register-through-the-door.md)
 **Box:** State: the state registry, and the one door
 
 ## Context
