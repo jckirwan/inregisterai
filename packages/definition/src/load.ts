@@ -2,8 +2,8 @@ import { SIDE_FILE } from './sides.ts';
 import type { SideName } from './sides.ts';
 import { ownValue } from './own.ts';
 import { fillOptional } from './optional.ts';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
-import { basename, dirname, isAbsolute, join, relative, resolve } from 'node:path';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { BASE_CONFIG, floorsOnBase, scalesOnBase } from './base.ts';
 import { BASE_WORDS, withBaseWords } from './words.ts';
@@ -42,27 +42,46 @@ function jsonFiles(dir: string): string[] {
 /** A relative path that code imports or exports from, but not a type alone, which makes nothing. */
 const IMPORTS = /\bimport\s+(?!type\b)(?:[^'"`;()]*?\bfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]|\bexport\s+(?!type\b)[^'"`;()=]*?\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]/g;
 
+/** The most files, and bytes of them together, that are read beside one card's code. A real atom's helpers are a few small files. */
+export const MOST_BESIDE_FILES = 40;
+export const MOST_BESIDE_BYTES = 500_000;
+
+/** Whether a real path is inside a real folder, and not in a `node_modules` there. */
+function isWithin(folder: string, file: string): boolean {
+  const within = relative(folder, file);
+  return within !== '..' && !within.startsWith(`..${sep}`) && !isAbsolute(within) && !within.split(sep).includes('node_modules');
+}
+
 /**
  * The text of each file a card's code imports from the card's own folder, and the files those import, each once (0128). The
- * product's code, which a site's atom imports from elsewhere, is left alone: it is not the card's.
+ * product's code, which a site's atom imports from elsewhere, is left alone: it is not the card's. So is another atom's own
+ * code (`atoms`, by real path), which is checked as that atom's, with what its card allows. A link is followed to the file it
+ * names, which must be in the folder too. Past the limits the answer says so, since a file left unread is a file unchecked.
  */
-function importedBeside(source: string, folder: string): string[] {
-  const seen = new Set([source]);
-  const found: string[] = [];
-  const read = (file: string): void => {
-    for (const match of readFileSync(file, 'utf8').matchAll(IMPORTS)) {
-      const path = resolve(dirname(file), match[1] ?? match[2] ?? match[3] ?? '');
+function importedBeside(source: string, folder: string, atoms: ReadonlySet<string>): { texts: string[]; tooMuch: boolean } {
+  const home = realpathSync(folder);
+  const seen = new Set([realpathSync(source)]);
+  const texts: string[] = [];
+  let bytes = 0;
+  const queue: { from: string; text: string }[] = [{ from: source, text: readFileSync(source, 'utf8') }];
+  for (let at = 0; at < queue.length; at += 1) {
+    const { from, text } = queue[at] as { from: string; text: string };
+    for (const match of text.matchAll(IMPORTS)) {
+      const path = resolve(dirname(from), match[1] ?? match[2] ?? match[3] ?? '');
       const tried = [path, `${path}.ts`, `${path}.tsx`, path.replace(/\.js$/, '.ts'), join(path, 'index.ts')];
       const next = tried.find(one => /\.[cm]?[jt]sx?$/.test(one) && existsSync(one) && statSync(one).isFile());
-      const within = next === undefined ? '' : relative(folder, next);
-      if (next === undefined || seen.has(next) || within.startsWith('..') || isAbsolute(within) || within.split(/[\\/]/).includes('node_modules')) continue;
-      seen.add(next);
-      found.push(readFileSync(next, 'utf8'));
-      read(next);
+      if (next === undefined) continue;
+      const real = realpathSync(next);
+      if (seen.has(real) || atoms.has(real) || !isWithin(home, real)) continue;
+      seen.add(real);
+      bytes += statSync(real).size;
+      if (texts.length === MOST_BESIDE_FILES || bytes > MOST_BESIDE_BYTES) return { texts, tooMuch: true };
+      const read = readFileSync(real, 'utf8');
+      texts.push(read);
+      queue.push({ from: next, text: read });
     }
-  };
-  read(source);
-  return found;
+  }
+  return { texts, tooMuch: false };
 }
 
 /** The area a word belongs to: the part of its key before the first dot, or "common" for a key with no dot. It names the file in words/<language>/. */
@@ -183,6 +202,9 @@ export function loadDefinition(root: string): Definition {
   const entries: Record<string, BlockCard | PageCard> = {};
   const sources: Record<string, Record<string, string>> = {};
   const codeBeside: Record<string, readonly string[]> = {};
+  // What the site's code imports is read once every card is known, since another atom's own code is left to that atom.
+  const webCode: { card: string; file: string; source: string; folder: string }[] = [];
+  const atomCode = new Set<string>();
   // Behaviours (0053) come in through the same folders: a card whose kind is "behaviour" joins the behaviour registry, not the shared list.
   const behaviours: Record<string, BehaviourCard> = {};
   const behaviourSources: Record<string, Record<string, string>> = {};
@@ -309,10 +331,16 @@ export function loadDefinition(root: string): Definition {
         const source = join(dirname(file), path);
         if (existsSync(source)) (sources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
         if (target !== 'web' || !existsSync(source)) continue;
-        const beside = importedBeside(source, dirname(file));
-        if (beside.length > 0) codeBeside[card.name] = beside;
+        webCode.push({ card: card.name, file: card.file, source, folder: dirname(file) });
+        if (card.level === 'atom' && card.kind === 'coded') atomCode.add(realpathSync(source));
       }
     }
+  }
+
+  for (const one of webCode) {
+    const beside = importedBeside(one.source, one.folder, atomCode);
+    if (beside.tooMuch) loadProblems.push(`${one.file}: its web code imports more than ${MOST_BESIDE_FILES} files or ${MOST_BESIDE_BYTES} bytes from its folder, so not all of it can be checked. Keep an atom's helpers few and small.`);
+    if (beside.texts.length > 0) codeBeside[one.card] = beside.texts;
   }
 
   // A setting that names a scale gets the scale's steps, so the checks that read an enum already refuse a step that is not there.
