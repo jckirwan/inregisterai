@@ -63,6 +63,7 @@ export function nestsTooDeep(where: string): Problem {
  * IR183 a list with the steps look holds something that is not a button (0087)
  * IR144 a node repeated by `each` has no `key`, or its `key` is not a binding, or a node has a `key` and no `each` (0053). The
  *       page drawer keeps each item by its key, so a list that changes keeps the elements, focus and typing of the items that stay
+ * IR189 two pages share a route. `:id`, `[id]` and `{id}` are one parameter, whatever it is called
  *
  * For IR101, when the unknown name is another name for a block that exists, the message names that block.
  *
@@ -77,6 +78,7 @@ export function checkStructure(definition: Definition): Problem[] {
   checkOldNames(definition, out);
   checkPlaces(definition, out);
   checkHoldsItself(definition, out);
+  checkRoutes(definition, out);
   const fieldSettings = settingsWith(setting => setting.format === 'field');
   for (const card of allCards(definition)) {
     checkAtom(card, out);
@@ -91,6 +93,44 @@ export function checkStructure(definition: Definition): Problem[] {
     walkCard(definition, card, visit => checkNode(visit, out));
   }
   return out;
+}
+
+/**
+ * A route as a router would tell it apart: what a parameter is called makes no difference, and neither does a slash at the
+ * end. A part that stands for one segment and one that stands for all the rest stay two.
+ */
+function routeShape(route: string): string {
+  const parts = route.split('/').filter(part => part !== '');
+  return `/${parts.map(part => (/^(\*+|:.*\*|\[\[?\.\.\..*\]|\{\.\.\..*\})$/.test(part) ? '*' : /^(:.+|\[.+\]|\{.+\})$/.test(part) ? ':' : part)).join('/')}`;
+}
+
+/** IR189: two pages that share a route. A visitor at that address could be shown only one of them. */
+function checkRoutes(definition: Definition, out: Problem[]): void {
+  const taken = new Map<string, { readonly name: string; readonly route: string }>();
+  const pages = Object.values(definition.entries)
+    .filter(isPage)
+    .sort((a, b) => (a.name < b.name ? -1 : a.name > b.name ? 1 : 0));
+  for (const page of pages) {
+    // A page with no route, or one that is not words, is another rule's to say.
+    if (typeof page.route !== 'string') continue;
+    const shape = routeShape(page.route);
+    const first = taken.get(shape);
+    if (first === undefined) {
+      taken.set(shape, page);
+      continue;
+    }
+    const same = first.route === page.route;
+    out.push(
+      error(
+        'IR189',
+        same
+          ? `"${page.name}" and "${first.name}" share the route "${page.route}", so only one of them can be shown there.`
+          : `"${page.name}" has the route "${page.route}" and "${first.name}" has "${first.route}", which match the same addresses, so only one of them can be shown.`,
+        `${page.file}: route`,
+        `Give "${page.name}" a route of its own, or take one of the two pages out.`,
+      ),
+    );
+  }
 }
 
 /** Two nodes that no screen width shows at once, as `lg` and `max-lg` (0100). */

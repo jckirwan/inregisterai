@@ -85,6 +85,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR186 | Two fields that are always drawn together have the same `field` (`"sign-up" has two fields called "plan" in their "field" setting. It is the id on the page, so a label reaches only the first.`) | Give each its own `field`, and point its label at it. Radios of one set share `name`, never `field`. Two that take turns with `when` may share one |
 | IR187 | A page marks a place for the site's content twice, or inside a list (`"app-shell-page" marks the place "content" twice. A place for the site's content is one element.`) | Mark it once, outside any `each`. For a second place, give it another name in the page's `slots` |
 | IR188 | A `bar` with `bare` has nothing behind it, and holds something with no fill of its own. What scrolls under it would show through its words | Give a button there `emphasis: primary` and no `wash`, or take `bare` off |
+| IR189 | `"pricing-page" and "plans-page" share the route "/demo/pricing", so only one of them can be shown there.` Or two routes that differ only in a parameter's name, such as `/a/:id` and `/a/:slug` (`[id]` and `{id}` are read the same), or in a slash at the end | Give one page a route of its own, or take it out. `/a/:id` beside `/a/new` is fine, since a router can tell them apart. `migrate upgrade` does not do this: which page keeps the address is yours to say ([0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)) |
 | IR174 | `The variant set "x" is for "y", which is not a block in this registry.` (or a setting the block does not take, a bad variant name or `as`, or a full variant name two sets both give) | Name a registered block, use a setting the block accepts, and give one of two sets that share a name its own `as`. See [0063](decisions/0063-a-variant-is-a-named-look-for-one-block.md) and [0070](decisions/0070-a-variant-is-asked-for-within-its-sets-name.md). |
 | IR175 | `The variant "x" of "y" gives "z" the typed-in value "...". A variant points at a brand setting or a step, never a value.` | Use a step of the scale the setting takes. The brand owns every value. |
 | IR181 | `"trip-page" gives "day-grid" a "month" that nothing on the page can change, so a person with a pointer or a finger is stuck on it.` | Use the block that joins it to its buttons, here `calendar`, or `date-range` in a form. To make your own, bind the setting to a `@local` or `@state` value and set it from the buttons beside it. A value nothing sets is refused as one typed in is ([0086](decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md)) |
@@ -381,6 +382,24 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 ### The door (IR906)
 
 `IR906: Only the maintainer may send the secret "cms.token" to the API "cms" (its address is in the setting "cms.url"), where it does not go yet.` The change would send a visitor's login or a secret somewhere it is not sent now: a new API with a session or a secret header, a call with a secret header, another address setting, or a call with a secret moved to another API. Ask the maintainer to send that part while signed in (on a project, one of its owners), and send the rest of the change without it. Other changes to calls and APIs, and taking a login or a secret away, are open to any writer. See [0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md).
+
+### The door (IR907 to IR909)
+
+`IR907: Only the maintainer may take out a brand or a scale step.` A site that shows it would look wrong, and it is hard to undo. The write key and a writer who is not on `INREGISTER_MAINTAINERS` cannot. A registry on your own machine has one user, who is the maintainer. On a project (`/p/<name>`), a signed-in owner of that project can. Leave `remove.brands` and `remove.steps` out, and ask the maintainer.
+
+`IR908: "a" is the default brand, which a page with no brand is drawn in, so it cannot be taken out.` Make another brand the default in `inregister.json` first.
+
+`IR909: The brand "b" cannot be taken out while something uses it: "compositions/promo.json".` The same is said of a scale step. Change each use it names, in the same change or an earlier one: a part placed in the brand, a picture an image has for it, a setting that names the step, or a brand setting that reads the step's. A use the check finds by its own rules is refused with that rule's code. The definition cannot show what a site's own code names, such as `data-brand` typed in a page. See [0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md).
+
+### The door (IR910 to IR912)
+
+The clean-up of unused files, `register` with `cleanUp` ([0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)).
+
+`IR910` (a warning): `The clean-up would take out 3f0c..., 5120 bytes, which nothing has named since it was uploaded.` The answer to `"cleanUp": "list"`. Nothing was written. Send the hashes to take out.
+
+`IR911: The clean-up cannot take out "3f0c5a1b2c9d". Something names it, or once did, or there is no such stored file.` Give whole hashes from the list. A file that was named once is not on it: an older build of a site may still ask for it.
+
+`IR912: "cleanUp" is sent alone` (or is not `"list"` or a list of hashes). Send the rest of the change in a call of its own.
 
 ### The registry (IR7xx)
 

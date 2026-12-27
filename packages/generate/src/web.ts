@@ -389,18 +389,41 @@ function brandBlock(definition: Definition, rules: FontRules, id: string, fontBa
   return { ...said, ...shownSet(definition, id), ...imageSettings(definition, id, fontBase, side), ...borderPicture(definition, id, own, fontBase, side), ...synthesis(definition, id), ...reasonPlace(definition, id), ...requiredMark(definition, id) };
 }
 
+/** One run of the brand stylesheet, in its place. The registry sends each by itself, so one brand's change sends its own. */
+export interface BrandPart {
+  /** `brand:<id>` for a brand's own block; a word for what every brand shares. No two parts have one name. */
+  readonly name: string;
+  readonly text: string;
+}
+
+/** The parts of a brand stylesheet are joined with this, and give the sheet as `brandStylesheet` writes it. */
+export const BRAND_PART_JOIN = '\n';
+
 /** The stylesheet, with the font base and the way fonts are measured given. The measuring is a seam, so a test can feed it a bad font. */
 export function brandStylesheetWith(definition: Definition, fontBase: string, measure: Measure): string {
+  return brandPartsWith(definition, fontBase, measure).map(part => part.text).join(BRAND_PART_JOIN);
+}
+
+/** The brand stylesheet cut into its parts, in the order of the cascade (record 0135). */
+export function brandStylesheetParts(definition: Definition, options: FontOptions = {}): BrandPart[] {
+  return brandPartsWith(definition, cleanFontBase(options.fontBase), fontMetrics);
+}
+
+function brandPartsWith(definition: Definition, fontBase: string, measure: Measure): BrandPart[] {
   const { manifest, brands, sharedTokens } = definition;
   const sets = iconSetNames(definition);
   const rules = fontRules(definition, cleanFontBase(fontBase), measure);
   // Nothing here sets font-synthesis for the whole page: a brand that asks for it gets it in its own block, and a brand that
   // does not leaves the site's own choice alone.
-  const parts = [`/* ${GENERATED_NOTE} */\n`, ...(rules.css === '' ? [] : [`/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`]), block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shownSet(definition, manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), ...borderPicture(definition, manifest.defaultBrand, sharedTokens, fontBase) })];
+  const parts: BrandPart[] = [];
+  const add = (name: string, text: string): void => void parts.push({ name, text });
+  add('head', `/* ${GENERATED_NOTE} */\n`);
+  if (rules.css !== '') add('fonts', `/* Fonts: each face of each font a brand uses, and for each a local fallback that takes the same room. */\n${rules.css}`);
+  add('shared', block(':root, :host', { ...fontStacks(definition, rules, manifest.defaultBrand, sharedTokens, false), ...shownSet(definition, manifest.defaultBrand), ...imageSettings(definition, manifest.defaultBrand, fontBase), ...borderPicture(definition, manifest.defaultBrand, sharedTokens, fontBase) }));
   for (const id of manifest.brands) {
     const gates = brandGates(manifest.defaultBrand, id);
     // A brand that takes a font from the shared settings still gets the fallback measured for its own way of drawing it.
-    parts.push(`/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), brandBlock(definition, rules, id, fontBase))}`);
+    add(`brand:${id}`, `/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), brandBlock(definition, rules, id, fontBase))}`);
   }
   // Sides after every brand, so a side wins over its own brand.
   const dark = darkStylesheet(definition, {
@@ -409,26 +432,27 @@ export function brandStylesheetWith(definition: Definition, fontBase: string, me
     value: webSettingValue,
   });
   const coarse = coarseStylesheet(definition, id => brandGates(manifest.defaultBrand, id));
-  if (coarse !== '') parts.push(coarse);
+  if (coarse !== '') add('coarse', coarse);
   if (sets.length > 0) {
     const rulesForSets = sets.map(set => `.ir-set-${set}{display:var(--ir-show-${set},none)}\n`);
-    parts.push(`/* Icon sets: a set's icons show where the brand in force shows that set. */\n${inBlocksLayer(`${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`)}`);
+    add('icon-sets', `/* Icon sets: a set's icons show where the brand in force shows that set. */\n${inBlocksLayer(`${rulesForSets.join('')}.ir-set-pinned{display:inline-flex}\n`)}`);
   }
   const pictures = imageRules(definition, fontBase);
   // A block's element carries these classes beside the blocks' own, so they sit in the blocks' layer too (see layer.ts).
-  if (pictures !== '') parts.push(inBlocksLayer(pictures));
+  if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') parts.push(inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${steps}`));
-  parts.push(canvasRules(definition));
-  if (dark !== '') parts.push(dark);
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${steps}`));
+  add('canvas', canvasRules(definition));
+  if (dark !== '') add('dark', dark);
   // Print last, so paper's values follow each brand's own (0032).
-  parts.push(printStylesheet(definition));
-  const sheet = parts.join('\n');
+  add('print', printStylesheet(definition));
+  const sheet = parts.map(part => part.text).join(BRAND_PART_JOIN);
   // Its mark, so the runtime can tell a second brand stylesheet on the page, such as one a part built from an older
   // definition (record 0051). The fingerprint is of the rest of the sheet, so two definitions that differ get two marks.
   const mark = `${manifest.name} ${createHash('sha256').update(sheet).digest('hex').slice(0, 12)}`;
-  return `${sheet}\n/* Its mark (0051). */\n:where(:root, :host) {\n  --ir-brands: ${JSON.stringify(mark)};\n}\n`;
+  add('mark', `/* Its mark (0051). */\n:where(:root, :host) {\n  --ir-brands: ${JSON.stringify(mark)};\n}\n`);
+  return parts;
 }
 
 /** The mark the page drawer sets on a framed page, or one with its backdrop (issue 146). */

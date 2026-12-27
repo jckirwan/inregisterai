@@ -23,6 +23,15 @@ export const PIECE_PREFIX = 'def:';
 /** The live key of one piece, such as `def:block:dialog`. */
 export const pieceKey = (name: string): string => `${PIECE_PREFIX}${name}`;
 
+/**
+ * The brands' stylesheet in parts (record 0135). `brands:index` lists the parts in the order of the cascade, each with its
+ * hash, as `{ "parts": [["head", "<hash>"], ["brand:a", "<hash>"], ...] }`. `brands:part:<name>` holds one, as
+ * `{ "hash": "<hash>", "value": "<css>" }`. The parts joined with a new line are what the key `brands` holds.
+ */
+export const BRANDS_INDEX_KEY = 'brands:index';
+/** What the live key of one part of the brands' stylesheet starts with. */
+export const BRAND_PART_PREFIX = 'brands:part:';
+
 /** The value of a `def:<name>` key, as JSON. */
 export interface Piece {
   /** SHA-256 of `value` with its names sorted, cut to 16 hex characters. */

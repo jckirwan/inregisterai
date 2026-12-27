@@ -16,7 +16,7 @@ export interface ScaleSteps {
   readonly before?: Readonly<Record<string, string | number>>;
 }
 
-/** The most steps the door grows a scale to. The door cannot take a step out, so it must not add without end. */
+/** The most steps the door grows a scale to. Only the maintainer may take one out (0135), so a writer must not add without end. */
 export const MAX_SCALE_STEPS = 64;
 const STEP_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const CARD_NAME = /^[A-Za-z][A-Za-z0-9._-]{0,63}$/;
@@ -39,7 +39,7 @@ export function scaleStepProblems(given: unknown, before: Definition): Problem[]
     const where = `brands/scales.json: ${name}`;
     const scale = ownValue(before.scales, name);
     if (scale === undefined) return [refusal(`There is no scale called "${name}". The door adds steps to a scale that is there, not new scales.`, where, `The scales are ${names.join(', ')}.`)];
-    if (!isObject(sent)) return [refusal(`Give the new steps of "${name}". The door cannot take a step out.`, where, `Send { "steps": ["<step>"] }, with the steps to add.`)];
+    if (!isObject(sent)) return [refusal(`Give the new steps of "${name}". "scales" only adds steps.`, where, `Send { "steps": ["<step>"] }, with the steps to add. The maintainer takes one out with "remove": { "steps": { "${name}": ["<step>"] } }.`)];
     const extra = Object.keys(sent).filter(key => !['steps', 'after', 'before'].includes(key));
     if (extra.length > 0) return [refusal(`The scale "${name}" was sent with ${extra.map(key => `"${key}"`).join(', ')}, which the door does not take. What a scale reads and draws does not change here.`, where, 'Send "steps", and "after" or "before" to say where they go.')];
     const steps = sent['steps'];

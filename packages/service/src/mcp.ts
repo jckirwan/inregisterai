@@ -111,9 +111,12 @@ const changeShape = {
       words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused'),
       assets: z.array(z.string()).optional().describe('Fonts, icon sets and images to remove, by name. One something still uses is refused. The check names unused ones (IR830)'),
       files: z.array(z.string()).optional().describe('Stored files to remove, by sha256. One a font or an image still names is refused. The check names unused ones (IR831)'),
+      brands: z.array(z.string()).optional().describe('Brands to take out. Only the maintainer may (IR907), never the default brand, and not while anything uses it (IR909)'),
+      steps: z.record(z.string(), z.array(z.union([z.string(), z.number()]))).optional().describe('steps[scale] = [steps to take out]. Only the maintainer may, and not while anything uses one'),
     })
     .optional()
     .describe('Things to take out'),
+  cleanUp: z.union([z.literal('list'), z.array(z.string())]).optional().describe('The clean-up of unused files, sent alone: "list" gives the stored files nothing has named since they were uploaded and writes nothing; then send their hashes to take those out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
@@ -121,7 +124,7 @@ const changeShape = {
   scales: z
     .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
     .optional()
-    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. A step cannot be taken out'),
+    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. To take a step out, use remove.steps'),
   apis: z.record(z.string(), z.union([items, z.null()])).optional().describe('APIs besides the app\'s own backend, by name: { purpose, base: { "$setting": "cms.url" }, headers?, session? }. No address or token is typed in: name a setting or a secret the site gives. A call then says "api". null removes one no call uses. A new place for a visitor\'s login or a secret needs the maintainer'),
   maps: z.record(z.string(), z.union([items, z.null()])).optional().describe('Maps from a call\'s answer to a block\'s shape, by name: { purpose, from: "<call>", shape }. The code is the site\'s own. null removes one no page uses'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
@@ -299,6 +302,8 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const kept = answer.kept === undefined ? '' : `\nAlready here, so left as they are: ${answer.kept.join(', ')}.`;
       const standing = answer.standing === undefined ? '' : `\nStill wrong where you changed things, from before this change. The check fails until these are put right:\n${problemLines(answer.standing)}`;
       const warnings = `${standing}${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
+      // Only the clean-up's list is accepted with nothing written.
+      if (answer.written.length === 0 && (change as Change).cleanUp !== undefined) return text(`Nothing was written. ${answer.problems.length === 0 ? 'The clean-up finds no file to take out. A file uploaded before this list was kept is not on it: see IR831 and "remove.files".' : `\n${problemLines(answer.problems)}`}`);
       return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );
