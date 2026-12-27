@@ -18,8 +18,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The trial of a brand colour, `/try/brand`, is off by default and answers `404`. When it is on, the colour comes back in the answer as `css`, and no follower is sent it. It no longer lasts ten minutes on the registry (#393).
 - The `table` card says when to give `minwidth`, so `find` lists it for a wide table on a phone. The setting itself is as it was, and now has browser tests (#375).
 - Focus is kept when one part of a page takes the place of another, such as an open item in place of its list. It goes to the first thing to press in what arrived. Going back puts it on the item that was opened, known by its `each` key, or on the next one if that item has gone. No setting asks for it (#375).
-- **Breaking.** An atom built on another atom's class is refused (IR722). The rules on an atom's code also read a class under another name or fetched by its element name, an element made with `new`, `createElement` handed on, and the files an atom imports from its card's own folder (IR706, IR707, IR718, IR721) (0128, #399).
-- **Breaking.** A canned answer in `contract/mock/` that is not of the shape its call `returns` is refused (IR686, #399).
+- **Breaking.** An atom built on another atom's class is refused (IR722). The rules on an atom's code also read a class under another name or fetched by its element name, an element made with `new`, `createElement` handed on, and the files an atom imports from its card's own folder (IR706, IR707, IR718, IR721) (0141, #399).
+- **Breaking.** A canned answer in `contract/mock/` that is not of the shape its call `returns` is refused (IR686) (0141, #399).
 - **Breaking.** Two pages that share a route are refused (IR189). `:id`, `[id]` and `{id}` count as one name. `/a/:id` beside `/a/new` is fine (0135, #399).
 
 ### Added
@@ -27,11 +27,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A brand may have a more contrast side, for a reader who asks for more contrast: `brands/<id>.more-contrast.css` and `brands/<id>.dark.more-contrast.css`. They set colours and line widths only, text is held to 7 to 1, and no pair of settings is brought closer (IR543 to IR546). `register` takes `more-contrast` and `dark.more-contrast` (0130, #398).
 - A brand's dark side reaches the Swift and MAUI outputs. Solid Swift colours follow the system, and other values are under `Dark`. MAUI gets `Dark.` keys to bind with `AppThemeBinding`. A Laravel site takes the side from the web stylesheet (0130, #398).
 - The `grouped` helper puts a list in groups by a field. `where` takes `pass: "any"`, and a test takes `also` to look in more fields (0133, #399).
-- The `unit` formatter writes a measure such as kilometres, and `month` a month and year (#399).
+- The `unit` formatter writes a measure such as kilometres, and `month` a month and year (0141, #399).
 - The product has its own base of words in English, Spanish and French: the missing value, ordinals and a message for each constraint. A site's own word wins (0139, #399).
 - A site's formatters register through the door, and `find` and `get` give the words (#399).
 - The brands' stylesheet is also sent in parts (`brands:index` and `brands:part:<name>`), so a change to one brand sends only what changed. `followBrand` and `followDefinition` use them. The `brands` key is as it was (0135, #399).
 - The maintainer can take out a brand or a scale step that nothing uses: `register` with `remove.brands` and `remove.steps` (IR907 to IR909) (0135, #399).
+- `register` takes canned answers as `mocks`, by call name, and a call taken out takes its answer with it (0141, #399).
 - A clean-up of unused files: `register` with `cleanUp` lists the files nothing has named since they were uploaded, then removes the ones you name (IR910 to IR912) (0135, #399).
 - Groups inside the list of a select the page draws, `arrowicon` on `select`, and variant sets for text, headings and avatars (#399).
 
@@ -72,6 +73,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A registry that offered the colour trial: set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`. A page that tries a colour puts the answer's `css` in its own document, as `apps/react-demo/src/trial.ts` does (#393).
 - A script that sends `PUT /content/<page>`: send content of the shape on the page card. A `422` names each problem and its fix. `Live.setContent` answers the problems, so check them (#384).
 - An atom built on another atom's class is refused (IR722). Register a composition that places the product's atom, with the settings it needs, and use that. `migrate upgrade` does not do this (#399).
+- The files an atom imports from its card's own folder are read with it, so a helper can raise IR706, IR707, IR718, IR721 or IR722 where the definition passed before. More than 40 such files, or 500,000 bytes, is refused (IR100) (0141, #399).
 - Canned answers that have drifted from their call are refused (IR686). Run the check and correct each file it names in `contract/mock/` (#399).
 - Two pages on one route are refused (IR189). Give one of them another route. `migrate upgrade` does not do this (0135, #399).
 

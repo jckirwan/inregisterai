@@ -23,11 +23,13 @@ export interface LayeredWords {
  * would not have, from the base or its own, is filled nowhere, so no language is left a word ahead of it (IR211).
  * `without` names keys that were taken out on purpose.
  */
-export function withBaseWords(own: Readonly<Record<string, Words>>, base: Readonly<Record<string, Words>>, languages: readonly string[], defaultLanguage: string, without: ReadonlySet<string> = new Set()): LayeredWords {
-  const baseOf = (language: string): Words => ownValue(base, language) ?? ownValue(base, language.split('-')[0] ?? language) ?? {};
+export function withBaseWords(own: Readonly<Record<string, Words>>, base: Readonly<Record<string, Words>>, languages: readonly string[], defaultLanguage: string | undefined, without: ReadonlySet<string> = new Set()): LayeredWords {
+  // A manifest that names no default language is the check's to refuse, so it is read as one with no words.
+  const baseOf = (language: string | undefined): Words => (language === undefined ? {} : (ownValue(base, language) ?? ownValue(base, language.split('-')[0] ?? language) ?? {}));
   const words: Record<string, Words> = Object.fromEntries(languages.map(language => [language, { ...ownValue(own, language) }]));
   const filled: Record<string, string[]> = {};
-  const inDefault = (key: string): boolean => Object.hasOwn(ownValue(own, defaultLanguage) ?? {}, key) || Object.hasOwn(baseOf(defaultLanguage), key);
+  const ownDefault = defaultLanguage === undefined ? {} : (ownValue(own, defaultLanguage) ?? {});
+  const inDefault = (key: string): boolean => Object.hasOwn(ownDefault, key) || Object.hasOwn(baseOf(defaultLanguage), key);
   for (const language of languages) {
     const said = words[language] as Record<string, Words[string]>;
     for (const [key, word] of Object.entries(baseOf(language))) {

@@ -140,6 +140,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0138](0138-brand-lengths-on-steps.md) | Proposed, #399, not built: whether brand lengths move from a range to named steps | UI config and brand: base UI config |
 | [0139](0139-the-base-of-words-is-the-products.md) | Proposed, #399, built: the product ships its own base of words in English, Spanish and French, and a site's own word wins | Content, language and region: words and languages, messages |
 | [0140](0140-messages-apart-from-constraints.md) | Proposed, #399, not built: messages apart from constraints stay words of the page | Content, language and region: messages |
+| [0141](0141-four-rules-that-grew-while-closing-gaps.md) | Proposed, #398 and #399, built: an atom's code is read with the files beside it (IR722), a canned answer is held to its call (IR686), "no pair lower" is about the pairs the floors name, and the `unit` and `month` formatters. Replaces one line each of 0067, 0126, 0128 and 0130 | Components: atoms; State: API; UI config and brand: conditions; Content: formatters |
 
 ## Status
 
