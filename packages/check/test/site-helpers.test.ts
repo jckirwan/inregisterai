@@ -320,8 +320,17 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
 
   test('every operation that takes the name of a field is known to the rule', () => {
     const naming = Object.entries(SAMPLE.helpers).filter(([, helper]) => /name of the field|"format":"field-of-value"/.test(JSON.stringify(helper.takes ?? {}))).map(([name]) => name);
-    expect(naming.sort()).toEqual(['at', 'sorted', 'values', 'where', 'with-field']);
+    expect(naming.sort()).toEqual(['at', 'grouped', 'sorted', 'values', 'where', 'with-field']);
     expect(Object.keys(HELPERS)).toEqual(expect.arrayContaining(naming));
+  });
+
+  test('a secret named in the fields a test also reads, or grouped by, is seen as one a test names', () => {
+    const over = (step: Card): string[] => toTheAddress(bind('local.held', 'pick.one'), { 'pick.one': card({ all: bind('value', 'or', { else: [] }), some: step, one: bind('steps.some', 'match', { to: [], then: 'a', else: 'b' }) }) });
+    const where = (also: readonly string[]): Card => bind('steps.all', 'where', { tests: [{ field: 'name', also, is: 'contains', to: 'a' }] });
+    expect(over(where(['token']))).toEqual(['IR661']);
+    expect(over(where(['name']))).toEqual([]);
+    expect(over(bind('steps.all', 'grouped', { by: 'token' }))).toEqual(['IR661']);
+    expect(over(bind('steps.all', 'grouped', { by: 'name' }))).toEqual([]);
   });
 
   test('a field that is no secret may go', () => {
