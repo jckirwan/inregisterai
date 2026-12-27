@@ -135,7 +135,7 @@ The browser's `followRegistry` does the same, and also skips a value it has alre
 
 ## MAUI
 
-`bun run generate` already writes a MAUI target: `generated/maui/Brand.<id>.xaml`, one resource dictionary per brand, and `Words.<language>.resx`. Only brand settings and words are written for MAUI. There are no MAUI blocks.
+`bun run generate` already writes a MAUI target: `generated/maui/Brand.<id>.xaml`, one resource dictionary per brand, and `Words.<language>.resx`. Only brand settings and words are written for MAUI. There are no MAUI blocks. A brand with a dark side also gets `Dark.` keys, which you bind with `AppThemeBinding` ([how](brands.md#the-dark-side-outside-the-web)).
 
 A brand dictionary has one entry per setting, keyed by the setting's name in Pascal case (`--button-surface` is `ButtonSurface`, `--space-1` is `Space1`):
 

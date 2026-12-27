@@ -600,7 +600,17 @@ A brand may have a **dark side**: a file beside it that holds only what differs 
 - An image may have another picture on a dark side: the variant `a.dark` of brand `a`.
 - A brand with no dark side looks the same for everyone. A brand that is always dark, such as `c`, stays as it is.
 - Through the door it is `register { "dark": { "a": { "--color-surface": "#101522" } } }`. `null` takes a setting out, and a side with nothing left is taken away.
-- The phone outputs carry the light brand only, for now.
+- The Swift and MAUI outputs carry the dark side too, and a Laravel site takes it from the web stylesheet. See [the dark side outside the web](#the-dark-side-outside-the-web).
+
+### The dark side outside the web
+
+A brand with no dark side is written as it always was.
+
+- **Swift.** A colour that is solid (`#RRGGBB`) in both light and dark follows the system's appearance. You read it as before. To hold one side, use `.preferredColorScheme(.light)` or `.dark`. A watch is always dark.
+- **Swift, everything else.** A shadow, a gradient, an image's name or a mixed colour such as a wash is plain data, so it cannot follow by itself. `BrandA.shadowLow` stays light and `BrandA.Dark.shadowLow` is the dark one. Read it when `@Environment(\.colorScheme)` is `.dark`.
+- **MAUI.** The keys you know stay light. Each value that differs has a second key, `Dark.` and then the name. Bind the pair: `{AppThemeBinding Light={StaticResource ColorText}, Dark={StaticResource Dark.ColorText}}`. A key bound alone stays light. To hold one side, set `Application.Current.UserAppTheme`.
+- **Laravel.** The generator writes words and scales for Laravel, not brand settings. A Laravel site's pages take their looks from the web stylesheet, so `web` must be among the `targets`. That stylesheet has the dark side already. To hold one side, write `<html data-color-scheme="dark">` (or `"light"`) in the Blade layout.
+- **Pictures.** The phone outputs carry no picture files, so a dark picture is not in them. Use your app's own dark image.
 
 ## A finger needs more room
 

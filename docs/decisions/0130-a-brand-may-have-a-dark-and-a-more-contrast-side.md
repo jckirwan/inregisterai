@@ -100,7 +100,7 @@ Nothing changes. No side is required, and a brand without one draws as before. A
 2. The door and live following, the reference docs, and the WCAG gate run on each dark side.
 3. `--tap-min-coarse`.
 4. The more contrast sides.
-5. Phone outputs (Swift, MAUI, Laravel). Until then they get the light brand only.
+5. Phone outputs (Swift, MAUI, Laravel). Built (#398). A solid Swift colour follows the system. MAUI gets a `Dark.` key beside each value that differs, to bind with `AppThemeBinding`. A Laravel site takes the side from the web stylesheet. What is not a solid colour cannot follow by itself in Swift, and is written beside the light value.
 
 ## Consequences
 
