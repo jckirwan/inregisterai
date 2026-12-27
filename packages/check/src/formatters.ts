@@ -94,6 +94,11 @@ function checkCard(name: string, formatter: Formatter, out: Problem[]): void {
   }
   cases.forEach((example, index) => {
     const at = `${where}.cases[${index}]`;
+    // Cards arrive through the door, so a case may be anything.
+    if (typeof example !== 'object' || example === null) {
+      fail(`A worked case of the formatter "${name}" is not a case.`, 'Give each as { "value", "language", "gives" }.', at);
+      return;
+    }
     if (!knownLanguage(example.language)) fail(`A worked case of the formatter "${name}" is in ${JSON.stringify(example.language)}, which is not a language tag.`, 'Give a language such as "en", or a language with a region, such as "en-NZ".', `${at}.language`);
     if (typeof example.gives !== 'string') fail(`A worked case of the formatter "${name}" gives something that is not words.`, 'A formatter always gives words: write "gives" as text.', `${at}.gives`);
     for (const arg of Object.keys(example.args ?? {})) {

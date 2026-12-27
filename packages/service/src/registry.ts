@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords } from '@inregister/definition';
+import { FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, checkByRule, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -116,6 +116,11 @@ export interface Change {
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
+  /**
+   * The site's own formatters (0067), by name, written to formatters.json: a coded kind, its settings and worked cases.
+   * `null` removes one the file holds. The product's one of each kind cannot be changed or taken out.
+   */
+  readonly formatters?: Readonly<Record<string, Json>>;
   /** The site's own helpers (0084), by name with a dot in it: steps made of the product's helpers. `null` removes one. */
   readonly helpers?: Readonly<Record<string, Json>>;
   /**
@@ -253,6 +258,7 @@ const CHANGE_PARTS = {
   state: true,
   actions: true,
   calls: true,
+  formatters: true,
   helpers: true,
   locks: true,
 } as const satisfies Record<keyof Required<Change>, true | Readonly<Record<string, true>>>;
@@ -300,6 +306,7 @@ function absentNames(change: Change, before: Definition): Problem[] {
     [change.state, before.contract.state, 'state'],
     [change.actions, before.contract.actions, 'actions'],
     [change.calls, before.contract.calls, 'calls'],
+    [change.formatters, before.formatters ?? {}, 'formatters'],
     [change.helpers, before.helpers, 'helpers'],
     [change.apis, before.contract.apis ?? {}, 'apis'],
     [change.maps, before.contract.maps ?? {}, 'maps'],
@@ -619,6 +626,32 @@ export class Registry {
     return { ...result, ...(formatters.length === 0 ? {} : { formatters }), found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
   }
 
+  /** What the definition's own formatters.json holds. The release's formatters are not in it. */
+  #ownFormatters(): Record<string, Json> {
+    const path = join(this.root, 'formatters.json');
+    return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, Json>) : {};
+  }
+
+  /**
+   * Words already written whose key or text in the default language has every word of a search, so one is used again
+   * rather than written twice. The shortest first, five at most.
+   */
+  findWords(query: string): { readonly key: string; readonly text: string | PluralForms }[] {
+    this.#catchUp();
+    // A search is a few words. A long one is cut, so its cost does not grow with what a caller sends.
+    const wanted = [...new Set(query.slice(0, 200).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2))];
+    if (wanted.length === 0) return [];
+    const said = ownValue(this.#definition.words, this.#definition.manifest.defaultLanguage) ?? {};
+    return Object.entries(said)
+      .filter(([key, text]) => {
+        const about = `${key} ${typeof text === 'string' ? text : Object.values(text).join(' ')}`.toLowerCase();
+        return wanted.every(word => about.includes(word));
+      })
+      .sort(([a, first], [b, second]) => JSON.stringify(first).length - JSON.stringify(second).length || a.localeCompare(b))
+      .slice(0, 5)
+      .map(([key, text]) => ({ key, text }));
+  }
+
   /** The helpers a search names, or whose first sentence has most of its words: the best few, the site's own first (0084). */
   findHelpers(words: string): { readonly name: string; readonly own: boolean; readonly purpose: string; readonly takes: readonly string[] }[] {
     this.#catchUp();
@@ -798,6 +831,12 @@ export class Registry {
     const ownHas = (key: string): boolean => Object.entries(before.words).some(([language, words]) => Object.hasOwn(words, key) && !(ownValue(before.filledWords, language) ?? []).includes(key));
     const products = new Set(Object.values(change.words ?? {}).flatMap(words => Object.entries(words ?? {}).flatMap(([key, value]) => (value === null && !ownHas(key) && Object.values(before.filledWords ?? {}).some(keys => keys.includes(key)) ? [key] : []))));
     for (const key of products) refused.push(refusal(`"${key}" is one of the product's words, so it cannot be taken out.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, `Give your own words under "${key}" to change what it says.`));
+    for (const [name, card] of Object.entries(change.formatters ?? {})) {
+      // The product gives one formatter of each kind under the kind's own name (0067). A site's own takes another name.
+      if ((FORMATTER_KINDS as readonly string[]).includes(name)) refused.push(refusal(`"${name}" is the product's formatter of that kind, so it cannot be changed or taken out.`, `formatters.json: ${name}`, 'Register yours under another name, such as "price" or "distance".'));
+      else if (card !== null && !isObject(card)) refused.push(refusal(`The formatter "${name}" is not a card.`, `formatters.json: ${name}`, 'Give { "purpose", "kind", "cases" } and the settings of its kind.'));
+      else if (card === null && !Object.hasOwn(this.#ownFormatters(), name) && Object.hasOwn(before.formatters ?? {}, name)) refused.push(refusal(`"${name}" comes with the release, so it cannot be taken out.`, `formatters.json: ${name}`, 'Leave it. A formatter no page uses costs nothing.'));
+    }
     for (const [name, card] of Object.entries(change.helpers ?? {})) {
       if (SHIPPED_HELPERS.includes(name)) refused.push(refusal(`"${name}" is one of the product's helpers, so it cannot be changed or taken out.`, `helpers.json: ${name}`, 'Use it as it is, or make your own from it, under a name with a dot such as "stock.tone".'));
       else if (card !== null && !isObject(card)) refused.push(refusal(`The helper "${name}" is not a card.`, `helpers.json: ${name}`, 'Give { "purpose", "value", "takes", "returns", "steps", "gives", "cases" }, or null to take it out.'));
@@ -1038,6 +1077,7 @@ export class Registry {
       ...(change.owners === undefined ? {} : { owners: change.owners }),
       ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       ...(change.locks === undefined ? {} : { locks: change.locks }),
+      ...(change.formatters === undefined ? {} : { formatters: change.formatters }),
       ...(change.helpers === undefined ? {} : { helpers: this.#items(change.helpers, 'helpers', shapeProblems) }),
       contract,
     } as unknown as Overlay;
@@ -1180,6 +1220,11 @@ export class Registry {
       // The old central files hold only what no owner's file holds.
       const own = kind === 'calls' ? candidate.contract.calls : kind === 'state' ? (candidate.owners[LEGACY_OWNER]?.slices ?? {}) : (candidate.owners[LEGACY_OWNER]?.actions ?? {});
       writes.set(join('contract', `${kind}.json`), print(shortenItems(own as unknown as Record<string, Json>)));
+    }
+    if (change.formatters !== undefined) {
+      const sent = Object.entries(change.formatters);
+      const kept = Object.entries(this.#ownFormatters()).filter(([name]) => !Object.hasOwn(change.formatters ?? {}, name));
+      writes.set('formatters.json', print(Object.fromEntries([...kept, ...sent.filter(([, card]) => card !== null)])));
     }
     if (change.helpers !== undefined) {
       // Only what was sent changes: the file may be missing, or hold the product's own as well.
