@@ -21,6 +21,7 @@ import { held, newErrors, unreadable } from './guard.ts';
 import type { Held } from './guard.ts';
 import { partsNamed } from './parts.ts';
 import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
+import { askedToTakeOut, stillUsed, takenFiles, withoutTaken } from './take-out.ts';
 import { newSends } from './sends.ts';
 import type { ScaleSteps } from './door-kinds.ts';
 import { find, findFormatters } from '../../generate/src/find.ts';
@@ -74,9 +75,10 @@ export interface Change {
   /**
    * Things to take out. `words` are keys, removed from every language at once. A word a page still uses is refused.
    * `assets` are fonts, icon sets and images by name, and `files` are stored files by their sha256. An asset or a file
-   * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go.
+   * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go. `brands` and `steps`
+   * (steps[scale]) take out a brand or a scale step nothing uses, on the maintainer's word only (0135).
    */
-  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[] };
+  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[]; readonly brands?: readonly string[]; readonly steps?: Readonly<Record<string, readonly (string | number)[]>> };
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
   /**
@@ -91,7 +93,7 @@ export interface Change {
   readonly dark?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
    * scales[scale]: new steps for a scale the definition has (0024, 0127), written to brands/scales.json. Send the setting
-   * each step reads in every brand. A floor the scale asks for is added with the step. A step cannot be taken out.
+   * each step reads in every brand. A floor the scale asks for is added with the step. A step is taken out with `remove`.
    */
   readonly scales?: Readonly<Record<string, ScaleSteps>>;
   /** APIs besides the app's own backend (0035, 0127), by name, written to contract/apis.json. `null` removes one. */
@@ -231,7 +233,7 @@ export type FileAnswer =
  * `Change`, so a part added there and not here does not compile. The door holds what it is sent to this one shape.
  */
 const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: true, append: true, slot: true, remove: true } as const satisfies Record<keyof Required<Edit>, true>;
-const REMOVE_PARTS = { words: true, assets: true, files: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
+const REMOVE_PARTS = { words: true, assets: true, files: true, brands: true, steps: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
 const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
 const CHANGE_PARTS = {
   recipes: { name: true, as: true },
@@ -316,7 +318,7 @@ const variantFile = (name: string): string => join('variants', `${name}.json`);
 /** The most a variant set may hold: the card as written, its variants, and the settings of each. */
 export const MAX_VARIANT_SET_BYTES = 64 * 1024;
 export const MAX_SETS = 128;
-/** The most brands the door grows a definition to. The door cannot take a brand out, so it must not add without end. */
+/** The most brands the door grows a definition to. Only the maintainer may take one out (0135), so a writer must not add without end. */
 export const MAX_BRANDS = 64;
 const MAX_BRAND_NAME = 64;
 const MAX_VARIANTS_PER_BLOCK = 128;
@@ -945,7 +947,7 @@ export class Registry {
     if (newBrands.length > 0) refused.push(...this.#newBrandProblems(newBrands, change.brands ?? {}, before));
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
       if (!isObject(settings as Json)) {
-        refused.push(refusal(`The brand "${brand}" was not sent with settings. The door cannot take a brand out, so nothing changes for the pages and sites that show it.`, `brands/${brand}.css`, `Send { "--setting": "value" }. To take a brand out, delete brands/${brand}.css and its lines in inregister.json by hand, once nothing uses it.`));
+        refused.push(refusal(`The brand "${brand}" was not sent with settings. "brands" cannot take a brand out, so nothing changes for the pages and sites that show it.`, `brands/${brand}.css`, `Send { "--setting": "value" }. The maintainer takes a brand out with "remove": { "brands": ["${brand}"] }, once nothing uses it.`));
         continue;
       }
       for (const [setting, value] of Object.entries(settings)) {
@@ -966,6 +968,9 @@ export class Registry {
       }
     }
     refused.push(...scaleStepProblems(change.scales, before), ...apiMapProblems(change.apis, change.maps));
+    // Brands and steps to take out (0135). Only the maintainer's word takes one.
+    const asked = askedToTakeOut(change.remove, change, before, this.root, options.maintainer === true);
+    refused.push(...asked.problems);
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
       if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
@@ -1053,6 +1058,11 @@ export class Registry {
       };
     }
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneHashes.has(hash))) };
+    const takesOut = asked.taken.brands.length > 0 || Object.keys(asked.taken.steps).length > 0;
+    if (takesOut) {
+      candidate = withoutTaken(candidate, asked.taken);
+      refused.push(...stillUsed(candidate, asked.taken));
+    }
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
     for (const gone of goneAssets.filter(gone => gone.kind === 'fonts')) {
@@ -1084,7 +1094,8 @@ export class Registry {
     try {
       // Values of brands that are already here change nothing for a rule that reads no brand, so only the others run again.
       // The shared settings are not a brand's: rules of every kind read them.
-      const brandsOnly = newBrands.length === 0 && !Object.hasOwn(change.brands ?? {}, 'shared') && Object.entries(change).every(([part, value]) => part === 'brands' || value === undefined);
+      // A change that takes anything out runs every rule.
+      const brandsOnly = !takesOut && newBrands.length === 0 && !Object.hasOwn(change.brands ?? {}, 'shared') && Object.entries(change).every(([part, value]) => part === 'brands' || value === undefined);
       after = this.#check(candidate, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS }, brandsOnly ? this.#checkedByRule() : undefined).problems;
     } catch (thrown) {
       if (!(thrown instanceof TooMuchFound)) throw thrown;
@@ -1123,10 +1134,10 @@ export class Registry {
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
-    if (languages.length !== before.manifest.languages.length || newBrands.length > 0) {
+    if (languages.length !== before.manifest.languages.length || newBrands.length > 0 || asked.taken.brands.length > 0) {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
       const { brands, brandNames } = candidate.manifest;
-      writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 ? {} : { brands, brandNames }) }));
+      writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 && asked.taken.brands.length === 0 ? {} : { brands, brandNames }) }));
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
@@ -1201,6 +1212,8 @@ export class Registry {
       if (candidate.locks !== undefined) writes.set(LOCKS_FILE, print(candidate.locks as Json));
       else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
+
+    takenFiles(this.root, before, candidate, asked.taken, writes, removals);
 
     // Older errors where this change writes are said. A brand change touches the brands' rules too, such as floors.json,
     // where an error may wait for the very settings that were sent, such as the colours of a step added by hand.

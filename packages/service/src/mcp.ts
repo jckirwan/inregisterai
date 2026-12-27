@@ -111,6 +111,8 @@ const changeShape = {
       words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused'),
       assets: z.array(z.string()).optional().describe('Fonts, icon sets and images to remove, by name. One something still uses is refused. The check names unused ones (IR830)'),
       files: z.array(z.string()).optional().describe('Stored files to remove, by sha256. One a font or an image still names is refused. The check names unused ones (IR831)'),
+      brands: z.array(z.string()).optional().describe('Brands to take out. Only the maintainer may (IR907), never the default brand, and not while anything uses it (IR909)'),
+      steps: z.record(z.string(), z.array(z.union([z.string(), z.number()]))).optional().describe('steps[scale] = [steps to take out]. Only the maintainer may, and not while anything uses one'),
     })
     .optional()
     .describe('Things to take out'),
@@ -121,7 +123,7 @@ const changeShape = {
   scales: z
     .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
     .optional()
-    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. A step cannot be taken out'),
+    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. To take a step out, use remove.steps'),
   apis: z.record(z.string(), z.union([items, z.null()])).optional().describe('APIs besides the app\'s own backend, by name: { purpose, base: { "$setting": "cms.url" }, headers?, session? }. No address or token is typed in: name a setting or a secret the site gives. A call then says "api". null removes one no call uses. A new place for a visitor\'s login or a secret needs the maintainer'),
   maps: z.record(z.string(), z.union([items, z.null()])).optional().describe('Maps from a call\'s answer to a block\'s shape, by name: { purpose, from: "<call>", shape }. The code is the site\'s own. null removes one no page uses'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })

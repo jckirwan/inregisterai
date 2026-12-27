@@ -32,7 +32,7 @@ The example is cut short. Send every setting the default brand's file sets, or t
 
 - Anyone who may register may add a brand, as with a language. The new brand is held to the same check, floors and all.
 - The name is lowercase letters, digits and hyphens, at most 64 of them. `shared` is the shared file.
-- The door adds up to 64 brands. It cannot take one out: remove its line from `inregister.json` and its file by hand.
+- The door adds up to 64 brands. The maintainer takes one out with `register`, `"remove": { "brands": ["draft"] }`, once nothing uses it and if it is not the default ([record 0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)). A site that still shows it falls back to the settings every brand shares.
 - Its name for people is the same as its id. Change `brandNames` in `inregister.json` to give it another.
 
 Under every brand is the base: the shared settings, the floors, the optional settings and the scales, in `packages/definition/base/brands/` ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)). A release carries a copy of it. The product ships one brand there, `neutral.css`, with the reader's own fonts and plain greys. A definition of your own starts from it ([getting started](getting-started.md#start-an-empty-definition)).
