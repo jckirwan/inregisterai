@@ -9,6 +9,8 @@ export interface Around {
   readonly name: string;
   readonly attrs: string;
   readonly inAttribute: boolean;
+  /** Where its opening tag starts. */
+  readonly at: number;
 }
 
 /** Past a `{`-expression. A quote right after a letter is an apostrophe in words, not the start of a string. */
@@ -68,12 +70,12 @@ export function around(text: string, at: number): Around[] {
     const tag = opening(text, m.index, name);
     if (tag === undefined) {
       // Unreadable, but its closing tag stands after the element, so something is there.
-      if (text.indexOf(`</${name}>`, at) >= 0) out.push({ name: '', attrs: '', inAttribute: false });
+      if (text.indexOf(`</${name}>`, at) >= 0) out.push({ name: '', attrs: '', inAttribute: false, at: m.index });
       continue;
     }
     const attrs = text.slice(tag.from, tag.end - (tag.self ? 2 : 1));
-    if (at < tag.end) out.push({ name, attrs, inAttribute: true });
-    else if (!tag.self && (closing(text, tag.end, name) ?? -1) >= at) out.push({ name, attrs, inAttribute: false });
+    if (at < tag.end) out.push({ name, attrs, inAttribute: true, at: m.index });
+    else if (!tag.self && (closing(text, tag.end, name) ?? -1) >= at) out.push({ name, attrs, inAttribute: false, at: m.index });
   }
   return out;
 }
