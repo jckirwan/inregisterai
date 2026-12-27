@@ -1,12 +1,12 @@
 import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { cpSync, mkdtempSync, realpathSync, rmSync } from 'node:fs';
-import { tmpdir } from 'node:os';
+import { realpathSync, rmSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import { BRAND_PART_JOIN, brandStylesheet, brandStylesheetParts } from '../../generate/src/web.ts';
 import { startLive } from '../src/live.ts';
 import type { Live } from '../src/live.ts';
 import { Registry } from '../src/registry.ts';
+import { copySample } from './copy-sample.ts';
 
 /** The brands' stylesheet in parts, as the service serves it (record 0135). */
 setDefaultTimeout(60_000);
@@ -31,11 +31,8 @@ describe('the parts of the brands\' stylesheet', () => {
   });
 
   test('a change to one brand changes no other brand\'s part, and the whole key still holds the whole sheet', async () => {
-    const folder = mkdtempSync(join(tmpdir(), 'brand-parts-'));
-    made.push(folder);
-    cpSync(join(ROOT, 'definition'), join(folder, 'definition'), { recursive: true });
-    // The same place beside the definition, so code paths on cards still reach nothing new: only brands are read here.
-    const registry = new Registry(join(folder, 'definition'));
+    const root = copySample(made);
+    const registry = new Registry(root);
     const live = await startLive(registry, { draw: async () => '', blocksCss: () => '' });
     lives.push(live);
     const index = async (): Promise<[string, string][]> => (JSON.parse((await live.state('brands:index'))!.value) as { parts: [string, string][] }).parts;
