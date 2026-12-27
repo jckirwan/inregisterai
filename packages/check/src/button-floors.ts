@@ -7,6 +7,7 @@ import type { Card } from './walk.ts';
 import { worstOverAnything } from './behind.ts';
 import { TICKS } from './tick-floors.ts';
 import { washPoints } from './wash-gradient.ts';
+import { leastFor } from './contrast.ts';
 
 /**
  * IR528: a button that keeps its own fill has words that cannot be read on it (issue 350).
@@ -206,6 +207,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
   const emphasisScale = definition.scales['emphasis'];
   if (toneScale === undefined || emphasisScale === undefined) return [];
   const { tones, emphases, inside: held, unseen } = asked(definition);
+  const wordsAtLeast = leastFor(definition, 4.5);
   const out = problemList();
   for (const one of unseen) {
     out.push(warning('IR533', `"${one.card}" gives "${one.block}" the tone "${one.tone}" (${one.setting}) inside a stack with "wash": "${one.wash}", where it is not drawn: what stands on the fill takes the fill's words colour.`, one.file, `Take "${one.setting}" off, or move the "${one.block}" out of the filled stack.`));
@@ -239,9 +241,10 @@ export function checkButtonFills(definition: Definition): Problem[] {
     for (const use of tones) {
       const fill = `${stepSetting(emphasisScale, use.emphasis)}-surface`;
       const got = ratio(stepSetting(toneScale, use.tone), fill, '--color-surface');
-      if (got === undefined || got >= use.min) continue;
+      const min = leastFor(definition, use.min);
+      if (got === undefined || got >= min) continue;
       const key = `${use.emphasis} ${use.where}`;
-      const one = failed.get(key) ?? { use, fill, steps: [], worst: got };
+      const one = failed.get(key) ?? { use: { ...use, min }, fill, steps: [], worst: got };
       if (!one.steps.includes(use.tone)) one.steps.push(use.tone);
       one.worst = Math.min(one.worst, got);
       failed.set(key, one);
@@ -260,21 +263,21 @@ export function checkButtonFills(definition: Definition): Problem[] {
         // A quiet button on an inverse panel reads settings of its own (0110), which follow its own unless the brand sets them.
         const inside = (area: Area, name: string): string => (area === 'inverse' && emphasis === 'quiet' ? name.replace('--button-quiet-press', '--inverse-quiet-hover').replace('--button-quiet', '--inverse-quiet') : name);
         const failing = AREAS.filter(area => held.get(area.key)?.has(emphasis) === true).flatMap(area => {
-          const words = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [])];
+          const shown = [`${base}${state}-text`, ...(state === '' ? tones.filter(use => use.emphasis === emphasis && held.get(area.key)?.has(`${emphasis} ${use.tone}`) === true).map(use => stepSetting(toneScale, use.tone)) : [])];
           const under = inside(area.key, fill);
           const value = read(under);
           if (value === undefined) return [];
           // Only a see-through fill lets the area through: one that cannot be laid over nothing. A solid one is the floors' to hold,
           // but for a pair the brand sets for the inverse panel alone.
           const solid = measureContrast(value, value).kind !== 'see-through';
-          if (solid && words.every(name => read(inside(area.key, name)) === read(name) && value === read(fill))) return [];
+          if (solid && shown.every(name => read(inside(area.key, name)) === read(name) && value === read(fill))) return [];
           const measure = 'behind' in area ? overAnything : area.key === 'filled' ? onWash : ratio;
-          const one = words.map(name => ({ name: inside(area.key, name), got: measure(inside(area.key, name), under, area.under) })).find(word => word.got !== undefined && word.got < 4.5);
+          const one = shown.map(name => ({ name: inside(area.key, name), got: measure(inside(area.key, name), under, area.under) })).find(word => word.got !== undefined && word.got < wordsAtLeast);
           return one?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}` }];
         });
         if (failing.length === 0) continue;
         const where = failing.some(one => one.fill === fill) ? fill : (failing[0]?.fill ?? fill);
-        out.push(error('IR528', `In brand "${id}", "${where}" leaves a ${emphasis} button unreadable in a filled area: ${failing.map(one => one.said).join(', and ')}. The least allowed is 4.5.`, `brands/${id}.css: ${where}`, `Make "${where}" a solid colour, such as var(--color-surface), or give it words that read on it.`));
+        out.push(error('IR528', `In brand "${id}", "${where}" leaves a ${emphasis} button unreadable in a filled area: ${failing.map(one => one.said).join(', and ')}. The least allowed is ${wordsAtLeast}.`, `brands/${id}.css: ${where}`, `Make "${where}" a solid colour, such as var(--color-surface), or give it words that read on it.`));
       }
     }
   }

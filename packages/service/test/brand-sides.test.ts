@@ -78,7 +78,10 @@ describe('a dark side through the door (0130)', () => {
     const stop = kept.follow(registry);
     expect(send({ dark: { b: { '--color-scheme': 'dark' } } }).accepted).toBe(true);
     const sample = Object.fromEntries(Object.keys(registry.definition.sides?.dark?.['a'] ?? {}).map(name => [name, null]));
-    expect(send({ dark: { a: sample } }).accepted).toBe(true);
+    // Its more contrast side lies over it, so the two go together.
+    const over = Object.fromEntries(Object.keys(registry.definition.sides?.['dark.more-contrast']?.['a'] ?? {}).map(name => [name, null]));
+    expect(errors({ dark: { a: sample } })).toContain('IR546');
+    expect(send({ dark: { a: sample }, 'dark.more-contrast': { a: over } }).accepted).toBe(true);
     await kept.settled();
     stop();
     rmSync(root, { recursive: true, force: true });
@@ -90,9 +93,24 @@ describe('a dark side through the door (0130)', () => {
 
   test('find and get show it', () => {
     const got = kindsNamed(registry.definition, 'a');
-    expect(got.map(one => one.file)).toEqual(['brands/a.css', 'brands/a.dark.css']);
+    expect(got.map(one => one.file)).toEqual(['brands/a.css', 'brands/a.dark.css', 'brands/a.more-contrast.css', 'brands/a.dark.more-contrast.css']);
+    expect(got[2]?.note).toContain('register { "more-contrast": { "a"');
     expect(got[1]?.note).toContain('register { "dark": { "a"');
     expect(JSON.stringify(got[1]?.card)).toContain('--color-surface');
     expect(findKinds(registry.definition, 'brand')).toContain('has a dark side');
+  });
+});
+
+describe('a more contrast side through the door (0130)', () => {
+  test('one is added, refused when it lowers or thins, and taken away', () => {
+    const added = send({ 'more-contrast': { a: { '--field-border-width': '4px' } } });
+    expect(added.written).toEqual(['brands/a.more-contrast.css']);
+    expect(readFileSync(join(root, 'brands', 'a.more-contrast.css'), 'utf8')).toContain('--field-border-width: 4px;');
+    expect(errors({ 'more-contrast': { a: { '--rule-width': '0px' } } })).toContain('IR544');
+    expect(errors({ 'more-contrast': { a: { '--color-text': '#2A3452' } } })).toContain('IR545');
+    expect(errors({ 'dark.more-contrast': { b: { '--color-text': '#000000' } } })).toContain('IR546');
+    const all = Object.fromEntries(Object.keys(registry.definition.sides?.['more-contrast']?.['a'] ?? {}).map(name => [name, null]));
+    expect(send({ 'more-contrast': { a: all } }).accepted).toBe(true);
+    expect(existsSync(join(root, 'brands', 'a.more-contrast.css'))).toBe(false);
   });
 });

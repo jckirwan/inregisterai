@@ -1,4 +1,5 @@
 import { SIDE_FILE } from './sides.ts';
+import type { SideName } from './sides.ts';
 import { ownValue } from './own.ts';
 import { fillOptional } from './optional.ts';
 import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
@@ -169,10 +170,10 @@ export function loadDefinition(root: string): Definition {
     filled[id] = full.filled;
   }
   // A side of a brand (0130) is a file beside it. Every such file is read, so the check can say one that names no brand.
-  const dark: Record<string, Tokens> = {};
+  const sides: Partial<Record<SideName, Record<string, Tokens>>> = { dark: {} };
   for (const name of existsSync(join(root, 'brands')) ? readdirSync(join(root, 'brands')).sort() : []) {
-    const brand = SIDE_FILE.exec(name)?.[1];
-    if (brand !== undefined) dark[brand] = readBrand(join(root, 'brands', name));
+    const [, brand, side] = SIDE_FILE.exec(name) ?? [];
+    if (brand !== undefined && side !== undefined) (sides[side as SideName] ??= {})[brand] = readBrand(join(root, 'brands', name));
   }
   const ownFloors = optionalJson<readonly Floor[]>(join(root, 'brands', 'floors.json'), []);
   const floors = libraryRoot === undefined ? floorsOnBase(BASE_CONFIG.floors, ownFloors) : [...fromLibrary<readonly Floor[]>(join('brands', 'floors.json'), []), ...ownFloors];
@@ -419,7 +420,7 @@ export function loadDefinition(root: string): Definition {
     sharedTokens,
     brands,
     filled,
-    ...(Object.keys(dark).length === 0 ? {} : { sides: { dark } }),
+    ...(Object.values(sides).every(side => Object.keys(side).length === 0) ? {} : { sides }),
     floors,
     entries,
     behaviours,

@@ -1,0 +1,4 @@
+{
+  "story": "A softer text colour still reads at 7 to 1, but it is paler than what the brand already has. More contrast never means less.",
+  "more-contrast": {"a": {"--color-text": "#2A3452"}}
+}

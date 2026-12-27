@@ -100,6 +100,16 @@ describe('a brand', () => {
     expect(loadDefinition(root).manifest.brands).toEqual(['a', 'b', 'c']);
     expect(Object.keys(loadDefinition(root).manifest.brandNames)).not.toContain('d');
   });
+
+  test('the files of its more contrast side go with it, and the side is not left behind', () => {
+    accepted(newBrand());
+    accepted({ 'more-contrast': { d: { '--color-text': '#000000' } } });
+    expect(existsSync(join(root, 'brands', 'd.more-contrast.css'))).toBe(true);
+    expect(refused({ remove: { brands: ['d'] }, 'more-contrast': { d: { '--color-text': '#000000' } } })).toContain('both sets and takes out');
+    accepted({ remove: { brands: ['d'] } });
+    expect(readdirSync(join(root, 'brands')).filter(file => file.startsWith('d.'))).toEqual([]);
+    expect(Object.keys(loadDefinition(root).sides?.['more-contrast'] ?? {})).not.toContain('d');
+  });
 });
 
 describe('a scale step', () => {

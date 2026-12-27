@@ -112,6 +112,10 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR540 | A dark side that sets something other than a colour, a gradient, a shadow or an image |
 | IR541 | A dark side that does not leave `--color-scheme` at `dark` |
 | IR542 | `--tap-min-coarse` is smaller than `--tap-min`, or cannot be measured |
+| IR543 | A more contrast side that sets something other than a colour or a line width |
+| IR544 | A more contrast side that draws a line thinner |
+| IR545 | A more contrast side that brings a pair closer than it is without the side |
+| IR546 | A dark more contrast side of a brand with no dark side |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -611,6 +615,25 @@ A brand with no dark side is written as it always was.
 - **MAUI.** The keys you know stay light. Each value that differs has a second key, `Dark.` and then the name. Bind the pair: `{AppThemeBinding Light={StaticResource ColorText}, Dark={StaticResource Dark.ColorText}}`. A key bound alone stays light. To hold one side, set `Application.Current.UserAppTheme`.
 - **Laravel.** The generator writes words and scales for Laravel, not brand settings. A Laravel site's pages take their looks from the web stylesheet, so `web` must be among the `targets`. That stylesheet has the dark side already. To hold one side, write `<html data-color-scheme="dark">` (or `"light"`) in the Blade layout.
 - **Pictures.** The phone outputs carry no picture files, so a dark picture is not in them. Use your app's own dark image.
+
+## A more contrast side
+
+A brand may also say what differs for a reader who asks for more contrast (`prefers-contrast: more`, [0130](decisions/0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md)). `brands/<brand>.more-contrast.css` is read on the light, and `brands/<brand>.dark.more-contrast.css` on the dark side. The sample's brand `a` has both.
+
+```css
+/* definition/brands/a.more-contrast.css */
+--palette-slate: #333C5C;
+--rule-width: 2px;
+```
+
+- A missing file means that reader sees the brand unchanged. Light values are never laid over a dark page. A brand with no dark side looks the same for everyone, so its one more contrast side is for every reader who asks.
+- It may set colours and line widths (`--rule-width`, a setting ending in `-border-width` or `-line-width`, `--card-top-width`, `--tick-mark-width`, `--icon-line` and the like), and raw `--palette-` colours. Anything else is refused (IR543). A line may not be drawn thinner (IR544).
+- Every text floor is measured at 7, and every other floor at 4.5. This holds for every floor of the brand, not only the pairs the side touches, so a side brings the whole brand up.
+- No pair of settings a floor reads is brought closer than it is without the side (IR545). The row tints the product mixes from a brand's colours move with those colours, and are held to their floors.
+- A dark more contrast side needs a dark side to lie over (IR546). Taking a dark side away takes this one with it, in the same change.
+- It follows `data-color-scheme` as the dark side does. It applies on a screen, never in print. Forced colours still replace every colour.
+- Through the door it is `register { "more-contrast": { "a": { "--rule-width": "2px" } } }`, or `"dark.more-contrast"`.
+- A change to the brand itself is checked against its sides too. A colour made stronger than the side's own is refused until the side is changed with it.
 
 ## A finger needs more room
 

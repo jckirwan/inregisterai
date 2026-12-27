@@ -1,0 +1,19 @@
+/* Brand A's dark side for a reader who asks for more contrast (0130): only what differs from the dark side. */
+
+--palette-night: #05070D;
+--palette-moon: #FFFFFF;
+--palette-haze: #D3D9EE;
+--palette-shade: #8A94BC;
+--palette-slate-light: #A6B0D6;
+--palette-sky: #B9C6FF;
+--palette-coral: #FFC2BC;
+
+--color-action-hover: #D5DDFF;
+--color-disabled: #A9AFC4;
+--color-success: #7EE0A0;
+--color-warning: #FFC27A;
+
+--inverse-accent: #08574A;
+
+--field-border-width: 3px;
+--rule-width: 2px;

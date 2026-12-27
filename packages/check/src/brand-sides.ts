@@ -1,6 +1,6 @@
-import { heldKinds, ownValue, parseColour, resolveToken, sideFile, sideOf, withSide } from '@inregister/definition';
+import { SIDE_NAMES, SIDE_WORDS, heldKinds, ownValue, parseColour, resolveToken, sideFile, sideOf, withSide } from '@inregister/definition';
 import type { Definition, KindRule, SideName, Tokens } from '@inregister/definition';
-import { checkBrands, unsafeBrandText, unsafeValueProblem } from './brands.ts';
+import { checkBrands, floorContrasts, unsafeBrandText, unsafeValueProblem } from './brands.ts';
 import { checkImages } from './images.ts';
 import { error, problemList, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -13,9 +13,13 @@ import { checkScales } from './scales.ts';
  * IR539 a side sets a setting its brand does not have (a raw value of its own starts with `--palette-`)
  * IR540 a dark side sets a setting that is not a colour, a gradient, a shadow or an image
  * IR541 a dark side does not leave `--color-scheme` at dark
+ * IR543 a more contrast side sets something other than a colour or a line width
+ * IR544 a more contrast side draws a line thinner
+ * IR545 a more contrast side lowers the contrast of a pair
+ * IR546 a dark more contrast side of a brand with no dark side
  *
- * Each side is then laid over its brand and the brand rules run on the result. What they find there and not on the brand
- * itself is said of the side.
+ * Each side is then laid over what its reader would see without it, and the brand rules run on the result. What they find
+ * there and not without it is said of the side. A more contrast side is measured against the raised floors (`contrast.ts`).
  */
 
 /** The kinds a dark side may set (0129). */
@@ -41,75 +45,157 @@ function darkFault(held: ReadonlyMap<string, readonly KindRule[]>, name: string,
   return value === undefined || parseColour(value) !== undefined ? undefined : `is "${value}", which is not a colour`;
 }
 
+/** The settings that say how thick a line is, which a more contrast side may set besides colours. */
+const LINE_WIDTH = /^(--(?:[a-z0-9-]+-)?(?:border|rule|line|ring|top|join|mark)-width|--icon-line)$/;
+
+/** The four sides of a width written as a margin is, in px, or undefined where one cannot be read. */
+function widths(value: string): readonly number[] | undefined {
+  const read = value.trim().split(/\s+/).map(one => {
+    const [, number, unit] = /^(\d*\.?\d+)(px|rem)?$/.exec(one) ?? [];
+    if (number === undefined || (unit === undefined && Number(number) !== 0)) return undefined;
+    return Number(number) * (unit === 'rem' ? 16 : 1);
+  });
+  if (read.length > 4 || read.some(one => one === undefined)) return undefined;
+  const [top = 0, right = top, bottom = top, left = right] = read as number[];
+  return [top, right, bottom, left];
+}
+
+/** What is wrong with one setting of a more contrast side, or undefined. `before` and `after` are what it comes to. */
+function contrastFault(held: ReadonlyMap<string, readonly KindRule[]>, name: string, before: string | undefined, after: string | undefined): { readonly code: 'IR543' | 'IR544'; readonly fault: string } | undefined {
+  if (LINE_WIDTH.test(name)) {
+    const [was, is] = [widths(before ?? '0'), widths(after ?? '')];
+    if (was !== undefined && is !== undefined && is.every((side, at) => side >= (was[at] as number))) return undefined;
+    return { code: 'IR544', fault: `is "${after ?? ''}", which is not as thick as the "${before ?? ''}" it replaces, or cannot be compared with it` };
+  }
+  const kinds = held.get(name)?.map(rule => rule.kind);
+  const other = kinds?.find(kind => kind !== undefined && kind !== 'colour');
+  const colour = (value: string | undefined): boolean => value === undefined || parseColour(value) !== undefined;
+  if (other !== undefined) return { code: 'IR543', fault: `is a ${other}, not a colour or a line width` };
+  if (kinds === undefined && (name.endsWith('-shadow') || !colour(before))) return { code: 'IR543', fault: 'is not a colour or a line width' };
+  return kinds !== undefined || colour(after) ? undefined : { code: 'IR543', fault: `is "${after ?? ''}", which is not a colour` };
+}
+
 function brandRules(definition: Definition): Problem[] {
   return [...checkBrands(definition), ...checkScales(definition), ...checkImages(definition)];
 }
 
-/** What the brand rules find with the side laid over its brand, and not without it. */
-function rulesOnSide(definition: Definition, brand: string, side: SideName): Problem[] {
-  const alone = (one: Definition): Definition => ({ ...one, brands: { [brand]: one.brands[brand] as Tokens } });
-  const key = (problem: Problem): string => `${problem.code} ${problem.message}`;
-  const already = new Set(brandRules(alone(definition)).map(key));
-  return brandRules(alone(withSide(definition, brand, side)))
-    .filter(problem => !already.has(key(problem)) && ofASide(problem))
-    .map(problem => onSide(problem, brand, side));
-}
+const alone = (definition: Definition, brand: string): Definition => ({ ...definition, brands: { [brand]: definition.brands[brand] as Tokens } });
 
 /** A problem of a brand with a side laid over it, said of the side's file. */
 function onSide(problem: Problem, brand: string, side: SideName): Problem {
   const [lightFile, file] = [`brands/${brand}.css`, sideFile(brand, side)];
+  const words = `On the ${SIDE_WORDS[side]} of brand`;
   return {
     ...problem,
-    message: problem.message.startsWith(`In brand "${brand}", `) ? problem.message.replace('In brand', `On the ${side} side of brand`) : `On the ${side} side of brand "${brand}": ${problem.message}`,
+    message: problem.message.startsWith(`In brand "${brand}", `) ? problem.message.replace('In brand', words) : `${words} "${brand}": ${problem.message}`,
     where: problem.where.replace(lightFile, file),
     ...(problem.fix === undefined ? {} : { fix: problem.fix.replaceAll(lightFile, file) }),
   };
 }
 
-export function checkBrandSides(definition: Definition): Problem[] {
-  const out = problemList();
-  const held = heldKinds(definition);
-  for (const brand of Object.keys(definition.sides?.dark ?? {}).sort()) {
-    const file = sideFile(brand, 'dark');
-    const own = ownValue(definition.brands, brand);
-    if (own === undefined) {
-      out.push(error('IR538', `"${file}" is a side of "${brand}", which is not a brand.`, file, `Name the file after a brand (${quoteList(definition.manifest.brands)}), or add the brand to inregister.json first.`));
+/** What is wrong with the settings one side writes. Nothing of a side that has a fault is measured: one mistake is said once. */
+function sideValues(definition: Definition, held: ReadonlyMap<string, readonly KindRule[]>, brand: string, side: SideName): Problem[] {
+  const file = sideFile(brand, side);
+  const own = definition.brands[brand] as Tokens;
+  const under = side === 'dark.more-contrast' ? withSide(definition, brand, 'dark') : definition;
+  const before = under.brands[brand] as Tokens;
+  const merged = withSide(definition, brand, side).brands[brand] as Tokens;
+  const out: Problem[] = [];
+  const named = `The ${SIDE_WORDS[side]} of brand "${brand}" sets`;
+  for (const [name, written] of Object.entries(sideOf(definition, brand, side) ?? {})) {
+    const where = `${file}: ${name}`;
+    const takeOut = `Take "${name}" out of ${file}.`;
+    const wrong = (fault: string, code: 'IR540' | 'IR543' | 'IR544' = side === 'dark' ? 'IR540' : 'IR543'): void => {
+      const fix = code === 'IR544' ? `Make "${name}" at least as thick as it is without the side, in px or rem, or take it out of ${file}.` : `${takeOut} A look that changes it is another brand.`;
+      out.push(error(code, `${named} "${name}", which ${fault}.`, where, fix));
+    };
+    if (name.startsWith('--print-')) {
+      wrong(side === 'dark' ? 'is read on paper only, and paper is never dark' : 'is read on paper only, where no reader setting applies');
       continue;
     }
-    const differs = sideOf(definition, brand, 'dark') ?? {};
-    const merged = withSide(definition, brand, 'dark').brands[brand] as Tokens;
-    let refused = false;
-    for (const [name, written] of Object.entries(differs)) {
-      const where = `${file}: ${name}`;
-      const refuse = (problem: Problem): void => {
-        refused = true;
-        out.push(problem);
-      };
-      const wrong = (fault: string): void => refuse(error('IR540', `The dark side of brand "${brand}" sets "${name}", which ${fault}.`, where, `Take "${name}" out of ${file}. A look that changes it is another brand.`));
-      if (name.startsWith('--print-')) {
-        wrong('is read on paper only, and paper is never dark');
-        continue;
-      }
-      if (!name.startsWith('--palette-') && !Object.hasOwn(own, name)) {
-        refuse(error('IR539', `The dark side of brand "${brand}" sets "${name}", which the brand does not have.`, where, `Set only what brands/${brand}.css has, or name a raw value of the side's own "--palette-...".`));
-        continue;
-      }
-      const unsafe = unsafeValueProblem(brand, `brands/${brand}.css`, name, written, merged, definition);
-      if (unsafe !== undefined) {
-        refuse(onSide(unsafe, brand, 'dark'));
-        continue;
-      }
-      if (name.startsWith('--palette-')) continue;
-      const fault = darkFault(held, name, resolveToken(name, own, definition.sharedTokens), resolveToken(name, merged, definition.sharedTokens));
+    if (!name.startsWith('--palette-') && !Object.hasOwn(own, name)) {
+      out.push(error('IR539', `${named} "${name}", which the brand does not have.`, where, `Set only what brands/${brand}.css has, or name a raw value of the side's own "--palette-...".`));
+      continue;
+    }
+    const unsafe = unsafeValueProblem(brand, `brands/${brand}.css`, name, written, merged, definition);
+    if (unsafe !== undefined) {
+      out.push(onSide(unsafe, brand, side));
+      continue;
+    }
+    const after = resolveToken(name, merged, definition.sharedTokens);
+    if (name.startsWith('--palette-')) {
+      // A raw value may be read by any setting, so a more contrast side's can only be a colour.
+      if (side !== 'dark' && (after === undefined || parseColour(after) === undefined)) wrong(`is "${written}", which is not a colour`);
+      continue;
+    }
+    const was = resolveToken(name, before, definition.sharedTokens);
+    if (side === 'dark') {
+      const fault = darkFault(held, name, was, after);
       if (fault !== undefined) wrong(fault);
+    } else {
+      const found = contrastFault(held, name, was, after);
+      if (found !== undefined) wrong(found.fault, found.code);
     }
-    const scheme = resolveToken('--color-scheme', merged, definition.sharedTokens)?.trim();
-    if (scheme !== 'dark') {
-      out.push(error('IR541', `The dark side of brand "${brand}" leaves "--color-scheme" at "${scheme ?? 'nothing'}", so the browser would draw its own controls and scroll bars light on a dark page.`, `${file}: --color-scheme`, `Write "--color-scheme: dark;" in ${file}.`));
-    }
-    // What is refused is not measured as well: one mistake is said once.
-    if (!refused) out.push(...rulesOnSide(definition, brand, 'dark'));
+  }
+  const scheme = resolveToken('--color-scheme', merged, definition.sharedTokens)?.trim();
+  if (side === 'dark' && scheme !== 'dark') {
+    out.push(error('IR541', `The dark side of brand "${brand}" leaves "--color-scheme" at "${scheme ?? 'nothing'}", so the browser would draw its own controls and scroll bars light on a dark page.`, `${file}: --color-scheme`, `Write "--color-scheme: dark;" in ${file}.`));
   }
   return out;
 }
 
+/** IR545: each pair the floors read is at least as far apart with a more contrast side as without it. */
+function lowered(without: Definition, laid: Definition, brand: string, side: SideName): Problem[] {
+  const before = floorContrasts(without, brand);
+  const file = sideFile(brand, side);
+  return [...floorContrasts(laid, brand)].flatMap(([pair, ratio]) => {
+    const was = before.get(pair);
+    if (was === undefined || ratio >= was - 0.005) return [];
+    const [text, on] = pair.split(' on ');
+    return [error('IR545', `On the ${SIDE_WORDS[side]} of brand "${brand}", "${text}" on "${on}" has a contrast of ${ratio.toFixed(2)}, lower than the ${was.toFixed(2)} without the side.`, `${file}: ${pair}`, `Pick colours in ${file} that leave the two at least as far apart as they are without it.`)];
+  });
+}
+
+export function checkBrandSides(definition: Definition): Problem[] {
+  const out = problemList();
+  const held = heldKinds(definition);
+  const brands = [...new Set(SIDE_NAMES.flatMap(side => Object.keys(definition.sides?.[side] ?? {})))].sort();
+  for (const brand of brands) {
+    // The brand rules on what a reader sees without a side, run once for each, since a side is told only what it adds.
+    const found = new Map<SideName | undefined, readonly Problem[]>();
+    const rules = (side: SideName | undefined): readonly Problem[] => {
+      const known = found.get(side) ?? brandRules(alone(side === undefined ? definition : withSide(definition, brand, side), brand));
+      found.set(side, known);
+      return known;
+    };
+    for (const side of SIDE_NAMES) {
+      if (sideOf(definition, brand, side) === undefined) continue;
+      const file = sideFile(brand, side);
+      if (ownValue(definition.brands, brand) === undefined) {
+        out.push(error('IR538', `"${file}" is a side of "${brand}", which is not a brand.`, file, `Name the file after a brand (${quoteList(definition.manifest.brands)}), or add the brand to inregister.json first.`));
+        continue;
+      }
+      if (side === 'dark.more-contrast' && sideOf(definition, brand, 'dark') === undefined) {
+        out.push(error('IR546', `"${file}" is the more contrast side of a dark side, and brand "${brand}" has no dark side.`, file, `Give the brand a ${sideFile(brand, 'dark')}, or put what differs in ${sideFile(brand, 'more-contrast')}, which every reader of a brand with no dark side gets.`));
+        continue;
+      }
+      const wrong = sideValues(definition, held, brand, side);
+      out.push(...wrong);
+      if (wrong.some(problem => problem.code !== 'IR541')) continue;
+      const under = side === 'dark.more-contrast' ? 'dark' : undefined;
+      const more = side !== 'dark';
+      const without = rules(under);
+      const after = more ? brandRules({ ...alone(withSide(definition, brand, side), brand), moreContrast: true }) : rules(side);
+      // What the dark side adds is told by what it says. A more contrast side is measured at higher floors, where a fault of the
+      // brand reads differently, so it is told by the place: one mistake is said once, and measured again when it is put right.
+      const said = (problem: Problem): string => `${problem.code} ${more ? problem.where : problem.message}`;
+      const already = new Set(without.map(said));
+      out.push(...after.filter(problem => !already.has(said(problem)) && ofASide(problem)).map(problem => onSide(problem, brand, side)));
+      if (!more) continue;
+      const lower = lowered(alone(under === undefined ? definition : withSide(definition, brand, under), brand), alone(withSide(definition, brand, side), brand), brand, side);
+      // A pair that fails its floor without the side is said there.
+      out.push(...lower.filter(problem => !already.has(`IR505 ${problem.where.replace(file, `brands/${brand}.css`)}`) && !already.has(`IR505 ${problem.where.replace(file, sideFile(brand, 'dark'))}`)));
+    }
+  }
+  return out;
+}

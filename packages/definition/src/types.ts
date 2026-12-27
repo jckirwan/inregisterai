@@ -1216,6 +1216,8 @@ export interface Definition {
   readonly brands: Readonly<Record<string, Tokens>>;
   /** What a brand's side files write (0130): only what differs from the brand. Absent where no brand has a side. */
   readonly sides?: BrandSides;
+  /** Set by the check alone, while it measures a brand as a reader who asks for more contrast sees it (0130). */
+  readonly moreContrast?: true;
   readonly floors: readonly Floor[];
   /** Every block, composite and page, by name. This is the shared list. */
   readonly entries: Readonly<Record<string, BlockCard | PageCard>>;

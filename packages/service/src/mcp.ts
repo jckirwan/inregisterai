@@ -121,6 +121,8 @@ const changeShape = {
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
   dark: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('dark[brand]["--setting"] = value: a brand\'s dark side, only what differs when the reader wants dark. Colours, gradients, shadows and images, with "--color-scheme": "dark". null removes a setting'),
+  'more-contrast': z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('["more-contrast"][brand]["--setting"] = value: what differs for a reader who asks for more contrast. Colours and line widths only, with text at 7 to 1 and edges at 4.5. null removes a setting'),
+  'dark.more-contrast': z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('["dark.more-contrast"][brand]["--setting"] = value: the same for a brand\'s dark side, which it must have'),
   scales: z
     .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
     .optional()

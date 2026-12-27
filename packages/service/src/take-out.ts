@@ -6,7 +6,7 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { childLists, darkPictureKey, isBind, ownValue, print, resolveScales, sideFile, stepSetting } from '@inregister/definition';
+import { SIDE_NAMES, childLists, darkPictureKey, isBind, ownValue, print, resolveScales, sideFile, stepSetting } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, Floor, PageCard, Scale, ScaleFile, Schema } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 
@@ -34,7 +34,7 @@ const ownScales = (root: string): Partial<ScaleFile> => {
  */
 export function askedToTakeOut(
   remove: { readonly brands?: unknown; readonly steps?: unknown } | undefined,
-  alsoSent: { readonly brands?: object; readonly dark?: object; readonly scales?: object },
+  alsoSent: { readonly brands?: object; readonly dark?: object; readonly 'more-contrast'?: object; readonly 'dark.more-contrast'?: object; readonly scales?: object },
   before: Definition,
   root: string,
   maintainer: boolean,
@@ -60,7 +60,7 @@ export function askedToTakeOut(
     const where = `brands/${name}.css`;
     if (name === before.manifest.defaultBrand) no(`"${name}" is the default brand, which a page with no brand is drawn in, so it cannot be taken out.`, where, 'Make another brand the default in inregister.json first.', 'IR908');
     else if (!before.manifest.brands.includes(name)) no(`There is no brand called "${name}" to take out.`, where, `The brands are ${before.manifest.brands.join(', ')}.`);
-    else if (Object.hasOwn(alsoSent.brands ?? {}, name) || Object.hasOwn(alsoSent.dark ?? {}, name)) no(`This change both sets and takes out the brand "${name}".`, where, 'Send one or the other.');
+    else if (Object.hasOwn(alsoSent.brands ?? {}, name) || SIDE_NAMES.some(side => Object.hasOwn(alsoSent[side] ?? {}, name))) no(`This change both sets and takes out the brand "${name}".`, where, 'Send one or the other.');
     else brands.push(name);
   }
   const own = ownScales(root);
@@ -118,7 +118,7 @@ export function withoutTaken(candidate: Definition, taken: Taken): Definition {
     manifest: gone.size === 0 ? candidate.manifest : { ...candidate.manifest, brands: candidate.manifest.brands.filter(id => !gone.has(id)), brandNames: rest(candidate.manifest.brandNames) },
     brands,
     ...(candidate.filled === undefined ? {} : { filled: rest(candidate.filled) }),
-    ...(candidate.sides?.dark === undefined ? {} : { sides: { ...candidate.sides, dark: rest(candidate.sides.dark) } }),
+    ...(candidate.sides === undefined ? {} : { sides: Object.fromEntries(Object.entries(candidate.sides).map(([side, brandsOf]) => [side, rest(brandsOf ?? {})])) }),
     scales,
     ...(changedScales
       ? {
@@ -184,7 +184,7 @@ export function stillUsed(after: Definition, taken: Taken): Problem[] {
       const layers: [string, Readonly<Record<string, string>>][] = [
         ['brands/shared.css', after.sharedTokens],
         ...Object.entries(after.brands).map(([id, tokens]): [string, Readonly<Record<string, string>>] => [`brands/${id}.css`, tokens]),
-        ...Object.entries(after.sides?.dark ?? {}).map(([id, tokens]): [string, Readonly<Record<string, string>>] => [sideFile(id, 'dark'), tokens]),
+        ...SIDE_NAMES.flatMap(side => Object.entries(after.sides?.[side] ?? {}).map(([id, tokens]): [string, Readonly<Record<string, string>>] => [sideFile(id, side), tokens])),
       ];
       used(`The step "${step}" of the scale "${scale}"`, `brands/scales.json: ${scale}`, [
         // A step per screen, such as "4 lg:6", names each of its steps.
@@ -203,7 +203,7 @@ export function stillUsed(after: Definition, taken: Taken): Problem[] {
  */
 export function takenFiles(root: string, candidate: Definition, taken: Taken, writes: Map<string, string>, removals: string[]): void {
   for (const brand of taken.brands) {
-    for (const path of [join('brands', `${brand}.css`), sideFile(brand, 'dark')]) if (existsSync(join(root, path))) removals.push(path);
+    for (const path of [join('brands', `${brand}.css`), ...SIDE_NAMES.map(side => sideFile(brand, side))]) if (existsSync(join(root, path))) removals.push(path);
   }
   if (Object.keys(taken.steps).length === 0) return;
   const pending = (path: string): string | undefined => writes.get(path) ?? (existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : undefined);

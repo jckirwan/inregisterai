@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords } from '@inregister/definition';
+import { SIDE_NAMES, SIDE_WORDS, sideFile, FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords } from '@inregister/definition';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, checkByRule, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -97,6 +97,9 @@ export interface Change {
    * setting, and a side with nothing left is taken away.
    */
   readonly dark?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** The same for a brand's more contrast side, in brands/<brand>.more-contrast.css, and for that side in the dark. */
+  readonly 'more-contrast'?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  readonly 'dark.more-contrast'?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
    * scales[scale]: new steps for a scale the definition has (0024, 0127), written to brands/scales.json. Send the setting
    * each step reads in every brand. A floor the scale asks for is added with the step. A step is taken out with `remove`.
@@ -257,6 +260,8 @@ const CHANGE_PARTS = {
   content: true,
   brands: true,
   dark: true,
+  'more-contrast': true,
+  'dark.more-contrast': true,
   scales: true,
   apis: true,
   maps: true,
@@ -309,7 +314,7 @@ function absentNames(change: Change, before: Definition): Problem[] {
   const maps: [Readonly<Record<string, unknown>> | undefined, Readonly<Record<string, unknown>>, string][] = [
     ...Object.entries(change.words ?? {}).map(([language, words]): [typeof words, typeof anyWord, string] => [words, anyWord, `words.${language}`]),
     [shared, before.sharedTokens, 'brands.shared'],
-    ...Object.entries(change.dark ?? {}).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.sides?.dark, brand) ?? {}, `dark.${brand}`]),
+    ...SIDE_NAMES.flatMap(side => Object.entries(change[side] ?? {}).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.sides?.[side], brand) ?? {}, `${side}.${brand}`])),
     ...Object.entries(brands).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.brands, brand) ?? {}, `brands.${brand}`]),
     [change.owners, before.owners, 'owners'],
     [change.state, before.contract.state, 'state'],
@@ -1021,15 +1026,18 @@ export class Registry {
         else if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
       }
     }
-    for (const [brand, settings] of Object.entries(change.dark ?? {})) {
-      if (!isObject(settings as Json)) {
-        refused.push(refusal(`The dark side of "${brand}" was not sent with settings.`, `brands/${brand}.dark.css`, 'Send { "--setting": "value" }, or null for a setting to take out.'));
-        continue;
-      }
-      for (const [setting, value] of Object.entries(settings)) {
-        const why = typeof value !== 'string' ? undefined : unsafeBrandText(setting, value, before.optionalSettings[setting]?.kind);
-        if (value !== null && typeof value !== 'string') refused.push(refusal(`On the dark side of brand "${brand}", "${setting}" is not text.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as text in quotes, or null to take it out.`));
-        else if (why !== undefined) refused.push(refusal(`On the dark side of brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as a plain value such as a colour.`));
+    for (const side of SIDE_NAMES) {
+      for (const [brand, settings] of Object.entries(change[side] ?? {})) {
+        const file = sideFile(brand, side);
+        if (!isObject(settings as Json)) {
+          refused.push(refusal(`The ${SIDE_WORDS[side]} of "${brand}" was not sent with settings.`, file, 'Send { "--setting": "value" }, or null for a setting to take out.'));
+          continue;
+        }
+        for (const [setting, value] of Object.entries(settings)) {
+          const why = typeof value !== 'string' ? undefined : unsafeBrandText(setting, value, before.optionalSettings[setting]?.kind);
+          if (value !== null && typeof value !== 'string') refused.push(refusal(`On the ${SIDE_WORDS[side]} of brand "${brand}", "${setting}" is not text.`, `${file}: ${setting}`, `Write "${setting}" as text in quotes, or null to take it out.`));
+          else if (why !== undefined) refused.push(refusal(`On the ${SIDE_WORDS[side]} of brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${setting}`, `Write "${setting}" as a plain value such as a colour.`));
+        }
       }
     }
     refused.push(...scaleStepProblems(change.scales, before), ...apiMapProblems(change.apis, change.maps));
@@ -1094,7 +1102,7 @@ export class Registry {
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
-      ...(change.dark === undefined ? {} : { dark: change.dark }),
+      ...Object.fromEntries(SIDE_NAMES.filter(side => change[side] !== undefined).map(side => [side, change[side]])),
       ...(change.content === undefined ? {} : { content: change.content }),
       ...(change.scales === undefined ? {} : { scales: change.scales, floors: stepFloors }),
       // Assets registered through the door are checked too, by name, as the loader would read them. One being removed is null.
@@ -1229,12 +1237,14 @@ export class Registry {
       writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
     // Only a brand the definition has gets a file, so no name sent here reaches outside its folder.
-    for (const [brand, settings] of Object.entries(change.dark ?? {})) {
-      if (!candidate.manifest.brands.includes(brand)) continue;
-      const path = join('brands', `${brand}.dark.css`);
-      const held = existsSync(join(this.root, path));
-      if (ownValue(candidate.sides?.dark, brand) !== undefined) writes.set(path, withSettings(held ? readFileSync(join(this.root, path), 'utf8') : '', settings));
-      else if (held) removals.push(path);
+    for (const side of SIDE_NAMES) {
+      for (const [brand, settings] of Object.entries(change[side] ?? {})) {
+        if (!candidate.manifest.brands.includes(brand)) continue;
+        const path = sideFile(brand, side);
+        const held = existsSync(join(this.root, path));
+        if (ownValue(candidate.sides?.[side], brand) !== undefined) writes.set(path, withSettings(held ? readFileSync(join(this.root, path), 'utf8') : '', settings));
+        else if (held) removals.push(path);
+      }
     }
     if (change.scales !== undefined && Object.keys(change.scales).length > 0) writes.set(join('brands', 'scales.json'), scalesFile(this.root, before, candidate, change.scales));
     if (stepFloors.length > 0) {
@@ -1289,7 +1299,7 @@ export class Registry {
 
     // Older errors where this change writes are said. A brand change touches the brands' rules too, such as floors.json,
     // where an error may wait for the very settings that were sent, such as the colours of a step added by hand.
-    const touched = [...writes.keys(), ...(change.brands === undefined && change.dark === undefined ? [] : ['brands/'])];
+    const touched = [...writes.keys(), ...(change.brands === undefined && SIDE_NAMES.every(side => change[side] === undefined) ? [] : ['brands/'])];
     const left = after.filter(problem => problem.severity === 'error' && touched.some(file => problem.where.startsWith(file)));
     const standing = left.length === 0 ? {} : { standing: left };
 

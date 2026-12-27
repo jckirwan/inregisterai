@@ -1,5 +1,6 @@
 import { COARSE_TAP, coarseStylesheet } from './coarse.ts';
-import { darkStylesheet } from './sides.ts';
+import { contrastStylesheet, darkStylesheet } from './sides.ts';
+import type { BlockWriter } from './sides.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -426,11 +427,13 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
     add(`brand:${id}`, `/* Brand ${id}: ${manifest.brandNames[id] ?? id} */\n${block(gates.join(',\n'), brandBlock(definition, rules, id, fontBase))}`);
   }
   // Sides after every brand, so a side wins over its own brand.
-  const dark = darkStylesheet(definition, {
+  const writer: BlockWriter = {
     block: (one, id, side) => brandBlock(one, rules, id, fontBase, side),
     name: webSettingName,
     value: webSettingValue,
-  });
+  };
+  const dark = darkStylesheet(definition, writer);
+  const contrast = contrastStylesheet(definition, writer);
   const coarse = coarseStylesheet(definition, id => brandGates(manifest.defaultBrand, id));
   if (coarse !== '') add('coarse', coarse);
   if (sets.length > 0) {
@@ -445,6 +448,8 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
+  // After the dark sides, so a reader who asks for both gets both.
+  if (contrast !== '') add('contrast', contrast);
   // Print last, so paper's values follow each brand's own (0032).
   add('print', printStylesheet(definition));
   const sheet = parts.map(part => part.text).join(BRAND_PART_JOIN);

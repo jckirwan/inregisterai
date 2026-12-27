@@ -1,0 +1,4 @@
+{
+  "story": "Small headings were hard to read, so the more contrast side made them bigger. It may only change colours and line widths.",
+  "more-contrast": {"a": {"--heading-size": "34px"}}
+}
