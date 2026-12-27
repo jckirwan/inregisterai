@@ -73,6 +73,17 @@ const page = {
       slots: { options: ['leek', 'kale'].map(value => ({ use: 'option', props: { value }, text: { label: value } })) },
     },
     {
+      use: 'listbox-select',
+      text: { label: 'Dish', placeholder: 'Pick a dish' },
+      slots: {
+        options: [
+          { use: 'option-group', text: { label: 'Mains' }, slots: { options: [{ use: 'text', props: { size: 'small' }, text: { text: 'Mains' } }, ...['pie', 'stew'].map(value => ({ use: 'option', props: { value }, text: { label: value } }))] } },
+          { use: 'divider' },
+          { use: 'option-group', text: { label: 'Sweets' }, slots: { options: ['tart', 'fool'].map(value => ({ use: 'option', props: { value }, text: { label: value } })) } },
+        ],
+      },
+    },
+    {
       use: 'toggle-group',
       text: { label: 'Alignment' },
       on: { pick: { action: 'align', args: { key: { $bind: 'event.key' }, index: { $bind: 'event.index' } } } },
@@ -216,6 +227,37 @@ const resting = inside.getAttribute('look');
 (inside.querySelector('[role=option]') as HTMLElement).click();
 await tick();
 seen['inside'] = { resting, raised: inside.getAttribute('look'), above: selectNamed('Fruit').getAttribute('look') };
+
+// Options in named groups, with a title in one and a divider between.
+const dishes = selectNamed('Dish');
+const dishTrigger = dishes.querySelector('[role=combobox]') as HTMLButtonElement;
+const dishList = dishes.querySelector('[role=listbox]') as HTMLElement;
+const dishOptions = (): HTMLElement[] => [...dishList.querySelectorAll<HTMLElement>('[role=option]')];
+dishTrigger.focus();
+press('ArrowDown');
+await tick();
+await tick();
+const opened = focused();
+const walked: (string | undefined)[] = [];
+for (let step = 0; step < 4; step += 1) {
+  press('ArrowDown');
+  walked.push(focused());
+}
+press('t');
+const lettered = focused();
+press('Enter');
+await tick();
+seen['grouped'] = {
+  options: dishOptions().map(one => one.getAttribute('label')),
+  groups: [...dishList.querySelectorAll('[role=group]')].map(one => one.getAttribute('aria-label')),
+  quiet: [dishList.querySelector('ir-text p'), dishList.querySelector('hr')].map(one => one?.getAttribute('role')),
+  opened,
+  walked,
+  lettered,
+  shows: dishTrigger.textContent?.trim(),
+  selected: dishOptions().map(one => attr(one, 'aria-selected')),
+};
+changes.length = 0;
 
 // The toggle group.
 const group = target.querySelector('ir-toggle-group [role=group], [role=group][aria-label=Alignment]') as HTMLElement;

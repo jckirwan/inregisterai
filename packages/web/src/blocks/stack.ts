@@ -59,9 +59,11 @@ const MENU_ROWS = [
  */
 const OPTION_ROWS = [
   'ir:ir-frame-overlay ir:ir-motion-overlay ir:m-0 ir:overflow-y-auto ir:rounded-ir-card ir:bg-ir-overlay ir:max-h-(--list-height-max) ir:p-ir-1 ir:text-start',
-  'ir:[&>ir-option:not([hidden])]:flex ir:[&>ir-option]:min-h-(--row-height) ir:[&>ir-option]:w-full ir:[&>ir-option]:cursor-pointer ir:[&>ir-option]:items-center ir:[&>ir-option]:gap-ir-2',
-  'ir:[&>ir-option]:rounded-ir-control ir:[&>ir-option]:px-ir-2 ir:[&>ir-option]:py-ir-1 ir:[&>ir-option]:font-ir-body ir:[&>ir-option]:text-ir-size-small ir:[&>ir-option]:text-ir-ink',
-  'ir:[&>ir-option:hover]:bg-ir-highlight ir:[&>ir-option[aria-selected=true]]:bg-ir-highlight',
+  'ir:[&_ir-option:not([hidden])]:flex ir:[&_ir-option]:min-h-(--row-height) ir:[&_ir-option]:w-full ir:[&_ir-option]:cursor-pointer ir:[&_ir-option]:items-center ir:[&_ir-option]:gap-ir-2',
+  'ir:[&_ir-option]:rounded-ir-control ir:[&_ir-option]:px-ir-2 ir:[&_ir-option]:py-ir-1 ir:[&_ir-option]:font-ir-body ir:[&_ir-option]:text-ir-size-small ir:[&_ir-option]:text-ir-ink',
+  'ir:[&_ir-option:hover]:bg-ir-highlight ir:[&_ir-option[aria-selected=true]]:bg-ir-highlight',
+  // A named group of options: its rows stand as close as the rest, and words placed in it line up with them as its title.
+  'ir:[&>ir-option-group]:gap-0 ir:[&>ir-option-group>ir-text]:px-ir-2 ir:[&>ir-option-group>ir-text]:py-ir-1',
 ].join(' ');
 
 /**

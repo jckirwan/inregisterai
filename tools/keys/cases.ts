@@ -569,6 +569,45 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'select list: options in named groups are one list to the arrows and letters, each group named (#399)',
+    page: {
+      ...base,
+      name: 'k-select-groups',
+      route: '/k-select-groups',
+      composition: [
+        {
+          use: 'listbox-select',
+          text: { label: 'Dish', placeholder: 'Pick a dish' },
+          slots: {
+            options: [
+              { use: 'option-group', text: { label: 'Mains' }, slots: { options: [{ use: 'text', props: { size: 'small', tone: 'muted' }, text: { text: 'Mains' } }, { use: 'option', props: { value: 'pie' }, text: { label: 'Pie' } }] } },
+              { use: 'divider' },
+              { use: 'option-group', text: { label: 'Sweets' }, slots: { options: [{ use: 'option', props: { value: 'tart' }, text: { label: 'Tart' } }] } },
+            ],
+          },
+        },
+      ],
+    },
+    async run(page) {
+      const said: string[] = [];
+      await page.getByRole('combobox', { name: 'Dish' }).focus();
+      await page.keyboard.press('ArrowDown');
+      await settle(page);
+      for (const group of ['Mains', 'Sweets']) if ((await page.getByRole('listbox').getByRole('group', { name: group }).getByRole('option').count()) !== 1) said.push(`the group ${group} does not hold its one option`);
+      await expectFocus(page, 'Down opens', /option.*Pie/, said);
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'Down again crosses the divider into the next group', /option.*Tart/, said);
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'Down from the last wraps', /option.*Pie/, said);
+      await page.keyboard.press('t');
+      await expectFocus(page, 'a letter', /option.*Tart/, said);
+      await page.keyboard.press('Enter');
+      await settle(page);
+      await expectFocus(page, 'Enter picks and closes', /combobox/, said);
+      return said;
+    },
+  },
   ...([['menu', 'Actions', { use: 'menu', text: { label: 'Actions' }, slots: { items: [{ use: 'button', text: { label: 'Edit' } }, { use: 'button', text: { label: 'Copy' } }] } }], ['popover', 'Details', { use: 'popover', text: { label: 'Details' }, slots: { body: [{ use: 'button', text: { label: 'Inside' } }] } }], ['select list', 'Fruit', { use: 'listbox-select', text: { label: 'Fruit', placeholder: 'Pick a fruit' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } }]] as const).map(([what, name, block]): Case => ({
     name: `opening: a ${what} button half out of the window is brought into view, and one in view stays put`,
     page: { ...base, name: `k-view-${what.replace(/ /g, '-')}`, route: `/k-view-${what.replace(/ /g, '-')}`, composition: [...fillerLines(20), block, ...fillerLines(20)] },
