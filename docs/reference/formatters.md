@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 12 formatters.
+A formatter writes a value as words for the page's language and region (record 0067). A bind names one with `as`, and the content layer writes the value with the platform's own `Intl`. A value that is missing, or not a value the formatter shows, gives the language's word `format.missing`, never a symbol typed into a block. A company adds its own in its `formatters.json`, as one of the coded kinds with its settings. This definition has 14 formatters.
 
 ```json
 { "text": { "text": { "@order.total as money": { "currency": "@order.currency" } } } }
@@ -17,12 +17,14 @@ A formatter writes a value as words for the page's language and region (record 0
 | [duration](#duration) | `duration` | A length of time in minutes, written as hours and minutes the way the language shortens them. |
 | [list](#list) | `list` | Names or numbers joined the way the language joins them: "a, b and c". |
 | [money](#money) | `money` | A sum of money in the currency the bind hands over, with that currency's own digits after the point. |
+| [month](#month) | `date` | A month and its year, written out: "December 2026". It takes a month, such as 2026-12, or a day. |
 | [number](#number) | `number` | A number written as the language and region write it, with up to three digits after the point. Pagination labels its pages with it. |
 | [ordinal](#ordinal) | `ordinal` | A place in an order, such as 1st or 3rd, written with the language's ordinal rules and its word format.ordinal. |
 | [percent](#percent) | `percent` | A share of one as a percent, so 0.25 is 25%, with up to two digits after the point. |
 | [relative-time](#relative-time) | `relative-time` | How long ago or how soon a time is, from now or from the time handed over as now: "3 days ago", "tomorrow". |
 | [rounded](#rounded) | `number` | A measure with one digit after the point below 10 and none from there, so small values keep their detail and large ones stay short. |
 | [time](#time) | `date` | The time of day of a moment: "3:40 PM". A day with no time has none. |
+| [unit](#unit) | `unit` | A measure with its unit, such as 12 km or 80 km/h. The bind hands the unit in args, such as kilometer. The number is not turned into another unit. |
 
 ## compact
 
@@ -108,6 +110,20 @@ A sum of money in the currency the bind hands over, with that currency's own dig
 | `1234.5` | `fr` | `{"currency":"EUR"}` | 1 234,50 € |
 | `1234.5` | `en` | `{"currency":"JPY"}` | ¥1,235 |
 | `""` | `es` | `{"currency":"EUR"}` | Sin dato |
+
+## month
+
+A month and its year, written out: "December 2026". It takes a month, such as 2026-12, or a day.
+
+- **Kind:** `date`
+- **shows:** `"month"`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `"2026-12"` | `en` |  | December 2026 |
+| `"2026-12-25"` | `es` |  | diciembre de 2026 |
+| `"2026-12"` | `fr` |  | décembre 2026 |
+| `"December"` | `en` |  | Not known |
 
 ## number
 
@@ -197,3 +213,18 @@ The time of day of a moment: "3:40 PM". A day with no time has none.
 | `"2026-12-25T15:40:00"` | `en` |  | 3:40 PM |
 | `"2026-12-25T15:40:00"` | `fr` |  | 15:40 |
 | `"2026-12-25"` | `en` |  | Not known |
+
+## unit
+
+A measure with its unit, such as 12 km or 80 km/h. The bind hands the unit in args, such as kilometer. The number is not turned into another unit.
+
+- **Kind:** `unit`
+- **A bind may hand it:** `unit`
+
+| Value | Language | Handed | Gives |
+|---|---|---|---|
+| `12.5` | `en` | `{"unit":"kilometer"}` | 12.5 km |
+| `12.5` | `fr` | `{"unit":"kilometer"}` | 12,5 km |
+| `80` | `es` | `{"unit":"kilometer-per-hour"}` | 80 km/h |
+| `3` | `en` |  | Not known |
+| `null` | `fr` | `{"unit":"kilometer"}` | Inconnu |
