@@ -296,7 +296,7 @@ function isShadow(value: string): boolean {
 /** The settings one step of a scale reads: its own, each with a suffix where steps are groups, and those its floors name. */
 export function stepReads(scale: Scale, step: string | number): string[] {
   const own = stepSetting(scale, step);
-  const named = (scale.floors ?? []).flatMap(floor => [floor.text ?? '{setting}', floor.on].filter(one => one.includes('{setting}')).map(one => one.replaceAll('{setting}', own)));
+  const named = (scale.floors ?? []).flatMap(floor => [floor.text ?? '{setting}', floor.on].filter(one => one.includes('{setting}')).map(one => one.replaceAll('{setting}', () => own)));
   return [...new Set([...(scale.suffixes ?? ['']).map(suffix => `${own}${suffix}`), ...named])];
 }
 

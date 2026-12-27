@@ -160,6 +160,21 @@ describe('projects', () => {
     expect(refused).not.toContain('Accepted');
   });
 
+  test('a change to one project writes only in that project, whatever its names are', async () => {
+    const projects = join(scratch, 'projects');
+    const held = (): string[] => readdirSync(scratch, { recursive: true, withFileTypes: true }).filter(entry => entry.isFile()).map(entry => `${join(entry.parentPath, entry.name)} ${readFileSync(join(entry.parentPath, entry.name), 'base64')}`).sort();
+    const before = held();
+    const card = (name: string) => ({ name, level: 'block', kind: 'composition', purpose: 'A line with room for more.', slots: ['line'], composition: [{ use: 'stack', slots: { items: [{ outlet: 'line' }] } }] });
+    const other = '../../../bolt/definition/compositions/made';
+    for (const change of [{ cards: [card(other)] }, { cards: [card('../uploads')] }, { content: { [other]: { en: {} } } }, { mocks: { [other]: {} } }, { calls: { [other]: { purpose: 'Made for a test.', backend: { method: 'GET', path: '/made' }, returns: {} } } }]) {
+      const answer = await tool('acme', keys['acme'] as string, 'register', change);
+      expect(answer).not.toContain('Accepted');
+      expect(answer).not.toContain(projects);
+    }
+    expect(held()).toEqual(before);
+    expect((await send('/p/acme/backend/made', { key: keys['acme'] as string })).status).toBe(404);
+  });
+
   test('what a project registered is saved under its own prefix, and the shared registry never reads it', async () => {
     const files = await store.load();
     expect(files.some(file => file.path.startsWith(`${PROJECT_PREFIX}acme/files/`))).toBe(true);

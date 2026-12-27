@@ -1,0 +1,14 @@
+{
+  "story": "A block made of others also names a file of code, which nothing reads.",
+  "entries": [
+    {
+      "name": "member-line",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A line of the team's list, with room for more.",
+      "slots": ["line"],
+      "targets": { "web": "member-line.ts" },
+      "composition": [{ "use": "stack", "slots": { "items": [{ "outlet": "line" }] } }]
+    }
+  ]
+}

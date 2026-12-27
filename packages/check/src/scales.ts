@@ -538,7 +538,7 @@ export function checkLooks(definition: Definition): Problem[] {
         .filter(step => need.steps === undefined || need.steps.includes(String(step)))
         .map(step => {
           const setting = stepSetting(scale, step);
-          return { text: (need.text ?? '{setting}').replaceAll('{setting}', setting), on: need.on.replaceAll('{setting}', setting) };
+          return { text: (need.text ?? '{setting}').replaceAll('{setting}', () => setting), on: need.on.replaceAll('{setting}', () => setting) };
         });
       const lacking = asked.filter(pair => !definition.floors.some(floor => floor.text === pair.text && floor.on === pair.on && floor.min >= need.min));
       if (lacking.length > 0) {

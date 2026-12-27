@@ -33,13 +33,12 @@
  * `Authorization: Bearer <token or key>`. With neither set up, nothing can be changed at all.
  */
 import { createHash, randomBytes, timingSafeEqual } from 'node:crypto';
-import { existsSync, readFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { createServer } from 'node:http';
 import type { IncomingMessage, Server, ServerResponse } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import type { Duplex } from 'node:stream';
-import { extname, join } from 'node:path';
+import { extname } from 'node:path';
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { McpServer } from '@modelcontextprotocol/server';
 import { toNodeHandler } from '@modelcontextprotocol/node';
@@ -344,9 +343,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 
   /** The canned answer the definition keeps for a call, as JSON text. `undefined` when it keeps none. */
   const cannedAnswer = (call: string): string | undefined => {
-    if (!Object.hasOwn(registry.definition.contract.calls, call)) return undefined;
-    const file = join(registry.root, 'contract', 'mock', `${call}.json`);
-    return existsSync(file) ? readFileSync(file, 'utf8') : undefined;
+    const answer = registry.cannedAnswer(call);
+    return answer === undefined ? undefined : JSON.stringify(answer, null, 2);
   };
   /** The data a page asks for, by the names on its card, from the canned answers. */
   const cannedData = (name: string): Record<string, unknown> => {
@@ -354,8 +352,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     const wanted = card !== undefined && 'data' in card ? (card.data ?? {}) : {};
     const data: Record<string, unknown> = {};
     for (const [key, item] of Object.entries(wanted)) {
-      const answer = cannedAnswer(item.call);
-      if (answer !== undefined) data[key] = JSON.parse(answer) as unknown;
+      const answer = registry.cannedAnswer(item.call);
+      if (answer !== undefined) data[key] = structuredClone(answer);
     }
     return data;
   };
@@ -863,7 +861,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       const canned = call === undefined ? undefined : cannedAnswer(call);
       // What a caller sends is read and dropped: the stand-in keeps nothing.
       request.resume();
-      response.writeHead(canned === undefined ? 404 : 200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', ...cors });
+      response.writeHead(canned === undefined ? 404 : 200, { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store', 'x-content-type-options': 'nosniff', ...cors });
       return void response.end(canned ?? JSON.stringify({ error: `The definition has no canned answer for ${request.method ?? ''} ${path}.` }));
     }
 

@@ -4,12 +4,14 @@ import { ownValue } from './own.ts';
 import { fillOptional } from './optional.ts';
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { LEGACY_OWNER, mergeOwners, ownerFromFile, tiersFrom } from './owners.ts';
 import { BASE_CONFIG, floorsOnBase, scalesOnBase } from './base.ts';
 import { BASE_WORDS, withBaseWords } from './words.ts';
 import { parseTokens } from './brand.ts';
 import baseLucide from '../base/icons/lucide.json';
 import { MOST_NESTED, nestsPast } from './depth.ts';
+import { importedPaths, readCode } from './place.ts';
 import { ASSET_FILE } from './images.ts';
 import { addedSteps, mergeScales, resolveScales } from './scales.ts';
 import { ATOMS_FOLDER, OLD_ATOMS_FOLDER, OLD_LEVELS, PAGE_FRAMES, PROVIDER_FIELDS } from './types.ts';
@@ -19,6 +21,9 @@ import type { Action, AnswerMap, Api, AssetFile, BackendDescription, BehaviourCa
 
 /** The base icon set every definition has. Its names are the shared names. */
 export const BASE_ICON_SET = baseLucide as unknown as IconSet;
+
+/** The product's web code, beside this package. In a release it is not there, and a released card's code is not read. */
+const PRODUCT_WEB = join(dirname(fileURLToPath(import.meta.url)), '..', '..', 'web', 'src');
 
 /** The files of the definition being read that nest too deep. Reading is one step with no wait in it, so one list serves. */
 let tooDeep: string[] = [];
@@ -39,10 +44,7 @@ function jsonFiles(dir: string): string[] {
     .map(name => join(dir, name));
 }
 
-/** A relative path that code imports or exports from, but not a type alone, which makes nothing. */
-const IMPORTS = /\bimport\s+(?!type\b)(?:[^'"`;()]*?\bfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]|\bexport\s+(?!type\b)[^'"`;()=]*?\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]/g;
-
-/** The most files, and bytes of them together, that are read beside one card's code. A real atom's helpers are a few small files. */
+/** The most files read beside one card's code, and the most bytes of them and that code together. A real atom's helpers are a few small files. */
 export const MOST_BESIDE_FILES = 40;
 export const MOST_BESIDE_BYTES = 500_000;
 
@@ -58,20 +60,19 @@ function isWithin(folder: string, file: string): boolean {
  * code (`atoms`, by real path), which is checked as that atom's, with what its card allows. A link is followed to the file it
  * names, which must be in the folder too. Past the limits the answer says so, since a file left unread is a file unchecked.
  */
-function importedBeside(source: string, folder: string, atoms: ReadonlySet<string>): { texts: string[]; tooMuch: boolean } {
-  const home = realpathSync(folder);
-  const seen = new Set([realpathSync(source)]);
+function importedBeside(source: string, code: string, folder: string, atoms: ReadonlySet<string>): { texts: string[]; tooMuch: boolean } {
+  const home = realpathSync.native(folder);
+  const seen = new Set([realpathSync.native(source)]);
   const texts: string[] = [];
-  let bytes = 0;
-  const queue: { from: string; text: string }[] = [{ from: source, text: readFileSync(source, 'utf8') }];
+  let bytes = Buffer.byteLength(code);
+  const queue: { from: string; text: string }[] = [{ from: source, text: code }];
   for (let at = 0; at < queue.length; at += 1) {
     const { from, text } = queue[at] as { from: string; text: string };
-    for (const match of text.matchAll(IMPORTS)) {
-      const path = resolve(dirname(from), match[1] ?? match[2] ?? match[3] ?? '');
+    for (const path of new Set(importedPaths(text).map(one => resolve(dirname(from), one)))) {
       const tried = [path, `${path}.ts`, `${path}.tsx`, path.replace(/\.js$/, '.ts'), join(path, 'index.ts')];
       const next = tried.find(one => /\.[cm]?[jt]sx?$/.test(one) && existsSync(one) && statSync(one).isFile());
       if (next === undefined) continue;
-      const real = realpathSync(next);
+      const real = realpathSync.native(next);
       if (seen.has(real) || atoms.has(real) || !isWithin(home, real)) continue;
       seen.add(real);
       bytes += statSync(real).size;
@@ -198,12 +199,25 @@ export function loadDefinition(root: string): Definition {
   const floors = libraryRoot === undefined ? floorsOnBase(BASE_CONFIG.floors, ownFloors) : [...fromLibrary<readonly Floor[]>(join('brands', 'floors.json'), []), ...ownFloors];
   const requiredSettings = fromLibrary<readonly string[]>(join('brands', 'required.json'), []);
 
+  // The folders a card's code may be in: the definition, those the owner names in `registerFrom`, and the product's own web
+  // code, which the cards of the product's definition name.
+  const homes = [root, ...(manifest.registerFrom ?? []).map(folder => resolve(root, folder)), PRODUCT_WEB].filter(folder => existsSync(folder)).map(folder => realpathSync.native(folder));
+  /** The code a card names for one target. A file that is not there gives nothing, which the check says; any other fault is said here. */
+  const codeOf = (file: string, target: string, path: unknown): { readonly text: string; readonly source: string; readonly real: string } | undefined => {
+    const wrong = (why: string): undefined => void loadProblems.push(`${relative(root, file)} names its ${target} code as ${JSON.stringify(path)?.slice(0, 200)}, which ${why}`);
+    if (typeof path !== 'string' || path === '') return wrong('is not the path of a file');
+    const source = join(dirname(file), path);
+    const read = readCode(source, homes);
+    if (read === undefined) return undefined;
+    return 'why' in read ? wrong(read.why) : { ...read, source };
+  };
+
   // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
   const entries: Record<string, BlockCard | PageCard> = {};
   const sources: Record<string, Record<string, string>> = {};
   const codeBeside: Record<string, readonly string[]> = {};
   // What the site's code imports is read once every card is known, since another atom's own code is left to that atom.
-  const webCode: { card: string; file: string; source: string; folder: string }[] = [];
+  const webCode: { card: string; file: string; source: string; text: string; folder: string }[] = [];
   const atomCode = new Set<string>();
   // Behaviours (0053) come in through the same folders: a card whose kind is "behaviour" joins the behaviour registry, not the shared list.
   const behaviours: Record<string, BehaviourCard> = {};
@@ -237,8 +251,8 @@ export function loadDefinition(root: string): Definition {
         (behaviourSources[card.name] ??= {})[target] = '';
         continue;
       }
-      const source = join(dirname(file), path);
-      if (existsSync(source)) (behaviourSources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
+      const code = codeOf(file, target, path);
+      if (code !== undefined) (behaviourSources[card.name] ??= {})[target] = code.text;
     }
   };
   // Sign-in adapters (0060) come in through the same folders: a card whose kind is "provider". Their code runs only in a gateway.
@@ -260,8 +274,8 @@ export function loadDefinition(root: string): Definition {
     const targets = typeof card.targets === 'object' && card.targets !== null ? card.targets : {};
     for (const [target, path] of Object.entries(targets)) {
       if (typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..')) continue;
-      const source = join(dirname(file), path);
-      if (existsSync(source)) (providerSources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
+      const code = codeOf(file, target, path);
+      if (code !== undefined) (providerSources[card.name] ??= {})[target] = code.text;
     }
   };
   for (const file of existsSync(join(root, 'providers')) ? jsonFiles(join(root, 'providers')) : []) readProvider(file);
@@ -326,20 +340,22 @@ export function loadDefinition(root: string): Definition {
         for (const target of Object.keys(card.targets ?? {})) (sources[card.name] ??= {})[target] = '';
         continue;
       }
-      // The other half of a registration: the code that draws the card on each target.
+      // The other half of a registration: the code that draws the card on each target. Only a coded card has any (IR191).
+      if (card.kind !== 'coded') continue;
       for (const [target, path] of Object.entries(card.targets ?? {})) {
-        const source = join(dirname(file), path);
-        if (existsSync(source)) (sources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
-        if (target !== 'web' || !existsSync(source)) continue;
-        webCode.push({ card: card.name, file: card.file, source, folder: dirname(file) });
-        if (card.level === 'atom' && card.kind === 'coded') atomCode.add(realpathSync(source));
+        const code = codeOf(file, target, path);
+        if (code === undefined) continue;
+        (sources[card.name] ??= {})[target] = code.text;
+        if (target !== 'web') continue;
+        webCode.push({ card: card.name, file: card.file, source: code.source, text: code.text, folder: dirname(file) });
+        if (card.level === 'atom') atomCode.add(code.real);
       }
     }
   }
 
   for (const one of webCode) {
-    const beside = importedBeside(one.source, one.folder, atomCode);
-    if (beside.tooMuch) loadProblems.push(`${one.file}: its web code imports more than ${MOST_BESIDE_FILES} files or ${MOST_BESIDE_BYTES} bytes from its folder, so not all of it can be checked. Keep an atom's helpers few and small.`);
+    const beside = importedBeside(one.source, one.text, one.folder, atomCode);
+    if (beside.tooMuch) loadProblems.push(`${one.file}: its web code imports more than ${MOST_BESIDE_FILES} files from its folder, or is more than ${MOST_BESIDE_BYTES} bytes with them, so not all of it can be checked. Keep an atom's helpers few and small.`);
     if (beside.texts.length > 0) codeBeside[one.card] = beside.texts;
   }
 
@@ -435,7 +451,10 @@ export function loadDefinition(root: string): Definition {
     for (const [target, path] of Object.entries(owner.code ?? {})) {
       if (typeof path !== 'string' || !existsSync(resolve(dirname(file), path))) loadProblems.push(`the owner "${name}" names its ${target} code as ${JSON.stringify(path)}, which is missing`);
       // Only a path that stays below the owner's folder is read; the check refuses any other (IR630).
-      else if (/\.(?:js|ts|tsx|mjs)$/.test(path) && !path.startsWith('/') && !path.startsWith('\\') && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes('..')) (ownerSources[name] ??= {})[target] = readFileSync(resolve(dirname(file), path), 'utf8');
+      else if (/\.(?:js|ts|tsx|mjs)$/.test(path) && !path.startsWith('/') && !path.startsWith('\\') && !/^[A-Za-z]:/.test(path) && !path.split(/[\\/]/).includes('..')) {
+        const code = codeOf(file, target, path);
+        if (code !== undefined) (ownerSources[name] ??= {})[target] = code.text;
+      }
     }
   }
   const appWords = appWordsFrom(join(root, 'app-words.json'), loadProblems);

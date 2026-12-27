@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative } from 'node:path';
 import { MongoClient } from 'mongodb';
 import { failures, held, newErrors } from './guard.ts';
+import { placeIn } from './place.ts';
 import type { Held } from './guard.ts';
 import type { Registry } from './registry.ts';
 
@@ -158,8 +159,13 @@ export async function restore(root: string, store: Store, log: (line: string) =>
   const stored = await store.load();
   const failing = new Set<number>();
   const unusable = (file: StoredFile): boolean => {
-    // A path that climbs out of the folder is never written, whatever the store holds.
-    if (file.path.startsWith('/') || file.path.split('/').includes('..')) return true;
+    // A path that leads out of the folder is never written, whatever the store holds.
+    if (file.path.split(/[\\/]/).includes('..')) return true;
+    try {
+      placeIn(root, file.path);
+    } catch {
+      return true;
+    }
     // A font file is named for the hash of its bytes. A copy whose bytes do not match its name is damaged, and is never written.
     const bytes = assetBytes(file);
     if (bytes !== undefined && createHash('sha256').update(bytes).digest('hex') !== ASSET_FILE.exec(file.path)?.[1]) return true;
@@ -189,7 +195,7 @@ export async function restore(root: string, store: Store, log: (line: string) =>
       dropped.push(file.path);
       continue;
     }
-    const target = join(root, file.path);
+    const target = placeIn(root, file.path);
     laid.set(file.path, { version: file.version, was: existsSync(target) ? readFileSync(target) : undefined });
     if (file.content === null) rmSync(target, { force: true });
     else {
@@ -207,7 +213,7 @@ export async function restore(root: string, store: Store, log: (line: string) =>
     const named = new Set([...laid].filter(([path]) => added.some(one => `${one.where} ${one.message}`.includes(path))).map(([, file]) => file.version));
     for (const [path, file] of [...laid]) {
       if (named.size > 0 && !named.has(file.version)) continue;
-      const target = join(root, path);
+      const target = placeIn(root, path);
       if (file.was === undefined) rmSync(target, { force: true });
       else writeFileSync(target, file.was);
       laid.delete(path);

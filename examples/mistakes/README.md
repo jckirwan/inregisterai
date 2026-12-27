@@ -25,6 +25,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `wrong-level.json` | A block holds a page | IR103 |
 | `old-level-name.json` | A card still says `molecule`, a level from before 0066 (a warning) | IR177 |
 | `block-holds-itself.json` | Two blocks that hold each other | IR178 |
+| `name-no-file-can-have.json` | A block has a slash in its name, and files are named after it | IR190 |
+| `composition-that-names-code.json` | A composition has `targets`, which only a coded atom or a behaviour has (a warning) | IR191 |
 | `settings-that-fight.json` | A row with a growing field and spread set to center, and a container with a frame step and the old max | IR136 |
 | `split-without-proportions.json` | Equal columns given split, which only works with proportions | IR136 |
 | `side-width-without-a-side.json` | Columns given sidewidth with a proportion that has no side column | IR136 |
