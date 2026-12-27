@@ -35,8 +35,8 @@ const browser = await chromium.launch();
 for (const signal of ['SIGINT', 'SIGTERM']) process.on(signal, () => void browser.close().finally(() => process.exit(130)));
 try {
 
-async function open(route, width, brand = 'a', lang = 'en', scheme = 'light') {
-  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 }, colorScheme: scheme });
+async function open(route, width, brand = 'a', lang = 'en', scheme = 'light', contrast = 'no-preference') {
+  const ctx = await browser.newContext({ viewport: { width, height: width > 600 ? 900 : 700 }, colorScheme: scheme, contrast });
   const page = await ctx.newPage();
   page.setDefaultTimeout(STUCK);
   started(`${route} ${width}px brand ${brand} ${lang}`);
@@ -138,7 +138,21 @@ if (runs('states')) {
   ];
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
-    const run = async (state) => collect(store, await axe(page), { route: '/atoms', width, brand, lang: 'en', state });
+    const run = async (state) => {
+      const seen = await axe(page);
+      // The arrow back to the top floats over the page, so at some places it lies over part of a control until the page is
+      // scrolled. A control that is too small only then is measured again with the arrow away. The arrow is still held to
+      // every rule, here and in the sweep.
+      if (seen.violations.some((v) => v.id === 'target-size')) {
+        await page.evaluate(() => document.querySelectorAll('ir-button[move="up"]').forEach((arrow) => (arrow.style.visibility = 'hidden')));
+        const again = await new AxeBuilder({ page }).withRules(['target-size']).analyze();
+        await page.evaluate(() => document.querySelectorAll('ir-button[move="up"]').forEach((arrow) => (arrow.style.visibility = '')));
+        const small = new Set(again.violations.flatMap((v) => v.nodes.map((n) => n.target.join(' '))));
+        const ofArrow = (n) => n.target.join(' ').includes('[move="up"]');
+        for (const v of seen.violations) if (v.id === 'target-size') v.nodes = v.nodes.filter((n) => ofArrow(n) || small.has(n.target.join(' ')));
+      }
+      collect(store, seen, { route: '/atoms', width, brand, lang: 'en', state });
+    };
     for (const [state, sel] of triggers) {
       const loc = page.locator(sel);
       const n = await loc.count();
@@ -559,6 +573,41 @@ if (runs('dark')) {
   dump('dark', store);
   for (const e of Object.values(store)) if (e.kind === 'violations') fail('dark', `${e.rule} (${e.impact}) brand ${e.brand} dark ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
   console.log('dark done', sides.join(','), Object.keys(store).length);
+}
+
+// ---------- 1c. each brand's more contrast sides (0130) ----------
+// The reader asks for more contrast, and every route is drawn in each brand that has a side for it: axe, with its rule for
+// 7 to 1 text as well, and the non-text contrast of controls. A brand with a dark side is drawn for a reader of the dark
+// too. A side that does not take over fails, so a pass means it was drawn.
+if (runs('contrast')) {
+  const store = {};
+  const has = (brand, side) => fs.existsSync(new URL(`../../definition/brands/${brand}.${side}.css`, import.meta.url));
+  const drawn = BRANDS.flatMap((brand) => [
+    ...(has(brand, 'more-contrast') ? [{ brand, scheme: 'light', side: 'more-contrast' }] : []),
+    ...(has(brand, 'dark.more-contrast') ? [{ brand, scheme: 'dark', side: 'dark.more-contrast' }] : []),
+  ]);
+  // What the side writes for itself, so the page can be asked whether it says it.
+  const written = (brand, side) => [...fs.readFileSync(new URL(`../../definition/brands/${brand}.${side}.css`, import.meta.url), 'utf8').matchAll(/^(--palette-[a-z0-9-]+|--[a-z0-9-]+-width):\s*([^;]+);/gm)][0];
+  for (const route of ROUTES) for (const width of WIDTHS) for (const { brand, scheme, side } of drawn) {
+    const { ctx, page } = await open(route, width, brand, 'en', scheme, 'more');
+    const one = written(brand, side);
+    if (one !== undefined) {
+      const got = await page.evaluate((name) => getComputedStyle(document.querySelector('[data-ir-page]')).getPropertyValue(name).trim(), one[1]);
+      if (got.toLowerCase() !== one[2].trim().toLowerCase()) fail('contrast', `${route} ${width}px brand ${brand} ${side}: ${one[1]} is "${got}" and the side says "${one[2]}"`);
+    }
+    await page.evaluate(inPage.helpers);
+    collect(store, await axe(page), { route, width, brand, lang: 'en', state: side });
+    // A part drawn in another brand is that brand's, which promises 7 to 1 only on a side of its own. The run above still holds
+    // it to 4.5.
+    const others = BRANDS.filter((one) => one !== brand && !has(one, side)).map((one) => `[data-brand="${one}"]`);
+    collect(store, await others.reduce((axeOf, part) => axeOf.exclude(part), new AxeBuilder({ page }).withRules(['color-contrast-enhanced'])).analyze(), { route, width, brand, lang: 'en', state: side });
+    for (const r of await page.evaluate(nonText)) fail('contrast', `1.4.11 brand ${brand} ${side}, ${route} ${width}px: ${r.sel} ${r.what} ${r.ratio}`);
+    if (width === 1440) await page.screenshot({ path: `${OUT}/${side}-${brand}${route.replaceAll('/', '-')}.png` });
+    await ctx.close();
+  }
+  dump('contrast', store);
+  for (const e of Object.values(store)) if (e.kind === 'violations') fail('contrast', `${e.rule} (${e.impact}) brand ${e.brand} more contrast ${e.target} [${[...e.seen].slice(0, 3).join(', ')}] ${e.summary}`);
+  console.log('contrast done', drawn.map((one) => `${one.brand}.${one.side}`).join(','), Object.keys(store).length);
 }
 
 // ---------- 5. every block inside the strong and inverse tones of a band ----------

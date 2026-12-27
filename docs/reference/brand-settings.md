@@ -947,3 +947,53 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `0 2px 8px -2px rgb(0 0 0 / 0.6)` |
 | `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.65)` |
 | `--shadow-top` | `0 2px 4px rgb(17 26 51 / 0.08), 0 24px 48px -12px rgb(17 26 51 / 0.28)` | `0 2px 4px rgb(0 0 0 / 0.5), 0 24px 48px -12px rgb(0 0 0 / 0.75)` |
+
+## Brand a, its more contrast side
+
+What `brands/a.more-contrast.css` writes: only what differs when the reader asks for more contrast ([brands](../brands.md#a-more-contrast-side)). Everything else is as brand `a` sets it.
+
+| Setting | Without | More contrast |
+|---|---|---|
+| `--palette-blue` | `#2447F9` | `#12279E` |
+| `--palette-slate` | `#55607F` | `#333C5C` |
+| `--palette-mist` | `#C5CEE6` | `#626C8C` |
+| `--palette-steel` | `#7683A6` | `#4E5A80` |
+| `--palette-red` | `#B3261E` | `#8A100A` |
+| `--color-action-hover` | `#1A35C4` | `#0B1866` |
+| `--color-success` | `#176B33` | `#0E4A20` |
+| `--color-warning` | `#92540C` | `#643806` |
+| `--color-disabled` | `#888D96` | `#565B63` |
+| `--color-accent` | `#0E7C66` | `#07503F` |
+| `--data-1` | `#275DA7` | `#1F4D8C` |
+| `--data-2` | `#196B3B` | `#125A30` |
+| `--data-3` | `#B47B2A` | `#7A4E0E` |
+| `--data-3-text` | `#000000` | `#FFFFFF` |
+| `--data-4` | `#AB285F` | `#8F1C4D` |
+| `--data-5` | `#7F30CD` | `#6B22B0` |
+| `--data-6` | `#239595` | `#0F5E5E` |
+| `--data-6-text` | `#000000` | `#FFFFFF` |
+| `--data-7` | `#655F18` | `#55500F` |
+| `--data-8` | `#B02929` | `#931F1F` |
+| `--field-border-width` | `2px` | `3px` |
+| `--rule-width` | `1px` | `2px` |
+
+## Brand a, its dark more contrast side
+
+What `brands/a.dark.more-contrast.css` writes: only what differs when the reader wants dark and asks for more contrast ([brands](../brands.md#a-more-contrast-side)). Everything else is as brand `a` sets it on its dark side.
+
+| Setting | Dark | Dark, more contrast |
+|---|---|---|
+| `--palette-night` | - | `#05070D` |
+| `--palette-moon` | - | `#FFFFFF` |
+| `--palette-haze` | - | `#D3D9EE` |
+| `--palette-shade` | - | `#8A94BC` |
+| `--palette-slate-light` | - | `#A6B0D6` |
+| `--palette-sky` | - | `#B9C6FF` |
+| `--palette-coral` | - | `#FFC2BC` |
+| `--color-action-hover` | `#B4C2FF` | `#D5DDFF` |
+| `--color-disabled` | `#79809A` | `#A9AFC4` |
+| `--color-success` | `#4ACB76` | `#7EE0A0` |
+| `--color-warning` | `#F1A650` | `#FFC27A` |
+| `--inverse-accent` | `#0B6654` | `#08574A` |
+| `--field-border-width` | `2px` | `3px` |
+| `--rule-width` | `1px` | `2px` |

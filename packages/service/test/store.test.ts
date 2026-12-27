@@ -428,6 +428,31 @@ describe('round trips', () => {
     expect(store.files.get(path)?.content).toBeNull();
   });
 
+  test('saved work whose name the door would no longer take comes back, and a later change keeps it (0142)', async () => {
+    const { root } = setup();
+    const path = 'contract/calls.json';
+    const base = read(root, path);
+    // As an older registry saved it: a call with a space in its name, beside one of an ordinary name.
+    const calls = JSON.parse(base) as { calls?: Record<string, unknown> } & Record<string, unknown>;
+    const all = (calls.calls ?? calls) as Record<string, unknown>;
+    const like = structuredClone(Object.values(all).find(call => typeof call === 'object' && call !== null && 'backend' in call));
+    all['team seats'] = like;
+    all['team.seats-again'] = like;
+    const store = new MemoryStore();
+    await store.save([{ path, content: JSON.stringify(calls, null, 2), base: sha(base), version: 2, at: new Date().toISOString() }]);
+    const kept = await restore(root, store);
+    expect(kept.held).toBeUndefined();
+    expect(kept.restored).toEqual([path]);
+    const registry = new Registry(root);
+    const stop = kept.follow(registry);
+    expect(registry.register({ calls: { 'team.third': like } } as never).accepted).toBe(true);
+    await kept.settled();
+    stop();
+    for (const name of ['team seats', 'team.seats-again', 'team.third']) expect(store.files.get(path)?.content).toContain(`"${name}"`);
+    // The door still takes no new one.
+    expect(registry.register({ calls: { 'team fourth': like } } as never).problems.map(problem => problem.code)).toContain('IR913');
+  });
+
   test('a later change after a restore keeps the original base', async () => {
     const { tmp, root } = setup();
     const store = new MemoryStore();

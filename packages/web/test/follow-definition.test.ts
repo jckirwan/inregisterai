@@ -137,7 +137,8 @@ describe('followDefinition', () => {
     const site = follow(registry);
     await until(() => site.apps.length === 1 && site.other.includes('brands'), 'the index and brands');
     await settle();
-    expect(registry.asked).toEqual(['index', 'brands']);
+    // This registry has no index of the brands' parts (0135), so the whole sheet is followed, as before.
+    expect(registry.asked).toEqual(['index', 'brands:index', 'brands']);
     expect(site.drawn).toEqual([]);
     // The salt is the registry's, so the plan is handed over with it.
     expect(site.apps[0]?.plan.salt).toBe('salt-1');

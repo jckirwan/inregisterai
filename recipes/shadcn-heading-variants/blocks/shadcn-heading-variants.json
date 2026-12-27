@@ -1,0 +1,45 @@
+{
+  "name": "shadcn-heading-variants",
+  "kind": "variants",
+  "block": "heading",
+  "as": "shadcn",
+  "purpose": "The shadcn/ui heading styles as named looks of the heading atom. A look sets no rank: give the rank the page outline needs.",
+  "aliases": [
+    "heading variants",
+    "shadcn headings"
+  ],
+  "variants": {
+    "h1": {
+      "purpose": "The look of a page title.",
+      "settings": {
+        "size": "display",
+        "weight": "heavy",
+        "tracking": "tight"
+      }
+    },
+    "h2": {
+      "purpose": "The look of a section heading.",
+      "settings": {
+        "size": "heading",
+        "weight": "semibold",
+        "tracking": "tight"
+      }
+    },
+    "h3": {
+      "purpose": "The look of a smaller heading.",
+      "settings": {
+        "size": "title",
+        "weight": "semibold",
+        "tracking": "tight"
+      }
+    },
+    "h4": {
+      "purpose": "The look of the smallest heading.",
+      "settings": {
+        "size": "lede",
+        "weight": "semibold",
+        "tracking": "tight"
+      }
+    }
+  }
+}

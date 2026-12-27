@@ -157,6 +157,16 @@ describe('the trial of a brand colour', () => {
     client.close();
   });
 
+  test('a strong colour may be tried though a saved change would need the more contrast side to follow (IR545)', async () => {
+    const { live, registry } = await start();
+    const saved = registry.register({ brands: { a: { '--palette-blue': '#000a40' } } }, { dryRun: true });
+    expect(saved.accepted).toBe(false);
+    expect([...new Set(saved.problems.filter(problem => problem.severity === 'error').map(problem => problem.code))]).toEqual(['IR545']);
+    const reply = await tryColour(live, { '--palette-blue': '#000a40' });
+    expect(reply.status).toBe(200);
+    expect((JSON.parse(reply.body) as { css: string }).css).toContain('--palette-blue: #000a40;');
+  });
+
   test('a pale colour is refused by the real check, with its words, and nothing is pushed', async () => {
     const { live } = await start();
     const client = await follow(live, 'stylesheet', 'brands');

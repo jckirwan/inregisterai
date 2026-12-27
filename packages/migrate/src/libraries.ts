@@ -19,6 +19,8 @@ export interface RecipeMatch {
   readonly swap?: SwapRule;
   /** Whether the recipe has a card a site can register. One with none only says how the swap goes. */
   readonly card?: boolean;
+  /** Whether that card is a set of looks (0063), which adds to an atom and is no stand-in for it. */
+  readonly looks?: boolean;
 }
 
 /** What a recipe says about rewriting one library component as an atom. Data in `recipe.json`; a new recipe adds a rule with no change in code. */
@@ -262,7 +264,7 @@ export function readMatches(recipes: string): RecipeMatch[] {
     for (const match of data.matches ?? []) {
       if ((match.library !== 'shadcn' && match.library !== 'mui') || typeof match.component !== 'string' || typeof match.importFrom !== 'string') continue;
       const card = existsSync(join(recipes, entry.name, 'blocks', `${entry.name}.json`));
-      out.push({ card, recipe: typeof data.name === 'string' ? data.name : entry.name, library: match.library, component: match.component, importFrom: match.importFrom, measured: match.parity !== null && match.parity !== undefined, ...(readSwapRule(match.swap, variants) === undefined ? {} : { swap: readSwapRule(match.swap, variants) as SwapRule }) });
+      out.push({ card, ...(variants === undefined ? {} : { looks: true }), recipe: typeof data.name === 'string' ? data.name : entry.name, library: match.library, component: match.component, importFrom: match.importFrom, measured: match.parity !== null && match.parity !== undefined, ...(readSwapRule(match.swap, variants) === undefined ? {} : { swap: readSwapRule(match.swap, variants) as SwapRule }) });
     }
   }
   return out;

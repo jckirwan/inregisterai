@@ -11,6 +11,7 @@ import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { worstOverAnything } from './behind.ts';
+import { raisedFloor } from './contrast.ts';
 import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
 
 /**
@@ -61,10 +62,7 @@ export function checkBrands(definition: Definition): Problem[] {
   checkSmallLeading('shared', definition.sharedTokens, definition.sharedTokens, out);
   checkParts('shared', definition.sharedTokens, {}, out);
   checkWashParts('shared', definition.sharedTokens, definition.sharedTokens, new Set(), out);
-  const rows = rowFloors(definition);
-  const fields = fieldLookFloors(definition);
-  const ticks = tickUses(definition);
-  const rowLooks = [...new Set(rows.floors.map(floor => floor.on))];
+  const read = floorsRead(definition);
   for (const [id, tokens] of Object.entries(definition.brands)) {
     // A value filled in from the shared file is said once, at the shared file, so these read only the rest.
     const taken = new Set((ownValue(definition.filled, id) ?? []).filter(name => Object.hasOwn(definition.sharedTokens, name)));
@@ -81,19 +79,11 @@ export function checkBrands(definition: Definition): Problem[] {
     checkWashParts(id, tokens, definition.sharedTokens, taken, out);
     checkRequired(id, tokens, definition, out);
     checkPointers(id, tokens, definition.sharedTokens, out, taken);
-    for (const floor of [...definition.floors, ...fields]) checkFloor(id, tokens, definition.sharedTokens, floor, out);
-    // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
-    for (const floor of lineFloors(definition, tokens)) if (resolveToken(floor.on, tokens, definition.sharedTokens) !== undefined) checkFloor(id, tokens, definition.sharedTokens, floor, out);
-    for (const floor of navFloors(definition, tokens)) checkFloor(id, tokens, definition.sharedTokens, floor, out);
     // A tint is made of colours the floors above already read, so only a failed floor is news here: a colour that cannot be
     // measured has been said once, not once more for every tint.
     const tinted: Problem[] = [];
-    const onRows = { ...tokens, ...rows.tints };
-    for (const floor of rows.floors) checkFloor(id, onRows, definition.sharedTokens, floor, tinted);
-    const hover = toggleHoverFloors(definition, tokens);
-    const onHover = { ...tokens, ...hover.tints };
-    for (const floor of hover.floors) checkFloor(id, onHover, definition.sharedTokens, floor, tinted);
-    for (const floor of tickFloors(ticks, tokens, definition.sharedTokens, rowLooks)) checkFloor(id, onRows, definition.sharedTokens, floor, tinted);
+    const { floors, hover } = brandFloors(definition, tokens, read);
+    for (const one of floors) checkFloor(id, one.tokens, definition.sharedTokens, one.floor, one.tinted ? tinted : out);
     out.push(...tinted.filter(problem => problem.code === 'IR505'));
     checkWashGradient(id, tokens, definition, hover, out);
     checkBackdrop(id, tokens, definition, out);
@@ -101,6 +91,74 @@ export function checkBrands(definition: Definition): Problem[] {
     checkTimes(id, tokens, out);
   }
   out.push(...checkButtonFills(definition), ...fieldZoom(definition));
+  return out;
+}
+
+/** What the floors of every brand are read from, worked out once for a definition. */
+function floorsRead(definition: Definition) {
+  const rows = rowFloors(definition);
+  return { rows, fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
+}
+
+interface BrandFloor {
+  readonly tokens: Tokens;
+  readonly floor: Floor;
+  /** A floor on a tint, of which only a failure is said. */
+  readonly tinted: boolean;
+}
+
+/** Every floor one brand is held to, each with the settings it is read in. */
+function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<typeof floorsRead>): { readonly floors: readonly BrandFloor[]; readonly hover: ReturnType<typeof toggleHoverFloors> } {
+  const { rows, fields, ticks, rowLooks } = read;
+  const shared = definition.sharedTokens;
+  const hover = toggleHoverFloors(definition, tokens);
+  const onRows = { ...tokens, ...rows.tints };
+  const onHover = { ...tokens, ...hover.tints };
+  const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
+  const floors = [
+    ...at(tokens, [...definition.floors, ...fields]),
+    // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
+    ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),
+    ...at(tokens, navFloors(definition, tokens)),
+    ...at(onRows, rows.floors, true),
+    ...at(onHover, hover.floors, true),
+    ...at(onRows, tickFloors(ticks, tokens, shared, rowLooks), true),
+  ];
+  return { floors, hover };
+}
+
+export interface PairContrast {
+  readonly ratio: number;
+  /** The settings read as the pair is drawn: another stands in for one the brand leaves unset. */
+  readonly drawn: readonly [string, string];
+}
+
+/**
+ * The contrast of each pair of settings a floor reads in one brand, by the pair as the floor asks for it, and the least where
+ * it is read more than once. A pair that cannot be measured is left out, and so is a floor on a tint the product mixes: the
+ * tint moves with the colour it is mixed from, and is held to its floor.
+ */
+export function floorContrasts(definition: Definition, id: string): ReadonlyMap<string, PairContrast> {
+  const out = new Map<string, PairContrast>();
+  const tokens = definition.brands[id] ?? {};
+  const shared = definition.sharedTokens;
+  const { floors } = brandFloors(definition, tokens, floorsRead(definition));
+  for (const { tokens: on, floor: asked } of [...floors.filter(one => !one.tinted), ...titleFloors(definition, tokens)]) {
+    const floor = drawnFloor(asked, on, shared);
+    if (floor === undefined) continue;
+    const [text, surface] = [resolveToken(floor.text, on, shared), resolveToken(floor.on, on, shared)];
+    if (text === undefined || surface === undefined) continue;
+    let ratio: number | undefined;
+    if (floor.behind === 'anything') {
+      const [words, layer] = [parseColour(text), parseColour(surface)];
+      if (words !== undefined && layer !== undefined && words.alpha === 1) ratio = worstOverAnything(words, [layer]).ratio;
+    } else {
+      const measured = measureContrast(text, surface, floor.on === '--color-surface' ? undefined : resolveToken('--color-surface', on, shared));
+      if (measured.kind === 'ratio') ratio = measured.ratio;
+    }
+    const pair = `${asked.text} on ${asked.on}`;
+    if (ratio !== undefined && ratio < (out.get(pair)?.ratio ?? Infinity)) out.set(pair, { ratio, drawn: [floor.text, floor.on] });
+  }
   return out;
 }
 
@@ -155,7 +213,7 @@ function checkWashGradient(id: string, tokens: Tokens, definition: Definition, h
   }
   const tinted = hover.floors.filter(floor => hover.tints[floor.on]?.includes('var(--wash-action))') === true);
   for (const asked of [...definition.floors.filter(floor => floor.on === '--wash-action'), ...tinted]) {
-    const floor = drawnFloor(asked, tokens, shared);
+    const floor = drawnFloor(raisedFloor(definition, asked), tokens, shared);
     if (floor === undefined) continue;
     const text = resolveToken(floor.text, tokens, shared);
     if (text === undefined) continue;
@@ -218,7 +276,7 @@ function checkBackdrop(id: string, tokens: Tokens, definition: Definition, out: 
     if (glows.length > 0) places.push({ under: composite(grain, glowing), layers: [...glows.map(glow => glow.setting), '--page-grain'] });
   }
   for (const asked of definition.floors) {
-    const floor = drawnFloor(asked, tokens, shared);
+    const floor = drawnFloor(raisedFloor(definition, asked), tokens, shared);
     if (floor?.on !== '--color-surface') continue;
     const textValue = resolveToken(floor.text, tokens, shared);
     const text = textValue === undefined ? undefined : parseColour(textValue);
@@ -399,18 +457,21 @@ export function ownRuleFirst(problems: readonly Problem[]): Problem[] {
 /** The least contrast of the title's own letters, which are large words (WCAG 1.4.3). */
 const TITLE_FILL_MIN = 3;
 
-/** IR505: a gradient that shows through the title's letters is readable on the page at every one of its colours. */
-function checkTitleFill(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+/** The floors of a gradient that shows through the title's letters: one for each of its colours. */
+function titleFloors(definition: Definition, tokens: Tokens): BrandFloor[] {
   const shared = definition.sharedTokens;
   const fill = resolveToken('--title-fill', tokens, shared);
   const stops = fill === undefined ? undefined : gradientStops(fill);
   const ink = resolveToken('--title-fill-ink', tokens, shared);
   // Letters drawn in a solid colour cover the gradient, and are read by the floors on the text colour.
-  if (stops === undefined || ink === undefined || parseColour(ink)?.alpha !== 0) return;
-  for (const stop of stops) {
-    const floor: Floor = { text: '--title-fill', on: '--color-surface', min: TITLE_FILL_MIN, kind: 'text', why: "The page's title is drawn in these colours, so each must be readable on the page." };
-    checkFloor(id, { ...tokens, '--title-fill': stop }, shared, floor, out);
-  }
+  if (stops === undefined || ink === undefined || parseColour(ink)?.alpha !== 0) return [];
+  const floor = raisedFloor(definition, { text: '--title-fill', on: '--color-surface', min: TITLE_FILL_MIN, kind: 'text', why: "The page's title is drawn in these colours, so each must be readable on the page." });
+  return stops.map(stop => ({ tokens: { ...tokens, '--title-fill': stop }, floor, tinted: false }));
+}
+
+/** IR505: a gradient that shows through the title's letters is readable on the page at every one of its colours. */
+function checkTitleFill(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
+  for (const one of titleFloors(definition, tokens)) checkFloor(id, one.tokens, definition.sharedTokens, one.floor, out);
 }
 
 function checkText(id: string, tokens: Tokens, out: Problem[], definition: Definition): void {

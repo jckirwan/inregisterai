@@ -78,6 +78,19 @@ describe('menus and choices are compositions of atoms and behaviours (#227, 0053
     expect(seen['selectPick']).toEqual({ down: 'Blueberry', typed: 'Banana', shows: 'Blueberry', closed: true, back: true, selected: ['false', 'false', 'true'], changes: [{ action: 'fruit', value: 'blueberry' }] });
   });
 
+  test('options in named groups are one list: the arrows and a letter cross them, and titles and dividers are no option', () => {
+    expect(seen['grouped']).toEqual({
+      options: ['pie', 'stew', 'tart', 'fool'],
+      groups: ['Mains', 'Sweets'],
+      quiet: ['none', 'none'],
+      opened: 'pie',
+      walked: ['stew', 'tart', 'fool', 'pie'],
+      lettered: 'tart',
+      shows: 'tart',
+      selected: ['false', 'false', 'true', 'false'],
+    });
+  });
+
   test('a toggle group is a named group of buttons, each its own Tab stop, with at most one pressed', () => {
     expect(seen['toggles']).toEqual({ role: 'group', name: 'Alignment', pressed: ['true', 'false', 'false'], tabindex: [0, 0, 0] });
     expect(seen['togglesPress']).toEqual({

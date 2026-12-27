@@ -1,0 +1,17 @@
+{
+  "story": "An AI tool added a pricing page beside the one there, at the same address.",
+  "entries": [
+    {
+      "name": "plans-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/demo/pricing",
+      "purpose": "A second page for the plans.",
+      "composition": [
+        {
+          "page-shell": {}
+        }
+      ]
+    }
+  ]
+}

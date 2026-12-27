@@ -30,7 +30,7 @@ definition/
   contract/backend.json    the backend's own description (outside the product)
   contract/apis.json       APIs other than the app's own backend, such as a content service (optional)
   contract/maps.json       maps that turn a call's answer into the shape a block draws (optional)
-  contract/mock/*.json     canned answers, standing in for a backend
+  contract/mock/*.json     canned answers, standing in for a backend. Each is held to what its call returns (IR686)
   helpers.json             named helpers a bind can pass a value through (optional)
 ```
 
@@ -200,7 +200,7 @@ Every block, composite and page has a card. All the cards together are the share
 | `composition` | For `kind: "composition"`: the list of nodes that make it up |
 | `distinctFrom` | Optional. `[{ "name": "...", "reason": "..." }]` says why this is not a copy of another entry |
 | `aliases` | Optional. Other names people search for, such as `["modal"]` on `dialog` |
-| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "wordmark/web.ts" }`. The path is read from the folder the card is in |
+| `targets` | For `kind: "coded"`: the file that draws it on each target, such as `{ "web": "wordmark/web.ts" }`. The path is read from the folder the card is in. The file must be in the definition or in a folder named in `registerFrom`, and at most 500,000 bytes |
 | `control` | For an atom: the one element it makes once and keeps, by tag, such as `"button"`, or `"self"` when it draws on its own element. A redraw never replaces it, so a behaviour can write to it (IR714, [0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | `remakes` | Optional, for an atom: the settings that choose which element its control is, such as `["rank"]` on `heading`. A change to one makes the control again |
 | `together` | Optional. Settings that only make sense together, or that fight, on one use. A list of `{ "if", "needs", "refuses", "why" }`: when `if` is given, `needs` must be given too and `refuses` must not be. Each names a setting (`"icon"`, given any value), one setting and its value (`{ "look": "button" }`), or one setting and a list of values, any of which meets it (`{ "grow": ["first", "last"] }`). A word of the card counts as a setting, named alone. `needs` may also be a list of these, any one of which is enough (`"needs": [{ "kind": "inline" }, { "look": "trail" }]`). A setting left out has no value, and a yes or no setting given `false` counts as left out. A bound value the rule must know is passed over. The check refuses a use that breaks a rule, and a rule that names a setting or value the card does not have (IR136). It is the one way to say this: the check holds no other list ([0039](decisions/0039-settings-that-go-together-and-a-button-size-of-words.md)) |
@@ -672,6 +672,10 @@ Words may be split by area so that changing one word means reading one small fil
 
 Every language must have every key. A word with number forms must give every form its language needs. English needs `one` and `other`. Spanish and French need `one`, `many` and `other`.
 
+### The product's own words
+
+The product has words of its own, in English, Spanish and French: `format.missing`, `format.ordinal`, and `constraint.<rule>` for every rule. They are under every definition ([0139](decisions/0139-the-base-of-words-is-the-products.md)), so a site need not write them. Give your own under the same key, or under `constraint.<name>` for one constraint, to say it your way. In a language the product does not ship, write them yourself.
+
 ### Words the app's own code reads
 
 The check warns about a word nothing uses (IR214). It knows the words pages, composites and images ask for. It cannot see the words an app's own code reads, such as the label of a menu the app draws itself. List those in `app-words.json`, at the top of the definition:
@@ -1013,7 +1017,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/release.ts` | Only when the definition is built on a released library: the release's core, re-exported from inside the output folder, so the definition's own code can import it from here. The core only, so a site's own block loads no atom it does not use |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
-| `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form. Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form (Laravel: words and scales only). Swift and MAUI carry a brand's [dark side](brands.md#the-dark-side-outside-the-web). Words with number forms are listed in `PHONES-NOTE.txt` and left out |
 | `contract/names.ts`, `client.ts` | Typed names (with `HelperName`), and a plain client with `ApiError` |
 | `contract/rtk.ts` | The same contract on Redux Toolkit. Written only when `inregister.json` has `"rtk": true`, because it needs `@reduxjs/toolkit` |
 

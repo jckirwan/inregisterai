@@ -16,7 +16,7 @@ interface Block {
   readonly media: readonly string[];
 }
 
-/** Before the key of a block of a brand's dark side (0130), which a newer sheet may bring or take away whole. */
+/** Before the key of a block of a brand's side (0130), which a newer sheet may bring or take away whole. */
 const SIDE = 'side ';
 
 /** Which block of settings a selector list is. A brand's names both forms of its gate, which a site's own rule does not. */
@@ -42,7 +42,9 @@ const rulesOf = (sheet: CSSStyleSheet): CSSRule[] => {
 function blocks(rules: readonly CSSRule[], layers: boolean, under: readonly string[] = []): Block[] {
   return rules.flatMap(rule => {
     if (rule instanceof CSSStyleRule) {
-      const key = blockKey(rule.selectorText);
+      // A more contrast side's rules are the product's alone, and a newer sheet may bring or take them away whole (0130).
+      const contrast = under.some(one => one.includes('(prefers-contrast: more)')) && /data-brand|data-ir-behind/.test(rule.selectorText);
+      const key = contrast ? `${SIDE}${rule.selectorText}` : blockKey(rule.selectorText);
       // A finger's tap size is written only by a brand that sets one, so a newer sheet may bring it or take it away whole.
       const whole = under.some(one => one.includes('(pointer: coarse)')) && !key?.startsWith(SIDE);
       return key === undefined ? [] : [{ key: `${under.map(one => `@${one} `).join('')}${whole ? SIDE : ''}${key}`, rule, media: under }];

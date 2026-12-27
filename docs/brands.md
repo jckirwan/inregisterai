@@ -32,7 +32,7 @@ The example is cut short. Send every setting the default brand's file sets, or t
 
 - Anyone who may register may add a brand, as with a language. The new brand is held to the same check, floors and all.
 - The name is lowercase letters, digits and hyphens, at most 64 of them. `shared` is the shared file.
-- The door adds up to 64 brands. It cannot take one out: remove its line from `inregister.json` and its file by hand.
+- The door adds up to 64 brands. The maintainer takes one out with `register`, `"remove": { "brands": ["draft"] }`, once nothing uses it and if it is not the default ([record 0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)). A site that still shows it falls back to the settings every brand shares.
 - Its name for people is the same as its id. Change `brandNames` in `inregister.json` to give it another.
 
 Under every brand is the base: the shared settings, the floors, the optional settings and the scales, in `packages/definition/base/brands/` ([0132](decisions/0132-the-base-config-is-the-products-with-one-neutral-brand.md)). A release carries a copy of it. The product ships one brand there, `neutral.css`, with the reader's own fonts and plain greys. A definition of your own starts from it ([getting started](getting-started.md#start-an-empty-definition)).
@@ -112,6 +112,10 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR540 | A dark side that sets something other than a colour, a gradient, a shadow or an image |
 | IR541 | A dark side that does not leave `--color-scheme` at `dark` |
 | IR542 | `--tap-min-coarse` is smaller than `--tap-min`, or cannot be measured |
+| IR543 | A more contrast side that sets something other than a colour or a line width |
+| IR544 | A more contrast side that draws a line thinner |
+| IR545 | A more contrast side that brings a pair closer than it is without the side |
+| IR546 | A dark more contrast side of a brand with no dark side |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -600,7 +604,36 @@ A brand may have a **dark side**: a file beside it that holds only what differs 
 - An image may have another picture on a dark side: the variant `a.dark` of brand `a`.
 - A brand with no dark side looks the same for everyone. A brand that is always dark, such as `c`, stays as it is.
 - Through the door it is `register { "dark": { "a": { "--color-surface": "#101522" } } }`. `null` takes a setting out, and a side with nothing left is taken away.
-- The phone outputs carry the light brand only, for now.
+- The Swift and MAUI outputs carry the dark side too, and a Laravel site takes it from the web stylesheet. See [the dark side outside the web](#the-dark-side-outside-the-web).
+
+### The dark side outside the web
+
+A brand with no dark side is written as it always was.
+
+- **Swift.** A colour that is solid (`#RRGGBB`) in both light and dark follows the system's appearance. You read it as before. To hold one side, use `.preferredColorScheme(.light)` or `.dark`. A watch is always dark.
+- **Swift, everything else.** A shadow, a gradient, an image's name or a mixed colour such as a wash is plain data, so it cannot follow by itself. `BrandA.shadowLow` stays light and `BrandA.Dark.shadowLow` is the dark one. Read it when `@Environment(\.colorScheme)` is `.dark`.
+- **MAUI.** The keys you know stay light. Each value that differs has a second key, `Dark.` and then the name. Bind the pair: `{AppThemeBinding Light={StaticResource ColorText}, Dark={StaticResource Dark.ColorText}}`. A key bound alone stays light. To hold one side, set `Application.Current.UserAppTheme`.
+- **Laravel.** The generator writes words and scales for Laravel, not brand settings. A Laravel site's pages take their looks from the web stylesheet, so `web` must be among the `targets`. That stylesheet has the dark side already. To hold one side, write `<html data-color-scheme="dark">` (or `"light"`) in the Blade layout.
+- **Pictures.** The phone outputs carry no picture files, so a dark picture is not in them. Use your app's own dark image.
+
+## A more contrast side
+
+A brand may also say what differs for a reader who asks for more contrast (`prefers-contrast: more`, [0130](decisions/0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md)). `brands/<brand>.more-contrast.css` is read on the light, and `brands/<brand>.dark.more-contrast.css` on the dark side. The sample's brand `a` has both.
+
+```css
+/* definition/brands/a.more-contrast.css */
+--palette-slate: #333C5C;
+--rule-width: 2px;
+```
+
+- A missing file means that reader sees the brand unchanged. Light values are never laid over a dark page. A brand with no dark side looks the same for everyone, so its one more contrast side is for every reader who asks.
+- It may set colours and line widths (`--rule-width`, a setting ending in `-border-width` or `-line-width`, `--card-top-width`, `--tick-mark-width`, `--icon-line` and the like), and raw `--palette-` colours. Anything else is refused (IR543). A line may not be drawn thinner (IR544).
+- Every text floor is measured at 7, and every other floor at 4.5. This holds for every floor of the brand, not only the pairs the side touches, so a side brings the whole brand up.
+- No pair of settings a floor reads is brought closer than it is without the side (IR545). The row tints the product mixes from a brand's colours move with those colours, and are held to their floors.
+- A dark more contrast side needs a dark side to lie over (IR546). Taking a dark side away takes this one with it, in the same change.
+- It follows `data-color-scheme` as the dark side does. It applies on a screen, never in print. Forced colours still replace every colour.
+- Through the door it is `register { "more-contrast": { "a": { "--rule-width": "2px" } } }`, or `"dark.more-contrast"`.
+- A change to the brand itself is checked against its sides too. A colour made stronger than the side's own is refused until the side is changed with it. The message names the side's file.
 
 ## A finger needs more room
 

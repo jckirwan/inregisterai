@@ -14,6 +14,7 @@ const ALLOWED = [
   'packages/migrate/', // the migrate tool
   'packages/web/src/mui-brand.ts', // the bridge migrate writes into a site (0099)
   'packages/release/src/cli.ts', // builds that bridge into the release
+  'packages/release/src/readme.ts', // lists that bridge's file among the release's files
   'packages/service/src/recipes.ts', // says what each recipe matches, from its recipe.json
   'packages/service/src/mcp.ts', // the `find` description, kept by the maintainer's decision
 ];

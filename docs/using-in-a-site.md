@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.17.0 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.18.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -40,18 +40,18 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 
 ## From npm
 
-**Not published yet.** Until it is, make the package yourself, as below, or keep the release in your site's own folder.
+`npm view @inregisterai/release version` says whether npm has the release. While it has none, make the package yourself, as below, or keep the release in your site's own folder.
 
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.17.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.18.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.17.0"
+"@inregister/release": "npm:@inregisterai/release@0.18.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -67,11 +67,13 @@ cd out && npm pack
 
 The maintainer publishes by hand, from a real terminal (npm's two-step sign-in needs one). The version is the runtime's own, in `packages/web/src/release.ts`, so raise it there for any change a site can see. npm accepts each version once.
 
+All three packages, their order and how to check each one landed are in [the release steps](../.claude/skills/release-and-deploy/SKILL.md). For the release alone:
+
 1. On a clean checkout of `main`, run `bun install`, then `bun packages/release/build.ts`. It writes `packages/release/dist/`, with `LICENSE`, `NOTICE` and `THIRD-PARTY-NOTICES.txt`, and prints a size report.
 2. `cd packages/release/dist`, then `npm pack --dry-run` and read the list of files.
 3. `npm login`, with an account that may publish in the `@inregisterai` scope.
 4. `npm publish --access public`.
-5. Publish `@inregisterai/migrate` after it (`bun packages/migrate/build.ts`), never before: `migrate` installs the release of the version it was built with.
+5. Publish `@inregisterai/scan`, then `@inregisterai/migrate`, after it, never before: `migrate` installs the release of the version it was built with, and runs one version of the scanner.
 
 ## Start a site's definition
 
@@ -319,7 +321,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.17.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.18.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -569,7 +571,7 @@ const following = ir.followDefinition('https://registry.example.com', {
 - `onInStep` is called once, when the registry holds exactly what was built. A page that waits for the registry before it draws uses it, such as one a [server drew](server-rendering.md#the-browser-takes-the-page-over).
 - `onDefinition` gets a definition that differs from the one drawn. It is already the one in use (`useDefinition`). If it throws, the one before is handed back.
 - `onApp` gets the app state, before `onDefinition` and in the same turn. See [app state that changes live](#app-state-that-changes-live).
-- `brands` is followed too, and arrives at `onState`. Give `keys` to follow others. `following.subscribe(keys)` and `following.unsubscribe(keys)` follow more on the same socket, such as the `changed:` keys a contract layer asks for.
+- `brands` is followed too, and arrives at `onState`, whole. Only the parts that changed are sent. Give `keys` to follow others. `following.subscribe(keys)` and `following.unsubscribe(keys)` follow more on the same socket, such as the `changed:` keys a contract layer asks for.
 - **Last good.** One copy of the whole definition is kept in `localStorage`, per registry address and project, once it was complete, could be drawn and drew. With the registry down, the site draws it. A definition that cannot be drawn is never swapped in, and is said once with `console.error`, with the cause.
 - A registry that has no `index`, or a definition built without one, is followed by the `definition` and `plan` keys, whole. Nothing else to do.
 - A site that draws its own screens and wants only the app state adds `only: 'app'`. It takes the `def:app` piece and nothing else of the definition.

@@ -467,15 +467,38 @@ export const HELPERS = {
   },
   // The list operations of 0074: they look at a field of each item, by its name.
   where: (value, args) => {
-    const tests = listOf(args['tests']).map(test => ({ field: nameOf(fieldOf(test, 'field')), is: fieldOf(test, 'is'), to: fieldOf(test, 'to') }));
+    const tests = listOf(args['tests']).map(test => ({ fields: [fieldOf(test, 'field'), ...listOf(fieldOf(test, 'also'))].map(nameOf), is: fieldOf(test, 'is'), to: fieldOf(test, 'to') }));
     // Tests that are off are left out first, so a long list is not asked about them.
-    const on = tests.filter(test => !missing(test.to)).map(test => ({ field: test.field, passes: testOf(test.is, test.to) }));
-    return listOf(value).filter(item =>
-      on.every(test => {
-        spend(1);
-        return test.passes(fieldOf(item, test.field));
-      }),
-    );
+    const on = tests.filter(test => !missing(test.to)).map(test => ({ fields: test.fields, passes: testOf(test.is, test.to) }));
+    const items = listOf(value);
+    if (on.length === 0) return [...items];
+    const any = args['pass'] === 'any';
+    return items.filter(item => {
+      // A test passes when any of the fields it names does.
+      const met = (test: (typeof on)[number]): boolean =>
+        test.fields.some(field => {
+          spend(1);
+          return test.passes(fieldOf(item, field));
+        });
+      return any ? on.some(met) : on.every(met);
+    });
+  },
+  grouped: (value, args) => {
+    const by = nameOf(args['by'] ?? '');
+    const groups = new Map<string, unknown[]>();
+    for (const item of listOf(value)) {
+      const held = fieldOf(item, by);
+      // Each item is in one group, so a list or a group of fields is no name to group by.
+      const key = missing(held) ? '' : nameOf(held);
+      spend(1 + (key.length >> 6));
+      const group = groups.get(key);
+      if (group === undefined) groups.set(key, [item]);
+      else group.push(item);
+    }
+    const rest = groups.get('');
+    groups.delete('');
+    if (rest !== undefined) groups.set('', rest);
+    return [...groups].map(([key, items]) => ({ key, items }));
   },
   sorted: (value, args, language) => {
     const list = listOf(value);

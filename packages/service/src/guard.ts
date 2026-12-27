@@ -6,6 +6,7 @@ import { loadDefinition, ownValue } from '@inregister/definition';
 import type { Definition, PageCard } from '@inregister/definition';
 import { TooMuchFound, check, roomFor } from '../../check/src/index.ts';
 import type { Problem } from '../../check/src/index.ts';
+import { saidWithin } from './place.ts';
 
 /** What the registry is not taking, and why. */
 export interface Held {
@@ -27,7 +28,7 @@ export function newErrors(after: readonly Problem[], before: readonly Problem[])
 
 /** Why a definition that could not even be read is not one. The folder's place on this machine is left out, for `/health` says this aloud. */
 export function unreadable(thrown: unknown, root: string): Problem {
-  const said = (thrown instanceof Error ? thrown.message : String(thrown)).split(`${root}/`).join('').split(root).join('.');
+  const said = root === '' ? (thrown instanceof Error ? thrown.message : String(thrown)) : saidWithin(root, thrown);
   return problem(`The definition could not be read: ${said}`, '(the definition folder)', 'Put the file right. The check names it.');
 }
 

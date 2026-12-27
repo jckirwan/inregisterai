@@ -76,7 +76,7 @@ export interface Bind {
 }
 
 /** The kinds of formatter the product codes once on every platform (0067). A named formatter is one of these with its settings. */
-export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date'] as const;
+export const FORMATTER_KINDS = ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date', 'unit'] as const;
 export type FormatterKind = (typeof FORMATTER_KINDS)[number];
 
 /** How long the words of a formatter are: `long` writes units out, `short` shortens them, `narrow` is the shortest. */
@@ -108,10 +108,11 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
   list: ['join', 'display'],
   'relative-time': ['display'],
   date: ['shows', 'display'],
+  unit: ['unit', 'display', 'precision', 'steps'],
 };
 
-/** What a date formatter writes: the day with its year, the day and month alone, or the time. */
-export const DATE_SHOWS = ['date', 'day-month', 'time'] as const;
+/** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
+export const DATE_SHOWS = ['date', 'day-month', 'time', 'month'] as const;
 export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
@@ -125,6 +126,7 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
   list: [],
   'relative-time': ['now'],
   date: [],
+  unit: ['unit'],
 };
 
 /**
@@ -142,6 +144,7 @@ const SHIPPED = [
   'equals',
   'grid-pages',
   'grid-rows',
+  'grouped',
   'holds',
   'holds-all',
   'holds-part',
@@ -197,8 +200,11 @@ export interface Formatter {
   readonly steps?: readonly PrecisionStep[];
   /** The currency, an ISO 4217 code such as NZD, for money. A bind may hand it in `args` instead. */
   readonly currency?: string;
-  /** What a duration's value counts. Minutes when left out. */
-  readonly unit?: DurationUnit;
+  /**
+   * For a duration, what its value counts (`DURATION_UNITS`), minutes when left out. For a unit formatter, the unit the value is
+   * in, by its `Intl` name, such as `kilometer` or `kilometer-per-hour`. A bind may hand that one in `args` instead.
+   */
+  readonly unit?: string;
   readonly display?: FormatterDisplay;
   /** How a list's items are joined. `and` when left out. */
   readonly join?: ListJoin;
@@ -1210,6 +1216,8 @@ export interface Definition {
   readonly brands: Readonly<Record<string, Tokens>>;
   /** What a brand's side files write (0130): only what differs from the brand. Absent where no brand has a side. */
   readonly sides?: BrandSides;
+  /** Set by the check alone, while it measures a brand as a reader who asks for more contrast sees it (0130). */
+  readonly moreContrast?: true;
   readonly floors: readonly Floor[];
   /** Every block, composite and page, by name. This is the shared list. */
   readonly entries: Readonly<Record<string, BlockCard | PageCard>>;
@@ -1227,9 +1235,15 @@ export interface Definition {
   /** The code of each behaviour: behaviourSources[name][target] is the text of the file. A file that is missing has no item. */
   readonly behaviourSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   readonly words: Readonly<Record<string, Words>>;
+  /** The base of words under this definition (0139), by language: the product's, or the copy in its library. */
+  readonly wordBase?: Readonly<Record<string, Words>>;
+  /** The keys of each language in `words` that came from the base and are in none of the definition's own files. */
+  readonly filledWords?: Readonly<Record<string, readonly string[]>>;
   /** content[key][language] */
   readonly content: Readonly<Record<string, Readonly<Record<string, unknown>>>>;
   readonly contract: Contract;
+  /** The canned answers in `contract/mock/`, by call name: they stand in for a backend and are never part of a release. */
+  readonly mocks?: Readonly<Record<string, unknown>>;
   /** Every owner of state, by name. `contract.state` and `contract.actions` hold what they all provide together. */
   readonly owners: Readonly<Record<string, Owner>>;
   /** The registry's own file of tiers. */
@@ -1252,6 +1266,11 @@ export interface Definition {
   readonly appWords?: readonly string[];
   /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /**
+   * By coded card, the text of each file its web code imports from the card's own folder, so the check reads an atom's
+   * helpers as it reads the atom (0128). Absent when no card imports one.
+   */
+  readonly codeBeside?: Readonly<Record<string, readonly string[]>>;
   /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** By brand, the optional settings its file does not write, so `brands` holds the shared value or the default for them. */

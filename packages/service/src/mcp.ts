@@ -111,17 +111,22 @@ const changeShape = {
       words: z.array(z.string()).optional().describe('Word keys to remove from every language at once. A word a page still uses is refused'),
       assets: z.array(z.string()).optional().describe('Fonts, icon sets and images to remove, by name. One something still uses is refused. The check names unused ones (IR830)'),
       files: z.array(z.string()).optional().describe('Stored files to remove, by sha256. One a font or an image still names is refused. The check names unused ones (IR831)'),
+      brands: z.array(z.string()).optional().describe('Brands to take out. Only the maintainer may (IR907), never the default brand, and not while anything uses it (IR909)'),
+      steps: z.record(z.string(), z.array(z.union([z.string(), z.number()]))).optional().describe('steps[scale] = [steps to take out]. Only the maintainer may, and not while anything uses one'),
     })
     .optional()
     .describe('Things to take out'),
+  cleanUp: z.union([z.literal('list'), z.array(z.string())]).optional().describe('The clean-up of unused files, sent alone: "list" gives the stored files nothing has named since they were uploaded and writes nothing; then send their hashes to take those out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
   dark: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('dark[brand]["--setting"] = value: a brand\'s dark side, only what differs when the reader wants dark. Colours, gradients, shadows and images, with "--color-scheme": "dark". null removes a setting'),
+  'more-contrast': z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('["more-contrast"][brand]["--setting"] = value: what differs for a reader who asks for more contrast. Colours and line widths only, with text at 7 to 1 and edges at 4.5. null removes a setting'),
+  'dark.more-contrast': z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('["dark.more-contrast"][brand]["--setting"] = value: the same for a brand\'s dark side, which it must have'),
   scales: z
     .record(z.string(), closed({ steps: z.array(z.union([z.string(), z.number()])), after: z.record(z.string(), z.union([z.string(), z.number()])).optional(), before: z.record(z.string(), z.union([z.string(), z.number()])).optional() }))
     .optional()
-    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. A step cannot be taken out'),
+    .describe('scales[scale] = { steps: [new step names], after?: { new: beside } }: new steps for a scale, such as { "space": { "steps": [9] } }. Send the brand setting each step reads in every brand, or in brands.shared, in the same change. To take a step out, use remove.steps'),
   apis: z.record(z.string(), z.union([items, z.null()])).optional().describe('APIs besides the app\'s own backend, by name: { purpose, base: { "$setting": "cms.url" }, headers?, session? }. No address or token is typed in: name a setting or a secret the site gives. A call then says "api". null removes one no call uses. A new place for a visitor\'s login or a secret needs the maintainer'),
   maps: z.record(z.string(), z.union([items, z.null()])).optional().describe('Maps from a call\'s answer to a block\'s shape, by name: { purpose, from: "<call>", shape }. The code is the site\'s own. null removes one no page uses'),
   assets: closed({ iconSets: z.array(iconSet).optional(), fonts: z.array(font).optional(), images: z.array(image).optional() })
@@ -136,6 +141,8 @@ const changeShape = {
   state: items.optional().describe('Shared state slices by name, in the old central file. Prefer owners'),
   actions: items.optional().describe('Actions by name, in the old central file. Prefer owners'),
   calls: items.optional().describe('Calls by name. A new place for a visitor\'s login or a secret needs the maintainer'),
+  mocks: z.record(z.string(), z.unknown()).optional().describe('Canned answers by call name, standing in for the backend, each written to contract/mock/<call>.json: mocks["team.list"] = the answer as the backend sends it. It is held to what the call returns (IR686), so change "returns" and the answer in one change. A call the definition has, or one this change adds. null removes one. Taking a call out takes its answer with it'),
+  formatters: z.record(z.string(), z.unknown()).optional().describe('Formatters of your own by name, written to formatters.json: { purpose, kind, cases, and the settings of its kind }, such as { "purpose": "A distance.", "kind": "unit", "unit": "kilometer", "cases": [{ "value": 5, "language": "en", "gives": "5 km" }] }. find one first. null removes one of yours'),
   helpers: z.record(z.string(), z.unknown()).optional().describe('Helpers of your own by name, with a dot in it. Use find first: one may do this already. helpers["stock.tone"] = { purpose, value, takes, returns, steps: { low: { "@value": "compare", "is": "below", "than": "@args.few" }, tone: { "@steps.low": "match", "to": true, "then": "warning", "else": "success" } }, gives: "@steps.tone", cases: [{ value: 3, args: { few: 5 }, gives: "warning" }] }. Each step is one of the product\'s helpers and reads only @value, @args and the steps above. There is no code. The door runs every case. A page uses it as { "@item.left": "stock.tone", "few": 5 }. For real sums, call a backend. null removes one no page uses'),
   locks: z
     .record(z.string(), z.union([z.record(z.string(), z.string()), z.null()]))
@@ -168,7 +175,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const note = registry.iconNote(query);
       const noteLine = note === '' ? '' : `\n${note}`;
       const codeFound = formatCodeRecipes(registry.findCodeRecipes(query));
-      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${registry.findKinds(query)}${iconLines}${noteLine}`);
+      const said = registry.findWords(query);
+      const wordLines = said.length === 0 ? '' : `\n\nWords already written (use as "#<key>"):\n${said.map(one => `- ${one.key}: ${JSON.stringify(one.text)}`).join('\n')}`;
+      return text(`This registry runs release ${version}.\n${formatFound(registry.find(query))}${recipes === '' ? '' : `\n\n${recipes}`}${codeFound === '' ? '' : `\n\n${codeFound}`}${setLines}${helperLines}${wordLines}${registry.findKinds(query)}${iconLines}${noteLine}`);
     },
   );
 
@@ -176,7 +185,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
     'get',
     {
       description:
-        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card. register takes a recipe by name, in "recipes". For an api or sign-in recipe: its purpose, README and files, to add to the code of the site. For a behaviour or a formatter: its card and one use. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
+        'Read entries of the shared list by name, several at once. For a recipe (a ready composition a site registers): what it matches in shadcn/ui or MUI, how close it measured, and its card. register takes a recipe by name, in "recipes". For an api or sign-in recipe: its purpose, README and files, to add to the code of the site. For a behaviour or a formatter: its card and one use. For a word, by its key: its text in every language, and whether it is the site\'s own or the product\'s. For a helper: its shapes, worked cases and, for one of the site\'s own, its steps. For a block: its card, with its settings, words, slots and events. For a page or composite: its outline, one placed block per line with its address and its own settings and words as they are written, and the words it uses. That is enough to make an edit. With "words": the text of words by key. Generated files are output, not for reading: everything needed is in these answers. With "at" and one name: the placed block at that address with everything inside it.',
       inputSchema: z.object({
         names: z.array(z.string()).optional(),
         words: z.array(z.string()).optional().describe('Look up words instead: a whole key such as "nav.pricing", or a start such as "nav." or "nav.*". Gives the text and the languages that lack it. Use this in place of opening the words file'),
@@ -201,6 +210,9 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
         if (recipe !== undefined && (got === undefined || full === true)) return formatRecipe(recipe, got !== undefined);
         const code = at === undefined || names.length > 1 ? registry.codeRecipe(name) : undefined;
         if (code !== undefined && (got === undefined || full === true)) return formatCodeRecipe(code);
+        // A word comes last, so it never hides a card, a recipe or anything else of its name.
+        const word = got === undefined && (at === undefined || names.length > 1) ? registry.word(name) : undefined;
+        if (word !== undefined) return [`${name} (a word, use as "#${name}")`, ...word.map(one => `${one.language}: ${JSON.stringify(one.text)} (${one.product ? 'the product\'s word' : 'this site\'s own'})`)].join('\n');
         if (got === undefined) {
           const near = registry.find(name);
           return `There is no ${at === undefined || names.length > 1 ? `entry called "${name}"` : `placed block at "${at}" in "${name}"`}.${near.found.length === 0 ? '' : `\n${formatFound(near)}`}`;
@@ -293,6 +305,8 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
       const kept = answer.kept === undefined ? '' : `\nAlready here, so left as they are: ${answer.kept.join(', ')}.`;
       const standing = answer.standing === undefined ? '' : `\nStill wrong where you changed things, from before this change. The check fails until these are put right:\n${problemLines(answer.standing)}`;
       const warnings = `${standing}${kept}${takes.map(one => `\n${one}`).join('')}${answer.problems.length === 0 ? '' : `\nWarnings:\n${problemLines(answer.problems)}`}`;
+      // Only the clean-up's list is accepted with nothing written.
+      if (answer.written.length === 0 && (change as Change).cleanUp !== undefined) return text(`Nothing was written. ${answer.problems.length === 0 ? 'The clean-up finds no file to take out. A file uploaded before this list was kept is not on it: see IR831 and "remove.files".' : `\n${problemLines(answer.problems)}`}`);
       return text(`Accepted. The registry is at version ${answer.version}. ${said === '' ? '' : `${said} `}Wrote ${answer.written.join(', ')}.${warnings}`);
     },
   );

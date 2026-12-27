@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 35 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 36 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -20,6 +20,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [equals](#equals) | any | boolean | True when two values are the same. |
 | [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
 | [grid-rows](#grid-rows) | any | list of any | Slice or paginate a list: one page of its rows from a page number and a page size, put in order by one column first, as a data grid shows them. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are. |
+| [grouped](#grouped) | list of any | list of any | A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. |
 | [holds](#holds) | any | boolean | True when a list holds a value, such as whether a row's key is among the chosen ones. |
 | [holds-all](#holds-all) | any | boolean | True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is. |
 | [holds-part](#holds-part) | any | boolean | True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked. |
@@ -44,7 +45,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
 | [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. |
 | [values](#values) | list of any | list of any | What a field holds across a list, each once, in order: numbers by size and words in the order of the page's language, such as the choices a filter offers. A field that is a list gives each of its names. An item with no value gives none. |
-| [where](#where) | list of any | the shape of its value | The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number. |
+| [where](#where) | list of any | the shape of its value | The items of a list that pass every test, or with pass set to any at least one, in the list's own order. Each test names a field of the items, with more in also to search several at once, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number. |
 | [with-field](#with-field) | map of any | the shape of its value | A group with one field set to a value, the other fields as they were. Anything that is not a group starts empty. |
 
 ## added
@@ -199,6 +200,19 @@ Slice or paginate a list: one page of its rows from a page number and a page siz
 | `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"page":9,"size":2,"part":"keys"}` | `["c"]` |
 | `null` | `{"columns":[{"key":"name"},{"key":"age"}],"part":"rows"}` | `[]` |
 | `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"part":"other"}` | `[]` |
+
+## grouped
+
+A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value.
+
+- **Passed:** list of any
+- **Gives:** list of any
+- **`by`**: string (field-of-value). The name of the field to group by.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"genre":"history","n":1},{"n":2},{"genre":"poetry","n":3},{"genre":"history","n":4}]` | `{"by":"genre"}` | `[{"key":"history","items":[{"genre":"history","n":1},{"genre":"history","n":4}]},{"key":"poetry","items":[{"genre":"poetry","n":3}]},{"key":"","items":[{"n":2}]}]` |
+| `null` | `{"by":"genre"}` | `[]` |
 
 ## holds
 
@@ -682,14 +696,18 @@ What a field holds across a list, each once, in order: numbers by size and words
 
 ## where
 
-The items of a list that pass every test, in the list's own order. Each test names a field of the items, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.
+The items of a list that pass every test, or with pass set to any at least one, in the list's own order. Each test names a field of the items, with more in also to search several at once, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.
 
 - **Passed:** list of any
 - **Gives:** the shape of its value
-- **`tests`**: list of { field: string (field-of-value), is: any, to?: any }. The tests an item must pass, every one of them.
+- **`pass`** (may be left out): `"all"`, `"any"`. Whether an item must pass every test, or any one of them. The default is all.
+- **`tests`**: list of { field: string (field-of-value), also?: list of string (field-of-value), is: any, to?: any }. The tests an item is put to.
 
 | Value | Handed | Gives |
 |---|---|---|
+| `[{"title":"Dune","author":"Herbert"},{"title":"Emma","author":"Austen"}]` | `{"tests":[{"field":"title","also":["author"],"is":"contains","to":"aus"}]}` | `[{"title":"Emma","author":"Austen"}]` |
+| `[{"pages":90,"signed":false},{"pages":200,"signed":true},{"pages":80,"signed":true},{"pages":500,"signed":false}]` | `{"pass":"any","tests":[{"field":"pages","is":"at-most","to":90},{"field":"signed","is":"equals","to":true}]}` | `[{"pages":90,"signed":false},{"pages":200,"signed":true},{"pages":80,"signed":true}]` |
+| `[{"pages":90}]` | `{"pass":"any","tests":[{"field":"pages","is":"at-least","to":""}]}` | `[{"pages":90}]` |
 | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-least","to":120}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
 | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-least","to":121},{"field":"pages","is":"at-most","to":340}]}` | `[{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false}]` |
 | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` | `{"tests":[{"field":"pages","is":"at-most","to":""},{"field":"pages","is":"at-least"}]}` | `[{"key":"a","pages":120,"genre":"poetry","themes":["new","classic"],"note":"Blue cover","signed":true},{"key":"b","pages":340,"genre":"history","themes":["classic"],"note":"A gift from the ÉCOLE","signed":false},{"key":"c","genre":"drama","themes":[]}]` |

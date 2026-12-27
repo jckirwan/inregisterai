@@ -22,6 +22,11 @@ function word(d: Mutable<Definition>, key: string, value: string | { one: string
   for (const language of d.manifest.languages) (d.words[language] as Record<string, unknown>)[key] = value;
 }
 
+/** Takes a word out of every language, the product's base word too (0139), so a rule is left with none. */
+function unword(d: Mutable<Definition>, key: string): void {
+  for (const language of d.manifest.languages) delete (d.words[language] as Record<string, unknown>)[key];
+}
+
 const found = (problems: readonly Problem[], code: string): Problem => {
   const problem = problems.find(one => one.code === code);
   if (problem === undefined) throw new Error(`no ${code} in ${codes(problems).join(', ')}`);
@@ -90,6 +95,7 @@ describe('constraints (0125)', () => {
   test('IR226 a constraint in use with no word, its own or its rule\'s', () => {
     const problems = checkWith(d => {
       constrain(d, 'signup.web', { rule: 'url' }, 'company');
+      unword(d, 'constraint.url');
     });
     expect(found(problems, 'IR226').message).toContain('constraint.url');
   });
@@ -101,6 +107,7 @@ describe('constraints (0125)', () => {
     }))).toEqual([]);
     expect(codes(checkWith(d => {
       constrain(d, 'signup.web', { rule: 'url' }, 'company');
+      unword(d, 'constraint.url');
       (d.words['en'] as Record<string, unknown>)['constraint.url'] = 'Type a web address.';
     }))).toEqual(['IR210', 'IR210']);
   });
@@ -243,6 +250,7 @@ describe('constraints (0125)', () => {
   test('a page binds the days and bounds of a constraint, for calendar and date-range', () => {
     const page = (path: string, constraint: Record<string, unknown>, said = true) => checkWith(d => {
       constrain(d, 'signup.day', constraint);
+      if (!said) unword(d, 'constraint.open-day');
       if (said) word(d, 'constraint.signup.day', 'Closed.');
       d.entries['team-page']!.composition = [...(entry(d, 'team-page').composition ?? []), { use: 'date-field', props: { name: 'arrive', min: { $bind: path }, field: 'arrive' } }, { use: 'field-label', props: { for: 'arrive' }, text: { text: { $bind: 'content.title' } } }] as never;
     }).filter(problem => ['IR301', 'IR302', 'IR226', 'IR214'].includes(problem.code));

@@ -1,0 +1,17 @@
+{
+  "format.missing": "Not known",
+  "format.ordinal": { "one": "{count}st", "two": "{count}nd", "few": "{count}rd", "other": "{count}th" },
+  "constraint.required": "Fill in this field.",
+  "constraint.min-length": { "one": "Type at least {length} character.", "other": "Type at least {length} characters." },
+  "constraint.max-length": { "one": "Type at most {length} character.", "other": "Type at most {length} characters." },
+  "constraint.digits": "Use digits only.",
+  "constraint.email": "Type an email address, such as name@example.com.",
+  "constraint.url": "Type a web address, such as https://example.com.",
+  "constraint.at-least": "The least allowed is {min}.",
+  "constraint.at-most": "The most allowed is {max}.",
+  "constraint.not-past": "Choose today or a later day.",
+  "constraint.matches": "These two do not match.",
+  "constraint.open-day": "This day is closed.",
+  "constraint.file-type": "This kind of file is not accepted.",
+  "constraint.file-size": "This file is too large."
+}

@@ -74,7 +74,8 @@ describe('a name every object has is a name nobody gave', () => {
             holder[name] = swapped(card, spot, odd);
             // Taking a needed key away can stop the check itself. It must then stop the same way for both names.
             try {
-              return codes(check(definition as Definition)).sort();
+              // Such a name cannot be a file's, which is said of it alone (IR190).
+              return codes(check(definition as Definition)).filter(code => code !== 'IR190').sort();
             } catch (problem) {
               return [String(problem)];
             }

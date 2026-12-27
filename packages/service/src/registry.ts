@@ -11,7 +11,8 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional } from '@inregister/definition';
+import { SIDE_NAMES, SIDE_WORDS, sideFile, FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords, isFileName, isInside, readCode } from '@inregister/definition';
+import { cannedAnswers, cannedFile } from './canned.ts';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, checkByRule, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -19,8 +20,12 @@ import type { Checked } from '../../check/src/index.ts';
 import type { Overlay, Problem, Room } from '../../check/src/index.ts';
 import { held, newErrors, unreadable } from './guard.ts';
 import type { Held } from './guard.ts';
+import { nameProblems } from './names.ts';
 import { partsNamed } from './parts.ts';
+import { OutsideFolder, capitalsFinder, placeIn, saidWithin } from './place.ts';
 import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
+import { askedToTakeOut, stillUsed, takenFiles, withoutTaken } from './take-out.ts';
+import { UPLOADS_FILE, namedIn, neverNamed, uploadsText } from './clean-up.ts';
 import { newSends } from './sends.ts';
 import type { ScaleSteps } from './door-kinds.ts';
 import { find, findFormatters } from '../../generate/src/find.ts';
@@ -74,9 +79,15 @@ export interface Change {
   /**
    * Things to take out. `words` are keys, removed from every language at once. A word a page still uses is refused.
    * `assets` are fonts, icon sets and images by name, and `files` are stored files by their sha256. An asset or a file
-   * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go.
+   * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go. `brands` and `steps`
+   * (steps[scale]) take out a brand or a scale step nothing uses, on the maintainer's word only (0135).
    */
-  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[] };
+  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[]; readonly brands?: readonly string[]; readonly steps?: Readonly<Record<string, readonly (string | number)[]>> };
+  /**
+   * The clean-up of unused files (0135), sent alone. "list" gives the stored files that nothing has named since they were
+   * uploaded, and writes nothing. A list of their hashes takes exactly those out.
+   */
+  readonly cleanUp?: 'list' | readonly string[];
   /** content[page's content key][language]: what a page says, for a page whose content is kept in the definition. */
   readonly content?: Readonly<Record<string, Readonly<Record<string, Json>>>>;
   /**
@@ -89,9 +100,12 @@ export interface Change {
    * setting, and a side with nothing left is taken away.
    */
   readonly dark?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  /** The same for a brand's more contrast side, in brands/<brand>.more-contrast.css, and for that side in the dark. */
+  readonly 'more-contrast'?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
+  readonly 'dark.more-contrast'?: Readonly<Record<string, Readonly<Record<string, string | null>>>>;
   /**
    * scales[scale]: new steps for a scale the definition has (0024, 0127), written to brands/scales.json. Send the setting
-   * each step reads in every brand. A floor the scale asks for is added with the step. A step cannot be taken out.
+   * each step reads in every brand. A floor the scale asks for is added with the step. A step is taken out with `remove`.
    */
   readonly scales?: Readonly<Record<string, ScaleSteps>>;
   /** APIs besides the app's own backend (0035, 0127), by name, written to contract/apis.json. `null` removes one. */
@@ -116,6 +130,13 @@ export interface Change {
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
+  /** Canned answers, by call name, written to contract/mock/<call>.json and held to the call's `returns`. `null` removes one. */
+  readonly mocks?: Readonly<Record<string, unknown>>;
+  /**
+   * The site's own formatters (0067), by name, written to formatters.json: a coded kind, its settings and worked cases.
+   * `null` removes one the file holds. The product's one of each kind cannot be changed or taken out.
+   */
+  readonly formatters?: Readonly<Record<string, Json>>;
   /** The site's own helpers (0084), by name with a dot in it: steps made of the product's helpers. `null` removes one. */
   readonly helpers?: Readonly<Record<string, Json>>;
   /**
@@ -231,7 +252,7 @@ export type FileAnswer =
  * `Change`, so a part added there and not here does not compile. The door holds what it is sent to this one shape.
  */
 const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: true, append: true, slot: true, remove: true } as const satisfies Record<keyof Required<Edit>, true>;
-const REMOVE_PARTS = { words: true, assets: true, files: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
+const REMOVE_PARTS = { words: true, assets: true, files: true, brands: true, steps: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
 const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
 const CHANGE_PARTS = {
   recipes: { name: true, as: true },
@@ -244,6 +265,8 @@ const CHANGE_PARTS = {
   content: true,
   brands: true,
   dark: true,
+  'more-contrast': true,
+  'dark.more-contrast': true,
   scales: true,
   apis: true,
   maps: true,
@@ -253,8 +276,11 @@ const CHANGE_PARTS = {
   state: true,
   actions: true,
   calls: true,
+  mocks: true,
+  formatters: true,
   helpers: true,
   locks: true,
+  cleanUp: true,
 } as const satisfies Record<keyof Required<Change>, true | Readonly<Record<string, true>>>;
 
 /** What is said about a part the door does not know, here and by the MCP tool's own reading of what it is sent. */
@@ -294,12 +320,14 @@ function absentNames(change: Change, before: Definition): Problem[] {
   const maps: [Readonly<Record<string, unknown>> | undefined, Readonly<Record<string, unknown>>, string][] = [
     ...Object.entries(change.words ?? {}).map(([language, words]): [typeof words, typeof anyWord, string] => [words, anyWord, `words.${language}`]),
     [shared, before.sharedTokens, 'brands.shared'],
-    ...Object.entries(change.dark ?? {}).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.sides?.dark, brand) ?? {}, `dark.${brand}`]),
+    ...SIDE_NAMES.flatMap(side => Object.entries(change[side] ?? {}).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.sides?.[side], brand) ?? {}, `${side}.${brand}`])),
     ...Object.entries(brands).map(([brand, settings]): [typeof settings, Readonly<Record<string, unknown>>, string] => [settings, ownValue(before.brands, brand) ?? {}, `brands.${brand}`]),
     [change.owners, before.owners, 'owners'],
     [change.state, before.contract.state, 'state'],
     [change.actions, before.contract.actions, 'actions'],
     [change.calls, before.contract.calls, 'calls'],
+    [change.mocks, before.mocks ?? {}, 'mocks'],
+    [change.formatters, before.formatters ?? {}, 'formatters'],
     [change.helpers, before.helpers, 'helpers'],
     [change.apis, before.contract.apis ?? {}, 'apis'],
     [change.maps, before.contract.maps ?? {}, 'maps'],
@@ -316,7 +344,7 @@ const variantFile = (name: string): string => join('variants', `${name}.json`);
 /** The most a variant set may hold: the card as written, its variants, and the settings of each. */
 export const MAX_VARIANT_SET_BYTES = 64 * 1024;
 export const MAX_SETS = 128;
-/** The most brands the door grows a definition to. The door cannot take a brand out, so it must not add without end. */
+/** The most brands the door grows a definition to. Only the maintainer may take one out (0135), so a writer must not add without end. */
 export const MAX_BRANDS = 64;
 const MAX_BRAND_NAME = 64;
 const MAX_VARIANTS_PER_BLOCK = 128;
@@ -413,12 +441,6 @@ function locate(composition: CompositionNode[], address: string): { list: Compos
 }
 
 /** A running registry over one definition folder. */
-/** Whether a path is inside a folder, below it and not the folder itself. */
-function within(folder: string, path: string): boolean {
-  const step = relative(folder, path);
-  return step !== '' && !step.startsWith('..') && !isAbsolute(step);
-}
-
 export class Registry {
   readonly root: string;
   #definition: Definition;
@@ -619,6 +641,32 @@ export class Registry {
     return { ...result, ...(formatters.length === 0 ? {} : { formatters }), found: result.found.map(item => (this.outsideRelease(item.name) ? { ...item, outsideRelease: true as const } : item)) };
   }
 
+  /** What the definition's own formatters.json holds. The release's formatters are not in it. */
+  #ownFormatters(): Record<string, Json> {
+    const path = join(this.root, 'formatters.json');
+    return existsSync(path) ? (JSON.parse(readFileSync(path, 'utf8')) as Record<string, Json>) : {};
+  }
+
+  /**
+   * Words already written whose key or text in the default language has every word of a search, so one is used again
+   * rather than written twice. The shortest first, five at most.
+   */
+  findWords(query: string): { readonly key: string; readonly text: string | PluralForms }[] {
+    this.#catchUp();
+    // A search is a few words. A long one is cut, so its cost does not grow with what a caller sends.
+    const wanted = [...new Set(query.slice(0, 200).toLowerCase().split(/[^\p{L}\p{N}]+/u).filter(word => word.length > 2))];
+    if (wanted.length === 0) return [];
+    const said = ownValue(this.#definition.words, this.#definition.manifest.defaultLanguage) ?? {};
+    return Object.entries(said)
+      .filter(([key, text]) => {
+        const about = `${key} ${typeof text === 'string' ? text : Object.values(text).join(' ')}`.toLowerCase();
+        return wanted.every(word => about.includes(word));
+      })
+      .sort(([a, first], [b, second]) => JSON.stringify(first).length - JSON.stringify(second).length || a.localeCompare(b))
+      .slice(0, 5)
+      .map(([key, text]) => ({ key, text }));
+  }
+
   /** The helpers a search names, or whose first sentence has most of its words: the best few, the site's own first (0084). */
   findHelpers(words: string): { readonly name: string; readonly own: boolean; readonly purpose: string; readonly takes: readonly string[] }[] {
     this.#catchUp();
@@ -701,9 +749,38 @@ export class Registry {
     return findKinds(this.#definition, words);
   }
 
+  /**
+   * One word by its key, in every language that has it, each said to be the site's own or the product's (0139). `find`
+   * names words, so `get` gives them. `undefined` when no language has the key.
+   */
+  word(key: string): { readonly language: string; readonly text: string | PluralForms; readonly product: boolean }[] | undefined {
+    this.#catchUp();
+    const { words, filledWords, manifest } = this.#definition;
+    const said = manifest.languages.flatMap(language => {
+      const text = ownValue(ownValue(words, language), key);
+      return text === undefined ? [] : [{ language, text, product: (ownValue(filledWords, language) ?? []).includes(key) }];
+    });
+    return said.length === 0 ? undefined : said;
+  }
+
   /** The behaviours, formatters and names left out on purpose that have this name. `get` gives the first where no block has it. */
   parts(name: string): readonly Got[] {
     return partsNamed(this.#definition, this.recipes, name);
+  }
+
+  /**
+   * The canned answer the definition keeps for a call, or `undefined`. It is looked up by its name in what was read, never
+   * as a path. On your own machine a file changed by hand is read again first, as for `find`.
+   */
+  cannedAnswer(call: string): unknown {
+    if (this.#options.strict !== true) {
+      try {
+        this.#catchUp();
+      } catch {
+        // A file is broken while it is typed. What was read last is still answered.
+      }
+    }
+    return Object.hasOwn(this.#definition.contract.calls, call) ? ownValue(this.#definition.mocks, call) : undefined;
   }
 
   /** One card in the shorthand, or one placed block of it when `at` is given. `undefined` when there is no such thing. */
@@ -781,6 +858,7 @@ export class Registry {
     const lost = lostName(given);
     const unknown = lost === undefined ? unknownParts(given) : [refusal('"__proto__" cannot be a name, so what it holds would not be kept.', lost, 'Give it another name.')];
     if (unknown.length > 0) return { accepted: false, version: this.#version, problems: unknown, written: [] };
+    if (given.cleanUp !== undefined) return this.#cleanUp(given, before, options);
     const languages = [...before.manifest.languages, ...(given.languages ?? []).filter(language => !before.manifest.languages.includes(language))];
     const inLanguages = new Set(languages);
     const refused: Problem[] = absentNames(given, before);
@@ -794,10 +872,21 @@ export class Registry {
       gone.length === 0
         ? given
         : { ...given, words: { ...given.words, ...Object.fromEntries(languages.map(language => [language, { ...ownValue(given.words, language), ...Object.fromEntries(gone.map(key => [key, null])) }])) } };
+    // A word only the base holds (0139) is the product's. A site changes it by giving its own, and cannot take it out.
+    const ownHas = (key: string): boolean => Object.entries(before.words).some(([language, words]) => Object.hasOwn(words, key) && !(ownValue(before.filledWords, language) ?? []).includes(key));
+    const products = new Set(Object.values(change.words ?? {}).flatMap(words => Object.entries(words ?? {}).flatMap(([key, value]) => (value === null && !ownHas(key) && Object.values(before.filledWords ?? {}).some(keys => keys.includes(key)) ? [key] : []))));
+    for (const key of products) refused.push(refusal(`"${key}" is one of the product's words, so it cannot be taken out.`, `words/${before.manifest.defaultLanguage}.json: ${key}`, `Give your own words under "${key}" to change what it says.`));
+    for (const [name, card] of Object.entries(change.formatters ?? {})) {
+      // The product gives one formatter of each kind under the kind's own name (0067). A site's own takes another name.
+      if ((FORMATTER_KINDS as readonly string[]).includes(name)) refused.push(refusal(`"${name}" is the product's formatter of that kind, so it cannot be changed or taken out.`, `formatters.json: ${name}`, 'Register yours under another name, such as "price" or "distance".'));
+      else if (card !== null && !isObject(card)) refused.push(refusal(`The formatter "${name}" is not a card.`, `formatters.json: ${name}`, 'Give { "purpose", "kind", "cases" } and the settings of its kind.'));
+      else if (card === null && !Object.hasOwn(this.#ownFormatters(), name) && Object.hasOwn(before.formatters ?? {}, name)) refused.push(refusal(`"${name}" comes with the release, so it cannot be taken out.`, `formatters.json: ${name}`, 'Leave it. A formatter no page uses costs nothing.'));
+    }
     for (const [name, card] of Object.entries(change.helpers ?? {})) {
       if (SHIPPED_HELPERS.includes(name)) refused.push(refusal(`"${name}" is one of the product's helpers, so it cannot be changed or taken out.`, `helpers.json: ${name}`, 'Use it as it is, or make your own from it, under a name with a dot such as "stock.tone".'));
       else if (card !== null && !isObject(card)) refused.push(refusal(`The helper "${name}" is not a card.`, `helpers.json: ${name}`, 'Give { "purpose", "value", "takes", "returns", "steps", "gives", "cases" }, or null to take it out.'));
     }
+    refused.push(...nameProblems(change, before));
     const written: string[] = [];
     const cards = new Map<string, WrittenCard>();
     // A behaviour's card (0053). Its code is never sent through the door: it lives in a folder named in "registerFrom".
@@ -828,7 +917,7 @@ export class Registry {
       refused.push(refusal(`${LOCKS_FILE} must be a map of compositions.`, LOCKS_FILE, 'Send locks as { "<composition>": { "<handle>.<setting>": "<why it is locked>" } }, or a composition with null to lift its locks.'));
     }
     for (const name of Object.keys(change.owners ?? {})) {
-      if (!OWNER_NAME.test(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
+      if (!OWNER_NAME.test(name) || !isFileName(name) || name === 'tiers' || name === LEGACY_OWNER) refused.push(refusal(`"${name}" cannot be the name of an owner.`, `state/${name}.json`, 'Use letters and digits only, starting with a letter, such as "cart". "tiers" and "app" are taken.'));
       else if (ownValue(change.owners, name) !== null && !isObject(ownValue(change.owners, name))) refused.push(refusal(`The owner "${name}" must be an object, with its slices and actions.`, `state/${name}.json`));
     }
     for (const kind of ['state', 'actions'] as const) {
@@ -865,7 +954,7 @@ export class Registry {
         }
         // Its code sits beside its card or in a folder named in "registerFrom", never anywhere else on the machine.
         const folders = [dirname(resolve(this.root, file)), ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))];
-        const unsafe = Object.entries(targets).filter(([, path]) => typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..') || !folders.some(folder => within(folder, resolve(dirname(resolve(this.root, file)), path))));
+        const unsafe = Object.entries(targets).filter(([, path]) => typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..') || !folders.some(folder => isInside(folder, resolve(dirname(resolve(this.root, file)), path))));
         for (const [target, path] of unsafe) {
           refused.push({ code: 'IR904', severity: 'error', message: `The behaviour "${name}" names its ${target} code as ${JSON.stringify(path)}, which is not a file beside its card.`, where: `${file}: targets.${target}`, fix: `Give a path relative to the card with no "..", such as "${name}.ts", and put the file beside the card or in a folder named in "registerFrom".` });
         }
@@ -880,7 +969,7 @@ export class Registry {
           continue;
         }
         const folders = [dirname(resolve(this.root, file)), ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))];
-        const unsafe = Object.entries(targets).filter(([, path]) => typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..') || !folders.some(folder => within(folder, resolve(dirname(resolve(this.root, file)), path))));
+        const unsafe = Object.entries(targets).filter(([, path]) => typeof path !== 'string' || path === '' || isAbsolute(path) || path.split(/[\\/]/).includes('..') || !folders.some(folder => isInside(folder, resolve(dirname(resolve(this.root, file)), path))));
         for (const [target, path] of unsafe) {
           refused.push({ code: 'IR654', severity: 'error', message: `The sign-in adapter "${name}" names its ${target} code as ${JSON.stringify(path)}, which is not a file beside its card.`, where: `${file}: targets.${target}`, fix: `Give a path relative to the card with no "..", such as "${name}.ts", and put the file beside the card or in a folder named in "registerFrom".` });
         }
@@ -893,6 +982,7 @@ export class Registry {
       }
       else if (given['kind'] === 'coded') refused.push(refusal(`"${name}" is a coded atom, and code is not sent through the door.`, name, `Write the card to a folder of the definition, such as own/${name}.json with its code in own/${name}/web.ts, and name that folder in "registerFrom" in inregister.json ("registerFrom": ["own"]). This registry reads both at its next call, with no restart; a hosted one reads them when it is deployed. The site then runs generate and calls registerOwnBlocks().`));
       else if (given['kind'] !== 'composition') refused.push(refusal(`"${name}" is not a page, a composite, a behaviour or a sign-in provider. Only those can be registered here.`, name, 'A block with its own code is registered from a folder named in inregister.json.'));
+      else if (given['targets'] !== undefined) refused.push({ code: 'IR916', severity: 'error', message: `"${name.slice(0, 80)}" is not coded, so its card takes no "targets".`, where: `${name.slice(0, 80)}: targets`, fix: 'Take "targets" out. Only a behaviour names its code through the door, and only the maintainer may send that.' });
       else cards.set(name, given);
     }
     // Edits build on each other: each card is opened once, and the shapes of the cards in this change are read once.
@@ -937,7 +1027,7 @@ export class Registry {
       }
     }
     for (const language of change.languages ?? []) {
-      if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language)) refused.push(refusal(`"${language}" is not a language code.`, 'inregister.json', 'Use a code such as "es" or "pt-BR".'));
+      if (!/^[a-z]{2,3}(-[A-Za-z0-9]+)*$/.test(language) || !isFileName(language)) refused.push(refusal(`"${language}" is not a language code.`, 'inregister.json', 'Use a code such as "es" or "pt-BR".'));
     }
     // A brand the definition does not have is a new one (0007). It is data held to the same check as any brand, so any
     // writer may add one, as with a language.
@@ -945,7 +1035,7 @@ export class Registry {
     if (newBrands.length > 0) refused.push(...this.#newBrandProblems(newBrands, change.brands ?? {}, before));
     for (const [brand, settings] of Object.entries(change.brands ?? {})) {
       if (!isObject(settings as Json)) {
-        refused.push(refusal(`The brand "${brand}" was not sent with settings. The door cannot take a brand out, so nothing changes for the pages and sites that show it.`, `brands/${brand}.css`, `Send { "--setting": "value" }. To take a brand out, delete brands/${brand}.css and its lines in inregister.json by hand, once nothing uses it.`));
+        refused.push(refusal(`The brand "${brand}" was not sent with settings. "brands" cannot take a brand out, so nothing changes for the pages and sites that show it.`, `brands/${brand}.css`, `Send { "--setting": "value" }. The maintainer takes a brand out with "remove": { "brands": ["${brand}"] }, once nothing uses it.`));
         continue;
       }
       for (const [setting, value] of Object.entries(settings)) {
@@ -954,31 +1044,37 @@ export class Registry {
         else if (why !== undefined) refused.push(refusal(`In brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.css: ${setting}`, `Write "${setting}" as a plain value such as a colour, a length or a font stack.`));
       }
     }
-    for (const [brand, settings] of Object.entries(change.dark ?? {})) {
-      if (!isObject(settings as Json)) {
-        refused.push(refusal(`The dark side of "${brand}" was not sent with settings.`, `brands/${brand}.dark.css`, 'Send { "--setting": "value" }, or null for a setting to take out.'));
-        continue;
-      }
-      for (const [setting, value] of Object.entries(settings)) {
-        const why = typeof value !== 'string' ? undefined : unsafeBrandText(setting, value, before.optionalSettings[setting]?.kind);
-        if (value !== null && typeof value !== 'string') refused.push(refusal(`On the dark side of brand "${brand}", "${setting}" is not text.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as text in quotes, or null to take it out.`));
-        else if (why !== undefined) refused.push(refusal(`On the dark side of brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `brands/${brand}.dark.css: ${setting}`, `Write "${setting}" as a plain value such as a colour.`));
+    for (const side of SIDE_NAMES) {
+      for (const [brand, settings] of Object.entries(change[side] ?? {})) {
+        const file = sideFile(brand, side);
+        if (!isObject(settings as Json)) {
+          refused.push(refusal(`The ${SIDE_WORDS[side]} of "${brand}" was not sent with settings.`, file, 'Send { "--setting": "value" }, or null for a setting to take out.'));
+          continue;
+        }
+        for (const [setting, value] of Object.entries(settings)) {
+          const why = typeof value !== 'string' ? undefined : unsafeBrandText(setting, value, before.optionalSettings[setting]?.kind);
+          if (value !== null && typeof value !== 'string') refused.push(refusal(`On the ${SIDE_WORDS[side]} of brand "${brand}", "${setting}" is not text.`, `${file}: ${setting}`, `Write "${setting}" as text in quotes, or null to take it out.`));
+          else if (why !== undefined) refused.push(refusal(`On the ${SIDE_WORDS[side]} of brand "${brand}", ${why}. A value may not hold ; { } < /* */ a backslash, a new line or @import, may call only the plain colour, length and timing functions, and must close its quotes.`, `${file}: ${setting}`, `Write "${setting}" as a plain value such as a colour.`));
+        }
       }
     }
     refused.push(...scaleStepProblems(change.scales, before), ...apiMapProblems(change.apis, change.maps));
+    // Brands and steps to take out (0135). Only the maintainer's word takes one.
+    const asked = askedToTakeOut(change.remove, change, before, this.root, options.maintainer === true);
+    refused.push(...asked.problems);
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
-      if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
+      if (!SET_NAME.test(name) || !isFileName(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
       else if (JSON.stringify(set).length > MAX_SET_BYTES) refused.push(refusal(`The icon set "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Register fewer icons, or split them into more than one set.'));
     }
     for (const image of change.assets?.images ?? []) {
       const name = typeof image.name === 'string' ? image.name : '';
-      if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for an image.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "logo".'));
+      if (!SET_NAME.test(name) || !isFileName(name)) refused.push(refusal(`"${name}" is not a safe file name for an image.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "logo".'));
       else if (JSON.stringify(image).length > MAX_SET_BYTES) refused.push(refusal(`The image "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Name fewer variants.'));
     }
     for (const font of change.assets?.fonts ?? []) {
       const name = typeof font.name === 'string' ? font.name : '';
-      if (!SET_NAME.test(name)) refused.push(refusal(`"${name}" is not a safe file name for a font.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brand-sans".'));
+      if (!SET_NAME.test(name) || !isFileName(name)) refused.push(refusal(`"${name}" is not a safe file name for a font.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brand-sans".'));
       else if (JSON.stringify(font).length > MAX_SET_BYTES) refused.push(refusal(`The font "${name}" is too large. The most is 2 MB.`, `assets/${name}.json`, 'Name fewer faces, or split them into more than one font.'));
     }
     // Assets and stored files to take out. Each must be this definition's own: a library's asset or the base icon set cannot go.
@@ -1001,6 +1097,8 @@ export class Registry {
       else if (path === undefined || lockedAssets.has(hash)) refused.push(refusal(`The file ${hash.slice(0, 12)} is not this definition's own, so it cannot be removed here.`, 'assets/files'));
       else goneFiles.push({ hash, path });
     }
+    const canned = cannedAnswers(this.root, before, change.calls, change.mocks);
+    refused.push(...canned.refused.map(one => refusal(one.message, `mocks: ${one.name}`, 'Name a call the definition has, or one this change adds in "calls".')));
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Where each card lives, so the check can name the file.
@@ -1012,6 +1110,7 @@ export class Registry {
       state: this.#items(change.state, 'state', shapeProblems),
       ...(change.apis === undefined ? {} : { apis: change.apis }),
       ...(change.maps === undefined ? {} : { maps: this.#items(change.maps, 'maps', shapeProblems) }),
+      ...(Object.keys(canned.answers).length === 0 ? {} : { mock: canned.answers }),
     };
     const stepFloors = change.scales === undefined ? [] : newStepFloors(before, change.scales);
     const overlay = {
@@ -1022,9 +1121,11 @@ export class Registry {
       ...(variantCards.size === 0 ? {} : { variants: Object.fromEntries(variantCards) }),
       ...(providerCards.size === 0 ? {} : { providers: Object.fromEntries(providerCards), providerSources: this.#providerCode(before, providerCards) }),
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
+      // A language added here takes the base's words as the loader would give them (0139).
+      ...(languages.length === before.manifest.languages.length ? {} : { manifest: { languages } }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
-      ...(change.dark === undefined ? {} : { dark: change.dark }),
+      ...Object.fromEntries(SIDE_NAMES.filter(side => change[side] !== undefined).map(side => [side, change[side]])),
       ...(change.content === undefined ? {} : { content: change.content }),
       ...(change.scales === undefined ? {} : { scales: change.scales, floors: stepFloors }),
       // Assets registered through the door are checked too, by name, as the loader would read them. One being removed is null.
@@ -1034,6 +1135,7 @@ export class Registry {
       ...(change.owners === undefined ? {} : { owners: change.owners }),
       ...(change.tiers === undefined ? {} : { tiers: change.tiers }),
       ...(change.locks === undefined ? {} : { locks: change.locks }),
+      ...(change.formatters === undefined ? {} : { formatters: change.formatters }),
       ...(change.helpers === undefined ? {} : { helpers: this.#items(change.helpers, 'helpers', shapeProblems) }),
       contract,
     } as unknown as Overlay;
@@ -1053,6 +1155,11 @@ export class Registry {
       };
     }
     if (goneFiles.length > 0) candidate = { ...candidate, assetFiles: Object.fromEntries(Object.entries(candidate.assetFiles).filter(([hash]) => !goneHashes.has(hash))) };
+    const takesOut = asked.taken.brands.length > 0 || Object.keys(asked.taken.steps).length > 0;
+    if (takesOut) {
+      candidate = withoutTaken(candidate, asked.taken);
+      refused.push(...stillUsed(candidate, asked.taken));
+    }
     // A font a brand still draws in would only bring a warning (IR816), so the door refuses its removal itself.
     const drawn = new Set(Object.values([candidate.sharedTokens, ...Object.values(candidate.brands)]).flatMap(tokens => Object.entries(tokens).flatMap(([setting, value]) => (setting.startsWith('--font-') ? [firstFamily(value)] : []))));
     for (const gone of goneAssets.filter(gone => gone.kind === 'fonts')) {
@@ -1084,7 +1191,8 @@ export class Registry {
     try {
       // Values of brands that are already here change nothing for a rule that reads no brand, so only the others run again.
       // The shared settings are not a brand's: rules of every kind read them.
-      const brandsOnly = newBrands.length === 0 && !Object.hasOwn(change.brands ?? {}, 'shared') && Object.entries(change).every(([part, value]) => part === 'brands' || value === undefined);
+      // A change that takes anything out runs every rule.
+      const brandsOnly = !takesOut && newBrands.length === 0 && !Object.hasOwn(change.brands ?? {}, 'shared') && Object.entries(change).every(([part, value]) => part === 'brands' || value === undefined);
       after = this.#check(candidate, { errors: now.errors + MOST_FOUND, letters: now.letters + MOST_FOUND_LETTERS }, brandsOnly ? this.#checkedByRule() : undefined).problems;
     } catch (thrown) {
       if (!(thrown instanceof TooMuchFound)) throw thrown;
@@ -1123,14 +1231,15 @@ export class Registry {
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
-    if (languages.length !== before.manifest.languages.length || newBrands.length > 0) {
+    if (languages.length !== before.manifest.languages.length || newBrands.length > 0 || asked.taken.brands.length > 0) {
       const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
       const { brands, brandNames } = candidate.manifest;
-      writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 ? {} : { brands, brandNames }) }));
+      writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 && asked.taken.brands.length === 0 ? {} : { brands, brandNames }) }));
     }
     const split = existsSync(join(this.root, 'words', before.manifest.defaultLanguage)) && !existsSync(join(this.root, 'words', `${before.manifest.defaultLanguage}.json`));
     for (const [language, changed] of Object.entries(change.words ?? {})) {
-      const all = ownValue(candidate.words, language) ?? {};
+      // The words the base fills are not written: the site's files hold its own (0139).
+      const all = ownWords(ownValue(candidate.words, language) ?? {}, ownValue(candidate.filledWords, language));
       if (!split && !existsSync(join(this.root, 'words', language))) {
         writes.set(join('words', `${language}.json`), `${JSON.stringify(all, null, 2)}\n`);
         continue;
@@ -1151,12 +1260,14 @@ export class Registry {
       writes.set(path, withSettings(existsSync(join(this.root, path)) ? readFileSync(join(this.root, path), 'utf8') : '', settings));
     }
     // Only a brand the definition has gets a file, so no name sent here reaches outside its folder.
-    for (const [brand, settings] of Object.entries(change.dark ?? {})) {
-      if (!candidate.manifest.brands.includes(brand)) continue;
-      const path = join('brands', `${brand}.dark.css`);
-      const held = existsSync(join(this.root, path));
-      if (ownValue(candidate.sides?.dark, brand) !== undefined) writes.set(path, withSettings(held ? readFileSync(join(this.root, path), 'utf8') : '', settings));
-      else if (held) removals.push(path);
+    for (const side of SIDE_NAMES) {
+      for (const [brand, settings] of Object.entries(change[side] ?? {})) {
+        if (!candidate.manifest.brands.includes(brand)) continue;
+        const path = sideFile(brand, side);
+        const held = existsSync(join(this.root, path));
+        if (ownValue(candidate.sides?.[side], brand) !== undefined) writes.set(path, withSettings(held ? readFileSync(join(this.root, path), 'utf8') : '', settings));
+        else if (held) removals.push(path);
+      }
     }
     if (change.scales !== undefined && Object.keys(change.scales).length > 0) writes.set(join('brands', 'scales.json'), scalesFile(this.root, before, candidate, change.scales));
     if (stepFloors.length > 0) {
@@ -1166,6 +1277,10 @@ export class Registry {
     }
     if (change.apis !== undefined) writes.set(join('contract', 'apis.json'), print((candidate.contract.apis ?? {}) as unknown as Json));
     if (change.maps !== undefined) writes.set(join('contract', 'maps.json'), print(shortenItems((candidate.contract.maps ?? {}) as unknown as Record<string, Json>)));
+    for (const [name, answer] of Object.entries(canned.answers)) {
+      if (answer === null) removals.push(cannedFile(name));
+      else writes.set(cannedFile(name), `${JSON.stringify(answer, null, 2)}\n`);
+    }
     for (const set of change.assets?.iconSets ?? []) writes.set(join('assets', `${set.name}.json`), `${JSON.stringify(set, null, 2)}\n`);
     for (const image of change.assets?.images ?? []) writes.set(join('assets', `${image.name}.json`), `${JSON.stringify(image, null, 2)}\n`);
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);
@@ -1175,6 +1290,11 @@ export class Registry {
       // The old central files hold only what no owner's file holds.
       const own = kind === 'calls' ? candidate.contract.calls : kind === 'state' ? (candidate.owners[LEGACY_OWNER]?.slices ?? {}) : (candidate.owners[LEGACY_OWNER]?.actions ?? {});
       writes.set(join('contract', `${kind}.json`), print(shortenItems(own as unknown as Record<string, Json>)));
+    }
+    if (change.formatters !== undefined) {
+      const sent = Object.entries(change.formatters);
+      const kept = Object.entries(this.#ownFormatters()).filter(([name]) => !Object.hasOwn(change.formatters ?? {}, name));
+      writes.set('formatters.json', print(Object.fromEntries([...kept, ...sent.filter(([, card]) => card !== null)])));
     }
     if (change.helpers !== undefined) {
       // Only what was sent changes: the file may be missing, or hold the product's own as well.
@@ -1202,18 +1322,26 @@ export class Registry {
       else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
 
+    takenFiles(this.root, candidate, asked.taken, writes, removals);
+
     // Older errors where this change writes are said. A brand change touches the brands' rules too, such as floors.json,
     // where an error may wait for the very settings that were sent, such as the colours of a step added by hand.
-    const touched = [...writes.keys(), ...(change.brands === undefined && change.dark === undefined ? [] : ['brands/'])];
+    const touched = [...writes.keys(), ...(change.brands === undefined && SIDE_NAMES.every(side => change[side] === undefined) ? [] : ['brands/'])];
     const left = after.filter(problem => problem.severity === 'error' && touched.some(file => problem.where.startsWith(file)));
     const standing = left.length === 0 ? {} : { standing: left };
 
+    const misplaced = this.#placeProblems([...writes.keys(), ...removals], before);
+    if (misplaced.length > 0) return { accepted: false, version: this.#version, problems: misplaced, written: [] };
     if (writes.size + removals.length === 0) return { accepted: false, version: this.#version, problems: [refusal('There is nothing in this change to register, so nothing was written.', '(the change)', `Send at least one thing to add, change or take out. A change takes ${Object.keys(CHANGE_PARTS).join(', ')}.`)], written: [] };
     if (options.dryRun === true) return { accepted: true, version: this.#version, problems: warnings, written: [], ...standing };
 
     const adding = { bytes: [...writes.values()].reduce((sum, text) => sum + Buffer.byteLength(text), 0), files: [...writes.keys()].filter(path => !existsSync(join(this.root, path))).length };
     const full = this.#options.room?.(adding);
     if (full !== undefined) return { accepted: false, version: this.#version, problems: [refusal(full, '(the definition folder)', 'Remove something that is not needed, then send the change again.')], written: [] };
+    // A stored file this change names, or takes out, is no longer one that nothing has named (0135).
+    const unnamed = neverNamed(this.root);
+    const still = unnamed.filter(hash => !goneHashes.has(hash) && ![...writes.values()].some(text => text.includes(hash)));
+    if (still.length < unnamed.length) writes.set(UPLOADS_FILE, uploadsText(still));
     const failure = this.#putInPlace(writes, removals);
     if (failure !== undefined) return { accepted: false, version: this.#version, problems: [refusal(`Nothing was written. ${failure}`, '(the definition folder)', 'Check that the folder can be written to, then send the change again.')], written: [] };
     written.push(...writes.keys(), ...removals);
@@ -1229,6 +1357,59 @@ export class Registry {
     }
     this.#postGenerate();
     return { accepted: true, version: this.#version, problems: warnings, written, ...standing };
+  }
+
+  /**
+   * The clean-up of unused files (0135). Only a file on the list of those nothing has named, that no file of the definition
+   * names now and that is the definition's own, is listed or taken out.
+   */
+  #cleanUp(change: Change, before: Definition, options: { dryRun?: boolean; who?: string }): Answer {
+    const no = (code: string, message: string, fix: string): Answer => ({ accepted: false, version: this.#version, problems: [{ code, severity: 'error', message, where: '(the change): cleanUp', fix }], written: [] });
+    const { cleanUp, ...rest } = change;
+    if (Object.values(rest).some(part => part !== undefined)) return no('IR912', '"cleanUp" is sent alone, so what it takes out is what it listed.', 'Send the rest of the change in a call of its own.');
+    if (cleanUp !== 'list' && !(Array.isArray(cleanUp) && cleanUp.length > 0 && cleanUp.every(hash => typeof hash === 'string'))) return no('IR912', '"cleanUp" is "list", or the hashes of the files to take out.', 'Send { "cleanUp": "list" } first.');
+    const listed = neverNamed(this.root);
+    const named = namedIn([this.root, ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))], listed);
+    // Content handed in for a page may name a file stored after it came, or one whose strike could not be written.
+    for (const hash of listed) if ([...this.#handedIn.values()].some(text => text.includes(hash))) named.add(hash);
+    const locked = new Set(before.lockedAssets ?? []);
+    const free = new Map(
+      listed.flatMap(hash => {
+        const stored = named.has(hash) || locked.has(hash) ? undefined : ownValue(before.assetFiles, hash);
+        const path = stored === undefined ? undefined : this.#ownAssetPath(stored.path, join('assets', 'files'));
+        return stored === undefined || path === undefined ? [] : [[hash, { path, size: stored.bytes }] as const];
+      }),
+    );
+    if (cleanUp === 'list') {
+      const problems: Problem[] = [...free].map(([hash, file]) => ({ code: 'IR910', severity: 'warning', message: `The clean-up would take out ${hash}, ${file.size} bytes, which nothing has named since it was uploaded. Content kept only in an outside system is not seen: check it does not use this file.`, where: file.path, fix: `Send { "cleanUp": ["${hash}"] }, with each hash to take out.` }));
+      return { accepted: true, version: this.#version, problems, written: [] };
+    }
+    const wrong = cleanUp.filter(hash => !free.has(hash));
+    if (wrong.length > 0) return no('IR911', `The clean-up cannot take out ${wrong.map(hash => `"${hash.slice(0, 12)}"`).join(', ')}. Something names it, or once did, or there is no such stored file.`, 'Send { "cleanUp": "list" } and give hashes from its answer, whole.');
+    if (options.dryRun === true) return { accepted: true, version: this.#version, problems: [], written: [] };
+    const removals = [...new Set(cleanUp)].map(hash => free.get(hash)!.path);
+    const writes = new Map([[UPLOADS_FILE, uploadsText(listed.filter(hash => !cleanUp.includes(hash)))]]);
+    const failure = this.#putInPlace(writes, removals);
+    if (failure !== undefined) return no('IR900', `Nothing was removed. ${failure}`, 'Check that the folder can be written to, then send the change again.');
+    const written = [...writes.keys(), ...removals];
+    this.#adopt(written, options.who, true);
+    return { accepted: true, version: this.#version, problems: [], written };
+  }
+
+  /** Content handed in for a page and held in memory (`PUT /content/<page>`), as text, by page. */
+  readonly #handedIn = new Map<string, string>();
+
+  /**
+   * Takes note of content handed in for a page: what it names is in use (0135). Such a file is struck from the list of
+   * those nothing has named, so it stays struck after a restart, when the content itself is gone.
+   */
+  noteContent(page: string, content: unknown): void {
+    this.#catchUp();
+    const text = JSON.stringify(content) ?? '';
+    this.#handedIn.set(page, text);
+    const unnamed = neverNamed(this.root);
+    const still = unnamed.filter(hash => !text.includes(hash));
+    if (still.length < unnamed.length && this.#putInPlace(new Map([[UPLOADS_FILE, uploadsText(still)]]), []) === undefined) this.#adopt([UPLOADS_FILE], undefined, true);
   }
 
   /** What stops each brand the definition does not have from being added. */
@@ -1342,16 +1523,21 @@ export class Registry {
     if (full !== undefined) return { accepted: false, status: 413, message: full };
     const temp = join(dirname(target), `.ir-tmp-${process.pid}-file`);
     try {
+      placeIn(this.root, path);
+      const list = placeIn(this.root, UPLOADS_FILE);
       mkdirSync(dirname(target), { recursive: true });
       writeFileSync(temp, bytes);
       renameSync(temp, target);
+      // Nothing names it yet, so the clean-up may take it out until something does (0135).
+      writeFileSync(temp, uploadsText([...new Set([...neverNamed(this.root), file])]));
+      renameSync(temp, list);
       this.reload();
     } catch (problem) {
-      rmSync(temp, { force: true });
-      rmSync(target, { force: true });
-      return { accepted: false, status: 500, message: `Nothing was stored. ${problem instanceof Error ? problem.message : String(problem)} Check that the definition folder can be written to, then send the file again.` };
+      // A place outside the folder was never written to, so nothing is taken away there.
+      if (!(problem instanceof OutsideFolder)) for (const path of [temp, target]) rmSync(path, { force: true });
+      return { accepted: false, status: 500, message: `Nothing was stored. ${saidWithin(this.root, problem)} Check that the definition folder can be written to, then send the file again.` };
     }
-    this.#adopt([path], options.who, true);
+    this.#adopt([path, UPLOADS_FILE], options.who, true);
     return { accepted: true, file, type, created: true, version: this.#version };
   }
 
@@ -1381,14 +1567,15 @@ export class Registry {
     const made: string[] = [];
     const touched: string[] = [];
     try {
-      for (const path of [...writes.keys(), ...removals]) {
-        const target = join(this.root, path);
+      // Every place is worked out, and refused if it is outside, before anything is read or written.
+      const places = new Map([...writes.keys(), ...removals].map(path => [path, this.#place(path)]));
+      for (const target of places.values()) {
         old.set(target, existsSync(target) ? readFileSync(target) : undefined);
       }
       let index = 0;
       const staged: [string, string][] = [];
       for (const [path, text] of writes) {
-        const target = join(this.root, path);
+        const target = places.get(path) as string;
         const folder = dirname(target);
         const first = mkdirSync(folder, { recursive: true });
         if (first !== undefined) made.push(first);
@@ -1402,7 +1589,7 @@ export class Registry {
         renameSync(temp, target);
       }
       for (const path of removals) {
-        const target = join(this.root, path);
+        const target = places.get(path) as string;
         touched.push(target);
         rmSync(target, { force: true });
       }
@@ -1425,8 +1612,31 @@ export class Registry {
       } catch {
         // The folder is back as it was, so the definition held in memory is still right.
       }
-      return problem instanceof Error ? problem.message : String(problem);
+      return saidWithin(this.root, problem);
     }
+  }
+
+  /**
+   * The full path a file of the definition is written to or removed from. A card kept in a folder the owner names in
+   * `registerFrom` is changed where it is. Every other path is inside the definition folder, or this throws.
+   */
+  #place(path: string, definition: Definition = this.#definition): string {
+    const kept = path.startsWith('..') && [definition.entries, definition.behaviours, definition.providers ?? {}].some(record => Object.values(record as Readonly<Record<string, { readonly file: string }>>).some(card => card.file === path));
+    return placeIn(this.root, path, kept ? (definition.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder)) : []);
+  }
+
+  /** What stops these files from being written or removed where their names lead. */
+  #placeProblems(paths: readonly string[], before: Definition): Problem[] {
+    const twinOf = capitalsFinder(this.root);
+    return paths.flatMap((path): Problem[] => {
+      try {
+        this.#place(path, before);
+      } catch (problem) {
+        return [{ code: 'IR914', severity: 'error', message: saidWithin(this.root, problem), where: path.slice(0, 120), fix: 'Give it a plain name. If a folder of the definition is a link to somewhere else, put a real folder there.' }];
+      }
+      const twin = twinOf(path);
+      return twin === undefined ? [] : [{ code: 'IR915', severity: 'error', message: `"${path}" and "${twin}" differ only in capital letters, and some disks hold both as one file.`, where: path, fix: 'Use the name that is there as it is written, or give the new one another name.' }];
+    });
   }
 
   /**
@@ -1442,14 +1652,10 @@ export class Registry {
         return resolve(target);
       }
     };
-    const inside = (outer: string, inner: string): boolean => {
-      const step = relative(outer, inner);
-      return step !== '' && !step.startsWith('..') && !isAbsolute(step);
-    };
     const target = real(path);
-    if (!inside(real(join(this.root, folder)), target)) return undefined;
+    if (!isInside(real(join(this.root, folder)), target)) return undefined;
     const library = this.#definition.manifest.library;
-    if (library !== undefined && inside(real(resolve(this.root, library)), target)) return undefined;
+    if (library !== undefined && isInside(real(resolve(this.root, library)), target)) return undefined;
     return relative(real(this.root), target);
   }
 
@@ -1462,9 +1668,20 @@ export class Registry {
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
       if (stableJson(had?.targets ?? {}) === stableJson(targets)) continue;
       const folder = dirname(resolve(this.root, had?.file ?? join('behaviours', `${name}.json`)));
-      sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
+      sources[name] = this.#codeIn(before, folder, targets);
     }
     return sources;
+  }
+
+  /** The text of each file of code a card names, as the loader would read it. One it would not read is left out, so the check says it is not there. */
+  #codeIn(before: Definition, folder: string, targets: Readonly<Record<string, string>>): Record<string, string> {
+    const homes = [this.root, ...(before.manifest.registerFrom ?? []).map(from => resolve(this.root, from))].filter(home => existsSync(home)).map(home => realpathSync.native(home));
+    return Object.fromEntries(
+      Object.entries(targets).flatMap(([target, path]) => {
+        const read = readCode(resolve(folder, path), homes);
+        return read === undefined || 'why' in read ? [] : [[target, read.text]];
+      }),
+    );
   }
 
   /** The code each provider card names, read from beside its card, so the check holds it to the fixed shape (IR649). */
@@ -1473,7 +1690,7 @@ export class Registry {
     for (const [name, card] of cards) {
       const folder = dirname(resolve(this.root, ownValue(before.providers, name)?.file ?? join('providers', `${name}.json`)));
       const targets = (isObject(card['targets']) ? card['targets'] : {}) as Record<string, string>;
-      sources[name] = Object.fromEntries(Object.entries(targets).flatMap(([target, path]) => (existsSync(resolve(folder, path)) ? [[target, readFileSync(resolve(folder, path), 'utf8')]] : [])));
+      sources[name] = this.#codeIn(before, folder, targets);
     }
     return sources;
   }
@@ -1607,7 +1824,7 @@ export function withSettings(css: string, settings: Readonly<Record<string, stri
   for (const [name, value] of Object.entries(settings)) {
     const declaration = new RegExp(`(^|\\n)([ \\t]*)${name.replace(/[-/\\^$*+?.()|[\]{}]/g, '\\$&')}\\s*:[^;]*;[ \\t]*`);
     if (value === null) text = text.replace(declaration, '$1').replace(/\n{3,}/g, '\n\n');
-    else if (declaration.test(text)) text = text.replace(declaration, `$1$2${name}: ${value};`);
+    else if (declaration.test(text)) text = text.replace(declaration, (_whole, before: string, indent: string) => `${before}${indent}${name}: ${value};`);
     else text = `${text}${text === '' || text.endsWith('\n') ? '' : '\n'}${name}: ${value};\n`;
   }
   return text;

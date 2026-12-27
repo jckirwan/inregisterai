@@ -1,6 +1,6 @@
 # 0128. An atom's code is read, a site codes no second control, and only atoms are coded
 
-**Status:** Accepted, 2026-12-26, #385. Holds [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) (no atom draws a control it does not keep) in the check. Keeps [0002](0002-not-a-component-library.md). Replaces in part [0089](0089-a-site-may-be-fixed-at-build-time.md): a site's atom no longer places atoms by name. That an atom makes no other atom (IR721) was decided by the maintainer on 2026-12-26.
+**Status:** Accepted, 2026-12-26, #385. Holds [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) (no atom draws a control it does not keep) in the check. Keeps [0002](0002-not-a-component-library.md). Replaces in part [0089](0089-a-site-may-be-fixed-at-build-time.md): a site's atom no longer places atoms by name. That an atom makes no other atom (IR721) was decided by the maintainer on 2026-12-26. Replaced in part by [0141](0141-four-rules-that-grew-while-closing-gaps.md)
 **Box:** Components: atoms, the block registry, the door (the check at the registry)
 
 ## Context

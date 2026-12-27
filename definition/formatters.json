@@ -401,5 +401,27 @@
         "gives": "Not known"
       }
     ]
+  },
+  "month": {
+    "purpose": "A month and its year, written out: \"December 2026\". It takes a month, such as 2026-12, or a day.",
+    "kind": "date",
+    "shows": "month",
+    "cases": [
+      { "value": "2026-12", "language": "en", "gives": "December 2026" },
+      { "value": "2026-12-25", "language": "es", "gives": "diciembre de 2026" },
+      { "value": "2026-12", "language": "fr", "gives": "décembre 2026" },
+      { "value": "December", "language": "en", "gives": "Not known" }
+    ]
+  },
+  "unit": {
+    "purpose": "A measure with its unit, such as 12 km or 80 km/h. The bind hands the unit in args, such as kilometer. The number is not turned into another unit.",
+    "kind": "unit",
+    "cases": [
+      { "value": 12.5, "language": "en", "args": { "unit": "kilometer" }, "gives": "12.5 km" },
+      { "value": 12.5, "language": "fr", "args": { "unit": "kilometer" }, "gives": "12,5 km" },
+      { "value": 80, "language": "es", "args": { "unit": "kilometer-per-hour" }, "gives": "80 km/h" },
+      { "value": 3, "language": "en", "gives": "Not known" },
+      { "value": null, "language": "fr", "args": { "unit": "kilometer" }, "gives": "Inconnu" }
+    ]
   }
 }

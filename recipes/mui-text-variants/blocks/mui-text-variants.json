@@ -1,0 +1,54 @@
+{
+  "name": "mui-text-variants",
+  "kind": "variants",
+  "block": "text",
+  "as": "mui",
+  "purpose": "The MUI Typography variants that are words, as named looks of the text atom: body, caption, subtitle and overline.",
+  "aliases": [
+    "text variants",
+    "typography variants",
+    "mui typography"
+  ],
+  "variants": {
+    "body1": {
+      "purpose": "The usual words.",
+      "settings": {
+        "size": "body"
+      }
+    },
+    "body2": {
+      "purpose": "Smaller words.",
+      "settings": {
+        "size": "small"
+      }
+    },
+    "caption": {
+      "purpose": "A small, quiet note under something.",
+      "settings": {
+        "size": "small",
+        "tone": "muted"
+      }
+    },
+    "subtitle1": {
+      "purpose": "A line under a heading.",
+      "settings": {
+        "size": "body",
+        "weight": "medium"
+      }
+    },
+    "subtitle2": {
+      "purpose": "A small line under a heading.",
+      "settings": {
+        "size": "small",
+        "weight": "medium"
+      }
+    },
+    "overline": {
+      "purpose": "Small, spaced words over a heading. A variant sets no letter case, so give case upper on the use.",
+      "settings": {
+        "size": "small",
+        "tracking": "wider"
+      }
+    }
+  }
+}

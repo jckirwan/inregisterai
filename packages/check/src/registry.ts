@@ -33,6 +33,9 @@ import type { Card } from './walk.ts';
  * IR719 a site's own atom names a control that one of the product's atoms already makes (0128)
  * IR720 a coded card above atom level: only atoms are coded (0053, 0128)
  * IR721 an atom's code makes an element of the shared list, an `ir-` element: what joins atoms is a composition (0128)
+ * IR722 an atom's code is built on the class of another card, so it draws that atom too (0128)
+ *
+ * The rules of an atom's code also read the files it imports from its card's own folder (`codeBeside`).
  *
  * IR101 and IR120 (a name that is another name, and a name left out on purpose) are raised in structure.ts.
  */
@@ -317,12 +320,27 @@ export interface Made {
   readonly atoms: readonly Placed[];
   /** Ways of making elements that cannot be read, in plain words. */
   readonly unreadable: readonly string[];
+  /** The `ir-` elements whose class the code extends, once each. */
+  readonly builtOn: readonly string[];
 }
 
 const MAKER_NAMES = 'createElement|inner|wrap';
 const MAKERS = `(?:${MAKER_NAMES})`;
 const WORKED_OUT = 'an element whose name is worked out while the page runs';
 const MARKUP = 'markup written as text, or copied from somewhere else';
+const OTHER_NAME = 'an element through another name for createElement';
+
+/** The elements a browser makes with `new`, without createElement. */
+const CONSTRUCTED: Readonly<Record<string, string>> = { Image: 'img', Audio: 'audio', Option: 'option' };
+
+/** A type or `?.` between a maker and its call, as in `this.inner<HTMLButtonElement>('button')`, taken out so the call is read. */
+const TYPED_CALL = /\b(createElement(?:NS)?|inner|wrap)\s*(?:<[^<>()]*(?:<[^<>()]*>)?>\s*(?:\?\.)?|\?\.)\s*\(/g;
+
+/** createElement handed on rather than called, and the atom's own `inner` and `wrap` the same way. */
+const HANDED_ON = /\bcreateElement(?:NS)?\b(?!\s*\()|\bthis\??\.(?:inner|wrap)\b(?!\s*\()/;
+
+/** A class fetched from the browser by a typed element name. */
+const FETCHED = `(?:[\\w$]+\\.)*(?:customElements|registry)\\??\\.get\\(\\s*(?:(?<q>['"\`])(?<typed>ir-[^'"\`]*)\\k<q>|blockTag\\(\\s*(?<p>['"\`])(?<named>[a-z0-9-]+)\\k<p>\\s*\\))\\s*\\)`;
 
 /** A name kept for later in the same file: a text that starts `ir-`, or what `blockTag` gives for a typed name. */
 const KEPT_TAG = /(?<![\w$])([A-Za-z_$][\w$]*)\s*(?::[^=;()'"`]+)?=\s*(?:blockTag\(\s*(['"`])([a-z0-9-]+)\2\s*\)|(['"`])(ir-[^'"`]*)\4)/g;
@@ -342,7 +360,7 @@ const QUOTED_TEXT = /(['"`])(?:\\.|(?!\1)[^\\])*\1/g;
  * The `ir-` elements code makes, and the code with those calls taken out. Reading one is not making it: a selector,
  * `closest`, `localName`, a type name and a cast are left alone. `names` are the coded cards, whose classes `new` makes.
  */
-function placedBy(code: string, names: readonly string[]): { atoms: Placed[]; rest: string } {
+function placedBy(code: string, names: readonly string[]): { atoms: Placed[]; builtOn: string[]; rest: string } {
   const atoms = new Map<string, string>();
   const add = (tag: string, how: string): void => {
     if (!atoms.has(tag)) atoms.set(tag, how);
@@ -356,9 +374,30 @@ function placedBy(code: string, names: readonly string[]): { atoms: Placed[]; re
     return '';
   });
   const classes = new Map([['page', 'IrPage'] as const, ...names.map(name => [name, elementExport(name)] as const)].map(([name, made]) => [made, `ir-${name}`]));
-  for (const match of code.replace(QUOTED_TEXT, '""').matchAll(/\bnew\s+(?:[\w$]+\.)*(Ir[A-Za-z0-9]*)/g)) {
-    const tag = classes.get(match[1] ?? '');
-    if (tag !== undefined) add(tag, `with new ${match[1]}()`);
+  const bare = code.replace(QUOTED_TEXT, '""');
+  // A card's class under another name: `import { IrButton as Base }`, or kept in a name of its own.
+  for (const match of bare.matchAll(/\b(Ir[A-Za-z0-9]*)\s+as\s+([A-Za-z_$][\w$]*)(?=\s*[,}])|\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=\s*(?:[\w$]+\.)*(Ir[A-Za-z0-9]*)\b(?!\s*[.(])/g)) {
+    const tag = classes.get(match[1] ?? match[4] ?? '');
+    if (tag !== undefined) classes.set(match[2] ?? match[3] ?? '', tag);
+  }
+  const builtOn = new Set<string>();
+  for (const match of bare.matchAll(/\b(new|extends)\s+(?:[\w$]+\.)*([A-Za-z_$][\w$]*)/g)) {
+    const tag = classes.get(match[2] ?? '');
+    if (tag === undefined) continue;
+    if (match[1] === 'extends') builtOn.add(tag);
+    else add(tag, `with new ${match[2]}()`);
+  }
+  // A class fetched by its element name, then made or built on. Asking only whether it is there makes nothing.
+  for (const match of code.matchAll(new RegExp(`\\b(new|extends)\\s*\\(\\s*${FETCHED}`, 'g'))) {
+    const tag = match.groups?.['typed'] ?? `ir-${match.groups?.['named'] ?? ''}`;
+    if (match[1] === 'extends') builtOn.add(tag);
+    else add(tag, 'with customElements.get');
+  }
+  for (const match of code.matchAll(new RegExp(`\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*\\(?\\s*${FETCHED}`, 'g'))) {
+    const name = (match[1] ?? '').replace(/\$/g, '\\$');
+    const tag = match.groups?.['typed'] ?? `ir-${match.groups?.['named'] ?? ''}`;
+    if (new RegExp(`\\bextends\\s+\\(?\\s*${name}(?![\\w$])`).test(bare)) builtOn.add(tag);
+    if (new RegExp(`\\bnew\\s+\\(?\\s*${name}(?![\\w$])`).test(bare)) add(tag, 'with customElements.get');
   }
   if (!PARSES_TEXT.test(code)) {
     // Markup closes an element of the list, or starts with a tag. A sentence that only mentions one is not markup.
@@ -367,7 +406,7 @@ function placedBy(code: string, names: readonly string[]): { atoms: Placed[]; re
       for (const match of text.matchAll(/<(ir-[a-z0-9-]+)(?=[\s/>\\]|$)/g)) add(match[1] ?? '', 'in markup written as text');
     }
   }
-  return { atoms: [...atoms].map(([tag, how]) => ({ tag, how })), rest };
+  return { atoms: [...atoms].map(([tag, how]) => ({ tag, how })), builtOn: [...builtOn], rest };
 }
 
 /** What code makes. `names` are part of what is kept, since the same code can make a class one definition has and another has not. */
@@ -381,7 +420,7 @@ const madeByKept = keepReading((key): Made => {
 });
 
 function readMadeBy(source: string, names: readonly string[]): Made {
-  const { atoms, rest: code } = placedBy(source, names);
+  const { atoms, builtOn, rest: code } = placedBy(source.replace(TYPED_CALL, '$1('), names);
   const elements = new Set<string>();
   const unreadable = new Set<string>();
   for (const match of code.matchAll(new RegExp(`\\b${MAKERS}\\(\\s*(['"\`])([^'"\`]*)\\1`, 'g'))) {
@@ -393,12 +432,16 @@ function readMadeBy(source: string, names: readonly string[]): Made {
     unreadable.add(WORKED_OUT);
   }
   if (/\bcreateElementNS\(/.test(code)) elements.add('svg');
+  for (const match of code.replace(QUOTED_TEXT, '""').matchAll(/\bnew\s+(?:(?:window|globalThis)\.)?(Image|Audio|Option)\b/g)) {
+    elements.add(CONSTRUCTED[match[1] ?? ''] ?? '');
+  }
+  if (HANDED_ON.test(code)) unreadable.add(OTHER_NAME);
   // createElementNS with the page's own namespace makes any browser element, so its name is not read above.
   if (code.includes('http://www.w3.org/1999/xhtml')) unreadable.add(WORKED_OUT);
   if (PARSES_TEXT.test(code) || /\b(?:cloneNode|importNode)\b/.test(code)) {
     unreadable.add(MARKUP);
   }
-  return { elements: [...elements], atoms, unreadable: [...unreadable] };
+  return { elements: [...elements], atoms, builtOn, unreadable: [...unreadable] };
 }
 
 /** The ways code sets a look as a piece of text, where no rule can read what it says (0128). */
@@ -656,18 +699,22 @@ function checkSecondControl(definition: Definition, card: Card, out: Problem[]):
   );
 }
 
+/** An atom's code: the file its card names, then every file that one imports from the card's own folder. */
+function atomCode(definition: Definition, card: Card): readonly string[] {
+  const main = ownValue(definition.sources, card.name)?.['web'];
+  return main === undefined ? [] : [main, ...(ownValue(definition.codeBeside, card.name) ?? [])].map(withoutComments);
+}
+
 /** What an atom's code writes as text, where the rules above cannot read what it draws or how it looks (0128). */
 function checkAtomText(definition: Definition, card: Card, out: Problem[]): void {
-  const source = ownValue(definition.sources, card.name)?.['web'];
-  if (source === undefined) return;
+  const files = atomCode(definition, card);
   const at = `${card.file}: targets.web`;
-  const code = withoutComments(source);
-  for (const what of madeBy(code).unreadable) {
+  for (const what of new Set(files.flatMap(code => madeBy(code).unreadable))) {
     // The product's atoms choose an element by a setting, such as a heading's rank; their own tests hold what that makes.
     if (what === WORKED_OUT && isProduct(definition, card)) continue;
     out.push(error('IR707', `The web code for atom "${card.name}" makes ${what}, so the check cannot tell what it draws.`, at, 'Make each element with document.createElement and a name typed in full, and set words with textContent.'));
   }
-  const looks = looksAsText(code);
+  const looks = [...new Set(files.flatMap(looksAsText))];
   if (looks.length > 0) {
     out.push(error('IR718', `The web code for atom "${card.name}" writes looks as text, with ${looks.join(' and ')}, so the check cannot tell how it looks.`, at, 'Use the ir: utility classes, which read brand settings. For a value worked out while the page runs, set one property, such as element.style.setProperty("--share", share).'));
   }
@@ -688,10 +735,10 @@ const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea
 const DOCUMENT_LINKS: readonly string[] = ['rich-text'];
 
 function checkAtomElements(definition: Definition, card: Card, out: Problem[]): void {
-  const source = ownValue(definition.sources, card.name)?.['web'];
-  if (source === undefined) return;
+  const files = atomCode(definition, card);
+  if (files.length === 0) return;
   const at = `${card.file}: targets.web`;
-  const made = madeBy(withoutComments(source));
+  const made = { elements: [...new Set(files.flatMap(code => madeBy(code).elements))] };
   const own = new Set<string>([card.control ?? '', ...Object.keys(card.alsoMakes ?? {})]);
   for (const tag of made.elements) {
     if (own.has(tag) || PLAIN_WRAPPERS.includes(tag)) continue;
@@ -731,10 +778,23 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
  * control; what joins atoms is a composition, which the registry, `find` and a page can read. Reading one is not making it.
  */
 function checkMakesNoAtom(definition: Definition, card: Card, out: Problem[]): void {
-  const source = ownValue(definition.sources, card.name)?.['web'];
-  if (source === undefined) return;
+  const files = atomCode(definition, card);
+  if (files.length === 0) return;
   const names = Object.values(definition.entries).filter(other => other.kind === 'coded').map(other => other.name);
-  for (const { tag, how } of madeBy(withoutComments(source), names).atoms) {
+  const read = files.map(code => madeBy(code, names));
+  for (const tag of new Set(read.flatMap(one => one.builtOn))) {
+    const other = tag.slice('ir-'.length);
+    out.push(
+      error(
+        'IR722',
+        `The web code for atom "${card.name}" is built on the class of "${other}", so it draws "${other}" too. An atom is built on IrBlock.`,
+        `${card.file}: targets.web`,
+        `Extend IrBlock. To add to "${other}", register a composition that holds "${other}" and what "${card.name}" adds.`,
+      ),
+    );
+  }
+  const atoms = new Map(read.flatMap(one => one.atoms).map(one => [one.tag, one] as const));
+  for (const { tag, how } of atoms.values()) {
     const name = tag.slice('ir-'.length);
     const other = ownValue(definition.entries, name);
     const is = other === undefined ? 'an element of the product' : other.name === card.name ? `"${name}" itself` : `the ${other.level} "${name}"`;

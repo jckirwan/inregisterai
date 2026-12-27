@@ -6,10 +6,13 @@
  * the cascade, and a `style-src` with no inline allows it. Without constructed sheets it is one `<style>` element. A copy of
  * the brand stylesheet on the page wins over neither, however it was loaded (see `brand-copies.ts`).
  */
+import { BRANDS_INDEX_KEY } from '@inregister/definition/pieces';
+import { brandChanged } from './blocks/brand-watch.ts';
 import { renewCopies, restoreCopies, watchSheets } from './brand-copies.ts';
 import { BRAND_COPIES, LIVE_SHEET, layerRootSettings } from './brand-layer.ts';
+import { brandParts } from './brand-parts.ts';
 import { followRegistry } from './follow.ts';
-import type { FollowOptions } from './follow.ts';
+import type { FollowOptions, Following } from './follow.ts';
 
 /** The resolved value of a brand setting, such as `--color-action`, on the document root. */
 export type ReadSetting = (setting: string) => string | undefined;
@@ -66,20 +69,33 @@ function start(url: string, ticket: FollowOptions['ticket']): Followed {
     style.textContent = css;
     document.head.append(style);
   };
-  const following = followRegistry(url, {
-    keys: ['brands'],
-    ...(ticket === undefined ? {} : { ticket }),
-    onState: ({ value }) => {
-      if (!WHOLE.test(value)) return;
-      put(layerRootSettings(value));
-      renew();
-      if (unwatch === undefined) {
-        unwatch = watchSheets(renew);
-        renewals().add(renew);
-      }
-      followed.applied = true;
-      for (const one of followed.listeners) tell(one);
+  const apply = (value: string): void => {
+    if (!WHOLE.test(value)) return;
+    put(layerRootSettings(value));
+    renew();
+    if (unwatch === undefined) {
+      unwatch = watchSheets(renew);
+      renewals().add(renew);
+    }
+    followed.applied = true;
+    for (const one of followed.listeners) tell(one);
+  };
+  // In parts, so a change to one brand sends that brand (0135). A registry with no index gives the whole sheet as `brands`.
+  const parts = brandParts({
+    following: () => following,
+    onSheet: css => {
+      apply(css);
+      brandChanged();
     },
+    onNoIndex: () => following.subscribe(['brands']),
+  });
+  const following: Following = followRegistry(url, {
+    keys: [BRANDS_INDEX_KEY],
+    ...(ticket === undefined ? {} : { ticket }),
+    onState: state => {
+      if (!parts.take(state) && state.key === 'brands') apply(state.value);
+    },
+    onMissing: key => void parts.missing(key),
   });
   const followed: Followed = {
     listeners: new Set(),

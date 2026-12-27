@@ -29,7 +29,7 @@ function withFormatter(name: string, card: Partial<Formatter> & Record<string, u
 
 describe('formatters (0067)', () => {
   test('the sample gives one formatter of each kind, under the kind\'s own name', () => {
-    for (const kind of ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time']) expect(SAMPLE.formatters?.[kind]?.kind).toBe(kind as Formatter['kind']);
+    for (const kind of ['number', 'money', 'percent', 'duration', 'compact', 'ordinal', 'list', 'relative-time', 'date', 'unit']) expect(SAMPLE.formatters?.[kind]?.kind).toBe(kind as Formatter['kind']);
   });
 
   test('a value shown by a formatter that does not exist is refused, with the closest name (IR314)', () => {
@@ -54,6 +54,15 @@ describe('formatters (0067)', () => {
   test('a date formatter takes what it shows from a closed list (0101)', () => {
     expect(codes(withFormatter('when', { kind: 'date', shows: 'day-month', display: 'long' }))).toEqual([]);
     expect(codes(withFormatter('when', { kind: 'date', shows: 'week' as NonNullable<Formatter['shows']> }))).toEqual(['IR315']);
+  });
+
+  test('a unit formatter names a unit the platform writes (IR315), or is handed one by the bind (IR316)', () => {
+    expect(codes(withFormatter('distance', { kind: 'unit', unit: 'kilometer', precision: 1 }))).toEqual([]);
+    expect(codes(withFormatter('speed', { kind: 'unit', unit: 'kilometer-per-hour', display: 'long' }))).toEqual([]);
+    expect(codes(withFormatter('distance', { kind: 'unit', unit: 'kilometres' }))).toEqual(['IR315']);
+    const change = (edit: (bind: Mutable<Bind>) => void) => codes(checkWith(definition => shownBinds(definition).slice(0, 1).forEach(edit)));
+    expect(change(bind => Object.assign(bind, { as: 'unit' }))).toEqual(['IR316']);
+    expect(change(bind => Object.assign(bind, { as: 'unit', args: { unit: 'kilometer' } }))).toEqual([]);
   });
 
   test('a company\'s own formatter of a coded kind passes', () => {

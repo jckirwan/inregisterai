@@ -25,6 +25,7 @@ import type { Live } from './live.ts';
 import { CALLS_A_MINUTE, isRegistryGatewayCall, noSuchCall } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { Registry } from './registry.ts';
+import { placeIn } from './place.ts';
 import { restore } from './store.ts';
 import type { Kept, Store, StoredFile } from './store.ts';
 
@@ -210,7 +211,7 @@ export class Projects {
       const { owners: _owners, ...rest } = meta;
       meta = rest;
     }
-    const folder = join(this.#options.root, meta.name, 'definition');
+    const folder = placeIn(this.#options.root, join(meta.name, 'definition'));
     // A project keeps the brand it started from: its saved changes are laid back over these same files.
     const brand = meta.start === 'neutral' ? this.#options.brand : (this.#options.earlierBrand ?? this.#options.brand);
     writeStarter(folder, this.#options.library, meta.name, brand);

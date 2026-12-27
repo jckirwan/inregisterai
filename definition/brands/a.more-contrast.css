@@ -1,0 +1,28 @@
+/* Brand A for a reader who asks for more contrast (0130): only what differs. Text reads at 7 to 1, edges and marks at 4.5. */
+
+--palette-blue: #12279E;
+--palette-slate: #333C5C;
+--palette-mist: #626C8C;
+--palette-steel: #4E5A80;
+--palette-red: #8A100A;
+
+--color-action-hover: #0B1866;
+--color-success: #0E4A20;
+--color-warning: #643806;
+--color-disabled: #565B63;
+--color-accent: #07503F;
+
+/* The data colours, each dark enough for white words at 7 to 1. */
+--data-1: #1F4D8C;
+--data-2: #125A30;
+--data-3: #7A4E0E;
+--data-3-text: #FFFFFF;
+--data-4: #8F1C4D;
+--data-5: #6B22B0;
+--data-6: #0F5E5E;
+--data-6-text: #FFFFFF;
+--data-7: #55500F;
+--data-8: #931F1F;
+
+--field-border-width: 3px;
+--rule-width: 2px;

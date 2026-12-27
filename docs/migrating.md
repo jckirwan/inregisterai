@@ -4,9 +4,9 @@ You have scanned an app and want to try InRegisterAi. The tool in `packages/migr
 
 ## Two steps
 
-**Not published yet.** The `migrate` on npm is 0.1.0, which has no one-command run. Until the next one is out, run both from a copy of this repository, with a release you packed yourself: see [From npm](using-in-a-site.md#from-npm) and `--release-package` below.
+In your site's own folder, with Node 22 or later. You need no copy of this repository.
 
-In your site's own folder, with Node 22 or later. Once published, you need no copy of this repository to run them.
+The one-command run needs `@inregisterai/migrate` 0.2.0 or later. `npm view @inregisterai/migrate version` says what npm has. While it is older, run both from a copy of this repository, with a release you packed yourself: see [From npm](using-in-a-site.md#from-npm) and `--release-package` below.
 
 ```sh
 npx @inregisterai/scan src
@@ -34,6 +34,8 @@ The brand's settings sit in the `inregister` cascade layer, so a custom property
 If the install fails, or you pass `--no-install`, the run names `package.json` and the lockfile if they were changed, the other fixes are still made, and `left-to-do.md` lists the steps. A site that already imports the release itself is left as it is. `--release-package <tarball>` installs a release you packed yourself, such as a build that is not on npm.
 
 Two limits of `--swap`. A site that draws on a server, such as one on Next.js, keeps its components: an atom draws its own elements when it wakes, and React throws away a part of the page that changed before it took over. And a site with a dark look keeps them too: a brand is one look, so a swapped component would lose the dark one.
+
+A component also stays when the element around it makes room for it with a margin: a MUI `Stack` with `spacing`, `CardActions` or `DialogActions`, or a `space-y-4` or `divide-x` class. An atom takes no margin from around it, so the room would be lost. A component that does move can still differ in size or edge, such as a button that now takes its own line, so look at each screen after `--swap`.
 
 **What the run trusts.** Nothing of your site's is run before you say yes. It writes only inside your site, never through a link, and finds `git` and your package manager outside your site's folders. After the yes, your package manager runs with your site's own settings for it, and runs no install scripts. The second scan uses the scanner installed in your site, or fetches the one version this release of migrate names into a folder of its own, where your site's npm settings are not read. If it cannot be fetched, your changes stay, and the run says how to make the scan.
 

@@ -27,8 +27,8 @@ const BLANK_FOR = 1_500;
 const FIRST_WAIT = 30_000;
 /** How long a page the host challenged may take to draw all the same. A challenge that is not passed at once never is. */
 const CHALLENGED_WAIT = 5_000;
-/** The keys the site follows from the start. */
-const FIRST_KEYS = ['index', 'brands'] as const;
+/** The keys the site follows from the start: what the definition holds, what the brands' stylesheet holds, and its first part. */
+const FIRST_KEYS = ['index', 'brands:index', 'brands:part:head'] as const;
 /** A key no site follows. A value for it must be ignored. */
 const UNKNOWN_KEY = 'changed:live-site.never-followed';
 

@@ -547,3 +547,62 @@ describe('what is kept from reading code', () => {
     expect(madeBy(code.replace('div', 'button')).elements).toEqual(['button']);
   });
 });
+
+describe("the ways an atom could be relabelled are read too (IR706, IR707, IR721, IR722, 0128)", () => {
+  const made = (body: string): string[] => codes(atom(`    ${body}`, OWN));
+
+  test('a type between a maker and its name does not hide it', () => {
+    expect(made(`this.inner<HTMLButtonElement>('button');`)).toEqual(['IR706']);
+    expect(made(`document.createElement?.('button');`)).toEqual(['IR706']);
+  });
+
+  test('an element made with new is made', () => {
+    expect(made(`this.append(new Image());`)).toEqual(['IR706']);
+    expect(made(`this.append(new window.Option());`)).toEqual(['IR706']);
+  });
+
+  test('createElement handed on is not read as a name, so it is refused', () => {
+    for (const body of [`const make = document.createElement.bind(document);`, `document['createElement']('button');`, `const { createElement } = document;`, `const make = this.inner.bind(this);`]) {
+      expect({ body, codes: made(body) }).toEqual({ body, codes: ['IR707'] });
+    }
+  });
+
+  test("an atom's class under another name, or fetched by its element name, is that atom", () => {
+    for (const body of [`const Base = IrButton;\n    this.append(new Base());`, `this.append(new (customElements.get('ir-button'))());`, `const Press = customElements.get('ir-button') as typeof HTMLElement;\n    this.append(new Press());`]) {
+      expect({ body, codes: made(body) }).toEqual({ body, codes: ['IR721'] });
+    }
+  });
+
+  test('asking whether an element is there makes nothing', () => {
+    expect(made(`if (customElements.get('ir-button') === undefined) return;`)).toEqual([]);
+  });
+
+  test("IR722 for an atom built on another atom's class, by its name or another", () => {
+    for (const body of [`class Press extends IrButton {}`, `const Base = IrButton;\n    class Press extends Base {}`, `class Press extends (customElements.get('ir-button') as typeof HTMLElement) {}`]) {
+      const problems = atom(`    ${body}`, OWN);
+      expect({ body, codes: codes(problems) }).toEqual({ body, codes: ['IR722'] });
+      expect(problems[0]?.fix).toContain('Extend IrBlock');
+    }
+  });
+
+  test("an atom that imports another atom's class and builds on it or makes it is still refused", () => {
+    const two = (body: string): string[] =>
+      codes(
+        checkWith(definition => {
+          register(definition, PLAIN, { level: 'atom', control: 'self' }, 'bars');
+          register(definition, `    ${body}`, { level: 'atom', control: 'self' });
+          definition.sources['notice'] = { web: `import { IrBars } from './bars.ts';\n${definition.sources['notice']?.['web'] ?? ''}` };
+        }),
+      );
+    expect(two('this.append(new IrBars());')).toEqual(['IR721']);
+    expect(two('class More extends IrBars {}')).toEqual(['IR722']);
+  });
+
+  test('a file the atom imports from its own folder is read as the atom is', () => {
+    const problems = checkWith(definition => {
+      register(definition, PLAIN, { level: 'atom', control: 'self' });
+      definition.codeBeside = { notice: [`export const press = (): Element => document.createElement('button');`] };
+    });
+    expect(codes(problems)).toEqual(['IR706']);
+  });
+});

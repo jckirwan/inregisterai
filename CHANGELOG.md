@@ -4,7 +4,7 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## Unreleased
+## 0.18.0 - Unreleased
 
 ### Changed
 
@@ -18,8 +18,26 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The trial of a brand colour, `/try/brand`, is off by default and answers `404`. When it is on, the colour comes back in the answer as `css`, and no follower is sent it. It no longer lasts ten minutes on the registry (#393).
 - The `table` card says when to give `minwidth`, so `find` lists it for a wide table on a phone. The setting itself is as it was, and now has browser tests (#375).
 - Focus is kept when one part of a page takes the place of another, such as an open item in place of its list. It goes to the first thing to press in what arrived. Going back puts it on the item that was opened, known by its `each` key, or on the next one if that item has gone. No setting asks for it (#375).
+- **Breaking.** An atom built on another atom's class is refused (IR722). The rules on an atom's code also read a class under another name or fetched by its element name, an element made with `new`, `createElement` handed on, and the files an atom imports from its card's own folder (IR706, IR707, IR718, IR721) (0141, #399).
+- **Breaking.** A canned answer in `contract/mock/` that is not of the shape its call `returns` is refused (IR686) (0141, #399).
+- **Breaking.** Two pages that share a route are refused (IR189). `:id`, `[id]` and `{id}` count as one name. `/a/:id` beside `/a/new` is fine (0135, #399).
+- **Breaking.** One rule says which names can become a file: letters, digits, `.`, `-` and `_`, at most 100. The door holds every new name to it (IR913), and the check warns of one in a definition's own files (IR190). Two names that differ only in capital letters are not both written (IR915) (0142, #399).
+- **Breaking.** A card's code is read only from the definition, the folders in `registerFrom` and the product's own code, and only from an ordinary file of at most 500,000 bytes. The registry writes only inside the definition's own folder (IR914). Only a coded atom, a behaviour or a provider names code: `targets` on another card is refused at the door (IR916) and warned of by the check (IR191) (0142, #399).
+- The stand-in backend, `/backend`, answers from the loaded definition, and a brand setting is written exactly as it was sent (#399).
 
 ### Added
+
+- A brand may have a more contrast side, for a reader who asks for more contrast: `brands/<id>.more-contrast.css` and `brands/<id>.dark.more-contrast.css`. They set colours and line widths only, text is held to 7 to 1, and no pair of settings is brought closer (IR543 to IR546). `register` takes `more-contrast` and `dark.more-contrast` (0130, #398).
+- A brand's dark side reaches the Swift and MAUI outputs. Solid Swift colours follow the system, and other values are under `Dark`. MAUI gets `Dark.` keys to bind with `AppThemeBinding`. A Laravel site takes the side from the web stylesheet (0130, #398).
+- The `grouped` helper puts a list in groups by a field. `where` takes `pass: "any"`, and a test takes `also` to look in more fields (0133, #399).
+- The `unit` formatter writes a measure such as kilometres, and `month` a month and year (0141, #399).
+- The product has its own base of words in English, Spanish and French: the missing value, ordinals and a message for each constraint. A site's own word wins (0139, #399).
+- A site's formatters register through the door, and `find` and `get` give the words (#399).
+- The brands' stylesheet is also sent in parts (`brands:index` and `brands:part:<name>`), so a change to one brand sends only what changed. `followBrand` and `followDefinition` use them. The `brands` key is as it was (0135, #399).
+- The maintainer can take out a brand or a scale step that nothing uses: `register` with `remove.brands` and `remove.steps` (IR907 to IR909) (0135, #399).
+- `register` takes canned answers as `mocks`, by call name, and a call taken out takes its answer with it (0141, #399).
+- A clean-up of unused files: `register` with `cleanUp` lists the files nothing has named since they were uploaded, then removes the ones you name (IR910 to IR912) (0135, #399).
+- Groups inside the list of a select the page draws, `arrowicon` on `select`, and variant sets for text, headings and avatars (#399).
 
 - Constraints: a state owner's file names rules from a fixed list, such as `required`, `min-length`, `matches`, `not-past`, `open-day` and `file-size`, and an action's inputs and a slice's fields say which they `must` meet. The words for each are content, by the constraint's name, and are said on the field. Give `createContractLayer` the contract's `constraints` ([0125](docs/decisions/0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md), #391).
 - A brand may have a dark side: `brands/<id>.dark.css` holds only what differs, and is held to every floor the brand is (IR538 to IR541). A reader who asks for dark gets it, and `data-color-scheme` holds a page or a part to one side. `register` takes `dark`. A brand with no such file is written byte for byte as before (0130, #391).
@@ -57,6 +75,11 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A site's own atom that makes an element from a name it was handed is refused (IR707), a helper such as `const make = (tag) => document.createElement(tag)` included, for every atom whose file holds it. Give the helper the element instead: `dress(document.createElement('dl'), classes)`. Typed names are then read, so an element that a product atom already draws, such as `dl`, needs its reason in the card's `alsoMakes` (IR706) (#385).
 - A registry that offered the colour trial: set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`. A page that tries a colour puts the answer's `css` in its own document, as `apps/react-demo/src/trial.ts` does (#393).
 - A script that sends `PUT /content/<page>`: send content of the shape on the page card. A `422` names each problem and its fix. `Live.setContent` answers the problems, so check them (#384).
+- An atom built on another atom's class is refused (IR722). Register a composition that places the product's atom, with the settings it needs, and use that. `migrate upgrade` does not do this (#399).
+- The files an atom imports from its card's own folder are read with it, so a helper can raise IR706, IR707, IR718, IR721 or IR722 where the definition passed before. More than 40 such files, or 500,000 bytes, is refused (IR100) (0141, #399).
+- Canned answers that have drifted from their call are refused (IR686). Run the check and correct each file it names in `contract/mock/` (#399).
+- A name in the definition's files that cannot be a file's is warned of (IR190). It works as before, but rename it when you can: the door takes no new one. Code that lives outside the definition is no longer read: add its folder to `registerFrom`, or move the file. A definition folder that is a link to somewhere else takes no change through the door (0142, #399).
+- Two pages on one route are refused (IR189). Give one of them another route. `migrate upgrade` does not do this (0135, #399).
 
 ## 0.17.0 - 2026-12-26
 

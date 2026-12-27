@@ -6,7 +6,8 @@
  * the colour, and only the page that asked puts it in. No follower is sent it, and no file or store is touched.
  */
 import type { IncomingMessage, ServerResponse } from 'node:http';
-import { ownValue, sideOf } from '@inregister/definition';
+import { SIDE_NAMES, ownValue, sideOf } from '@inregister/definition';
+import type { SideName } from '@inregister/definition';
 import { readLimited } from './body.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import type { Registry } from './registry.ts';
@@ -24,25 +25,46 @@ const TRIAL_WINDOW = 60_000;
 
 const plain = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** Which readers of one scheme a tried colour may reach: all, those who ask for no more contrast, or none. */
+type Reach = 'all' | 'plain' | 'none';
+
 /**
  * The rules that lay the tried colours over the brand, on the asker's page only. Each name is written twice, so it wins over
- * the brand stylesheet wherever that comes. A colour the brand's dark side sets itself is tried on the light side only, so
- * the trial never puts a light colour on a dark page (0130).
+ * the brand stylesheet wherever that comes. A colour a side of the brand sets itself is not tried on a reader of that side,
+ * so the trial never puts a light colour on a dark page, or a paler one before a reader who asks for more contrast (0130).
  */
-function trialCss(brand: string, isDefault: boolean, settings: Readonly<Record<string, string>>, dark: Readonly<Record<string, string>> | undefined): string {
+function trialCss(brand: string, isDefault: boolean, settings: Readonly<Record<string, string>>, sides: Readonly<Partial<Record<SideName, Readonly<Record<string, string>>>>>): string {
   const gates = [`[data-brand="${brand}"][data-brand]`, ...(isDefault ? [':root:not([data-brand]):not([data-brand])'] : [])];
   const rule = (under: string, tried: readonly (readonly [string, string])[]): string => `${gates.map(gate => `${gate}${under}`).join(',\n')} {\n${tried.map(([name, value]) => `  ${name}: ${value};\n`).join('')}}\n`;
-  const both = Object.entries(settings).filter(([name]) => dark === undefined || !Object.hasOwn(dark, name));
-  const light = Object.entries(settings).filter(([name]) => dark !== undefined && Object.hasOwn(dark, name));
-  return [
-    ...(both.length === 0 ? [] : [rule('', both)]),
-    ...(light.length === 0
-      ? []
-      : [
-          `@media screen and (prefers-color-scheme: light) {\n${rule(':where(:not([data-color-scheme="dark"], [data-color-scheme="dark"] *))', light)}}\n`,
-          rule(':where([data-color-scheme="light"], [data-color-scheme="light"] *)', light),
-        ]),
-  ].join('');
+  const sets = (side: SideName, name: string): boolean => Object.hasOwn(sides[side] ?? {}, name);
+  const inLight = (name: string): Reach => (sets('more-contrast', name) ? (sides.dark === undefined ? 'none' : 'plain') : 'all');
+  // A brand with no dark side looks the same for everyone, so its more contrast side is the only thing to keep clear of.
+  const inDark = (name: string): Reach => (sides.dark === undefined ? (sets('more-contrast', name) ? 'none' : 'all') : sets('dark', name) ? 'none' : sets('dark.more-contrast', name) ? 'plain' : 'all');
+  const tried = Object.entries(settings);
+  const plain = '(not (prefers-contrast: more))';
+  // What no side sets is tried on everyone, in one rule.
+  const both = tried.filter(([name]) => inLight(name) === 'all' && inDark(name) === 'all');
+  const rest = tried.filter(([name]) => !both.some(([one]) => one === name));
+  const out = both.length === 0 ? [] : [rule('', both)];
+  if (sides.dark === undefined) {
+    // Only the more contrast side differs, and it is for every scheme.
+    if (rest.some(([name]) => inLight(name) === 'none')) out.push(`@media screen and ${plain} {\n${rule('', rest.filter(([name]) => inLight(name) === 'none'))}}\n`);
+    return out.join('');
+  }
+  const scheme = (own: 'light' | 'dark', reach: (name: string) => Reach): void => {
+    const other = own === 'light' ? 'dark' : 'light';
+    for (const step of ['all', 'plain'] as const) {
+      const those = rest.filter(([name]) => reach(name) === step);
+      if (those.length === 0) continue;
+      const contrast = step === 'plain' ? ` and ${plain}` : '';
+      out.push(`@media screen and (prefers-color-scheme: ${own})${contrast} {\n${rule(`:where(:not([data-color-scheme="${other}"], [data-color-scheme="${other}"] *))`, those)}}\n`);
+      const held = rule(`:where([data-color-scheme="${own}"], [data-color-scheme="${own}"] *)`, those);
+      out.push(step === 'plain' ? `@media ${plain} {\n${held}}\n` : held);
+    }
+  };
+  scheme('light', inLight);
+  scheme('dark', inDark);
+  return out.join('');
 }
 
 export interface Trial {
@@ -99,11 +121,14 @@ export function createTrial(registry: Registry, options: TrialOptions, behindPro
       }
       // The real check, with nothing written and nobody told.
       const answer = registry.register({ brands: { [options.brand]: settings } }, { dryRun: true });
-      if (!answer.accepted) {
-        const [first] = answer.problems;
-        return say(422, { accepted: false, message: first?.message ?? 'The change was refused.', css: '', problems: answer.problems.map(({ code, message, fix }) => ({ code, message, ...(fix === undefined ? {} : { fix }) })) });
+      // A side that is now weaker than the brand it strengthens (IR545) is a fault of a saved change only: the side would have to
+      // change with it. A tried colour is kept off the readers of a side that sets it, and the side's own floors still count.
+      const problems = answer.problems.filter(problem => problem.code !== 'IR545');
+      if (!answer.accepted && (answer.problems.length === 0 || problems.some(problem => problem.severity === 'error'))) {
+        const [first] = problems;
+        return say(422, { accepted: false, message: first?.message ?? 'The change was refused.', css: '', problems: problems.map(({ code, message, fix }) => ({ code, message, ...(fix === undefined ? {} : { fix }) })) });
       }
-      return say(200, { accepted: true, message: '', css: trialCss(options.brand, registry.definition.manifest.defaultBrand === options.brand, settings, sideOf(registry.definition, options.brand, 'dark')) });
+      return say(200, { accepted: true, message: '', css: trialCss(options.brand, registry.definition.manifest.defaultBrand === options.brand, settings, Object.fromEntries(SIDE_NAMES.flatMap(side => { const differs = sideOf(registry.definition, options.brand, side); return differs === undefined ? [] : [[side, differs]]; }))) });
     },
   };
 }

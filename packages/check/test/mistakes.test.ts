@@ -16,6 +16,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'file-kinds-by-their-endings.json': ['IR679'],
   'closed-days-from-a-call-that-changes.json': ['IR684'],
   'constraint-that-is-not-there.json': ['IR677'],
+  // Canned answers.
+  'canned-answer-that-drifted.json': ['IR686'],
   'must-on-an-input-not-taken.json': ['IR678'],
   'constraint-with-a-rule-of-its-own.json': ['IR679'],
   'constraint-on-the-wrong-type.json': ['IR680'],
@@ -41,6 +43,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'side-sets-a-new-setting.json': ['IR539'],
   'dark-side-changes-a-size.json': ['IR540'],
   'dark-side-says-light.json': ['IR541'],
+  // A brand's more contrast sides (0130).
+  'contrast-side-changes-a-size.json': ['IR543'],
+  'contrast-side-thins-a-line.json': ['IR544'],
+  'contrast-side-lowers-a-pair.json': ['IR545'],
+  'dark-contrast-side-with-no-dark-side.json': ['IR546'],
   'dark-side-unreadable.json': ['IR505'],
   'smaller-tap-for-a-finger.json': ['IR542'],
   // An allowance with no reason allows nothing (0082).
@@ -59,7 +66,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'scrim-too-weak.json': ['IR505'],
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
-  'grain-too-strong.json': [...Array(6).fill('IR505'), 'IR518'],
+  // Brand A's more contrast side is measured on the grain too, where two more colours fall under 7 (0130).
+  'grain-too-strong.json': [...Array(8).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
   'see-through-page-colour.json': Array(67).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
@@ -97,6 +105,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
   'spacers-in-a-row.json': ['IR179'],
+  'two-pages-one-route.json': ['IR189'],
+  'name-no-file-can-have.json': ['IR190'],
+  'composition-that-names-code.json': ['IR191'],
   // Read as if it were not there, so no other rule walks it.
   'nested-too-deep.json': ['IR182'],
   'pagination-to-a-script.json': ['IR137'],
@@ -120,6 +131,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'atom-copies-a-button.json': ['IR719'],
   // An atom makes no other atom: what joins atoms is a composition (0128).
   'atom-places-an-atom.json': ['IR721'],
+  // Nor is it built on another atom's class (0128).
+  'atom-built-on-an-atom.json': ['IR722'],
   // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
   'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
@@ -239,7 +252,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
-  'toggle-hover-unreadable.json': ['IR505'],
+  'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
   'reason-place-typo.json': ['IR529'],
@@ -248,7 +261,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
   'site-hsl-as-hex.json': ['IR531'],
-  'resting-toggle-fill-unreadable.json': ['IR505', 'IR505'],
+  'resting-toggle-fill-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR545'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
   'toned-button-on-a-dark-fill.json': ['IR528', 'IR528'],
   'link-without-underline.json': ['IR132'],

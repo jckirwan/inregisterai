@@ -15,8 +15,9 @@ A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. I
 | \`web/index.js\` | The runtime and every atom, for a site that does not use \`generate\`'s list. |
 | \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
 | \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\`, \`usePageData\` and \`useName\`. It uses your own React. |
+| \`web/mui.js\` | \`followMuiBrand\`, as \`@inregister/release/mui\`: lays a followed brand over a site's MUI theme (record 0099). You hand it your own \`createTheme\`. |
 | \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |
-| \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
+| \`web/core.cjs\`, \`web/index.cjs\`, \`web/server.cjs\`, \`web/react.cjs\`, \`web/mui.cjs\`, \`web/gateway.cjs\` | The same as CommonJS, for Jest and other tools that cannot load an ES module. |
 | \`web/*.d.ts\`, \`web/types/\` | Type declarations. \`package.json\` points at them. |
 | \`web/${STYLESHEET_FILE}\` | The atoms' stylesheet, as plain CSS. It holds no brand. Your brand comes from your own \`generate\`. |
 | \`web/${OLD_STYLESHEET_FILE}\` | The same stylesheet under its name before record 0066. It is here for this release only, so a site that loads it keeps working; load \`${STYLESHEET_FILE}\` instead. |

@@ -1,6 +1,6 @@
 # 0067. Formatters by name in the content layer
 
-**Status:** Accepted, 2026-12-22, with the merge of #332. Issue #293. Builds the formatters box of [0054](0054-a-fourth-layer-content-language-and-region.md). Keeps [0009](0009-blocks-hold-no-words.md) and the named helpers as they are. One line is changed by [0101](0101-small-display-parts.md).
+**Status:** Accepted, 2026-12-22, with the merge of #332. Issue #293. Builds the formatters box of [0054](0054-a-fourth-layer-content-language-and-region.md). Keeps [0009](0009-blocks-hold-no-words.md) and the named helpers as they are. One line is changed by [0101](0101-small-display-parts.md). Replaced in part by [0139](0139-the-base-of-words-is-the-products.md) and [0141](0141-four-rules-that-grew-while-closing-gaps.md)
 **Box:** Content, language and region: formatters, the content registry
 
 ## Context

@@ -16,6 +16,7 @@ import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
 import { checkDuplicates } from './duplicates.ts';
 import { checkFields } from './fields.ts';
+import { checkFileNames } from './file-names.ts';
 import { checkForms } from './forms.ts';
 import { checkHelpers } from './helpers.ts';
 import { checkFormatters } from './formatters.ts';
@@ -57,6 +58,7 @@ interface Rule {
 /** Every rule, in the order it is run. */
 export const RULES: readonly Rule[] = [
   { run: checkStructure },
+  { run: checkFileNames },
   { run: checkBehaviours, readsBrands: true },
   { run: checkOneOf },
   { run: checkPicks },

@@ -4,10 +4,12 @@
  */
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { CONSTRAINT_RULES, ownValue, print, sideFile, sideOf, stepSetting, writtenSettings } from '@inregister/definition';
+import { CONSTRAINT_RULES, SIDE_NAMES, SIDE_WORDS, ownValue, print, sideFile, sideOf, stepSetting, writtenSettings } from '@inregister/definition';
 import type { Definition, Floor, Scale, ScaleFile } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import type { Got } from './registry.ts';
+
+const SIDE_READERS = { dark: 'wants dark', 'more-contrast': 'asks for more contrast', 'dark.more-contrast': 'wants dark and asks for more contrast' } as const;
 
 /** New steps for one scale the definition has, and where they go, as `brands/scales.json` writes it. */
 export interface ScaleSteps {
@@ -16,7 +18,7 @@ export interface ScaleSteps {
   readonly before?: Readonly<Record<string, string | number>>;
 }
 
-/** The most steps the door grows a scale to. The door cannot take a step out, so it must not add without end. */
+/** The most steps the door grows a scale to. Only the maintainer may take one out (0135), so a writer must not add without end. */
 export const MAX_SCALE_STEPS = 64;
 const STEP_NAME = /^[a-z0-9][a-z0-9-]{0,31}$/;
 const CARD_NAME = /^[A-Za-z][A-Za-z0-9._-]{0,63}$/;
@@ -39,7 +41,7 @@ export function scaleStepProblems(given: unknown, before: Definition): Problem[]
     const where = `brands/scales.json: ${name}`;
     const scale = ownValue(before.scales, name);
     if (scale === undefined) return [refusal(`There is no scale called "${name}". The door adds steps to a scale that is there, not new scales.`, where, `The scales are ${names.join(', ')}.`)];
-    if (!isObject(sent)) return [refusal(`Give the new steps of "${name}". The door cannot take a step out.`, where, `Send { "steps": ["<step>"] }, with the steps to add.`)];
+    if (!isObject(sent)) return [refusal(`Give the new steps of "${name}". "scales" only adds steps.`, where, `Send { "steps": ["<step>"] }, with the steps to add. The maintainer takes one out with "remove": { "steps": { "${name}": ["<step>"] } }.`)];
     const extra = Object.keys(sent).filter(key => !['steps', 'after', 'before'].includes(key));
     if (extra.length > 0) return [refusal(`The scale "${name}" was sent with ${extra.map(key => `"${key}"`).join(', ')}, which the door does not take. What a scale reads and draws does not change here.`, where, 'Send "steps", and "after" or "before" to say where they go.')];
     const steps = sent['steps'];
@@ -67,8 +69,8 @@ export function newStepFloors(before: Definition, sent: Readonly<Record<string, 
       const setting = stepSetting(scale, step);
       for (const need of scale.floors ?? []) {
         if (need.steps !== undefined && !need.steps.includes(step)) continue;
-        const text = (need.text ?? '{setting}').replaceAll('{setting}', setting);
-        const on = need.on.replaceAll('{setting}', setting);
+        const text = (need.text ?? '{setting}').replaceAll('{setting}', () => setting);
+        const on = need.on.replaceAll('{setting}', () => setting);
         if ([...before.floors, ...out].some(floor => floor.text === text && floor.on === on && floor.min >= need.min)) continue;
         out.push({ text, on, min: need.min, kind: need.min >= 4.5 ? 'text' : 'non-text', why: `The step "${step}" of the scale "${name}" must be seen on what it sits on.` } as Floor);
       }
@@ -139,8 +141,10 @@ export function kindsNamed(definition: Definition, name: string): Got[] {
     const main = definition.manifest.defaultBrand;
     const note = `A brand${name === main ? ', the default one' : ''}: "${definition.manifest.brandNames[name] ?? name}". These are the settings its file writes. Change one with register { "brands": { "${name}": { "--setting": "value" } } }. A new brand is sent with every setting the default brand "${main}" sets.`;
     out.push({ name, file: `brands/${name}.css`, locked, note, card: writtenSettings(ownValue(definition.brands, name) ?? {}, ownValue(definition.filled, name)) });
-    const dark = sideOf(definition, name, 'dark');
-    if (dark !== undefined) out.push({ name, file: sideFile(name, 'dark'), locked, note: `The dark side of brand "${name}": only what differs when the reader wants dark. Change it with register { "dark": { "${name}": { "--setting": "value" } } }, and null takes a setting out.`, card: dark });
+    for (const side of SIDE_NAMES) {
+      const differs = sideOf(definition, name, side);
+      if (differs !== undefined) out.push({ name, file: sideFile(name, side), locked, note: `The ${SIDE_WORDS[side]} of brand "${name}": only what differs when the reader ${SIDE_READERS[side]}. Change it with register { "${side}": { "${name}": { "--setting": "value" } } }, and null takes a setting out.`, card: differs });
+    }
   }
   const scale = ownValue(definition.scales, name);
   if (scale !== undefined) {
@@ -195,7 +199,7 @@ export function findKinds(definition: Definition, query: string): string {
   return [
     lines('Rules a constraint can name', ['constraint', 'constraints', 'rule', 'rules', 'validation'], Object.entries(CONSTRAINT_RULES).map(([name, card]) => ({ name, words: card.purpose, asks: [...card.asks, ...ANY_RULE], line: `${name}: ${card.purpose}` }))),
     lines('Constraints this site named', ['constraint', 'constraints', 'validation'], Object.entries(contract.constraints ?? {}).map(([name, constraint]) => ({ name, words: constraint.rule, line: `${name}: ${constraint.rule}` }))),
-    lines('Brands', ['brand', 'brands', 'theme'], manifest.brands.map(id => ({ name: id, words: manifest.brandNames[id] ?? '', line: `${id}: ${manifest.brandNames[id] ?? id}${id === manifest.defaultBrand ? ' (default)' : ''}${sideOf(definition, id, 'dark') === undefined ? '' : ', has a dark side'}` }))),
+    lines('Brands', ['brand', 'brands', 'theme'], manifest.brands.map(id => ({ name: id, words: manifest.brandNames[id] ?? '', line: `${id}: ${manifest.brandNames[id] ?? id}${id === manifest.defaultBrand ? ' (default)' : ''}${SIDE_NAMES.filter(side => sideOf(definition, id, side) !== undefined).map(side => `, has a ${SIDE_WORDS[side]}`).join('')}` }))),
     lines('Scales of named steps', ['scale', 'scales', 'step', 'steps'], Object.entries(scales).map(([name, scale]) => ({ name, words: (scale as { purpose?: string }).purpose ?? '', line: `${name}: ${scale.steps.join(', ')}. ${firstSentence((scale as { purpose?: string }).purpose)}` }))),
     lines('APIs', ['api', 'apis', 'backend'], Object.entries(contract.apis ?? {}).map(([name, api]) => ({ name, words: api.purpose ?? '', line: `${name}: ${firstSentence(api.purpose)}` }))),
     lines('Maps from an answer to a shape', ['map', 'maps'], Object.entries(contract.maps ?? {}).map(([name, map]) => ({ name, words: `${map.purpose ?? ''} ${map.from}`, line: `${name}: from ${map.from}. ${firstSentence(map.purpose)}` }))),
