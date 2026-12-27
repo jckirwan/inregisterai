@@ -585,6 +585,19 @@ describe("the ways an atom could be relabelled are read too (IR706, IR707, IR721
     }
   });
 
+  test("an atom that imports another atom's class and builds on it or makes it is still refused", () => {
+    const two = (body: string): string[] =>
+      codes(
+        checkWith(definition => {
+          register(definition, PLAIN, { level: 'atom', control: 'self' }, 'bars');
+          register(definition, `    ${body}`, { level: 'atom', control: 'self' });
+          definition.sources['notice'] = { web: `import { IrBars } from './bars.ts';\n${definition.sources['notice']?.['web'] ?? ''}` };
+        }),
+      );
+    expect(two('this.append(new IrBars());')).toEqual(['IR721']);
+    expect(two('class More extends IrBars {}')).toEqual(['IR722']);
+  });
+
   test('a file the atom imports from its own folder is read as the atom is', () => {
     const problems = checkWith(definition => {
       register(definition, PLAIN, { level: 'atom', control: 'self' });
