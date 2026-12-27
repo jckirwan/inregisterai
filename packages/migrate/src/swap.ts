@@ -177,6 +177,23 @@ function handedOn(file: File, at: number): boolean {
   return HANDS_ON.has(file.imported.get(parent.name) ?? (parent.name === 'Slot' || parent.name === 'FormControl' ? parent.name : ''));
 }
 
+/** MUI components that space what is in them by each child's margin, unless an attribute turns that off. */
+const MARGIN_SPACED = new Map([['CardActions', 'disableSpacing'], ['DialogActions', 'disableSpacing']]);
+
+/**
+ * The name of the element right around this one, when it makes room for this one with a margin: a MUI Stack with `spacing`, card
+ * or dialog actions, or Tailwind's `space-*` and `divide-*`. An atom's reset takes the margin off the atom itself, so the room would be lost.
+ */
+function spacedBy(file: File, at: number): { name: string; from: number } | undefined {
+  const parent = around(file.text, at).at(-1);
+  if (parent === undefined) return undefined;
+  const has = (attribute: string): boolean => new RegExp(`(?:^|\\s)${attribute}(?!\\s*=\\s*\\{\\s*false)(?=[\\s=]|$)`).test(parent.attrs);
+  const mui = file.imported.get(parent.name) ?? '';
+  const off = MARGIN_SPACED.get(mui);
+  const spaced = (mui === 'Stack' && has('spacing') && !has('useFlexGap')) || (off !== undefined && !has(off)) || /(?<![a-z])(?:space|divide)-[xy](?![a-z])/.test(parent.attrs);
+  return spaced ? { name: parent.name, from: parent.at } : undefined;
+}
+
 /** Calls of the site's word function with one literal key, a template, `String(x)`, or text joined to names with `+`. */
 const STRINGS = [
   new RegExp(String.raw`^(?:word|t|i18n\.t)\(\s*${TEXT}\s*\)$`),
@@ -670,7 +687,7 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
     const entries = matchUses(uses, matches);
     if (!entries.some(e => e.recipe !== undefined)) continue;
     const original = text.split('\n');
-    let planned: { at: number; name: string; library: 'shadcn' | 'mui'; done: Done }[] = [];
+    let planned: { at: number; name: string; library: 'shadcn' | 'mui'; done: Done; spaced?: { name: string; from: number } }[] = [];
     /** Where each use left alone starts, so one that another use then takes away is not reported. */
     const leftAt: [number, SwapLeft][] = [];
     const gone = new Set<string>();
@@ -700,7 +717,8 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
         const reason = element(reading, m.index, name, rule, undefined, done) ?? (server ? ON_A_SERVER : undefined);
         if (reason !== undefined) leftAt.push([m.index, { file, line: lineAt(m.index), name: entry.use.name, reason }]);
         else {
-          planned.push({ at: m.index, name: entry.use.name, library: entry.use.library, done });
+          const spaced = done.spans.some(x => x.from === m?.index && x.text.startsWith('<ir-')) ? spacedBy(reading, m.index) : undefined;
+          planned.push({ at: m.index, name: entry.use.name, library: entry.use.library, done, ...(spaced === undefined ? {} : { spaced }) });
           if (rule.labelledBy !== undefined) taken.push(...done.spans.filter(x => x.text === '').map(x => [x.from, x.to] as [number, number]));
         }
       }
@@ -711,10 +729,13 @@ export function planSwaps(project: string, matches: readonly RecipeMatch[], cont
       const replaced = (at: number): boolean => spans.some(s => at >= s.from && at < s.to);
       const stays = planned.flatMap(one => {
         const lost = one.done.kept.map(([from, to]) => losesItsLook(text, from, to, one.library, replaced)).find(found => found !== undefined);
-        return lost === undefined ? [] : [{ one, lost }];
+        if (lost !== undefined) return [{ one, reason: `The atom's reset would take the margin, padding, border or type off ${lost} inside it, so the use is left alone.` }];
+        // A parent that is itself swapped spaces its children with a gap, so only one that stays takes its margin with it.
+        if (one.spaced === undefined || replaced(one.spaced.from)) return [];
+        return [{ one, reason: `The ${one.spaced.name} around it makes room with a margin, which the atom's reset takes off, so the use is left alone.` }];
       });
       if (stays.length === 0) break;
-      for (const { one, lost } of stays) leftAt.push([one.at, { file, line: lineAt(one.at), name: one.name, reason: `The atom's reset would take the margin, padding, border or type off ${lost} inside it, so the use is left alone.` }]);
+      for (const { one, reason } of stays) leftAt.push([one.at, { file, line: lineAt(one.at), name: one.name, reason }]);
       planned = planned.filter(one => !stays.some(s => s.one === one));
     }
     const replacements = planned.flatMap(one => one.done.spans);

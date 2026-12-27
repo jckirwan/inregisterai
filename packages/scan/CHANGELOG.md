@@ -4,6 +4,8 @@
 
 ### Fixed
 
+- A report read through a pipe, such as `| head` or another program, arrives whole. It could be cut short.
+- The `inregister` preset reads the base settings under a definition that names no library.
 - Words arrive as the page shows them: `Here&apos;s` is "Here's", not "Here s", and `&amp;` is `&`.
 
 ### Added

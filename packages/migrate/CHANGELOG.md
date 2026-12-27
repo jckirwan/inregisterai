@@ -6,6 +6,9 @@ It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
 
 ### Fixed
 
+- `--swap` leaves a component whose parent makes room for it with a margin, such as a MUI `Stack` with `spacing` or a Tailwind `space-y-4`. An atom takes no margin from around it, so the room was lost (#375).
+- A report read through a pipe arrives whole. It could be cut short.
+- The work list says how to follow a registry with `followDefinition`, and to give the contract layer its constraints (#386, #391).
 - `git apply` takes `plan.diff`, also where a change is near the end of a file or a file ends with no newline (#375).
 - A MUI site that keeps its settings in its theme alone, with no CSS custom property to connect and no component swapped, gets its theme connected. The plan used to say the release was not added, and gave no reason (#375).
 - The work list gives the line that keeps a site's linter off the generated folder (#375).
