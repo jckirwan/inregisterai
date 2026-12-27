@@ -127,3 +127,39 @@ describe('a scale step', () => {
     expect(refused({ remove: { steps: { nothing: ['1'] } } })).toContain('There is no scale');
   });
 });
+
+describe('a change that adds a step and takes one out', () => {
+  /** A step of "wash" and one of "fill": each scale asks a floor of a new step, so the door writes floors.json for both. */
+  const wash: Change = { scales: { wash: { steps: ['extra'] } }, brands: { shared: { '--wash-extra': 'var(--wash-muted)', '--wash-extra-text': 'var(--wash-muted-text)' } } };
+  const fill = { scales: { fill: { steps: ['data-9'] } }, shared: { '--data-9': 'var(--data-1)', '--data-9-text': 'var(--data-1-text)' } };
+
+  test('saves what the check passed: the step added, the other gone, and the floors of each', () => {
+    accepted(wash);
+    accepted({ scales: fill.scales, brands: { shared: { ...fill.shared, '--wash-extra': null, '--wash-extra-text': null } }, remove: { steps: { wash: ['extra'] } } });
+    const loaded = loadDefinition(root);
+    // What the running registry holds is what a fresh load of the folder gives.
+    const again = new Registry(root);
+    expect(again.problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    expect(loaded.scales['fill']?.steps.map(String)).toContain('data-9');
+    expect(loaded.scales['wash']?.steps.map(String)).not.toContain('extra');
+    const measured = loaded.floors.flatMap(floor => [floor.text, floor.on]);
+    expect(measured).toContain('--data-9');
+    expect(measured).toContain('--data-9-text');
+    expect(measured).not.toContain('--wash-extra');
+    expect(measured).not.toContain('--wash-extra-text');
+
+    // And it is the same as taking the one out first and adding the other after.
+    const tmp2 = mkdtempSync(join(tmpdir(), 'inregister-take-out-'));
+    made.push(tmp2);
+    for (const folder of ['definition', 'registered', 'recipes']) cpSync(join(ROOT, folder), join(tmp2, folder), { recursive: true });
+    const apart = new Registry(join(tmp2, 'definition'));
+    for (const change of [wash, { brands: { shared: { '--wash-extra': null, '--wash-extra-text': null } }, remove: { steps: { wash: ['extra'] } } }, { scales: fill.scales, brands: { shared: fill.shared } }] as Change[]) {
+      expect(apart.register(change, { maintainer: true }).problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    }
+    const other = loadDefinition(join(tmp2, 'definition'));
+    expect(loaded.scales).toEqual(other.scales);
+    expect(loaded.floors).toEqual(other.floors);
+    expect(loaded.brands).toEqual(other.brands);
+    expect(loaded.sharedTokens).toEqual(other.sharedTokens);
+  });
+});

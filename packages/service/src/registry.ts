@@ -1221,7 +1221,7 @@ export class Registry {
       else if (existsSync(join(this.root, LOCKS_FILE))) removals.push(LOCKS_FILE);
     }
 
-    takenFiles(this.root, before, candidate, asked.taken, writes, removals);
+    takenFiles(this.root, candidate, asked.taken, writes, removals);
 
     // Older errors where this change writes are said. A brand change touches the brands' rules too, such as floors.json,
     // where an error may wait for the very settings that were sent, such as the colours of a step added by hand.

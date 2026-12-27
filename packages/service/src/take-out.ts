@@ -196,13 +196,19 @@ export function stillUsed(after: Definition, taken: Taken): Problem[] {
   return out;
 }
 
-/** The files the taking out writes and removes, added to what the rest of the change writes and removes. */
-export function takenFiles(root: string, before: Definition, candidate: Definition, taken: Taken, writes: Map<string, string>, removals: string[]): void {
+/**
+ * The files the taking out writes and removes, added to what the rest of the change writes and removes. A file the rest of
+ * the change already writes, such as scales.json with a step added to another scale, is worked on as it is about to be
+ * written, so what is saved is what the check passed.
+ */
+export function takenFiles(root: string, candidate: Definition, taken: Taken, writes: Map<string, string>, removals: string[]): void {
   for (const brand of taken.brands) {
     for (const path of [join('brands', `${brand}.css`), sideFile(brand, 'dark')]) if (existsSync(join(root, path))) removals.push(path);
   }
   if (Object.keys(taken.steps).length === 0) return;
-  const file = ownScales(root);
+  const pending = (path: string): string | undefined => writes.get(path) ?? (existsSync(join(root, path)) ? readFileSync(join(root, path), 'utf8') : undefined);
+  const scalesPath = join('brands', 'scales.json');
+  const file = JSON.parse(pending(scalesPath) ?? '{}') as Partial<ScaleFile>;
   const scales: Record<string, unknown> = { ...file.scales };
   for (const [name, list] of Object.entries(taken.steps)) {
     const held = ownValue(file.scales, name) as Scale & { after?: Record<string, unknown>; before?: Record<string, unknown> };
@@ -212,11 +218,12 @@ export function takenFiles(root: string, before: Definition, candidate: Definiti
     if (steps.length === 0 && held.reads === undefined) delete scales[name];
     else scales[name] = { ...held, steps, ...(held.after === undefined ? {} : { after: without(held.after) }), ...(held.before === undefined ? {} : { before: without(held.before) }) };
   }
-  writes.set(join('brands', 'scales.json'), print({ ...file, scales } as never));
-  const floors = join(root, 'brands', 'floors.json');
-  if (candidate.floors.length < before.floors.length && existsSync(floors)) {
-    const kept = new Set(candidate.floors.map(floor => JSON.stringify([floor.text, floor.on, floor.min])));
-    const held = JSON.parse(readFileSync(floors, 'utf8')) as Floor[];
-    writes.set(join('brands', 'floors.json'), print(held.filter(floor => kept.has(JSON.stringify([floor.text, floor.on, floor.min]))) as never));
-  }
+  writes.set(scalesPath, print({ ...file, scales } as never));
+  const floorsPath = join('brands', 'floors.json');
+  const text = pending(floorsPath);
+  if (text === undefined) return;
+  const held = JSON.parse(text) as Floor[];
+  const checked = new Set(candidate.floors.map(floor => JSON.stringify([floor.text, floor.on, floor.min])));
+  const kept = held.filter(floor => checked.has(JSON.stringify([floor.text, floor.on, floor.min])));
+  if (kept.some((floor, at) => floor !== held[at]) || kept.length !== held.length) writes.set(floorsPath, print(kept as never));
 }
