@@ -569,7 +569,7 @@ const following = ir.followDefinition('https://registry.example.com', {
 - `onInStep` is called once, when the registry holds exactly what was built. A page that waits for the registry before it draws uses it, such as one a [server drew](server-rendering.md#the-browser-takes-the-page-over).
 - `onDefinition` gets a definition that differs from the one drawn. It is already the one in use (`useDefinition`). If it throws, the one before is handed back.
 - `onApp` gets the app state, before `onDefinition` and in the same turn. See [app state that changes live](#app-state-that-changes-live).
-- `brands` is followed too, and arrives at `onState`. Give `keys` to follow others. `following.subscribe(keys)` and `following.unsubscribe(keys)` follow more on the same socket, such as the `changed:` keys a contract layer asks for.
+- `brands` is followed too, and arrives at `onState`, whole. Only the parts that changed are sent. Give `keys` to follow others. `following.subscribe(keys)` and `following.unsubscribe(keys)` follow more on the same socket, such as the `changed:` keys a contract layer asks for.
 - **Last good.** One copy of the whole definition is kept in `localStorage`, per registry address and project, once it was complete, could be drawn and drew. With the registry down, the site draws it. A definition that cannot be drawn is never swapped in, and is said once with `console.error`, with the cause.
 - A registry that has no `index`, or a definition built without one, is followed by the `definition` and `plan` keys, whole. Nothing else to do.
 - A site that draws its own screens and wants only the app state adds `only: 'app'`. It takes the `def:app` piece and nothing else of the definition.

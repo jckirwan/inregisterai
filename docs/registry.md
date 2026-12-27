@@ -280,13 +280,15 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 ```
 
 - On subscribing you are sent each key's current value at once, so a subscriber that reconnects is never left behind. After that you are sent a key only when its value changed, and its `version` is one higher. The version counts changes to that key for as long as the service runs.
-- The keys are `stylesheet`, `brands`, `definition`, `plan`, `index`, `def:<piece>`, `page:<name>:<language>` and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
+- The keys are `stylesheet`, `brands`, `brands:index`, `brands:part:<name>`, `definition`, `plan`, `index`, `def:<piece>`, `page:<name>:<language>` and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
 - A followed key that is taken out of the registry, a page or a piece, gets an `error` with that `key`, and is let go.
 - Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
 - The service pings every 30 seconds and drops a connection that does not answer.
 - Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
 
 ### The index and the pieces
+
+`brands` is every brand's settings as one CSS text. It is also served in parts, so a change to one brand does not send every brand ([record 0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)). `brands:index` is `{"parts": [["head", "<hash>"], ["brand:a", "<hash>"], ...]}`, in the order of the cascade, and `brands:part:<name>` is `{"hash": "<hash>", "value": "<css>"}`. The values joined with a new line are what `brands` holds. A follower shows the sheet only when every part matches the newest index. `followBrand` and `followDefinition` do this.
 
 `definition` is the whole definition as one value. The same definition is also served in pieces, so a site can take only what changed ([record 0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md)).
 
