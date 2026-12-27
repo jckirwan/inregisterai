@@ -12,6 +12,7 @@ import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
 import { SIDE_NAMES, SIDE_WORDS, sideFile, FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords } from '@inregister/definition';
+import { cannedAnswers, cannedFile } from './canned.ts';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
 import { MAX_SET_BYTES, SET_NAME, TooMuchFound, applyOverlay, checkByRule, nestsTooDeep, roomFor, unsafeBrandText } from '../../check/src/index.ts';
@@ -127,6 +128,8 @@ export interface Change {
   readonly actions?: Readonly<Record<string, Json>>;
   /** Calls, by name. `null` removes one. */
   readonly calls?: Readonly<Record<string, Json>>;
+  /** Canned answers, by call name, written to contract/mock/<call>.json and held to the call's `returns`. `null` removes one. */
+  readonly mocks?: Readonly<Record<string, unknown>>;
   /**
    * The site's own formatters (0067), by name, written to formatters.json: a coded kind, its settings and worked cases.
    * `null` removes one the file holds. The product's one of each kind cannot be changed or taken out.
@@ -271,6 +274,7 @@ const CHANGE_PARTS = {
   state: true,
   actions: true,
   calls: true,
+  mocks: true,
   formatters: true,
   helpers: true,
   locks: true,
@@ -320,6 +324,7 @@ function absentNames(change: Change, before: Definition): Problem[] {
     [change.state, before.contract.state, 'state'],
     [change.actions, before.contract.actions, 'actions'],
     [change.calls, before.contract.calls, 'calls'],
+    [change.mocks, before.mocks ?? {}, 'mocks'],
     [change.formatters, before.formatters ?? {}, 'formatters'],
     [change.helpers, before.helpers, 'helpers'],
     [change.apis, before.contract.apis ?? {}, 'apis'],
@@ -1079,6 +1084,8 @@ export class Registry {
       else if (path === undefined || lockedAssets.has(hash)) refused.push(refusal(`The file ${hash.slice(0, 12)} is not this definition's own, so it cannot be removed here.`, 'assets/files'));
       else goneFiles.push({ hash, path });
     }
+    const canned = cannedAnswers(this.root, before, change.calls, change.mocks);
+    refused.push(...canned.refused.map(one => refusal(one.message, `mocks: ${one.name}`, 'Name a call the definition has, or one this change adds in "calls".')));
     if (refused.length > 0) return { accepted: false, version: this.#version, problems: refused, written: [] };
 
     // Where each card lives, so the check can name the file.
@@ -1090,6 +1097,7 @@ export class Registry {
       state: this.#items(change.state, 'state', shapeProblems),
       ...(change.apis === undefined ? {} : { apis: change.apis }),
       ...(change.maps === undefined ? {} : { maps: this.#items(change.maps, 'maps', shapeProblems) }),
+      ...(Object.keys(canned.answers).length === 0 ? {} : { mock: canned.answers }),
     };
     const stepFloors = change.scales === undefined ? [] : newStepFloors(before, change.scales);
     const overlay = {
@@ -1256,6 +1264,10 @@ export class Registry {
     }
     if (change.apis !== undefined) writes.set(join('contract', 'apis.json'), print((candidate.contract.apis ?? {}) as unknown as Json));
     if (change.maps !== undefined) writes.set(join('contract', 'maps.json'), print(shortenItems((candidate.contract.maps ?? {}) as unknown as Record<string, Json>)));
+    for (const [name, answer] of Object.entries(canned.answers)) {
+      if (answer === null) removals.push(cannedFile(name));
+      else writes.set(cannedFile(name), `${JSON.stringify(answer, null, 2)}\n`);
+    }
     for (const set of change.assets?.iconSets ?? []) writes.set(join('assets', `${set.name}.json`), `${JSON.stringify(set, null, 2)}\n`);
     for (const image of change.assets?.images ?? []) writes.set(join('assets', `${image.name}.json`), `${JSON.stringify(image, null, 2)}\n`);
     for (const font of change.assets?.fonts ?? []) writes.set(join('assets', `${font.name}.json`), `${JSON.stringify(font, null, 2)}\n`);

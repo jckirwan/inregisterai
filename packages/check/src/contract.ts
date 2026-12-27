@@ -84,12 +84,13 @@ function checkMocks(definition: Definition, out: Problem[]): void {
     const call = ownValue(definition.contract.calls, name);
     if (call === undefined) {
       const [near] = closestIn(definition, name, definition.contract.calls, 1);
-      out.push(error('IR686', `The canned answer "${name}" is for a call the contract does not have.`, where, near === undefined ? 'Name the file after a call in contract/calls.json, or delete it.' : `Name the file after a call, such as "${near}.json", or delete it.`));
+      const named = near === undefined ? 'Name the file after a call in contract/calls.json, or delete it.' : `Name the file after a call, such as "${near}.json", or delete it.`;
+      out.push(error('IR686', `The canned answer "${name}" is for a call the contract does not have.`, where, `${named} At the door, send "mocks": { "${name}": null }.`));
       continue;
     }
     if (call.returns === undefined) continue;
     const faults = validate(answer, call.returns, 'answer');
-    if (faults.length > 0) out.push(error('IR686', `The canned answer of "${name}" does not fit what the call returns: ${faults.slice(0, 3).join('; ')}.`, where, 'Write the answer the way the backend sends it, or correct "returns" on the call if the backend changed.'));
+    if (faults.length > 0) out.push(error('IR686', `The canned answer of "${name}" does not fit what the call returns: ${faults.slice(0, 3).join('; ')}.`, where, `Write the answer the way the backend sends it, or correct "returns" on the call if the backend changed. At the door, send the new answer as "mocks": { "${name}": ... } in the same change, or null to take it out. In the files, it is ${where}.`));
   }
 }
 
