@@ -1,5 +1,5 @@
 import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { cpSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry } from '../src/registry.ts';
@@ -16,6 +16,11 @@ let registry: Registry;
 beforeAll(() => {
   tmp = mkdtempSync(join(tmpdir(), 'inregister-canned-'));
   for (const folder of ['definition', 'registered', 'recipes']) cpSync(join(ROOT, folder), join(tmp, folder), { recursive: true });
+  // The backend has the path the made call goes to.
+  const backend = join(tmp, 'definition', 'contract', 'backend.json');
+  const held = JSON.parse(readFileSync(backend, 'utf8')) as { paths: Record<string, unknown> };
+  const returns = { type: 'object', properties: { id: { type: 'string' }, name: { type: 'string' } }, required: ['id', 'name'] };
+  writeFileSync(backend, JSON.stringify({ ...held, paths: { ...held.paths, '/v2/made': { get: { returns } } } }));
   registry = new Registry(join(tmp, 'definition'));
 });
 afterAll(() => rmSync(tmp, { recursive: true, force: true }));

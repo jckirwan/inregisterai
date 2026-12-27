@@ -583,7 +583,10 @@ if (runs('contrast')) {
     }
     await page.evaluate(inPage.helpers);
     collect(store, await axe(page), { route, width, brand, lang: 'en', state: side });
-    collect(store, await new AxeBuilder({ page }).withRules(['color-contrast-enhanced']).analyze(), { route, width, brand, lang: 'en', state: side });
+    // A part drawn in another brand is that brand's, which promises 7 to 1 only on a side of its own. The run above still holds
+    // it to 4.5.
+    const others = BRANDS.filter((one) => one !== brand && !has(one, side)).map((one) => `[data-brand="${one}"]`);
+    collect(store, await others.reduce((axeOf, part) => axeOf.exclude(part), new AxeBuilder({ page }).withRules(['color-contrast-enhanced'])).analyze(), { route, width, brand, lang: 'en', state: side });
     for (const r of await page.evaluate(nonText)) fail('contrast', `1.4.11 brand ${brand} ${side}, ${route} ${width}px: ${r.sel} ${r.what} ${r.ratio}`);
     if (width === 1440) await page.screenshot({ path: `${OUT}/${side}-${brand}${route.replaceAll('/', '-')}.png` });
     await ctx.close();

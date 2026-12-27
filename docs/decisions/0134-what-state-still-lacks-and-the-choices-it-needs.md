@@ -1,6 +1,7 @@
 # 0134. What the State layer still lacks, and the choices it needs
 
 **Status:** Proposed, #399. Nothing here is built
+**Waits for:** the maintainer to choose the shape of each part. Nothing here is built until then.
 **Box:** State: effects and timing, constraints, API, the gateway, the signed-in visitor
 
 ## Context

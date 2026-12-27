@@ -1,6 +1,7 @@
 # 0137. A site's atom and the elements it lists in alsoMakes
 
 **Status:** Proposed, #399. Would add to [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) and [0002](0002-not-a-component-library.md)
+**Waits for:** the maintainer to choose what a site's own atom may list in `alsoMakes`.
 **Box:** Components: atoms, the door (the check at the registry)
 
 ## Context

@@ -1,6 +1,7 @@
 # 0140. Messages apart from constraints
 
 **Status:** Proposed (#399). Not built.
+**Waits for:** the maintainer to agree that these messages stay words of the page.
 **Box:** Content, language and region: messages.
 
 ## Context

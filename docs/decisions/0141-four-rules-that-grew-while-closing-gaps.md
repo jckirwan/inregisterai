@@ -1,6 +1,6 @@
 # 0141. Four rules that grew while gaps were closed
 
-**Status:** Proposed, 2026-12-27, #398 and #399. Built. Replaces one line each of [0067](0067-formatters-by-name-in-the-content-layer.md), [0126](0126-nothing-is-sent-that-fails-the-check.md), [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md) and [0130](0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md)
+**Status:** Accepted, 2026-12-27, with the merge of the pull request for #398 and #399. Built. Replaces one line each of [0067](0067-formatters-by-name-in-the-content-layer.md), [0126](0126-nothing-is-sent-that-fails-the-check.md), [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md) and [0130](0130-a-brand-may-have-a-dark-and-a-more-contrast-side.md)
 **Box:** Components: atoms. State: API and the one door. UI config and brand: conditions. Content, language and region: formatters
 
 ## Context

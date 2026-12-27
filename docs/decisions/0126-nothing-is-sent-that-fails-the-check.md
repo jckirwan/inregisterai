@@ -1,6 +1,6 @@
 # 0126. The registry never sends out what fails the check
 
-**Status:** Accepted, 2026-12-26. Built, in issue [#384](https://github.com/jckirwan/inregisterai/issues/384).
+**Status:** Accepted, 2026-12-26. Built, in issue [#384](https://github.com/jckirwan/inregisterai/issues/384). Replaced in part by [0141](0141-four-rules-that-grew-while-closing-gaps.md)
 **Box:** State: the state registry, and the one door.
 
 ## Context

@@ -1,6 +1,7 @@
 # 0136. The registry's gateway could keep its tokens, sealed with the owner's key
 
 **Status:** Proposed, 2026-12-27, #399. Not built
+**Waits for:** the maintainer to choose whether sealed tokens may be kept, and what happens when the key changes.
 **Box:** State: the gateway
 
 Would add to [0060](0060-the-signed-in-visitor-and-the-gateway.md), which leaves open where the registry's gateway keeps tokens beyond memory.

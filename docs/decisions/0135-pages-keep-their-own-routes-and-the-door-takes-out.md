@@ -1,6 +1,6 @@
 # 0135. Pages keep their own routes, the brands go in parts, and the maintainer can take things out
 
-**Status:** Proposed, 2026-12-27, #399. Built as written
+**Status:** Accepted, 2026-12-27, with the merge of the pull request for #398 and #399. Built as written
 **Box:** Components: page registry. State: WebSocket. UI config and brand: the UI config registry and the assets registry
 
 Adds to [0005](0005-one-door-guarded-by-the-check.md), [0014](0014-assets-registry.md) and [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md). Replaces point 4 of [0127](0127-scale-steps-apis-and-maps-register-through-the-door.md): the door could not take a step or a brand out.

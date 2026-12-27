@@ -1,6 +1,7 @@
 # 0138. Whether brand lengths move from a range to named steps
 
 **Status:** Proposed, #399. Would replace in part [0129](0129-every-optional-brand-setting-says-its-kind.md), which lets a measured setting say a least and a most, or a scale. Turns on [0024](0024-per-use-looks-are-named-steps.md)
+**Waits for:** the maintainer to choose whether lengths move to steps, since that refuses brands that pass today.
 **Box:** UI config and brand: base UI config
 
 ## Context

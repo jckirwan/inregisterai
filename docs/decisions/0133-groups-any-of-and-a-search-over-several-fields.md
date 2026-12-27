@@ -1,6 +1,6 @@
 # 0133. A list may be grouped, pass any of its tests, and be searched in several fields
 
-**Status:** Proposed, #399. Built for the web. Adds to [0074](0074-filter-sort-and-search-a-list-by-named-tests.md), and replaces one line of it: "All tests must pass. There is no "or" between tests"
+**Status:** Accepted, 2026-12-27, with the merge of the pull request for #398 and #399. Built for the web. Adds to [0074](0074-filter-sort-and-search-a-list-by-named-tests.md), and replaces one line of it: "All tests must pass. There is no "or" between tests"
 **Box:** State: derivations
 
 ## Context

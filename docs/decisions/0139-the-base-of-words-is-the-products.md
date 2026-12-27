@@ -1,6 +1,6 @@
 # 0139. The base of words is the product's
 
-**Status:** Proposed (#399). Built. It fills the base that [0054](0054-a-fourth-layer-content-language-and-region.md) draws for this layer, the way [0132](0132-the-base-config-is-the-products-with-one-neutral-brand.md) did for brands. Replaces one line of [0067](0067-formatters-by-name-in-the-content-layer.md): a definition must no longer add `format.missing` and the ordinal word itself.
+**Status:** Accepted, 2026-12-27, with the merge of the pull request for #398 and #399. Built. It fills the base that [0054](0054-a-fourth-layer-content-language-and-region.md) draws for this layer, the way [0132](0132-the-base-config-is-the-products-with-one-neutral-brand.md) did for brands. Replaces one line of [0067](0067-formatters-by-name-in-the-content-layer.md): a definition must no longer add `format.missing` and the ordinal word itself.
 **Box:** Content, language and region: words and languages, messages.
 
 ## Context
