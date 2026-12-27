@@ -1,0 +1,31 @@
+{
+  "name": "mui-avatar-variants",
+  "kind": "variants",
+  "block": "avatar",
+  "as": "mui",
+  "purpose": "The three MUI Avatar shapes as named looks of the avatar atom: circular, rounded and square.",
+  "aliases": [
+    "avatar variants",
+    "avatar shapes"
+  ],
+  "variants": {
+    "circular": {
+      "purpose": "A round picture.",
+      "settings": {
+        "round": "round"
+      }
+    },
+    "rounded": {
+      "purpose": "A picture with the corners of a control.",
+      "settings": {
+        "round": "control"
+      }
+    },
+    "square": {
+      "purpose": "A picture with square corners.",
+      "settings": {
+        "round": "none"
+      }
+    }
+  }
+}

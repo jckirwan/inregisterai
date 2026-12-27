@@ -37,6 +37,11 @@
       "enum": ["outlined", "filled", "underlined", "bare"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error."
     },
+    "arrowicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The icon drawn as the arrow at the end, by name from the brand's icon set, such as a filled triangle, in place of the brand's down symbol."
+    },
     "labelplace?": {
       "enum": ["inside", "raised"],
       "description": "Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. Raised keeps it on the border whatever is picked, so a select whose value is empty shows its label lifted, and its placeholder. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it."

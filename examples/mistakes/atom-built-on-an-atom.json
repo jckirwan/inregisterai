@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool wrote a save atom on top of the product's button class, to add a tick. A button and a tick together are a composition.",
+  "entries": [
+    {
+      "name": "save-press",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "A press that saves.",
+      "targets": {
+        "web": "save-press.ts"
+      },
+      "control": "self",
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What it saves."
+        }
+      }
+    }
+  ],
+  "sources": {
+    "save-press": {
+      "web": "import { IrButton, reflect } from '@inregister/release/core';\n\nexport class IrSavePress extends IrButton {}\n\nreflect(IrSavePress);\n"
+    }
+  }
+}

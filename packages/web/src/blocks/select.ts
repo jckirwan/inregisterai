@@ -17,12 +17,13 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon'] as const;
 
   declare field: string;
   declare name: string;
   declare value: string;
   declare required: string;
+  declare arrowicon: string;
 
   /** The setting that says what is picked, and the way the page drawer shows it again after a save that did not work (0093). */
   readonly turns = 'value';
@@ -92,8 +93,10 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     const size = this.looks(['size']);
     select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
-    if (this.#chevron === undefined || this.#chevron.parentElement !== this) {
-      this.#chevron = drawIcon('down');
+    const arrow = this.getAttribute('arrowicon') || 'down';
+    if (this.#chevron === undefined || this.#chevron.parentElement !== this || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
+      this.#chevron?.remove();
+      this.#chevron = drawIcon(arrow);
       this.#chevron.classList.add('ir:pointer-events-none', 'ir:absolute', 'ir:end-ir-3', 'ir:top-1/2', 'ir:-translate-y-1/2', 'ir:text-ir-ink');
       this.append(this.#chevron);
     }

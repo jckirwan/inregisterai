@@ -123,6 +123,8 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
   let attached: { use: BehaviourUse; one: Attached; last?: Readonly<Record<string, unknown>> }[] = [];
   let names = '';
   let keys: string[] | undefined;
+  /** What stands in the named groups among the items, so an option that comes or goes inside a group is told too. */
+  let grouped = '';
 
   const items = (): Item[] =>
     options.items().flatMap((one, index): Item[] => {
@@ -221,10 +223,14 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       }
       const first = keys === undefined;
       keys = order;
+      const within = list.map(item => (item.element.localName === 'ir-option-group' ? [...item.element.children].map(one => itemKeys.get(one as HTMLElement) ?? one.getAttribute('value') ?? one.localName).join() : '')).join(';');
+      const regrouped = !first && within !== grouped;
+      grouped = within;
       for (const held of attached) {
         if (change !== undefined) held.one.itemsChanged?.(change);
+        else if (regrouped) held.one.itemsChanged?.({ removed: [], added: [] });
         const reads = readsOf(held.use);
-        if (!first && change === undefined && sameReads(held.last, reads)) continue;
+        if (!first && change === undefined && !regrouped && sameReads(held.last, reads)) continue;
         held.last = reads;
         held.one.update(reads);
       }

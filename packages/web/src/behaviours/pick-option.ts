@@ -1,5 +1,5 @@
 import { wireControl } from '../blocks/field.ts';
-import { partAt, setAttr, text, type Behaviour, type Item } from './behaviour.ts';
+import { partAt, setAttr, text, type Behaviour, type BehaviourContext, type Item } from './behaviour.ts';
 
 /** The marks the option atom reads to draw itself as a row it can see, and the chosen one with a tick (0053, answer 2). */
 const MARKS = ['data-ir-listed-by', 'data-ir-chosen'] as const;
@@ -7,10 +7,24 @@ const MARKS = ['data-ir-listed-by', 'data-ir-chosen'] as const;
 /** The value an option sends, and the words a person reads on it. */
 const valueOf = (item: Item): string => item.element.getAttribute('value') ?? '';
 const wordsOf = (item: Item): string => (item.element.getAttribute('label') ?? item.control.textContent ?? '').trim();
+/** Words and rules placed among the options, such as a group's title or a divider: not options, and said to have no role. */
+const SAYS_ONLY = /^(p|h[1-6]|hr)$/;
+
+/**
+ * Everything placed in the list, with a named group seen through: an `option-group` stays a group, as its atom says it is, and
+ * what is placed in it counts as placed in the list.
+ */
+const placedIn = (context: BehaviourContext): Item[] =>
+  context.items().flatMap((item): Item[] => {
+    if (item.element.localName !== 'ir-option-group') return [item];
+    return [...item.element.children].flatMap((one, index): Item[] =>
+      one instanceof HTMLElement && one.localName.startsWith('ir-') ? [{ element: one, control: context.controlOf(one), key: `${item.key}.${index + 1}` }] : [],
+    );
+  });
 
 /**
  * `pick-option`: the atom is a list of options a person picks one from, opened by a button, as a select drawn by the page is
- * (#227). It keeps `role="listbox"` and its name (the part `labelledby` points at) on the atom's control; `role="option"`,
+ * (#227). Options may stand in named groups, each an `option-group`; words and dividers among them are not options. It keeps `role="listbox"` and its name (the part `labelledby` points at) on the atom's control; `role="option"`,
  * `aria-selected` and `hidden` on each item's control, with the marks that tell an option atom to draw itself as a row and the
  * chosen one with a tick; and on the button `by` points at, `role="combobox"`, `aria-controls` and the same name, so the button
  * is heard as the field, with the chosen words as its value.
@@ -37,7 +51,8 @@ export const behaviour: Behaviour = {
     let gone = false;
     let told: readonly HTMLElement[] = [];
     let wired = false;
-    const itemOf = (target: EventTarget | null): Item | undefined => context.items().find(item => target instanceof Node && item.element.contains(target));
+    const optionsNow = (): Item[] => placedIn(context).filter(item => !SAYS_ONLY.test(item.control.localName));
+    const itemOf = (target: EventTarget | null): Item | undefined => optionsNow().find(item => target instanceof Node && item.element.contains(target));
     const choose = (item: Item): void => {
       if (out === 0) good = value;
       const picked = valueOf(item);
@@ -71,7 +86,8 @@ export const behaviour: Behaviour = {
     element.addEventListener('keydown', onKey);
     element.addEventListener('click', onClick);
     const draw = (reads: Readonly<Record<string, unknown>>): void => {
-      const items = context.items();
+      for (const item of placedIn(context)) if (SAYS_ONLY.test(item.control.localName)) setAttr(item.control, 'role', 'none');
+      const items = optionsNow();
       for (const one of told) if (!items.some(item => item.element === one)) for (const mark of MARKS) setAttr(one, mark, undefined);
       told = items.map(item => item.element);
       const control = context.control();

@@ -1,7 +1,7 @@
 {
   "name": "pick-option",
   "kind": "behaviour",
-  "purpose": "Makes the atom a list of options a person picks one from, opened by a button, as a select the page draws itself. The list is a listbox and each option an option, the chosen one marked and drawn with a tick. The button is heard as the field, named by the same label, with the chosen words as its value. Enter, Space or a press on an option raises choose; the composition keeps the value and closes the list. Moving between options is roving-focus's, and typing a letter type-ahead's.",
+  "purpose": "Makes the atom a list of options a person picks one from, opened by a button, as a select the page draws itself. Options may stand in named groups, each an option-group, and words or dividers among them are not options. The list is a listbox and each option an option, the chosen one marked and drawn with a tick. The button is heard as the field, named by the same label, with the chosen words as its value. Enter, Space or a press on an option raises choose; the composition keeps the value and closes the list. Moving between options is roving-focus's, and typing a letter type-ahead's.",
   "aliases": ["listbox", "listbox-role", "select-only-combobox", "custom-select-list"],
   "targets": { "web": "../../packages/web/src/behaviours/pick-option.ts" },
   "attachesTo": ["self"],
