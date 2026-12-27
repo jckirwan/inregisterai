@@ -6,8 +6,6 @@ You have scanned an app and want to try InRegisterAi. The tool in `packages/migr
 
 In your site's own folder, with Node 22 or later. You need no copy of this repository.
 
-The one-command run needs `@inregisterai/migrate` 0.2.0 or later. `npm view @inregisterai/migrate version` says what npm has. While it is older, run both from a copy of this repository, with a release you packed yourself: see [From npm](using-in-a-site.md#from-npm) and `--release-package` below.
-
 ```sh
 npx @inregisterai/scan src
 npx @inregisterai/migrate

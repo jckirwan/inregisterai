@@ -40,8 +40,6 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 
 ## From npm
 
-`npm view @inregisterai/release version` says whether npm has the release. While it has none, make the package yourself, as below, or keep the release in your site's own folder.
-
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh

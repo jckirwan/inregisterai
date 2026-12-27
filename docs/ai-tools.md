@@ -150,8 +150,6 @@ The registry offers two prompts, which are not tools, so the tool list stays at 
 
 What you give a prompt is shown to the agent as quoted data, cut to a cap, since it comes from your site's own files.
 
-**Not published yet.** The `migrate` on npm is 0.1.0, which writes an older list.
-
 ## The files stay the source of truth
 
 The registry writes the same plain files a person would. The command line and a build work the same with no service running. A person reviews an agent's changes as a normal diff to `definition/`.

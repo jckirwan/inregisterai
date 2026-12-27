@@ -4,7 +4,7 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.18.0 - Unreleased
+## 0.18.0 - 2026-12-27
 
 ### Changed
 

@@ -63,7 +63,7 @@ npm view @inregisterai/scan version
 npm view @inregisterai/migrate version
 ```
 
-The three changelogs head the new versions "Unreleased". Put the date on them first if the published files should say it (the two tools carry their changelog in the package).
+A changelog heads a new version "Unreleased". Put the date on it first if the published files should say it (the two tools carry their changelog in the package).
 
 ### Publish
 
