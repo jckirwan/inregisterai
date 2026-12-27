@@ -164,6 +164,23 @@ describe('followDefinition', () => {
     expect(pieceAsks(registry)).toEqual(['def:words:en', 'def:words:en']);
   });
 
+  test('a build and a registry of which one still sends what a card says for its readers get in step, either way (0143)', async () => {
+    const light = web({ blocks: { hero: { name: 'hero', level: 'block' } } });
+    for (const [from, to] of [[web(), light], [light, web()]] as const) {
+      const registry = standIn(to);
+      const site = follow(registry, built(from));
+      await until(() => site.drawn.length === 1, 'the registry\'s form');
+      expect(pieceAsks(registry)).toEqual(['def:block:hero']);
+      // The next load starts from the copy it kept, so nothing is fetched or drawn again.
+      const kept = JSON.parse(site.keeper.values[keptKey(registry.url, 'shop')] ?? '{}') as WebDefinition;
+      expect(kept.index?.pieces).toEqual(built(to).index?.pieces as never);
+      const again = follow(registry, built(from), { keeper: keeperOf(site.keeper.values) });
+      await until(() => again.apps.length > 0, 'the index');
+      await settle();
+      expect(pieceAsks(registry)).toEqual(['def:block:hero']);
+    }
+  });
+
   test('app state is applied first, in the same turn as the definition', async () => {
     const registry = standIn(web());
     const site = follow(registry);

@@ -36,6 +36,20 @@ describe('what a page is handed (0143)', () => {
     expect(own?.['composition']).toEqual([{ use: 'text', props: { description: 'kept' } }]);
   });
 
+  test('no word and no local value says what it is for', () => {
+    for (const card of Object.values(bundle.entries)) {
+      for (const part of ['text', 'local']) for (const one of Object.values((card[part] ?? {}) as Cards)) expect(one).not.toHaveProperty('purpose');
+    }
+  });
+
+  test('what a local value starts with is data, kept whole, and so are fields named like the text left out', () => {
+    const fields = { description: { type: 'string', description: 'What it says.' }, purpose: { type: 'string' } };
+    const start = { description: 'Hello', purpose: 'Kept' };
+    const card = { name: 'said', level: 'block', kind: 'composition', purpose: 'x', local: { draft: { shape: { type: 'object', properties: fields }, start, purpose: 'The draft.' } }, composition: [] };
+    const own = (webBundle({ ...definition, entries: { said: card } } as unknown as Definition) as unknown as { entries: Cards }).entries['said'];
+    expect(own?.['local']).toEqual({ draft: { shape: { type: 'object', properties: { description: { type: 'string' }, purpose: { type: 'string' } } }, start } });
+  });
+
   test('a site\'s own helper keeps its steps', () => {
     const helper = { purpose: 'Says it.', returns: { type: 'string' }, steps: { last: { $bind: 'value', via: 'not' } }, gives: { $bind: 'steps.last' }, cases: [] };
     const own = (webBundle({ ...definition, helpers: { said: helper } } as unknown as Definition) as unknown as { helpers: Cards }).helpers['said'];

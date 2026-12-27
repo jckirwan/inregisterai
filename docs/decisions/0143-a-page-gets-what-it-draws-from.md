@@ -11,10 +11,11 @@ A site carried all of it, in `web/definition.json`, and so did every live key. A
 
 ## Decision
 
-- **What a page is handed holds only what a page reads.** `webBundle` leaves out what a card says for its readers: `purpose`, `aliases`, `distinctFrom`, `together`, `drag`, `alsoMakes`, `madeFrom`, `builtOn`, `remakes`, `targets`, and the descriptions inside the schemas of its settings, words, events and local values. Behaviours keep their kind and what they read. Helpers keep their shapes, and the steps of a site's own. Formatters keep their kind and settings.
+- **What a page is handed holds only what a page reads.** `webBundle` leaves out what a card says for its readers: `purpose`, `aliases`, `distinctFrom`, `together`, `drag`, `alsoMakes`, `madeFrom`, `builtOn`, `remakes`, `targets`, the descriptions inside the shapes of its settings, events and local values, and the `purpose` of each word and local value. What a local value starts with is data, and stays whole. Behaviours keep their kind and what they read. Helpers keep their shapes, and the steps of a site's own. Formatters keep their kind and settings.
 - **No card is left out.** Every atom, block and page a site has is still there by name, so the next live change may use any of them.
 - **It is one function, for a build and for the registry.** Both cut the same pieces and name the same hashes, so a site still fetches only what changed. A change to a card's text changes no hash, and reaches no visitor.
-- **The text stays where it is read.** The definition, the check, the door, `find`, `get`, the shared list, `registry/shared-list.json` and the reference have every word, as before.
+- **The text stays where it is read.** The definition has every word, and the check, the door, `find`, `get` and the reference read it there, as before. The shared list has what it had: names, purposes and other names.
+- **The contract is not part of this.** Its calls, actions and state still say what they are for.
 - **A site fixed at build time** still leaves out the cards and rules its pages do not reach. It keeps a site's own helpers, which are steps and not code ([0084](0084-a-sites-own-helper-is-steps-not-code.md)). It used to lose them.
 
 ## Turned down
@@ -25,6 +26,6 @@ A site carried all of it, in `web/definition.json`, and so did every live key. A
 
 ## Consequences
 
-- `web/definition.json`, the `definition` key and the `def:` pieces are smaller. `purpose` and the rest are no longer in them, so code that read a card's text from there reads the shared list.
-- A site built with an earlier release finds the hash of each piece that held such text changed. It fetches those pieces once, keeps them, and is in step again. It draws the same.
+- `web/definition.json`, the `definition` key and the `def:` pieces are smaller. `purpose` and the rest are no longer in them, so code that read a card's `purpose` or other names from there reads the shared list. The rest is in the definition and in `get`.
+- A site built with an earlier release finds the hash of each piece that held such text changed. It fetches those pieces once, keeps them, and is in step again. It draws the same. The other way round, a new build that follows a registry on an earlier release, is the same.
 - A test holds a small site's `web/definition.json` to a budget.

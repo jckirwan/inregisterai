@@ -22,14 +22,33 @@ function undescribed(value: unknown): unknown {
 
 /** What a card says for people and tools. */
 const CARD_NOTES: ReadonlySet<string> = new Set(['file', 'purpose', 'aliases', 'distinctFrom', 'together', 'drag', 'alsoMakes', 'madeFrom', 'builtOn', 'remakes', 'targets']);
-/** The parts of a card that are schemas. Its composition is not one: a `description` there is a setting or a word. */
-const CARD_SCHEMAS: ReadonlySet<string> = new Set(['props', 'text', 'events', 'local']);
+
+/** Each word or local value of a card, without its own `purpose`. One level only: further in, `purpose` may be a field's name. */
+const unsaid = (all: unknown, change: (value: Plain) => Plain = value => value): unknown =>
+  typeof all !== 'object' || all === null
+    ? all
+    : each(all as Readonly<Record<string, Plain>>, one => {
+        if (typeof one !== 'object' || one === null) return one;
+        const { purpose: _purpose, ...rest } = one;
+        return change(rest);
+      });
+
+/**
+ * The parts of a card that hold text for readers inside them, and how each loses it. Any other part is left as it is. What a
+ * local value starts with is data, and so is a composition: a `description` there is a field, a setting or a word.
+ */
+const CARD_PARTS: Readonly<Record<string, (part: unknown) => unknown>> = {
+  props: undescribed,
+  events: undescribed,
+  text: part => unsaid(part),
+  local: part => unsaid(part, value => ({ ...value, ...(value['shape'] === undefined ? {} : { shape: undescribed(value['shape']) }) })),
+};
 
 export const cardForPages = (card: object): Plain =>
   Object.fromEntries(
     Object.entries(card)
       .filter(([key]) => !CARD_NOTES.has(key))
-      .map(([key, value]) => [key, CARD_SCHEMAS.has(key) ? undescribed(value) : value]),
+      .map(([key, value]) => [key, Object.hasOwn(CARD_PARTS, key) ? CARD_PARTS[key]!(value) : value]),
   );
 
 /** What a behaviour is, and what it reads. */
