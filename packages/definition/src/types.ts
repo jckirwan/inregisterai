@@ -1252,6 +1252,11 @@ export interface Definition {
   readonly appWords?: readonly string[];
   /** The code that draws each coded entry: sources[entry name][target] is the text of the file. A file that is missing has no item. */
   readonly sources: Readonly<Record<string, Readonly<Record<string, string>>>>;
+  /**
+   * By coded card, the text of each file its web code imports from the card's own folder, so the check reads an atom's
+   * helpers as it reads the atom (0128). Absent when no card imports one.
+   */
+  readonly codeBeside?: Readonly<Record<string, readonly string[]>>;
   /** The code of each owner of state: ownerSources[owner name][target] is the text of the file. A file that is missing, or whose path leaves the owner's folder, has no item. */
   readonly ownerSources?: Readonly<Record<string, Readonly<Record<string, string>>>>;
   /** By brand, the optional settings its file does not write, so `brands` holds the shared value or the default for them. */

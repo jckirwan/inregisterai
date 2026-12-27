@@ -37,6 +37,32 @@ function jsonFiles(dir: string): string[] {
     .map(name => join(dir, name));
 }
 
+/** A relative path that code imports or exports from, but not a type alone, which makes nothing. */
+const IMPORTS = /\bimport\s+(?!type\b)(?:[^'"`;()]*?\bfrom\s*)?['"](\.{1,2}\/[^'"]+)['"]|\bexport\s+(?!type\b)[^'"`;()=]*?\bfrom\s*['"](\.{1,2}\/[^'"]+)['"]|\bimport\(\s*['"](\.{1,2}\/[^'"]+)['"]/g;
+
+/**
+ * The text of each file a card's code imports from the card's own folder, and the files those import, each once (0128). The
+ * product's code, which a site's atom imports from elsewhere, is left alone: it is not the card's.
+ */
+function importedBeside(source: string, folder: string): string[] {
+  const seen = new Set([source]);
+  const found: string[] = [];
+  const read = (file: string): void => {
+    for (const match of readFileSync(file, 'utf8').matchAll(IMPORTS)) {
+      const path = resolve(dirname(file), match[1] ?? match[2] ?? match[3] ?? '');
+      const tried = [path, `${path}.ts`, `${path}.tsx`, path.replace(/\.js$/, '.ts'), join(path, 'index.ts')];
+      const next = tried.find(one => /\.[cm]?[jt]sx?$/.test(one) && existsSync(one) && statSync(one).isFile());
+      const within = next === undefined ? '' : relative(folder, next);
+      if (next === undefined || seen.has(next) || within.startsWith('..') || isAbsolute(within) || within.split(/[\\/]/).includes('node_modules')) continue;
+      seen.add(next);
+      found.push(readFileSync(next, 'utf8'));
+      read(next);
+    }
+  };
+  read(source);
+  return found;
+}
+
 /** The area a word belongs to: the part of its key before the first dot, or "common" for a key with no dot. It names the file in words/<language>/. */
 export function wordArea(key: string): string {
   const dot = key.indexOf('.');
@@ -137,6 +163,7 @@ export function loadDefinition(root: string): Definition {
   // Every card is read the same way, whether it sits in the definition or in a folder named in `registerFrom`.
   const entries: Record<string, BlockCard | PageCard> = {};
   const sources: Record<string, Record<string, string>> = {};
+  const codeBeside: Record<string, readonly string[]> = {};
   // Behaviours (0053) come in through the same folders: a card whose kind is "behaviour" joins the behaviour registry, not the shared list.
   const behaviours: Record<string, BehaviourCard> = {};
   const behaviourSources: Record<string, Record<string, string>> = {};
@@ -262,6 +289,9 @@ export function loadDefinition(root: string): Definition {
       for (const [target, path] of Object.entries(card.targets ?? {})) {
         const source = join(dirname(file), path);
         if (existsSync(source)) (sources[card.name] ??= {})[target] = readFileSync(source, 'utf8');
+        if (target !== 'web' || !existsSync(source)) continue;
+        const beside = importedBeside(source, dirname(file));
+        if (beside.length > 0) codeBeside[card.name] = beside;
       }
     }
   }
@@ -390,6 +420,7 @@ export function loadDefinition(root: string): Definition {
     ...(existsSync(join(root, 'locks.json')) ? { locks: readJson<Locks>(join(root, 'locks.json')) } : {}),
     ...(appWords === undefined ? {} : { appWords }),
     sources,
+    ...(Object.keys(codeBeside).length > 0 ? { codeBeside } : {}),
     ownerSources,
     optionalSettings,
     ...(libraryOptional.length > 0 ? { libraryOptional } : {}),

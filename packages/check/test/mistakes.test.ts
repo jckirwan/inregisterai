@@ -120,6 +120,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'atom-copies-a-button.json': ['IR719'],
   // An atom makes no other atom: what joins atoms is a composition (0128).
   'atom-places-an-atom.json': ['IR721'],
+  // Nor is it built on another atom's class (0128).
+  'atom-built-on-an-atom.json': ['IR722'],
   // A site's own atom with looks typed in, and a utility without ir: that no stylesheet makes (#295).
   'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
