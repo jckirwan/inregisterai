@@ -1075,6 +1075,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       const problems = contentProblems(registry.definition, page, content);
       if (problems.length > 0) return problems;
       handedIn.set(page, { content, definition: registry.definition, problems });
+      // What it names is in use, so the clean-up of unused files leaves it (0135). Before anything is awaited.
+      registry.noteContent(page, content);
       await inTurn(() => refreshKeys([...states.keys()].filter(key => key.startsWith(`page:${page}:`))));
       return [];
     },

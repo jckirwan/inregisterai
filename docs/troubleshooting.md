@@ -399,7 +399,7 @@ See [brands](brands.md#what-the-check-enforces). The most common is IR505, a bra
 
 The clean-up of unused files, `register` with `cleanUp` ([0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)).
 
-`IR910` (a warning): `The clean-up would take out 3f0c..., 5120 bytes, which nothing has named since it was uploaded.` The answer to `"cleanUp": "list"`. Nothing was written. Send the hashes to take out.
+`IR910` (a warning): `The clean-up would take out 3f0c..., 5120 bytes, which nothing has named since it was uploaded.` The answer to `"cleanUp": "list"`. Nothing was written. Content kept only in an outside system, never handed to this registry, is not seen. Send the hashes to take out.
 
 `IR911: The clean-up cannot take out "3f0c5a1b2c9d". Something names it, or once did, or there is no such stored file.` Give whole hashes from the list. A file that was named once is not on it: an older build of a site may still ask for it.
 

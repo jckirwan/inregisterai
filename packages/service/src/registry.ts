@@ -1343,6 +1343,8 @@ export class Registry {
     if (cleanUp !== 'list' && !(Array.isArray(cleanUp) && cleanUp.length > 0 && cleanUp.every(hash => typeof hash === 'string'))) return no('IR912', '"cleanUp" is "list", or the hashes of the files to take out.', 'Send { "cleanUp": "list" } first.');
     const listed = neverNamed(this.root);
     const named = namedIn([this.root, ...(before.manifest.registerFrom ?? []).map(folder => resolve(this.root, folder))], listed);
+    // Content handed in for a page may name a file stored after it came, or one whose strike could not be written.
+    for (const hash of listed) if ([...this.#handedIn.values()].some(text => text.includes(hash))) named.add(hash);
     const locked = new Set(before.lockedAssets ?? []);
     const free = new Map(
       listed.flatMap(hash => {
@@ -1352,7 +1354,7 @@ export class Registry {
       }),
     );
     if (cleanUp === 'list') {
-      const problems: Problem[] = [...free].map(([hash, file]) => ({ code: 'IR910', severity: 'warning', message: `The clean-up would take out ${hash}, ${file.size} bytes, which nothing has named since it was uploaded.`, where: file.path, fix: `Send { "cleanUp": ["${hash}"] }, with each hash to take out.` }));
+      const problems: Problem[] = [...free].map(([hash, file]) => ({ code: 'IR910', severity: 'warning', message: `The clean-up would take out ${hash}, ${file.size} bytes, which nothing has named since it was uploaded. Content kept only in an outside system is not seen: check it does not use this file.`, where: file.path, fix: `Send { "cleanUp": ["${hash}"] }, with each hash to take out.` }));
       return { accepted: true, version: this.#version, problems, written: [] };
     }
     const wrong = cleanUp.filter(hash => !free.has(hash));
@@ -1365,6 +1367,22 @@ export class Registry {
     const written = [...writes.keys(), ...removals];
     this.#adopt(written, options.who, true);
     return { accepted: true, version: this.#version, problems: [], written };
+  }
+
+  /** Content handed in for a page and held in memory (`PUT /content/<page>`), as text, by page. */
+  readonly #handedIn = new Map<string, string>();
+
+  /**
+   * Takes note of content handed in for a page: what it names is in use (0135). Such a file is struck from the list of
+   * those nothing has named, so it stays struck after a restart, when the content itself is gone.
+   */
+  noteContent(page: string, content: unknown): void {
+    this.#catchUp();
+    const text = JSON.stringify(content) ?? '';
+    this.#handedIn.set(page, text);
+    const unnamed = neverNamed(this.root);
+    const still = unnamed.filter(hash => !text.includes(hash));
+    if (still.length < unnamed.length && this.#putInPlace(new Map([[UPLOADS_FILE, uploadsText(still)]]), []) === undefined) this.#adopt([UPLOADS_FILE], undefined, true);
   }
 
   /** What stops each brand the definition does not have from being added. */
