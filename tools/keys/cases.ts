@@ -615,7 +615,7 @@ export const CASES: readonly Case[] = [
       name: 'k-select-arrow',
       route: '/k-select-arrow',
       composition: [
-        { use: 'field-label', props: { for: 'fruit' }, text: { label: 'Fruit' } },
+        { use: 'field-label', props: { for: 'fruit' }, text: { text: 'Fruit' } },
         { use: 'select', props: { field: 'fruit', name: 'fruit', arrowicon: 'search' }, slots: { options: [{ use: 'option', props: { value: 'a' }, text: { label: 'Apple' } }, { use: 'option', props: { value: 'b' }, text: { label: 'Banana' } }] } },
       ],
     },

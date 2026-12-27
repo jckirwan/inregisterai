@@ -203,19 +203,23 @@ function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, li
  * the recipes' own cards.
  */
 export const SHIPPED_LOOKS: Readonly<Record<string, { readonly recipe: string; readonly block: string; readonly names: readonly string[] }>> = {
+  'mui-avatar-variants': { recipe: 'mui-avatar-variants', block: 'avatar', names: ['circular', 'rounded', 'square'] },
   'mui-button-variants': { recipe: 'mui-button-variants', block: 'button', names: ['text', 'outlined', 'contained'] },
   'mui-chip-variants': { recipe: 'mui-chip-variants', block: 'tag', names: ['filled', 'outlined'] },
   'mui-control-variants': { recipe: 'mui-control-variants', block: 'checkbox', names: ['standard'] },
   'mui-radio-variants': { recipe: 'mui-control-variants', block: 'radio', names: ['standard'] },
   'mui-switch-variants': { recipe: 'mui-control-variants', block: 'switch', names: ['standard'] },
   'mui-field-variants': { recipe: 'mui-field-variants', block: 'text-field', names: ['outlined'] },
+  'mui-text-variants': { recipe: 'mui-text-variants', block: 'text', names: ['body1', 'body2', 'caption', 'subtitle1', 'subtitle2', 'overline'] },
   'shadcn-badge-variants': { recipe: 'shadcn-badge-variants', block: 'badge', names: ['secondary', 'destructive', 'outline'] },
   'shadcn-button-variants': { recipe: 'shadcn-button-variants', block: 'button', names: ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] },
   'shadcn-card-variants': { recipe: 'shadcn-card-variants', block: 'card', names: ['panel'] },
   'shadcn-control-variants': { recipe: 'shadcn-control-variants', block: 'checkbox', names: ['labelled'] },
+  'shadcn-heading-variants': { recipe: 'shadcn-heading-variants', block: 'heading', names: ['h1', 'h2', 'h3', 'h4'] },
   'shadcn-radio-variants': { recipe: 'shadcn-control-variants', block: 'radio', names: ['labelled'] },
   'shadcn-switch-variants': { recipe: 'shadcn-control-variants', block: 'switch', names: ['labelled'] },
   'shadcn-field-variants': { recipe: 'shadcn-field-variants', block: 'text-field', names: ['tight'] },
+  'shadcn-text-variants': { recipe: 'shadcn-text-variants', block: 'text', names: ['lead', 'large', 'small', 'muted'] },
   'shadcn-toggle-variants': { recipe: 'shadcn-toggle-variants', block: 'toggle-button', names: ['ghost'] },
 };
 
