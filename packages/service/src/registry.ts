@@ -1100,6 +1100,8 @@ export class Registry {
       ...(variantCards.size === 0 ? {} : { variants: Object.fromEntries(variantCards) }),
       ...(providerCards.size === 0 ? {} : { providers: Object.fromEntries(providerCards), providerSources: this.#providerCode(before, providerCards) }),
       ...(change.removeCards === undefined ? {} : { removeEntries: change.removeCards }),
+      // A language added here takes the base's words as the loader would give them (0139).
+      ...(languages.length === before.manifest.languages.length ? {} : { manifest: { languages } }),
       ...(change.words === undefined ? {} : { words: change.words }),
       ...(change.brands === undefined ? {} : { brands: change.brands }),
       ...Object.fromEntries(SIDE_NAMES.filter(side => change[side] !== undefined).map(side => [side, change[side]])),

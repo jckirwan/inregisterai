@@ -65,6 +65,15 @@ function boundDays(definition: Definition): string[] {
 /** The keys a constraint's words may be under: its own name first, then its rule's. */
 export const constraintWordKeys = (name: string, rule: string): readonly string[] => [`constraint.${name}`, `constraint.${rule}`];
 
+/** The rules' words the site's constraints are met with: of each use that has no words under its own name. */
+export function ruleWordsInUse(definition: Definition): string[] {
+  const words = ownValue(definition.words, definition.manifest.defaultLanguage) ?? {};
+  return inUse(definition).flatMap(use => {
+    const [own, shared] = constraintWordKeys(use.name, use.constraint.rule) as [string, string];
+    return ownValue(words, own) === undefined ? [shared] : [];
+  });
+}
+
 /** The word keys the constraints in use ask for, so none of them is called unused (IR214). */
 export function constraintWords(definition: Definition): string[] {
   return inUse(definition).flatMap(use => [...constraintWordKeys(use.name, use.constraint.rule)]);
