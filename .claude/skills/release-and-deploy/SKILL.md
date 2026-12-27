@@ -37,26 +37,70 @@ Nobody does this by hand. On every push to `main`, `.github/workflows/deploy.yml
 
 If the workflow fails waiting, the site was not deployed: look at the deploy on Render, then run the workflow again from the Actions tab (`workflow_dispatch`).
 
-## 3. The scanner on npm
+## 3. The npm packages
 
-Only when `packages/scan` changed and a release is wanted. The maintainer publishes from a real terminal (npm two-factor sign-in needs one):
+Three packages: `@inregisterai/release`, `@inregisterai/scan` and `@inregisterai/migrate`. The maintainer publishes, from a real terminal (npm's two-step sign-in needs one). An AI tool may run `npm publish --dry-run`, never a publish.
+
+Publish only what changed, and only a version npm does not have (it accepts each once). Keep this order: `migrate` installs the release it was built with and runs the scanner at `SCAN_VERSION` (`packages/migrate/src/site.ts`), so both must be on npm before it.
+
+| Package | Its version is set in |
+|---|---|
+| release | `RELEASE_VERSION` in `packages/web/src/release.ts` (and `server.json`) |
+| scan | `packages/scan/package.json`, the default in `packages/scan/build.ts`, and `SCAN_VERSION` in `packages/migrate/src/site.ts`. A test holds the three together |
+| migrate | `packages/migrate/package.json` and the default in `packages/migrate/build.ts` |
+
+### Before
+
+On a clean checkout of `main`, after the merge and a green `deploy` run:
 
 ```sh
-SCAN_VERSION=<version> bun packages/scan/build.ts <out-dir>
-cd <out-dir> && npm publish --access public
+git status --short        # prints nothing
+bun install --frozen-lockfile
+npm login                 # an account that may publish in the @inregisterai scope
+npm whoami                # prints that account
+npm view @inregisterai/release version   # what npm has now. E404 means it was never published
+npm view @inregisterai/scan version
+npm view @inregisterai/migrate version
 ```
 
-Raise the version for any change a user can see. See `docs/scanning.md`, "Publish the package".
+The three changelogs head the new versions "Unreleased". Put the date on them first if the published files should say it (the two tools carry their changelog in the package).
 
-## The runtime and the migration tool on npm
+### Publish
 
-The maintainer publishes, from a real terminal, in this order:
+Run each block from the top of the repository. After each, wait for the check to print the new version before the next one.
 
-1. The release: `bun packages/release/build.ts`, then `npm publish --access public` in `packages/release/dist`. Its version is `RELEASE_VERSION`.
-2. The scanner, if the version `migrate` runs (`SCAN_VERSION` in `packages/migrate/src/site.ts`) is not on npm yet.
-3. `migrate` last: `bun packages/migrate/build.ts`, then publish `packages/migrate/dist`. It installs the release of the version it was built with, so never publish it first.
+```sh
+# 1. The release
+bun packages/release/build.ts
+(cd packages/release/dist && npm publish --access public)
+npm view @inregisterai/release@"$(node -p "require('./packages/release/dist/package.json').version")" version
 
-See `docs/using-in-a-site.md`, "Publish the package".
+# 2. The scanner
+bun packages/scan/build.ts
+(cd packages/scan/dist && npm publish --access public)
+npm view @inregisterai/scan@"$(node -p "require('./packages/scan/dist/package.json').version")" version
+
+# 3. migrate, last
+bun packages/migrate/build.ts
+(cd packages/migrate/dist && npm publish --access public)
+npm view @inregisterai/migrate@"$(node -p "require('./packages/migrate/dist/package.json').version")" version
+```
+
+To look before publishing, run `npm publish --dry-run --access public` in the same `dist` folder.
+
+### After
+
+In a folder outside the repository, on a small React site that is committed to git:
+
+```sh
+npx @inregisterai/scan@latest src      # writes drift-scan/
+npx @inregisterai/migrate@latest       # shows the plan; answer y
+npm ls @inregister/release             # the release it installed
+```
+
+Then build the site. `migrate` must say it added the release, and the build must pass. npm can take a few minutes to show a new version everywhere.
+
+A version that is wrong cannot be published again. Fix it, raise the version, and publish that. `npm deprecate <package>@<version> "<why>"` warns whoever installs the bad one.
 
 ## 4. The listing in the official MCP registry
 
