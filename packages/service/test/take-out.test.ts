@@ -103,7 +103,7 @@ describe('a brand', () => {
 
   test('the files of its more contrast side go with it, and the side is not left behind', () => {
     accepted(newBrand());
-    accepted({ 'more-contrast': { d: { '--color-text': '#000000' } } });
+    accepted({ 'more-contrast': { d: loadDefinition(root).sides!['more-contrast']!['a']! } });
     expect(existsSync(join(root, 'brands', 'd.more-contrast.css'))).toBe(true);
     expect(refused({ remove: { brands: ['d'] }, 'more-contrast': { d: { '--color-text': '#000000' } } })).toContain('both sets and takes out');
     accepted({ remove: { brands: ['d'] } });
@@ -140,16 +140,21 @@ describe('a scale step', () => {
 
 describe('a change that adds a step and takes one out', () => {
   /** A step of "wash" and one of "fill": each scale asks a floor of a new step, so the door writes floors.json for both. */
-  const wash: Change = { scales: { wash: { steps: ['extra'] } }, brands: { shared: { '--wash-extra': 'var(--wash-muted)', '--wash-extra-text': 'var(--wash-muted-text)' } } };
-  const fill = { scales: { fill: { steps: ['data-9'] } }, shared: { '--data-9': 'var(--data-1)', '--data-9-text': 'var(--data-1-text)' } };
+  const inEach = (settings: Readonly<Record<string, string | null>>): NonNullable<Change['brands']> => ({ a: settings, b: settings, c: settings });
+  const noWash = { '--wash-extra': null, '--wash-extra-text': null };
+  const wash: Change = { scales: { wash: { steps: ['extra'] } }, brands: inEach({ '--wash-extra': 'var(--color-surface)', '--wash-extra-text': 'var(--color-text)' }) };
+  const fill = { scales: { fill: { steps: ['data-9'] } }, settings: { '--data-9': 'var(--data-1)', '--data-9-text': 'var(--data-1-text)' } };
 
   test('saves what the check passed: the step added, the other gone, and the floors of each', () => {
+    // The copy has no packages/ beside it, so a fresh load says each behaviour's code is missing (IR150), before and after.
+    const errors = (one: Registry): string[] => one.problems.filter(problem => problem.severity === 'error').map(problem => `${problem.code} ${problem.where}`);
+    const atStart = errors(registry);
     accepted(wash);
-    accepted({ scales: fill.scales, brands: { shared: { ...fill.shared, '--wash-extra': null, '--wash-extra-text': null } }, remove: { steps: { wash: ['extra'] } } });
+    accepted({ scales: fill.scales, brands: inEach({ ...fill.settings, ...noWash }), remove: { steps: { wash: ['extra'] } } });
     const loaded = loadDefinition(root);
     // What the running registry holds is what a fresh load of the folder gives.
     const again = new Registry(root);
-    expect(again.problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    expect(errors(again)).toEqual(atStart);
     expect(loaded.scales['fill']?.steps.map(String)).toContain('data-9');
     expect(loaded.scales['wash']?.steps.map(String)).not.toContain('extra');
     const measured = loaded.floors.flatMap(floor => [floor.text, floor.on]);
@@ -163,7 +168,7 @@ describe('a change that adds a step and takes one out', () => {
     made.push(tmp2);
     for (const folder of ['definition', 'registered', 'recipes']) cpSync(join(ROOT, folder), join(tmp2, folder), { recursive: true });
     const apart = new Registry(join(tmp2, 'definition'));
-    for (const change of [wash, { brands: { shared: { '--wash-extra': null, '--wash-extra-text': null } }, remove: { steps: { wash: ['extra'] } } }, { scales: fill.scales, brands: { shared: fill.shared } }] as Change[]) {
+    for (const change of [wash, { brands: inEach(noWash), remove: { steps: { wash: ['extra'] } } }, { scales: fill.scales, brands: inEach(fill.settings) }] as Change[]) {
       expect(apart.register(change, { maintainer: true }).problems.filter(problem => problem.severity === 'error')).toEqual([]);
     }
     const other = loadDefinition(join(tmp2, 'definition'));
