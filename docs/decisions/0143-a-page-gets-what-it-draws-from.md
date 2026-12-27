@@ -1,0 +1,30 @@
+# 0143. A page gets what it draws from, not what a card says for its readers
+
+**Status:** Accepted, 2026-12-28, with the merge of the pull request for #405. It settles what [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md) left open, the card text for people and tools, and takes that step out of [0089](0089-a-site-may-be-fixed-at-build-time.md), since every site now has it
+**Box:** Components: block registry and page registry (what a site is handed from them). State: WebSocket
+
+## Context
+
+A card does two jobs. It tells a page what to draw. It also tells people and AI tools what a block is for: its purpose, its other names, how it differs from its neighbours, what each setting means. Helpers and formatters carry worked cases for the check.
+
+A site carried all of it, in `web/definition.json`, and so did every live key. A page reads none of it. On a small site with one page and three recipes the file was 77 KB, gzipped, and four fifths of that was text no visitor could see. The only way to leave it out was `fixedAtBuild`, which also stops a site following its registry.
+
+## Decision
+
+- **What a page is handed holds only what a page reads.** `webBundle` leaves out what a card says for its readers: `purpose`, `aliases`, `distinctFrom`, `together`, `drag`, `alsoMakes`, `madeFrom`, `builtOn`, `remakes`, `targets`, and the descriptions inside the schemas of its settings, words, events and local values. Behaviours keep their kind and what they read. Helpers keep their shapes, and the steps of a site's own. Formatters keep their kind and settings.
+- **No card is left out.** Every atom, block and page a site has is still there by name, so the next live change may use any of them.
+- **It is one function, for a build and for the registry.** Both cut the same pieces and name the same hashes, so a site still fetches only what changed. A change to a card's text changes no hash, and reaches no visitor.
+- **The text stays where it is read.** The definition, the check, the door, `find`, `get`, the shared list, `registry/shared-list.json` and the reference have every word, as before.
+- **A site fixed at build time** still leaves out the cards and rules its pages do not reach. It keeps a site's own helpers, which are steps and not code ([0084](0084-a-sites-own-helper-is-steps-not-code.md)). It used to lose them.
+
+## Turned down
+
+- **Leave out the text in the build alone, and mark the pieces as cut.** Then a site and its registry hold two forms of one piece, and each reader must know which it has.
+- **Leave out the atoms a site's pages do not use, and fetch them when a live change needs one.** It saves about 7 KB more, and makes some changes wait for a second fetch.
+- **Send the text on its own live key.** Nothing on a page asks for it. The tools that do ask read the registry over MCP and HTTP.
+
+## Consequences
+
+- `web/definition.json`, the `definition` key and the `def:` pieces are smaller. `purpose` and the rest are no longer in them, so code that read a card's text from there reads the shared list.
+- A site built with an earlier release finds the hash of each piece that held such text changed. It fetches those pieces once, keeps them, and is in step again. It draws the same.
+- A test holds a small site's `web/definition.json` to a budget.

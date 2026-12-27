@@ -310,6 +310,8 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 
 A hash is SHA-256 of the value written with its names sorted, cut to 16 hex characters. A follower compares hashes and never works one out. `generate` writes the hashes of what it built into `web/definition.json` as `index`, except for a site fixed at build time. A registry that says its own public address writes it before font and picture addresses, so its `assets` hash differs from a build made without it.
 
+A piece holds what a page draws from. What a card says for people and tools, such as its `purpose`, is in the shared list and not in a piece ([0143](decisions/0143-a-page-gets-what-it-draws-from.md)).
+
 `piecesOf` and `assemble`, in `@inregister/definition`, cut a definition into pieces and put it back.
 
 A page served at `/pages/<name>` carries a small script that does this by itself and puts each new value in place. Sites use `followDefinition` instead: see [using it in a site](using-in-a-site.md#following-a-registry-live).

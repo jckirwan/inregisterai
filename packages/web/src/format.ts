@@ -25,7 +25,7 @@ export interface FormatLanguage {
   readonly words: Words;
 }
 
-type Settings = Omit<Formatter, 'purpose' | 'cases'>;
+export type Settings = Omit<Formatter, 'purpose' | 'cases'>;
 type Code = (value: unknown, settings: Settings, args: Readonly<Record<string, unknown>>, language: FormatLanguage) => string | undefined;
 
 /** A number that can be shown: a finite number, or text that is one, such as a value read from an address. */
@@ -183,7 +183,7 @@ const said = new Set<string>();
  * Writes a value with a named formatter, for one language and region. A formatter the definition does not name is said once on
  * the console and shows the value as plain text: the check refuses it before it gets here (IR314).
  */
-export function formatValue(name: string, formatters: Readonly<Record<string, Formatter>>, value: unknown, args: Readonly<Record<string, unknown>>, language: FormatLanguage): string {
+export function formatValue(name: string, formatters: Readonly<Record<string, Settings>>, value: unknown, args: Readonly<Record<string, unknown>>, language: FormatLanguage): string {
   const formatter = Object.hasOwn(formatters, name) ? formatters[name] : undefined;
   if (formatter === undefined) {
     if (!said.has(name) && said.size < 50) {

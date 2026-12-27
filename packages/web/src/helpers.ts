@@ -5,6 +5,9 @@ import { firstRefused, readDay, readUnavailable } from './blocks/dates.ts';
 import { currentDefinition, currentPage } from './defaults.ts';
 import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
 
+/** A helper as a page has it: without what is only for the check and for readers (0143). */
+export type HelperCard = Omit<Helper, 'purpose' | 'cases'>;
+
 /** The most pages a list may say it has. More than this is a mistake, and draws no links. */
 const MOST_PAGES = 1_000_000;
 
@@ -575,7 +578,7 @@ export const HELPERS = {
 } as const satisfies Readonly<Record<ShippedHelper, HelperCode>>;
 
 /** Whether a name is one of the site's own helpers (0084). A shipped name is always the product's. */
-export const isOwn = (name: string, cards: Readonly<Record<string, Helper>> = {}): boolean => !Object.hasOwn(HELPERS, name) && Object.hasOwn(cards, name) && cards[name]?.steps !== undefined;
+export const isOwn = (name: string, cards: Readonly<Record<string, HelperCard>> = {}): boolean => !Object.hasOwn(HELPERS, name) && Object.hasOwn(cards, name) && cards[name]?.steps !== undefined;
 
 /**
  * Works out one value that goes through a site's own helper, with a limit on the work in it. Past that it gives nothing, and
@@ -598,7 +601,7 @@ export function oneValue(name: string, work: () => unknown): unknown {
  * One of the site's that cannot run, or that does more work than it may, gives nothing, and the rest of the page draws. That is
  * said once, and never with the value. A name with neither code nor steps is a mistake the check should have caught.
  */
-export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en', cards: Readonly<Record<string, Helper>> = {}): unknown {
+export function runHelper(name: string, value: unknown, args: Readonly<Record<string, unknown>>, language = 'en', cards: Readonly<Record<string, HelperCard>> = {}): unknown {
   if (Object.hasOwn(HELPERS, name)) return operate(name, value, args, language);
   if (!isOwn(name, cards)) throw new Error(`There is no helper named "${name}".`);
   return oneValue(name, () => {

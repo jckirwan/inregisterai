@@ -4,6 +4,16 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Changed
+
+- A site downloads less. `web/definition.json` and the live keys hold what a page draws from, and no longer what a card says for people and AI tools: its `purpose`, its other names, what each setting means, and worked cases. Every card is still there, so a site follows its registry as before. Code that read that text from `definition.json` reads `registry/shared-list.json` ([0143](docs/decisions/0143-a-page-gets-what-it-draws-from.md), #405).
+
+### Fixed
+
+- A site fixed at build time (`fixedAtBuild`) keeps its own helpers. They were left out, and a value that went through one could not be worked out ([0143](docs/decisions/0143-a-page-gets-what-it-draws-from.md), #405).
+
 ## 0.18.0 - 2026-12-27
 
 ### Changed

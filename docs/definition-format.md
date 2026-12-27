@@ -1003,7 +1003,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | Path | For |
 |---|---|
 | `web/brands.css` | One stylesheet holding every brand, switched by `data-brand` |
-| `web/definition.json` | Everything the web target needs to draw pages, with the helpers' shapes and cases |
+| `web/definition.json` | Everything the web target needs to draw pages. What a card says for people and tools, such as its `purpose`, is in the shared list and not here ([0143](decisions/0143-a-page-gets-what-it-draws-from.md)) |
 | `web/words.<language>.json` | Words for the web |
 | `web/words.ts` | A typed `word(key, values)`, `setLanguage()`, and the `WordKey` and `Language` types, for an app that draws its own screens while it moves over. Blocks never use it |
 | `tokens/tokens.json` | Every setting's final value, per brand |

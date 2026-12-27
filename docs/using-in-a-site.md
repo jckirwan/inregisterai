@@ -639,7 +639,7 @@ A site that follows a registry still loads only the blocks it was built with. A 
 
 `generate` then writes:
 
-- `web/definition.json` with the cards your pages reach, and no text for people and tools;
+- `web/definition.json` with only the cards your pages reach;
 - `web/ir-atoms.css`, the release's stylesheet without the classes only other atoms write. Import it in place of the release's;
 - `web/jsx.d.ts` with those atoms only, so `<ir-slider>` in React code fails the type check when no page uses it.
 
@@ -657,10 +657,10 @@ For a sample shop of about twenty atoms on two pages, gzipped:
 
 | File | Before | Fixed at build time |
 |---|---|---|
-| `web/definition.json` | 52 KB | 4.7 KB |
-| The atoms stylesheet | 22.9 KB | 17.1 KB |
+| `web/definition.json` | 14.2 KB | 5.4 KB |
+| The atoms stylesheet | 26.0 KB | 19.5 KB |
 
-`packages/release/test/fixed-at-build.test.ts` holds both to a budget.
+`packages/release/test/fixed-at-build.test.ts` holds both to a budget, and the first column's `web/definition.json` too.
 
 ## Following only the brand
 

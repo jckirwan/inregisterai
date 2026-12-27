@@ -8,7 +8,9 @@
 import { ownValue } from './own.ts';
 import type { Bind, Helper, ShippedHelper } from './types.ts';
 
-type Cards = Readonly<Record<string, Helper>>;
+/** Worked cases and a purpose are for the check and for readers. A page is handed neither (0143). */
+type Card = Omit<Helper, 'purpose' | 'cases'>;
+type Cards = Readonly<Record<string, Card>>;
 
 /**
  * What one card may be. A helper is for a tone, a label or a count, so these are small: the largest bind in this repository
@@ -127,9 +129,9 @@ class Over extends Error {
 
 /** Every arg at once: a bare `@args`. */
 const ALL_ARGS = 'args.*';
-const stepsOf = (card: Helper | undefined): [string, unknown][] => (typeof card?.steps === 'object' && card.steps !== null ? Object.entries(card.steps) : []);
+const stepsOf = (card: Card | undefined): [string, unknown][] => (typeof card?.steps === 'object' && card.steps !== null ? Object.entries(card.steps) : []);
 /** A site's own helper by its name. A shipped name is always the product's, whatever a card says. */
-const ownCard = (name: string, cards: Cards): Helper | undefined => (Object.hasOwn(HOLDS, name) ? undefined : ownValue(cards, name)?.steps === undefined ? undefined : ownValue(cards, name));
+const ownCard = (name: string, cards: Cards): Card | undefined => (Object.hasOwn(HOLDS, name) ? undefined : ownValue(cards, name)?.steps === undefined ? undefined : ownValue(cards, name));
 
 /**
  * Each value typed in a card is counted on its own, as `words:` or `typed:` and a number. Two that differ are both within the
