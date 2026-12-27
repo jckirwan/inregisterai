@@ -9,7 +9,7 @@ The registry keeps a definition as files. A card, a call, content and a brand ea
 
 ## Decision
 
-1. **One rule for a name that becomes a file.** Letters, digits, dots, hyphens and underscores, starting with a letter, a digit or an underscore, at most 100. The door holds every new name to it (IR913), and the check holds a definition's own files to it (IR190). A kind with a stricter rule, such as a brand, keeps it.
+1. **One rule for a name that becomes a file.** Letters, digits, dots, hyphens and underscores, starting with a letter, a digit or an underscore, at most 100. The door holds every new name to it (IR913), and the check warns of one in a definition's own files (IR190). It only warns, since an older registry may already hold such a name: saved work with one is laid back at the next start, and the name still leads nowhere outside. A kind with a stricter rule, such as a brand, keeps it.
 2. **One place decides where a file is written.** Every write and every removal asks for its place first. The place must really be in the definition's folder, with links followed (IR914). The one other place is a card's own file in a folder the owner names in `registerFrom`, where the card already is. Saved files laid back at start and a project's folder ask the same way.
 3. **Two names that differ only in capital letters are not both written** (IR915), because some disks hold them as one file.
 4. **Code is read from known folders only.** They are the definition, the folders in `registerFrom`, and the product's own web code. The file must be an ordinary file of at most 500,000 bytes. Anything else is a load problem (IR100), and the rest of the definition is still read.
