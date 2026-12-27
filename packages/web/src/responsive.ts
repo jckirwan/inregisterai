@@ -120,7 +120,9 @@ export class SizeWatch {
   #container(name: string | undefined): Element | undefined {
     const selector = name === undefined ? `[${CONTAINER_ATTRIBUTE}]` : `[${CONTAINER_ATTRIBUTE}="${name}"]`;
     const found = this.#element.parentElement?.closest(selector) ?? undefined;
-    if (found === undefined && !this.#warned) {
+    // Off the page, what is around it is not there yet, and it looks again as it goes on. On a server nothing is laid out to
+    // measure, and the page's own stylesheet does the work (issue 409).
+    if (found === undefined && !this.#warned && this.#element.isConnected && this.#element.ownerDocument.documentElement.clientWidth > 0) {
       this.#warned = true;
       console.warn(
         `InRegisterAi: ${this.#element.localName} follows ${name === undefined ? 'the nearest container' : `the container "${name}"`}, but none is around it. It uses its smallest value. Mark a node around it with "container"${name === undefined ? '' : `: "${name}"`}.`,

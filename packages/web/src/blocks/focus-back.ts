@@ -1,3 +1,4 @@
+import { moveFocus } from '../quiet-focus.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
 
 /**
@@ -18,7 +19,7 @@ export function focusBack(opener: Element | null, window: Element): () => void {
   }
   const takes = (one: HTMLElement): boolean => {
     if (!one.isConnected || one.closest('[inert]') !== null) return false;
-    one.focus();
+    moveFocus(one);
     return doc.activeElement === one;
   };
   return () => {

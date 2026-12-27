@@ -1,3 +1,4 @@
+import { moveFocus } from '../quiet-focus.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
 const POPUPS = ['menu', 'listbox', 'tree', 'grid', 'dialog'] as const;
@@ -47,7 +48,7 @@ export const behaviour: Behaviour = {
       const chosen = items.find(one => one.getAttribute('aria-selected') === 'true');
       const item = last ? items[items.length - 1] : (chosen ?? items[0]);
       last = false;
-      item?.focus();
+      if (item !== undefined) moveFocus(item);
     };
     element.addEventListener('keydown', onKey);
     return {
