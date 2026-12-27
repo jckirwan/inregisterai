@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
-import { checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { dropContrastSides, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 import type { CompositionNode } from '@inregister/definition';
 
@@ -10,6 +10,7 @@ setDefaultTimeout(WHOLE_CHECK_LIMIT);
 const tick = (tone: string, use = 'checkbox') => ({ use, props: { tone }, text: { label: 'Note' as never } });
 const on = (nodes: readonly CompositionNode[], settings: Readonly<Record<string, string>> = {}) =>
   checkWith((d: Mutable<Definition>) => {
+    dropContrastSides(d);
     Object.assign(d.brands['a'] ?? {}, settings);
     (entry(d, 'home-page').composition ??= []).push(...(structuredClone(nodes) as Mutable<CompositionNode>[]));
   }).filter(one => one.code === 'IR505' || one.code === 'IR513' || one.code === 'IR533' || one.code === 'IR105');

@@ -127,13 +127,19 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   return { floors, hover };
 }
 
+export interface PairContrast {
+  readonly ratio: number;
+  /** The settings read as the pair is drawn: another stands in for one the brand leaves unset. */
+  readonly drawn: readonly [string, string];
+}
+
 /**
  * The contrast of each pair of settings a floor reads in one brand, by the pair as the floor asks for it, and the least where
  * it is read more than once. A pair that cannot be measured is left out, and so is a floor on a tint the product mixes: the
  * tint moves with the colour it is mixed from, and is held to its floor.
  */
-export function floorContrasts(definition: Definition, id: string): ReadonlyMap<string, number> {
-  const out = new Map<string, number>();
+export function floorContrasts(definition: Definition, id: string): ReadonlyMap<string, PairContrast> {
+  const out = new Map<string, PairContrast>();
   const tokens = definition.brands[id] ?? {};
   const shared = definition.sharedTokens;
   const { floors } = brandFloors(definition, tokens, floorsRead(definition));
@@ -151,7 +157,7 @@ export function floorContrasts(definition: Definition, id: string): ReadonlyMap<
       if (measured.kind === 'ratio') ratio = measured.ratio;
     }
     const pair = `${asked.text} on ${asked.on}`;
-    if (ratio !== undefined) out.set(pair, Math.min(ratio, out.get(pair) ?? ratio));
+    if (ratio !== undefined && ratio < (out.get(pair)?.ratio ?? Infinity)) out.set(pair, { ratio, drawn: [floor.text, floor.on] });
   }
   return out;
 }

@@ -1,4 +1,4 @@
-import { SIDE_NAMES, SIDE_WORDS, heldKinds, ownValue, parseColour, resolveToken, sideFile, sideOf, withSide } from '@inregister/definition';
+import { SIDE_NAMES, SIDE_WORDS, heldKinds, ownValue, parseColour, referencesIn, resolveToken, sideFile, sideOf, withSide } from '@inregister/definition';
 import type { Definition, KindRule, SideName, Tokens } from '@inregister/definition';
 import { checkBrands, floorContrasts, unsafeBrandText, unsafeValueProblem } from './brands.ts';
 import { checkImages } from './images.ts';
@@ -144,16 +144,66 @@ function sideValues(definition: Definition, held: ReadonlyMap<string, readonly K
   return out;
 }
 
-/** IR545: each pair the floors read is at least as far apart with a more contrast side as without it. */
-function lowered(without: Definition, laid: Definition, brand: string, side: SideName): Problem[] {
+interface Lowered {
+  readonly pair: string;
+  readonly ratio: number;
+  readonly was: number;
+  readonly drawn: readonly string[];
+}
+
+/** Each pair the floors read that is closer together with the side than without it. */
+function lowered(without: Definition, laid: Definition, brand: string): Lowered[] {
   const before = floorContrasts(without, brand);
-  const file = sideFile(brand, side);
-  return [...floorContrasts(laid, brand)].flatMap(([pair, ratio]) => {
-    const was = before.get(pair);
-    if (was === undefined || ratio >= was - 0.005) return [];
-    const [text, on] = pair.split(' on ');
-    return [error('IR545', `On the ${SIDE_WORDS[side]} of brand "${brand}", "${text}" on "${on}" has a contrast of ${ratio.toFixed(2)}, lower than the ${was.toFixed(2)} without the side.`, `${file}: ${pair}`, `Pick colours in ${file} that leave the two at least as far apart as they are without it.`)];
+  return [...floorContrasts(laid, brand)].flatMap(([pair, { ratio, drawn }]) => {
+    const was = before.get(pair)?.ratio;
+    return was === undefined || ratio >= was - 0.005 ? [] : [{ pair, ratio, was, drawn }];
   });
+}
+
+/** The first setting the side writes that a setting reads, itself included, or undefined. */
+function writtenBy(name: string, tokens: Tokens, shared: Tokens, differs: Tokens, seen: Set<string> = new Set()): string | undefined {
+  if (seen.has(name)) return undefined;
+  seen.add(name);
+  if (Object.hasOwn(differs, name)) return name;
+  for (const read of referencesIn(ownValue(tokens, name) ?? ownValue(shared, name) ?? '')) {
+    const found = writtenBy(read, tokens, shared, differs, seen);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** IR545, said once for each setting of the side that brings pairs closer: the worst of them, and how many more. */
+function saidLowered(definition: Definition, pairs: readonly Lowered[], brand: string, side: SideName): Problem[] {
+  const file = sideFile(brand, side);
+  const merged = withSide(definition, brand, side).brands[brand] as Tokens;
+  const differs = sideOf(definition, brand, side) ?? {};
+  const causes = new Map<string, Lowered[]>();
+  for (const one of pairs) {
+    const cause = one.drawn.map(name => writtenBy(name, merged, definition.sharedTokens, differs)).find(Boolean) ?? one.pair;
+    causes.set(cause, [...(causes.get(cause) ?? []), one]);
+  }
+  return [...causes].map(([cause, those]) => {
+    const worst = those.reduce((most, one) => (one.ratio / one.was < most.ratio / most.was ? one : most));
+    const [text, on] = worst.pair.split(' on ');
+    const more = those.length - 1;
+    const rest = more === 0 ? '' : ` ${more} more ${more === 1 ? 'pair is' : 'pairs are'} brought closer by it too.`;
+    return error(
+      'IR545',
+      `On the ${SIDE_WORDS[side]} of brand "${brand}", "${cause}" brings "${text}" on "${on}" to a contrast of ${worst.ratio.toFixed(2)}, lower than the ${worst.was.toFixed(2)} without the side.${rest}`,
+      `${file}: ${cause}`,
+      `Change "${cause}" in ${file} so the pair is at least as far apart as without it, or take it out of that file. This file is what a reader who asks for more contrast sees, so a change to brands/${brand}.css is held to it too.`,
+    );
+  });
+}
+
+/** What to do about a pair under its floor on a more contrast side: the person may only have changed the brand. */
+function followSide(problem: Problem, brand: string, side: SideName): Problem {
+  const file = sideFile(brand, side);
+  const [, pair] = problem.where.split(`${file}: `);
+  if (problem.code !== 'IR505' || pair === undefined || !pair.includes(' on ')) return problem;
+  // A surface the product mixes, such as a row's tint, is no setting.
+  const named = pair.split(' on ').filter(name => name.startsWith('--')).map(name => `"${name}"`).join(' or ');
+  return { ...problem, fix: `Set ${named} in ${file} to a colour that reaches the least named. That file is what a reader who asks for more contrast sees, so a colour that passes in brands/${brand}.css must reach it there too.` };
 }
 
 export function checkBrandSides(definition: Definition): Problem[] {
@@ -187,14 +237,20 @@ export function checkBrandSides(definition: Definition): Problem[] {
       const without = rules(under);
       const after = more ? brandRules({ ...alone(withSide(definition, brand, side), brand), moreContrast: true }) : rules(side);
       // What the dark side adds is told by what it says. A more contrast side is measured at higher floors, where a fault of the
-      // brand reads differently, so it is told by the place: one mistake is said once, and measured again when it is put right.
+      // brand reads differently, so it is told by the place: one the brand has, on the light or under this side, is said once,
+      // and measured again when it is put right.
       const said = (problem: Problem): string => `${problem.code} ${more ? problem.where : problem.message}`;
-      const already = new Set(without.map(said));
-      out.push(...after.filter(problem => !already.has(said(problem)) && ofASide(problem)).map(problem => onSide(problem, brand, side)));
-      if (!more) continue;
-      const lower = lowered(alone(under === undefined ? definition : withSide(definition, brand, under), brand), alone(withSide(definition, brand, side), brand), brand, side);
+      const already = new Set([...without, ...(more ? rules(undefined) : [])].map(said));
+      const added = after.filter(problem => !already.has(said(problem)) && ofASide(problem)).map(problem => onSide(problem, brand, side));
+      if (!more) {
+        out.push(...added);
+        continue;
+      }
+      out.push(...added.map(problem => followSide(problem, brand, side)));
       // A pair that fails its floor without the side is said there.
-      out.push(...lower.filter(problem => !already.has(`IR505 ${problem.where.replace(file, `brands/${brand}.css`)}`) && !already.has(`IR505 ${problem.where.replace(file, sideFile(brand, 'dark'))}`)));
+      const lower = lowered(alone(under === undefined ? definition : withSide(definition, brand, under), brand), alone(withSide(definition, brand, side), brand), brand);
+      const failing = lower.filter(one => !already.has(`IR505 brands/${brand}.css: ${one.pair}`) && !already.has(`IR505 ${sideFile(brand, 'dark')}: ${one.pair}`));
+      out.push(...saidLowered(definition, failing, brand, side));
     }
   }
   return out;

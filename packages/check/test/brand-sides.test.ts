@@ -133,9 +133,14 @@ describe('a brand may have a more contrast side (0130)', () => {
   });
 
   test('IR544: a line may be drawn thicker, never thinner', () => {
-    expect(codes(sided('more-contrast', { '--rule-width': '4px' }))).toEqual([]);
-    expect(codes(sided('more-contrast', { '--rule-width': '0px' }))).toEqual(['IR544']);
-    expect(codes(sided('more-contrast', { '--rule-width': 'thin' }))).toContain('IR544');
+    // On brand a, whose side already reaches the raised floors.
+    const width = (value: string) =>
+      checkWith(d => {
+        ((d as Mutable<Definition>).sides as Record<string, Record<string, Record<string, string>>>)['more-contrast']!['a']!['--rule-width'] = value;
+      });
+    expect(codes(width('4px'))).toEqual([]);
+    expect(codes(width('0px'))).toEqual(['IR544']);
+    expect(codes(width('thin'))).toContain('IR544');
   });
 
   test('IR538 and IR539 are said of this side too', () => {
@@ -156,8 +161,19 @@ describe('a brand may have a more contrast side (0130)', () => {
       const sides = (d as Mutable<Definition>).sides as Record<string, Record<string, Record<string, string>>>;
       sides['more-contrast']!['a']!['--color-text'] = '#2A3452';
     });
-    expect([...new Set(found.map(problem => problem.code))]).toEqual(['IR545']);
-    expect(found.some(problem => problem.where === 'brands/a.more-contrast.css: --color-text on --color-surface')).toBe(true);
+    // Said once for the setting that does it, with the worst pair and how many more.
+    expect(codes(found)).toEqual(['IR545']);
+    expect(found[0]?.where).toBe('brands/a.more-contrast.css: --color-text');
+    expect(found[0]?.message).toMatch(/\d+ more pairs are brought closer by it too\./);
+  });
+
+  test('a change to the brand that the side does not follow names the side\'s file', () => {
+    const found = checkWith(d => {
+      (d.brands['a'] as Record<string, string>)['--color-action'] = '#B00000';
+    });
+    const under = found.filter(problem => problem.code === 'IR505');
+    expect(under.length).toBeGreaterThan(0);
+    expect(under.every(problem => problem.fix?.includes('brands/a.more-contrast.css') === true)).toBe(true);
   });
 
   test('IR546: a dark more contrast side needs a dark side', () => {

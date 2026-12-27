@@ -1,6 +1,6 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
-import { checkWith, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { dropContrastSides, checkWith, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
@@ -8,6 +8,7 @@ setDefaultTimeout(WHOLE_CHECK_LIMIT);
 /** What brand A is told, with a dark panel and these settings. */
 const wheres = (settings: Readonly<Record<string, string>>): string[] =>
   checkWith(d => {
+    dropContrastSides(d);
     Object.assign((d as Mutable<Definition>).brands['a'] ?? {}, { '--inverse-panel': '#101418', ...settings });
   }).map(problem => problem.where);
 

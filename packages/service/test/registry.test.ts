@@ -444,6 +444,9 @@ describe('register: brands', () => {
   test('a setting is changed and the rest of the file and its comments stay', () => {
     const path = join(root, 'brands', 'a.css');
     const before = readFileSync(path, 'utf8');
+    // Without the more contrast sides, which would ask 7 of this red (0130).
+    for (const side of ['more-contrast', 'dark.more-contrast']) rmSync(join(root, 'brands', `a.${side}.css`));
+    registry = new Registry(root);
     const answer = registry.register({ brands: { a: { '--color-action': '#B00000' } } });
     expect(answer.accepted).toBe(true);
     expect(answer.written).toEqual(['brands/a.css']);

@@ -159,8 +159,13 @@ async function under(page: Page, label: string, place: string, hover = false): P
 /** What the check refuses of this tone in these places of this brand. */
 function refusals(brand: string, tone: string): string[] {
   const site = structuredClone(sites.get(brand)!);
+  // The sample's more contrast sides ask more of a tone than the 3 to 1 this measures (0130).
+  const sides = { ...site.sides };
+  delete sides['more-contrast'];
+  delete sides['dark.more-contrast'];
   const page = { name: 'ticks-page', file: 'pages/ticks-page.json', level: 'page', kind: 'composition', purpose: 'Ticks in every place.', route: '/ticks', composition: places(tone) };
   Object.assign(site.entries, { 'ticks-page': page });
+  Object.assign(site, { sides });
   const setting = tone.startsWith('data') ? `--${tone}` : `--color-${tone}`;
   const found = check(site).filter(one => (one.code === 'IR505' && one.message.includes('in a tone') && one.where.startsWith(`brands/a.css: ${setting} `)) || (one.code === 'IR513' && one.message.includes(`"${tone}"`)));
   return found.map(one => `${one.code} ${one.where}: ${one.message}`);
