@@ -1,0 +1,13 @@
+{
+  "story": "A block is named with a slash, as if it could be kept in a folder of its own.",
+  "entries": [
+    {
+      "name": "team/member-line",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A line of the team's list, with room for more.",
+      "slots": ["line"],
+      "composition": [{ "use": "stack", "slots": { "items": [{ "outlet": "line" }] } }]
+    }
+  ]
+}

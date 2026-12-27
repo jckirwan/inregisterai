@@ -106,6 +106,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
   'spacers-in-a-row.json': ['IR179'],
   'two-pages-one-route.json': ['IR189'],
+  'name-no-file-can-have.json': ['IR190'],
+  'composition-that-names-code.json': ['IR191'],
   // Read as if it were not there, so no other rule walks it.
   'nested-too-deep.json': ['IR182'],
   'pagination-to-a-script.json': ['IR137'],

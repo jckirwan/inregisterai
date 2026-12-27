@@ -10,7 +10,7 @@ import type { Scale, ScaleFile, Schema } from './types.ts';
 
 /** The brand setting a step reads, such as `--space-4` for step 4 of `space`. */
 export function stepSetting(scale: Scale, step: string | number): string {
-  return ownValue(scale.settings, String(step)) ?? scale.reads.replace('{step}', String(step));
+  return ownValue(scale.settings, String(step)) ?? scale.reads.replace('{step}', () => String(step));
 }
 
 /**

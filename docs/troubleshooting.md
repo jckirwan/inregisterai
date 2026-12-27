@@ -86,6 +86,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR187 | A page marks a place for the site's content twice, or inside a list (`"app-shell-page" marks the place "content" twice. A place for the site's content is one element.`) | Mark it once, outside any `each`. For a second place, give it another name in the page's `slots` |
 | IR188 | A `bar` with `bare` has nothing behind it, and holds something with no fill of its own. What scrolls under it would show through its words | Give a button there `emphasis: primary` and no `wash`, or take `bare` off |
 | IR189 | `"pricing-page" and "plans-page" share the route "/demo/pricing", so only one of them can be shown there.` Or two routes that differ only in a parameter's name, such as `/a/:id` and `/a/:slug` (`[id]` and `{id}` are read the same), or in a slash at the end | Give one page a route of its own, or take it out. `/a/:id` beside `/a/new` is fine, since a router can tell them apart. `migrate upgrade` does not do this: which page keeps the address is yours to say ([0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)) |
+| IR190 | `The card name "team/member-line" cannot be the name of a file, and files are named after it.` The same is said of a call, a page's content key, a variant set, a provider, a brand and a language | Use letters, digits, dots, hyphens and underscores, starting with a letter or a digit, at most 100 of them. `team.list` is fine. Change the name where it is used too |
+| IR191 | `"member-line" has "targets", and only a coded atom or a behaviour names code. Nothing reads it.` (a warning) | Take `targets` out of the card |
 | IR174 | `The variant set "x" is for "y", which is not a block in this registry.` (or a setting the block does not take, a bad variant name or `as`, or a full variant name two sets both give) | Name a registered block, use a setting the block accepts, and give one of two sets that share a name its own `as`. See [0063](decisions/0063-a-variant-is-a-named-look-for-one-block.md) and [0070](decisions/0070-a-variant-is-asked-for-within-its-sets-name.md). |
 | IR175 | `The variant "x" of "y" gives "z" the typed-in value "...". A variant points at a brand setting or a step, never a value.` | Use a step of the scale the setting takes. The brand owns every value. |
 | IR181 | `"trip-page" gives "day-grid" a "month" that nothing on the page can change, so a person with a pointer or a finger is stuck on it.` | Use the block that joins it to its buttons, here `calendar`, or `date-range` in a form. To make your own, bind the setting to a `@local` or `@state` value and set it from the buttons beside it. A value nothing sets is refused as one typed in is ([0086](decisions/0086-a-calendar-is-one-coded-grid-and-two-recipes.md)) |
@@ -404,6 +406,18 @@ The clean-up of unused files, `register` with `cleanUp` ([0135](decisions/0135-p
 `IR911: The clean-up cannot take out "3f0c5a1b2c9d". Something names it, or once did, or there is no such stored file.` Give whole hashes from the list. A file that was named once is not on it: an older build of a site may still ask for it.
 
 `IR912: "cleanUp" is sent alone` (or is not `"list"` or a list of hashes). Send the rest of the change in a call of its own.
+
+### The door (IR913 to IR916)
+
+Where a change may write, and what a name may be ([0142](decisions/0142-names-and-code-stay-in-the-definition.md)). Nothing is written when one of these is said.
+
+`IR913: "team/list" cannot be the name of a call here.` Files are named after the things in a change, so a new name has letters, digits, dots, hyphens and underscores only, starts with a letter or a digit, and has at most 100 of them. A name such as `team.list` is fine.
+
+`IR914: "content/home.en.json" is not a place inside the definition folder.` The registry writes only in the definition's own folder, and to a card where it already is in a folder named in `registerFrom`. If a folder of the definition is a link to somewhere else, put a real folder there.
+
+`IR915: "compositions/Promo.json" and "compositions/promo.json" differ only in capital letters, and some disks hold both as one file.` Use the name that is there as it is written, or give the new one another name.
+
+`IR916: "promo" is not coded, so its card takes no "targets".` Take `targets` out. Only a behaviour names its code through the door, and only the maintainer may send that (IR903). A coded atom is not sent through the door at all.
 
 ### The registry (IR7xx)
 

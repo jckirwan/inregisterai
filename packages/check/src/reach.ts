@@ -112,7 +112,7 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
     const said: Problem[] = [];
     const inner = `${at}#`;
     checkSettingValue({ ...visit, where: inner }, block, setting, value, wanted, said);
-    out.push(...said.map(problem => ({ ...problem, where: problem.where.replace(`${inner}.props.`, `${at}.`) })));
+    out.push(...said.map(problem => ({ ...problem, where: problem.where.replace(`${inner}.props.`, () => `${at}.`) })));
     for (const other of settingsThatReach(part, setting)) {
       if (ownValue(node.props, other) === undefined) continue;
       out.push(
@@ -137,7 +137,7 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
   );
   const before = new Set(togetherProblems(block as BlockCard, { ...part, props: literal }, at, card.name).map(problem => problem.message));
   for (const problem of togetherProblems(block as BlockCard, { ...part, props: { ...literal, ...valid } }, at, card.name)) {
-    if (!before.has(problem.message)) out.push({ ...problem, where: problem.where.replace(`${at}.props.`, `${at}.`) });
+    if (!before.has(problem.message)) out.push({ ...problem, where: problem.where.replace(`${at}.props.`, () => `${at}.`) });
   }
 }
 

@@ -9,6 +9,8 @@ export { BASE_ICON_SET, loadDefinition, variantKey, variantKeys, withVariantSett
 export { BLOCK_ICONS, brandIconSet, canonicalIcon, findIcon, iconUses, iconsUsed, settingsWith, splitIconName } from './icons.ts';
 export { iconsMeant } from './icon-meanings.ts';
 export { ownValue } from './own.ts';
+export { FILE_NAME_WORDS, MOST_CODE_BYTES, MOST_FILE_NAME, importedPaths, isFileName, isInside, readCode, realPlace } from './place.ts';
+export type { CodeRead } from './place.ts';
 export { SIDE_FILE, SIDE_NAMES, SIDE_WORDS, darkPictureKey, sideFile, sideOf, withSide } from './sides.ts';
 export type { BrandSides, SideName } from './sides.ts';
 export { fillOptional, writtenSettings } from './optional.ts';

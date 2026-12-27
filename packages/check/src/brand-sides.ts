@@ -87,9 +87,9 @@ function onSide(problem: Problem, brand: string, side: SideName): Problem {
   const words = `On the ${SIDE_WORDS[side]} of brand`;
   return {
     ...problem,
-    message: problem.message.startsWith(`In brand "${brand}", `) ? problem.message.replace('In brand', words) : `${words} "${brand}": ${problem.message}`,
-    where: problem.where.replace(lightFile, file),
-    ...(problem.fix === undefined ? {} : { fix: problem.fix.replaceAll(lightFile, file) }),
+    message: problem.message.startsWith(`In brand "${brand}", `) ? problem.message.replace('In brand', () => words) : `${words} "${brand}": ${problem.message}`,
+    where: problem.where.replace(lightFile, () => file),
+    ...(problem.fix === undefined ? {} : { fix: problem.fix.replaceAll(lightFile, () => file) }),
   };
 }
 

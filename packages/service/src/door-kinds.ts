@@ -69,8 +69,8 @@ export function newStepFloors(before: Definition, sent: Readonly<Record<string, 
       const setting = stepSetting(scale, step);
       for (const need of scale.floors ?? []) {
         if (need.steps !== undefined && !need.steps.includes(step)) continue;
-        const text = (need.text ?? '{setting}').replaceAll('{setting}', setting);
-        const on = need.on.replaceAll('{setting}', setting);
+        const text = (need.text ?? '{setting}').replaceAll('{setting}', () => setting);
+        const on = need.on.replaceAll('{setting}', () => setting);
         if ([...before.floors, ...out].some(floor => floor.text === text && floor.on === on && floor.min >= need.min)) continue;
         out.push({ text, on, min: need.min, kind: need.min >= 4.5 ? 'text' : 'non-text', why: `The step "${step}" of the scale "${name}" must be seen on what it sits on.` } as Floor);
       }

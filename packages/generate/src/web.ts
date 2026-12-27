@@ -4,9 +4,9 @@ import type { BlockWriter } from './sides.ts';
 import { createHash } from 'node:crypto';
 import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import { dirname, isAbsolute, join, relative, resolve, sep } from 'node:path';
+import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -598,7 +598,7 @@ export function scaleRules(definition: Definition): string {
       for (const step of scale.steps) {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
-        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', own))}`);
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
         const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
         const held = ON_CHILDREN.has(setting) ? '>*' : '';
@@ -813,11 +813,9 @@ export function ownerCode(definition: Definition, name: string): string | undefi
   if (typeof file !== 'string' || !/\.(?:js|ts|tsx|mjs)$/.test(file)) return undefined;
   try {
     const path = resolve(definition.root, dirname(owner.file), file);
-    if (!existsSync(path)) return undefined;
-    const real = realpathSync(path);
-    const inside = relative(realpathSync(definition.root), real);
-    if (inside === '' || inside.startsWith('..') || isAbsolute(inside)) return undefined;
-    return new Bun.Transpiler({ loader: real.endsWith('.tsx') ? 'tsx' : real.endsWith('.ts') ? 'ts' : 'js' }).transformSync(readFileSync(real, 'utf8'));
+    const code = readCode(path, [realpathSync.native(definition.root)]);
+    if (code === undefined || 'why' in code) return undefined;
+    return new Bun.Transpiler({ loader: code.real.endsWith('.tsx') ? 'tsx' : code.real.endsWith('.ts') ? 'ts' : 'js' }).transformSync(code.text);
   } catch {
     return undefined;
   }
