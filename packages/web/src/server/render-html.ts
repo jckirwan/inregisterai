@@ -169,6 +169,9 @@ function draw(options: ServerPageOptions): string {
     early.mark();
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
     markMade(host);
+    // Nothing waits to come into view on a server, whatever the process around this drawing can do: the browser adopts
+    // these elements as they are and watches none of them, so one left waiting would stay unseen for good.
+    for (const waiting of host.querySelectorAll('[data-ir-enter-wait]')) waiting.removeAttribute('data-ir-enter-wait');
     sayControls(host);
     const css = layoutCss(host);
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
