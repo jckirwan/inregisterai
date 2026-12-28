@@ -47,8 +47,9 @@ export class IrMasonry extends IrBlock {
     this.#size.follow(columns);
     const named = this.scaleStep('gap', '4');
     const gap = ownValue(OLD_GAPS, named) ?? named;
-    // Rows stay their natural height until the blocks are measured, so a page drawn on a server, or before this runs, still reads well.
-    this.paint(`ir:grid ir:min-w-0 ir:items-start ir-gap-x-${gap} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
+    // Rows stay their natural height until the blocks are measured, with the gap between them, so a page drawn on a server, or
+    // before this runs, still reads well and does not move when the blocks are placed (issue 421).
+    this.paint(`ir:grid ir:min-w-0 ir:items-start ir-gap-${gap} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`);
     // Placing the blocks changes the sizes this watches, so a size change is answered on the next frame. Answered inside
     // the observer's own turn, it would make the observer fire again in the same frame ("ResizeObserver loop").
     this.#watch ??= new ResizeObserver(() => this.#queueFrame());
@@ -87,25 +88,28 @@ export class IrMasonry extends IrBlock {
   }
 
   /**
-   * Sets the number of columns, then puts each block in its column and row. Each block takes as many one-pixel rows
-   * as it is tall, plus the gap. The place is worked out here rather than left to the browser, because the browser moves
-   * one cursor down the whole grid and would leave gaps under short columns.
+   * Sets the number of columns, then puts each block in its column and row. Rows are one pixel, so a row line is a distance from
+   * the top, and each block starts a gap below the one before it. The place is worked out here rather than left to the browser,
+   * because the browser moves one cursor down the whole grid and would leave gaps under short columns.
    */
   #place(): void {
     const count = this.#size.current();
     this.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
     this.style.gridAutoRows = '1px';
+    // The gap is in where each block starts, so the grid adds none of its own. The gap's class is important, so this is too.
+    this.style.setProperty('row-gap', '0px', 'important');
     const gap = Number.parseFloat(getComputedStyle(this).columnGap) || 0;
     const inTurn = this.choice('fill', FILLS, 'shortest') === 'in-turn';
-    // The first free row line in each column.
-    const ends: number[] = Array.from({ length: count }, () => 1);
+    // How far down the next block of each column starts. Rounded only where a block is put, so a long column does not drift from
+    // where the browser had it before, as a page drawn on a server first shows it (issue 421).
+    const ends: number[] = Array.from({ length: count }, () => 0);
     this.#items().forEach((item, index) => {
-      const rows = Math.max(1, Math.ceil(item.getBoundingClientRect().height + gap));
+      const { height } = item.getBoundingClientRect();
       const column = inTurn ? index % count : ends.indexOf(Math.min(...ends));
-      const start = ends[column] ?? 1;
+      const start = ends[column] ?? 0;
       item.style.gridColumn = `${column + 1}`;
-      item.style.gridRow = `${start} / span ${rows}`;
-      ends[column] = start + rows;
+      item.style.gridRow = `${Math.round(start) + 1} / span ${Math.max(1, Math.ceil(height))}`;
+      ends[column] = start + height + gap;
     });
   }
 }

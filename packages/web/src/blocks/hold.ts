@@ -1,5 +1,5 @@
 /** The spinner a working button shows. It has the look of the `busy` block's ring, drawn in the button's own text colour. */
-const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:animate-spin';
+const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:ir-turning';
 
 /**
  * What a block raises on itself as it starts to wait for its own run. It is not an event of any card: only the

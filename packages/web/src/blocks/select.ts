@@ -52,6 +52,8 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   }
 
   protected override place(select: HTMLSelectElement): void {
+    // A select drawn on a server already holds one, with its arrow. This one takes their place (issue 421).
+    for (const drawn of this.querySelectorAll(':scope > select, :scope > [data-ir-icon]')) if (drawn !== select && drawn !== this.#chevron) drawn.remove();
     this.prepend(select);
   }
 

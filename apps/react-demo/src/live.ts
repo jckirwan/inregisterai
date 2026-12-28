@@ -75,9 +75,9 @@ const following =
             sheet.setAttribute('data-ir-live', '');
             document.head.append(sheet);
           }
+          // `followDefinition` raises `ir-brand` once this is done, for what reads the brand in script, such as the theme
+          // picker. Raising it here too would make each of them read, and the browser work out every style, twice (#418).
           sheet.textContent = own(value);
-          // What reads the brand outside a block, such as the theme picker, reads it again.
-          document.dispatchEvent(new Event('ir-brand'));
         },
       });
 

@@ -28,7 +28,7 @@ export class IrBusy extends IrBlock {
     const ring = document.createElement('span');
     ring.setAttribute('aria-hidden', 'true');
     const size = this.scaleStep('size', '');
-    ring.className = `ir:ir-ring ir:block ${size === '' ? 'ir:size-ir-icon' : `ir-iconsize-${size}`} ir:motion-safe:animate-spin`;
+    ring.className = `ir:ir-ring ir:block ${size === '' ? 'ir:size-ir-icon' : `ir-iconsize-${size}`} ir:motion-safe:ir-turning`;
     const words = document.createElement('span');
     words.className = 'ir:sr-only';
     words.textContent = label;

@@ -187,6 +187,9 @@ jobs:
       - name: What a state change costs the page, in a real browser (only the parts that read a key change, within budget)
         run: bun run state-cost
 
+      - name: A page left alone comes to rest (style passes, layouts and script, within budget)
+        run: bun run idle-cost
+
       - name: What the atoms' stylesheet costs a large page, as a ratio against the page without it
         run: bun run sheet-cost
 

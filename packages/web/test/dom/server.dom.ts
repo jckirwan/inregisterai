@@ -74,6 +74,7 @@ const nameHtml = renderPageToHtml({ definition: { ...bundle, entries: { ...bundl
 console.log(
   JSON.stringify({
     insideLabelRaised: /<label[^>]*ir:top-0[^>]*>Name<\/label>/.test(nameHtml),
+    columnsLeftToCss: columnsHtml.includes('data-ir-server="s2"') && !/<ir-columns[^>]*style=/.test(columnsHtml),
     columnsQuiet: columnsHtml.includes('<ir-columns') && warned.length === 0,
     addressDrawn: filtered.includes('sea view') && !unfiltered.includes('sea view'),
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
