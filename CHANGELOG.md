@@ -18,6 +18,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A site that bundles the release with Bun, not minified, no longer stops with `I7 is not a function`. Bun before 1.4.1 could give a local the name of a helper in the same file. No name in the release can meet another that way now, whatever a site calls its own (#436).
 - A page drawn on a server shows what each control was given: a switch that is on, a slider's value, a date, a colour. The HTML held none of it, so each showed as empty or off, and stayed so once the page woke (#420).
 - A table drawn on a server works out its layout as it wakes: a wide one whose heads stay gets its box that scrolls, a grid is one Tab stop, and none says its heads are missing. A column that fits is as narrow in the server's HTML as it is once awake (#434).
 - A page a server drew wakes with what the page knows by then. Only a control the reader changed keeps what it held, where every control kept the server's value over a newer one. A select given `value: ""` shows nothing picked once awake (#434).
