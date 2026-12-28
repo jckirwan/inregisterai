@@ -4,7 +4,7 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## Unreleased
+## 0.22.0 - 2026-12-29
 
 ### Added
 
@@ -15,6 +15,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - An inverse panel inside another dark area draws the brand's inverse pair, which the floors hold. It could take its words from the area round it.
 - With `--toggle-hover-tint` set, a toggle button under a pointer is held on the solid wash, and no longer on the primary button's fill.
+- `<ir-page>` wakes a page a server drew over several turns, and draws it once its atoms are awake, not at the end of the turn it was given its `contract`. On a page of 2,500 elements with the processor slowed four times, the longest turn went from about 185 ms to about 55 ms. The element has `data-ir-drawing` until then (#422).
+- When a call answers again with the same words, the page is not walked and the answer is not mapped again. The cache keeps the answer it had, `query().get().value` is the same object, and `ir-data` is still raised (#422).
+- A fade, a rise and a slide start from an opacity of 0.01, not 0. A browser leaves words at 0 out of the largest paint until something paints them again, so a page whose first words arrive with an entrance reported it a second or more late. Nobody sees the words sooner: the report now says when they start to arrive (#422).
 
 ### Fixed
 
@@ -30,23 +33,26 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
   - A select shows the choice it was given in the server's HTML, and keeps it when it wakes. It showed and kept its first choice.
   - Only a link to the page being drawn is marked as the current one. A link to `/` was marked on every page.
   - A page woken with a definition given only to its `ir-page` keeps its registered pictures.
+- A button, a tag, a link, an outside link and an icon on a page a server drew keep what is in them as they wake. They made it anew, and the browser then styled and laid out the whole page again (#422).
+- An item with `enterOn: view` on a page drawn on a server is shown, and still arrives as it comes into view. Where the process that drew the page could tell what is in view, as a site's own build may, the item was written out still waiting, and stayed unseen for good. A server's HTML now waits for nothing, and the browser watches these items once the page wakes.
 
-## 0.21.0 - Unreleased
+### Upgrading from 0.21.0
+
+- Take the release, run `generate` again, and build and deploy the site.
+- A brand with a dark side may get a new warning, IR547, and still passes. It says a large fill, such as `--inverse-panel`, comes out light on the dark side and nobody chose that. Write the fill in the dark side, with `--inverse-text` for its words, or write `--inverse-panel: var(--color-text);` to keep the light panel.
+- A served `<ir-page>` is no longer drawn at the end of the turn it was given its `contract`. Code that reads the page straight after must wait for `data-ir-drawing` to go from it.
+- An inverse panel inside another dark area now draws the brand's inverse pair. Look at a drawer or a card in a filled section once.
+- A page drawn on a server now holds what each control was given, and never a secret. A field is secret when its kind is a password, it is hidden, or its `autocomplete` asks for a password, a one-time code or a card. Give a field that is secret only by its name one of these.
+
+## 0.21.0 - 2026-12-28
 
 ### Added
 
 - A tab pressed on a page a server drew is chosen at once, before the page's code has arrived, when a site uses `earlyPress`. Its panel shows, and the live tabs start from that choice and raise `choose` once. A tab whose own press does more waits, as before ([0145](docs/decisions/0145-tabs-answer-every-press.md), #414).
 - A mouse click in the gap between two tabs goes to the nearer one, up to 24 px away. It did nothing. A finger's tap was already given to a tab by the browser (0145, #414).
 
-### Changed
-
-- `<ir-page>` wakes a page a server drew over several turns, and draws it once its atoms are awake, not at the end of the turn it was given its `contract`. On a page of 2,500 elements with the processor slowed four times, the longest turn went from about 185 ms to about 55 ms. The element has `data-ir-drawing` until then (#422).
-- When a call answers again with the same words, the page is not walked and the answer is not mapped again. The cache keeps the answer it had, `query().get().value` is the same object, and `ir-data` is still raised (#422).
-- A fade, a rise and a slide start from an opacity of 0.01, not 0. A browser leaves words at 0 out of the largest paint until something paints them again, so a page whose first words arrive with an entrance reported it a second or more late. Nobody sees the words sooner: the report now says when they start to arrive (#422).
-
 ### Fixed
 
-- A button, a tag, a link, an outside link and an icon on a page a server drew keep what is in them as they wake. They made it anew, and the browser then styled and laid out the whole page again (#422).
 - `moveDrawnPage` no longer makes the browser lay the page out twice more to carry its entrances on. On a slow phone that held the page up for about 60 ms (#412).
 
 ### Upgrading from 0.20.1

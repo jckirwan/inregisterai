@@ -977,6 +977,8 @@ if (runs('motion')) {
           const style = getComputedStyle(element);
           return { waiting: element.hasAttribute('data-ir-enter-wait'), opacity: style.opacity, delay: style.animationDelay, name: style.animationName, top: element.getBoundingClientRect().top };
         }), STAGGERED);
+    // On a page a server drew, the browser says what is out of view a moment after the page wakes: wait for it to have said so.
+    if (reducedMotion !== 'reduce') await page.waitForFunction((selector) => [...document.querySelectorAll(selector)].some((element) => element.hasAttribute('data-ir-enter-wait')), STAGGERED, { timeout: 5000 }).catch(() => {});
     const before = await read();
     const where = `motion (${reducedMotion})`;
     if (before.length < 2) fail('motion', `${where}: the staggered items on /atoms were not found`);

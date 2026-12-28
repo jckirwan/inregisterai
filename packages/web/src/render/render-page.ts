@@ -180,7 +180,13 @@ function fieldKeys(target: HTMLElement): Map<string, Control> {
   return keyed;
 }
 
-/** Autocomplete tokens that mark a secret: what was typed there is never kept, even for a moment. */
+/**
+ * Autocomplete tokens that mark a secret: what was typed there is never kept, even for a moment.
+ *
+ * A server's HTML leaves out more (`SECRET_ASKS` in `server/render-html.ts` adds a payment card's fields), and the two lists differ
+ * on purpose. That one is about what is written into HTML, which may be stored and passed on. This one is about what a reader
+ * typed on their own device, kept over one redraw: a card number half typed is not thrown away under their fingers.
+ */
 const SECRET_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code'];
 
 /** Is this a field whose value is a secret, or not the visitor's to see: a password, a hidden value or a one-time code? */

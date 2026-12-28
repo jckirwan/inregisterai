@@ -156,4 +156,18 @@ for (const name of Object.keys(runs[0] ?? {})) {
   console.log(`${name.padEnd(54)} ${middle(values).toFixed(0).padStart(5)}  (${Math.min(...values).toFixed(0)} to ${Math.max(...values).toFixed(0)})`);
 }
 console.log(`largest paint, last run: ${largest}`);
+
+// The middle of the runs is held to a budget, so the cost that issue 422 took out cannot come back unseen.
+const budgets = (JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { middle: Record<string, [number, string]> }).middle;
+let over = 0;
+for (const [name, [most, why]] of Object.entries(budgets)) {
+  const values = runs.map(run => run[name]);
+  if (values.some(value => value === undefined)) throw new Error(`budgets.json names "${name}", which this tool does not measure.`);
+  const seen = middle(values as number[]);
+  if (seen <= most) continue;
+  over += 1;
+  console.log(`FAIL ${name}: ${seen.toFixed(0)} ms is over its budget of ${most} ms. ${why}`);
+}
+console.log(over === 0 ? 'Waking a page a server drew is within budget.' : `${over} over budget.`);
 if (has('profile')) for (const [name, ms] of [...inside].sort((a, b) => b[1] - a[1]).slice(0, 60)) console.log(`${ms.toFixed(1).padStart(8)} ms  ${name}`);
+if (over > 0) process.exit(1);

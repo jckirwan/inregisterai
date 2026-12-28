@@ -190,6 +190,9 @@ jobs:
       - name: A page left alone comes to rest (style passes, layouts and script, within budget)
         run: bun run idle-cost
 
+      - name: What waking a page a server drew costs a slow phone (longest task and blocking, within budget)
+        run: bun run wake-cost
+
       - name: What the atoms' stylesheet costs a large page, as a ratio against the page without it
         run: bun run sheet-cost
 
