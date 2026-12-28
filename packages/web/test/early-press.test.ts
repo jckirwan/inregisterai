@@ -364,22 +364,28 @@ describe('a press before the runtime', () => {
   }, 30_000);
 });
 
-/** Moves the page in one turn, as a site does, with each entrance as far on as `at` says, and gives the least seen of each from then on. */
-const leastSeen = (page: Page, how: 'whole' | 'apart' | 'guide', at: number): Promise<number[]> =>
+/**
+ * Moves the page in one turn, as a site does. Gives how much of each entrance showed just before, and the least that showed in any
+ * frame after. With `slow`, an entrance takes a minute, so it is still under way.
+ */
+const moved = (page: Page, how: 'whole' | 'apart' | 'guide', slow = false): Promise<{ before: number[]; least: number[] }> =>
   run(
     page,
     `(async () => {
       const inside = root => [...root.querySelectorAll('[data-ir-enter]'), ...[...root.querySelectorAll('*')].flatMap(one => one.shadowRoot ? inside(one.shadowRoot) : [])];
       const arrivals = inside(document);
-      for (const one of arrivals) for (const motion of one.getAnimations()) motion.currentTime = ${at} * motion.effect.getComputedTiming().endTime;
+      const shows = () => arrivals.map(one => one.isConnected ? Number(getComputedStyle(one).opacity) : -1);
+      if (${slow}) for (const one of arrivals) for (const [name, value] of [['animation-duration', '60s'], ['animation-timing-function', 'linear']]) one.style.setProperty(name, value, 'important');
+      await new Promise(done => setTimeout(done, ${slow} ? 600 : 400));
       await new Promise(done => requestAnimationFrame(() => setTimeout(done)));
-      const least = arrivals.map(() => 1);
+      const before = shows();
       test.move('${how}');
+      const least = arrivals.map(() => 1);
       for (let frame = 0; frame < 12; frame += 1) {
         await new Promise(done => requestAnimationFrame(done));
-        arrivals.forEach((one, index) => { least[index] = Math.min(least[index], one.isConnected ? Number(getComputedStyle(one).opacity) : -1); });
+        shows().forEach((one, index) => { least[index] = Math.min(least[index], one); });
       }
-      return least;
+      return { before, least };
     })()`,
   );
 
@@ -395,15 +401,21 @@ describe('an entrance on a page that is moved plays once (issue 412)', () => {
   for (const how of ['whole', 'apart', 'guide'] as const) {
     test(`one that has played stays, in a part too: ${how}`, async () => {
       const page = await readyToMove(browser);
-      expect(await leastSeen(page, how, 1)).toEqual([1, 1]);
+      expect(await moved(page, how)).toEqual({ before: [1, 1], least: [1, 1] });
       await page.close();
     });
 
-    test(`one half way goes on from there: ${how}`, async () => {
+    test(`one under way goes on from there: ${how}`, async () => {
       const page = await readyToMove(browser);
-      const least = await leastSeen(page, how, 0.5);
-      expect(least).toHaveLength(2);
-      for (const one of least) expect(one).toBeGreaterThan(0.3);
+      const { before, least } = await moved(page, how, true);
+      expect(before).toHaveLength(2);
+      before.forEach((one, index) => {
+        expect(one).toBeGreaterThan(0.005);
+        expect(one).toBeLessThan(0.5);
+        // The clock counts from the first paint, and the entrance began within a frame or two of it.
+        expect(least[index]!).toBeGreaterThan(one * 0.8);
+        expect(least[index]!).toBeLessThan(one + 0.02);
+      });
       await page.close();
     });
   }
@@ -411,7 +423,7 @@ describe('an entrance on a page that is moved plays once (issue 412)', () => {
   test.skipIf(!webkitInstalled())('on an iPhone, in WebKit', async () => {
     const phone = await webkit.launch();
     const page = await readyToMove(phone, iPhone);
-    expect(await leastSeen(page, 'guide', 1)).toEqual([1, 1]);
+    expect(await moved(page, 'guide')).toEqual({ before: [1, 1], least: [1, 1] });
     await phone.close();
   }, 60_000);
 });
