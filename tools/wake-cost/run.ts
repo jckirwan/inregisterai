@@ -13,8 +13,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
-import { chromium } from '../browser/playwright.ts';
-import { devices } from 'playwright';
+import { chromium, pixel } from '../browser/playwright.ts';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { brandStylesheet } from '../../packages/generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
@@ -73,7 +72,7 @@ let shown = 0;
 const inside = new Map<string, number>();
 try {
   for (let run = 0; run < RUNS; run += 1) {
-    const context = await browser.newContext({ ...devices['Pixel 7'] });
+    const context = await browser.newContext({ ...pixel });
     const page = await context.newPage();
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
     const session = await context.newCDPSession(page);

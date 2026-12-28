@@ -26,6 +26,8 @@ const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
 function classNames(css: string): Set<string> {
   const names = new Set<string>();
   postcss.parse(css).walkRules(rule => {
+    // A step of a keyframe is a percentage, such as 9.99%, and names no class.
+    if (rule.parent?.type === 'atrule' && (rule.parent as { name?: string }).name?.endsWith('keyframes') === true) return;
     for (const match of rule.selector.matchAll(/\.((?:\\[0-9a-fA-F]{1,6}\s?|\\.|[\w-])+)/g)) {
       names.add((match[1] ?? '').replace(/\\([0-9a-fA-F]{1,6})\s?/g, (_, hex: string) => String.fromCodePoint(Number.parseInt(hex, 16))).replace(/\\(.)/g, '$1'));
     }
