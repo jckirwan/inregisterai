@@ -28,9 +28,7 @@ const clear = (used: Used): void => {
 export function watchInput(doc: Document): Used {
   const known = documents.get(doc);
   if (known !== undefined) return known;
-  // The script in the head of a page a server drew may have been at it before (`server/early-press.ts`).
-  const at = deepFocus(doc);
-  const used: Used = { pointer: (globalThis as { irEarly?: { q?: boolean } }).irEarly?.q === true, marked: at?.hasAttribute(QUIET_FOCUS) === true ? at : undefined };
+  const used: Used = { pointer: false, marked: undefined };
   documents.set(doc, used);
   const byKey = (): void => {
     used.pointer = false;
@@ -61,6 +59,15 @@ export function quietFocus(doc: Document): void {
   if (used.marked !== at) clear(used);
   used.marked = at;
   at.setAttribute(QUIET_FOCUS, '');
+}
+
+/** Carries on from the script in the head of a page a server drew, which marked what it gave focus to (`server/early-press.ts`). */
+export function carryQuietFocus(doc: Document, pointer: boolean): void {
+  const used = watchInput(doc);
+  if (!pointer) return;
+  used.pointer = true;
+  const at = deepFocus(doc);
+  if (at?.hasAttribute(QUIET_FOCUS) === true) used.marked = at;
 }
 
 /** Moves focus to an element from code. Any move that may follow a tap or a click goes through here. */

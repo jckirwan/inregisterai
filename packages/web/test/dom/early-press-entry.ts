@@ -18,6 +18,12 @@ Reflect.set(window, 'test', {
     const target = document.querySelector<HTMLElement>('[data-ir-page]');
     if (target !== null) drawPage(target, { definition: newer ? withTestPage(definition, true) : site, page: 't-page', onAction });
   },
+  // A host that puts an element of its own where the server's page was, and draws there.
+  replace: () => {
+    const own = document.createElement('div');
+    document.querySelector('[data-ir-page]')?.replaceWith(own);
+    drawPage(own, { definition: site, page: 't-page', onAction });
+  },
   move: (how: 'whole' | 'apart') => {
     definePage();
     if (how === 'apart') Reflect.deleteProperty(Element.prototype, 'moveBefore');

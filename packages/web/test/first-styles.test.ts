@@ -52,11 +52,37 @@ describe('the rules a drawn page uses', () => {
     expect(used('<p class="a">', css)).toContain('[data-brand="b"]');
   });
 
+  test('attributes are read however the HTML writes them, and settings wherever the page reads them', () => {
+    for (const html of ['<p class=a>', '<p class = "a">', '<P CLASS="a">', '<p id="x"class="a">']) expect(used(html, '.a{top:0}.z{top:1px}')).toBe('.a{top:0;}');
+    for (const html of ['<path fill="var(--x)">', '<style>p{color:var(--x)}</style>', '<p style="color:var( --x)">']) expect(used(html, ':root{--x:red;--y:red}')).toBe(':root{--x:red;}');
+  });
+
+  test('a layer keeps its place when its first rules go', () => {
+    expect(used('<p class="x">', '@layer base{.z{top:0}}@layer over{.x{top:1px}}@layer base{p{top:2px}}')).toBe('@layer base;@layer over{.x{top:1px;}}@layer base{p{top:2px;}}');
+  });
+
+  test('taking a comment out joins no two values, and one inside an address is part of it', () => {
+    expect(used('<p class="a">', '.a{margin:1px/**/2px;top:0/* x */}.a/**/.b{top:0}.a{background:url(https://x.y/a/*b.png)}.a{left:0}')).toBe('.a{margin:1px/**/2px;top:0;}.a{background:url(https://x.y/a/*b.png);}.a{left:0;}');
+  });
+
+  test('an address still points where the sheet meant', () => {
+    const css = '@import "more.css";.a{background:url(img/x.png),url("../y.png"),url(\'/z.png\');mask:url(#m);cursor:url(data:image/png;base64,AA==);content:"url(k)"}';
+    const at = (href: string): string => firstStyles({ html: '<p class="a">', sheets: [{ href, css }] }).css;
+    expect(at('/s/one.css?v=1/2')).toBe('@import "/s/more.css";.a{background:url(/s/img/x.png),url("/s/../y.png"),url(\'/z.png\');mask:url(#m);cursor:url(data:image/png;base64,AA==);content:"url(k)";}');
+    expect(at('https://cdn.example/s/one.css')).toContain("url(https://cdn.example/s/img/x.png),url(\"https://cdn.example/s/../y.png\"),url('https://cdn.example/z.png')");
+  });
+
+  test("a link's own attributes are kept, and its media holds for the first styles too", () => {
+    const { css, tags } = firstStyles({ html: '<p class="a">', sheets: [{ href: '/a.css', css: '.a{top:0}', attributes: { media: '(width > 9px)', 'data-ir-stylesheet': '' } }] });
+    expect(css).toBe('@media (width > 9px){.a{top:0;}}');
+    expect(tags).toContain('<link rel="stylesheet" href="/a.css" media="&#40;'.replace('&#40;', '(') + 'width &#62; 9px)" data-ir-stylesheet="">');
+  });
+
   test('neither the styles nor the addresses can end their own element, and a nonce is on both', () => {
     const { tags } = firstStyles({ html: '<p class="a">', sheets: [{ href: '/a.css?"</script>', css: '.a{content:"</style>"}' }], nonce: 'n1' });
     expect(tags.match(/<\/style>/g)).toHaveLength(1);
     expect(tags.match(/<\/script>/g)).toHaveLength(1);
-    expect(tags.match(/ nonce="n1"/g)).toHaveLength(2);
+    expect(tags.match(/ nonce="n1"/g)).toHaveLength(3);
   });
 });
 
@@ -93,10 +119,11 @@ beforeAll(async () => {
       const html = pages[pathname.slice(1)];
       if (html === undefined) return new Response('', { status: 404 });
       const brand = searchParams.get('brand') ?? 'a';
-      const first = firstStyles({ html, sheets, brand });
+      const nonce = searchParams.get('nonce') ?? undefined;
+      const first = firstStyles({ html, sheets, brand, ...(nonce === undefined ? {} : { nonce }) });
       const how = searchParams.get('how');
       const head = how === 'whole' ? sheets.map(one => `<link rel="stylesheet" href="${one.href}">`).join('') : how === 'first' ? `<style data-ir-first>${first.css}</style>` : first.tags;
-      return new Response(`<!doctype html><html lang="en" data-brand="${brand}"><head><meta charset="utf-8"><title>x</title>${head}</head><body>${html}</body></html>`, { headers: { 'content-type': 'text/html' } });
+      return new Response(`<!doctype html><html lang="en" data-brand="${brand}"><head><meta charset="utf-8"><title>x</title>${head}</head><body>${html}</body></html>`, { headers: { 'content-type': 'text/html', ...(nonce === undefined ? {} : { 'content-security-policy': `style-src 'nonce-${nonce}'; script-src 'nonce-${nonce}'` }) } });
     },
   });
   browser = await chromium.launch();
@@ -165,12 +192,21 @@ describe('in a browser', () => {
     await page.close();
   }, 30_000);
 
-  test('when a sheet does not come, the first styles stay', async () => {
+  test('a policy that allows styles by a nonce alone lets the whole sheets in', async () => {
+    const page = await browser.newPage();
+    await page.goto(`${at('home-page', 'tags')}&nonce=n1`);
+    await page.waitForFunction(() => document.querySelector('style[data-ir-first]') === null);
+    expect(await page.evaluate(() => document.styleSheets.length)).toBe(2);
+    await page.close();
+  }, 30_000);
+
+  test('when a sheet does not come, the first styles stay and win', async () => {
     slow.missing.add('/brand.css');
     const page = await browser.newPage();
     await page.goto(at('home-page', 'tags'));
     await page.waitForFunction(() => document.querySelector('link[data-ir-whole]') === null);
-    expect(await page.locator('style[data-ir-first]').count()).toBe(1);
+    // After the sheets that did come, so what the missing one would have said still holds.
+    expect(await page.evaluate(() => document.querySelector('style[data-ir-first]')?.previousElementSibling?.getAttribute('href'))).toBe('/brand.css');
     slow.missing.clear();
     await page.close();
   }, 30_000);

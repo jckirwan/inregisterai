@@ -23,7 +23,7 @@ import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
 import type { ActionRequest, Drawing, Drew, Group } from './live.ts';
-import { earlyPresses } from '../early-press.ts';
+import { earlyPresses, endEarly } from '../early-press.ts';
 import { focusedIn } from '../blocks/root.ts';
 import { localeOf } from '../format.ts';
 
@@ -448,7 +448,9 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
     settleBehaviours(drawing.behaving);
     pruneOverlays(drawing);
     // A window the reader opened before now becomes the stack's, and a press that was remembered is made (issue 410).
-    early?.handOver((id, opener) => drawing.overlays?.open(id, opener) === 'opened', page => mounted.has(page as HTMLElement));
+    const taken = (page: Element): boolean => mounted.has(page as HTMLElement);
+    if (early === undefined) endEarly(taken);
+    else early.handOver((id, opener) => drawing.overlays?.open(id, opener) === 'opened', taken);
     const started = drawing.steps;
     if (started?.waiting === true) {
       setMark(target, 'data-ir-drawing', '');

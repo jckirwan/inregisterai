@@ -12,6 +12,9 @@
 /** A piece of a stylesheet: a declaration or a statement, or a block with a prelude and pieces inside it. */
 type Piece = string | { readonly prelude: string; readonly inside: readonly Piece[] };
 
+/** Whether the bracket at `at` holds an address written with no quotes, which holds anything but its own closing bracket. */
+const bareAddress = (css: string, at: number): boolean => css.charAt(at) === '(' && /url$/i.test(css.slice(Math.max(0, at - 3), at)) && !/^\s*["']/.test(css.slice(at + 1, at + 40));
+
 /** Where a string, a bracket or an escape that starts at `at` ends, so what is in it is never read as CSS. */
 function past(css: string, at: number): number {
   const char = css.charAt(at);
@@ -23,8 +26,7 @@ function past(css: string, at: number): number {
   }
   if (char === '(' || char === '[') {
     const close = char === '(' ? ')' : ']';
-    // An address may be written with no quotes, and then holds anything but its own closing bracket.
-    const bare = char === '(' && /url$/i.test(css.slice(Math.max(0, at - 3), at)) && !/^\s*["']/.test(css.slice(at + 1, at + 40));
+    const bare = bareAddress(css, at);
     let end = at + 1;
     while (end < css.length && css.charAt(end) !== close) end = bare && css.charAt(end) !== '\\' ? end + 1 : past(css, end);
     return end + 1;
@@ -32,7 +34,7 @@ function past(css: string, at: number): number {
   return at + 1;
 }
 
-/** Without its comments. A comment mark inside a string is left alone. */
+/** Without its comments, but for one that keeps two values apart. A comment mark inside a string or an address is left alone. */
 function uncommented(css: string): string {
   let out = '';
   let from = 0;
@@ -41,7 +43,8 @@ function uncommented(css: string): string {
       const end = css.indexOf('*/', at + 2);
       out += css.slice(from, at);
       from = at = end === -1 ? css.length : end + 2;
-    } else at = css.charAt(at) === '(' || css.charAt(at) === '[' ? at + 1 : past(css, at);
+      if (/[^\s:;,{}()]$/.test(out) && /[^\s:;,{}()]/.test(css.charAt(at))) out += '/**/';
+    } else at = (css.charAt(at) === '(' && !bareAddress(css, at)) || css.charAt(at) === '[' ? at + 1 : past(css, at);
   }
   return out + css.slice(from);
 }
@@ -128,13 +131,15 @@ const plain = (text: string): string =>
     hex !== undefined ? String.fromCodePoint(Number.parseInt(hex, 16)) : number !== undefined ? String.fromCodePoint(Number(number)) : (ENTITIES[(name ?? '').toLowerCase()] ?? whole),
   );
 
-/** Every value of an attribute in the drawn HTML. */
-const values = (html: string, attribute: string): string[] => Array.from(html.matchAll(new RegExp(`\\s${attribute}=(?:"([^"]*)"|'([^']*)')`, 'g')), match => plain(match[1] ?? match[2] ?? ''));
+/** Every value of an attribute in the drawn HTML, however it is written. What only looks like one keeps a rule or two more. */
+const values = (html: string, attribute: string): string[] => Array.from(html.matchAll(new RegExp(`[\\s"'/]${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'gi')), match => plain(match[1] ?? match[2] ?? match[3] ?? ''));
 
 const SETTING = /--[\w-]+/g;
 const setting = (piece: string): string | undefined => /^(--[\w-]+)\s*:/.exec(piece)?.[1];
 /** At-rules that hold style rules or declarations, and are gone through. Any other is kept whole, but for the ones named below. */
 const GROUPS = /^@(?:media|supports|layer|container|scope|starting-style)\b/i;
+/** A block with nothing left in it goes, but the first place a layer is named sets its order, so its name stays. */
+const emptied = (prelude: string): readonly Piece[] => (/^@layer\s+\S/i.test(prelude) ? [prelude] : []);
 
 /** The rules that something on the page can match. */
 function matched(pieces: readonly Piece[], can: (selector: string) => boolean): Piece[] {
@@ -149,6 +154,7 @@ function matched(pieces: readonly Piece[], can: (selector: string) => boolean): 
       if (/^@page\b/i.test(prelude) || /^@media\s+print\s*$/i.test(prelude)) continue;
       const kept = GROUPS.test(prelude) ? matched(inside, can) : inside;
       if (kept.length > 0) out.push({ prelude, inside: kept });
+      else out.push(...emptied(prelude));
       continue;
     }
     const selectors = listed(prelude).filter(can);
@@ -163,9 +169,9 @@ function matched(pieces: readonly Piece[], can: (selector: string) => boolean): 
 function reads(sheets: readonly (readonly Piece[])[], html: string): { settings: Set<string>; words: string } {
   const settings = new Set<string>();
   const holds = new Map<string, Set<string>>();
-  // An element's own style reads settings and names animations too.
-  const words: string[] = values(html, 'style');
-  const queue: string[] = words.flatMap(style => style.match(SETTING) ?? []);
+  // The page reads settings and names animations too: in an element's own style, in a drawing's attributes, in a `<style>`.
+  const words: string[] = [...values(html, 'style'), ...(html.match(/<style\b[^]*?<\/style/gi) ?? [])];
+  const queue: string[] = Array.from(plain(html).matchAll(/var\(\s*(--[\w-]+)/g), match => match[1] as string);
   const walk = (pieces: readonly Piece[]): void => {
     for (const piece of pieces) {
       if (typeof piece !== 'string') {
@@ -209,6 +215,7 @@ function onlyRead(pieces: readonly Piece[], settings: ReadonlySet<string>, anima
     if (frames !== undefined && !animated(frames)) continue;
     const inside = onlyRead(piece.inside, settings, animated);
     if (inside.length > 0) out.push({ prelude: piece.prelude, inside });
+    else out.push(...emptied(piece.prelude));
   }
   return out;
 }
@@ -229,8 +236,20 @@ function parsed(css: string): readonly Piece[] {
   return pieces;
 }
 
-/** The rules of these sheets that the drawn page uses, in the same order. */
-export function usedStyles(html: string, sheets: readonly string[], brand?: string): string {
+/** An address in a sheet is read from where the sheet is. Written into the page, it says so itself. */
+function placed(text: string, href: string): string {
+  const folder = href.replace(/[?#].*$/, '').replace(/[^/]*$/, '');
+  const host = /^(?:[a-z][a-z\d+.-]*:)?\/\/[^/]*/i.exec(href)?.[0] ?? '';
+  const from = (address: string): string => (address === '' || /^(?:#|\/\/|[a-z][a-z\d+.-]*:)/i.test(address) ? address : address.startsWith('/') ? host + address : folder + address);
+  return text.replace(/(@import\s+)?("(?:\\[^]|[^"\\])*"|'(?:\\[^]|[^'\\])*')|(url\(\s*)(?:"((?:\\[^]|[^"\\])*)"|'((?:\\[^]|[^'\\])*)'|((?:\\[^]|[^)"'\\])*?))\s*\)/gi, (whole, imported: string | undefined, string: string | undefined, _url, double: string | undefined, single: string | undefined, bare: string | undefined) => {
+    if (string !== undefined) return imported === undefined ? whole : `${imported}${string.charAt(0)}${from(string.slice(1, -1))}${string.charAt(0)}`;
+    if (single !== undefined) return `url('${from(single)}')`;
+    return double !== undefined ? `url("${from(double)}")` : `url(${from(bare ?? '')})`;
+  });
+}
+
+/** The rules of these sheets that the drawn page uses, in the same order. `hrefs` says where each sheet is fetched from. */
+export function usedStyles(html: string, sheets: readonly string[], brand?: string, hrefs: readonly string[] = []): string {
   const classes = new Set(values(html, 'class').flatMap(value => value.split(/\s+/)));
   const brands = new Set([...values(html, 'data-brand'), ...(brand === undefined ? [] : [brand])]);
   const can = (selector: string): boolean => {
@@ -243,7 +262,12 @@ export function usedStyles(html: string, sheets: readonly string[], brand?: stri
   // The marks say "this is the whole sheet" to the runtime, which refuses a second one. These are not whole.
   settings.delete('--ir-release');
   settings.delete('--ir-brands');
-  return kept.map(pieces => written(onlyRead(pieces, settings, name => names.has(name)))).join('\n');
+  return kept
+    .map((pieces, index) => {
+      const css = written(onlyRead(pieces, settings, name => names.has(name)));
+      return hrefs[index] === undefined ? css : placed(css, hrefs[index]);
+    })
+    .join('\n');
 }
 
 export interface FirstStylesOptions {
@@ -251,9 +275,10 @@ export interface FirstStylesOptions {
   readonly html: string;
   /**
    * Every stylesheet the page has, in its order: the address the browser fetches it from, and its text. Most often the release's
-   * `ir-atoms.css`, your `brands.css` and your own.
+   * `ir-atoms.css`, your `brands.css` and your own. `attributes` are any others its link had, such as `crossorigin`, `integrity`
+   * or `data-ir-stylesheet`.
    */
-  readonly sheets: readonly { readonly href: string; readonly css: string }[];
+  readonly sheets: readonly { readonly href: string; readonly css: string; readonly attributes?: Readonly<Record<string, string>> }[];
   /** The brand on the page's root. Given, the rules of the others are left out. */
   readonly brand?: string;
   /** For a page with a content security policy. */
@@ -272,37 +297,18 @@ export interface FirstStyles {
 }
 
 /**
- * Fetches the whole sheets without holding up the paint, in the first styles' place, so the cascade's order stays. They take
- * over together, once all have come, and the first styles go. If one does not come, the first styles stay. It is written into
- * the page as text, so it reads nothing from this file.
+ * Fetches the whole sheets without holding up the paint, in the first styles' place, so the cascade's order stays. `s` is each
+ * one's address and its link's attributes, and they carry the script's own nonce. They take over together, once all have come,
+ * and the first styles go. If one does not come, the first styles stay, after the others, so what it would have said still
+ * holds. It is text, not a function turned into text, so no site's bundler can put a helper of its own in it.
  */
-function loader(hrefs: readonly string[]): void {
-  const first = document.querySelector('style[data-ir-first]');
-  let waiting = hrefs.length;
-  let missed = false;
-  const links = hrefs.map(href => {
-    const link = document.createElement('link');
-    link.rel = 'stylesheet';
-    link.media = 'print';
-    link.setAttribute('data-ir-whole', '');
-    link.setAttribute('fetchpriority', 'high');
-    link.onload = link.onerror = event => {
-      if (typeof event !== 'string' && event.type === 'error') missed = true;
-      waiting -= 1;
-      if (waiting > 0) return;
-      for (const one of links) {
-        one.media = 'all';
-        one.removeAttribute('data-ir-whole');
-      }
-      if (!missed) first?.remove();
-      document.dispatchEvent(new Event('ir-styles'));
-    };
-    link.href = href;
-    return link;
-  });
-  if (first === null) document.head.append(...links);
-  else first.after(...links);
-}
+const LOADER =
+  "(s=>{let d=document,f=d.querySelector('style[data-ir-first]'),n=(d.currentScript||{}).nonce,w=s.length,m=0," +
+  "l=s.map(([h,a])=>{let k=d.createElement('link');for(let x in a)k.setAttribute(x,a[x]);if(n)k.nonce=n;" +
+  "k.rel='stylesheet';k.media='print';k.setAttribute('data-ir-whole','');k.setAttribute('fetchpriority','high');" +
+  "k.onload=k.onerror=e=>{if(e.type=='error')m=1;if(--w)return;l.forEach((o,i)=>{o.media=s[i][1].media||'all';o.removeAttribute('data-ir-whole')});" +
+  "if(f)m?l[l.length-1].after(f):f.remove();d.dispatchEvent(new Event('ir-styles'))};" +
+  "k.href=h;return k});f?f.after(...l):d.head.append(...l)})";
 
 const attribute = (text: string): string => text.replace(/[&<>"']/g, char => `&#${char.charCodeAt(0)};`);
 
@@ -310,9 +316,9 @@ const attribute = (text: string): string => text.replace(/[&<>"']/g, char => `&#
 export function firstStyles({ html, sheets, brand, nonce }: FirstStylesOptions): FirstStyles {
   const hrefs = sheets.map(sheet => sheet.href);
   // Neither may end its own element early: `<\/` means the same in a CSS string, and `\u003c` in a JavaScript one.
-  const css = usedStyles(html, sheets.map(sheet => sheet.css), brand).replaceAll('</', '<\\/');
-  const script = `(${loader.toString()})(${JSON.stringify(hrefs).replaceAll('<', '\\u003c')})`;
+  const css = usedStyles(html, sheets.map(({ css, attributes }) => (attributes?.['media'] === undefined ? css : `@media ${attributes['media']}{${css}}`)), brand, hrefs).replaceAll('</', '<\\/');
+  const script = `${LOADER}(${JSON.stringify(sheets.map(({ href, attributes = {} }) => [href, attributes])).replaceAll('<', '\\u003c')})`;
   const pass = nonce === undefined ? '' : ` nonce="${attribute(nonce)}"`;
-  const links = hrefs.map(href => `<link rel="stylesheet" href="${attribute(href)}">`).join('');
+  const links = sheets.map(({ href, attributes = {} }) => `<link rel="stylesheet" href="${attribute(href)}"${Object.entries(attributes).map(([name, value]) => ` ${name}="${attribute(value)}"`).join('')}${pass}>`).join('');
   return { css, script, hrefs, tags: `<style data-ir-first${pass}>${css}</style><script${pass}>${script}</script><noscript>${links}</noscript>` };
 }

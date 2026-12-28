@@ -93,7 +93,7 @@ export const EARLY_PRESS =
   "if(!d){if(b.type!='submit')e.p=b;return}" +
   "b.focus({preventScroll:!0});e.d=d;e.c=b;e.k=k;e.o=r.style.overflow;r.style.overflow='hidden';d.onclose=()=>{d.open||(e.u(),h())};" +
   'd.showModal();' +
-  "d.querySelectorAll('img[data-ir-src]').forEach(i=>{i.checkVisibility()&&(i.src=i.dataset.irSrc)});" +
+  "d.querySelectorAll('img[data-ir-src]').forEach(i=>{i.checkVisibility&&!i.checkVisibility()||(i.src=i.dataset.irSrc)});" +
   "a=d.parentNode.getAttribute('firstfocus');" +
   "if(a=='window'){d.tabIndex=-1;d.focus()}" +
   "else if((a=='body'||a=='footer')&&(x=d.querySelector('[data-ir-part='+a+']')))[...x.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].some(y=>y.tabIndex>=0&&(y.focus(),y.matches(':focus')));h()" +

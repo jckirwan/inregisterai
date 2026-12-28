@@ -145,6 +145,43 @@ describe('a press before the runtime', () => {
     });
   }
 
+  test('gives the ring back at a key press when the blocks were there first, and the page taken later', async () => {
+    const page = await served();
+    await page.addScriptTag({ url: '/app.js', type: 'module' });
+    await page.waitForSelector('body[data-ready]');
+    await run(page, 'test.define()');
+    await press(page, 'Open last');
+    await run(page, 'test.take()');
+    await rest(page);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    expect(await run(page, `document.querySelectorAll('[data-ir-focus-quiet]').length`)).toBe(0);
+    expect(await run(page, 'getComputedStyle(document.activeElement).outlineStyle')).not.toBe('none');
+    await page.close();
+  });
+
+  test('lets go of the page when a host replaces what the server drew', async () => {
+    const page = await served();
+    await press(page, 'Open last');
+    expect(await run(page, 'document.documentElement.style.overflow')).toBe('hidden');
+    await page.addScriptTag({ url: '/app.js', type: 'module' });
+    await page.waitForSelector('body[data-ready]');
+    await run(page, 'test.replace()');
+    expect(await run(page, '[document.documentElement.style.overflow, typeof irEarly]')).toEqual(['', 'undefined']);
+    await press(page, 'Open last');
+    expect(await opened(page)).toEqual(['edit']);
+    await page.close();
+  });
+
+  test('works in a browser with no `checkVisibility`', async () => {
+    const page = await served();
+    await run(page, 'delete Element.prototype.checkVisibility');
+    await press(page, 'Save');
+    await letIn(page);
+    expect((await ran(page)).length).toBe(1);
+    await page.close();
+  });
+
   test('keeps the focus ring for a keyboard', async () => {
     const page = await served();
     await page.getByRole('button', { name: 'Open last', exact: true }).focus();

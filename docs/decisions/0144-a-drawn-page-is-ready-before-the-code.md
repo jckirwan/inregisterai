@@ -16,7 +16,7 @@ A page drawn on a server arrives as whole HTML, with its words and its closed di
 
 - `firstStyles`, in the release's server entry, takes the drawn HTML and the page's stylesheets, and gives the rules the page uses, to be written into the page itself.
 - A rule goes only when it cannot match: it needs a class no element has, another brand, or paper. A setting or an animation goes only when nothing kept reads it. Hover, focus, every screen size, dark, reduced motion and forced colours all stay. When in doubt, a rule stays.
-- The whole sheets follow without holding up the paint. They take over together, in the first styles' place, and the first styles go. If one does not come, the first styles stay. Without scripts the sheets are linked as before.
+- The whole sheets follow without holding up the paint. They take over together, in the first styles' place, and the first styles go. If one does not come, the first styles stay, and win over the others, so nothing changes its look. An address in a sheet still points where it did. Without scripts the sheets are linked as before.
 - The first styles carry no release mark, since they are not a copy of the sheet. After the handover a page has one whole sheet, as 0051 asks, and it follows its registry as before.
 - `stylesReady` waits for the whole sheets. A site takes its page over after it.
 
@@ -28,7 +28,7 @@ A page drawn on a server arrives as whole HTML, with its words and its closed di
 - The overlay stack stays the one owner of what is open. The script holds a window only until the stack exists.
 - When in doubt, a press waits. Nothing opens early that the live page might not open.
 
-Both are a site's choice. A page that asks for neither is as it was.
+Both are a site's choice. A page that asks for neither works as it did. Its HTML carries the marks, which do nothing without the script.
 
 ## Turned down
 

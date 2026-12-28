@@ -767,6 +767,64 @@ page.contract = layer;
 
 Moved by other means, an open window closes and focus is lost.
 
+### With Next.js
+
+The App Router links every stylesheet a layout imports, and those links hold up the first paint. So import none of them, serve them as files of your own, and let the page carry its first styles.
+
+1. **Read the sheets on the server.** Name each path in `outputFileTracingIncludes` in `next.config.js`, so that the host has the files when it draws the page again.
+
+   ```ts
+   // sheets.ts, on the server only
+   import { createHash } from 'node:crypto';
+   import { readFileSync } from 'node:fs';
+   import { join } from 'node:path';
+
+   const sheet = (name: string, path: string) => {
+     const css = readFileSync(join(process.cwd(), path), 'utf8');
+     return { css, file: `${name}.${createHash('sha256').update(css).digest('hex').slice(0, 12)}.css` };
+   };
+   export const SHEETS = [
+     sheet('atoms', 'node_modules/@inregister/release/web/ir-atoms.css'),
+     sheet('brands', 'src/inregister/web/brands.css'),
+   ].map(one => ({ ...one, href: `/styles/${one.file}` }));
+   ```
+
+2. **Serve them** from `app/styles/[sheet]/route.ts`, with `dynamic = 'force-static'`, one `generateStaticParams` entry for each `file`, and `Cache-Control: public, max-age=31536000, immutable`. The name changes with the text, so a browser may keep it for good.
+
+3. **Draw the page, with what goes before it.**
+
+   ```ts
+   // drawn.ts, on the server only
+   import { earlyPress, firstStyles, renderPageToHtml } from '@inregister/release/server';
+
+   export const drawn = (data: Record<string, unknown>) => {
+     const html = renderPageToHtml({ definition, page: 'home-page', data });
+     return { html, before: firstStyles({ html, sheets: SHEETS }).tags + earlyPress() };
+   };
+   ```
+
+4. **Write both with `dangerouslySetInnerHTML`** and `suppressHydrationWarning`, `before` in an element of its own ahead of the page. In a client component, make them only when `typeof window === 'undefined'`: React then keeps what the server wrote, and they are not sent a second time as data.
+
+5. **Take the page over in an effect,** once the whole sheets are there. Hand over the answers the server drew with, so that nothing is asked for twice, then ask again, since a kept page may be older than its data.
+
+   ```ts
+   ir.useDefinition(definition);
+   const layer = ir.createContractLayer({ ...definition.contract, plan: definition.plan, client });
+   for (const [call, answer] of Object.entries(answers)) layer.prime(call, undefined, answer);
+   await ir.stylesReady();
+
+   const page = document.createElement('ir-page');
+   page.setAttribute('page', 'home-page');
+   ir.definePage();
+   drawn.after(page);
+   ir.moveDrawnPage(drawn, page);
+   page.contract = layer;
+   drawn.remove();
+   setTimeout(() => layer.invalidate(Object.keys(answers)));
+   ```
+
+A site that follows its registry puts the live brand settings in a `<style>` after the whole sheets, so that they win.
+
 ## Fonts
 
 A site carries no font files of its own. The brand stylesheet names each font by a fixed address, `/assets/files/<hash>.woff2`, and the registry serves those files.

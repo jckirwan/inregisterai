@@ -4,7 +4,7 @@
  * remembers the last press of any other atom. This file hands both over as the runtime takes the page, so the overlay stack is
  * once more the one owner of what is open (0053).
  */
-import { moveFocus, quietFocus } from './quiet-focus.ts';
+import { carryQuietFocus, moveFocus, quietFocus } from './quiet-focus.ts';
 
 /** What the script in the head keeps on `window`, by names as short as it can make them. */
 interface EarlyScript {
@@ -77,6 +77,7 @@ export function earlyPresses(target: HTMLElement): EarlyPresses | undefined {
   return {
     handOver(open, taken) {
       early.l.push(target);
+      carryQuietFocus(document, early.q === true);
       if (dialog !== undefined) {
         const { c: control, k: id = '' } = early;
         const opener = control?.isConnected === true ? control : null;
@@ -102,15 +103,28 @@ export function earlyPresses(target: HTMLElement): EarlyPresses | undefined {
         // After the page has drawn the window above, and as a press by hand would come: with nothing being drawn.
         setTimeout(() => {
           // Only what a person could still press: not in a window closed since, which may be seen going, nor disabled by now.
-          if (press.isConnected && press.closest('[aria-disabled=true], [inert], dialog:not([open])') === null && press.checkVisibility()) press.click();
+          if (press.isConnected && press.closest('[aria-disabled=true], [inert], dialog:not([open])') === null && shown(press)) press.click();
         });
       }
-      if ([...document.querySelectorAll('[data-ir-page]')].every(taken)) {
-        early.s();
-        Reflect.deleteProperty(globalThis, 'irEarly');
-      }
+      endEarly(taken);
     },
   };
+}
+
+/** Whether it can be seen, as far as this browser can say: older ones have no `checkVisibility`. */
+const shown = (element: Element & { checkVisibility?: () => boolean }): boolean => element.checkVisibility?.() ?? true;
+
+/**
+ * Ends the script once every page a server drew is taken or gone. A window opened early on a page that was replaced, and so never
+ * taken, lets go of the page's scrolling.
+ */
+export function endEarly(taken: (page: Element) => boolean): void {
+  const early = script();
+  if (early === undefined) return;
+  if (early.d?.isConnected === false) early.u();
+  if (![...document.querySelectorAll('[data-ir-page]')].every(taken)) return;
+  early.s();
+  Reflect.deleteProperty(globalThis, 'irEarly');
 }
 
 /**
