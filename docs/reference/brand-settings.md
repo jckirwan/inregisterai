@@ -872,57 +872,66 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | Setting | Light | Dark |
 |---|---|---|
 | `--color-scheme` | `light` | `dark` |
-| `--palette-night` | - | `#101522` |
-| `--palette-dusk` | - | `#19213A` |
-| `--palette-moon` | - | `#E8ECF8` |
-| `--palette-haze` | - | `#AAB4D4` |
-| `--palette-shade` | - | `#33406A` |
-| `--palette-slate-light` | - | `#7A86AE` |
-| `--palette-sky` | - | `#8EA2FF` |
-| `--palette-coral` | - | `#FFA39B` |
-| `--color-surface` | `#FFFFFF` | `#101522` |
-| `--color-text` | `#111A33` | `#E8ECF8` |
-| `--color-muted` | `#55607F` | `#AAB4D4` |
-| `--color-line` | `#C5CEE6` | `#33406A` |
-| `--color-action` | `#2447F9` | `#8EA2FF` |
-| `--color-action-hover` | `#1A35C4` | `#B4C2FF` |
-| `--color-secondary` | `#3A4566` | `#C9D1EC` |
-| `--color-raised` | `#FFFFFF` | `#19213A` |
-| `--color-overlay` | `#FFFFFF` | `#19213A` |
-| `--color-accent` | `#0E7C66` | `#5EEAD4` |
-| `--color-danger` | `#B3261E` | `#FFA39B` |
-| `--color-warning` | `#92540C` | `#F1A650` |
-| `--color-success` | `#176B33` | `#4ACB76` |
-| `--color-disabled` | `#888D96` | `#79809A` |
-| `--card-top-color` | `#2447F9` | `#8EA2FF` |
-| `--button-surface` | `#2447F9` | `#8EA2FF` |
-| `--button-text` | `#FFFFFF` | `#101522` |
-| `--button-border-color` | `#2447F9` | `#8EA2FF` |
-| `--button-hover-text` | `#FFFFFF` | `#101522` |
-| `--button-secondary-border-color` | `#55607F` | `#7A86AE` |
-| `--button-secondary-hover-border-color` | `#2447F9` | `#8EA2FF` |
-| `--button-danger-text` | `#FFFFFF` | `#101522` |
-| `--button-danger-hover-surface` | `#8C1D17` | `#FFC2BC` |
-| `--button-danger-hover-text` | `#FFFFFF` | `#101522` |
-| `--button-danger-hover-border-color` | `#8C1D17` | `#FFC2BC` |
-| `--field-surface` | `#FFFFFF` | `#101522` |
-| `--field-line` | `#7683A6` | `#7A86AE` |
-| `--pick-surface` | `#FFFFFF` | `#101522` |
-| `--pick-line` | `#2447F9` | `#8EA2FF` |
-| `--badge-surface` | `#EEF1FD` | `#19213A` |
-| `--badge-text` | `#111A33` | `#E8ECF8` |
-| `--badge-border-color` | `#C5CEE6` | `#33406A` |
-| `--highlight-surface` | `#EEF1FD` | `#212B4A` |
-| `--avatar-surface` | `#2447F9` | `#8EA2FF` |
-| `--avatar-text` | `#FFFFFF` | `#101522` |
-| `--mark-surface` | `#FFE9A8` | `#5A4A0C` |
-| `--mark-text` | `#111A33` | `#E8ECF8` |
-| `--dialog-backdrop` | `#111A33` | `#05070D` |
-| `--tip-surface` | `#111A33` | `#E8ECF8` |
-| `--tip-text` | `#FFFFFF` | `#101522` |
-| `--inverse-accent` | `#5EEAD4` | `#0B6654` |
-| `--inverse-raised` | `#1F2B4F` | `#FFFFFF` |
-| `--inverse-line` | `#3B4A75` | `#C5CEE6` |
+| `--palette-night` | - | `#0F0F11` |
+| `--palette-well` | - | `#08080A` |
+| `--palette-dusk` | - | `#1B1C1E` |
+| `--palette-moon` | - | `#ECEDEF` |
+| `--palette-haze` | - | `#A5A8AC` |
+| `--palette-shade` | - | `#37393D` |
+| `--palette-edge` | - | `#787A80` |
+| `--palette-chalk` | - | `#E1E3E6` |
+| `--palette-coral` | - | `#F6908A` |
+| `--palette-cream` | - | `#F8DE96` |
+| `--palette-band-strong` | - | `#2B2E34` |
+| `--palette-band-strong-text` | - | `#ECEDEF` |
+| `--palette-band-action` | - | `#E1E3E6` |
+| `--palette-band-action-text` | - | `#0F0F11` |
+| `--palette-band-inverse` | - | `#18191B` |
+| `--palette-band-inverse-text` | - | `#ECEDEF` |
+| `--color-surface` | `#FFFFFF` | `#0F0F11` |
+| `--color-text` | `#111A33` | `#ECEDEF` |
+| `--color-muted` | `#55607F` | `#A5A8AC` |
+| `--color-line` | `#C5CEE6` | `#37393D` |
+| `--color-action` | `#2447F9` | `#E1E3E6` |
+| `--color-action-hover` | `#1A35C4` | `#F9FAFB` |
+| `--color-secondary` | `#3A4566` | `#CCCED1` |
+| `--color-raised` | `#FFFFFF` | `#1B1C1E` |
+| `--color-overlay` | `#FFFFFF` | `#25272A` |
+| `--color-accent` | `#0E7C66` | `#EBCE87` |
+| `--color-danger` | `#B3261E` | `#F6908A` |
+| `--color-warning` | `#92540C` | `#F4B267` |
+| `--color-success` | `#176B33` | `#7AD196` |
+| `--color-disabled` | `#888D96` | `#76777B` |
+| `--card-top-color` | `#2447F9` | `#E1E3E6` |
+| `--button-surface` | `#2447F9` | `#E1E3E6` |
+| `--button-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-border-color` | `#2447F9` | `#E1E3E6` |
+| `--button-hover-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-secondary-border-color` | `#55607F` | `#787A80` |
+| `--button-secondary-hover-border-color` | `#2447F9` | `#E1E3E6` |
+| `--button-danger-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-danger-hover-surface` | `#8C1D17` | `#FBB7B1` |
+| `--button-danger-hover-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-danger-hover-border-color` | `#8C1D17` | `#FBB7B1` |
+| `--field-surface` | `#FFFFFF` | `#08080A` |
+| `--field-line` | `#7683A6` | `#787A80` |
+| `--pick-surface` | `#FFFFFF` | `#08080A` |
+| `--pick-line` | `#2447F9` | `#E1E3E6` |
+| `--badge-surface` | `#EEF1FD` | `#2B2D30` |
+| `--badge-text` | `#111A33` | `#ECEDEF` |
+| `--badge-border-color` | `#C5CEE6` | `#37393D` |
+| `--highlight-surface` | `#EEF1FD` | `#2E3034` |
+| `--avatar-surface` | `#2447F9` | `#E1E3E6` |
+| `--avatar-text` | `#FFFFFF` | `#0F0F11` |
+| `--mark-surface` | `#FFE9A8` | `#F8DE96` |
+| `--mark-text` | `#111A33` | `#0F0F11` |
+| `--dialog-backdrop` | `#111A33` | `#020202` |
+| `--tip-surface` | `#111A33` | `#ECEDEF` |
+| `--tip-text` | `#FFFFFF` | `#0F0F11` |
+| `--inverse-panel` | `#111A33` | `#A8ABB0` |
+| `--inverse-accent` | `#5EEAD4` | `#4B3711` |
+| `--inverse-raised` | `#1F2B4F` | `#C2C4C8` |
+| `--inverse-line` | `#3B4A75` | `#7E8085` |
 | `--data-1` | `#275DA7` | `#8CB1E4` |
 | `--data-1-text` | `#FFFFFF` | `#000000` |
 | `--data-2` | `#196B3B` | `#2FC76E` |
@@ -939,10 +948,12 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--data-7-text` | `#FFFFFF` | `#000000` |
 | `--data-8` | `#B02929` | `#E79A9A` |
 | `--data-8-text` | `#FFFFFF` | `#000000` |
-| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #8EA2FF` |
-| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #8EA2FF` |
-| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(142 162 255 / 0.3)` |
-| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(142 162 255 / 0.45)` |
+| `--page-backdrop-1` | `color-mix(in srgb, #2447F9 3%, transparent)` | `transparent` |
+| `--page-backdrop-2` | `color-mix(in srgb, #0E7C66 3%, transparent)` | `transparent` |
+| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #E1E3E6` |
+| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #E1E3E6` |
+| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(225 227 230 / 0.1)` |
+| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(225 227 230 / 0.18)` |
 | `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `0 1px 2px rgb(0 0 0 / 0.5)` |
 | `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `0 2px 8px -2px rgb(0 0 0 / 0.6)` |
 | `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.65)` |
@@ -983,17 +994,25 @@ What `brands/a.dark.more-contrast.css` writes: only what differs when the reader
 
 | Setting | Dark | Dark, more contrast |
 |---|---|---|
-| `--palette-night` | - | `#05070D` |
+| `--palette-night` | - | `#050607` |
+| `--palette-well` | - | `#030304` |
+| `--palette-dusk` | - | `#101214` |
 | `--palette-moon` | - | `#FFFFFF` |
-| `--palette-haze` | - | `#D3D9EE` |
-| `--palette-shade` | - | `#8A94BC` |
-| `--palette-slate-light` | - | `#A6B0D6` |
-| `--palette-sky` | - | `#B9C6FF` |
-| `--palette-coral` | - | `#FFC2BC` |
-| `--color-action-hover` | `#B4C2FF` | `#D5DDFF` |
-| `--color-disabled` | `#79809A` | `#A9AFC4` |
-| `--color-success` | `#4ACB76` | `#7EE0A0` |
-| `--color-warning` | `#F1A650` | `#FFC27A` |
-| `--inverse-accent` | `#0B6654` | `#08574A` |
+| `--palette-haze` | - | `#D5D7DC` |
+| `--palette-shade` | - | `#93959A` |
+| `--palette-edge` | - | `#AEB1B7` |
+| `--palette-chalk` | - | `#F4F5F6` |
+| `--palette-coral` | - | `#FEBFBA` |
+| `--palette-band-strong` | - | `#1E2228` |
+| `--palette-band-inverse` | - | `#0C0D0F` |
+| `--color-action-hover` | `#F9FAFB` | `#FFFFFF` |
+| `--color-overlay` | `#25272A` | `#17181B` |
+| `--color-disabled` | `#76777B` | `#ACAEB2` |
+| `--color-success` | `#7AD196` | `#94EBAF` |
+| `--color-warning` | `#F4B267` | `#FFCD98` |
+| `--inverse-panel` | `#A8ABB0` | `#C1C4C9` |
+| `--inverse-raised` | `#C2C4C8` | `#D5D7DB` |
+| `--inverse-accent` | `#4B3711` | `#2C1C00` |
+| `--inverse-line` | `#7E8085` | `#53555A` |
 | `--field-border-width` | `2px` | `3px` |
 | `--rule-width` | `1px` | `2px` |
