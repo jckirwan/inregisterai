@@ -126,3 +126,19 @@ export function withServerDom<T>(job: () => T): T {
     leaveServerDom();
   }
 }
+
+/**
+ * Runs a job with the server document at a page's own address, so a link to that page is marked as the current one and no other
+ * is, as in the browser (issue 421). In a browser there is no server document, and the address is left alone.
+ */
+export function atRoute<T>(route: string, job: () => T): T {
+  const window = serverWindow as { location: { href: string }; happyDOM?: { setURL?: (url: string) => void } } | undefined;
+  const move = (url: string): void => window?.happyDOM?.setURL?.(url);
+  const before = window?.location.href ?? '';
+  move(new URL(route, 'http://localhost/').href);
+  try {
+    return job();
+  } finally {
+    move(before);
+  }
+}

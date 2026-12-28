@@ -47,8 +47,10 @@ export class IrOption extends IrBlock {
     const typed = listed ? (this.getAttribute('data-ir-typed') ?? '') : '';
     // The words are made once and kept; only what is inside them changes (0053, answer 1).
     if (this.#words === undefined) {
-      this.#words = document.createElement('span');
+      // One drawn on a server holds its words, and its tick, already (issue 421).
+      this.#words = this.querySelector<HTMLSpanElement>(':scope > span:not([data-ir-icon])') ?? document.createElement('span');
       this.#words.className = 'ir:min-w-0 ir:flex-1';
+      this.#tick = this.querySelector<HTMLElement>(':scope > [data-ir-icon]') ?? undefined;
     }
     const words = this.#words;
     if (words.parentElement !== this) this.prepend(words);

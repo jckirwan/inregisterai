@@ -36,9 +36,12 @@ export class IrDisclosure extends IrBlock {
   #words: HTMLElement | undefined;
   #applied: string | null = null;
 
-  /** Builds the details once, and moves what the page put inside the block into its body. */
+  /** Builds the details once, and moves what the page put inside the block into its body. Drawn on a server, it is there already. */
   #build(): HTMLDetailsElement {
-    const details = document.createElement('details');
+    // The server's own details is kept with what it holds, so one the reader has opened stays open. In a second one round it, the
+    // body would be opened twice (issue 421).
+    const drawn = [...this.children].find((child): child is HTMLDetailsElement => child.localName === 'details' && child.className === SECTION);
+    const details = drawn ?? document.createElement('details');
     details.className = SECTION;
     const summary = document.createElement('summary');
     summary.className = SUMMARY;
@@ -46,10 +49,15 @@ export class IrDisclosure extends IrBlock {
     const arrow = drawIcon('down');
     arrow.classList.add(...ARROW.split(' '));
     summary.append(words, arrow);
-    const body = document.createElement('div');
-    body.className = BODY;
-    body.append(...this.childNodes);
-    details.append(summary, body);
+    if (drawn === undefined) {
+      const body = document.createElement('div');
+      body.className = BODY;
+      body.append(...this.childNodes);
+      details.append(summary, body);
+    } else {
+      drawn.querySelector(':scope > summary')?.replaceWith(summary);
+      this.#applied = this.getAttribute('open');
+    }
     // The person opening or closing it is the new setting, and the page hears of it.
     details.addEventListener('toggle', () => {
       if (details.open === this.flag('open')) return;
