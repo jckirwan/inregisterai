@@ -91,14 +91,15 @@ describe('a failed call backs off (#87)', () => {
 
   test('while someone listens, it is tried again by itself when the back-off is over', async () => {
     const stand = flaky();
-    const cache = createCache({ calls: () => CALLS, client: stand.client, warn: () => {}, backoff: { first: 20, most: 20 } });
+    const cache = createCache({ calls: () => CALLS, client: stand.client, warn: () => {}, backoff: { first: 400, most: 400 } });
     const stop = cache.query('posts.list').subscribe(() => {});
     await settle();
     expect(stand.asked()).toBe(1);
     stand.heal();
-    await new Promise(resolve => setTimeout(resolve, 60));
-    expect(stand.asked()).toBe(2);
+    // Waited for, not timed: a busy machine is late, and a short back-off was over before the first look.
+    for (let turn = 0; turn < 400 && cache.query('posts.list').get().status !== 'ready'; turn += 1) await new Promise(resolve => setTimeout(resolve, 10));
     expect(cache.query('posts.list').get().status).toBe('ready');
+    expect(stand.asked()).toBe(2);
     stop();
     cache.close();
   });
