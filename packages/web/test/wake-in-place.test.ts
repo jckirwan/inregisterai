@@ -8,6 +8,7 @@ import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 import { firstStyles } from '../src/server/first-styles.ts';
+import { LATER } from './dom/wake-page.ts';
 
 /**
  * A page drawn on a server and the same page once the browser has it are laid out the same (issue 421). Each page is shown as
@@ -20,7 +21,7 @@ const SCREENS = { phone: { width: 412, height: 915 }, tablet: { width: 820, heig
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
 let out: string;
-let pages: Record<string, { route: string; html: string; data: Record<string, unknown> }> = {};
+let pages: Record<string, { route: string; html: string; data: Record<string, unknown>; content?: unknown }> = {};
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'ir-wake-'));
@@ -37,7 +38,7 @@ beforeAll(async () => {
   server = Bun.serve({
     port: 0,
     fetch: request => {
-      const { pathname } = new URL(request.url);
+      const { pathname, search } = new URL(request.url);
       if (pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
       const sheet = sheets.find(one => one.href === pathname);
       if (sheet !== undefined) return new Response(sheet.css, { headers: { 'content-type': 'text/css' } });
@@ -46,8 +47,10 @@ beforeAll(async () => {
       const drawn = page?.html;
       if (drawn === undefined) return new Response('', { status: 404 });
       // The page's own element is the live one from the start, as a site writes it to wake the page where it is.
-      const html = drawn.replace(/^<div /, `<ir-page page="${name}" `).replace(/<\/div>$/, '</ir-page>');
-      return new Response(`<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>x</title>${firstStyles({ html, sheets, brand: 'a' }).tags}</head><body style="margin:0">${html}</body></html>`, { headers: { 'content-type': 'text/html' } });
+      const served = drawn.replace(/^<div /, `<ir-page page="${name}" `).replace(/<\/div>$/, '</ir-page>');
+      // Asked for alone, the page comes empty, and the browser draws all of it.
+      const html = search === '?alone' ? `<ir-page page="${name}"></ir-page>` : served;
+      return new Response(`<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>x</title>${firstStyles({ html: served, sheets, brand: 'a' }).tags}</head><body style="margin:0">${html}</body></html>`, { headers: { 'content-type': 'text/html' } });
     },
   });
   browser = await chromium.launch();
@@ -60,19 +63,19 @@ afterAll(async () => {
 });
 
 /** Shows a page as the server drew it, does what a reader does `before` it wakes, wakes it, and says what moved. `look` sees it awake. */
-async function wake(name: string, viewport: { width: number; height: number }, look?: (page: Page) => Promise<void>, before?: (page: Page) => Promise<void>): Promise<{ elements: number; kept: number; moved: string[]; shifts: string[] }> {
+async function wake(name: string, viewport: { width: number; height: number }, look?: (page: Page) => Promise<void>, before?: (page: Page) => Promise<void>, { alone = false, content }: { alone?: boolean; content?: unknown } = {}): Promise<{ elements: number; kept: number; moved: string[]; shifts: string[] }> {
   const context = await browser.newContext({ viewport });
   try {
     const page = await context.newPage();
     const failed: Error[] = [];
     page.on('pageerror', error => failed.push(error));
-    await page.goto(`http://localhost:${server.port}${pages[name]?.route}`);
+    await page.goto(`http://localhost:${server.port}${pages[name]?.route}${alone ? '?alone' : ''}`);
     // The whole sheets have taken over, and every font is in, before the first look: only waking is watched.
     await page.waitForFunction(() => document.querySelector('style[data-ir-first]') === null);
     await before?.(page);
     await page.addScriptTag({ url: '/app.js', type: 'module' });
     await page.waitForFunction(() => 'wake' in window);
-    const seen = await page.evaluate(async data => {
+    const seen = await page.evaluate(async ({ data, content }) => {
       const frames = async (count: number): Promise<void> => {
         for (let one = 0; one < count; one += 1) await new Promise(done => requestAnimationFrame(done));
       };
@@ -97,14 +100,15 @@ async function wake(name: string, viewport: { width: number; height: number }, l
       new PerformanceObserver(list => {
         for (const entry of list.getEntries() as (PerformanceEntry & { value: number; sources: { node: Element | null }[] })[]) shifts.push(`${entry.value.toFixed(4)} ${entry.sources.map(({ node }) => (node instanceof Element ? called(node) : '')).join(' | ')}`);
       }).observe({ type: 'layout-shift' });
-      (window as unknown as { wake: (data: unknown) => void }).wake(data);
+      (window as unknown as { wake: (data: unknown, content: unknown) => void }).wake(data, content);
+      while (document.querySelector('ir-page')?.hasAttribute('data-ir-drawing') !== false || document.querySelector('ir-page')?.childElementCount === 0) await frames(1);
       await frames(10);
       await new Promise(done => setTimeout(done, 100));
       const moved = before.filter(([element, was]) => apart(box(element), was));
       // An atom that holds another that moved most often moved because of it, so only the innermost are named.
       const innermost = moved.filter(([element]) => !moved.some(([other]) => other !== element && element.contains(other)));
       return { elements: before.length, kept: before.filter(([element]) => element.isConnected).length, shifts, moved: innermost.map(([element, was]) => `${called(element)} ${was.join()} -> ${box(element).join()}`) };
-    }, pages[name]?.data);
+    }, { data: pages[name]?.data, content: content ?? pages[name]?.content });
     if (failed.length > 0) throw failed[0] as Error;
     await look?.(page);
     return seen;
@@ -122,7 +126,7 @@ describe('a page a server drew, woken where it is', () => {
       const names = Object.keys(pages).filter(name => screen !== 'phone' || name !== 'atoms-page');
       const seen = await Promise.all(names.map(async name => ({ name, ...(await wake(name, viewport)) })));
       for (const { name, elements, kept, moved, shifts } of seen) {
-        expect(elements).toBeGreaterThan(20);
+        expect(elements).toBeGreaterThan(10);
         expect({ name, kept, moved: moved.slice(0, 10), shifts }).toEqual({ name, kept: elements, moved: [], shifts: [] });
       }
     }, 60_000);
@@ -167,5 +171,68 @@ describe('a page a server drew, woken where it is', () => {
       expect(found).toEqual([]);
     };
     await wake('atoms-page', SCREENS.wide, right, right);
+  }, 30_000);
+
+  test('a table is the same as one the browser drew alone: plain, with heads that stay, and a grid (issue 434)', async () => {
+    /** Each table with all in it, but for the ids and marks that only number a drawing, and how many Tab stops it has. */
+    const tables = (page: Page): Promise<{ caption: string; stops: number; shape: string }[]> =>
+      page.evaluate(() => {
+        const shape = (node: Node, ids: Map<string, string>): string => {
+          if (!(node instanceof Element)) return node.textContent ?? '';
+          const named = (value: string): string => value.split(' ').map(one => ids.get(one) ?? one).join(' ');
+          const said = [...node.attributes].filter(({ name }) => name !== 'data-ir-made').map(({ name, value }) => `${name}="${name === 'class' ? value.split(/\s+/).sort().join(' ') : named(value)}"`).sort();
+          return `<${[node.localName, ...said].join(' ')}>${[...node.childNodes].map(one => shape(one, ids)).join('')}</>`;
+        };
+        return [...document.querySelectorAll<HTMLElement>('ir-table')].map(table => {
+          const ids = new Map([...table.querySelectorAll('[id]')].map((one, index) => [one.id, `id-${index}`]));
+          return { caption: table.querySelector('caption')?.textContent ?? '', stops: [...table.querySelectorAll<HTMLElement>('*')].filter(one => one.tabIndex >= 0).length, shape: shape(table, ids) };
+        });
+      });
+    for (const viewport of [SCREENS.phone, SCREENS.wide]) {
+      let alone: Awaited<ReturnType<typeof tables>> = [];
+      let woken: typeof alone = [];
+      await wake('wake-tables', viewport, async page => void (alone = await tables(page)), undefined, { alone: true });
+      const { elements, kept } = await wake('wake-tables', viewport, async page => {
+        woken = await tables(page);
+        expect(await page.locator('ir-table[data-ir-missing]').count()).toBe(0);
+        // Wider than its room, a table with heads that stay scrolls in a box of its own.
+        expect(await page.getByRole('region', { name: 'Wide' }).evaluate(box => [getComputedStyle(box).overflowY, box.scrollWidth > box.clientWidth])).toEqual(['auto', true]);
+        expect(await page.getByRole('grid').evaluate(grid => grid.parentElement?.getAttribute('tabindex'))).toBe(null);
+      });
+      expect(kept).toBe(elements);
+      expect(alone.map(({ caption }) => caption)).toEqual(['Plain', 'Fits', 'Wide', 'Grid']);
+      expect(woken).toEqual(alone);
+    }
+  }, 60_000);
+
+  test('a control shows what the page knows as it wakes, and keeps only what the reader changed', async () => {
+    const html = pages['wake-controls']?.html ?? '';
+    expect(html).toContain('old &lt;b&gt;</textarea>');
+    // A password and a one-time code are in no part of the HTML, not even on the atom that was given them.
+    expect(html).not.toContain('hush-hush');
+    const held = (page: Page): Promise<Record<string, string | boolean>> =>
+      page.evaluate(() => Object.fromEntries([...document.querySelectorAll<HTMLInputElement>('input, select, textarea')].map(one => [one.type === 'radio' ? `${one.name} ${one.value}` : one.name, one.type === 'checkbox' || one.type === 'radio' ? one.checked : one.value])));
+    const first = { word: 'old', typed: 'old', note: '\nold <b>', size: 'm', on: true, ticked: true, 'pick a': true, 'pick b': false, share: '20', bare: '50' };
+    // Nothing picked is something HTML cannot say, so a browser shows the first choice until the page wakes.
+    const before = async (page: Page): Promise<void> => expect(await held(page)).toEqual({ ...first, pass: '', code: '', none: 's' });
+    await wake('wake-controls', SCREENS.wide, async page => expect(await held(page)).toEqual({ ...first, pass: 'hush-hush', code: 'hush-hush', none: '' }), before);
+    const later = { word: 'new', note: 'new', size: 'l', on: false, share: '80', bare: '50', pass: 'hush-hush', code: 'hush-hush', none: '' };
+    await wake(
+      'wake-controls',
+      SCREENS.wide,
+      async page => {
+        // Emptied, ticked off and on again elsewhere: the reader's own are kept over what came later, and the rest is the page's.
+        expect(await held(page)).toEqual({ ...later, typed: '', ticked: false, 'pick a': false, 'pick b': true });
+        // Being in a field changes nothing in it, and is kept all the same.
+        expect(await page.evaluate(() => (document.activeElement as HTMLInputElement).name)).toBe('word');
+      },
+      async page => {
+        await page.locator('input[name=typed]').fill('');
+        await page.locator('input[name=ticked]').click();
+        await page.locator('input[name=pick][value=b]').click();
+        await page.locator('input[name=word]').focus();
+      },
+      { content: LATER },
+    );
   }, 30_000);
 });

@@ -184,13 +184,33 @@ function fieldKeys(target: HTMLElement): Map<string, Control> {
 const SECRET_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code'];
 
 /** Is this a field whose value is a secret, or not the visitor's to see: a password, a hidden value or a one-time code? */
-function isSecretField(input: Control): boolean {
+export function isSecretField(input: Control): boolean {
   if (input instanceof HTMLInputElement && (input.type === 'password' || input.type === 'hidden')) return true;
   const tokens = (input.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
   return tokens.some(token => SECRET_AUTOCOMPLETE.includes(token));
 }
 
-export function keepTyped(target: HTMLElement): Typed {
+/** Has the reader changed this control since its HTML arrived? A server writes what each was given into the HTML, as where it starts. */
+function changedSince(input: Control): boolean {
+  if (input instanceof HTMLSelectElement) {
+    const options = Array.from(input.options);
+    // With none marked, a browser picks the first that can be picked.
+    const marked = options.some(option => option.defaultSelected);
+    const first = marked || input.multiple ? undefined : options.find(option => !option.disabled);
+    return options.some(option => option.selected !== (marked ? option.defaultSelected : option === first));
+  }
+  if (input instanceof HTMLTextAreaElement) return input.value !== input.defaultValue;
+  // A slider or a colour with no value in its HTML starts at one of the browser's own, which a new control with the same limits shows.
+  const start = document.createElement('input');
+  for (const name of ['type', 'min', 'max', 'step', 'value']) if (input.hasAttribute(name)) start.setAttribute(name, input.getAttribute(name) ?? '');
+  return input.value !== start.value || input.checked !== input.defaultChecked;
+}
+
+/**
+ * What is in the controls of `target`, to give back once it is drawn again. With `served`, `target` holds HTML a server sent, and
+ * only what the reader changed there is kept: the rest is what the server gave, and the page may know better by now.
+ */
+export function keepTyped(target: HTMLElement, served = false): Typed {
   const values = new Map<string, { value: string; checked: boolean | undefined }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
@@ -198,8 +218,9 @@ export function keepTyped(target: HTMLElement): Typed {
     if (input instanceof HTMLInputElement && input.type === 'file') continue;
     // A password, a hidden value or a one-time code is never kept: the visitor types it again (security review 1).
     if (isSecretField(input)) continue;
-    values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
     if (input === focusedIn(target)) focused = key;
+    if (served && !changedSince(input)) continue;
+    values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
   }
   return { values, focused };
 }
@@ -364,7 +385,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
   // Read before the blocks wake: a field draws its control again as it does, and what was typed in the old one would be lost (issue 410).
   const served = target.dataset.irPage === page.name && !mounted.has(target);
-  const typed = served ? keepTyped(target) : undefined;
+  const typed = served ? keepTyped(target, true) : undefined;
   const early = served ? earlyPresses(target) : undefined;
   // The blocks of a page a server drew wake here, and look up their pictures and icons as they do: in this page's definition (issue 421).
   drawingWith(source, defineRegistered, page.name);

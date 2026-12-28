@@ -29,12 +29,6 @@ const { HOME_TITLE, SITE } = await import('./src/PageView.tsx');
 const { store } = await import('./src/store.ts');
 registerOwnBlocks();
 
-/**
- * A table does not wake over the one a server drew until something in it changes: a wide one does not get its box that scrolls,
- * and a grid keeps a Tab stop too many. A page that holds one is sent empty and drawn in the browser. Take this out once it does.
- */
-const NOT_WOKEN = /<ir-table[\s>]/;
-
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const shell = readFileSync(here('./dist/index.html'), 'utf8');
 const carried = readdirSync(here('./dist/assets/files'));
@@ -53,11 +47,6 @@ for (const route of pageRoutes()) {
   const heading = withServerDom(() => pageHeading(Object.assign(document.createElement('div'), { innerHTML: page })));
   const title = `<title>${text(route === '/' ? HOME_TITLE : documentTitle(heading, SITE))}</title>`;
   mkdirSync(dirname(file), { recursive: true });
-  if (NOT_WOKEN.test(page)) {
-    writeFileSync(file, shell.replace(TITLE, () => title));
-    console.log(`${route} is left to the browser: it holds a table.`);
-    continue;
-  }
   const html = renderToString(
     <Provider store={store}>
       <App built={{ route, html: page }} />
