@@ -8,6 +8,11 @@ const lines = (count: number) => Array.from({ length: count }, (_, at) => ({ tex
 /** A composition whose use hears the press of the button inside it. */
 const wrapped = { name: 't-wrapped', level: 'block', kind: 'composition', purpose: 'A button.', slots: ['main'], composition: [{ stack: { children: [{ outlet: 'main' }] } }] };
 
+/** The sample's set of tabs, which keeps its own choice. */
+const tabs = (name: string, more: Record<string, unknown> = {}) => ({
+  'tab-set': { title: name, tabs: [1, 2, 3].map(at => ({ key: `k${at}`, label: `${name} ${at}`, body: `Panel ${name} ${at}` })), 'on choose': `t.chose-${name}`, ...more },
+});
+
 const written = {
   name: 't-page',
   level: 'page',
@@ -36,6 +41,10 @@ const written = {
     },
     { dialog: { handle: 'sure', stacking: true, title: 'Sure?', closelabel: 'Close sure', body: [{ text: { text: 'Words' } }] } },
     { dialog: { handle: 'words', title: 'Words', closelabel: 'Close words', firstfocus: 'body', body: [{ 'text-field': { name: 'word', label: 'Word' } }] } },
+    button('Open tabbed', { open: 'tabbed' }),
+    { dialog: { handle: 'tabbed', title: 'Tabbed', closelabel: 'Close tabbed', resettabs: true, body: [tabs('inside')] } },
+    tabs('beside'),
+    tabs('counted', { 'on press': 't.count' }),
     { drawer: { handle: 'long', title: 'Long', closelabel: 'Close long', body: lines(80) } },
     { dialog: { handle: 'unseen', title: 'Unseen', closelabel: 'Close unseen', when: '@state.t.never', body: [{ text: { text: 'Words' } }] } },
     ...lines(60),

@@ -139,44 +139,30 @@ function showAgain(dialog: HTMLDialogElement, control: HTMLElement | null): void
   for (const motion of dialog.getAnimations({ subtree: true })) motion.finish();
 }
 
-/** The style animations inside an element, and inside the shadow roots of its parts. */
-const animationsIn = (root: Element): CSSAnimation[] =>
-  [root, ...[...root.querySelectorAll('*')].flatMap(one => one.shadowRoot ?? [])].flatMap(one => (one instanceof ShadowRoot ? one.getAnimations() : one.getAnimations({ subtree: true }))).filter(one => one instanceof CSSAnimation);
-
-/** One animation's place: its element, the pseudo-element if any, and its name. */
-const placeOf = (motion: CSSAnimation): { at: Element | null; name: string } => {
-  const effect = motion.effect as KeyframeEffect | null;
-  return { at: effect?.target ?? null, name: `${effect?.pseudoElement ?? ''} ${motion.animationName}` };
-};
+/** The entrances under way inside an element, and inside the shadow roots of its parts. */
+const entrancesIn = (root: Element): Animation[] =>
+  [root, ...[...root.querySelectorAll('[data-ir-part]')].flatMap(one => one.shadowRoot ?? [])]
+    .flatMap(one => (one instanceof ShadowRoot ? one.getAnimations() : one.getAnimations({ subtree: true })))
+    .filter(({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === null && effect.target?.hasAttribute('data-ir-enter') === true);
 
 /**
- * How far each animation has come, read before a move. A browser starts them all again on what `append` moved, and Chromium does so
- * after `moveBefore` too when the new holder has no styles yet, so a page already read would arrive a second time (issue 412).
+ * Lets the entrances of a page that was moved go on from where they were. A browser starts them all again on what `append` moved,
+ * and Chromium does so after `moveBefore` too when the new holder has no styles yet, so a page already read would arrive a second
+ * time (issue 412).
+ *
+ * They began with the first paint, so the clock says how far they have come. Nothing is read from the page before the move: to
+ * read an animation settles every style, and the whole sheets have often just come in, so that would be a second full pass on a
+ * slow phone. The next frame settles them in any case, and this runs in it, before anything is painted. A part has its styles
+ * again by then too.
  */
-function motionOf(from: Element, to: Element): () => void {
-  const times = new Map<Element, Map<string, number>>();
-  for (const motion of animationsIn(from)) {
-    const { at, name } = placeOf(motion);
-    // One that follows a scroll counts in per cent, and finds its own place.
-    if (at === null || typeof motion.currentTime !== 'number') continue;
-    times.set(at, (times.get(at) ?? new Map<string, number>()).set(name, motion.currentTime));
-  }
-  const carryOn = (): void => {
-    for (const motion of animationsIn(to)) {
-      const { at, name } = placeOf(motion);
-      const own = at === null ? undefined : times.get(at);
-      const time = own?.get(name);
-      if (at === null || own === undefined || time === undefined) continue;
-      motion.currentTime = time;
-      own.delete(name);
-      if (own.size === 0) times.delete(at);
+function carryOnEntrances(page: Element): void {
+  const began = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0;
+  requestAnimationFrame(now => {
+    for (const entrance of entrancesIn(page)) {
+      const end = Number(entrance.effect?.getComputedTiming().endTime ?? 0);
+      entrance.currentTime = Math.min(end, now - began);
     }
-  };
-  return () => {
-    if (times.size > 0) carryOn();
-    // A part has its styles again once the page is drawn, at the end of this turn. This is before anything of it is painted.
-    if (times.size > 0) requestAnimationFrame(carryOn);
-  };
+  });
 }
 
 /** The marks the page's own element carries, which the runtime reads or a reader would see go. */
@@ -195,8 +181,6 @@ export function moveDrawnPage(from: Element, to: Element): void {
   const had = active !== null && within(active, from) ? active : null;
   // Read before the move: a node taken out of the page loses its scroll.
   const scrolled = dialog === undefined ? [] : [dialog, ...dialog.querySelectorAll('*')].filter(one => one.scrollTop !== 0 || one.scrollLeft !== 0).map(one => ({ one, top: one.scrollTop, left: one.scrollLeft }));
-
-  const carryOn = to.isConnected ? motionOf(from, to) : undefined;
 
   const page = from.getAttribute('data-ir-page');
   if (page !== null) {
@@ -220,7 +204,6 @@ export function moveDrawnPage(from: Element, to: Element): void {
     showAgain(dialog, early?.c ?? null);
     for (const { one, top, left } of scrolled) one.scrollTo({ top, left, behavior: 'instant' });
   }
-  // After the window: to read an animation settles the page's styles, and the window would then be seen to change.
-  carryOn?.();
+  carryOnEntrances(to);
   if (had !== null && !had.matches(':focus')) moveFocus(had, { preventScroll: true });
 }

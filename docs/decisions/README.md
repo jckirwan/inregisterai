@@ -144,6 +144,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0142](0142-names-and-code-stay-in-the-definition.md) | Accepted, #399, built: one rule for a name that becomes a file, every write held to the definition's own folder, and code read only from the definition, its `registerFrom` folders and the product's own (IR190, IR191, IR913 to IR916) | State: the one door and the state registry; Components: atoms, behaviours |
 | [0143](0143-a-page-gets-what-it-draws-from.md) | Accepted, #405, built: a site's `definition.json` and the live keys hold what a page draws from, and not what a card says for people and AI tools; every card is still there. Takes that step out of 0089 | Components: block and page registry; State: WebSocket |
 | [0144](0144-a-drawn-page-is-ready-before-the-code.md) | Accepted, #410, built: a page drawn on a server can carry the styles of its first paint, with the whole sheets after it, and a button that only opens or closes a window works before the runtime has come. Adds to 0051, 0053 and 0056 | Components: page registry, atoms; State: UI only |
+| [0145](0145-tabs-answer-every-press.md) | Accepted, #414, built: a tab of a page drawn on a server is chosen before the runtime has come, and a mouse click in the gap between two tabs goes to the nearer one. Adds to 0144 |
 
 ## Status
 

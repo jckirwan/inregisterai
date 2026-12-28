@@ -4,7 +4,23 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.20.1 - Unreleased
+## 0.21.0 - Unreleased
+
+### Added
+
+- A tab pressed on a page a server drew is chosen at once, before the page's code has arrived, when a site uses `earlyPress`. Its panel shows, and the live tabs start from that choice and raise `choose` once. A tab whose own press does more waits, as before ([0145](docs/decisions/0145-tabs-answer-every-press.md), #414).
+- A mouse click in the gap between two tabs goes to the nearer one, up to 24 px away. It did nothing. A finger's tap was already given to a tab by the browser (0145, #414).
+
+### Fixed
+
+- `moveDrawnPage` no longer makes the browser lay the page out twice more to carry its entrances on. On a slow phone that held the page up for about 60 ms (#412).
+
+### Upgrading from 0.20.1
+
+- Take the release, run `generate` again, and build and deploy the site. Nothing else is asked of a site.
+- The tabs' height is the brand's `--tab-height`, as before. On a phone, 44 px or more is easier to hit.
+
+## 0.20.1 - 2026-12-28
 
 ### Fixed
 
