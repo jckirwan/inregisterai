@@ -48,7 +48,7 @@ export class IrIcon extends IrBlock {
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
-    box.replaceChildren(stepIcon(drawIcon(this.getAttribute('name') || look?.icon || 'info'), this.scaleStep('iconsize', ''), this.scaleStep('icontone', '')));
+    this.fillWith(box, [stepIcon(drawIcon(this.getAttribute('name') || look?.icon || 'info'), this.scaleStep('iconsize', ''), this.scaleStep('icontone', ''))]);
   }
 }
 

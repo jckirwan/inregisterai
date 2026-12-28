@@ -191,7 +191,7 @@ export class IrOutsideLink extends IrBlock {
       if (start) symbol?.classList.add('ir:self-start', FIRST_LINE);
       words.push(...(symbol === undefined ? [] : [symbol]), newWindowWords(this));
     }
-    link.replaceChildren(...words);
+    this.fillWith(link, words);
   }
 
   /** The picture as the link: the anchor round the picture, then the label and the new window words, if any. */

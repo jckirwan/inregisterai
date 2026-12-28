@@ -122,6 +122,17 @@ export function stableText(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+/** The same answer: the same plain data, whatever order its fields came in. */
+function sameAnswer(one: unknown, two: unknown): boolean {
+  if (Object.is(one, two)) return true;
+  if (typeof one !== 'object' || typeof two !== 'object' || one === null || two === null || Array.isArray(one) !== Array.isArray(two)) return false;
+  // Anything but plain data, such as a date a client made, is not looked into, so it counts as new.
+  if (!isPlain(one) || !isPlain(two)) return false;
+  const names = Object.keys(one);
+  return names.length === Object.keys(two).length && names.every(name => Object.hasOwn(two, name) && sameAnswer((one as Record<string, unknown>)[name], (two as Record<string, unknown>)[name]));
+}
+const isPlain = (value: object): boolean => Array.isArray(value) || Object.getPrototypeOf(value) === Object.prototype || Object.getPrototypeOf(value) === null;
+
 interface Entry {
   readonly call: string;
   readonly input: unknown;
@@ -408,7 +419,9 @@ export function createCache(options: CacheOptions): Cache {
         } else {
           // Something changed while it was on its way: it is shown, and asked again, now or when next shown.
           entry.owed = entry.again;
-          entry.snapshot = { status: 'ready', value, at: now(), stale: entry.again, fetching: false };
+          // The same answer again keeps the one there was, so whatever shows it can tell there is nothing to draw (issue 422).
+          const last = entry.snapshot.value;
+          entry.snapshot = { status: 'ready', value: sameAnswer(last, value) ? last : value, at: now(), stale: entry.again, fetching: false };
           for (const listener of [...entry.listeners]) listener();
         }
       } catch (problem) {
