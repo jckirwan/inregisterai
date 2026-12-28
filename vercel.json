@@ -14,6 +14,30 @@
       "destination": "/scan/sample/index.html"
     },
     {
+      "source": "/atoms",
+      "destination": "/atoms/index.html"
+    },
+    {
+      "source": "/demo/pricing",
+      "destination": "/demo/pricing/index.html"
+    },
+    {
+      "source": "/demo/signup",
+      "destination": "/demo/signup/index.html"
+    },
+    {
+      "source": "/demo/team",
+      "destination": "/demo/team/index.html"
+    },
+    {
+      "source": "/how-it-works",
+      "destination": "/how-it-works/index.html"
+    },
+    {
+      "source": "/starting-from-a-scan",
+      "destination": "/starting-from-a-scan/index.html"
+    },
+    {
       "source": "/((?!static/).*)",
       "destination": "/index.html"
     }
