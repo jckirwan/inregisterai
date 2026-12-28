@@ -1,10 +1,11 @@
 import type { Responsive } from '@inregister/definition';
 import { withIds } from '../blocks/ids.ts';
-import { withServerDom } from './scope.ts';
+import { atRoute, withServerDom } from './scope.ts';
 import { drawPage } from '../render/render-page.ts';
 import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
 import { defaultDefinition } from '../defaults.ts';
+import { findPage } from '../lookup.ts';
 import { earlyMarks } from './early-press.ts';
 import type { RenderPageOptions } from '../render/render-page.ts';
 import { readColumns } from '../responsive.ts';
@@ -55,6 +56,10 @@ function layoutCss(root: Element): string {
     const id = `s${(next += 1)}`;
     block.setAttribute('data-ir-server', id);
     const selector = `[data-ir-server="${id}"]`;
+    // The block wrote the count it measured on itself, which is its smallest where nothing is laid out. An element's own style
+    // wins over any rule, so left there the page would show one column until the browser woke it (issue 421).
+    (block as HTMLElement).style.removeProperty('grid-template-columns');
+    if (block.getAttribute('style') === '') block.removeAttribute('style');
     const inTurn = block.localName === 'ir-masonry' && block.getAttribute('fill') === 'in-turn';
     css.push(columnRules(selector, value.base, inTurn));
     for (const step of value.steps) css.push(`${query(value, step.rem)}{${columnRules(selector, step.value, inTurn)}}`);
@@ -92,7 +97,8 @@ function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layou
 export function renderPageToHtml(options: ServerPageOptions): string {
   // The server document is global for this drawing only, and each drawing numbers its ids from the start: the same page gives
   // the same HTML every time, however many are drawn in one process.
-  return withServerDom(() => withIds(() => draw(options)));
+  const route = options.route ?? findPage(options.definition ?? defaultDefinition(), options)?.route ?? '/';
+  return withServerDom(() => withIds(() => atRoute(route, () => draw(options))));
 }
 
 function draw(options: ServerPageOptions): string {
@@ -106,6 +112,9 @@ function draw(options: ServerPageOptions): string {
     early.mark();
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
     markMade(host);
+    // What a select has picked is no part of its HTML, so its option says so. Left out, the reader sees the first choice, and it is
+    // kept as theirs when the page wakes (issue 421).
+    for (const select of host.querySelectorAll('select')) for (const option of select.options) option.toggleAttribute('selected', option.selected);
     const css = layoutCss(host);
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);

@@ -366,7 +366,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
   const served = target.dataset.irPage === page.name && !mounted.has(target);
   const typed = served ? keepTyped(target) : undefined;
   const early = served ? earlyPresses(target) : undefined;
-  defineRegistered();
+  // The blocks of a page a server drew wake here, and look up their pictures and icons as they do: in this page's definition (issue 421).
+  drawingWith(source, defineRegistered, page.name);
 
   const id = options.language ?? source.manifest.defaultLanguage;
   const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };

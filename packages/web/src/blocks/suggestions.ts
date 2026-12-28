@@ -17,7 +17,8 @@ export class IrSuggestions extends IrBlock {
   protected override update(): void {
     this.paint('ir:hidden');
     if (this.#list === undefined || this.#list.parentElement !== this) {
-      const list = document.createElement('datalist');
+      // One drawn on a server holds its list already (issue 421).
+      const list = this.querySelector<HTMLDataListElement>(':scope > datalist') ?? document.createElement('datalist');
       this.prepend(list);
       this.addEventListener(OPTION_CHANGED, event => {
         event.stopPropagation();
