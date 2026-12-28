@@ -70,6 +70,7 @@ bun run sheet-cost          # the atoms' stylesheet stays cheap on a very large 
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
 bun run state-cost          # a state change touches only the parts that read it, within tools/state-cost/budgets.json, in Chromium
 bun run wake-cost           # what waking a page a server drew costs a slow phone, part by part, in Chromium. It measures, and fails nothing
+bun run idle-cost           # a page left alone comes to rest, within tools/idle-cost/budgets.json, in Chromium
 ```
 
 A test or tool that opens a browser imports `chromium` from `tools/browser/playwright.ts`, so that Node drives it: driven from Bun it hangs at random. Node 20 or later must be on the PATH, and `tools/browser/browser.test.ts` holds the rule.
