@@ -49,6 +49,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'contrast-side-lowers-a-pair.json': ['IR545'],
   'dark-contrast-side-with-no-dark-side.json': ['IR546'],
   'dark-side-unreadable.json': ['IR505'],
+  // Dark words on a light panel can be read, so only this says it (0146).
+  'dark-side-with-a-light-panel.json': ['IR547'],
   'smaller-tap-for-a-finger.json': ['IR542'],
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
@@ -60,7 +62,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'button-hover-unreadable.json': Array(6).fill('IR505'),
   'wash-action-unreadable.json': ['IR505'],
   'toned-tick-lost-on-a-card.json': ['IR505', 'IR505'],
-  'wash-gradient-end-unreadable.json': ['IR505'],
+  // Brand A's dark side has a deep wash of its own, so the light end fails there too (0146).
+  'wash-gradient-end-unreadable.json': ['IR505', 'IR505'],
   // Each floor that sits on the page is measured again where the glows meet: here the edge of a disabled control and accent words.
   'backdrop-too-strong.json': ['IR505', 'IR505'],
   'scrim-too-weak.json': ['IR505'],
@@ -273,7 +276,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
   'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
-  'side-links-too-faint.json': ['IR505', 'IR505'],
+  // On the panel and on a card in it, on the light and on the dark side.
+  'side-links-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   // A new window with no words to say so, and a link with no line and no heavier weight (0048).
   'new-window-without-words.json': ['IR136', 'IR136'],
   'opens-on-a-block-that-is-no-link.json': ['IR139'],

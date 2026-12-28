@@ -2,7 +2,7 @@ import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { FILLED_SWAPS, SCRIM_SWAPS, washSwaps } from './filled.ts';
 import { placeByScreen } from './place.ts';
-import { paintSurface } from './panel.ts';
+import { isInverse, paintSurface } from './panel.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
@@ -144,7 +144,7 @@ export class IrStack extends IrBlock {
     if (swapped !== undefined) for (const [name, value] of Object.entries(swapped)) this.style.setProperty(name, value);
     else if (this.style.getPropertyValue('--ir-area-ring') !== '') for (const name of Object.keys(FILLED_SWAPS)) this.style.removeProperty(name);
     // A surface of its own swaps after the wash, which takes its colours off. Taken away only where one was given.
-    if (surface !== '' || this.style.getPropertyValue('--ir-page-surface') !== '') paintSurface(this, this, surface, '');
+    if (surface !== '' || isInverse(this)) paintSurface(this, surface, '');
   }
 }
 

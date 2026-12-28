@@ -92,6 +92,45 @@ describe('a brand may have a dark side (0130)', () => {
   });
 });
 
+describe('a dark side says what its large fills are (0146)', () => {
+  /** Deep, with a deep action wash, since the atoms page fills a stack with it. */
+  const PAGE = { '--color-surface': '#101010', '--color-text': '#EEEEEE', '--wash-action': '#303030', '--wash-action-text': '#EEEEEE' };
+  const warned = (settings: Readonly<Record<string, string>>, brand = 'c') => dark(settings, brand).filter(one => one.code === 'IR547').map(one => one.where);
+
+  test('IR547: an inverse panel left as the page\'s words turned round is a light slab, told once with its card', () => {
+    const found = dark(PAGE, 'c').filter(one => one.code === 'IR547');
+    expect(found.map(one => [one.severity, one.where])).toEqual([['warning', 'brands/c.dark.css: --inverse-panel']]);
+    expect(found[0]?.message).toContain('it comes out light (#EEEEEE)');
+    expect(found[0]?.fix).toContain('"--inverse-panel: var(--color-text);"');
+  });
+
+  test('a side that writes the panel itself is never warned, deep or light', () => {
+    expect(warned({ ...PAGE, '--inverse-panel': '#202020', '--inverse-text': '#EEEEEE' })).toEqual([]);
+    expect(warned({ ...PAGE, '--inverse-panel': 'var(--color-text)' })).toEqual([]);
+  });
+
+  test('a card colour the light brand wrote is told of on its own', () => {
+    const found = checkWith(d => {
+      ((d as Mutable<Definition>).sides as Record<string, Record<string, Record<string, string>>>)['dark']!['c'] = { '--color-scheme': 'dark', ...PAGE, '--inverse-panel': '#202020', '--inverse-text': '#EEEEEE' };
+      (d.brands['c'] as Record<string, string>)['--inverse-raised'] = '#F4F4F4';
+      (d as Mutable<Definition>).filled = { ...d.filled, c: (d.filled?.['c'] ?? []).filter(name => name !== '--inverse-raised') };
+    });
+    expect(found.filter(one => one.code === 'IR547').map(one => one.where)).toEqual(['brands/c.dark.css: --inverse-raised']);
+  });
+
+  test('a wash is told of only where a stack is filled with it', () => {
+    const settings = { ...PAGE, '--inverse-panel': '#202020', '--inverse-text': '#EEEEEE', '--color-action': '#F0E0C0', '--button-surface': '#F0E0C0' };
+    // No page fills a stack with the solid wash, which is this brand's button colour.
+    expect(warned(settings)).toEqual([]);
+    const { '--wash-action': _fill, '--wash-action-text': _words, ...unsaid } = settings;
+    expect(warned(unsaid)).toEqual(['brands/c.dark.css: --wash-action']);
+  });
+
+  test('a page that is not dark has no light slab to tell of', () => {
+    expect(warned({}, 'b')).toEqual([]);
+  });
+});
+
 describe('a tap size for a finger (0130)', () => {
   const set = (value: string) => checkWith(d => Object.assign(d.brands['b'] as Record<string, string>, { '--tap-min-coarse': value }, { '--tap-min': '44px' }));
 
@@ -117,10 +156,10 @@ const sided = (side: 'more-contrast' | 'dark.more-contrast', settings: Readonly<
 describe('a brand may have a more contrast side (0130)', () => {
   test('its files are read beside the brand, and the dark one lies over the dark side', () => {
     expect(SAMPLE.sides?.['more-contrast']?.['a']?.['--rule-width']).toBe('2px');
-    expect(SAMPLE.sides?.['dark.more-contrast']?.['a']?.['--palette-night']).toBe('#05070D');
+    expect(SAMPLE.sides?.['dark.more-contrast']?.['a']?.['--palette-night']).toBe('#050607');
     const both = withSide(SAMPLE, 'a', 'dark.more-contrast').brands['a'] ?? {};
     expect(both['--color-scheme']).toBe('dark');
-    expect(both['--palette-night']).toBe('#05070D');
+    expect(both['--palette-night']).toBe('#050607');
     // A brand with no file for both shows a reader who asks for both its dark side.
     const { 'dark.more-contrast': _both, ...sides } = SAMPLE.sides ?? {};
     expect(withSide({ ...SAMPLE, sides }, 'a', 'dark.more-contrast').brands['a']).toEqual(withSide(SAMPLE, 'a', 'dark').brands['a'] ?? {});

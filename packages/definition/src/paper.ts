@@ -36,6 +36,7 @@ const ACTION = new Set(['--color-action', '--color-action-hover']);
  */
 const INVERSE_ON_PAPER: Readonly<Record<string, string>> = {
   '--inverse-panel': 'var(--print-ink)',
+  '--inverse-text': PAPER,
   '--inverse-accent': PAPER,
   '--inverse-raised': 'var(--print-ink)',
   '--inverse-line': 'var(--print-line)',

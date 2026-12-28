@@ -120,7 +120,7 @@ describe('followBrand', () => {
       await page.emulateMedia({ colorScheme: 'dark' });
       const before = await colourOf(page);
       await follow(page, `http://localhost:${fake.port}/?${copied}`);
-      await becomes(page, copied === 'written' ? 'rgb(192, 255, 192)' : 'rgb(142, 162, 255)');
+      await becomes(page, copied === 'written' ? 'rgb(192, 255, 192)' : 'rgb(225, 227, 230)');
       // The side is taken away: the reader who prefers dark sees the light brand.
       send(plain);
       await becomes(page, 'rgb(36, 71, 249)');

@@ -106,7 +106,7 @@ function toggles(area: string): HTMLElement[] {
 function inversePanel(area: string, children: readonly HTMLElement[]): HTMLElement {
   const holder = document.createElement('div');
   const inner = document.createElement('div');
-  paintSurface(holder, inner, 'inverse', '');
+  paintSurface(inner, 'inverse', '');
   inner.style.backgroundColor = 'var(--color-surface)';
   inner.style.color = 'var(--color-text)';
   inner.append(...children);
@@ -116,7 +116,7 @@ function inversePanel(area: string, children: readonly HTMLElement[]): HTMLEleme
 
 const holder = document.createElement('div');
 const panel = document.createElement('div');
-paintSurface(holder, panel, 'inverse', '');
+paintSurface(panel, 'inverse', '');
 // What the class a panel is painted with draws. The class itself is only styled inside a block.
 panel.style.backgroundColor = 'var(--color-surface)';
 panel.style.color = 'var(--color-text)';

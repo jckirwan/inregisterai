@@ -117,7 +117,7 @@ sided.setAttribute('label', 'Side');
 for (const [name, value] of [['side', 'end'], ['motion', 'spring'], ['surface', 'inverse'], ['round', 'card'], ['width', 'small']] as const) sided.setAttribute(name, value);
 document.body.append(sided);
 const sidedDialog = sided.querySelector('dialog') as HTMLDialogElement;
-const side = { classes: sidedDialog.className, swapped: sidedDialog.style.getPropertyValue('--color-overlay'), kept: sided.style.getPropertyValue('--ir-page-surface') };
+const side = { classes: sidedDialog.className, swapped: sidedDialog.style.getPropertyValue('--color-overlay'), words: sidedDialog.style.getPropertyValue('--color-text') };
 sided.setAttribute('motion', 'none');
 sided.setAttribute('side', 'bottom');
 const bottom = sidedDialog.className;

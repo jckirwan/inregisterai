@@ -693,11 +693,11 @@
     "why": "Words a person selects must stay readable on the selection's fill."
   },
   {
-    "text": "--inverse-panel",
-    "on": "--color-surface",
+    "text": "--inverse-text",
+    "on": "--inverse-panel",
     "min": 4.5,
     "kind": "text",
-    "why": "Words on an inverse panel are the page's surface colour, and must be readable on the panel."
+    "why": "The words of an inverse panel must be readable on it."
   },
   {
     "text": "--inverse-accent",
@@ -722,7 +722,7 @@
     "why": "The words of the current item of a navigation must be readable on its fill."
   },
   {
-    "text": "--color-surface",
+    "text": "--inverse-text",
     "on": "--inverse-nav-current-surface",
     "min": 4.5,
     "kind": "text",
@@ -786,7 +786,7 @@
     "why": "Muted words on a card inside an inverse panel must be readable on the card."
   },
   {
-    "text": "--color-surface",
+    "text": "--inverse-text",
     "on": "--inverse-raised",
     "min": 4.5,
     "kind": "text",

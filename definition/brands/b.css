@@ -171,3 +171,6 @@
 --row-tint: 3%;
 --row-hover-tint: 3%;
 
+/* Added for the strong band: the solid wash is the fill and the words of this brand's primary button (0146). */
+--wash-solid: var(--palette-pink);
+--wash-solid-text: var(--palette-black);

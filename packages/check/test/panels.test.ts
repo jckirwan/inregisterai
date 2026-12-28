@@ -137,7 +137,7 @@ describe('overlay looks as steps (#142, #143, #144, record 0047)', () => {
 
   test("a fill under a pointer that a toggle button's words or symbol would be lost in, on the page or a dark area, is refused (IR505)", () => {
     const found = checkWith(definition => void Object.assign(definition.brands['b'] ?? {}, { '--toggle-hover-tint': '8%' })).filter(problem => problem.code === 'IR505');
-    expect(found.map(problem => problem.message.match(/"(--[\w-]+)".*? on "([^"]+)"/)?.slice(1).join(' on '))).toEqual(['--data-3 on a toggle button under a pointer on --color-surface', '--button-text on a toggle button under a pointer on --button-surface']);
+    expect(found.map(problem => problem.message.match(/"(--[\w-]+)".*? on "([^"]+)"/)?.slice(1).join(' on '))).toEqual(['--data-3 on a toggle button under a pointer on --color-surface', '--wash-solid-text on a toggle button under a pointer on --wash-solid']);
   });
 
   test("a toggle button's symbol may take a data colour: a symbol needs 3 to 1, not the 4.5 of words", () => {
@@ -167,13 +167,23 @@ describe('overlay looks as steps (#142, #143, #144, record 0047)', () => {
 describe('an inverse panel keeps four brand colours of its own (0047)', () => {
   test('a brand that sets none of them gets the defaults, which draw what the panel drew before', () => {
     expect(SAMPLE.brands['b']?.['--inverse-panel']).toBe('var(--color-text)');
-    expect(SAMPLE.brands['b']?.['--inverse-accent']).toBe('var(--color-surface)');
+    expect(SAMPLE.brands['b']?.['--inverse-accent']).toBe('var(--inverse-text)');
     expect(SAMPLE.brands['a']?.['--inverse-accent']).toBe('#5EEAD4');
   });
 
   test('an inverse accent that is not readable on the panel is refused (IR505)', () => {
     const found = codes(checkWith(definition => void ((definition.brands['a'] as Record<string, string>)['--inverse-accent'] = '#1F2B4F')));
     expect(found).toContain('IR505');
+  });
+
+  test('its words are the brand\'s to choose, and every floor of the panel is measured against them (0146)', () => {
+    const set = (settings: Record<string, string>): string[] => codes(checkWith(definition => void Object.assign(definition.brands['b'] as Record<string, string>, settings)));
+    expect(SAMPLE.brands['b']?.['--inverse-text']).toBe('var(--color-surface)');
+    // A light panel with dark words on a light page, whose surface colour is as light as the panel.
+    const light = { '--inverse-panel': '#FFFFFF', '--inverse-accent': '#0047AB' };
+    expect(set(light)).toContain('IR505');
+    expect(set({ ...light, '--inverse-text': 'var(--color-text)' })).toEqual([]);
+    expect(set({ '--inverse-text': '#333333' })).toContain('IR505');
   });
 
   test('a card on the panel whose words are not readable on it is refused (IR505)', () => {
