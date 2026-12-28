@@ -8,8 +8,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
-- A tab pressed on a page a server drew is chosen at once, before the page's code has arrived, when a site uses `earlyPress`. Its panel shows, and the live tabs start from that choice and raise `choose` once. A tab whose own press does more waits, as before ([0145](docs/decisions/0145-tabs-answer-every-tap.md), #414).
-- A tap in the gap between two tabs goes to the nearer one, up to 24 px away. It did nothing (0145, #414).
+- A tab pressed on a page a server drew is chosen at once, before the page's code has arrived, when a site uses `earlyPress`. Its panel shows, and the live tabs start from that choice and raise `choose` once. A tab whose own press does more waits, as before ([0145](docs/decisions/0145-tabs-answer-every-press.md), #414).
+- A mouse click in the gap between two tabs goes to the nearer one, up to 24 px away. It did nothing. A finger's tap was already given to a tab by the browser (0145, #414).
 
 ### Upgrading from 0.20.1
 

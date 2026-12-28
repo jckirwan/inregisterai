@@ -496,9 +496,9 @@ describe('a tab pressed before the runtime (0145)', () => {
   });
 });
 
-describe('a tap between two tabs (0145)', () => {
-  /** A tap at a share of the gap after the first tab of the second set, or past its last tab. */
-  const tapAt = async (page: Page, where: string): Promise<void> => {
+describe('a mouse click between two tabs (0145)', () => {
+  /** A click at a share of the gap after the first tab of the second set, or past its last tab. */
+  const clickAt = async (page: Page, where: string): Promise<void> => {
     const at = await run<{ x: number; y: number }>(
       page,
       `(() => {
@@ -516,10 +516,10 @@ describe('a tap between two tabs (0145)', () => {
   test('goes to the nearer one, with no focus ring', async () => {
     const page = await served();
     await letIn(page);
-    await tapAt(page, 'one.right + (two.left - one.right) * 0.8');
+    await clickAt(page, 'one.right + (two.left - one.right) * 0.8');
     expect((await sets(page))[1]).toBe('beside 2|Panel beside 2');
     expect(await run<boolean>(page, `document.activeElement.textContent.trim() === 'beside 2' && !document.activeElement.matches(':focus-visible:not([data-ir-focus-quiet])')`)).toBe(true);
-    await tapAt(page, 'one.right + (two.left - one.right) * 0.2');
+    await clickAt(page, 'one.right + (two.left - one.right) * 0.2');
     expect((await sets(page))[1]).toBe('beside 1|Panel beside 1');
     expect(await ran(page)).toEqual(['t.chose-beside', 't.chose-beside']);
     await page.close();
@@ -528,9 +528,9 @@ describe('a tap between two tabs (0145)', () => {
   test('past the last tab, or far from any, does nothing', async () => {
     const page = await served();
     await letIn(page);
-    await tapAt(page, 'three.right + 6');
+    await clickAt(page, 'three.right + 6');
     await run(page, `document.querySelectorAll('[role=tablist]')[1].style.setProperty('column-gap', '120px', 'important')`);
-    await tapAt(page, '(one.right + two.left) / 2');
+    await clickAt(page, '(one.right + two.left) / 2');
     expect([(await sets(page))[1], await ran(page)]).toEqual([FIRST[1]!, []]);
     await page.close();
   });

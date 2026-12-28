@@ -748,7 +748,7 @@ const head = server.earlyPress({ nonce }); // leave out nonce when your content 
 Put it in the head of a page drawn with `renderPageToHtml`. A host that writes the tag itself, such as React, or that allows a script by its hash, takes the script's text from `server.EARLY_PRESS`.
 
 - **A button that only opens or closes a dialog or drawer of the page works at once.** Its press is written `{ "open": "edit" }` or `{ "close": "edit" }` and nothing more. The server marks such buttons. Focus moves into the window, Escape closes it, and the page behind is out of reach.
-- **A tab whose press does nothing else is chosen at once.** Its panel shows. The live tabs start from that choice, and `choose` is raised once ([0145](decisions/0145-tabs-answer-every-tap.md)).
+- **A tab whose press does nothing else is chosen at once.** Its panel shows. The live tabs start from that choice, and `choose` is raised once ([0145](decisions/0145-tabs-answer-every-press.md)).
 - **Any other press of an atom's button is remembered, the last one only,** and made once when the page is live. So is an `open` with an action beside it. A press on a disabled button does nothing. A button that sends a form is left to the browser.
 - **`drawPage` and `ir-page` take over by themselves.** A window opened early stays open, with its focus and its scroll, and the overlay stack knows it from then on. One the reader has closed again stays closed. The script then stops listening.
 

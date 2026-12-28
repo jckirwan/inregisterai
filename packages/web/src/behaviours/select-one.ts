@@ -14,11 +14,11 @@ import { partAt, partsOf, setAttr, text, type Behaviour, type Item } from './beh
  * is chosen, and `choose` says so. A lazy picture in a hidden panel waits until its panel is shown, so it never keeps waiting
  * anything that waits for every picture on the page. In a tab list that scrolls sideways, the chosen tab is brought into view.
  *
- * A tap in the gap between two tabs of a line goes to the nearer one, when it is close. A tab chosen on a server's page before the
+ * A click in the gap between two tabs of a line goes to the nearer one, when it is close. Browsers do so by themselves for a finger. A tab chosen on a server's page before the
  * runtime arrived stays chosen, and the page is told once (0145).
  */
 
-/** How far from a tab a tap in a gap still counts as one on it, in CSS pixels: the smallest target WCAG 2.2 AA allows. */
+/** How far from a tab a click in a gap still counts as one on it, in CSS pixels: the smallest target WCAG 2.2 AA allows. */
 const NEAR = 24;
 /** On a set of tabs a server drew, in which the script in the head may have chosen another tab (`server/early-press.ts`). */
 const EARLY_TAB = 'data-ir-early-tab';

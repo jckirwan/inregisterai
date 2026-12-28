@@ -1,4 +1,4 @@
-# 0145. Tabs answer every tap
+# 0145. Tabs answer every press
 
 **Status:** Accepted, 2026-12-28, with the merge of the pull request for #414. It adds to [0144](0144-a-drawn-page-is-ready-before-the-code.md), whose early press answered windows only
 **Box:** Components: behaviours (`select-one`) and page registry (a page drawn on a server)
@@ -7,7 +7,7 @@
 
 With [0144](0144-a-drawn-page-is-ready-before-the-code.md) a window opens before the page's code has come. A set of tabs inside it did not answer yet. The press was remembered, and on a slow phone the tab changed seconds later. To the person, the tab was broken.
 
-A tap could also miss once the page was live. The room between two tabs belongs to neither, so a tap there did nothing. With small words and wide gaps that is a good part of the row.
+A click with a mouse could also miss once the page was live. The room between two tabs belongs to neither, so a click there did nothing. Phones do not have this fault: Safari's engine and Chromium both give a finger's tap to something near it that can be pressed.
 
 ## Decision
 
@@ -19,9 +19,9 @@ A tap could also miss once the page was live. The room between two tabs belongs 
 - A window with `resettabs` starts at its first tab each time it is opened early, as it does live.
 - When in doubt, a press waits, as 0144 says.
 
-**In the gap**
+**In the gap, with a mouse**
 
-- `select-one` gives a tap between two tabs of a line to the nearer one, up to 24 px from it, the smallest target WCAG 2.2 AA allows. Past the last tab, or before the first, a tap does nothing.
+- `select-one` gives a click between two tabs of a line to the nearer one, up to 24 px from it, the smallest target WCAG 2.2 AA allows. Past the last tab, or before the first, a click does nothing.
 - The looks do not change.
 
 ## Turned down
@@ -34,4 +34,4 @@ A tap could also miss once the page was live. The room between two tabs belongs 
 
 - The script stays under 1 kB gzipped, with little room left.
 - What else on the page follows the chosen tab changes when the code arrives, not before.
-- Before the code arrives, the arrow keys do not move between tabs, and a tap in a gap does nothing.
+- Before the code arrives, the arrow keys do not move between tabs, and a click in a gap does nothing.
