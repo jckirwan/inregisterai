@@ -122,6 +122,14 @@ jobs:
           A11Y_LIVE_PAGES: 3 # The live sections try every setting; three pages at once keep them well under the limit
         run: bun run a11y --group ${{ matrix.group }}
 
+      # Focus on an iPhone needs the same engine (#409), and this is the one job that has it.
+      - name: Run the tests that need WebKit
+        if: matrix.group == 'checks'
+        timeout-minutes: 3
+        env:
+          USE_WEBKIT: '1'
+        run: bun test packages/web/test/overlay-faults.test.ts
+
       - name: Keep this group's output and reports
         if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

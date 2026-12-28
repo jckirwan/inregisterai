@@ -55,10 +55,14 @@ async function launch(engine: 'chromium' | 'webkit', options?: LaunchOptions): P
 }
 
 export const chromium: Pick<BrowserType, 'launch'> = { launch: options => launch('chromium', options) };
-/** The engine of every browser on an iPhone. CI's test jobs do not install it, so a test that uses it is left out where it is not there. */
+/** The engine of every browser on an iPhone. A test that uses it asks `webkitInstalled` first. */
 export const webkit: Pick<BrowserType, 'launch'> = { launch: options => launch('webkit', options) };
 
-/** Whether WebKit is on this machine. Asking starts no browser. */
-export const webkitInstalled = (): boolean => existsSync(theirs.executablePath());
+/**
+ * Whether WebKit is on this machine. Asking starts no browser. In CI its files may be there without what they need from the
+ * system, so only the job that installs both says `USE_WEBKIT=1`. There a test runs whatever is found, so it fails and is not
+ * left out.
+ */
+export const webkitInstalled = (): boolean => process.env['USE_WEBKIT'] === '1' || (process.env['CI'] === undefined && existsSync(theirs.executablePath()));
 /** The screen, the touch and the name of an iPhone, for a new page. */
 export const iPhone = devices['iPhone 15 Pro'] as BrowserContextOptions;
