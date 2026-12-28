@@ -1211,22 +1211,25 @@
 /*
  * A change on its way through a picture, as one loop: in along a line, a pulse where it lands, out along the next
  * lines, and a pulse at everything that receives it. A block names these and gives the loop its length.
+ *
+ * What travels is a box as wide as its line, with the dot at its start, so 100% is the far end of the line. Only translate,
+ * scale and opacity move, which the browser runs without a style or layout pass on each frame (#416).
  */
 @keyframes ir-flow-in {
   0% {
-    left: 0;
+    translate: 0 0;
     opacity: 0;
   }
   4% {
     opacity: 1;
   }
   26% {
-    left: 100%;
+    translate: 100% 0;
     opacity: 1;
   }
   30%,
   100% {
-    left: 100%;
+    translate: 100% 0;
     opacity: 0;
   }
 }
@@ -1246,19 +1249,19 @@
 @keyframes ir-flow-out {
   0%,
   44% {
-    left: 0;
+    translate: 0 0;
     opacity: 0;
   }
   48% {
     opacity: 1;
   }
   70% {
-    left: 100%;
+    translate: 100% 0;
     opacity: 1;
   }
   74%,
   100% {
-    left: 100%;
+    translate: 100% 0;
     opacity: 0;
   }
 }

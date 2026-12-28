@@ -21,7 +21,7 @@ const MOVES = {
 const move = (name: keyof typeof MOVES): string => MOVES[name];
 
 const LINE = 'ir:bg-ir-ink/60';
-const DOT = 'ir:absolute ir:top-1/2 ir:size-2.5 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rounded-full ir:bg-ir-mark-surface ir:opacity-0';
+const DOT = 'ir:absolute ir:top-1/2 ir:left-0 ir:size-2.5 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rounded-full ir:bg-ir-mark-surface';
 const LATER = 'ir:border-[length:var(--rule-width)] ir:border-dashed ir:border-ir-ink/60 ir:text-ir-muted';
 const CHIP = 'ir:inline-block ir:px-ir-2 ir:py-ir-1 ir:font-ir-body ir:text-ir-size-small';
 const LISTEN = `ir:block ir:bg-ir-mark-surface ir:px-ir-3 ir:py-ir-2 ir:font-ir-body ir:text-ir-size-small ir:text-ir-mark-ink ${move('ir-flow-arrive')}`;
@@ -58,7 +58,10 @@ const SUBSCRIBERS: readonly Box[] = [
 /** A short line with a dot that travels along it, left to right, at one point in the loop. */
 function wire(classes: string, travel: 'ir-flow-in' | 'ir-flow-out'): HTMLSpanElement {
   const line = box(`ir:relative ir:block ir:h-[calc(var(--rule-width)*2)] ${LINE} ${classes}`);
-  line.append(box(`${DOT} ${move(travel)}`));
+  // The box that travels is as wide as the line, so a move of 100% of itself takes the dot from one end to the other.
+  const carrier = box(`ir:absolute ir:inset-0 ir:opacity-0 ${move(travel)}`);
+  carrier.append(box(DOT));
+  line.append(carrier);
   return line;
 }
 
