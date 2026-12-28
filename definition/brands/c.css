@@ -184,3 +184,7 @@
 /* Added for the page grain: a faint film grain in the text colour over the page. Off in print, forced colours and for less data. */
 --page-grain: 0.04;
 --page-grain-size: 160px;
+
+/* Added for the strong band: the solid wash is the fill and the words of this brand's primary button (0146). */
+--wash-solid: var(--palette-forest);
+--wash-solid-text: var(--palette-brass);

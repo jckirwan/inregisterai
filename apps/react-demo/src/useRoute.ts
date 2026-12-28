@@ -22,10 +22,11 @@ export const navigate = (route: string): void => {
 
 /**
  * The route of the page to show, read from the address with the browser's own history. No router library.
+ * `built` is the route the build draws for, where there is no address to read.
  * An address that is not a page of the definition shows the root page.
  */
-export const useRoute = (): string => {
-  const route = useSyncExternalStore(subscribe, currentRoute);
+export const useRoute = (built?: string): string => {
+  const route = useSyncExternalStore(subscribe, currentRoute, () => built ?? currentRoute());
   const definition = useLiveDefinition();
   return findPage(definition, { route }) === undefined ? '/' : route;
 };

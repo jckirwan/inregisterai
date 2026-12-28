@@ -520,6 +520,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   hear([element]);
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
+  // What a server drew to arrive in view is watched from here on: its HTML waits for nothing, since no server knows the view.
+  if (adopted !== undefined && now.node.enterOn === 'view' && element.hasAttribute('data-ir-enter')) waitOnceOutOfView(element);
   markPrint([element], now.node.print);
   if (now.node.screens !== undefined) markScreens([element], now.node.screens);
   behave();
@@ -809,6 +811,28 @@ function waitForView(element: Element): void {
     }
   });
   viewWatch.observe(element);
+}
+
+let servedWatch: IntersectionObserver | undefined;
+
+/**
+ * An element a server drew, whose `enter` plays when it comes into view. It is in front of the reader already, so it is left
+ * alone where it can be seen. Where the browser says it is out of view, it waits unseen from then on, and arrives as it
+ * comes into view. The browser tells us where it is, so nothing is measured, and no layout is asked for as the page wakes.
+ */
+function waitOnceOutOfView(element: Element): void {
+  if (typeof IntersectionObserver !== 'function' || lessMotion()) return;
+  servedWatch ??= new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) {
+        entry.target.setAttribute('data-ir-enter-wait', '');
+        continue;
+      }
+      entry.target.removeAttribute('data-ir-enter-wait');
+      servedWatch?.unobserve(entry.target);
+    }
+  });
+  servedWatch.observe(element);
 }
 
 /** Whether the person asked for less motion. Then a block arrives and goes at once. */

@@ -59,6 +59,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `nested-too-deep.json` | A page wraps one line in thirty-six stacks, deeper than anything may nest | IR182 |
 | `toast-too-quick.json` | A brand sets a toast's time under the 5s least | IR524 |
 | `tap-step-too-small.json` | A brand's compact tap step is under 24px | IR512 |
+| `dark-side-with-a-light-panel.json` | A dark side that never says what its inverse panel is, so it is a light slab on a dark page (a warning) | IR547 |
 | `dark-side-with-no-current-mark.json` | A dark side bar whose current item has no mark and no fill of its own | IR505 |
 | `side-links-too-faint.json` | The links of a dark side bar in a grey that cannot be read on it | IR505 |
 | `brand-per-part.json` | A brand made for one part: a copy of brand a with two settings changed, put round a badge with `brand-section` (a warning) | IR240 |

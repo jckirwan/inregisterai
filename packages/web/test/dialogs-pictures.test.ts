@@ -65,22 +65,21 @@ describe('a drawer on a surface of its own (#130)', () => {
     expect(drawers()['plain']?.['swaps']).toBe('');
   });
 
-  test('inverse draws the brand inverse panel as the surface and the page surface as the words, for everything inside', () => {
+  test('inverse draws the brand inverse panel as the surface and its own words on it, for everything inside', () => {
     const inverse = drawers()['inverse'];
     has(inverse?.['classes'], 'ir:bg-ir-surface', 'ir-backdropblur-strong');
     lacks(inverse?.['classes'], /^ir:bg-ir-overlay$/);
     expect(inverse?.['surface']).toBe('var(--inverse-panel)');
-    expect(inverse?.['text']).toBe('var(--ir-page-surface)');
-    expect(inverse?.['kept']).toBe('var(--color-surface)');
+    expect(inverse?.['text']).toBe('var(--inverse-text)');
     expect(inverse?.['titleCase']).toBe('upper');
   });
 
   test('another step is the brand surface of that name, and changing step takes the swaps away', () => {
     has(drawers()['raised'], 'ir-surface-raised');
-    const back = seen['drawerBackToPage'] as unknown as { classes: Classes; text: string; kept: string };
+    const back = seen['drawerBackToPage'] as unknown as { classes: Classes; text: string };
     has(back.classes, 'ir-surface-page');
     has((seen['drawerBackToPage'] as unknown as { page: Classes }).page, 'ir-surface-page');
-    expect([back.text, back.kept]).toEqual(['', '']);
+    expect(back.text).toBe('');
   });
 });
 

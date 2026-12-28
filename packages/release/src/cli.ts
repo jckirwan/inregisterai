@@ -28,6 +28,7 @@ import { holdFolder } from './hold-folder.ts';
 import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 import { copyRecipes } from './recipes.ts';
+import { keepTopLevelNamesApart } from './top-level-names.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
@@ -281,10 +282,13 @@ for (const [format, naming] of [['esm', 'gateway.js'], ['cjs', 'gateway.cjs']] a
 
 // 2d. A site that keeps the release in its own folder compiles every file again with its own compiler. Next.js's
 //     compiler refuses a private member the minifier named `#_`, so each one gets another name (see private-names.ts).
+//     Bun's bundler, before 1.4.1, can give a local the name of a helper further down the file, so an ES module's top-level
+//     names are kept apart from its locals (see top-level-names.ts).
 for (const file of new Bun.Glob('**/*.{js,cjs}').scanSync(join(out, 'web'))) {
   const path = join(out, 'web', file);
   const code = readFileSync(path, 'utf8');
-  const renamed = renameReservedPrivateNames(code, path);
+  const safe = renameReservedPrivateNames(code, path);
+  const renamed = file.endsWith('.js') ? keepTopLevelNamesApart(safe) : safe;
   if (renamed !== code) writeFileSync(path, renamed);
 }
 

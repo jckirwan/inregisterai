@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.21.0 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.22.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -43,13 +43,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.21.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.22.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.21.0"
+"@inregister/release": "npm:@inregisterai/release@0.22.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -319,7 +319,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.21.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.22.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -355,6 +355,8 @@ A part boundary sits only at the root of a whole part. The check refuses one ins
 ## In React
 
 React keeps what it is good at here: the frame of the app, the store and fetching data. The page itself is drawn by the shared renderer into an element you give it. See `apps/react-demo/src/PageView.tsx` for the whole component: it asks for the page's data, waits until every answer has arrived, calls `drawPage`, and hands new shared state to `drawn.update`.
+
+The demo's build also draws its pages ahead, so they show before any script has run. `apps/react-demo/draw-pages.tsx` runs the same React app with no browser, with each page drawn by `renderPageToHtml` inside it, and `main.tsx` waits for `stylesReady()` and then hydrates.
 
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
 
@@ -398,7 +400,7 @@ const layer = createContractLayer({
 });
 ```
 
-- A long page is drawn in steps: its first screen at once, the rest just after the browser has painted. `<ir-page>` has `data-ir-drawing` until it is whole, so a test that reads the page waits for that to go. A page reached by Back, a reload or a `#name` is drawn whole. `drawPage` does the same when given `inSteps: true` ([0121](decisions/0121-a-long-page-is-drawn-in-steps.md)).
+- A long page is drawn in steps: its first screen at once, the rest just after the browser has painted. `<ir-page>` has `data-ir-drawing` until it is whole, so a test that reads the page waits for that to go. A page reached by Back, a reload or a `#name` is drawn whole. `drawPage` does the same when given `inSteps: true` ([0121](decisions/0121-a-long-page-is-drawn-in-steps.md)). Over a page a server drew, `<ir-page>` wakes the atoms a few at a time and then takes the page over in one go, with the same mark until it has. Fields and windows wake last, so what a person typed or opened stays.
 - Owners of state activate just in time. Give the layer `plan: definition.plan` and `modules` from `generated/web/owners.ts`, and `<ir-page>` calls `enter(page)` for you: the page's `activates` owners join the store, and its `warms` owners' code is downloaded at idle. Without a plan every owner is active from the start, with a warning. `layer.ask(name)` only reads and answers `ready`, `pending`, `absent` or `error`; `layer.need(name, why)` activates, and only from an event or an effect, never while drawing (the layer refuses it and reports it). `layer.onReport(listener)` hears each activation, and each one leaves a `performance` measure named `ir:activate:<owner>`. An owner that fails to activate answers `error`, and the next `need`, `enter` or `run` tries again, at most once every two seconds.
 - A cold call waits in one slot for each action. `layer.run({ action, args, signal })` on an action whose owner is not active yet starts the activation and waits. A newer run of the same action takes the slot, and the older answers `superseded` at once, so a double click sends one call. If the owner's `wait` passes first, the answer is `timeout` (with how long it waited): the activation carries on, but that call is never sent. If the activation fails, the answer is `error` with the reason. `signal.abort()` before the call is sent answers `withdrawn`; after it is sent the signal goes to the client's `fetch`. Listeners of `onOutcome` hear `pending` while the call waits. Each `superseded`, `timeout` and `withdrawn` also leaves a `call` report.
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `constraints` (`definition.contract.constraints`: without it no `must` is judged, and the layer says so), `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
@@ -623,7 +625,7 @@ Anyone who can reach your gateway can follow the project: it gives a code to any
 INREGISTER_URL=https://registry.example.com bun run demo:react
 ```
 
-`apps/react-demo/src/live.ts` reads it. When it is empty, the site shows what it was built with and never follows. When it is set, the site follows with `followDefinition`, draws again on each change and hands app state to `layer.setContract`. On Vercel, set it as a project environment variable.
+`apps/react-demo/src/live.ts` reads it. When it is empty, the site shows what it was built with and never follows. When it is set, the site follows with `followDefinition`, draws again on each change and hands app state to `layer.setContract`. On Vercel, set it as a project environment variable. The demo carries the font and picture files it was built with, so it asks its own address for those (`apps/react-demo/src/own-address.ts`). A file registered after the build is asked of the registry.
 
 **A site never goes blank because of its registry** (issue 247). `followDefinition` asks `whyNotDrawable(value)` before it swaps: the parts a drawing reads must be there, and every block or composition a card uses must have a card in the shared list. A definition that fails, or a message that is not JSON, is not drawn. The site keeps drawing the last good one, which it keeps in `localStorage` per registry address and project (nothing over 3,000,000 characters is kept, and a copy that is corrupt or no longer drawable is ignored). If nothing was kept, the site draws the one built into it. The same happens when the registry is down at first load. Each bad definition is reported with one `console.error` that names the cause, such as `the shared list has no entry named "navbar"`. A later good definition is taken as normal. `bun run live-site` has a scenario for this: it hands the page an index with a composition missing, then a message that is not JSON, and checks that the page stays drawn and each error is logged once.
 

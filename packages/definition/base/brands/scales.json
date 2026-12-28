@@ -767,7 +767,7 @@
       }
     },
     "surface": {
-      "purpose": "Which of the brand's surfaces one panel, or the backing of one picture, is drawn on: the page, a raised or an overlay surface, or inverse, the brand's inverse panel (the page's text colour unless the brand sets --inverse-panel), with the page's surface colour as its words. Each is a pair the floors already hold, so words on it stay readable in every brand. A block that takes it draws its usual surface when it is left out.",
+      "purpose": "Which of the brand's surfaces one panel, or the backing of one picture, is drawn on: the page, a raised or an overlay surface, or inverse, the brand's inverse panel (the page's text colour unless the brand sets --inverse-panel), with --inverse-text as its words. Each is a pair the floors already hold, so words on it stay readable in every brand. A block that takes it draws its usual surface when it is left out.",
       "steps": [
         "page",
         "raised",
@@ -796,8 +796,8 @@
           ]
         },
         {
-          "text": "{setting}",
-          "on": "--color-surface",
+          "text": "--inverse-text",
+          "on": "{setting}",
           "min": 4.5,
           "steps": [
             "inverse"

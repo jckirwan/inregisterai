@@ -378,7 +378,9 @@ if (runs('checks')) {
       const before = await page.evaluate(() => { const r = new Set(); for (const e of document.querySelectorAll('*')) { const s = getComputedStyle(e); if (s.overflow !== 'visible' && e.childNodes.length && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.add(__sel(e)); } return [...r]; });
       await page.addStyleTag({ content: '*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p{margin-bottom:2em !important}' });
       await settle(page);
-      const after = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e)) continue; const s = getComputedStyle(e); const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if ((s.overflow !== 'visible' || s.overflowY !== 'visible' || s.overflowX !== 'visible') && !['auto', 'scroll'].includes(s.overflowY) && !['auto','scroll'].includes(s.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.push({ sel: __sel(e), what: `${s.overflow} clip: scroll ${e.scrollWidth}x${e.scrollHeight} > client ${e.clientWidth}x${e.clientHeight}` }); else if (hasText && s.height && s.maxHeight !== 'none' && e.scrollHeight > e.clientHeight + 1 && s.overflow === 'visible') r.push({ sel: __sel(e), what: 'max-height with overflowing text' }); } return r; });
+      // A progress bar and a meter hold no words, and a waiting bar's moving segment is out past its track for part of each sweep:
+      // whether it was out before the spacing and after it is chance, so neither is read here.
+      const after = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e) || e.localName === 'progress' || e.localName === 'meter') continue; const s = getComputedStyle(e); const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if ((s.overflow !== 'visible' || s.overflowY !== 'visible' || s.overflowX !== 'visible') && !['auto', 'scroll'].includes(s.overflowY) && !['auto','scroll'].includes(s.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.push({ sel: __sel(e), what: `${s.overflow} clip: scroll ${e.scrollWidth}x${e.scrollHeight} > client ${e.clientWidth}x${e.clientHeight}` }); else if (hasText && s.height && s.maxHeight !== 'none' && e.scrollHeight > e.clientHeight + 1 && s.overflow === 'visible') r.push({ sel: __sel(e), what: 'max-height with overflowing text' }); } return r; });
       for (const r of after) if (!before.includes(r.sel)) add({ sc: '1.4.12', ...where, ...r });
       // also: fixed-height text containers - text escaping its own box (visible overflow overlapping next sibling)
       await ctx.close();
@@ -977,6 +979,8 @@ if (runs('motion')) {
           const style = getComputedStyle(element);
           return { waiting: element.hasAttribute('data-ir-enter-wait'), opacity: style.opacity, delay: style.animationDelay, name: style.animationName, top: element.getBoundingClientRect().top };
         }), STAGGERED);
+    // On a page a server drew, the browser says what is out of view a moment after the page wakes: wait for it to have said so.
+    if (reducedMotion !== 'reduce') await page.waitForFunction((selector) => [...document.querySelectorAll(selector)].some((element) => element.hasAttribute('data-ir-enter-wait')), STAGGERED, { timeout: 5000 }).catch(() => {});
     const before = await read();
     const where = `motion (${reducedMotion})`;
     if (before.length < 2) fail('motion', `${where}: the staggered items on /atoms were not found`);
@@ -1128,19 +1132,19 @@ if (runs('panels')) {
     await page.keyboard.press('Escape');
     await settle(page);
 
-    // The drawer on the inverse surface: its surface is the page's text colour.
+    // The drawer on the inverse surface: its surface is the brand's inverse panel.
     await page.locator('button:has-text("Open the drawer")').first().click();
     await settle(page);
     const drawer = await page.evaluate(() => {
       const d = document.querySelector('dialog[open]');
       const probe = document.createElement('span');
-      probe.style.color = 'var(--color-text)';
+      probe.style.color = 'var(--inverse-panel)';
       document.querySelector('[data-ir-page]')?.append(probe);
-      const text = getComputedStyle(probe).color;
+      const panel = getComputedStyle(probe).color;
       probe.remove();
-      return d ? { surface: getComputedStyle(d).backgroundColor, text } : undefined;
+      return d ? { surface: getComputedStyle(d).backgroundColor, panel } : undefined;
     });
-    if (drawer === undefined || drawer.surface !== drawer.text) fail('panels', `${where}: an inverse drawer is not drawn on the page's text colour (${drawer?.surface} against ${drawer?.text})`);
+    if (drawer === undefined || drawer.surface !== drawer.panel) fail('panels', `${where}: an inverse drawer is not drawn on the brand's inverse panel (${drawer?.surface} against ${drawer?.panel})`);
     // #144: inside the inverse panel the accent, a card and the edge are the brand's inverse settings; the title has its icon in its
     // tone; only the corners that face the page are round; the padding is the step for this screen.
     const inside = await page.evaluate((wide) => {

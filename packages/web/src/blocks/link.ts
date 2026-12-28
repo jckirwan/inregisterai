@@ -134,7 +134,7 @@ export class IrLink extends IrBlock {
     markOpens(link, fresh);
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
     if (fresh) words.push(...(icon === '' ? [newWindowIcon()] : []), newWindowWords(this));
-    link.replaceChildren(...words);
+    this.fillWith(link, words);
     const first = this.#watched !== link;
     this.#watched = link;
     this.#mark();

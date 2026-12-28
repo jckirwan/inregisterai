@@ -24,7 +24,7 @@ export class IrPlaceholder extends IrBlock {
     this.paint('ir:block ir:min-w-0');
     const shape = this.inner('div');
     shape.setAttribute('aria-hidden', 'true');
-    shape.className = `ir:bg-ir-line ir:motion-safe:animate-pulse ${SHAPE_CLASSES[this.choice('shape', SHAPES, 'line')]}`;
+    shape.className = `ir:bg-ir-line ir:motion-safe:ir-breathing ${SHAPE_CLASSES[this.choice('shape', SHAPES, 'line')]}`;
   }
 }
 

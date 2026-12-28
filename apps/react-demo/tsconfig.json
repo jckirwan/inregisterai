@@ -7,5 +7,5 @@
       "@reduxjs/toolkit/*": ["./node_modules/@reduxjs/toolkit/*"]
     }
   },
-  "include": ["src", "rspack.config.ts", "../../generated/web/jsx.d.ts"]
+  "include": ["src", "rspack.config.ts", "draw-pages.tsx", "../../generated/web/jsx.d.ts"]
 }

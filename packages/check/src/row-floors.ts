@@ -27,8 +27,8 @@ function asked(definition: Definition): { readonly tones: boolean; readonly hove
   return { tones, hover };
 }
 
-/** The words and fill of each dark area (0091): an inverse panel, a section filled with the action colour, and a strong band. */
-const DARK: readonly (readonly [string, string])[] = [['--color-surface', '--inverse-panel'], ['--wash-action-text', '--wash-action'], ['--button-text', '--button-surface']];
+/** The words and fill of each dark area (0091): an inverse panel, and a section filled with the action or the solid wash. */
+const DARK: readonly (readonly [string, string])[] = [['--inverse-text', '--inverse-panel'], ['--wash-action-text', '--wash-action'], ['--wash-solid-text', '--wash-solid']];
 
 /** The tones any toggle button gives its symbol. */
 function symbolTones(definition: Definition): string[] {

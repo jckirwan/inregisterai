@@ -14,6 +14,13 @@ body {
   margin: 0;
 }
 
+/* The build draws this picture before it can know the visitor asked for less motion, so the stylesheet holds it still. */
+@media (prefers-reduced-motion: reduce) {
+  ir-drift-picture {
+    animation: none !important;
+  }
+}
+
 /*
  * A release puts every block's rules in one layer and makes them important, so a tab's own colours win over its button's
  * emphasis. This app builds from the source, where only the emphasis is important. So the same colours are said again here.

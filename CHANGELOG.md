@@ -4,7 +4,47 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.21.0 - Unreleased
+## 0.22.0 - 2026-12-29
+
+### Added
+
+- `--inverse-text`, an optional brand setting for the words of an inverse panel. The default is `--color-surface`, so a brand looks as it did. A dark side can now have a deep panel with light words ([0146](docs/decisions/0146-what-inverse-looks-like-is-the-brands-choice.md), #428).
+- The check warns when a dark side does not say what a large fill is, such as `--inverse-panel`, and it comes out light (IR547). To keep a light panel, write it in the side.
+
+### Changed
+
+- An inverse panel inside another dark area draws the brand's inverse pair, which the floors hold. It could take its words from the area round it.
+- With `--toggle-hover-tint` set, a toggle button under a pointer is held on the solid wash, and no longer on the primary button's fill.
+- `<ir-page>` wakes a page a server drew over several turns, and draws it once its atoms are awake, not at the end of the turn it was given its `contract`. On a page of 2,500 elements with the processor slowed four times, the longest turn went from about 185 ms to about 55 ms. The element has `data-ir-drawing` until then (#422).
+- When a call answers again with the same words, the page is not walked and the answer is not mapped again. The cache keeps the answer it had, `query().get().value` is the same object, and `ir-data` is still raised (#422).
+- A fade, a rise and a slide start from an opacity of 0.01, not 0. A browser leaves words at 0 out of the largest paint until something paints them again, so a page whose first words arrive with an entrance reported it a second or more late. Nobody sees the words sooner: the report now says when they start to arrive (#422).
+
+### Fixed
+
+- A site that bundles the release with Bun, not minified, no longer stops with `I7 is not a function`. Bun before 1.4.1 could give a local the name of a helper in the same file. No name in the release can meet another that way now, whatever a site calls its own (#436).
+- A page drawn on a server shows what each control was given: a switch that is on, a slider's value, a date, a colour. The HTML held none of it, so each showed as empty or off, and stayed so once the page woke (#420).
+- A table drawn on a server works out its layout as it wakes: a wide one whose heads stay gets its box that scrolls, a grid is one Tab stop, and none says its heads are missing. A column that fits is as narrow in the server's HTML as it is once awake (#434).
+- A page a server drew wakes with what the page knows by then. Only a control the reader changed keeps what it held, where every control kept the server's value over a newer one. A select given `value: ""` shows nothing picked once awake (#434).
+- **Security:** a secret is in no part of a server's HTML. A password was left out of the control, but was still in the `value` of the atom that drew it, and a one-time code was in both. A field holds a secret when its `kind` or `type` is `password`, when its `type` is `hidden`, or when its `autocomplete` has `current-password`, `new-password`, `one-time-code`, `cc-number`, `cc-csc`, `cc-exp`, `cc-exp-month` or `cc-exp-year`. It goes whether or not the field drew a control, and the page gives it again as it wakes. What you hand the page as `data` is still in its source, so do not send a secret there (#434).
+- A page drawn on a server is laid out the same before and after the browser wakes it (#421):
+  - Columns that follow a container are drawn at the count that fits from the start. They were one column until the page woke.
+  - A masonry has its gap between blocks before they are placed, and leaves no empty gap under its last block.
+  - A select, a disclosure and an option keep what the server drew. Each drew its parts a second time, so a disclosure had to be opened twice.
+  - A select shows the choice it was given in the server's HTML, and keeps it when it wakes. It showed and kept its first choice.
+  - Only a link to the page being drawn is marked as the current one. A link to `/` was marked on every page.
+  - A page woken with a definition given only to its `ir-page` keeps its registered pictures.
+- A button, a tag, a link, an outside link and an icon on a page a server drew keep what is in them as they wake. They made it anew, and the browser then styled and laid out the whole page again (#422).
+- An item with `enterOn: view` on a page drawn on a server is shown, and still arrives as it comes into view. Where the process that drew the page could tell what is in view, as a site's own build may, the item was written out still waiting, and stayed unseen for good. A server's HTML now waits for nothing, and the browser watches these items once the page wakes.
+
+### Upgrading from 0.21.0
+
+- Take the release, run `generate` again, and build and deploy the site.
+- A brand with a dark side may get a new warning, IR547, and still passes. It says a large fill, such as `--inverse-panel`, comes out light on the dark side and nobody chose that. Write the fill in the dark side, with `--inverse-text` for its words, or write `--inverse-panel: var(--color-text);` to keep the light panel.
+- A served `<ir-page>` is no longer drawn at the end of the turn it was given its `contract`. Code that reads the page straight after must wait for `data-ir-drawing` to go from it.
+- An inverse panel inside another dark area now draws the brand's inverse pair. Look at a drawer or a card in a filled section once.
+- A page drawn on a server now holds what each control was given, and never a secret. A field is secret when its kind is a password, it is hidden, or its `autocomplete` asks for a password, a one-time code or a card. Give a field that is secret only by its name one of these.
+
+## 0.21.0 - 2026-12-28
 
 ### Added
 

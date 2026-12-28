@@ -1,0 +1,6 @@
+{
+  "middle": {
+    "longest task from the wake on": [120, "Atoms wake a few at a time, so no turn holds a slow phone for long: 48 to 72 ms seen. Waking the whole page at once took 165 to 177 ms."],
+    "blocking from the wake on": [100, "The time past 50 ms in each task, added up: 0 to 8 ms seen. Waking the whole page at once blocked for 179 to 202 ms."]
+  }
+}

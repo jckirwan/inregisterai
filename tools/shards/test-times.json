@@ -74,6 +74,8 @@
  "packages/release/test/one-stylesheet.test.ts": 8.82,
  "packages/release/test/private-names.test.ts": 0.15,
  "packages/release/test/release-build.test.ts": 10.03,
+ "packages/release/test/site-bundlers.test.ts": 13.7,
+ "packages/release/test/top-level-names.test.ts": 0.1,
  "packages/scan/test/baseline.test.ts": 0.03,
  "packages/scan/test/behaviours.test.ts": 0.04,
  "packages/scan/test/cli.test.ts": 1.23,

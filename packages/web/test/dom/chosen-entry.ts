@@ -20,7 +20,7 @@ const terms = (id: string, more: Readonly<Record<string, string>>): HTMLElement 
 
 // A box whose colours are swapped in its own style, as an inverse dialog's and a band's are.
 const inverse = named('inverse', document.createElement('div'));
-paintSurface(document.createElement('div'), inverse, 'inverse', '');
+paintSurface(inverse, 'inverse', '');
 inverse.append(block('toggle-button', { label: 'In', pressed: 'true' }));
 
 document.body.append(

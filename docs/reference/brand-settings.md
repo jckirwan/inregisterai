@@ -404,10 +404,11 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--selection-surface` | colour | `var(--mark-surface)` | The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface. | `#FFE9A8` | `#000000` | `#C9A45C` |
 | `--selection-text` | colour | `var(--mark-text)` | The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text. | `#111A33` | `#FFE600` | `#10261E` |
 | `--dialog-fade` | length, 0px to 160px | `var(--space-4)` | How tall the fade at the end of a dialog's scrolling part is, from the dialog's surface colour to clear, to show there is more to scroll. It goes once the part is scrolled to its end, so it never covers words that cannot be scrolled to, and it is not drawn in forced colours. 0px turns it off. The default is the fourth space step. | `20px` | `20px` | `20px` |
-| `--inverse-panel` | colour | `var(--color-text)` | The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. | `#111A33` | `#000000` | `#F3EBDD` |
-| `--inverse-accent` | colour | `var(--color-surface)` | The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words. | `#5EEAD4` | `#FFE600` | `#10261E` |
-| `--inverse-raised` | colour | `var(--inverse-panel)` | The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour. | `#1F2B4F` | `#000000` | `#F3EBDD` |
-| `--inverse-button-surface` | colour | `var(--color-surface)` | The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is the page's surface colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--inverse-panel` | colour | `var(--color-text)` | The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are --inverse-text, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. On a dark side that is a light panel, so a side says here what its own is (IR547). | `#111A33` | `#000000` | `#F3EBDD` |
+| `--inverse-text` | colour | `var(--color-surface)` | The words of an inverse panel, and every edge, field, tick and badge drawn on it. They must reach 4.5 on --inverse-panel and on --inverse-raised. The default is the page's surface colour. A dark side with a deep panel sets light words here. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--inverse-accent` | colour | `var(--inverse-text)` | The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is --inverse-text, the panel's own words. | `#5EEAD4` | `#FFE600` | `#10261E` |
+| `--inverse-raised` | colour | `var(--inverse-panel)` | The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are --inverse-text, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour. | `#1F2B4F` | `#000000` | `#F3EBDD` |
+| `--inverse-button-surface` | colour | `var(--inverse-text)` | The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is --inverse-text, the panel's words. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--inverse-button-text` | colour | `var(--inverse-panel)` | The words of a primary button on the inverse surface. They must reach 4.5 on --inverse-button-surface. The default is --inverse-panel. | `#111A33` | `#000000` | `#F3EBDD` |
 | `--inverse-quiet-surface` | colour | `var(--button-quiet-surface)` | The fill of a quiet button on the inverse surface, such as transparent. The default is the quiet button's own fill. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--inverse-quiet-text` | colour | `var(--button-quiet-text)` | The words of a quiet button on the inverse surface. With a transparent fill they are read on the panel. The default is the quiet button's own words. | `#2447F9` | `#000000` | `#C9A45C` |
@@ -418,7 +419,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--nav-current-weight` | weight, 100 to 900 | `600` | The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone. | `600` | `600` | `600` |
 | `--nav-current-mark` | colour | `initial` | The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour. | `initial` | `initial` | `initial` |
 | `--side-link-text` | colour | `initial` | The words of a link in a side navigation (a region with look side) at rest, for a link with no tone of its own. Under a pointer it takes the words' colour, and current it takes --nav-current-text. At least 4.5 on every surface a side bar is drawn on. Left unset, the words' colour. | `initial` | `initial` | `initial` |
-| `--inverse-muted` | colour | `initial` | Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it. | `initial` | `initial` | `initial` |
+| `--inverse-muted` | colour | `initial` | Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, --inverse-text. At least 4.5 on the panel and on a card inside it. | `initial` | `initial` | `initial` |
 | `--inverse-nav-current-surface` | colour | `initial` | The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it. | `initial` | `initial` | `initial` |
 | `--inverse-nav-current-mark` | colour | `initial` | The mark down the start edge of the current item of a side navigation on the inverse surface, such as a bright line in a dark side bar. Left unset, the words' colour there. It must be seen (3) on the item's fill. transparent draws no mark, and then the fill must be seen (3) on the panel, so something always shows the current page. | `initial` | `initial` | `initial` |
 | `--inverse-side-link-text` | colour | `initial` | The words of a link in a side navigation on the inverse surface at rest, such as a soft grey in a dark side bar, for a link with no tone of its own. At least 4.5 on the panel and on a card inside it. Left unset, the words' colour there. | `initial` | `initial` | `initial` |
@@ -434,8 +435,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--field-filled-surface` | colour | `color-mix(in srgb, var(--color-text) 3%, var(--color-surface))` | The fill of a field with the filled look (its look setting). A field's floors hold on it where a page draws one. The default is a light tint of the words colour over the page. | `color-mix(in srgb, #111A33 3%, #FFFFFF)` | `color-mix(in srgb, #000000 3%, #FFE600)` | `color-mix(in srgb, #F3EBDD 3%, #10261E)` |
 | `--wash-action-end` | colour | `initial` | A second colour for the action wash, which then runs from --wash-action to it. The product writes the gradient. Both colours are solid, and every floor on the wash holds at both ends and between them. Left unset, the wash is one colour. | `initial` | `initial` | `initial` |
 | `--wash-action-direction` | keyword, `to bottom` `to right` `to bottom right` `to bottom left` | `to bottom` | Which way the action wash runs to --wash-action-end: to bottom (the default), to right, to bottom right or to bottom left. | `to bottom` | `to bottom` | `to bottom` |
-| `--wash-solid` | colour | `var(--color-action)` | The fill of the solid wash: one flat colour, for a small filled part such as an icon's tile, beside an action wash that runs to a second colour. Words on it use --wash-solid-text, at least 4.5 against it. The default is the action colour. | `#2447F9` | `#C00066` | `#C9A45C` |
-| `--wash-solid-text` | colour | `var(--color-surface)` | The words and symbols on the solid wash. At least 4.5 against --wash-solid. The default is the surface colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-solid` | colour | `var(--color-action)` | The fill of the solid wash: one flat colour, for a small filled part such as an icon's tile, beside an action wash that runs to a second colour. Words on it use --wash-solid-text, at least 4.5 against it. The default is the action colour. | `#2447F9` | `#E8007A` | `#10261E` |
+| `--wash-solid-text` | colour | `var(--color-surface)` | The words and symbols on the solid wash. At least 4.5 against --wash-solid. The default is the surface colour. | `#FFFFFF` | `#000000` | `#C9A45C` |
 | `--wash-scrim-color` | colour | `#000000` | The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black. | `#000000` | `#000000` | `#000000` |
 | `--wash-scrim-strength` | share, 0% to 100% | `65%` | How much of --wash-scrim-color the scrim lays over its picture, from 0% to 100%. The check measures the words over a pure white and a pure black picture, so too little is refused. The default is 65%. | `65%` | `65%` | `65%` |
 | `--wash-scrim` | colour | `color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)` | The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture. | `color-mix(in srgb, #000000 65%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` |
@@ -805,11 +806,11 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-danger-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page under a pointer. | 9.12 | 16.57 | 13.46 |
 | `--button-danger-press-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page while pressed. | 9.12 | 16.57 | 13.46 |
 | `--selection-text` | `--selection-surface` | 4.5 | text | Words a person selects must stay readable on the selection's fill. | 14.33 | 16.57 | 6.79 |
-| `--inverse-panel` | `--color-surface` | 4.5 | text | Words on an inverse panel are the page's surface colour, and must be readable on the panel. | 17.22 | 16.57 | 13.46 |
+| `--inverse-text` | `--inverse-panel` | 4.5 | text | The words of an inverse panel must be readable on it. | 17.22 | 16.57 | 13.46 |
 | `--inverse-accent` | `--inverse-panel` | 4.5 | text | Accent words, titles and rules inside an inverse panel must be readable on it. | 11.64 | 16.57 | 13.46 |
 | `--inverse-button-text` | `--inverse-button-surface` | 4.5 | text | The words of a primary button on an inverse panel must be readable on its fill. | 17.22 | 16.57 | 13.46 |
 | `--nav-current-text` | `--nav-current-surface` | 4.5 | text | The words of the current item of a navigation must be readable on its fill. | not measurable | not measurable | not measurable |
-| `--color-surface` | `--inverse-nav-current-surface` | 4.5 | text | The words of the current item of a navigation on an inverse panel must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--inverse-text` | `--inverse-nav-current-surface` | 4.5 | text | The words of the current item of a navigation on an inverse panel must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--side-link-text` | `--color-surface` | 4.5 | text | The links of a side navigation must be readable on the page. | not measurable | not measurable | not measurable |
 | `--side-link-text` | `--color-raised` | 4.5 | text | The links of a side navigation must be readable on a raised side bar. | not measurable | not measurable | not measurable |
 | `--side-link-text` | `--color-overlay` | 4.5 | text | The links of a side navigation must be readable on a drawer. | not measurable | not measurable | not measurable |
@@ -818,12 +819,12 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--inverse-side-link-text` | `--inverse-raised` | 4.5 | text | The links of a side navigation must be readable on a card inside an inverse panel. | not measurable | not measurable | not measurable |
 | `--inverse-muted` | `--inverse-panel` | 4.5 | text | Muted words on an inverse panel must be readable on it. | not measurable | not measurable | not measurable |
 | `--inverse-muted` | `--inverse-raised` | 4.5 | text | Muted words on a card inside an inverse panel must be readable on the card. | not measurable | not measurable | not measurable |
-| `--color-surface` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |
+| `--inverse-text` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |
 | `--wash-muted-text` | `--wash-muted` | 4.5 | text | The words on the muted wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-danger-text` | `--wash-danger` | 4.5 | text | The words on the danger wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-clear-text` | `--wash-clear` | 4.5 | text | The words on the clear wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-action-text` | `--wash-action` | 4.5 | text | A section filled with the action colour holds words. | 6.28 | 4.83 | 6.79 |
-| `--wash-solid-text` | `--wash-solid` | 4.5 | text | A tile, a label or a section filled with the solid wash holds a symbol or words. | 6.28 | 4.83 | 6.79 |
+| `--wash-solid-text` | `--wash-solid` | 4.5 | text | A tile, a label or a section filled with the solid wash holds a symbol or words. | 6.28 | 4.71 | 6.79 |
 | `--wash-scrim-text` | `--wash-scrim` | 4.5 | text | Words over a picture must be readable whatever the picture is. | not measurable | not measurable | not measurable |
 | `--wash-scrim-text` | `--wash-scrim-color` | 4.5 | text | A field, a menu or a button inside a scrim draws these words on the scrim's colour. | 21.00 | 21.00 | 21.00 |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
@@ -872,57 +873,67 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | Setting | Light | Dark |
 |---|---|---|
 | `--color-scheme` | `light` | `dark` |
-| `--palette-night` | - | `#101522` |
-| `--palette-dusk` | - | `#19213A` |
-| `--palette-moon` | - | `#E8ECF8` |
-| `--palette-haze` | - | `#AAB4D4` |
-| `--palette-shade` | - | `#33406A` |
-| `--palette-slate-light` | - | `#7A86AE` |
-| `--palette-sky` | - | `#8EA2FF` |
-| `--palette-coral` | - | `#FFA39B` |
-| `--color-surface` | `#FFFFFF` | `#101522` |
-| `--color-text` | `#111A33` | `#E8ECF8` |
-| `--color-muted` | `#55607F` | `#AAB4D4` |
-| `--color-line` | `#C5CEE6` | `#33406A` |
-| `--color-action` | `#2447F9` | `#8EA2FF` |
-| `--color-action-hover` | `#1A35C4` | `#B4C2FF` |
-| `--color-secondary` | `#3A4566` | `#C9D1EC` |
-| `--color-raised` | `#FFFFFF` | `#19213A` |
-| `--color-overlay` | `#FFFFFF` | `#19213A` |
-| `--color-accent` | `#0E7C66` | `#5EEAD4` |
-| `--color-danger` | `#B3261E` | `#FFA39B` |
-| `--color-warning` | `#92540C` | `#F1A650` |
-| `--color-success` | `#176B33` | `#4ACB76` |
-| `--color-disabled` | `#888D96` | `#79809A` |
-| `--card-top-color` | `#2447F9` | `#8EA2FF` |
-| `--button-surface` | `#2447F9` | `#8EA2FF` |
-| `--button-text` | `#FFFFFF` | `#101522` |
-| `--button-border-color` | `#2447F9` | `#8EA2FF` |
-| `--button-hover-text` | `#FFFFFF` | `#101522` |
-| `--button-secondary-border-color` | `#55607F` | `#7A86AE` |
-| `--button-secondary-hover-border-color` | `#2447F9` | `#8EA2FF` |
-| `--button-danger-text` | `#FFFFFF` | `#101522` |
-| `--button-danger-hover-surface` | `#8C1D17` | `#FFC2BC` |
-| `--button-danger-hover-text` | `#FFFFFF` | `#101522` |
-| `--button-danger-hover-border-color` | `#8C1D17` | `#FFC2BC` |
-| `--field-surface` | `#FFFFFF` | `#101522` |
-| `--field-line` | `#7683A6` | `#7A86AE` |
-| `--pick-surface` | `#FFFFFF` | `#101522` |
-| `--pick-line` | `#2447F9` | `#8EA2FF` |
-| `--badge-surface` | `#EEF1FD` | `#19213A` |
-| `--badge-text` | `#111A33` | `#E8ECF8` |
-| `--badge-border-color` | `#C5CEE6` | `#33406A` |
-| `--highlight-surface` | `#EEF1FD` | `#212B4A` |
-| `--avatar-surface` | `#2447F9` | `#8EA2FF` |
-| `--avatar-text` | `#FFFFFF` | `#101522` |
-| `--mark-surface` | `#FFE9A8` | `#5A4A0C` |
-| `--mark-text` | `#111A33` | `#E8ECF8` |
-| `--dialog-backdrop` | `#111A33` | `#05070D` |
-| `--tip-surface` | `#111A33` | `#E8ECF8` |
-| `--tip-text` | `#FFFFFF` | `#101522` |
-| `--inverse-accent` | `#5EEAD4` | `#0B6654` |
-| `--inverse-raised` | `#1F2B4F` | `#FFFFFF` |
-| `--inverse-line` | `#3B4A75` | `#C5CEE6` |
+| `--palette-night` | - | `#0F0F11` |
+| `--palette-well` | - | `#08080A` |
+| `--palette-dusk` | - | `#1B1C1E` |
+| `--palette-moon` | - | `#ECEDEF` |
+| `--palette-haze` | - | `#A5A8AC` |
+| `--palette-shade` | - | `#37393D` |
+| `--palette-edge` | - | `#787A80` |
+| `--palette-chalk` | - | `#E1E3E6` |
+| `--palette-coral` | - | `#F6908A` |
+| `--palette-cream` | - | `#F8DE96` |
+| `--color-surface` | `#FFFFFF` | `#0F0F11` |
+| `--color-text` | `#111A33` | `#ECEDEF` |
+| `--color-muted` | `#55607F` | `#A5A8AC` |
+| `--color-line` | `#C5CEE6` | `#37393D` |
+| `--color-action` | `#2447F9` | `#E1E3E6` |
+| `--color-action-hover` | `#1A35C4` | `#F9FAFB` |
+| `--color-secondary` | `#3A4566` | `#CCCED1` |
+| `--color-raised` | `#FFFFFF` | `#1B1C1E` |
+| `--color-overlay` | `#FFFFFF` | `#25272A` |
+| `--color-accent` | `#0E7C66` | `#EBCE87` |
+| `--color-danger` | `#B3261E` | `#F6908A` |
+| `--color-warning` | `#92540C` | `#F4B267` |
+| `--color-success` | `#176B33` | `#7AD196` |
+| `--color-disabled` | `#888D96` | `#76777B` |
+| `--card-top-color` | `#2447F9` | `#E1E3E6` |
+| `--button-surface` | `#2447F9` | `#E1E3E6` |
+| `--button-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-border-color` | `#2447F9` | `#E1E3E6` |
+| `--button-hover-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-secondary-border-color` | `#55607F` | `#787A80` |
+| `--button-secondary-hover-border-color` | `#2447F9` | `#E1E3E6` |
+| `--button-danger-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-danger-hover-surface` | `#8C1D17` | `#FBB7B1` |
+| `--button-danger-hover-text` | `#FFFFFF` | `#0F0F11` |
+| `--button-danger-hover-border-color` | `#8C1D17` | `#FBB7B1` |
+| `--field-surface` | `#FFFFFF` | `#08080A` |
+| `--field-line` | `#7683A6` | `#787A80` |
+| `--pick-surface` | `#FFFFFF` | `#08080A` |
+| `--pick-line` | `#2447F9` | `#E1E3E6` |
+| `--badge-surface` | `#EEF1FD` | `#2B2D30` |
+| `--badge-text` | `#111A33` | `#ECEDEF` |
+| `--badge-border-color` | `#C5CEE6` | `#37393D` |
+| `--highlight-surface` | `#EEF1FD` | `#2E3034` |
+| `--avatar-surface` | `#2447F9` | `#E1E3E6` |
+| `--avatar-text` | `#FFFFFF` | `#0F0F11` |
+| `--mark-surface` | `#FFE9A8` | `#F8DE96` |
+| `--mark-text` | `#111A33` | `#0F0F11` |
+| `--dialog-backdrop` | `#111A33` | `#020202` |
+| `--tip-surface` | `#111A33` | `#ECEDEF` |
+| `--tip-text` | `#FFFFFF` | `#0F0F11` |
+| `--inverse-panel` | `#111A33` | `#18191B` |
+| `--inverse-text` | `#FFFFFF` | `#ECEDEF` |
+| `--inverse-accent` | `#5EEAD4` | `#EBCE87` |
+| `--inverse-raised` | `#1F2B4F` | `#25272A` |
+| `--inverse-line` | `#3B4A75` | `#37393D` |
+| `--inverse-button-surface` | `#FFFFFF` | `#E1E3E6` |
+| `--inverse-button-text` | `#111A33` | `#0F0F11` |
+| `--wash-action` | `#2447F9` | `#2B2E34` |
+| `--wash-action-text` | `#FFFFFF` | `#ECEDEF` |
+| `--wash-solid` | `#2447F9` | `#2B2E34` |
+| `--wash-solid-text` | `#FFFFFF` | `#ECEDEF` |
 | `--data-1` | `#275DA7` | `#8CB1E4` |
 | `--data-1-text` | `#FFFFFF` | `#000000` |
 | `--data-2` | `#196B3B` | `#2FC76E` |
@@ -939,10 +950,12 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--data-7-text` | `#FFFFFF` | `#000000` |
 | `--data-8` | `#B02929` | `#E79A9A` |
 | `--data-8-text` | `#FFFFFF` | `#000000` |
-| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #8EA2FF` |
-| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #8EA2FF` |
-| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(142 162 255 / 0.3)` |
-| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(142 162 255 / 0.45)` |
+| `--page-backdrop-1` | `color-mix(in srgb, #2447F9 3%, transparent)` | `transparent` |
+| `--page-backdrop-2` | `color-mix(in srgb, #0E7C66 3%, transparent)` | `transparent` |
+| `--ring-thin` | `0 0 0 2px #2447F9` | `0 0 0 2px #E1E3E6` |
+| `--ring-thick` | `0 0 0 4px #2447F9` | `0 0 0 4px #E1E3E6` |
+| `--glow-soft` | `0 0 16px 2px rgb(36 71 249 / 0.3)` | `0 0 16px 2px rgb(225 227 230 / 0.1)` |
+| `--glow-strong` | `0 0 32px 8px rgb(36 71 249 / 0.45)` | `0 0 32px 8px rgb(225 227 230 / 0.18)` |
 | `--shadow-low` | `0 1px 2px rgb(17 26 51 / 0.05)` | `0 1px 2px rgb(0 0 0 / 0.5)` |
 | `--shadow-raised` | `0 2px 8px -2px rgb(17 26 51 / 0.14)` | `0 2px 8px -2px rgb(0 0 0 / 0.6)` |
 | `--shadow-floating` | `0 1px 2px rgb(17 26 51 / 0.06), 0 8px 24px -6px rgb(17 26 51 / 0.18)` | `0 1px 2px rgb(0 0 0 / 0.5), 0 8px 24px -6px rgb(0 0 0 / 0.65)` |
@@ -983,17 +996,22 @@ What `brands/a.dark.more-contrast.css` writes: only what differs when the reader
 
 | Setting | Dark | Dark, more contrast |
 |---|---|---|
-| `--palette-night` | - | `#05070D` |
+| `--palette-night` | - | `#050607` |
+| `--palette-well` | - | `#030304` |
+| `--palette-dusk` | - | `#101214` |
 | `--palette-moon` | - | `#FFFFFF` |
-| `--palette-haze` | - | `#D3D9EE` |
-| `--palette-shade` | - | `#8A94BC` |
-| `--palette-slate-light` | - | `#A6B0D6` |
-| `--palette-sky` | - | `#B9C6FF` |
-| `--palette-coral` | - | `#FFC2BC` |
-| `--color-action-hover` | `#B4C2FF` | `#D5DDFF` |
-| `--color-disabled` | `#79809A` | `#A9AFC4` |
-| `--color-success` | `#4ACB76` | `#7EE0A0` |
-| `--color-warning` | `#F1A650` | `#FFC27A` |
-| `--inverse-accent` | `#0B6654` | `#08574A` |
+| `--palette-haze` | - | `#D5D7DC` |
+| `--palette-shade` | - | `#93959A` |
+| `--palette-edge` | - | `#AEB1B7` |
+| `--palette-chalk` | - | `#F4F5F6` |
+| `--palette-coral` | - | `#FEBFBA` |
+| `--color-action-hover` | `#F9FAFB` | `#FFFFFF` |
+| `--color-overlay` | `#25272A` | `#17181B` |
+| `--color-disabled` | `#76777B` | `#ACAEB2` |
+| `--color-success` | `#7AD196` | `#94EBAF` |
+| `--color-warning` | `#F4B267` | `#FFCD98` |
+| `--inverse-panel` | `#18191B` | `#0C0D0F` |
+| `--inverse-raised` | `#25272A` | `#17181B` |
+| `--wash-action` | `#2B2E34` | `#1E2228` |
 | `--field-border-width` | `2px` | `3px` |
 | `--rule-width` | `1px` | `2px` |

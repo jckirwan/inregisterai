@@ -405,7 +405,7 @@ export class IrOverlay extends IrBlock {
     }
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
-    const fill = paintSurface(this, dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    const fill = paintSurface(dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
     dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', ''))]
       .join(' ')
       .replace(/\s+/g, ' ')

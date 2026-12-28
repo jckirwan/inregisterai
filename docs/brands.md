@@ -116,6 +116,7 @@ document.querySelector('[data-brand]').style.setProperty('--color-action', '#c21
 | IR544 | A more contrast side that draws a line thinner |
 | IR545 | A more contrast side that brings a pair closer than it is without the side |
 | IR546 | A dark more contrast side of a brand with no dark side |
+| IR547 | Warning. A dark side does not say what a large fill is, such as `--inverse-panel`, and it comes out light |
 | IR530 | Warning. A step a site added in its own `brands/scales.json` that no page, composition or block uses, so changing its setting changes nothing. The product's own steps are never warned about |
 
 ## The settings, by purpose
@@ -601,6 +602,7 @@ A brand may have a **dark side**: a file beside it that holds only what differs 
 - It may set colours, gradients, shadows, images and `--color-scheme`, which must be `dark`. A size, a font, a motion time or a print ink is refused (IR540). A look that changes those is another brand.
 - A setting it names is one the brand has, or a raw value of its own that starts with `--palette-` (IR539).
 - Every brand rule runs on the side laid over its brand, so the floors hold in the dark too. A problem there is said of `brands/<brand>.dark.css`.
+- **Say what an inverse panel is there.** Left alone, `--inverse-panel` is the page's text colour, which on a dark side is a light slab. Set it to a deep colour, with light words in `--inverse-text`. To keep the light panel, write `--inverse-panel: var(--color-text);` in the side. The check warns only while the side says nothing (IR547, [0146](decisions/0146-what-inverse-looks-like-is-the-brands-choice.md)). The same goes for `--inverse-raised`, and for a wash a page fills a `stack` with, such as `--wash-action`.
 - An image may have another picture on a dark side: the variant `a.dark` of brand `a`.
 - A brand with no dark side looks the same for everyone. A brand that is always dark, such as `c`, stays as it is.
 - Through the door it is `register { "dark": { "a": { "--color-surface": "#101522" } } }`. `null` takes a setting out, and a side with nothing left is taken away.
@@ -642,6 +644,8 @@ A brand may also say what differs for a reader who asks for more contrast (`pref
 ## A dark area
 
 **A side bar.** `stack` takes `surface`, as a drawer does, so a dark side bar beside a light page is `{ "stack": { "surface": "inverse", "height": "stays", "screens": "lg", "children": [...] } }`. A drawer for a phone takes `surface: inverse` too, and its surface runs to its foot. Its primary button is drawn light unless the brand sets `--inverse-button-surface` and `--inverse-button-text`. A quiet button keeps its fill unless the brand sets `--inverse-quiet-surface` (such as `transparent`) and `--inverse-quiet-text`. Its links are a `region` with `look: side`; the current one takes `--nav-current-surface`, `--nav-current-text`, `--nav-current-mark`, and on the dark surface `--inverse-nav-current-surface` ([0110](decisions/0110-a-side-bar-has-a-surface-of-its-own.md)) and `--inverse-nav-current-mark`. That mark must be seen (3) on the item's fill. `transparent` draws none, and then the fill must be seen (3) on the panel, so something always shows the current page (IR505, [0114](decisions/0114-the-current-item-of-a-dark-side-has-a-mark-of-its-own.md)). A link with no `tone` takes `--side-link-text` at rest, and `--inverse-side-link-text` on the dark surface, each held at 4.5 on what a side bar is drawn on, so the links can be apart from the muted words. A link in it keeps its own `tone` at rest, such as `"tone": "muted"`; under a pointer it takes the words' colour, and current it takes the current item's. On the dark surface `muted` is the words' colour unless the brand sets `--inverse-muted`, at least 4.5 on the panel and on a card in it. A quiet link never needs a brand of its own.
+
+An inverse panel is `--inverse-panel` with `--inverse-text` as its words. Unset, they are the page's text and surface colours turned round.
 
 An inverse panel, a band and a stack filled with the action wash point the brand's colours at a pair of their own, so words on the dark fill stay readable. Success, warning and error words take the area's words colour. The track of a meter, a progress bar and a spinner is a faint share of it. Buttons need two things more (#350, [0091](decisions/0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md)):
 

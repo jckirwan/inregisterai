@@ -9,9 +9,9 @@ import { useLiveDefinition } from './live.ts';
 import { layer } from './contract.ts';
 import { useAppDispatch } from './store.ts';
 
-const SITE = 'InRegisterAi';
+export const SITE = 'InRegisterAi';
 /** The landing page keeps its own long title, the one in index.html. */
-const HOME_TITLE = 'InRegisterAi: Assertive Interfaces for Agentic Frontends';
+export const HOME_TITLE = 'InRegisterAi: Assertive Interfaces for Agentic Frontends';
 
 export interface PageViewProps {
   /** The route of a page in the definition, such as `/demo/pricing`. */
@@ -19,6 +19,8 @@ export interface PageViewProps {
   readonly language: LanguageId;
   /** Called when a link to another page of the site is pressed. */
   readonly onNavigate: (route: string) => void;
+  /** The page's HTML, given only by the build. In the browser it is on the page already, and is left as it is. */
+  readonly built?: string | undefined;
 }
 
 /**
@@ -33,8 +35,10 @@ export const PageView = (props: PageViewProps) => (
   </ContractProvider>
 );
 
-const Page = ({ route, language, onNavigate }: PageViewProps) => {
-  const target = useRef<HTMLDivElement>(null);
+const Page = ({ route, language, onNavigate, built = '' }: PageViewProps) => {
+  const holder = useRef<HTMLDivElement>(null);
+  /** What the page is drawn into: the element the build drew, when it is this page, or else the holder. It stays the same one. */
+  const target = useRef<HTMLElement>(null);
   const dispatch = useAppDispatch();
   // The definition can change while the page is open, when the site follows a registry.
   const definition = useLiveDefinition();
@@ -55,13 +59,14 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
   // A new page is drawn at once: it does not wait for its calls. The same page drawn again, in a new language or from a new
   // definition, is brought up to date in place, so what a person typed and where focus is stay.
   useEffect(() => {
-    const element = target.current;
-    if (element === null) return;
+    if (holder.current === null) return;
     const definition = latestDefinition.current;
     const { data, status } = latestLoaded.current;
     // Entering the page is an effect, so the owners it lists activate here. Drawing only reads.
     const page = findPage(definition, { route });
     if (page !== undefined) layer.enter(page.name);
+    const first = holder.current.firstElementChild;
+    const element = (target.current ??= first instanceof HTMLElement && page !== undefined && first.dataset['irPage'] === page.name ? first : holder.current);
     drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, status, state: layer.state.get(), inSteps: true, onAction: request => runAction(dispatch, request) }));
     // This app owns the document, so the document says what the page says: its language and direction (WCAG 3.1.1)
     // and a title of its own (WCAG 2.4.2). The renderer only sets lang on the page's own box, because a page may be
@@ -93,7 +98,8 @@ const Page = ({ route, language, onNavigate }: PageViewProps) => {
   };
 
   // The handler only catches clicks that bubble up from links inside. The element itself is not a control.
-  return <div ref={target} onClick={followLink} />;
+  // What is inside is not React's. The build's HTML is there before React is, and React keeps it.
+  return <div ref={holder} onClick={followLink} suppressHydrationWarning dangerouslySetInnerHTML={{ __html: built }} />;
 };
 
 PageView.displayName = 'PageView';

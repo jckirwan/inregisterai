@@ -55,7 +55,7 @@ export class IrChangeStory extends IrBlock {
     this.pass(this, 'aria-label', this.getAttribute('label'));
 
     // The path: six stops on one line, and the dot that travels it.
-    const track = box('div', 'ir:relative ir:mb-ir-4 ir:pb-ir-4');
+    const track = box('div', 'ir:relative ir:overflow-x-clip ir:mb-ir-4 ir:pb-ir-4');
     track.setAttribute('aria-hidden', 'true');
     const stops = box('div', 'ir:grid ir:grid-cols-6 ir:gap-ir-1');
     const names = (this.getAttribute('path') ?? '').split('|').map(name => name.trim());
@@ -66,8 +66,11 @@ export class IrChangeStory extends IrBlock {
       marks.push(stop);
       stops.append(stop);
     }
-    const dot = box('span', 'ir:absolute ir:top-0 ir:block ir:size-ir-dot ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rounded-full ir:bg-ir-mark-surface ir:outline-[length:calc(var(--rule-width)*2)] ir:outline-ir-ink ir:motion-safe:transition-[left] ir:motion-safe:duration-700 ir:motion-safe:ease-(--ir-spring)');
-    track.append(stops, dot);
+    const dot = box('span', 'ir:absolute ir:top-0 ir:left-0 ir:block ir:size-ir-dot ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rounded-full ir:bg-ir-mark-surface ir:outline-[length:calc(var(--rule-width)*2)] ir:outline-ir-ink');
+    // The dot rides on a rail as wide as the track, so moving it is a `translate`, which lays nothing out (issue 423).
+    const rail = box('span', 'ir:absolute ir:top-0 ir:left-0 ir:block ir:w-full ir:motion-safe:transition-[translate] ir:motion-safe:duration-700 ir:motion-safe:ease-(--ir-spring)');
+    rail.append(dot);
+    track.append(stops, rail);
 
     // The lines. All six are in the page from the start.
     const lines = box('div', 'ir:grid ir:gap-ir-2');
@@ -92,7 +95,7 @@ export class IrChangeStory extends IrBlock {
     this.replaceChildren(track, lines);
 
     const place = (at: number): void => {
-      dot.style.left = `${((at + 0.5) / STOPS) * 100}%`;
+      rail.style.translate = `${((at + 0.5) / STOPS) * 100}% 0`;
       marks.forEach((mark, index) => mark.classList.toggle('ir:text-ir-ink', index <= at));
     };
     const show = (row: HTMLElement, shown: boolean): void => {
