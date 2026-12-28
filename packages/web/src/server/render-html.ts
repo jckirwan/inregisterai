@@ -4,6 +4,8 @@ import { withServerDom } from './scope.ts';
 import { drawPage } from '../render/render-page.ts';
 import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
+import { defaultDefinition } from '../defaults.ts';
+import { earlyMarks } from './early-press.ts';
 import type { RenderPageOptions } from '../render/render-page.ts';
 import { readColumns } from '../responsive.ts';
 
@@ -65,7 +67,7 @@ function layoutCss(root: Element): string {
  * page's layout rules (they cannot reach in from outside), and what the part drew. Inner parts first, so each is written once.
  */
 function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layout: string): void {
-  for (const host of Array.from(root.querySelectorAll('[data-ir-part]')).reverse()) {
+  for (const host of Array.from(root.querySelectorAll('[data-ir-part=""]')).reverse()) {
     const template = document.createElement('template');
     template.setAttribute('shadowrootmode', 'open');
     for (const href of stylesheets) {
@@ -98,11 +100,14 @@ function draw(options: ServerPageOptions): string {
   document.body.append(host);
   try {
     // Nothing opens on a server: a stack of its own for this one drawing, so no drawing stays subscribed to a shared one.
-    drawPage(host, { ...options, overlays: createOverlayStack() });
+    const early = earlyMarks(options.definition ?? defaultDefinition());
+    drawPage(host, { ...options, overlays: createOverlayStack() }, early.drew);
+    // A press that only opens or closes a window is marked, for the script that answers it before the runtime does (issue 410).
+    early.mark();
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
     markMade(host);
     const css = layoutCss(host);
-    if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part]')) part.setAttribute('data-color-scheme', options.colorScheme);
+    if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
     return host.outerHTML;

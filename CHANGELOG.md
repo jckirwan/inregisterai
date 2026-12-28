@@ -6,14 +6,22 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## Unreleased
 
+### Added
+
+- A press on a page a server drew works before the page's code has arrived. `earlyPress({ nonce })`, from `web/server.js`, gives a script under 1 kB gzipped for the page's head. A button that only opens or closes a dialog or drawer does so at once, and any other press is remembered and made when the page is live. `drawPage` and `ir-page` take over by themselves. `moveDrawnPage` moves a drawn page into another element with an open window kept open. See [a press before the code arrives](docs/using-in-a-site.md#a-press-before-the-code-arrives) (#410).
+- `overlayStack().open` takes the control that focus goes back to as a second value, for code that opens a window from somewhere other than what has focus (#410).
+
 ### Fixed
 
+- Words typed on a page a server drew, before its code arrived, are kept when the runtime's own drawing is what wakes the fields. They were lost (#410).
+- An overlay on a page a server drew keeps its top, body and footer when it wakes. It made new ones round the old ones (#410).
+- With `partStylesheets`, the parts of an overlay are no longer written as shadow roots of their own (#410).
 - A window opened with a finger or a mouse no longer shows the keyboard's focus ring in Safari, on an iPhone above all. The first key press brings the ring back. The same holds wherever the product moves focus itself: a drawer, a popover, a menu, and what opened a window as it closes. A text field keeps its ring, since it says where typing goes (#409).
 - The focus ring of a window's scrolling body takes the window's round corners, so they no longer cut it (#409).
 - The fade at the end of a window's scrolling body, and of a framed `scroll-box`, reaches the bottom edge whatever the room inside. Words no longer show below it. The fade of a `scroll-box` is not drawn in forced colours (#409).
 - `columns` and `masonry` no longer warn about a missing container when a page is drawn on a server, or before they are on the page. In a browser they still warn when there is none (#409).
 
-## 0.19.0 - Unreleased
+## 0.19.0 - 2026-12-28
 
 ### Changed
 

@@ -52,8 +52,11 @@ export interface OverlayReport {
 export interface OverlayStack {
   /** An overlay joins the stack, closed, or says again that it is there. Registering twice keeps whether it is open. Returns the way to leave. */
   register(id: string, entry?: OverlayEntry): () => void;
-  /** The page asks to open an overlay. A second one is refused while one is open, unless it is stacking. */
-  open(id: string): OpenAnswer;
+  /**
+   * The page asks to open an overlay. A second one is refused while one is open, unless it is stacking. Focus goes back to
+   * `opener` when it closes, or, left out, to the control that has focus now.
+   */
+  open(id: string, opener?: HTMLElement | null): OpenAnswer;
   /** Closes the overlay, and every overlay stacked on top of it. False when it was not open. */
   close(id: string): boolean;
   /** Escape or a press outside, from the overlay itself: closes it only when it is on top, and only once for one press. */
@@ -254,7 +257,7 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
         if (at >= 0) closeFrom(at, false);
       };
     },
-    open(name) {
+    open(name, from) {
       const found = known.has(name) ? [name] : [...known.keys()].filter(one => names(one, name));
       const [id] = found;
       const entry = id === undefined ? undefined : known.get(id);
@@ -269,7 +272,7 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
         return 'refused';
       }
       const focused = doc?.activeElement;
-      const opener = focused !== undefined && focused !== null && focused !== doc?.body && typeof (focused as HTMLElement).focus === 'function' ? (focused as HTMLElement) : null;
+      const opener = from !== undefined ? from : focused !== undefined && focused !== null && focused !== doc?.body && typeof (focused as HTMLElement).focus === 'function' ? (focused as HTMLElement) : null;
       const history = win?.history;
       let number = 0;
       if (history !== undefined) {

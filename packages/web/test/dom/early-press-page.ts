@@ -1,0 +1,56 @@
+/** The page `early-press.test.ts` draws on a server and hands to the runtime in a browser (issue 410). */
+import { expandCardComposition } from '../../../definition/src/shorthand.ts';
+import type { WebDefinition } from '../../src/definition.ts';
+
+const button = (label: string, press: unknown, more: Record<string, unknown> = {}) => ({ button: { label, 'on press': press, ...more } });
+const lines = (count: number) => Array.from({ length: count }, (_, at) => ({ text: { text: `Line ${at + 1}` } }));
+
+/** A composition whose use hears the press of the button inside it. */
+const wrapped = { name: 't-wrapped', level: 'block', kind: 'composition', purpose: 'A button.', slots: ['main'], composition: [{ stack: { children: [{ outlet: 'main' }] } }] };
+
+const written = {
+  name: 't-page',
+  level: 'page',
+  kind: 'composition',
+  route: '/t',
+  purpose: 'Test page.',
+  composition: [
+    { heading: { rank: 1, text: 'Early' } },
+    button('Open edit', { open: 'edit' }),
+    button('Open as list', [{ open: 'edit' }]),
+    button('Open and save', ['t.save', { open: 'edit' }]),
+    button('Save', 't.save'),
+    button('Open shut', { open: 'edit' }, { disabled: true, reason: 'Not now' }),
+    button('Open keys', { open: 'edit' }, { behaviours: [{ shortcut: { keys: 'Mod+K' } }] }),
+    button('Open words', { open: 'words' }),
+    button('Open long', { open: 'long' }),
+    button('Open unseen', { open: 'unseen' }),
+    { 't-wrapped': { 'on press': 't.count', main: [button('Open heard', { open: 'edit' })] } },
+    {
+      dialog: {
+        handle: 'edit',
+        title: 'Edit',
+        closelabel: 'Close edit',
+        body: [{ 'text-field': { name: 'first', label: 'First' } }, button('Sure', { open: 'sure' }), button('Send', 't.send'), button('Done', { close: 'edit' })],
+      },
+    },
+    { dialog: { handle: 'sure', stacking: true, title: 'Sure?', closelabel: 'Close sure', body: [{ text: { text: 'Words' } }] } },
+    { dialog: { handle: 'words', title: 'Words', closelabel: 'Close words', firstfocus: 'body', body: [{ 'text-field': { name: 'word', label: 'Word' } }] } },
+    { drawer: { handle: 'long', title: 'Long', closelabel: 'Close long', body: lines(80) } },
+    { dialog: { handle: 'unseen', title: 'Unseen', closelabel: 'Close unseen', when: '@state.t.never', body: [{ text: { text: 'Words' } }] } },
+    ...lines(60),
+    button('Open last', { open: 'edit' }),
+    ...lines(30),
+    { stack: { part: true, children: [button('Open apart', { open: 'apart' }), { dialog: { handle: 'apart', title: 'Apart', closelabel: 'Close apart', body: [{ 'text-field': { name: 'apart', label: 'Apart' } }] } }] } },
+  ],
+};
+
+/** With `newer`, the page has one more line at its end than the one the server drew, so the server's page cannot be adopted. */
+export function withTestPage(bundle: WebDefinition, newer = false): WebDefinition {
+  const problems: string[] = [];
+  const cards = { ...bundle.entries } as Record<string, never>;
+  const block = expandCardComposition(wrapped as never, cards as never, problems);
+  const page = expandCardComposition((newer ? { ...written, composition: [...written.composition, ...lines(1)] } : written) as never, { ...cards, 't-wrapped': block } as never, problems);
+  if (problems.length > 0) throw new Error(problems.join('\n'));
+  return { ...bundle, entries: { ...bundle.entries, 't-wrapped': block, 't-page': page } } as unknown as WebDefinition;
+}
