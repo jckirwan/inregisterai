@@ -47,7 +47,7 @@ export class IrBar extends IrBlock {
     const hug = this.flag('hug');
     // Filled buttons bring their own surface, so the page may show round them, and a press beside them reaches it (0122).
     const bare = hug && this.flag('bare');
-    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : paintSurface(this, this, step, 'ir:bg-ir-surface');
+    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : paintSurface(this, step, 'ir:bg-ir-surface');
     const corner = hug ? 'ir:ms-auto ir:w-fit ir:max-w-full' : '';
     // Off a phone's own strips: the one at the bottom, and, held sideways, the one at the side. Elsewhere both are 0. Important,
     // as a release's utilities are.

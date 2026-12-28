@@ -404,10 +404,11 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--selection-surface` | colour | `var(--mark-surface)` | The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface. | `#FFE9A8` | `#000000` | `#C9A45C` |
 | `--selection-text` | colour | `var(--mark-text)` | The colour of words a person selects on a drawn page, on --selection-surface (4.5). The default is the highlight's words, --mark-text. | `#111A33` | `#FFE600` | `#10261E` |
 | `--dialog-fade` | length, 0px to 160px | `var(--space-4)` | How tall the fade at the end of a dialog's scrolling part is, from the dialog's surface colour to clear, to show there is more to scroll. It goes once the part is scrolled to its end, so it never covers words that cannot be scrolled to, and it is not drawn in forced colours. 0px turns it off. The default is the fourth space step. | `20px` | `20px` | `20px` |
-| `--inverse-panel` | colour | `var(--color-text)` | The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. | `#111A33` | `#000000` | `#F3EBDD` |
-| `--inverse-accent` | colour | `var(--color-surface)` | The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words. | `#5EEAD4` | `#FFE600` | `#10261E` |
-| `--inverse-raised` | colour | `var(--inverse-panel)` | The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour. | `#1F2B4F` | `#000000` | `#F3EBDD` |
-| `--inverse-button-surface` | colour | `var(--color-surface)` | The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is the page's surface colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--inverse-panel` | colour | `var(--color-text)` | The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are --inverse-text, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. On a dark side that is a light panel, so a side says here what its own is (IR547). | `#111A33` | `#000000` | `#F3EBDD` |
+| `--inverse-text` | colour | `var(--color-surface)` | The words of an inverse panel, and every edge, field, tick and badge drawn on it. They must reach 4.5 on --inverse-panel and on --inverse-raised. The default is the page's surface colour. A dark side with a deep panel sets light words here. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--inverse-accent` | colour | `var(--inverse-text)` | The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is --inverse-text, the panel's own words. | `#5EEAD4` | `#FFE600` | `#10261E` |
+| `--inverse-raised` | colour | `var(--inverse-panel)` | The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are --inverse-text, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour. | `#1F2B4F` | `#000000` | `#F3EBDD` |
+| `--inverse-button-surface` | colour | `var(--inverse-text)` | The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is --inverse-text, the panel's words. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--inverse-button-text` | colour | `var(--inverse-panel)` | The words of a primary button on the inverse surface. They must reach 4.5 on --inverse-button-surface. The default is --inverse-panel. | `#111A33` | `#000000` | `#F3EBDD` |
 | `--inverse-quiet-surface` | colour | `var(--button-quiet-surface)` | The fill of a quiet button on the inverse surface, such as transparent. The default is the quiet button's own fill. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--inverse-quiet-text` | colour | `var(--button-quiet-text)` | The words of a quiet button on the inverse surface. With a transparent fill they are read on the panel. The default is the quiet button's own words. | `#2447F9` | `#000000` | `#C9A45C` |
@@ -418,7 +419,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--nav-current-weight` | weight, 100 to 900 | `600` | The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone. | `600` | `600` | `600` |
 | `--nav-current-mark` | colour | `initial` | The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour. | `initial` | `initial` | `initial` |
 | `--side-link-text` | colour | `initial` | The words of a link in a side navigation (a region with look side) at rest, for a link with no tone of its own. Under a pointer it takes the words' colour, and current it takes --nav-current-text. At least 4.5 on every surface a side bar is drawn on. Left unset, the words' colour. | `initial` | `initial` | `initial` |
-| `--inverse-muted` | colour | `initial` | Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it. | `initial` | `initial` | `initial` |
+| `--inverse-muted` | colour | `initial` | Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, --inverse-text. At least 4.5 on the panel and on a card inside it. | `initial` | `initial` | `initial` |
 | `--inverse-nav-current-surface` | colour | `initial` | The fill of the current item of a navigation on the inverse surface. Left unset, the panel, so the mark and the weight say it. | `initial` | `initial` | `initial` |
 | `--inverse-nav-current-mark` | colour | `initial` | The mark down the start edge of the current item of a side navigation on the inverse surface, such as a bright line in a dark side bar. Left unset, the words' colour there. It must be seen (3) on the item's fill. transparent draws no mark, and then the fill must be seen (3) on the panel, so something always shows the current page. | `initial` | `initial` | `initial` |
 | `--inverse-side-link-text` | colour | `initial` | The words of a link in a side navigation on the inverse surface at rest, such as a soft grey in a dark side bar, for a link with no tone of its own. At least 4.5 on the panel and on a card inside it. Left unset, the words' colour there. | `initial` | `initial` | `initial` |
@@ -434,8 +435,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--field-filled-surface` | colour | `color-mix(in srgb, var(--color-text) 3%, var(--color-surface))` | The fill of a field with the filled look (its look setting). A field's floors hold on it where a page draws one. The default is a light tint of the words colour over the page. | `color-mix(in srgb, #111A33 3%, #FFFFFF)` | `color-mix(in srgb, #000000 3%, #FFE600)` | `color-mix(in srgb, #F3EBDD 3%, #10261E)` |
 | `--wash-action-end` | colour | `initial` | A second colour for the action wash, which then runs from --wash-action to it. The product writes the gradient. Both colours are solid, and every floor on the wash holds at both ends and between them. Left unset, the wash is one colour. | `initial` | `initial` | `initial` |
 | `--wash-action-direction` | keyword, `to bottom` `to right` `to bottom right` `to bottom left` | `to bottom` | Which way the action wash runs to --wash-action-end: to bottom (the default), to right, to bottom right or to bottom left. | `to bottom` | `to bottom` | `to bottom` |
-| `--wash-solid` | colour | `var(--color-action)` | The fill of the solid wash: one flat colour, for a small filled part such as an icon's tile, beside an action wash that runs to a second colour. Words on it use --wash-solid-text, at least 4.5 against it. The default is the action colour. | `#2447F9` | `#C00066` | `#C9A45C` |
-| `--wash-solid-text` | colour | `var(--color-surface)` | The words and symbols on the solid wash. At least 4.5 against --wash-solid. The default is the surface colour. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-solid` | colour | `var(--color-action)` | The fill of the solid wash: one flat colour, for a small filled part such as an icon's tile, beside an action wash that runs to a second colour. Words on it use --wash-solid-text, at least 4.5 against it. The default is the action colour. | `#2447F9` | `#E8007A` | `#10261E` |
+| `--wash-solid-text` | colour | `var(--color-surface)` | The words and symbols on the solid wash. At least 4.5 against --wash-solid. The default is the surface colour. | `#FFFFFF` | `#000000` | `#C9A45C` |
 | `--wash-scrim-color` | colour | `#000000` | The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black. | `#000000` | `#000000` | `#000000` |
 | `--wash-scrim-strength` | share, 0% to 100% | `65%` | How much of --wash-scrim-color the scrim lays over its picture, from 0% to 100%. The check measures the words over a pure white and a pure black picture, so too little is refused. The default is 65%. | `65%` | `65%` | `65%` |
 | `--wash-scrim` | colour | `color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)` | The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture. | `color-mix(in srgb, #000000 65%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` |
@@ -805,11 +806,11 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-danger-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page under a pointer. | 9.12 | 16.57 | 13.46 |
 | `--button-danger-press-border-color` | `--color-surface` | 3 | non-text | The edge of a danger button must be visible on the page while pressed. | 9.12 | 16.57 | 13.46 |
 | `--selection-text` | `--selection-surface` | 4.5 | text | Words a person selects must stay readable on the selection's fill. | 14.33 | 16.57 | 6.79 |
-| `--inverse-panel` | `--color-surface` | 4.5 | text | Words on an inverse panel are the page's surface colour, and must be readable on the panel. | 17.22 | 16.57 | 13.46 |
+| `--inverse-text` | `--inverse-panel` | 4.5 | text | The words of an inverse panel must be readable on it. | 17.22 | 16.57 | 13.46 |
 | `--inverse-accent` | `--inverse-panel` | 4.5 | text | Accent words, titles and rules inside an inverse panel must be readable on it. | 11.64 | 16.57 | 13.46 |
 | `--inverse-button-text` | `--inverse-button-surface` | 4.5 | text | The words of a primary button on an inverse panel must be readable on its fill. | 17.22 | 16.57 | 13.46 |
 | `--nav-current-text` | `--nav-current-surface` | 4.5 | text | The words of the current item of a navigation must be readable on its fill. | not measurable | not measurable | not measurable |
-| `--color-surface` | `--inverse-nav-current-surface` | 4.5 | text | The words of the current item of a navigation on an inverse panel must be readable on its fill. | not measurable | not measurable | not measurable |
+| `--inverse-text` | `--inverse-nav-current-surface` | 4.5 | text | The words of the current item of a navigation on an inverse panel must be readable on its fill. | not measurable | not measurable | not measurable |
 | `--side-link-text` | `--color-surface` | 4.5 | text | The links of a side navigation must be readable on the page. | not measurable | not measurable | not measurable |
 | `--side-link-text` | `--color-raised` | 4.5 | text | The links of a side navigation must be readable on a raised side bar. | not measurable | not measurable | not measurable |
 | `--side-link-text` | `--color-overlay` | 4.5 | text | The links of a side navigation must be readable on a drawer. | not measurable | not measurable | not measurable |
@@ -818,12 +819,12 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--inverse-side-link-text` | `--inverse-raised` | 4.5 | text | The links of a side navigation must be readable on a card inside an inverse panel. | not measurable | not measurable | not measurable |
 | `--inverse-muted` | `--inverse-panel` | 4.5 | text | Muted words on an inverse panel must be readable on it. | not measurable | not measurable | not measurable |
 | `--inverse-muted` | `--inverse-raised` | 4.5 | text | Muted words on a card inside an inverse panel must be readable on the card. | not measurable | not measurable | not measurable |
-| `--color-surface` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |
+| `--inverse-text` | `--inverse-raised` | 4.5 | text | Words on a card inside an inverse panel must be readable on the card. | 13.85 | 16.57 | 13.46 |
 | `--wash-muted-text` | `--wash-muted` | 4.5 | text | The words on the muted wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-danger-text` | `--wash-danger` | 4.5 | text | The words on the danger wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-clear-text` | `--wash-clear` | 4.5 | text | The words on the clear wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-action-text` | `--wash-action` | 4.5 | text | A section filled with the action colour holds words. | 6.28 | 4.83 | 6.79 |
-| `--wash-solid-text` | `--wash-solid` | 4.5 | text | A tile, a label or a section filled with the solid wash holds a symbol or words. | 6.28 | 4.83 | 6.79 |
+| `--wash-solid-text` | `--wash-solid` | 4.5 | text | A tile, a label or a section filled with the solid wash holds a symbol or words. | 6.28 | 4.71 | 6.79 |
 | `--wash-scrim-text` | `--wash-scrim` | 4.5 | text | Words over a picture must be readable whatever the picture is. | not measurable | not measurable | not measurable |
 | `--wash-scrim-text` | `--wash-scrim-color` | 4.5 | text | A field, a menu or a button inside a scrim draws these words on the scrim's colour. | 21.00 | 21.00 | 21.00 |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
@@ -882,12 +883,6 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--palette-chalk` | - | `#E1E3E6` |
 | `--palette-coral` | - | `#F6908A` |
 | `--palette-cream` | - | `#F8DE96` |
-| `--palette-band-strong` | - | `#2B2E34` |
-| `--palette-band-strong-text` | - | `#ECEDEF` |
-| `--palette-band-action` | - | `#E1E3E6` |
-| `--palette-band-action-text` | - | `#0F0F11` |
-| `--palette-band-inverse` | - | `#18191B` |
-| `--palette-band-inverse-text` | - | `#ECEDEF` |
 | `--color-surface` | `#FFFFFF` | `#0F0F11` |
 | `--color-text` | `#111A33` | `#ECEDEF` |
 | `--color-muted` | `#55607F` | `#A5A8AC` |
@@ -928,10 +923,17 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--dialog-backdrop` | `#111A33` | `#020202` |
 | `--tip-surface` | `#111A33` | `#ECEDEF` |
 | `--tip-text` | `#FFFFFF` | `#0F0F11` |
-| `--inverse-panel` | `#111A33` | `#A8ABB0` |
-| `--inverse-accent` | `#5EEAD4` | `#4B3711` |
-| `--inverse-raised` | `#1F2B4F` | `#C2C4C8` |
-| `--inverse-line` | `#3B4A75` | `#7E8085` |
+| `--inverse-panel` | `#111A33` | `#18191B` |
+| `--inverse-text` | `#FFFFFF` | `#ECEDEF` |
+| `--inverse-accent` | `#5EEAD4` | `#EBCE87` |
+| `--inverse-raised` | `#1F2B4F` | `#25272A` |
+| `--inverse-line` | `#3B4A75` | `#37393D` |
+| `--inverse-button-surface` | `#FFFFFF` | `#E1E3E6` |
+| `--inverse-button-text` | `#111A33` | `#0F0F11` |
+| `--wash-action` | `#2447F9` | `#2B2E34` |
+| `--wash-action-text` | `#FFFFFF` | `#ECEDEF` |
+| `--wash-solid` | `#2447F9` | `#2B2E34` |
+| `--wash-solid-text` | `#FFFFFF` | `#ECEDEF` |
 | `--data-1` | `#275DA7` | `#8CB1E4` |
 | `--data-1-text` | `#FFFFFF` | `#000000` |
 | `--data-2` | `#196B3B` | `#2FC76E` |
@@ -1003,16 +1005,13 @@ What `brands/a.dark.more-contrast.css` writes: only what differs when the reader
 | `--palette-edge` | - | `#AEB1B7` |
 | `--palette-chalk` | - | `#F4F5F6` |
 | `--palette-coral` | - | `#FEBFBA` |
-| `--palette-band-strong` | - | `#1E2228` |
-| `--palette-band-inverse` | - | `#0C0D0F` |
 | `--color-action-hover` | `#F9FAFB` | `#FFFFFF` |
 | `--color-overlay` | `#25272A` | `#17181B` |
 | `--color-disabled` | `#76777B` | `#ACAEB2` |
 | `--color-success` | `#7AD196` | `#94EBAF` |
 | `--color-warning` | `#F4B267` | `#FFCD98` |
-| `--inverse-panel` | `#A8ABB0` | `#C1C4C9` |
-| `--inverse-raised` | `#C2C4C8` | `#D5D7DB` |
-| `--inverse-accent` | `#4B3711` | `#2C1C00` |
-| `--inverse-line` | `#7E8085` | `#53555A` |
+| `--inverse-panel` | `#18191B` | `#0C0D0F` |
+| `--inverse-raised` | `#25272A` | `#17181B` |
+| `--wash-action` | `#2B2E34` | `#1E2228` |
 | `--field-border-width` | `2px` | `3px` |
 | `--rule-width` | `1px` | `2px` |

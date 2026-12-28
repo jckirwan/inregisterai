@@ -47,7 +47,7 @@ describe('a dark side through the door (0130)', () => {
     expect(send({ dark: { a: { '--color-text': '#F4F6FF' } } }).accepted).toBe(true);
     const file = readFileSync(join(root, 'brands', 'a.dark.css'), 'utf8');
     expect(file).toContain('--color-text: #F4F6FF;');
-    expect(file).toContain('--color-action: var(--palette-sky);');
+    expect(file).toContain('--color-action: var(--palette-chalk);');
   });
 
   test('refused changes write nothing', () => {

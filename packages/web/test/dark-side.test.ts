@@ -10,7 +10,7 @@ setDefaultTimeout(60_000);
 
 const CSS = brandStylesheet(loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition')));
 const LIGHT = '#FFFFFF';
-const DARK = '#101522';
+const DARK = '#0F0F11';
 
 let browser: Browser;
 beforeAll(async () => {

@@ -10,19 +10,15 @@
 --palette-chalk: #F4F5F6;
 --palette-coral: #FEBFBA;
 
---palette-band-strong: #1E2228;
---palette-band-inverse: #0C0D0F;
-
 --color-action-hover: #FFFFFF;
 --color-overlay: #17181B;
 --color-disabled: #ACAEB2;
 --color-success: #94EBAF;
 --color-warning: #FFCD98;
 
---inverse-panel: #C1C4C9;
---inverse-raised: #D5D7DB;
---inverse-accent: #2C1C00;
---inverse-line: #53555A;
+--inverse-panel: #0C0D0F;
+--inverse-raised: #17181B;
+--wash-action: #1E2228;
 
 --field-border-width: 3px;
 --rule-width: 2px;

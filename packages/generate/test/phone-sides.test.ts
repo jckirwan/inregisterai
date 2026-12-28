@@ -15,7 +15,7 @@ const maui = (definition: Definition): string => file(definition, 'maui/Brand.a.
 describe('a brand with a dark side, on phones', () => {
   test('a Swift colour that differs follows the appearance, and one that does not stays as it was', () => {
     const made = swift(SAMPLE);
-    expect(made).toContain('public static let colorSurface = followingAppearance(light: (1.0000, 1.0000, 1.0000), dark: (0.0627, 0.0824, 0.1333))');
+    expect(made).toContain('public static let colorSurface = followingAppearance(light: (1.0000, 1.0000, 1.0000), dark: (0.0588, 0.0588, 0.0667))');
     expect(made).toContain('private static func followingAppearance(');
     expect(made).toContain('import UIKit');
     expect(made).toContain('import AppKit');
@@ -45,7 +45,7 @@ describe('a brand with a dark side, on phones', () => {
     const made = maui(SAMPLE);
     const light = maui(PLAIN).split('\n').filter(line => line.includes('x:Key='));
     for (const line of light) expect(made).toContain(line);
-    expect(made).toContain('<Color x:Key="Dark.ColorSurface">#101522</Color>');
+    expect(made).toContain('<Color x:Key="Dark.ColorSurface">#0F0F11</Color>');
     expect(made).toContain('{AppThemeBinding Light={StaticResource ColorText}, Dark={StaticResource Dark.ColorText}}');
     expect(made).toContain('UserAppTheme');
   });
