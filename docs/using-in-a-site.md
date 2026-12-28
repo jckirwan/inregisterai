@@ -356,6 +356,8 @@ A part boundary sits only at the root of a whole part. The check refuses one ins
 
 React keeps what it is good at here: the frame of the app, the store and fetching data. The page itself is drawn by the shared renderer into an element you give it. See `apps/react-demo/src/PageView.tsx` for the whole component: it asks for the page's data, waits until every answer has arrived, calls `drawPage`, and hands new shared state to `drawn.update`.
 
+The demo's build also draws its pages ahead, so they show before any script has run. `apps/react-demo/draw-pages.tsx` runs the same React app with no browser, with each page drawn by `renderPageToHtml` inside it, and `main.tsx` waits for `stylesReady()` and then hydrates.
+
 React 19 passes properties to custom elements, so a block can be used as an element in JSX too. React does not draw the blocks.
 
 `generate` writes `web/jsx.d.ts`, worked out from the cards, so `<ir-button label="Save" onpress={...}>` type-checks, with each block's settings, words and events. Include it in the app's `tsconfig.json` (`"include": ["src", "src/inregister/web/jsx.d.ts"]`). A boolean setting is the string `"true"` or `"false"`, because that is what a block reads. An event is `on` plus its name in lower case, the way React 19 listens to a custom element. The file adds to `react`'s own `JSX.IntrinsicElements`, so `react` must be installed. It works with `@types/react` 17, 18 (18.2.7 or later) and 19: 19 reads `React.JSX`, older types read the global `JSX`, and the file fills both without hiding one behind the other. One limit: on the types of React 17 with `"jsx": "preserve"` or `"react"`, a component's `defaultProps` no longer make its props optional. `"react-jsx"` has no such limit.

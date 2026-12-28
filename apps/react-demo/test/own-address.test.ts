@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { htmlFileFor, pageRoutes } from '../../../packages/web/mock/routes.ts';
 import { carriedByTheSite, withPictures } from '../src/own-address.ts';
 
 const REGISTRY = 'https://registry.example';
@@ -33,6 +34,14 @@ describe('the address of a font or picture file (issue 420)', () => {
 
 describe('what the host keeps and what it answers with the page (vercel.json)', () => {
   const vercel = JSON.parse(readFileSync(new URL('../../../vercel.json', import.meta.url), 'utf8')) as { rewrites: { source: string; destination: string }[]; headers: { source: string; headers: { key: string; value: string }[] }[] };
+
+  test('each page of the definition is answered with its own HTML, before the fallback', () => {
+    const fallback = vercel.rewrites.findIndex(rule => rule.destination === '/index.html');
+    for (const route of pageRoutes().filter(route => route !== '/')) {
+      const at = vercel.rewrites.findIndex(rule => rule.source === route && rule.destination === `/${htmlFileFor(route)}`);
+      expect({ route, first: at !== -1 && at < fallback }).toEqual({ route, first: true });
+    }
+  });
 
   test('files under /static/ are kept for good, and one that is gone is never answered with the page', () => {
     expect(vercel.headers.find(rule => rule.source === '/static/(.*)')?.headers).toEqual([{ key: 'cache-control', value: 'public, max-age=31536000, immutable' }]);

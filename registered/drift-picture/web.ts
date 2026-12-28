@@ -106,6 +106,8 @@ export class IrDriftPicture extends IrBlock {
       return;
     }
     // A browser that cannot follow scrolling plays it once, when the picture comes into view.
+    // A page drawn ahead holds the way for a browser that can.
+    this.style.removeProperty('animation');
     this.style.setProperty('--ir-m', '0');
     this.#watch?.disconnect();
     this.#watch = new IntersectionObserver(
