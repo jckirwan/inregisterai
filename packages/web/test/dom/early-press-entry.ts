@@ -24,19 +24,20 @@ Reflect.set(window, 'test', {
     document.querySelector('[data-ir-page]')?.replaceWith(own);
     drawPage(own, { definition: site, page: 't-page', onAction });
   },
-  move: (how: 'whole' | 'apart') => {
+  // `guide` is the order the guide shows: the element is told what to draw only after the move.
+  move: (how: 'whole' | 'apart' | 'guide') => {
     definePage();
     if (how === 'apart') Reflect.deleteProperty(Element.prototype, 'moveBefore');
     const from = document.querySelector('[data-ir-page]');
     const to = document.createElement('ir-page');
     if (from === null) return;
     to.setAttribute('page', 't-page');
-    Object.assign(to, { definition: site });
+    if (how !== 'guide') Object.assign(to, { definition: site });
     to.addEventListener('ir-action', event => onAction((event as CustomEvent<ActionRequest>).detail));
     from.after(to);
     moveDrawnPage(from, to);
     from.remove();
-    Object.assign(to, { data: {} });
+    Object.assign(to, { definition: site, data: {} });
   },
 });
 document.body.dataset['ready'] = 'true';
