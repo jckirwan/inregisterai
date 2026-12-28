@@ -1,0 +1,14 @@
+{
+  "idleSeconds": 3,
+  "idle": {
+    "styleRecalcs": [30, "A page at rest works out next to no styles: 20 seen where spinners turn. An animation the compositor cannot run makes about 180 in 3 seconds."],
+    "layouts": [3, "A page at rest lays nothing out. Room for a stray one; animating a place or a size lays out on most frames."],
+    "scriptMs": [30, "A page at rest runs next to no script: under 1% of the idle time, with room for a slow machine."]
+  },
+  "moving": {
+    "/": ["ir-flow-in", "ir-flow-out", "ir-flow-hub", "ir-flow-arrive"]
+  },
+  "leftBusy": {
+    "/atoms": { "animations": ["ir-bar-working"], "why": "The waiting bar moves its background, which works out styles on every frame. Paused while measuring, until #423." }
+  }
+}
