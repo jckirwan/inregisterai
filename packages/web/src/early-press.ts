@@ -4,9 +4,12 @@
  * remembers the last press of any other atom. This file hands both over as the runtime takes the page, so the overlay stack is
  * once more the one owner of what is open (0053).
  */
+import { moveFocus, quietFocus } from './quiet-focus.ts';
 
 /** What the script in the head keeps on `window`, by names as short as it can make them. */
 interface EarlyScript {
+  /** Whether the last thing used was a finger or a mouse, which `quiet-focus.ts` carries on from. */
+  readonly q?: boolean;
   /** The pages the runtime has taken. The script leaves them alone. */
   readonly l: Element[];
   /** The window opened early, the control that opened it, and its id on the overlay stack. */
@@ -49,8 +52,11 @@ function focused(): HTMLElement | null {
 /** Puts focus back on what had it. An atom that drew its control again as it woke gives it to the new one. */
 function refocus(had: HTMLElement, atom: Element | null): void {
   if (had.isConnected) {
-    if (!had.matches(':focus')) had.focus({ preventScroll: true });
-  } else if (atom?.isConnected === true) atom.querySelector<HTMLElement>('input, select, textarea, button, a[href]')?.focus({ preventScroll: true });
+    if (!had.matches(':focus')) moveFocus(had, { preventScroll: true });
+    return;
+  }
+  const again = atom?.isConnected === true ? atom.querySelector<HTMLElement>('input, select, textarea, button, a[href]') : null;
+  if (again !== null) moveFocus(again, { preventScroll: true });
 }
 
 /** What a reader did on a server's page before the runtime, read before the page is drawn. */
@@ -115,6 +121,7 @@ function showAgain(dialog: HTMLDialogElement, control: HTMLElement | null): void
   dialog.removeAttribute('open');
   control?.focus({ preventScroll: true });
   dialog.showModal();
+  quietFocus(document);
   for (const motion of dialog.getAnimations({ subtree: true })) motion.finish();
 }
 
@@ -156,5 +163,5 @@ export function moveDrawnPage(from: Element, to: Element): void {
     showAgain(dialog, early?.c ?? null);
     for (const { one, top, left } of scrolled) one.scrollTo({ top, left, behavior: 'instant' });
   }
-  if (had !== null && !had.matches(':focus')) had.focus({ preventScroll: true });
+  if (had !== null && !had.matches(':focus')) moveFocus(had, { preventScroll: true });
 }

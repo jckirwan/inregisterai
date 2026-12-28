@@ -28,7 +28,9 @@ const clear = (used: Used): void => {
 export function watchInput(doc: Document): Used {
   const known = documents.get(doc);
   if (known !== undefined) return known;
-  const used: Used = { pointer: false, marked: undefined };
+  // The script in the head of a page a server drew may have been at it before (`server/early-press.ts`).
+  const at = deepFocus(doc);
+  const used: Used = { pointer: (globalThis as { irEarly?: { q?: boolean } }).irEarly?.q === true, marked: at?.hasAttribute(QUIET_FOCUS) === true ? at : undefined };
   documents.set(doc, used);
   const byKey = (): void => {
     used.pointer = false;

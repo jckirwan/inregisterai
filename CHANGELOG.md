@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- A page a server drew paints before its stylesheets have come. `firstStyles({ html, sheets, brand, nonce })`, from `web/server.js`, gives the rules the drawn page uses, to be written into the page, and brings the whole sheets after it. `stylesReady()` waits for them: take the page over after it. See [the first paint](docs/using-in-a-site.md#the-first-paint) ([0144](docs/decisions/0144-a-drawn-page-is-ready-before-the-code.md), #410).
 - A press on a page a server drew works before the page's code has arrived. `earlyPress({ nonce })`, from `web/server.js`, gives a script under 1 kB gzipped for the page's head. A button that only opens or closes a dialog or drawer does so at once, and any other press is remembered and made when the page is live. `drawPage` and `ir-page` take over by themselves. `moveDrawnPage` moves a drawn page into another element with an open window kept open. See [a press before the code arrives](docs/using-in-a-site.md#a-press-before-the-code-arrives) (#410).
 - `overlayStack().open` takes the control that focus goes back to as a second value, for code that opens a window from somewhere other than what has focus (#410).
 

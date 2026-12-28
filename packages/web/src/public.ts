@@ -57,7 +57,7 @@ export type { FollowDefinitionOptions, LiveApp } from './follow-definition.ts';
 export type { Following } from './follow.ts';
 export { followBrand } from './follow-brand.ts';
 export type { FollowBrandOptions, ReadSetting } from './follow-brand.ts';
-export { adoptInstalled, checkStylesheets, installBlocksStylesheet, pageWideRules, stylesheetMode } from './stylesheet.ts';
+export { adoptInstalled, checkStylesheets, installBlocksStylesheet, pageWideRules, stylesheetMode, stylesReady } from './stylesheet.ts';
 export type { StylesheetMode, StylesheetOptions, StylesheetRoot } from './stylesheet.ts';
 export { addressText, claimId, handleId } from './handles.ts';
 export type { PartAddress } from './handles.ts';

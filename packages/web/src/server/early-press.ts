@@ -81,22 +81,27 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
  *   first focus its overlay asks for, its held pictures let load and the page behind held still, as the runtime does.
  * - Any other press is remembered, the last one only. So is an open while a window is open, which the overlay stack would judge.
  *   A button that sends a form is left to the browser.
+ * - What takes focus after a finger or a mouse is marked, and gets no focus ring, as `../quiet-focus.ts` does from then on (issue
+ *   409). `q` holds whether the last press was one. A key press takes the mark away.
  */
 export const EARLY_PRESS =
   "(()=>{let r=document.documentElement,f=v=>{let t=v.composedPath(),q=s=>t.find(x=>x.matches&&x.matches(s)),b=q('button,ir-image[presses=true]'),m=q('[data-ir-made]'),g=q('[data-ir-page]'),k,d,a,x;" +
-  "if(!b||!m||m.localName=='div'||!g||e.l.includes(g)||b.matches('[aria-disabled=true],:disabled'))return;" +
+  "e.q=v.detail>0;if(!b||!m||m.localName=='div'||!g||e.l.includes(g)||b.matches('[aria-disabled=true],:disabled'))return;" +
   'if(e.d&&!e.d.open)e.u();' +
   'if(k=m.dataset.irEarlyClose){if(e.d&&e.k==k)e.d.close();return}' +
   "k=m.dataset.irEarlyOpen;d=k&&!e.d&&m.getRootNode().querySelector('[data-ir-early=\"'+k+'\"]>dialog');" +
   "if(!d){if(b.type!='submit')e.p=b;return}" +
-  "b.focus({preventScroll:!0});e.d=d;e.c=b;e.k=k;e.o=r.style.overflow;r.style.overflow='hidden';d.onclose=()=>{d.open||e.u()};" +
+  "b.focus({preventScroll:!0});e.d=d;e.c=b;e.k=k;e.o=r.style.overflow;r.style.overflow='hidden';d.onclose=()=>{d.open||(e.u(),h())};" +
   'd.showModal();' +
   "d.querySelectorAll('img[data-ir-src]').forEach(i=>{i.checkVisibility()&&(i.src=i.dataset.irSrc)});" +
   "a=d.parentNode.getAttribute('firstfocus');" +
   "if(a=='window'){d.tabIndex=-1;d.focus()}" +
-  "else if((a=='body'||a=='footer')&&(x=d.querySelector('[data-ir-part='+a+']')))[...x.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].some(y=>y.tabIndex>=0&&(y.focus(),y.matches(':focus')))" +
-  "},e=window.irEarly={l:[],u(){if(e.d){e.d.onclose=null;r.style.overflow=e.o;e.d=void 0}},s(){removeEventListener('click',f,!0)}};" +
-  "addEventListener('click',f,!0)})()";
+  "else if((a=='body'||a=='footer')&&(x=d.querySelector('[data-ir-part='+a+']')))[...x.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].some(y=>y.tabIndex>=0&&(y.focus(),y.matches(':focus')));h()" +
+  "},n=()=>document.querySelectorAll('[data-ir-focus-quiet]').forEach(x=>x.removeAttribute('data-ir-focus-quiet'))," +
+  "h=()=>{n();let x=document.activeElement;e.q&&x&&x!=document.body&&!x.matches('input,select,textarea,[contenteditable]')&&x.setAttribute('data-ir-focus-quiet','')}," +
+  "y=()=>{e.q=!1;n()}," +
+  "e=window.irEarly={l:[],u(){if(e.d){e.d.onclose=null;r.style.overflow=e.o;e.d=void 0}},s(){removeEventListener('click',f,!0);removeEventListener('keydown',y,!0)}};" +
+  "addEventListener('click',f,!0);addEventListener('keydown',y,!0)})()";
 
 /**
  * The `<script>` for the head of a page drawn with `renderPageToHtml`, so a press works before the runtime has arrived. Give the

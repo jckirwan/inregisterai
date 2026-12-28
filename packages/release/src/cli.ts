@@ -137,6 +137,8 @@ writeFileSync(
     `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export { fontHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'font-links.ts'))}';`,
     `export { EARLY_PRESS, earlyPress } from '${from(entryDir, join(WEB_SOURCE, 'server', 'early-press.ts'))}';`,
+    `export { firstStyles } from '${from(entryDir, join(WEB_SOURCE, 'server', 'first-styles.ts'))}';`,
+    `export type { FirstStyles, FirstStylesOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'first-styles.ts'))}';`,
     `export { ownerHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'owner-links.ts'))}';`,
     `export { fromContentfulAsset, fromContentfulRichText } from '${from(entryDir, join(WEB_SOURCE, 'adapters', 'contentful.ts'))}';`,
     `export { contentProblems } from '${from(entryDir, join(WEB_SOURCE, 'render', 'render-page.ts'))}';`,

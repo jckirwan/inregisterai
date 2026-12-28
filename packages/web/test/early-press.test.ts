@@ -130,6 +130,30 @@ describe('the marks', () => {
 });
 
 describe('a press before the runtime', () => {
+  // Issue 409: Safari shows the keyboard's ring on what script focuses after a tap, so it is marked, before and after the handover.
+  for (const how of ['take()', "move('whole')", "move('apart')"] as const) {
+    test(`shows no focus ring after a tap, until a key is pressed: ${how}`, async () => {
+      const quiet = (page: Page): Promise<number[]> => run(page, `[document.querySelectorAll('[data-ir-focus-quiet]').length, document.activeElement.matches('[data-ir-focus-quiet]') ? 1 : 0]`);
+      const page = await served();
+      await press(page, 'Open last');
+      expect(await quiet(page)).toEqual([1, 1]);
+      await letIn(page, how);
+      expect(await quiet(page)).toEqual([1, 1]);
+      await page.keyboard.press('Shift');
+      expect(await quiet(page)).toEqual([0, 0]);
+      await page.close();
+    });
+  }
+
+  test('keeps the focus ring for a keyboard', async () => {
+    const page = await served();
+    await page.getByRole('button', { name: 'Open last', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    expect(await showing(page)).toEqual(['Edit']);
+    expect(await run(page, `document.querySelectorAll('[data-ir-focus-quiet]').length`)).toBe(0);
+    await page.close();
+  });
+
   for (const how of ['take()', "move('whole')", "move('apart')"] as const) {
     test(`opens the window at once, and it becomes the page's own: ${how}`, async () => {
       const page = await served();
