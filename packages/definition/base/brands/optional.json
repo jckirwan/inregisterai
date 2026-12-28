@@ -1110,22 +1110,27 @@
     "most": "160px"
   },
   "--inverse-panel": {
-    "purpose": "The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are the page's surface colour, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round.",
+    "purpose": "The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are --inverse-text, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. On a dark side that is a light panel, so a side says here what its own is (IR547).",
     "default": "var(--color-text)"
   },
-  "--inverse-accent": {
-    "purpose": "The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is the page's surface colour, the panel's own words.",
+  "--inverse-text": {
+    "purpose": "The words of an inverse panel, and every edge, field, tick and badge drawn on it. They must reach 4.5 on --inverse-panel and on --inverse-raised. The default is the page's surface colour. A dark side with a deep panel sets light words here.",
     "default": "var(--color-surface)",
     "kind": "colour"
   },
+  "--inverse-accent": {
+    "purpose": "The accent colour inside an inverse panel: coloured titles, rules and words keep a colour of the brand's instead of turning into the panel's words. It must reach 4.5 on --inverse-panel. The default is --inverse-text, the panel's own words.",
+    "default": "var(--inverse-text)",
+    "kind": "colour"
+  },
   "--inverse-raised": {
-    "purpose": "The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are the page's surface colour, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour.",
+    "purpose": "The fill of a card inside an inverse panel, such as a light card on a grey panel. Its words are --inverse-text, and must reach 4.5 on it. The default is --inverse-panel, so a card is drawn on the panel's own colour.",
     "default": "var(--inverse-panel)",
     "kind": "colour"
   },
   "--inverse-button-surface": {
-    "purpose": "The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is the page's surface colour.",
-    "default": "var(--color-surface)",
+    "purpose": "The fill of a primary button on the inverse surface, such as a dark side bar that keeps the action colour. The default is --inverse-text, the panel's words.",
+    "default": "var(--inverse-text)",
     "kind": "colour"
   },
   "--inverse-button-text": {
@@ -1181,7 +1186,7 @@
     "kind": "colour"
   },
   "--inverse-muted": {
-    "purpose": "Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, the page's surface colour. At least 4.5 on the panel and on a card inside it.",
+    "purpose": "Muted words on the inverse surface, such as a quiet link in a dark side bar (tone muted). Left unset, the words' colour there, --inverse-text. At least 4.5 on the panel and on a card inside it.",
     "default": "initial",
     "kind": "colour"
   },

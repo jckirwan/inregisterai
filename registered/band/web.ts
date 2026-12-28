@@ -6,20 +6,17 @@ const TONES = ['plain', 'strong', 'inverse'] as const;
 /**
  * The settings as they stand outside the band, kept under other names so the band can swap them without a loop.
  *
- * On a dark side the page's two colours turned round are a light slab, and the button's colour is a very bright one. So a
- * brand's side may name the band's own fills and words as raw values (`--palette-band-...`). With none, a band is as before.
+ * A strong band is filled with the brand's solid wash, and an inverse one with its inverse panel. The floors hold the words on
+ * each in every brand, and a dark side says what both look like there (0146).
  */
 const KEPT: Readonly<Record<string, string>> = {
-  '--band-surface': 'var(--color-surface)',
-  '--band-text': 'var(--color-text)',
   '--band-muted': 'var(--color-muted)',
-  '--band-line': 'var(--color-line)',
-  '--band-button': 'var(--palette-band-strong, var(--button-surface))',
-  '--band-button-text': 'var(--palette-band-strong-text, var(--button-text))',
-  '--band-action': 'var(--palette-band-action, var(--color-surface))',
-  '--band-action-text': 'var(--palette-band-action-text, var(--color-text))',
-  '--band-inverse': 'var(--palette-band-inverse, var(--color-text))',
-  '--band-inverse-text': 'var(--palette-band-inverse-text, var(--color-surface))',
+  '--band-strong': 'var(--wash-solid)',
+  '--band-strong-text': 'var(--wash-solid-text)',
+  '--band-action': 'var(--inverse-button-surface)',
+  '--band-action-text': 'var(--inverse-button-text)',
+  '--band-inverse': 'var(--inverse-panel)',
+  '--band-inverse-text': 'var(--inverse-text)',
 };
 
 /**
@@ -37,9 +34,10 @@ const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntri
 
 /**
  * What each tone points the settings at, for everything inside the band.
- * Strong is the brand's button colour as a background, with the button's own text colour on it.
- * Inverse swaps the page's surface and its text, and muted words take the surface colour too, because a brand's own
- * line or muted colour is not held readable on its text colour (Brand B's are black on black).
+ * Strong is the brand's solid wash as a background, with that wash's words on it. Inverse is the brand's inverse panel with its
+ * words: the page's surface and text turned round, unless the brand sets its own. Muted words take the words' colour too,
+ * because a brand's own line or muted colour is not held readable on its panel (Brand B's are black on black).
+ * A primary button is the brand's primary button for its inverse surface, in both.
  *
  * The raised and overlay surfaces follow the band's surface, and the secondary, accent, hover and strong edge colours
  * follow its text, so a card or a menu inside the band reads the same pair.
@@ -53,42 +51,42 @@ const BUTTON_STATES_AT_REST: Readonly<Record<string, string>> = Object.fromEntri
 const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, string>>>> = {
   plain: {},
   strong: {
-    '--color-surface': 'var(--band-button)',
-    '--color-text': 'var(--band-button-text)',
-    '--color-muted': 'var(--band-button-text)',
-    '--color-line': 'var(--band-button-text)',
-    '--color-action': 'var(--band-button-text)',
-    '--color-danger': 'var(--band-button-text)',
-    '--color-success': 'var(--band-button-text)',
-    '--color-warning': 'var(--band-button-text)',
-    '--color-raised': 'var(--band-button)',
-    '--color-overlay': 'var(--band-button)',
-    '--color-secondary': 'var(--band-button-text)',
-    '--color-accent': 'var(--band-button-text)',
-    '--color-action-hover': 'var(--band-button-text)',
-    '--color-disabled': 'var(--band-button-text)',
-    '--color-line-strong': 'var(--band-button-text)',
-    '--highlight-surface': 'var(--band-button)',
-    '--card-top-color': 'var(--band-button-text)',
+    '--color-surface': 'var(--band-strong)',
+    '--color-text': 'var(--band-strong-text)',
+    '--color-muted': 'var(--band-strong-text)',
+    '--color-line': 'var(--band-strong-text)',
+    '--color-action': 'var(--band-strong-text)',
+    '--color-danger': 'var(--band-strong-text)',
+    '--color-success': 'var(--band-strong-text)',
+    '--color-warning': 'var(--band-strong-text)',
+    '--color-raised': 'var(--band-strong)',
+    '--color-overlay': 'var(--band-strong)',
+    '--color-secondary': 'var(--band-strong-text)',
+    '--color-accent': 'var(--band-strong-text)',
+    '--color-action-hover': 'var(--band-strong-text)',
+    '--color-disabled': 'var(--band-strong-text)',
+    '--color-line-strong': 'var(--band-strong-text)',
+    '--highlight-surface': 'var(--band-strong)',
+    '--card-top-color': 'var(--band-strong-text)',
     '--button-surface': 'var(--band-action)',
     '--button-text': 'var(--band-action-text)',
-    '--button-border-color': 'var(--band-button-text)',
+    '--button-border-color': 'var(--band-strong-text)',
     ...BUTTON_STATES_AT_REST,
-    '--field-surface': 'var(--band-button)',
-    '--field-line': 'var(--band-button-text)',
-    '--pick-surface': 'var(--band-button)',
-    '--pick-line': 'var(--band-button-text)',
-    '--badge-surface': 'var(--band-button)',
-    '--badge-text': 'var(--band-button-text)',
-    '--badge-border-color': 'var(--band-button-text)',
-    '--tab-selected-text': 'var(--band-button-text)',
+    '--field-surface': 'var(--band-strong)',
+    '--field-line': 'var(--band-strong-text)',
+    '--pick-surface': 'var(--band-strong)',
+    '--pick-line': 'var(--band-strong-text)',
+    '--badge-surface': 'var(--band-strong)',
+    '--badge-text': 'var(--band-strong-text)',
+    '--badge-border-color': 'var(--band-strong-text)',
+    '--tab-selected-text': 'var(--band-strong-text)',
     '--tab-selected-surface': 'initial',
-    '--pages-current-edge': 'var(--band-button-text)',
+    '--pages-current-edge': 'var(--band-strong-text)',
     '--pages-current-surface': 'initial',
     '--pages-current-text': 'initial',
-    '--table-head-line': 'var(--band-button-text)',
-    '--ir-area-ring': 'var(--rule-width) solid var(--band-button-text)',
-    '--ir-area-words': 'var(--band-button-text)',
+    '--table-head-line': 'var(--band-strong-text)',
+    '--ir-area-ring': 'var(--rule-width) solid var(--band-strong-text)',
+    '--ir-area-words': 'var(--band-strong-text)',
   },
   inverse: {
     '--color-surface': 'var(--band-inverse)',
@@ -107,9 +105,9 @@ const SWAPS: Readonly<Record<(typeof TONES)[number], Readonly<Record<string, str
     '--color-line-strong': 'var(--band-inverse-text)',
     '--highlight-surface': 'var(--band-inverse)',
     '--card-top-color': 'var(--band-inverse-text)',
-    '--button-surface': 'var(--band-inverse-text)',
-    '--button-text': 'var(--band-inverse)',
-    '--button-border-color': 'var(--band-inverse-text)',
+    '--button-surface': 'var(--band-action)',
+    '--button-text': 'var(--band-action-text)',
+    '--button-border-color': 'var(--band-action)',
     ...BUTTON_STATES_AT_REST,
     '--field-surface': 'var(--band-inverse)',
     '--field-line': 'var(--band-inverse-text)',

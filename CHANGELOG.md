@@ -6,6 +6,16 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## Unreleased
 
+### Added
+
+- `--inverse-text`, an optional brand setting for the words of an inverse panel. The default is `--color-surface`, so a brand looks as it did. A dark side can now have a deep panel with light words ([0146](docs/decisions/0146-what-inverse-looks-like-is-the-brands-choice.md), #428).
+- The check warns when a dark side does not say what a large fill is, such as `--inverse-panel`, and it comes out light (IR547). To keep a light panel, write it in the side.
+
+### Changed
+
+- An inverse panel inside another dark area draws the brand's inverse pair, which the floors hold. It could take its words from the area round it.
+- With `--toggle-hover-tint` set, a toggle button under a pointer is held on the solid wash, and no longer on the primary button's fill.
+
 ### Fixed
 
 - A page drawn on a server shows what each control was given: a switch that is on, a slider's value, a date, a colour. The HTML held none of it, so each showed as empty or off, and stayed so once the page woke (#420).

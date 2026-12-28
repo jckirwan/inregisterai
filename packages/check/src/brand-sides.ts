@@ -1,6 +1,7 @@
 import { SIDE_NAMES, SIDE_WORDS, heldKinds, ownValue, parseColour, referencesIn, resolveToken, sideFile, sideOf, withSide } from '@inregister/definition';
 import type { Definition, KindRule, SideName, Tokens } from '@inregister/definition';
 import { checkBrands, floorContrasts, unsafeBrandText, unsafeValueProblem } from './brands.ts';
+import { lightFills } from './dark-fills.ts';
 import { checkImages } from './images.ts';
 import { error, problemList, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -17,6 +18,7 @@ import { checkScales } from './scales.ts';
  * IR544 a more contrast side draws a line thinner
  * IR545 a more contrast side lowers the contrast of a pair
  * IR546 a dark more contrast side of a brand with no dark side
+ * IR547 (warning) a dark side leaves a large fill to its brand, where it comes out light (`dark-fills.ts`)
  *
  * Each side is then laid over what its reader would see without it, and the brand rules run on the result. What they find
  * there and not without it is said of the side. A more contrast side is measured against the raised floors (`contrast.ts`).
@@ -243,7 +245,7 @@ export function checkBrandSides(definition: Definition): Problem[] {
       const already = new Set([...without, ...(more ? rules(undefined) : [])].map(said));
       const added = after.filter(problem => !already.has(said(problem)) && ofASide(problem)).map(problem => onSide(problem, brand, side));
       if (!more) {
-        out.push(...added);
+        out.push(...added, ...lightFills(definition, brand));
         continue;
       }
       out.push(...added.map(problem => followSide(problem, brand, side)));

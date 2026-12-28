@@ -117,7 +117,7 @@ describe('overlay and option-group (#173, 0053)', () => {
     const { side, bottom } = seen.parts;
     for (const name of ['ir:ms-auto', 'ir:h-dvh', 'ir-panel-small', 'ir-corner-card', 'ir:rounded-s-(--ir-corner)', 'ir:ir-motion-drawer', 'ir:[--ir-pace:var(--motion-spring)]', 'ir:bg-ir-surface']) expect(side.classes.split(' ')).toContain(name);
     expect(side.classes).not.toContain('ir:ir-motion-dialog');
-    expect([side.swapped, side.kept]).toEqual(['var(--inverse-panel)', 'var(--color-surface)']);
+    expect([side.swapped, side.words]).toEqual(['var(--inverse-panel)', 'var(--inverse-text)']);
     for (const name of ['ir:mt-auto', 'ir:max-h-(--sheet-max)', 'ir:rounded-t-(--ir-corner)']) expect(bottom.split(' ')).toContain(name);
     expect(bottom).not.toContain('ir-motion-drawer');
   });

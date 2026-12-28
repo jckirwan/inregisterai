@@ -14,14 +14,6 @@
 --palette-coral: #F6908A;
 --palette-cream: #F8DE96;
 
-/* The full-width bands: a deep fill with light words, so no section of a dark page is a light or a bright slab. */
---palette-band-strong: #2B2E34;
---palette-band-strong-text: var(--palette-moon);
---palette-band-action: var(--palette-chalk);
---palette-band-action-text: var(--palette-night);
---palette-band-inverse: #18191B;
---palette-band-inverse-text: var(--palette-moon);
-
 --color-surface: var(--palette-night);
 --color-text: var(--palette-moon);
 --color-muted: var(--palette-haze);
@@ -68,11 +60,18 @@
 --tip-surface: var(--palette-moon);
 --tip-text: var(--palette-night);
 
-/* An inverse panel's words are the page's own dark colour, so its fill is a middle tone and not white. */
---inverse-panel: #A8ABB0;
---inverse-accent: #4B3711;
---inverse-raised: #C2C4C8;
---inverse-line: #7E8085;
+/* The dark areas: a deep fill with light words, so no section of a dark page is a light or a bright slab (0146). */
+--inverse-panel: #18191B;
+--inverse-text: var(--palette-moon);
+--inverse-accent: var(--color-accent);
+--inverse-raised: #25272A;
+--inverse-line: var(--palette-shade);
+--inverse-button-surface: var(--palette-chalk);
+--inverse-button-text: var(--palette-night);
+--wash-action: #2B2E34;
+--wash-action-text: var(--palette-moon);
+--wash-solid: var(--wash-action);
+--wash-solid-text: var(--palette-moon);
 
 --data-1: #8CB1E4;
 --data-1-text: #000000;

@@ -1,0 +1,5 @@
+{
+  "story": "The dark side never says what the inverse panel is, so it is the page's own light words as a fill: a light slab in the middle of a dark page. Every word on it can be read, so no floor sees it.",
+  "dark": { "a": { "--inverse-panel": null, "--inverse-text": null, "--inverse-accent": "#4B3711", "--inverse-raised": "#C2C4C8" } },
+  "dark.more-contrast": { "a": { "--inverse-panel": null, "--inverse-accent": "#2C1C00", "--inverse-raised": "#D5D7DB" } }
+}

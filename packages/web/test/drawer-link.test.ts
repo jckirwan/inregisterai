@@ -129,13 +129,13 @@ describe('a link in an overlay, in a real browser', () => {
       const stack = document.querySelector('ir-stack') as HTMLElement;
       return {
         surface: stack.style.getPropertyValue('--color-surface'),
-        kept: stack.style.getPropertyValue('--ir-page-surface'),
+        words: stack.style.getPropertyValue('--color-text'),
         stays: stack.classList.contains('ir:ir-stays'),
         spacer: document.querySelector('ir-spacer')?.className,
         button: document.querySelector('ir-button button')?.className,
       };
     });
-    expect([seen.surface, seen.kept, seen.stays]).toEqual(['var(--inverse-panel)', 'var(--ir-kept-surface)', true]);
+    expect([seen.surface, seen.words, seen.stays]).toEqual(['var(--inverse-panel)', 'var(--inverse-text)', true]);
     expect(seen.spacer).toContain('ir-box-8 ir:lg:ir-box-0');
     expect(seen.button).toContain('ir:ir-cover');
     expect(seen.button).not.toContain('ir:relative');
