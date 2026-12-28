@@ -1,4 +1,5 @@
 import { holdPictures } from '../blocks/pictures.ts';
+import { moveFocus } from '../quiet-focus.ts';
 import { partAt, partsOf, setAttr, text, type Behaviour, type Item } from './behaviour.ts';
 
 /**
@@ -12,7 +13,16 @@ import { partAt, partsOf, setAttr, text, type Behaviour, type Item } from './beh
  * A window that resets the tabs it holds each time it opens asks with an `ir-first` event on the tab list (0057): the first tab
  * is chosen, and `choose` says so. A lazy picture in a hidden panel waits until its panel is shown, so it never keeps waiting
  * anything that waits for every picture on the page. In a tab list that scrolls sideways, the chosen tab is brought into view.
+ *
+ * A tap in the gap between two tabs of a line goes to the nearer one, when it is close. A tab chosen on a server's page before the
+ * runtime arrived stays chosen, and the page is told once (0145).
  */
+
+/** How far from a tab a tap in a gap still counts as one on it, in CSS pixels: the smallest target WCAG 2.2 AA allows. */
+const NEAR = 24;
+/** On a set of tabs a server drew, in which the script in the head may have chosen another tab (`server/early-press.ts`). */
+const EARLY_TAB = 'data-ir-early-tab';
+
 export const behaviour: Behaviour = {
   name: 'select-one',
   attach(context) {
@@ -27,6 +37,22 @@ export const behaviour: Behaviour = {
       if (item !== undefined) context.raise('choose', { key: item.key, index: index + 1 });
     };
     element.addEventListener('press', onPress);
+    const onGap = (event: MouseEvent): void => {
+      const { target, clientX: x, clientY: y } = event;
+      const items = context.items();
+      if (!(target instanceof Node) || items.some(item => item.element.contains(target))) return;
+      const line = items.map(({ control }) => ({ control, box: control.getBoundingClientRect() })).filter(({ box }) => y >= box.top && y <= box.bottom);
+      const nearest = (side: typeof line, far: (box: DOMRect) => number) => side.map(({ control, box }) => ({ control, away: far(box) })).filter(({ away }) => away >= 0).sort((a, b) => a.away - b.away)[0];
+      const before = nearest(line, box => x - box.right);
+      const after = nearest(line, box => box.left - x);
+      // Past the last tab, or before the first, is no gap.
+      if (before === undefined || after === undefined) return;
+      const { control, away } = before.away <= after.away ? before : after;
+      if (away > NEAR) return;
+      moveFocus(control, { preventScroll: true });
+      control.click();
+    };
+    element.addEventListener('click', onGap);
     /** The reads last given, so a reset can draw the tabs again at once. */
     let last: Readonly<Record<string, unknown>> = {};
     /** The tab last brought into view, so a draw that changes nothing leaves the row where a person scrolled it. */
@@ -73,14 +99,30 @@ export const behaviour: Behaviour = {
         last = reads;
         selected = text(reads['selected']);
         if (chosen === selected) chosen = undefined;
+        early();
         draw(reads);
       },
       detach() {
         element.removeEventListener('press', onPress);
+        element.removeEventListener('click', onGap);
         element.removeEventListener('ir-first', onFirst);
         pictures?.disconnect();
       },
     };
+    /** Takes over the tab chosen before the runtime arrived. */
+    function early(): void {
+      if (!element.hasAttribute(EARLY_TAB)) return;
+      element.removeAttribute(EARLY_TAB);
+      const items = context.items();
+      const at = items.findIndex(({ control }) => control.getAttribute('aria-selected') === 'true');
+      const item = items[at];
+      if (item === undefined || at === pick(items)) return;
+      chosen = item.key;
+      // Told as a press would be: with nothing being drawn.
+      setTimeout(() => {
+        if (element.isConnected && chosen === item.key) context.raise('choose', { key: item.key, index: at + 1 });
+      });
+    }
     /** In a row that scrolls sideways, brings the chosen tab into view, sideways only, so the page itself never moves. */
     function reveal(control: HTMLElement | undefined): void {
       if (control === undefined || element.scrollWidth <= element.clientWidth) return;

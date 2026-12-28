@@ -56,6 +56,7 @@ afterAll(async () => {
 const run = <T>(page: Page, script: string): Promise<T> => page.evaluate(script) as Promise<T>;
 const rest = (page: Page): Promise<void> => page.waitForTimeout(250);
 const press = (page: Page, words: string): Promise<void> => page.getByRole('button', { name: words, exact: true }).click();
+const pressTab = (page: Page, words: string): Promise<void> => page.getByRole('tab', { name: words, exact: true }).click();
 const showing = (page: Page): Promise<string[]> => run(page, `[...document.querySelectorAll('dialog:modal')].map(one => one.querySelector('h2').textContent)`);
 const opened = (page: Page): Promise<string[]> => run(page, 'test.opened()');
 const ran = (page: Page): Promise<string[]> => run(page, 'test.ran');
@@ -121,6 +122,11 @@ describe('the marks', () => {
 
   test('are not on a press that does more, one a composition round it hears, or one whose window is not drawn', () => {
     for (const label of ['Open and save', 'Save', 'Open heard', 'Open unseen']) expect([label, marks(label)]).toEqual([label, []]);
+  });
+
+  test('are on a set of tabs whose tabs do nothing else', () => {
+    const sets = drawn.html.match(/<ir-row[^>]*role="tablist"[^>]*>/g) ?? [];
+    expect(sets.map(one => one.includes('data-ir-early-tab'))).toEqual([true, true, false]);
   });
 
   test('are only in HTML a server drew', () => {
@@ -408,4 +414,124 @@ describe('an entrance on a page that is moved plays once (issue 412)', () => {
     expect(await leastSeen(page, 'guide', 1)).toEqual([1, 1]);
     await phone.close();
   }, 60_000);
+});
+
+/** Each set of tabs as `chosen tab|words of the panels that show`. */
+const sets = (page: Page): Promise<string[]> =>
+  run(
+    page,
+    `[...document.querySelectorAll('[role=tablist]')].map(set => {
+      const tabs = [...set.querySelectorAll('[role=tab]')];
+      const shown = tabs.map(tab => document.getElementById(tab.getAttribute('aria-controls'))).filter(panel => !panel.hidden);
+      return tabs.filter(tab => tab.getAttribute('aria-selected') === 'true').map(tab => tab.textContent.trim()) + '|' + shown.map(panel => panel.textContent.trim());
+    })`,
+  );
+const FIRST = ['inside 1|Panel inside 1', 'beside 1|Panel beside 1', 'counted 1|Panel counted 1'];
+
+describe('a tab pressed before the runtime (0145)', () => {
+  for (const how of ['take()', "move('whole')", "move('apart')"] as const) {
+    test(`is chosen at once, in a window opened early too, and stays: ${how}`, async () => {
+      const page = await served();
+      expect(await sets(page)).toEqual(FIRST);
+      await pressTab(page, 'beside 3');
+      await press(page, 'Open tabbed');
+      await pressTab(page, 'inside 2');
+      const wanted = ['inside 2|Panel inside 2', 'beside 3|Panel beside 3', FIRST[2]!];
+      expect(await sets(page)).toEqual(wanted);
+
+      await page.addScriptTag({ url: '/app.js', type: 'module' });
+      await page.waitForSelector('body[data-ready]');
+      // Each frame from the handover on, so a moment on the first tab would be seen.
+      const flips = await run<number>(
+        page,
+        `(async () => {
+          const now = () => [...document.querySelectorAll('[role=tab][aria-selected=true]')].map(one => one.textContent.trim()).join();
+          const first = now();
+          test.${how};
+          let flips = 0;
+          for (let frame = 0; frame < 15; frame += 1) { await new Promise(done => requestAnimationFrame(done)); if (now() !== first) flips += 1; }
+          return flips;
+        })()`,
+      );
+      expect(flips).toBe(0);
+      expect(await sets(page)).toEqual(wanted);
+      expect((await ran(page)).sort()).toEqual(['t.chose-beside', 't.chose-inside']);
+
+      // The live tabs carry on from there.
+      await pressTab(page, 'inside 3');
+      expect((await sets(page))[0]).toBe('inside 3|Panel inside 3');
+      await pressTab(page, 'inside 1');
+      expect((await sets(page))[0]).toBe(FIRST[0]!);
+      await page.close();
+    });
+  }
+
+  test('one that was not touched says nothing', async () => {
+    const page = await served();
+    await letIn(page);
+    expect([await sets(page), await ran(page)]).toEqual([FIRST, []]);
+    await page.close();
+  });
+
+  test('a tab that does more waits, and is pressed once', async () => {
+    const page = await served();
+    await pressTab(page, 'counted 2');
+    expect(await sets(page)).toEqual(FIRST);
+    await letIn(page);
+    expect((await sets(page))[2]).toBe('counted 2|Panel counted 2');
+    expect((await ran(page)).sort()).toEqual(['t.chose-counted', 't.count']);
+    await page.close();
+  });
+
+  test('a window that starts at its first tab does so when opened early again', async () => {
+    const page = await served();
+    await press(page, 'Open tabbed');
+    await pressTab(page, 'inside 2');
+    await page.keyboard.press('Escape');
+    await press(page, 'Open tabbed');
+    expect((await sets(page))[0]).toBe(FIRST[0]!);
+    await letIn(page);
+    expect([await sets(page), await ran(page)]).toEqual([FIRST, []]);
+    await page.close();
+  });
+});
+
+describe('a tap between two tabs (0145)', () => {
+  /** A tap at a share of the gap after the first tab of the second set, or past its last tab. */
+  const tapAt = async (page: Page, where: string): Promise<void> => {
+    const at = await run<{ x: number; y: number }>(
+      page,
+      `(() => {
+        const set = document.querySelectorAll('[role=tablist]')[1];
+        set.scrollIntoView({ block: 'center' });
+        if (set.style.columnGap === '') set.style.setProperty('column-gap', '20px', 'important');
+        const [one, two, three] = [...set.querySelectorAll('[role=tab]')].map(tab => tab.getBoundingClientRect());
+        return { x: ${where}, y: one.top + one.height / 2 };
+      })()`,
+    );
+    await page.mouse.click(at.x, at.y);
+    await rest(page);
+  };
+
+  test('goes to the nearer one, with no focus ring', async () => {
+    const page = await served();
+    await letIn(page);
+    await tapAt(page, 'one.right + (two.left - one.right) * 0.8');
+    expect((await sets(page))[1]).toBe('beside 2|Panel beside 2');
+    expect(await run<boolean>(page, `document.activeElement.textContent.trim() === 'beside 2' && !document.activeElement.matches(':focus-visible:not([data-ir-focus-quiet])')`)).toBe(true);
+    await tapAt(page, 'one.right + (two.left - one.right) * 0.2');
+    expect((await sets(page))[1]).toBe('beside 1|Panel beside 1');
+    expect(await ran(page)).toEqual(['t.chose-beside', 't.chose-beside']);
+    await page.close();
+  });
+
+  test('past the last tab, or far from any, does nothing', async () => {
+    const page = await served();
+    await letIn(page);
+    await tapAt(page, 'three.right + 6');
+    await run(page, `document.querySelectorAll('[role=tablist]')[1].style.setProperty('column-gap', '120px', 'important')`);
+    await tapAt(page, '(one.right + two.left) / 2');
+    expect([(await sets(page))[1], await ran(page)]).toEqual([FIRST[1]!, []]);
+    await page.close();
+  });
 });

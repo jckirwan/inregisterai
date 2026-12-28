@@ -17,6 +17,9 @@ export const EARLY_CLOSE = 'data-ir-early-close';
 /** On an overlay such a control opens: that id. */
 export const EARLY = 'data-ir-early';
 
+/** On a set of tabs whose tabs do nothing else when pressed. The script may choose one early. */
+export const EARLY_TAB = 'data-ir-early-tab';
+
 /** Behaviours that leave their button's own press alone. With any other on the button, the press may do more, so it waits. */
 const QUIET: readonly string[] = ['shortcut', 'hover-tip'];
 
@@ -30,6 +33,9 @@ export interface EarlyMarks {
 export function earlyMarks(source: WebDefinition): EarlyMarks {
   const controls: { readonly element: Element; readonly verb: 'open' | 'close'; readonly id: string }[] = [];
   const overlays = new Map<string, Element>();
+  /** The sets of tabs, and every atom whose own press does something or may do more. */
+  const tabs: Element[] = [];
+  const busy = new Set<Element>();
   /** Atoms with a behaviour that works over what is in them, and what compositions whose use hears `press` drew. */
   const hearing = new Set<Node>();
   return {
@@ -47,6 +53,8 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
       const behaviours = (node.behaviours ?? []).map(one => one.use);
       if (behaviours.some(name => ownValue(source.behaviours, name)?.items === true)) hearing.add(element);
       const written = ownValue(node.on, 'press');
+      if (written !== undefined || behaviours.some(name => !QUIET.includes(name) && name !== 'select-one' && name !== 'roving-focus')) busy.add(element);
+      if (behaviours.includes('select-one')) tabs.push(element);
       const steps = written === undefined ? [] : Array.isArray(written) ? written : [written];
       const [only] = steps;
       if (only === undefined || steps.length > 1 || behaviours.some(name => !QUIET.includes(name))) return;
@@ -66,6 +74,10 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
         element.setAttribute(verb === 'open' ? EARLY_OPEN : EARLY_CLOSE, id);
         overlay.setAttribute(EARLY, id);
       }
+      for (const row of tabs) {
+        if (busy.has(row) || [...busy].some(one => row.contains(one)) || (row.parentElement !== null && heard(row.parentElement))) continue;
+        row.setAttribute(EARLY_TAB, '');
+      }
     },
   };
 }
@@ -79,26 +91,31 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
  *   A press outside such a page, on one the runtime has taken, or on a disabled control, is none of its business.
  * - A marked close closes the window it opened. A marked open opens the drawn `<dialog>` as the browser's modal window, with the
  *   first focus its overlay asks for, its held pictures let load and the page behind held still, as the runtime does.
+ * - A tab of a marked set is chosen: `w` shows its panel, hides the others, lets its held pictures load (`i`), and marks it as chosen,
+ *   which `select-one` starts from. A window that asks for its first tab each time it opens gets it.
  * - Any other press is remembered, the last one only. So is an open while a window is open, which the overlay stack would judge.
  *   A button that sends a form is left to the browser.
  * - What takes focus after a finger or a mouse is marked, and gets no focus ring, as `../quiet-focus.ts` does from then on (issue
  *   409). `q` holds whether the last press was one. A key press takes the mark away.
  */
 export const EARLY_PRESS =
-  "(()=>{let r=document.documentElement,f=v=>{let t=v.composedPath(),q=s=>t.find(x=>x.matches&&x.matches(s)),b=q('button,ir-image[presses=true]'),m=q('[data-ir-made]'),g=q('[data-ir-page]'),k,d,a,x;" +
+  "(()=>{let r=document.documentElement,f=v=>{let t=v.composedPath(),q=s=>t.find(x=>x.matches&&x.matches(s)),b=q('button,ir-image[presses=true]'),m=q('[data-ir-made]'),g=q('[data-ir-page]'),k,d,a,x,l;" +
   "e.q=v.detail>0;if(!b||!m||m.localName=='div'||!g||e.l.includes(g)||b.matches('[aria-disabled=true],:disabled'))return;" +
   'if(e.d&&!e.d.open)e.u();' +
   'if(k=m.dataset.irEarlyClose){if(e.d&&e.k==k)e.d.close();return}' +
   "k=m.dataset.irEarlyOpen;d=k&&!e.d&&m.getRootNode().querySelector('[data-ir-early=\"'+k+'\"]>dialog');" +
-  "if(!d){if(b.type!='submit')e.p=b;return}" +
+  "if(l=q('[data-ir-early-tab]'))return w(l,b);" +
+  "if(!d)return b.type=='submit'||(e.p=b);" +
   "b.focus({preventScroll:!0});e.d=d;e.c=b;e.k=k;e.o=r.style.overflow;r.style.overflow='hidden';d.onclose=()=>{d.open||(e.u(),h())};" +
-  'd.showModal();' +
-  "d.querySelectorAll('img[data-ir-src]').forEach(i=>{i.checkVisibility&&!i.checkVisibility()||(i.src=i.dataset.irSrc)});" +
+  "d.querySelectorAll('[resettabs=true] [data-ir-early-tab]').forEach(l=>w(l,l.querySelector('[role=tab]')));" +
+  'd.showModal();i(d);' +
   "a=d.parentNode.getAttribute('firstfocus');" +
   "if(a=='window'){d.tabIndex=-1;d.focus()}" +
   "else if((a=='body'||a=='footer')&&(x=d.querySelector('[data-ir-part='+a+']')))[...x.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].some(y=>y.tabIndex>=0&&(y.focus(),y.matches(':focus')));h()" +
-  "},n=()=>document.querySelectorAll('[data-ir-focus-quiet]').forEach(x=>x.removeAttribute('data-ir-focus-quiet'))," +
+  "},n=()=>r.querySelectorAll('[data-ir-focus-quiet]').forEach(x=>x.removeAttribute('data-ir-focus-quiet'))," +
   "h=()=>{n();let x=document.activeElement;e.q&&x&&x!=document.body&&!x.matches('input,select,textarea,[contenteditable]')&&x.setAttribute('data-ir-focus-quiet','')}," +
+  "i=o=>o.querySelectorAll('img[data-ir-src]').forEach(x=>{x.checkVisibility&&!x.checkVisibility()||(x.src=x.dataset.irSrc)})," +
+  "w=(l,b)=>l.querySelectorAll('[role=tab]').forEach(x=>{let p=l.getRootNode().getElementById(x.getAttribute('aria-controls'));x.setAttribute('aria-selected',x==b);if(p)p.hidden=x!=b,i(p)})," +
   "y=()=>{e.q=!1;n()}," +
   "e=window.irEarly={l:[],u(){if(e.d){e.d.onclose=null;r.style.overflow=e.o;e.d=void 0}},s(){removeEventListener('click',f,!0);removeEventListener('keydown',y,!0)}};" +
   "addEventListener('click',f,!0);addEventListener('keydown',y,!0)})()";
