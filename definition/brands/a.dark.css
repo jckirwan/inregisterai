@@ -1,50 +1,50 @@
 /* Brand A, its dark side (0130): only what differs when the reader asks for dark. It is still brand a. */
-/* Teal on cool ink. A field sits below the page, a card above it, and a menu or dialog above that. */
+/* Chalk on graphite, with butter as the one bright colour. A field sits below the page, a card above it, and a menu or dialog above that. */
 
 --color-scheme: dark;
 
---palette-night: #091216;
---palette-well: #040B0E;
---palette-dusk: #111E23;
---palette-moon: #E5EDEE;
---palette-haze: #9CB0B7;
---palette-shade: #293D44;
---palette-edge: #67828B;
---palette-lagoon: #49CBC6;
+--palette-night: #0F0F11;
+--palette-well: #08080A;
+--palette-dusk: #1B1C1E;
+--palette-moon: #ECEDEF;
+--palette-haze: #A5A8AC;
+--palette-shade: #37393D;
+--palette-edge: #787A80;
+--palette-chalk: #E1E3E6;
 --palette-coral: #F6908A;
---palette-cream: #F3DD99;
+--palette-cream: #F8DE96;
 
 /* The full-width bands: a deep fill with light words, so no section of a dark page is a light or a bright slab. */
---palette-band-strong: #023F44;
+--palette-band-strong: #2B2E34;
 --palette-band-strong-text: var(--palette-moon);
---palette-band-action: var(--palette-lagoon);
+--palette-band-action: var(--palette-chalk);
 --palette-band-action-text: var(--palette-night);
---palette-band-inverse: #0D1B20;
+--palette-band-inverse: #18191B;
 --palette-band-inverse-text: var(--palette-moon);
 
 --color-surface: var(--palette-night);
 --color-text: var(--palette-moon);
 --color-muted: var(--palette-haze);
 --color-line: var(--palette-shade);
---color-action: var(--palette-lagoon);
---color-action-hover: #80DED7;
---color-secondary: #C3D1D4;
+--color-action: var(--palette-chalk);
+--color-action-hover: #F9FAFB;
+--color-secondary: #CCCED1;
 --color-raised: var(--palette-dusk);
---color-overlay: #18292F;
---color-accent: #E1C47E;
+--color-overlay: #25272A;
+--color-accent: #EBCE87;
 --color-danger: var(--palette-coral);
 --color-warning: #F4B267;
---color-success: #8DDB85;
---color-disabled: #6C7C81;
+--color-success: #7AD196;
+--color-disabled: #76777B;
 
---card-top-color: var(--palette-lagoon);
+--card-top-color: var(--palette-chalk);
 
---button-surface: var(--palette-lagoon);
+--button-surface: var(--palette-chalk);
 --button-text: var(--palette-night);
---button-border-color: var(--palette-lagoon);
+--button-border-color: var(--palette-chalk);
 --button-hover-text: var(--palette-night);
 --button-secondary-border-color: var(--palette-edge);
---button-secondary-hover-border-color: var(--palette-lagoon);
+--button-secondary-hover-border-color: var(--palette-chalk);
 --button-danger-text: var(--palette-night);
 --button-danger-hover-surface: #FBB7B1;
 --button-danger-hover-text: var(--palette-night);
@@ -53,26 +53,26 @@
 --field-surface: var(--palette-well);
 --field-line: var(--palette-edge);
 --pick-surface: var(--palette-well);
---pick-line: var(--palette-lagoon);
+--pick-line: var(--palette-chalk);
 
---badge-surface: #1A2F35;
+--badge-surface: #2B2D30;
 --badge-text: var(--palette-moon);
 --badge-border-color: var(--palette-shade);
---highlight-surface: #1B333A;
+--highlight-surface: #2E3034;
 
---avatar-surface: var(--palette-lagoon);
+--avatar-surface: var(--palette-chalk);
 --avatar-text: var(--palette-night);
 --mark-surface: var(--palette-cream);
 --mark-text: var(--palette-night);
---dialog-backdrop: #010203;
+--dialog-backdrop: #020202;
 --tip-surface: var(--palette-moon);
 --tip-text: var(--palette-night);
 
 /* An inverse panel's words are the page's own dark colour, so its fill is a middle tone and not white. */
---inverse-panel: #96B0B7;
---inverse-accent: #433215;
---inverse-raised: #B5C8CD;
---inverse-line: #6D858C;
+--inverse-panel: #A8ABB0;
+--inverse-accent: #4B3711;
+--inverse-raised: #C2C4C8;
+--inverse-line: #7E8085;
 
 --data-1: #8CB1E4;
 --data-1-text: #000000;
@@ -94,10 +94,10 @@
 --page-backdrop-1: transparent;
 --page-backdrop-2: transparent;
 
---ring-thin: 0 0 0 2px var(--palette-lagoon);
---ring-thick: 0 0 0 4px var(--palette-lagoon);
---glow-soft: 0 0 16px 2px rgb(73 203 198 / 0.16);
---glow-strong: 0 0 32px 8px rgb(73 203 198 / 0.28);
+--ring-thin: 0 0 0 2px var(--palette-chalk);
+--ring-thick: 0 0 0 4px var(--palette-chalk);
+--glow-soft: 0 0 16px 2px rgb(225 227 230 / 0.1);
+--glow-strong: 0 0 32px 8px rgb(225 227 230 / 0.18);
 
 --shadow-low: 0 1px 2px rgb(0 0 0 / 0.5);
 --shadow-raised: 0 2px 8px -2px rgb(0 0 0 / 0.6);

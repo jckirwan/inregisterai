@@ -1,28 +1,28 @@
 /* Brand A's dark side for a reader who asks for more contrast (0130): only what differs from the dark side. */
 
---palette-night: #02070A;
---palette-well: #010406;
---palette-dusk: #071418;
+--palette-night: #050607;
+--palette-well: #030304;
+--palette-dusk: #101214;
 --palette-moon: #FFFFFF;
---palette-haze: #C7DCE2;
---palette-shade: #839AA2;
---palette-edge: #9AB7C0;
---palette-lagoon: #8FE6E2;
+--palette-haze: #D5D7DC;
+--palette-shade: #93959A;
+--palette-edge: #AEB1B7;
+--palette-chalk: #F4F5F6;
 --palette-coral: #FEBFBA;
 
---palette-band-strong: #00272C;
---palette-band-inverse: #030F14;
+--palette-band-strong: #1E2228;
+--palette-band-inverse: #0C0D0F;
 
---color-action-hover: #BFF0ED;
---color-overlay: #0A1B21;
---color-disabled: #A1B1B7;
---color-success: #9DEC95;
+--color-action-hover: #FFFFFF;
+--color-overlay: #17181B;
+--color-disabled: #ACAEB2;
+--color-success: #94EBAF;
 --color-warning: #FFCD98;
 
---inverse-panel: #AFCAD0;
---inverse-raised: #C8DCE0;
---inverse-accent: #2B1C00;
---inverse-line: #435A60;
+--inverse-panel: #C1C4C9;
+--inverse-raised: #D5D7DB;
+--inverse-accent: #2C1C00;
+--inverse-line: #53555A;
 
 --field-border-width: 3px;
 --rule-width: 2px;
