@@ -4,6 +4,18 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Fixed
+
+- A page drawn on a server is laid out the same before and after the browser wakes it (#421):
+  - Columns that follow a container are drawn at the count that fits from the start. They were one column until the page woke.
+  - A masonry has its gap between blocks before they are placed, and leaves no empty gap under its last block.
+  - A select, a disclosure and an option keep what the server drew. Each drew its parts a second time, so a disclosure had to be opened twice.
+  - A select shows the choice it was given in the server's HTML, and keeps it when it wakes. It showed and kept its first choice.
+  - Only a link to the page being drawn is marked as the current one. A link to `/` was marked on every page.
+  - A page woken with a definition given only to its `ir-page` keeps its registered pictures.
+
 ## 0.21.0 - Unreleased
 
 ### Added
