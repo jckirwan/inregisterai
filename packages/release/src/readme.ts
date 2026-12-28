@@ -13,7 +13,7 @@ A release of InRegisterAi: the web runtime, ${atomCount} atoms, and the check. I
 | \`web/core.js\` | The web runtime with no atoms: the page drawer, shared state, actions. It has no definition of its own: hand it yours. |
 | \`web/blocks/<name>.js\` | One atom each. Importing one registers it. \`generate\` writes \`web/blocks.js\`, which imports only the atoms your pages use. |
 | \`web/index.js\` | The runtime and every atom, for a site that does not use \`generate\`'s list. |
-| \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer. Also gives \`fromContentfulRichText\` and \`fontHeadTags\`. |
+| \`web/server.js\` | Draws a page to HTML on a server, under Node, with the same atoms and drawer. Also gives \`firstStyles\`, \`fromContentfulRichText\`, \`fontHeadTags\` and \`earlyPress\`. |
 | \`web/react.js\` | The React adapter, as \`@inregister/release/react\`: \`ContractProvider\`, \`useQuery\`, \`useQueries\`, \`usePageData\` and \`useName\`. It uses your own React. |
 | \`web/mui.js\` | \`followMuiBrand\`, as \`@inregister/release/mui\`: lays a followed brand over a site's MUI theme (record 0099). You hand it your own \`createTheme\`. |
 | \`web/gateway.js\` | The gateway a site's own server mounts for sign-in and calls by name (record 0060), as \`@inregister/release/gateway\`. Node only, on your server, never in a page. |

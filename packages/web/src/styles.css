@@ -624,6 +624,26 @@
   }
 }
 
+/*
+ * The fade above the footer of a window, from the window's fill to clear (issue 409). When the part above it has focus, the fade
+ * stays inside that part's ring, so the whole ring is seen.
+ */
+@utility ir-end-fade {
+  &::before {
+    content: '';
+    pointer-events: none;
+    position: absolute;
+    inset-inline: 0;
+    inset-block-end: 100%;
+    height: var(--dialog-fade);
+    background-image: linear-gradient(to top, var(--color-overlay), transparent);
+  }
+  :focus-visible:not([data-ir-focus-quiet]) + &::before {
+    inset-inline: var(--tier-border-width);
+    inset-block-end: calc(100% + var(--tier-border-width));
+  }
+}
+
 /* Keyboard focus stays visible in every brand. It is drawn in the brand's own text colour. */
 @utility ir-focus {
   &:focus-visible {
@@ -895,7 +915,7 @@
     padding: calc(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px);
     font-weight: var(--chosen-weight, 700);
   }
-  &:has(input:focus-visible) {
+  &:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: 2px;
   }
@@ -1035,11 +1055,11 @@
   &:hover:not(:disabled)::-moz-range-thumb {
     background: var(--slider-thumb-hover);
   }
-  &:focus-visible::-webkit-slider-thumb {
+  &:focus-visible:not([data-ir-focus-quiet])::-webkit-slider-thumb {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: 2px;
   }
-  &:focus-visible::-moz-range-thumb {
+  &:focus-visible:not([data-ir-focus-quiet])::-moz-range-thumb {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: 2px;
   }
@@ -1352,6 +1372,14 @@ ir-card.ir\:bg-ir-chosen-surface {
 }
 
 /*
+ * Focus that code moved after a tap or a click draws no ring, though Safari counts it as visible (`quiet-focus.ts`, issue 409).
+ * The mark goes at the first key press, and the ring is back.
+ */
+[data-ir-focus-quiet]:focus-visible {
+  outline: none !important;
+}
+
+/*
  * A dark area, such as an inverse panel or a band, names a ring in its own words (`--ir-area-ring`), since a brand's fills
  * and edges are held against the page and may be lost on the area's fill (issue 350). A quiet and a text button have no edge
  * of their own, and a focused button keeps its focus ring. On the page nothing names a ring, so nothing is drawn.
@@ -1555,12 +1583,12 @@ input[type='range'][data-ir-disabled] {
     block-size: 1px;
     opacity: 0;
   }
-  & label:has(input:focus-visible) {
+  & label:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: -4px;
   }
   /* A ring drawn inside the chosen segment is on its fill, so it takes the colour of its words. */
-  & label:has(input:checked):has(input:focus-visible) {
+  & label:has(input:checked):has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline-color: var(--chosen-text, var(--color-text));
   }
   /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */

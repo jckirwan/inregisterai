@@ -5,6 +5,7 @@
  * the generator writes one `register` call for each card into `registerOwnBlocks()` in `generated/web/registered.ts`, and nothing else
  * adds to this list. The product's own blocks come in this way too. There is no second, private way in.
  */
+import { watchInput } from '../quiet-focus.ts';
 export interface Registration {
   /** The name on the card. The element name is `ir-<name>`. */
   readonly name: string;
@@ -72,6 +73,8 @@ export function blockTag(name: string): string {
 export function defineRegistered(registry: CustomElementRegistry | undefined = globalThis.customElements): void {
   // On a server there is nothing to define them in.
   if (registry === undefined) return;
+  // Before the first tap, so a window that opens on it knows a tap opened it (issue 409).
+  if (typeof document !== 'undefined') watchInput(document);
   for (const [name, element] of registered) {
     if (registry.get(blockTag(name)) === undefined) registry.define(blockTag(name), element);
   }

@@ -1,0 +1,359 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+import { EARLY_PRESS, earlyPress } from '../src/server/early-press.ts';
+
+/**
+ * A press before the runtime has arrived (issue 410): a page drawn on a server, with the script in its head, in Chromium. The
+ * runtime is let in by the test, after the press. Motion is left on, so a second entry would be seen. The page's content
+ * security policy allows the script by its nonce alone, and no `eval`.
+ */
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SOURCE = join(import.meta.dir, '..', 'src');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+let drawn: { html: string; script: string; inBrowser: string };
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'ir-early-press-'));
+  const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'early-press-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const made = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'early-press-server.ts')], { stdout: 'pipe', stderr: 'pipe' });
+  if (made.exitCode !== 0) throw new Error(made.stderr.toString());
+  drawn = JSON.parse(made.stdout.toString().trim().split('\n').at(-1) ?? '{}') as typeof drawn;
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(SOURCE, blockElementNames(definition), []) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      const script = url.searchParams.has('bare') ? '' : drawn.script;
+      return new Response(`<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Early</title>${script}<link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"></head><body>${drawn.html}</body></html>`, {
+        headers: { 'content-type': 'text/html', 'content-security-policy': "script-src 'self' 'nonce-n1'" },
+      });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+const run = <T>(page: Page, script: string): Promise<T> => page.evaluate(script) as Promise<T>;
+const rest = (page: Page): Promise<void> => page.waitForTimeout(250);
+const press = (page: Page, words: string): Promise<void> => page.getByRole('button', { name: words, exact: true }).click();
+const showing = (page: Page): Promise<string[]> => run(page, `[...document.querySelectorAll('dialog:modal')].map(one => one.querySelector('h2').textContent)`);
+const opened = (page: Page): Promise<string[]> => run(page, 'test.opened()');
+const ran = (page: Page): Promise<string[]> => run(page, 'test.ran');
+const focused = (page: Page): Promise<string> => run(page, `(document.activeElement.getAttribute('aria-label') || document.activeElement.getAttribute('name') || document.activeElement.textContent).trim()`);
+
+/** The server's page, with nothing of the runtime on it. */
+async function served(bare = false): Promise<Page> {
+  const page = await browser.newPage();
+  page.setDefaultTimeout(4000);
+  page.on('pageerror', error => {
+    throw error;
+  });
+  await page.goto(`http://localhost:${server.port}/t${bare ? '?bare' : ''}`);
+  return page;
+}
+
+/** Lets the runtime in, and counts each frame from then on in which no window is shown, or one is still coming in. */
+async function letIn(page: Page, how: 'take()' | "move('whole')" | "move('apart')" = 'take()'): Promise<void> {
+  await page.addScriptTag({ url: '/app.js', type: 'module' });
+  await page.waitForSelector('body[data-ready]');
+  await run(
+    page,
+    `(() => {
+      window.seen = { moving: 0, gone: 0 };
+      const look = () => {
+        const dialog = document.querySelector('dialog:modal');
+        if (dialog === null) seen.gone += 1;
+        else {
+          const [own, behind] = [getComputedStyle(dialog), getComputedStyle(dialog, '::backdrop')];
+          if (own.opacity !== '1' || behind.opacity !== '1' || !/^(none|0px)( 0px)?$/.test(own.translate)) seen.moving += 1;
+        }
+        window.watching = requestAnimationFrame(look);
+      };
+      test.${how};
+      look();
+    })()`,
+  );
+  await rest(page);
+  await run(page, 'cancelAnimationFrame(watching)');
+}
+
+describe('the script', () => {
+  test('is under 1 kB gzipped, with its tag', () => {
+    expect(Bun.gzipSync(Buffer.from(earlyPress({ nonce: 'abcdefghijklmnopqrstuv' }))).length).toBeLessThan(1000);
+  });
+
+  test('takes a nonce, and nothing else gets into its tag', () => {
+    expect(earlyPress()).toBe(`<script>${EARLY_PRESS}</script>`);
+    expect(earlyPress({ nonce: '"><b' })).toStartWith('<script nonce="&#34;&#62;&#60;b">');
+    expect(EARLY_PRESS).not.toContain('</');
+    expect(EARLY_PRESS).not.toMatch(/eval|Function/);
+  });
+});
+
+describe('the marks', () => {
+  /** What a button's own element says. */
+  const marks = (label: string): string[] => (new RegExp(`<ir-button[^>]* label="${label}"[^>]*>`).exec(drawn.html)?.[0].match(/data-ir-early-\w+/g) ?? []) as string[];
+
+  test('are on a press that only opens or closes a window of the page', () => {
+    for (const label of ['Open edit', 'Open as list', 'Open keys', 'Sure', 'Open last']) expect([label, marks(label)]).toEqual([label, ['data-ir-early-open']]);
+    for (const label of ['Done', 'Close edit', 'Close long']) expect([label, marks(label)]).toEqual([label, ['data-ir-early-close']]);
+  });
+
+  test('are not on a press that does more, one a composition round it hears, or one whose window is not drawn', () => {
+    for (const label of ['Open and save', 'Save', 'Open heard', 'Open unseen']) expect([label, marks(label)]).toEqual([label, []]);
+  });
+
+  test('are only in HTML a server drew', () => {
+    expect(drawn.html).toContain('data-ir-early="ir-edit-');
+    expect(drawn.inBrowser).not.toContain('data-ir-early');
+  });
+});
+
+describe('a press before the runtime', () => {
+  // Issue 409: Safari shows the keyboard's ring on what script focuses after a tap, so it is marked, before and after the handover.
+  for (const how of ['take()', "move('whole')", "move('apart')"] as const) {
+    test(`shows no focus ring after a tap, until a key is pressed: ${how}`, async () => {
+      const quiet = (page: Page): Promise<number[]> => run(page, `[document.querySelectorAll('[data-ir-focus-quiet]').length, document.activeElement.matches('[data-ir-focus-quiet]') ? 1 : 0]`);
+      const page = await served();
+      await press(page, 'Open last');
+      expect(await quiet(page)).toEqual([1, 1]);
+      await letIn(page, how);
+      expect(await quiet(page)).toEqual([1, 1]);
+      await page.keyboard.press('Shift');
+      expect(await quiet(page)).toEqual([0, 0]);
+      await page.close();
+    });
+  }
+
+  test('gives the ring back at a key press when the blocks were there first, and the page taken later', async () => {
+    const page = await served();
+    await page.addScriptTag({ url: '/app.js', type: 'module' });
+    await page.waitForSelector('body[data-ready]');
+    await run(page, 'test.define()');
+    await press(page, 'Open last');
+    await run(page, 'test.take()');
+    await rest(page);
+    await page.keyboard.press('Tab');
+    await page.keyboard.press('Shift+Tab');
+    expect(await run(page, `document.querySelectorAll('[data-ir-focus-quiet]').length`)).toBe(0);
+    expect(await run(page, 'getComputedStyle(document.activeElement).outlineStyle')).not.toBe('none');
+    await page.close();
+  });
+
+  test('lets go of the page when a host replaces what the server drew', async () => {
+    const page = await served();
+    await press(page, 'Open last');
+    expect(await run(page, 'document.documentElement.style.overflow')).toBe('hidden');
+    await page.addScriptTag({ url: '/app.js', type: 'module' });
+    await page.waitForSelector('body[data-ready]');
+    await run(page, 'test.replace()');
+    expect(await run(page, '[document.documentElement.style.overflow, typeof irEarly]')).toEqual(['', 'undefined']);
+    await press(page, 'Open last');
+    expect(await opened(page)).toEqual(['edit']);
+    await page.close();
+  });
+
+  test('works in a browser with no `checkVisibility`', async () => {
+    const page = await served();
+    await run(page, 'delete Element.prototype.checkVisibility');
+    await press(page, 'Save');
+    await letIn(page);
+    expect((await ran(page)).length).toBe(1);
+    await page.close();
+  });
+
+  test('keeps the focus ring for a keyboard', async () => {
+    const page = await served();
+    await page.getByRole('button', { name: 'Open last', exact: true }).focus();
+    await page.keyboard.press('Enter');
+    expect(await showing(page)).toEqual(['Edit']);
+    expect(await run(page, `document.querySelectorAll('[data-ir-focus-quiet]').length`)).toBe(0);
+    await page.close();
+  });
+
+  for (const how of ['take()', "move('whole')", "move('apart')"] as const) {
+    test(`opens the window at once, and it becomes the page's own: ${how}`, async () => {
+      const page = await served();
+      await press(page, 'Open last');
+      expect(await showing(page)).toEqual(['Edit']);
+      expect(await focused(page)).toBe('Close edit');
+      expect(await run(page, 'document.documentElement.style.overflow')).toBe('hidden');
+      await rest(page);
+      const scrolled = await run<number>(page, 'scrollY');
+      expect(scrolled).toBeGreaterThan(100);
+      await letIn(page, how);
+      expect(await showing(page)).toEqual(['Edit']);
+      expect(await opened(page)).toEqual(['edit']);
+      expect(await run(page, 'seen')).toEqual({ moving: 0, gone: 0 });
+      expect(await run(page, 'scrollY')).toBe(scrolled);
+      expect(await focused(page)).toBe('Close edit');
+      expect(await run(page, 'typeof irEarly')).toBe('undefined');
+      await page.keyboard.press('Escape');
+      await rest(page);
+      expect(await showing(page)).toEqual([]);
+      expect(await opened(page)).toEqual([]);
+      expect(await focused(page)).toBe('Open last');
+      expect(await run(page, 'document.documentElement.style.overflow')).toBe('');
+      // The runtime has it from here: once more, by its own hand.
+      await press(page, 'Open last');
+      await rest(page);
+      expect(await opened(page)).toEqual(['edit']);
+      expect(await ran(page)).toEqual([]);
+      await page.close();
+    }, 30_000);
+  }
+
+  test('the blocks may wake long before the page is drawn', async () => {
+    const page = await served();
+    await press(page, 'Open words');
+    expect(await focused(page)).toBe('word');
+    await page.keyboard.type('sea');
+    await letIn(page, 'define()' as 'take()');
+    expect(await showing(page)).toEqual(['Words']);
+    await run(page, 'test.take()');
+    await rest(page);
+    expect(await opened(page)).toEqual(['words']);
+    await page.close();
+  }, 30_000);
+
+  test('first focus, and words typed in the window, are kept', async () => {
+    const page = await served();
+    await press(page, 'Open words');
+    expect(await focused(page)).toBe('word');
+    await page.keyboard.type('sea');
+    await letIn(page);
+    expect([await focused(page), await run<string>(page, `document.querySelector('[name=word]').value`)]).toEqual(['word', 'sea']);
+    await page.close();
+  }, 30_000);
+
+  for (const how of ['take()', "move('whole')", "move('apart')"] as const) {
+    test(`a long window keeps its scroll: ${how}`, async () => {
+      const page = await served();
+      await press(page, 'Open long');
+      await rest(page);
+      const at = `[...document.querySelectorAll('dialog:modal, dialog:modal *')].map(one => one.scrollTop).filter(top => top > 0)`;
+      await run(page, `[...document.querySelectorAll('dialog:modal, dialog:modal *')].forEach(one => one.scrollTop = 300)`);
+      expect(await run<number[]>(page, at)).toEqual([300]);
+      await letIn(page, how);
+      expect(await run<number[]>(page, at)).toEqual([300]);
+      expect(await run(page, 'seen')).toEqual({ moving: 0, gone: 0 });
+      await page.close();
+    }, 30_000);
+  }
+
+  for (const [way, close] of [
+    ['Escape', (page: Page) => page.keyboard.press('Escape')],
+    ['its own button', (page: Page) => press(page, 'Done')],
+  ] as const) {
+    test(`closed again with ${way} first, nothing opens`, async () => {
+      const page = await served();
+      await press(page, 'Open edit');
+      await close(page);
+      expect(await showing(page)).toEqual([]);
+      expect(await focused(page)).toBe('Open edit');
+      await rest(page);
+      expect(await run(page, 'document.documentElement.style.overflow')).toBe('');
+      await letIn(page);
+      expect([await showing(page), await opened(page), await ran(page)]).toEqual([[], [], []]);
+      await page.close();
+    }, 30_000);
+  }
+
+  test('in a part with a shadow root of its own, it is the same', async () => {
+    const page = await served();
+    const inside = `(() => { const root = document.querySelector('[data-ir-part=""]').shadowRoot; return [root.querySelector('dialog').matches(':modal'), root.activeElement?.getAttribute('aria-label') ?? root.activeElement?.textContent.trim()]; })()`;
+    await press(page, 'Open apart');
+    expect(await run<unknown[]>(page, inside)).toEqual([true, 'Close apart']);
+    await letIn(page);
+    expect(await run<unknown[]>(page, inside)).toEqual([true, 'Close apart']);
+    expect(await opened(page)).toEqual(['apart']);
+    await page.keyboard.press('Escape');
+    await rest(page);
+    expect(await run<unknown[]>(page, inside)).toEqual([false, 'Open apart']);
+    await page.close();
+  }, 30_000);
+
+  test('a page that is drawn afresh, since the server had an older one, still shows the window', async () => {
+    const page = await served();
+    await press(page, 'Open edit');
+    await letIn(page, 'take(true)' as 'take()');
+    expect([await showing(page), await opened(page)]).toEqual([['Edit'], ['edit']]);
+    await page.keyboard.press('Escape');
+    await rest(page);
+    expect([await showing(page), await run<string>(page, 'document.documentElement.style.overflow')]).toEqual([[], '']);
+    await page.close();
+  }, 30_000);
+
+  test('any other press is remembered, the last one, and made once', async () => {
+    const page = await served();
+    await press(page, 'Save');
+    await press(page, 'Save');
+    await press(page, 'Open and save');
+    expect(await showing(page)).toEqual([]);
+    await letIn(page);
+    expect(await ran(page)).toEqual(['t.save']);
+    expect(await opened(page)).toEqual(['edit']);
+    await page.close();
+  }, 30_000);
+
+  test('a press inside an open window is remembered, and one on a second window is for the stack to judge', async () => {
+    const page = await served();
+    await press(page, 'Open edit');
+    await press(page, 'Sure');
+    expect(await showing(page)).toEqual(['Edit']);
+    await letIn(page);
+    expect(await opened(page)).toEqual(['edit', 'sure']);
+    await page.close();
+  }, 30_000);
+
+  test('a remembered press whose window was closed since is dropped', async () => {
+    const page = await served();
+    await press(page, 'Open edit');
+    await press(page, 'Send');
+    await page.keyboard.press('Escape');
+    await letIn(page);
+    expect(await ran(page)).toEqual([]);
+    await page.close();
+  }, 30_000);
+
+  test('a disabled button opens nothing, then or later', async () => {
+    const page = await served();
+    await page.getByRole('button', { name: 'Open shut', exact: true }).click({ force: true });
+    expect(await showing(page)).toEqual([]);
+    await letIn(page);
+    expect([await showing(page), await opened(page)]).toEqual([[], []]);
+    await page.close();
+  }, 30_000);
+
+  test('with no script in the head, nothing opens and the page is taken as before', async () => {
+    const page = await served(true);
+    await press(page, 'Open edit');
+    expect(await showing(page)).toEqual([]);
+    await letIn(page);
+    expect([await opened(page), await ran(page)]).toEqual([[], []]);
+    await press(page, 'Open edit');
+    await rest(page);
+    expect(await opened(page)).toEqual(['edit']);
+    await page.close();
+  }, 30_000);
+});

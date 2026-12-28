@@ -20,10 +20,13 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 /**
  * The fade above the end: a strip that stays at the bottom of the box as it scrolls, from the colour of the surface the box sits on
  * (`--ir-fade`, set by `ir-fade-<step>` from the brand) to clear. It takes no room of its own: it lies over the last of what is
- * in view. It is gone once the box is scrolled to its end, so the last words are never covered.
+ * in view, and over the box's own room below the words, down to its edge. It is not drawn in forced colours. It is gone once the box is scrolled to its end, so the last words are never covered.
  */
 const FADE =
-  "ir:after:pointer-events-none ir:after:sticky ir:after:bottom-0 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible";
+  "ir:after:pointer-events-none ir:after:sticky ir:after:-bottom-ir-3 ir:after:-mx-ir-3 ir:after:-mt-ir-5 ir:after:block ir:after:h-ir-5 ir:after:bg-linear-to-t ir:after:from-(--ir-fade) ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible ir:forced-colors:after:hidden";
+
+/** A bare box has no room of its own to reach past, so its fade is as wide as what it holds and ends where that does, inside its ring when it has one. */
+const BARE_FADE = FADE.replace('ir:after:-bottom-ir-3 ir:after:-mx-ir-3', 'ir:after:bottom-0 ir:focus-visible:after:bottom-(--tier-border-width) ir:focus-visible:after:mx-(--tier-border-width)');
 
 /**
  * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `height`, `contentwidth`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
@@ -108,8 +111,8 @@ export class IrScrollBox extends IrBlock {
     const wide = this.space(['contentwidth']);
     const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' ? '' : 'ir:max-h-ir-scroll '}${BOX}${height === 'rest' ? ` ${REST}` : ''}`;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
-    // The fade reaches past the room of the box to its edges. A bare box has none, so its fade stays as wide as what it holds.
-    this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? FADE.replace('ir:after:-mx-ir-3 ', '') : FADE}`);
+    // The fade reaches past the room of the box to its edges.
+    this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? BARE_FADE : FADE}`);
     if (fade !== '' && !this.#listening) {
       this.#listening = true;
       this.addEventListener('scroll', this.#atEnd, { passive: true });

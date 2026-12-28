@@ -35,6 +35,13 @@ const page = {
   ],
 };
 const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
+// Nothing is laid out on a server, so columns that follow a container have nothing to say about one there (issue 409).
+const warned: string[] = [];
+const warn = console.warn;
+console.warn = (...said: unknown[]) => void warned.push(said.join(' '));
+const columnsPage = { name: 'columns-page', level: 'page', kind: 'composition', route: '/columns', purpose: 'Test page.', composition: [{ use: 'columns', props: { columns: '1 @md:2' }, slots: { items: [{ use: 'divider' }] } }, { use: 'container', container: true, slots: { body: [{ use: 'columns', props: { columns: '1 @md:2' }, slots: { items: [{ use: 'divider' }] } }] } }] };
+const columnsHtml = renderPageToHtml({ definition: { ...bundle, entries: { ...bundle.entries, [columnsPage.name]: columnsPage } } as never, page: 'columns-page' });
+console.warn = warn;
 const html = renderPageToHtml({ definition: definition as never, page: 'wall-page', content: { title: 'The wall', items: ['One', 'Two', 'Three'] } });
 await new Promise(resolve => setTimeout(resolve, 10));
 
@@ -67,6 +74,7 @@ const nameHtml = renderPageToHtml({ definition: { ...bundle, entries: { ...bundl
 console.log(
   JSON.stringify({
     insideLabelRaised: /<label[^>]*ir:top-0[^>]*>Name<\/label>/.test(nameHtml),
+    columnsQuiet: columnsHtml.includes('<ir-columns') && warned.length === 0,
     addressDrawn: filtered.includes('sea view') && !unfiltered.includes('sea view'),
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
     hasTitle: html.includes('<h1') && html.includes('The wall'),

@@ -1,6 +1,8 @@
 import { IrBlock, reflect } from './base.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
+import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
+import { quietFocus } from '../quiet-focus.ts';
 import { blurClasses, paintSurface } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
@@ -106,24 +108,26 @@ const STICKY_TOP = 'ir:sticky ir:top-0 ir:z-1';
 const BODY = 'ir:block';
 
 /**
- * The body when only the body scrolls: a region of its own, reached with the keyboard, its focus ring drawn inside it. A fade at its
- * end stays at the bottom as it scrolls, from the overlay's fill to clear, as tall as the brand's `--dialog-fade`. It takes no room
- * of its own, goes once the body is scrolled to its end, and is not drawn in forced colours.
+ * The body when only the body scrolls: a region of its own, reached with the keyboard, its focus ring drawn inside it. Where no top
+ * or footer stands between it and the window's edge it takes the window's corners, so the window cuts none of the ring.
  */
-const SCROLL_BODY =
-  "ir:ir-focus-inset ir:block ir:min-h-0 ir:flex-1 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin] ir:after:pointer-events-none ir:after:sticky ir:after:bottom-0 ir:after:block ir:after:h-(--dialog-fade) ir:after:-mt-(--dialog-fade) ir:after:bg-linear-to-t ir:after:from-ir-overlay ir:after:to-transparent ir:after:content-[''] ir:data-ir-end:after:invisible ir:forced-colors:after:hidden";
+const SCROLL_BODY = 'ir:ir-focus-inset ir:block ir:min-h-0 ir:flex-1 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
+const BODY_AT_TOP = 'ir:rounded-t-[inherit]';
+const BODY_AT_END = 'ir:rounded-b-[inherit]';
 
 /**
- * The footer holds actions. When the overlay scrolls as one it sticks to the bottom, and a fade above it, from the fill to clear and
- * as tall as the brand's `--dialog-fade`, shows there is more to scroll. The fade goes once the overlay is scrolled to its end, so it
- * never covers words that cannot be scrolled to, and it is not drawn in forced colours.
+ * The footer holds actions, and the fade above it, from the fill to clear and as tall as the brand's `--dialog-fade`, which shows
+ * there is more to scroll. The fade hangs on the footer, not on what scrolls, so it takes no room and reaches the edge whatever the
+ * body's own room is (issue 409). It goes once what scrolls is at its end, so it never covers words that cannot be scrolled to, and
+ * it is not drawn in forced colours. It stays inside the ring of a body that has focus (`ir-end-fade`). When the overlay
+ * scrolls as one, the footer sticks to the bottom.
  */
-const FOOTER = 'ir:block ir:flex-none ir:bg-inherit';
-const STICKY_FOOTER =
-  "ir:sticky ir:bottom-0 ir:z-1 ir:before:pointer-events-none ir:before:absolute ir:before:inset-x-0 ir:before:bottom-full ir:before:h-(--dialog-fade) ir:before:bg-linear-to-t ir:before:from-ir-overlay ir:before:to-transparent ir:before:content-[''] ir:data-ir-end:before:invisible ir:forced-colors:before:hidden";
+const FOOTER = 'ir:block ir:flex-none ir:bg-inherit ir:z-1 ir:ir-end-fade ir:data-ir-end:before:invisible ir:forced-colors:before:hidden';
+const STICKY_FOOTER = 'ir:sticky ir:bottom-0';
+const STILL_FOOTER = 'ir:relative';
 
-/** An empty footer, when the overlay scrolls as one, takes no room: it is only there to hold the fade. */
-const EMPTY_FOOTER = 'ir:h-0 ir:p-0!';
+/** An empty footer takes no room: it is only there to hold the fade, which then has the window's corners. */
+const EMPTY_FOOTER = 'ir:h-0 ir:p-0! ir:rounded-b-[inherit] ir:before:rounded-b-[inherit]';
 
 /** Where two parts meet, the room between them is the brand's third space, less than the room round the edge. */
 const TOP_MEETS = 'ir:pb-ir-3!';
@@ -151,8 +155,7 @@ type Part = (typeof PARTS)[number];
  * - **Scrolling.** With `scrolling` left out or `dialog`, the whole window scrolls, and the top and the footer stick to its top and
  *   bottom. With `body`, only the body scrolls: it is a region named as the window is, which the Tab key reaches and the arrow keys
  *   scroll. Either way a fade at the end of what scrolls shows there is more, tied to that part's own scroll, until it is at its end.
- * - **Empty parts take no room.** A top or footer with nothing in it is hidden, but for an empty footer when the window scrolls as one,
- *   which stays with no height to hold the fade.
+ * - **Empty parts take no room.** A top with nothing in it is hidden. An empty footer stays with no height, to hold the fade.
  * - **Shared padding.** Each part takes the padding step all round (the brand's fourth space when none is named), and the brand's third
  *   where two parts meet.
  * - **The tab reset.** With `resettabs`, each time it opens, before it shows, it sends `ir-first` (a plain event that does not bubble) to
@@ -231,11 +234,14 @@ export class IrOverlay extends IrBlock {
 
   /** Makes the three parts once, inside the dialog, and starts watching for what is placed. */
   #build(dialog: HTMLDialogElement): Record<Part, HTMLElement> {
-    const parts = { top: document.createElement('div'), body: document.createElement('div'), footer: document.createElement('div') };
+    // A server's page has the parts already, with what they hold: they are kept, so focus and scroll in them stay (issue 410).
+    const drawn = (name: Part): HTMLElement | undefined => [...dialog.children].find((one): one is HTMLElement => one instanceof HTMLElement && one.dataset.irPart === name);
+    const made = (name: Part): HTMLElement => drawn(name) ?? document.createElement('div');
+    const parts = { top: made('top'), body: made('body'), footer: made('footer') };
     for (const name of PARTS) parts[name].dataset.irPart = name;
     // What the page put in the block was moved into the dialog by `wrap`; it goes to its part below.
-    const placed = [...dialog.childNodes];
-    dialog.append(parts.top, parts.body, parts.footer);
+    const placed = [...dialog.childNodes].filter(node => !Object.values(parts).includes(node as HTMLElement));
+    for (const name of PARTS) if (parts[name].parentNode !== dialog) dialog.append(parts[name]);
     for (const node of placed) parts[this.#partOf(node)].append(node);
     dialog.addEventListener('close', () => {
       if (this.#quiet) {
@@ -292,18 +298,14 @@ export class IrOverlay extends IrBlock {
     this.#dressParts();
   }
 
-  /** Marks the part that holds the fade `data-ir-end` when there is nothing more to scroll to, so the fade goes. */
+  /** Marks the footer, which holds the fade, `data-ir-end` when there is nothing more to scroll to, so the fade goes. */
   readonly #atEnd = (): void => {
     const parts = this.#parts;
     const dialog = this.#heard;
     if (parts === undefined || dialog === undefined) return;
-    const body = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
-    const scroller = body ? parts.body : dialog;
-    const holder = body ? parts.body : parts.footer;
+    const scroller = this.choice('scrolling', SCROLLS, 'dialog') === 'body' ? parts.body : dialog;
     const end = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
-    holder.toggleAttribute('data-ir-end', end);
-    // Only the part that holds the fade is marked.
-    (body ? parts.footer : parts.body).removeAttribute('data-ir-end');
+    parts.footer.toggleAttribute('data-ir-end', end);
   };
 
   /** Draws the top, the body and the footer for the way the overlay scrolls, with the shared padding and nothing for an empty part. */
@@ -318,7 +320,7 @@ export class IrOverlay extends IrBlock {
     parts.top.hidden = !topShown;
     parts.top.className = `${TOP} ${scrollsBody ? '' : STICKY_TOP} ${room} ${TOP_MEETS}`.replace(/\s+/g, ' ').trim();
     const body = parts.body;
-    body.className = `${scrollsBody ? SCROLL_BODY : BODY} ${room} ${topShown ? BODY_UNDER_TOP : ''} ${tall && !scrollsBody ? 'ir:grow' : ''}`.replace(/\s+/g, ' ').trim();
+    body.className = `${scrollsBody ? `${SCROLL_BODY} ${topShown ? '' : BODY_AT_TOP} ${footerEmpty ? BODY_AT_END : ''}` : BODY} ${room} ${topShown ? BODY_UNDER_TOP : ''} ${tall && !scrollsBody ? 'ir:grow' : ''}`.replace(/\s+/g, ' ').trim();
     if (scrollsBody) {
       // A body that scrolls on its own is a region a person can reach with the keyboard, named as the window is.
       body.tabIndex = 0;
@@ -329,12 +331,9 @@ export class IrOverlay extends IrBlock {
     } else {
       for (const name of ['tabindex', 'role', 'aria-labelledby', 'aria-label']) body.removeAttribute(name);
     }
-    // A body that scrolls on its own holds its own fade, so an empty footer is not drawn. When the overlay scrolls as one, an empty
-    // footer stays, taking no room, to hold the fade.
-    parts.footer.hidden = footerEmpty && scrollsBody;
     // With footerbar the footer is a bar of its own: the brand's footer surface under a thin line, with the room all round.
-    const bar = this.flag('footerbar') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:bg-(--footer-surface)!' : FOOTER_MEETS;
-    parts.footer.className = `${FOOTER} ${scrollsBody ? '' : STICKY_FOOTER} ${footerEmpty ? EMPTY_FOOTER : `${room} ${bar}`}`.replace(/\s+/g, ' ').trim();
+    const bar = this.flag('footerbar') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:bg-(--footer-surface)! ir:before:mb-(--rule-width)' : FOOTER_MEETS;
+    parts.footer.className = `${FOOTER} ${scrollsBody ? STILL_FOOTER : STICKY_FOOTER} ${footerEmpty ? EMPTY_FOOTER : `${room} ${bar}`}`.replace(/\s+/g, ' ').trim();
     this.#atEnd();
   }
 
@@ -425,6 +424,8 @@ export class IrOverlay extends IrBlock {
 
     const wanted = this.flag('open');
     if (!this.isConnected || wanted === this.#acted) return;
+    // Opened by a press before the runtime arrived, it stays as it is until the stack says so (issue 410).
+    if (!wanted && openedEarly(dialog)) return;
     this.#acted = wanted;
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
@@ -432,8 +433,10 @@ export class IrOverlay extends IrBlock {
       this.#back = focusBack(dialog.ownerDocument.activeElement, dialog);
       dialog.showModal();
       this.#focusFirst(dialog);
+      quietFocus(dialog.ownerDocument);
       this.#atEnd();
-    } else if (!wanted && dialog.open) dialog.close();
+    } else if (wanted) this.#back = focusBack(earlyOpener(dialog), dialog);
+    else if (dialog.open) dialog.close();
   }
 }
 

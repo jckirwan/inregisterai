@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.19.0 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.20.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -43,13 +43,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.19.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.20.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.19.0"
+"@inregister/release": "npm:@inregisterai/release@0.20.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -319,7 +319,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.19.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.20.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -706,7 +706,124 @@ A page with parts (`"part": true`) draws them in the light DOM by default, which
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 
+### The first paint
+
+A browser paints nothing until every stylesheet in the head has come. On a slow phone that is most of the wait. `firstStyles` writes the rules the drawn page uses into the page itself, and brings the whole sheets after it:
+
+```js
+const { tags } = server.firstStyles({
+  html, // the drawn page, and any HTML of your own around it
+  sheets: [
+    { href: '/vendor/inregister/web/ir-atoms.css', css: atomsCss },
+    { href: '/src/inregister/web/brands.css', css: brandsCss },
+    { href: '/site.css', css: siteCss },
+  ],
+  brand: 'a', // the brand on the page's root
+});
+```
+
+Put `tags` in the head in place of the links to those stylesheets, in the same order. A site with a content security policy passes its `nonce`. A framework that writes the head itself takes `css`, `script` and `hrefs` instead.
+
+The whole sheets take over together once all have come, and the first styles go. If one cannot be fetched, the first styles stay. Without scripts, the sheets are linked as usual.
+
+What a page draws later may need a rule the first styles left out. So wait for the whole sheets before the runtime takes the page over:
+
+```js
+await ir.stylesReady();
+ir.drawPage(target, options);
+```
+
+On a page with no first styles it waits for nothing ([0144](decisions/0144-a-drawn-page-is-ready-before-the-code.md)).
+
 `server.js` also exports `fontHeadTags(definition.fonts, brand)`. It gives the font preload tags for your page's head. See [Fonts](#fonts).
+
+### A press before the code arrives
+
+On a slow phone the page is there a few seconds before the code that makes its buttons work. `earlyPress` gives a script for the page's head, under 1 kB gzipped, that answers a press until then:
+
+```js
+const head = server.earlyPress({ nonce }); // leave out nonce when your content security policy does not ask for one
+```
+
+Put it in the head of a page drawn with `renderPageToHtml`. A host that writes the tag itself, such as React, or that allows a script by its hash, takes the script's text from `server.EARLY_PRESS`.
+
+- **A button that only opens or closes a dialog or drawer of the page works at once.** Its press is written `{ "open": "edit" }` or `{ "close": "edit" }` and nothing more. The server marks such buttons. Focus moves into the window, Escape closes it, and the page behind is out of reach.
+- **Any other press of an atom's button is remembered, the last one only,** and made once when the page is live. So is an `open` with an action beside it. A press on a disabled button does nothing. A button that sends a form is left to the browser.
+- **`drawPage` and `ir-page` take over by themselves.** A window opened early stays open, with its focus and its scroll, and the overlay stack knows it from then on. One the reader has closed again stays closed. The script then stops listening.
+
+Until the code arrives, a press outside the window does not close it, Back leaves the page, and a part shown only while the window is open is not there yet.
+
+A site that moves the drawn page into an element of its own, as a React host may, uses `moveDrawnPage`. Do it all in one turn, with the new element already on the page:
+
+```js
+import { moveDrawnPage } from './vendor/inregister/web/core.js';
+
+const page = document.createElement('ir-page');
+page.setAttribute('page', 'home-page');
+drawn.after(page);
+moveDrawnPage(drawn, page); // `drawn` is the element renderPageToHtml made, with data-ir-page on it
+page.contract = layer;
+```
+
+Moved by other means, an open window closes and focus is lost.
+
+### With Next.js
+
+The App Router links every stylesheet a layout imports, and those links hold up the first paint. So import none of them, serve them as files of your own, and let the page carry its first styles.
+
+1. **Read the sheets on the server.** Name each path in `outputFileTracingIncludes` in `next.config.js`, so that the host has the files when it draws the page again.
+
+   ```ts
+   // sheets.ts, on the server only
+   import { createHash } from 'node:crypto';
+   import { readFileSync } from 'node:fs';
+   import { join } from 'node:path';
+
+   const sheet = (name: string, path: string) => {
+     const css = readFileSync(join(process.cwd(), path), 'utf8');
+     return { css, file: `${name}.${createHash('sha256').update(css).digest('hex').slice(0, 12)}.css` };
+   };
+   export const SHEETS = [
+     sheet('atoms', 'node_modules/@inregister/release/web/ir-atoms.css'),
+     sheet('brands', 'src/inregister/web/brands.css'),
+   ].map(one => ({ ...one, href: `/styles/${one.file}` }));
+   ```
+
+2. **Serve them** from `app/styles/[sheet]/route.ts`, with `dynamic = 'force-static'`, one `generateStaticParams` entry for each `file`, and `Cache-Control: public, max-age=31536000, immutable`. The name changes with the text, so a browser may keep it for good.
+
+3. **Draw the page, with what goes before it.**
+
+   ```ts
+   // drawn.ts, on the server only
+   import { earlyPress, firstStyles, renderPageToHtml } from '@inregister/release/server';
+
+   export const drawn = (data: Record<string, unknown>) => {
+     const html = renderPageToHtml({ definition, page: 'home-page', data });
+     return { html, before: firstStyles({ html, sheets: SHEETS }).tags + earlyPress() };
+   };
+   ```
+
+4. **Write both with `dangerouslySetInnerHTML`** and `suppressHydrationWarning`, `before` in an element of its own ahead of the page. In a client component, make them only when `typeof window === 'undefined'`: React then keeps what the server wrote, and they are not sent a second time as data.
+
+5. **Take the page over in an effect,** once the whole sheets are there. Hand over the answers the server drew with, so that nothing is asked for twice, then ask again, since a kept page may be older than its data.
+
+   ```ts
+   ir.useDefinition(definition);
+   const layer = ir.createContractLayer({ ...definition.contract, plan: definition.plan, client });
+   for (const [call, answer] of Object.entries(answers)) layer.prime(call, undefined, answer);
+   await ir.stylesReady();
+
+   const page = document.createElement('ir-page');
+   page.setAttribute('page', 'home-page');
+   ir.definePage();
+   drawn.after(page);
+   ir.moveDrawnPage(drawn, page);
+   page.contract = layer;
+   drawn.remove();
+   setTimeout(() => layer.invalidate(Object.keys(answers)));
+   ```
+
+A site that follows its registry puts the live brand settings in a `<style>` after the whole sheets, so that they win.
 
 ## Fonts
 

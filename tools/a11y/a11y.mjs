@@ -1110,7 +1110,7 @@ if (runs('panels')) {
         named: body.getAttribute('aria-labelledby') === d.getAttribute('aria-labelledby'),
         tab: body.tabIndex,
         still: getComputedStyle(d).overflowY,
-        fadeAtEnd: getComputedStyle(body, '::after').visibility,
+        fadeAtEnd: getComputedStyle(d.querySelector(':scope > [data-ir-part=footer]'), '::before').visibility,
         edge: getComputedStyle(d).borderTopColor,
         strong: probe('var(--color-line-strong)'),
         title: title ? getComputedStyle(title).color : '',
