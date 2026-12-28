@@ -23,8 +23,15 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A tab pressed on a page a server drew is chosen at once, before the page's code has arrived, when a site uses `earlyPress`. Its panel shows, and the live tabs start from that choice and raise `choose` once. A tab whose own press does more waits, as before ([0145](docs/decisions/0145-tabs-answer-every-press.md), #414).
 - A mouse click in the gap between two tabs goes to the nearer one, up to 24 px away. It did nothing. A finger's tap was already given to a tab by the browser (0145, #414).
 
+### Changed
+
+- `<ir-page>` wakes a page a server drew over several turns, and draws it once its atoms are awake, not at the end of the turn it was given its `contract`. On a page of 2,500 elements with the processor slowed four times, the longest turn went from about 185 ms to about 55 ms. The element has `data-ir-drawing` until then (#422).
+- When a call answers again with the same words, the page is not walked and the answer is not mapped again. The cache keeps the answer it had, `query().get().value` is the same object, and `ir-data` is still raised (#422).
+- A fade, a rise and a slide start from an opacity of 0.01, not 0. A browser leaves words at 0 out of the largest paint until something paints them again, so a page whose first words arrive with an entrance reported it a second or more late. Nobody sees the words sooner: the report now says when they start to arrive (#422).
+
 ### Fixed
 
+- A button, a tag, a link, an outside link and an icon on a page a server drew keep what is in them as they wake. They made it anew, and the browser then styled and laid out the whole page again (#422).
 - `moveDrawnPage` no longer makes the browser lay the page out twice more to carry its entrances on. On a slow phone that held the page up for about 60 ms (#412).
 
 ### Upgrading from 0.20.1

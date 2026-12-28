@@ -194,7 +194,8 @@ export class IrButton extends IrBlock {
     this.#icon = icon;
     // With iconalone the icon is all that shows: the words stay, out of sight, as the button's name for a screen reader.
     const alone = icon !== undefined && this.flag('iconalone');
-    said.classList.toggle('ir:sr-only', alone);
+    // Written out even when it is empty, as a server's document does, so the button it drew is known as the same one (issue 422).
+    said.className = alone ? 'ir:sr-only' : '';
     if (alone) control.className = `${control.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
     const badge = this.#counted(control);
@@ -220,9 +221,21 @@ export class IrButton extends IrBlock {
       // The room between the words and the arrow is the brand's `--arrow-gap`. The button's own gap is already between them, so the
       // arrow adds only the difference, which is nothing while the brand keeps the default (the second space step).
       else if (this.scaleStep('gap', '') === '') arrow.classList.add(ARROW_GAP);
-      control.replaceChildren(...label, arrow);
-    } else control.replaceChildren(...label);
+      this.#put(control, [...label, arrow]);
+    } else this.#put(control, label);
     this.#hold.paint();
+  }
+
+  /**
+   * Puts the button's parts in it, or keeps the ones it has when they are the same, as when it wakes over HTML a server drew
+   * (issue 422). What the working state hides is then the parts that are on the page.
+   */
+  #put(control: HTMLButtonElement, parts: readonly Node[]): void {
+    this.fillWith(control, parts);
+    const there = (part: HTMLElement | undefined): HTMLElement | undefined => (part === undefined ? undefined : ((control.childNodes[parts.indexOf(part)] as HTMLElement | undefined) ?? part));
+    this.#words = there(this.#words);
+    this.#icon = there(this.#icon);
+    this.#badge = there(this.#badge);
   }
 
   /**
@@ -319,7 +332,7 @@ export class IrButton extends IrBlock {
     badge?.classList.add('ir:absolute', 'ir:bottom-1/2', 'ir:start-1/2');
     this.#icon = icon;
     this.#nameByLabel(button);
-    button.replaceChildren(icon, ...(badge === undefined ? [] : [badge]));
+    this.#put(button, [icon, ...(badge === undefined ? [] : [badge])]);
     this.#hold.paint();
   }
 }

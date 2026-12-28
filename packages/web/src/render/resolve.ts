@@ -376,10 +376,10 @@ function resolveWord(ref: WordRef, scope: Scope, language: Language): string {
     sentence = word;
   }
 
-  const numbers = numberFormat(language.locale ?? language.id);
   return sentence.replace(/\{(\w+)\}/g, (blank, name: string) => {
     const value = ownValue(values, name);
-    if (typeof value === 'number') return numbers.format(value);
+    // Asked for only where there is a number: the first number format a browser makes takes 30 ms on a slow phone (issue 422).
+    if (typeof value === 'number') return numberFormat(language.locale ?? language.id).format(value);
     return value === undefined ? blank : asText(value);
   });
 }

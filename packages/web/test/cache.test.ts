@@ -63,6 +63,38 @@ describe('one shared cache', () => {
   });
 });
 
+describe('the same answer again (issue 422)', () => {
+  const again = async (first: unknown, second: unknown): Promise<{ same: boolean; at: boolean; value: unknown }> => {
+    const answers = [first, second];
+    let time = 1;
+    const cache = createCache({ calls: () => CALLS, client: { call: () => Promise.resolve(answers.shift()) }, now: () => (time += 1) });
+    const handle = cache.query('plans.list');
+    handle.subscribe(() => undefined);
+    await settle();
+    const before = handle.get();
+    cache.invalidate(['plans.list']);
+    await settle();
+    const after = handle.get();
+    cache.close();
+    return { same: before.value === after.value, at: (after.at ?? 0) > (before.at ?? 0) && !after.stale, value: after.value };
+  };
+
+  test('the same words in new objects keep the answer there was, now as new, whatever order the fields come in', async () => {
+    expect(await again({ items: [{ id: 'a', n: 1 }], total: 1 }, { total: 1, items: [{ n: 1, id: 'a' }] })).toMatchObject({ same: true, at: true });
+  });
+
+  test('any difference is a new answer', async () => {
+    const one = { items: [{ id: 'a' }], total: 1 };
+    for (const other of [{ items: [{ id: 'b' }], total: 1 }, { items: [{ id: 'a', more: undefined }], total: 1 }, { items: [], total: 1 }, { items: [{ id: 'a' }, { id: 'a' }], total: 1 }, { items: [{ id: null }], total: 1 }]) {
+      const seen = await again(one, other);
+      expect(seen).toMatchObject({ same: false, at: true });
+      expect(seen.value).toBe(other);
+    }
+    // Two dates look alike when only their fields are asked for.
+    expect(await again({ items: [new Date(0)], total: 1 }, { items: [new Date(1)], total: 1 })).toMatchObject({ same: false });
+  });
+});
+
 describe('what is kept', () => {
   test('an answer that dropped a field is refused with a warning, not kept', async () => {
     const said: string[] = [];
