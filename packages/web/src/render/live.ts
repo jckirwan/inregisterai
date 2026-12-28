@@ -87,7 +87,11 @@ export interface Drawing {
   steps?: Steps | undefined;
   /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
   leaving?: Node[] | undefined;
+  /** Told what each node drew and the scope it was drawn in, once, as it is made. A server marks the page with it (issue 410). */
+  readonly drew?: Drew | undefined;
 }
+
+export type Drew = (drawn: readonly Node[], node: CompositionNode, scope: Scope) => void;
 
 /** Takes off the overlay stack every overlay a piece took off the page. */
 export function pruneOverlays(drawing: Drawing): void {
@@ -519,6 +523,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   markPrint([element], now.node.print);
   if (now.node.screens !== undefined) markScreens([element], now.node.screens);
   behave();
+  drawing.drew?.([element], node, scope);
   return {
     nodes: () => [element],
     update(next, at) {
@@ -605,6 +610,7 @@ function composite(node: CompositionNode, scope: Scope, drawing: Drawing): Body 
   mark(inside.nodes(), now.node, true);
   markPrint(inside.nodes(), print());
   if (now.node.screens !== undefined) markScreens(inside.nodes(), now.node.screens);
+  drawing.drew?.(inside.nodes(), node, scope);
   return {
     nodes: () => inside.nodes(),
     update(next, at) {

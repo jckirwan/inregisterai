@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
+import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
 import { blurClasses, paintSurface } from './panel.ts';
 
@@ -231,11 +232,14 @@ export class IrOverlay extends IrBlock {
 
   /** Makes the three parts once, inside the dialog, and starts watching for what is placed. */
   #build(dialog: HTMLDialogElement): Record<Part, HTMLElement> {
-    const parts = { top: document.createElement('div'), body: document.createElement('div'), footer: document.createElement('div') };
+    // A server's page has the parts already, with what they hold: they are kept, so focus and scroll in them stay (issue 410).
+    const drawn = (name: Part): HTMLElement | undefined => [...dialog.children].find((one): one is HTMLElement => one instanceof HTMLElement && one.dataset.irPart === name);
+    const made = (name: Part): HTMLElement => drawn(name) ?? document.createElement('div');
+    const parts = { top: made('top'), body: made('body'), footer: made('footer') };
     for (const name of PARTS) parts[name].dataset.irPart = name;
     // What the page put in the block was moved into the dialog by `wrap`; it goes to its part below.
-    const placed = [...dialog.childNodes];
-    dialog.append(parts.top, parts.body, parts.footer);
+    const placed = [...dialog.childNodes].filter(node => !Object.values(parts).includes(node as HTMLElement));
+    for (const name of PARTS) if (parts[name].parentNode !== dialog) dialog.append(parts[name]);
     for (const node of placed) parts[this.#partOf(node)].append(node);
     dialog.addEventListener('close', () => {
       if (this.#quiet) {
@@ -425,6 +429,8 @@ export class IrOverlay extends IrBlock {
 
     const wanted = this.flag('open');
     if (!this.isConnected || wanted === this.#acted) return;
+    // Opened by a press before the runtime arrived, it stays as it is until the stack says so (issue 410).
+    if (!wanted && openedEarly(dialog)) return;
     this.#acted = wanted;
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
@@ -433,7 +439,8 @@ export class IrOverlay extends IrBlock {
       dialog.showModal();
       this.#focusFirst(dialog);
       this.#atEnd();
-    } else if (!wanted && dialog.open) dialog.close();
+    } else if (wanted) this.#back = focusBack(earlyOpener(dialog), dialog);
+    else if (dialog.open) dialog.close();
   }
 }
 

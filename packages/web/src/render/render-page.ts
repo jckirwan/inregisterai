@@ -22,7 +22,8 @@ import { adoption } from './adopt.ts';
 import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
-import type { ActionRequest, Drawing, Group } from './live.ts';
+import type { ActionRequest, Drawing, Drew, Group } from './live.ts';
+import { earlyPresses } from '../early-press.ts';
 import { focusedIn } from '../blocks/root.ts';
 import { localeOf } from '../format.ts';
 
@@ -355,12 +356,16 @@ export function forgetPage(target: HTMLElement): void {
  * same page, nothing is drawn from the top: a new language, content, definition, data or shared state reaches only the places
  * that read what changed, so focus and what a person typed stay. A different page, or an element the runtime did not draw
  * (the HTML a server sent first), is drawn fresh, and the runtime takes over from there.
- * Use `update` for new shared state and `loaded` as calls answer.
+ * Use `update` for new shared state and `loaded` as calls answer. `drew` is the server's own, for the marks it writes (issue 410).
  */
-export function drawPage(target: HTMLElement, options: RenderPageOptions): DrawnPage {
+export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?: Drew): DrawnPage {
   const source = options.definition ?? defaultDefinition();
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
+  // Read before the blocks wake: a field draws its control again as it does, and what was typed in the old one would be lost (issue 410).
+  const served = target.dataset.irPage === page.name && !mounted.has(target);
+  const typed = served ? keepTyped(target) : undefined;
+  const early = served ? earlyPresses(target) : undefined;
   defineRegistered();
 
   const id = options.language ?? source.manifest.defaultLanguage;
@@ -382,7 +387,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
   }
   const ours = held !== undefined && held.page === page.name && held.root.nodes().every(node => node.parentNode !== null && target.contains(node));
   // A page drawn into this element by someone else, such as a server, is known by its name, so what was typed on it is kept.
-  const foreign = !ours && target.dataset.irPage === page.name ? keepTyped(target) : undefined;
+  const foreign = !ours && target.dataset.irPage === page.name ? (typed ?? keepTyped(target)) : undefined;
 
   setMark(target, 'lang', id);
   setMark(target, 'dir', isRightToLeft(source, id) ? 'rtl' : 'ltr');
@@ -412,7 +417,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     // What a server drew is all there already, and what was typed on it goes back into fields that must be there.
     const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
-      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined };
+      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
@@ -442,6 +447,8 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions): Drawn
     markWaiting(target, live.status);
     settleBehaviours(drawing.behaving);
     pruneOverlays(drawing);
+    // A window the reader opened before now becomes the stack's, and a press that was remembered is made (issue 410).
+    early?.handOver((id, opener) => drawing.overlays?.open(id, opener) === 'opened', page => mounted.has(page as HTMLElement));
     const started = drawing.steps;
     if (started?.waiting === true) {
       setMark(target, 'data-ir-drawing', '');

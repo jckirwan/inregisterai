@@ -4,6 +4,19 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Added
+
+- A press on a page a server drew works before the page's code has arrived. `earlyPress({ nonce })`, from `web/server.js`, gives a script under 1 kB gzipped for the page's head. A button that only opens or closes a dialog or drawer does so at once, and any other press is remembered and made when the page is live. `drawPage` and `ir-page` take over by themselves. `moveDrawnPage` moves a drawn page into another element with an open window kept open. See [a press before the code arrives](docs/using-in-a-site.md#a-press-before-the-code-arrives) (#410).
+- `overlayStack().open` takes the control that focus goes back to as a second value, for code that opens a window from somewhere other than what has focus (#410).
+
+### Fixed
+
+- Words typed on a page a server drew, before its code arrived, are kept when the runtime's own drawing is what wakes the fields. They were lost (#410).
+- An overlay on a page a server drew keeps its top, body and footer when it wakes. It made new ones round the old ones (#410).
+- With `partStylesheets`, the parts of an overlay are no longer written as shadow roots of their own (#410).
+
 ## 0.19.0 - Unreleased
 
 ### Changed
