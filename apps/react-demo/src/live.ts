@@ -2,6 +2,7 @@ import { definition as built, followDefinition } from '@inregister/web';
 import type { LiveApp, WebDefinition } from '@inregister/web';
 import { useSyncExternalStore } from 'react';
 import { whatItIs } from './live-message.ts';
+import { carriedByTheSite, withPictures } from './own-address.ts';
 
 /**
  * The address of this site's registry service, set when the site is built. Left empty, the site is drawn from the files
@@ -9,7 +10,13 @@ import { whatItIs } from './live-message.ts';
  */
 export const REGISTRY: string = (process.env['INREGISTER_URL'] ?? '').replace(/\/+$/, '');
 
-let current: WebDefinition = built;
+const CARRIED = (process.env['CARRIED_FILES'] ?? '').split(' ');
+/** The origin the registry writes its font and picture files on. */
+const FILES_AT = REGISTRY === '' ? '' : new URL(REGISTRY).origin;
+const own = (text: string): string => carriedByTheSite(text, FILES_AT, CARRIED);
+
+// `built` itself keeps the registry's addresses: its pieces are compared with the registry's by hash.
+let current: WebDefinition = withPictures(built, own);
 const listeners = new Set<() => void>();
 const appListeners = new Set<(app: LiveApp) => void>();
 let app: LiveApp | undefined;
@@ -27,7 +34,7 @@ const following =
       followDefinition(REGISTRY, {
         built,
         onDefinition: definition => {
-          current = definition;
+          current = withPictures(definition, own);
           for (const listener of listeners) listener();
         },
         onApp: next => {
@@ -62,7 +69,7 @@ const following =
             sheet.setAttribute('data-ir-live', '');
             document.head.append(sheet);
           }
-          sheet.textContent = value;
+          sheet.textContent = own(value);
           // What reads the brand outside a block, such as the theme picker, reads it again.
           document.dispatchEvent(new Event('ir-brand'));
         },
