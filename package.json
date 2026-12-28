@@ -27,7 +27,8 @@
     "live-site": "bun tools/live-site/run.ts",
     "state-cost": "bun tools/state-cost/run.ts",
     "idle-cost": "bun tools/idle-cost/run.ts",
-    "sheet-cost": "bun tools/sheet-cost/run.ts"
+    "sheet-cost": "bun tools/sheet-cost/run.ts",
+    "wake-cost": "bun tools/wake-cost/run.ts"
   },
   "devDependencies": {
     "@apollo/client": "^4.3.12",

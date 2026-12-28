@@ -5,6 +5,7 @@ import { findPage } from '../lookup.ts';
 import type { ContractState } from '../contract/store.ts';
 import { drawPage, forgetPage, keepTyped, restoreTyped } from './render-page.ts';
 import { pagePlace } from './places.ts';
+import { wakeInTurns } from './wake.ts';
 import { pageFingerprint } from './uses.ts';
 import type { ActionRequest, DrawnPage, Typed } from './render-page.ts';
 import type { CallStatus } from './bindings.ts';
@@ -168,7 +169,9 @@ export class IrPage extends ElementBase {
   }
 
   connectedCallback(): void {
-    markAtom(this);
+    // A page a server drew has every look already, by `data-ir-page`. The mark would have the browser style all of it anew,
+    // which is a tenth of a second on a slow phone (issue 422).
+    if (this.dataset.irPage === undefined) markAtom(this);
     this.#follow();
     this.#queue();
   }
@@ -325,8 +328,34 @@ export class IrPage extends ElementBase {
       return;
     }
     this.#notBusy();
+    if (this.#wake(page)) return;
     this.#drawPage(page);
     this.#giveBackTyped(page.name, Object.values(this.#loaded?.followed.status ?? {}).includes('pending'));
+  }
+
+  /** The page a server drew here, while its atoms wake a few at a time, before it is drawn (issue 422). */
+  #waking: string | undefined;
+  #woke: string | undefined;
+
+  /** Whether the page is one a server drew whose atoms are waking now. It is drawn, with what is known by then, once they have. */
+  #wake(page: WebPageCard): boolean {
+    if (this.#waking === page.name) return true;
+    this.#waking = undefined;
+    if (this.#drawn !== undefined || this.#woke === page.name || this.dataset.irPage !== page.name) return false;
+    const woken = wakeInTurns(this, this.definition, () => this.isConnected && this.#waking === page.name);
+    if (woken === undefined) return false;
+    this.#waking = page.name;
+    this.setAttribute('data-ir-drawing', '');
+    // Whatever goes wrong as they wake, such as a second stylesheet, is said, and the page is drawn.
+    void woken.catch((error: unknown) => reportError(error)).then(() => {
+      if (this.#waking !== page.name) return;
+      this.#waking = undefined;
+      // Once is enough: what did not wake then, wakes as the page is drawn.
+      if (this.isConnected) this.#woke = page.name;
+      // Taken off the page meanwhile, it wakes the rest when it comes back.
+      this.#refresh();
+    });
+    return true;
   }
 
   /** Draws one page into this element: now, with what has come so far. The rest fills in as each call answers. */

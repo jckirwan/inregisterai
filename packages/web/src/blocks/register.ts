@@ -69,13 +69,13 @@ export function blockTag(name: string): string {
   return `ir-${name}`;
 }
 
-/** Defines every registered block as a custom element. Safe to call more than once. */
-export function defineRegistered(registry: CustomElementRegistry | undefined = globalThis.customElements): void {
+/** Defines every registered block as a custom element, or only the one whose element name is `only`. Safe to call more than once. */
+export function defineRegistered(registry: CustomElementRegistry | undefined = globalThis.customElements, only?: string): void {
   // On a server there is nothing to define them in.
   if (registry === undefined) return;
   // Before the first tap, so a window that opens on it knows a tap opened it (issue 409).
   if (typeof document !== 'undefined') watchInput(document);
   for (const [name, element] of registered) {
-    if (registry.get(blockTag(name)) === undefined) registry.define(blockTag(name), element);
+    if ((only === undefined || only === blockTag(name)) && registry.get(blockTag(name)) === undefined) registry.define(blockTag(name), element);
   }
 }
