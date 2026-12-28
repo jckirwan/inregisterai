@@ -3,7 +3,7 @@ import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { Browser, Page } from 'playwright';
-import { chromium } from '../../../tools/browser/playwright.ts';
+import { chromium, iPhone, webkit, webkitInstalled } from '../../../tools/browser/playwright.ts';
 import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
@@ -356,4 +356,56 @@ describe('a press before the runtime', () => {
     expect(await opened(page)).toEqual(['edit']);
     await page.close();
   }, 30_000);
+});
+
+/** Moves the page in one turn, as a site does, with each entrance as far on as `at` says, and gives the least seen of each from then on. */
+const leastSeen = (page: Page, how: 'whole' | 'apart' | 'guide', at: number): Promise<number[]> =>
+  run(
+    page,
+    `(async () => {
+      const inside = root => [...root.querySelectorAll('[data-ir-enter]'), ...[...root.querySelectorAll('*')].flatMap(one => one.shadowRoot ? inside(one.shadowRoot) : [])];
+      const arrivals = inside(document);
+      for (const one of arrivals) for (const motion of one.getAnimations()) motion.currentTime = ${at} * motion.effect.getComputedTiming().endTime;
+      await new Promise(done => requestAnimationFrame(() => setTimeout(done)));
+      const least = arrivals.map(() => 1);
+      test.move('${how}');
+      for (let frame = 0; frame < 12; frame += 1) {
+        await new Promise(done => requestAnimationFrame(done));
+        arrivals.forEach((one, index) => { least[index] = Math.min(least[index], one.isConnected ? Number(getComputedStyle(one).opacity) : -1); });
+      }
+      return least;
+    })()`,
+  );
+
+async function readyToMove(from: Browser, options: Parameters<Browser['newPage']>[0] = {}): Promise<Page> {
+  const page = await from.newPage(options);
+  await page.goto(`http://localhost:${server.port}/t`);
+  await page.addScriptTag({ url: '/app.js', type: 'module' });
+  await page.waitForSelector('body[data-ready]');
+  return page;
+}
+
+describe('an entrance on a page that is moved plays once (issue 412)', () => {
+  for (const how of ['whole', 'apart', 'guide'] as const) {
+    test(`one that has played stays, in a part too: ${how}`, async () => {
+      const page = await readyToMove(browser);
+      expect(await leastSeen(page, how, 1)).toEqual([1, 1]);
+      await page.close();
+    });
+
+    test(`one half way goes on from there: ${how}`, async () => {
+      const page = await readyToMove(browser);
+      const least = await leastSeen(page, how, 0.5);
+      expect(least).toHaveLength(2);
+      for (const one of least) expect(one).toBeGreaterThan(0.3);
+      await page.close();
+    });
+  }
+
+  test.skipIf(!webkitInstalled())('on an iPhone, in WebKit', async () => {
+    const phone = await webkit.launch();
+    const page = await readyToMove(phone, iPhone);
+    expect(await leastSeen(page, 'guide', 1)).toEqual([1, 1]);
+    await phone.close();
+  }, 60_000);
 });

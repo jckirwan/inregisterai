@@ -4,7 +4,17 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## 0.20.0 - Unreleased
+## 0.20.1 - Unreleased
+
+### Fixed
+
+- A page moved with `moveDrawnPage` no longer plays its entrances twice. What had arrived stays, and what was half way goes on from there, in a part too (#412).
+
+### Upgrading from 0.20.0
+
+- Take the release, run `generate` again, and build and deploy the site. Nothing else is asked of a site.
+
+## 0.20.0 - 2026-12-28
 
 ### Added
 

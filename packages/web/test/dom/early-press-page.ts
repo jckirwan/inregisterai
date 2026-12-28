@@ -41,7 +41,8 @@ const written = {
     ...lines(60),
     button('Open last', { open: 'edit' }),
     ...lines(30),
-    { stack: { part: true, children: [button('Open apart', { open: 'apart' }), { dialog: { handle: 'apart', title: 'Apart', closelabel: 'Close apart', body: [{ 'text-field': { name: 'apart', label: 'Apart' } }] } }] } },
+    { stack: { enter: 'rise', children: [{ text: { text: 'Arrives' } }] } },
+    { stack: { part: true, children: [{ stack: { enter: 'rise', children: [{ text: { text: 'Arrives apart' } }] } }, button('Open apart', { open: 'apart' }), { dialog: { handle: 'apart', title: 'Apart', closelabel: 'Close apart', body: [{ 'text-field': { name: 'apart', label: 'Apart' } }] } }] } },
   ],
 };
 
