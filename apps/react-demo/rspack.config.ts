@@ -1,9 +1,11 @@
-import { existsSync, readFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { defineConfig } from '@rspack/cli';
 import { rspack } from '@rspack/core';
+import type { Compiler } from '@rspack/core';
 import { fontHeadTags } from '../../packages/web/src/server/font-links.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
+import { carriedByTheSite } from './src/own-address.ts';
 import { PAGE_ACCEPT, mockMiddleware } from '../../packages/web/mock/routes.ts';
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -13,12 +15,44 @@ const here = (path: string): string => fileURLToPath(new URL(path, import.meta.u
 const FIRST_BRAND = 'a';
 const definitionFile = here('../../generated/web/definition.json');
 if (!existsSync(definitionFile)) throw new Error('generated/web/definition.json is missing. Run `bun run generate` first.');
-const fontTags = fontHeadTags((JSON.parse(readFileSync(definitionFile, 'utf8')) as WebDefinition).fonts, FIRST_BRAND);
+const definition = JSON.parse(readFileSync(definitionFile, 'utf8')) as WebDefinition;
+
+/**
+ * The font and picture files this build carries. Built with a registry, the generator writes their addresses on the registry's
+ * origin. The visitor asks this site for them instead: one connection, already open, and the host's own cache.
+ */
+const carried = readdirSync(here('../../generated/web/assets/files')).sort();
+const own = (text: string): string => carriedByTheSite(text, definition.fonts?.base ?? '', carried);
+
+const fontTags = definition.fonts === undefined ? '' : own(fontHeadTags({ ...definition.fonts, base: '' }, FIRST_BRAND));
+/** The page asks the registry for its data as soon as its script runs, and by then the connection is open. */
+const registryTag = (definition.fonts?.base ?? '') === '' ? '' : `<link rel="preconnect" href="${definition.fonts?.base}" crossorigin>`;
+/** The site's icon is its logo, so a new logo is a new icon. `/favicon.ico` is for what asks for that name without reading the page. */
+const logo = definition.images?.items['logo']?.variants['default']?.url;
+const iconTags = `<link rel="icon" href="/favicon.ico" sizes="32x32">${logo === undefined ? '' : `<link rel="icon" href="${own(logo)}" type="image/svg+xml">`}`;
+
+/** Points the stylesheet's font and picture addresses at this site, before the files get the names that say what is in them. */
+const ownAddresses = {
+  name: 'own-addresses',
+  apply(compiler: Compiler): void {
+    compiler.hooks.thisCompilation.tap(this.name, compilation => {
+      compilation.hooks.processAssets.tap({ name: this.name, stage: rspack.Compilation.PROCESS_ASSETS_STAGE_PRE_PROCESS }, assets => {
+        for (const name of Object.keys(assets)) if (name.endsWith('.css')) compilation.updateAsset(name, new rspack.sources.RawSource(own(String(assets[name]?.source()))));
+      });
+    });
+  },
+};
 
 export default defineConfig({
   mode: isDev ? 'development' : 'production',
   entry: { main: './src/main.tsx' },
-  output: { path: here('./dist'), publicPath: '/', clean: true },
+  output: {
+    path: here('./dist'),
+    publicPath: '/',
+    clean: true,
+    // A name that says what is in the file, so a browser may keep it for good (`/static/` in vercel.json). index.html is asked for each time.
+    ...(isDev ? {} : { filename: 'static/[name].[contenthash].js', cssFilename: 'static/[name].[contenthash].css' }),
+  },
   resolve: {
     extensions: ['...', '.ts', '.tsx'],
     // The generated contract files sit outside any package, so their imports are looked up from this app.
@@ -42,17 +76,19 @@ export default defineConfig({
     ],
   },
   plugins: [
-    new rspack.HtmlRspackPlugin({ template: './index.html', templateParameters: { fontTags } }),
+    new rspack.HtmlRspackPlugin({ template: './index.html', templateParameters: { headTags: [fontTags, registryTag, iconTags].join('\n') } }),
+    ownAddresses,
     // The font files the brand stylesheet asks for, as the generator wrote them, byte for byte.
     new rspack.CopyRspackPlugin({
       patterns: [
+        { from: here('./public') },
         { from: here('../../generated/web/assets'), to: 'assets' },
         // Each owner's code at its stable address, so a page can warm it and load it from the site.
         { from: here('../../generated/web/owners'), to: 'owners', noErrorOnMissing: true },
       ],
     }),
     // The address of the site's registry service, when it is built with one.
-    new rspack.DefinePlugin({ 'process.env.INREGISTER_URL': JSON.stringify(process.env.INREGISTER_URL ?? '') }),
+    new rspack.DefinePlugin({ 'process.env.INREGISTER_URL': JSON.stringify(process.env.INREGISTER_URL ?? ''), 'process.env.CARRIED_FILES': JSON.stringify(carried.join(' ')) }),
   ],
   devServer: {
     port: 4301,

@@ -1,7 +1,8 @@
-import { definition as built, followDefinition } from '@inregister/web';
+import { definition as built, followDefinition, useDefinition } from '@inregister/web';
 import type { LiveApp, WebDefinition } from '@inregister/web';
 import { useSyncExternalStore } from 'react';
 import { whatItIs } from './live-message.ts';
+import { carriedByTheSite, withPictures } from './own-address.ts';
 
 /**
  * The address of this site's registry service, set when the site is built. Left empty, the site is drawn from the files
@@ -9,7 +10,19 @@ import { whatItIs } from './live-message.ts';
  */
 export const REGISTRY: string = (process.env['INREGISTER_URL'] ?? '').replace(/\/+$/, '');
 
+const CARRIED = (process.env['CARRIED_FILES'] ?? '').split(' ');
+/** The origin the registry writes its font and picture files on. */
+const FILES_AT = REGISTRY === '' ? '' : new URL(REGISTRY).origin;
+const own = (text: string): string => carriedByTheSite(text, FILES_AT, CARRIED);
+
+// `built` itself keeps the registry's addresses: its pieces are compared with the registry's by hash.
 let current: WebDefinition = built;
+/** Makes a definition the one that is drawn, by the page and by an atom that wakes outside a drawing. */
+const draw = (definition: WebDefinition): void => {
+  current = withPictures(definition, own);
+  useDefinition(current);
+};
+draw(built);
 const listeners = new Set<() => void>();
 const appListeners = new Set<(app: LiveApp) => void>();
 let app: LiveApp | undefined;
@@ -27,7 +40,7 @@ const following =
       followDefinition(REGISTRY, {
         built,
         onDefinition: definition => {
-          current = definition;
+          draw(definition);
           for (const listener of listeners) listener();
         },
         onApp: next => {
@@ -64,7 +77,7 @@ const following =
           }
           // `followDefinition` raises `ir-brand` once this is done, for what reads the brand in script, such as the theme
           // picker. Raising it here too would make each of them read, and the browser work out every style, twice (#418).
-          sheet.textContent = value;
+          sheet.textContent = own(value);
         },
       });
 
@@ -87,7 +100,7 @@ const subscribe = onLiveDefinition;
 export const liveDefinition = (): WebDefinition => current;
 
 /** The definition as it stands now. A component that uses it is drawn again when the registry accepts a change. */
-export const useLiveDefinition = (): WebDefinition => useSyncExternalStore(subscribe, liveDefinition);
+export const useLiveDefinition = (): WebDefinition => useSyncExternalStore(subscribe, liveDefinition, liveDefinition);
 
 /** Follows a live key of the registry, such as a `changed:` key. Runs `onSignal` each time its value changes after the first. Returns the way to stop. */
 export const followKey = (key: string, onSignal: () => void): (() => void) => {

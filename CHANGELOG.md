@@ -18,6 +18,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A page drawn on a server shows what each control was given: a switch that is on, a slider's value, a date, a colour. The HTML held none of it, so each showed as empty or off, and stayed so once the page woke (#420).
 - A page drawn on a server is laid out the same before and after the browser wakes it (#421):
   - Columns that follow a container are drawn at the count that fits from the start. They were one column until the page woke.
   - A masonry has its gap between blocks before they are placed, and leaves no empty gap under its last block.
