@@ -1,65 +1,78 @@
 /* Brand A, its dark side (0130): only what differs when the reader asks for dark. It is still brand a. */
+/* Copper on warm charcoal. A field sits below the page, a card above it, and a menu or dialog above that. */
 
 --color-scheme: dark;
 
---palette-night: #101522;
---palette-dusk: #19213A;
---palette-moon: #E8ECF8;
---palette-haze: #AAB4D4;
---palette-shade: #33406A;
---palette-slate-light: #7A86AE;
---palette-sky: #8EA2FF;
---palette-coral: #FFA39B;
+--palette-night: #14100E;
+--palette-well: #0C0907;
+--palette-dusk: #211B17;
+--palette-moon: #EEE9E1;
+--palette-haze: #B4ABA0;
+--palette-shade: #3F3732;
+--palette-edge: #877A70;
+--palette-ember: #EE985A;
+--palette-coral: #F48998;
+--palette-cream: #EDD696;
+
+/* The full-width bands: a deep fill with light words, so no section of a dark page is a light or a bright slab. */
+--palette-band-strong: #4F2815;
+--palette-band-strong-text: var(--palette-moon);
+--palette-band-action: var(--palette-ember);
+--palette-band-action-text: var(--palette-night);
+--palette-band-inverse: #1E1814;
+--palette-band-inverse-text: var(--palette-moon);
 
 --color-surface: var(--palette-night);
 --color-text: var(--palette-moon);
 --color-muted: var(--palette-haze);
 --color-line: var(--palette-shade);
---color-action: var(--palette-sky);
---color-action-hover: #B4C2FF;
---color-secondary: #C9D1EC;
+--color-action: var(--palette-ember);
+--color-action-hover: #F7B47D;
+--color-secondary: #D3CDC4;
 --color-raised: var(--palette-dusk);
---color-overlay: var(--palette-dusk);
---color-accent: #5EEAD4;
+--color-overlay: #2C2521;
+--color-accent: #81CBC1;
 --color-danger: var(--palette-coral);
---color-warning: #F1A650;
---color-success: #4ACB76;
---color-disabled: #79809A;
+--color-warning: #E8D266;
+--color-success: #82CB92;
+--color-disabled: #7E7872;
 
---card-top-color: var(--palette-sky);
+--card-top-color: var(--palette-ember);
 
---button-surface: var(--palette-sky);
+--button-surface: var(--palette-ember);
 --button-text: var(--palette-night);
---button-border-color: var(--palette-sky);
+--button-border-color: var(--palette-ember);
 --button-hover-text: var(--palette-night);
---button-secondary-border-color: var(--palette-slate-light);
---button-secondary-hover-border-color: var(--palette-sky);
+--button-secondary-border-color: var(--palette-edge);
+--button-secondary-hover-border-color: var(--palette-ember);
 --button-danger-text: var(--palette-night);
---button-danger-hover-surface: #FFC2BC;
+--button-danger-hover-surface: #F9B1B9;
 --button-danger-hover-text: var(--palette-night);
---button-danger-hover-border-color: #FFC2BC;
+--button-danger-hover-border-color: #F9B1B9;
 
---field-surface: var(--palette-night);
---field-line: var(--palette-slate-light);
---pick-surface: var(--palette-night);
---pick-line: var(--palette-sky);
+--field-surface: var(--palette-well);
+--field-line: var(--palette-edge);
+--pick-surface: var(--palette-well);
+--pick-line: var(--palette-ember);
 
---badge-surface: var(--palette-dusk);
+--badge-surface: #322924;
 --badge-text: var(--palette-moon);
 --badge-border-color: var(--palette-shade);
---highlight-surface: #212B4A;
+--highlight-surface: #362D26;
 
---avatar-surface: var(--palette-sky);
+--avatar-surface: var(--palette-ember);
 --avatar-text: var(--palette-night);
---mark-surface: #5A4A0C;
---mark-text: var(--palette-moon);
---dialog-backdrop: #05070D;
+--mark-surface: var(--palette-cream);
+--mark-text: var(--palette-night);
+--dialog-backdrop: #030202;
 --tip-surface: var(--palette-moon);
 --tip-text: var(--palette-night);
 
---inverse-accent: #0B6654;
---inverse-raised: #FFFFFF;
---inverse-line: #C5CEE6;
+/* An inverse panel's words are the page's own dark colour, so its fill is a middle tone and not white. */
+--inverse-panel: #B3A99E;
+--inverse-accent: #0F3E39;
+--inverse-raised: #CAC3B9;
+--inverse-line: #897E74;
 
 --data-1: #8CB1E4;
 --data-1-text: #000000;
@@ -78,10 +91,13 @@
 --data-8: #E79A9A;
 --data-8-text: #000000;
 
---ring-thin: 0 0 0 2px var(--palette-sky);
---ring-thick: 0 0 0 4px var(--palette-sky);
---glow-soft: 0 0 16px 2px rgb(142 162 255 / 0.3);
---glow-strong: 0 0 32px 8px rgb(142 162 255 / 0.45);
+--page-backdrop-1: transparent;
+--page-backdrop-2: transparent;
+
+--ring-thin: 0 0 0 2px var(--palette-ember);
+--ring-thick: 0 0 0 4px var(--palette-ember);
+--glow-soft: 0 0 16px 2px rgb(238 152 90 / 0.18);
+--glow-strong: 0 0 32px 8px rgb(238 152 90 / 0.3);
 
 --shadow-low: 0 1px 2px rgb(0 0 0 / 0.5);
 --shadow-raised: 0 2px 8px -2px rgb(0 0 0 / 0.6);

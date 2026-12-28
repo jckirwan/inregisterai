@@ -1,19 +1,28 @@
 /* Brand A's dark side for a reader who asks for more contrast (0130): only what differs from the dark side. */
 
---palette-night: #05070D;
+--palette-night: #080504;
+--palette-well: #040302;
+--palette-dusk: #15100D;
 --palette-moon: #FFFFFF;
---palette-haze: #D3D9EE;
---palette-shade: #8A94BC;
---palette-slate-light: #A6B0D6;
---palette-sky: #B9C6FF;
---palette-coral: #FFC2BC;
+--palette-haze: #DFD6CB;
+--palette-shade: #9D938C;
+--palette-edge: #BCAEA3;
+--palette-ember: #F9C18B;
+--palette-coral: #FEBDC4;
 
---color-action-hover: #D5DDFF;
---color-disabled: #A9AFC4;
---color-success: #7EE0A0;
---color-warning: #FFC27A;
+--palette-band-strong: #3A1503;
+--palette-band-inverse: #110C08;
 
---inverse-accent: #08574A;
+--color-action-hover: #F8D8B4;
+--color-overlay: #1D1712;
+--color-disabled: #B3ADA6;
+--color-success: #9FE9AE;
+--color-warning: #EED86D;
+
+--inverse-panel: #CDC2B7;
+--inverse-raised: #DED6CC;
+--inverse-accent: #002622;
+--inverse-line: #5D534A;
 
 --field-border-width: 3px;
 --rule-width: 2px;
