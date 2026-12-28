@@ -30,6 +30,6 @@ describe('the sample report', () => {
     const sources = vercel.rewrites.map(rewrite => rewrite.source);
     const sample = vercel.rewrites.find(rewrite => rewrite.source === '/scan/sample');
     expect(sample?.destination).toBe('/scan/sample/index.html');
-    expect(sources.indexOf('/scan/sample')).toBeLessThan(sources.indexOf('/(.*)'));
+    expect(sources.indexOf('/scan/sample')).toBeLessThan(vercel.rewrites.findIndex(rewrite => rewrite.destination === '/index.html'));
   });
 });
