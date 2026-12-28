@@ -71,8 +71,39 @@ const unfiltered = renderPageToHtml({ definition: listBundle as never, page: 'li
 const namePage = { name: 'name-page', level: 'page', kind: 'composition', route: '/name', purpose: 'Test page.', composition: [{ use: 'text-field', props: { name: 'name', labelplace: 'inside', value: { $bind: 'content.title' } }, text: { label: 'Name' } }] };
 const nameHtml = renderPageToHtml({ definition: { ...bundle, entries: { ...bundle.entries, [namePage.name]: namePage } } as never, page: 'name-page', content: { title: 'Ada' } });
 
+// A secret is in no part of the HTML, whatever its control made of it (issue 434). Each field is given its own words, so one that
+// is still there is named.
+const field = (name: string, props: object, text: object = { label: 'Field' }): object => ({ use: 'text-field', props: { name, ...props }, text });
+const secretPage = {
+  name: 'secret-page',
+  level: 'page',
+  kind: 'composition',
+  route: '/secret',
+  purpose: 'Test page.',
+  composition: [
+    field('password', { kind: 'password', value: 'hush-password' }),
+    // An input drops a line break, so what it holds is not what its atom was given.
+    field('newline', { kind: 'password', value: 'hush-newline\n' }),
+    field('unlabelled', { kind: 'password', value: 'hush-unlabelled' }, {}),
+    field('empty', { kind: 'password', value: '\n' }),
+    field('code', { autocomplete: 'one-time-code', value: 'hush-code' }),
+    field('current', { autocomplete: 'current-password', value: 'hush-current\n' }),
+    field('next', { autocomplete: 'section-a new-password', value: 'hush-next' }),
+    field('card', { autocomplete: 'billing cc-number', value: 'hush-card' }),
+    field('csc', { autocomplete: 'CC-CSC', value: 'hush-csc' }),
+    field('expiry', { autocomplete: 'cc-exp', value: 'hush-expiry' }),
+    field('plain', { autocomplete: 'email', value: 'shown@site.example' }),
+  ],
+};
+const secretHtml = renderPageToHtml({ definition: { ...bundle, entries: { ...bundle.entries, [secretPage.name]: secretPage } } as never, page: 'secret-page' });
+const fieldsWithValue = [...secretHtml.matchAll(/<ir-text-field [^>]*>/g)].filter(([tag]) => / value="/.test(tag)).map(([tag]) => / name="([^"]*)"/.exec(tag)?.[1]);
+
 console.log(
   JSON.stringify({
+    secretsLeft: secretHtml.match(/hush-[a-z]+/g) ?? [],
+    secretFields: secretHtml.split('<ir-text-field ').length - 1,
+    fieldsWithValue,
+    plainInputKept: /<input[^>]* value="shown@site.example"/.test(secretHtml),
     insideLabelRaised: /<label[^>]*ir:top-0[^>]*>Name<\/label>/.test(nameHtml),
     columnsLeftToCss: columnsHtml.includes('data-ir-server="s2"') && !/<ir-columns[^>]*style=/.test(columnsHtml),
     columnsQuiet: columnsHtml.includes('<ir-columns') && warned.length === 0,

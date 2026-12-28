@@ -387,7 +387,7 @@ export class IrTable extends IrBlock {
     this.#header = table.tHead ?? undefined;
     this.#body = table.tBodies[0];
     this.#group = table.querySelector<HTMLTableColElement>(':scope > colgroup') ?? undefined;
-    const rows = [...(this.#body?.rows ?? [])];
+    const rows = [...(this.#body?.children ?? [])] as HTMLTableRowElement[];
     this.#rows = new Map(rows.flatMap(row => (row.firstElementChild?.firstElementChild ? [[row.firstElementChild.firstElementChild, row] as const] : [])));
     this.#order = rows;
     // Each cell holds its own blocks, floats and all. The empty cells that fill out a short row hold none.

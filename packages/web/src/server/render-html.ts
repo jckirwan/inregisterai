@@ -88,38 +88,60 @@ function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layou
 }
 
 /**
+ * What a field may ask for, in `autocomplete`, that makes its value one a server's HTML never holds: a password, a one-time code,
+ * and a payment card's number, code and expiry. Any one of these words, among others such as `section-pay billing`, is enough.
+ */
+const SECRET_ASKS: readonly string[] = ['current-password', 'new-password', 'one-time-code', 'cc-number', 'cc-csc', 'cc-exp', 'cc-exp-month', 'cc-exp-year'];
+
+/**
+ * Does this control, or this atom, say that what it holds is a secret? It does when its `kind` (the product's text field) or its
+ * `type` (an input, or a company's own field) is `password`, when its `type` is `hidden`, or when it asks for one of `SECRET_ASKS`.
+ */
+function saysSecret(element: Element): boolean {
+  const said = (name: string): string => (element.getAttribute(name) ?? '').trim().toLowerCase();
+  return said('kind') === 'password' || ['password', 'hidden'].includes(said('type')) || said('autocomplete').split(/\s+/).some(word => SECRET_ASKS.includes(word));
+}
+
+/** The atom a control belongs to: the nearest custom element round it. */
+function ownerOf(control: Element): Element | undefined {
+  for (let at = control.parentElement; at !== null; at = at.parentElement) if (at.localName.includes('-')) return at;
+  return undefined;
+}
+
+/**
  * Writes what each control holds into its HTML: its value, whether it is ticked, which choices are picked. Those are properties,
  * which HTML does not carry, so a switch that is on would show as off (issue 420). What it writes is where the control starts, so
  * the browser's runtime can tell what a reader has changed since from what the server gave (`keepTyped`).
  *
- * A secret is never written (`isSecretField`): a password, a one-time code or a hidden value. Nor is it left on the atom round
- * the control, which the page gives it again as it wakes. A file control has nothing that HTML can say.
+ * A secret is never written (`saysSecret`), and it is taken off the atom that was given it, which the page gives it again as it
+ * wakes. That goes by whose it is and never by comparing values, since a control may hold a value written another way, or none,
+ * and an atom with no label draws no control at all. A file control has nothing that HTML can say.
  */
 function sayControls(root: ParentNode): void {
+  const secret = new Set<Element>([...root.querySelectorAll('*')].filter(element => element.localName.includes('-') && saysSecret(element)));
+  const hushed = (control: HTMLInputElement | HTMLTextAreaElement): boolean => {
+    const owner = ownerOf(control);
+    if (!isSecretField(control) && !saysSecret(control) && (owner === undefined || !secret.has(owner))) return false;
+    if (owner !== undefined) secret.add(owner);
+    control.removeAttribute('value');
+    return true;
+  };
   for (const input of root.querySelectorAll('input')) {
-    if (isSecretField(input)) hush(input);
-    else if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
-    else if (input.type !== 'file' && input.value !== '') input.setAttribute('value', input.value);
+    // Whether a box is ticked is no secret, whatever its atom asks for, and its value is only what it is called.
+    if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
+    else if (!hushed(input) && input.type !== 'file' && input.value !== '') input.setAttribute('value', input.value);
   }
   for (const area of root.querySelectorAll('textarea')) {
-    if (isSecretField(area)) hush(area);
     // A browser drops one line break at the start of a textarea's HTML, so one that is part of the words is written twice.
+    if (hushed(area)) area.textContent = '';
     else if (area.value !== '') area.textContent = area.value.replace(/^\n/, '\n\n');
   }
+  for (const atom of secret) atom.removeAttribute('value');
   // Read whole before any is written, since marking one choice may change which the select has picked.
   for (const select of root.querySelectorAll('select')) {
     const picked = Array.from(select.options, option => option.selected);
     Array.from(select.options).forEach((option, index) => option.toggleAttribute('selected', picked[index] === true));
   }
-}
-
-/** Takes a secret out of the HTML: off the control, and off the atom that was given it. */
-function hush(control: HTMLInputElement | HTMLTextAreaElement): void {
-  const secret = control.value;
-  if (secret === '') return;
-  control.removeAttribute('value');
-  if (control.localName === 'textarea') control.textContent = '';
-  for (let at = control.parentElement; at !== null; at = at.parentElement) if (at.getAttribute('value') === secret) at.removeAttribute('value');
 }
 
 /**

@@ -218,9 +218,9 @@ export function keepTyped(target: HTMLElement, served = false): Typed {
     if (input instanceof HTMLInputElement && input.type === 'file') continue;
     // A password, a hidden value or a one-time code is never kept: the visitor types it again (security review 1).
     if (isSecretField(input)) continue;
+    if (input === focusedIn(target)) focused = key;
     if (served && !changedSince(input)) continue;
     values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
-    if (input === focusedIn(target)) focused = key;
   }
   return { values, focused };
 }

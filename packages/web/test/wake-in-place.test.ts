@@ -223,11 +223,14 @@ describe('a page a server drew, woken where it is', () => {
       async page => {
         // Emptied, ticked off and on again elsewhere: the reader's own are kept over what came later, and the rest is the page's.
         expect(await held(page)).toEqual({ ...later, typed: '', ticked: false, 'pick a': false, 'pick b': true });
+        // Being in a field changes nothing in it, and is kept all the same.
+        expect(await page.evaluate(() => (document.activeElement as HTMLInputElement).name)).toBe('word');
       },
       async page => {
         await page.locator('input[name=typed]').fill('');
         await page.locator('input[name=ticked]').click();
         await page.locator('input[name=pick][value=b]').click();
+        await page.locator('input[name=word]').focus();
       },
       { content: LATER },
     );

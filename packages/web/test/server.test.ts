@@ -6,8 +6,8 @@ describe('drawing a page on a server', () => {
   test('gives the words, the container, and CSS for columns only the browser could measure', () => {
     const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'server.dom.ts')], { stdout: 'pipe', stderr: 'pipe' });
     const lines = run.stdout.toString().trim().split('\n');
-    const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, boolean>;
+    const seen = JSON.parse(lines[lines.length - 1] ?? '{}') as Record<string, unknown>;
     expect(run.exitCode).toBe(0);
-    expect(seen).toEqual({ insideLabelRaised: true, columnsLeftToCss: true, columnsQuiet: true, addressDrawn: true, iconDrawn: true, hasTitle: true, words: true, container: true, baseRule: true, twoColumns: true, threeColumns: true, inTurn: true, noPlacement: true, partInLightDom: true, partAsDeclarativeShadow: true });
+    expect(seen).toEqual({ secretsLeft: [], secretFields: 11, fieldsWithValue: ['plain'], plainInputKept: true, insideLabelRaised: true, columnsLeftToCss: true, columnsQuiet: true, addressDrawn: true, iconDrawn: true, hasTitle: true, words: true, container: true, baseRule: true, twoColumns: true, threeColumns: true, inTurn: true, noPlacement: true, partInLightDom: true, partAsDeclarativeShadow: true });
   });
 });
