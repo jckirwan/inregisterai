@@ -1,3 +1,4 @@
+import { moveFocus } from '../quiet-focus.ts';
 import { partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
 
 /**
@@ -34,9 +35,10 @@ export const behaviour: Behaviour = {
               const stops = part === null ? [] : tabbable(part);
               // A grid or a list that holds one stop for the Tab key keeps it on what a person came for, such as the picked day.
               const first = stops.find(one => one.getAttribute('tabindex') === '0') ?? stops[0];
-              if (first !== undefined) return first.focus();
+              if (first !== undefined) return moveFocus(first);
               const control = context.control();
-              (control.hasAttribute('tabindex') ? control : tabbable(control)[0])?.focus();
+              const into = control.hasAttribute('tabindex') ? control : tabbable(control)[0];
+              if (into !== undefined) moveFocus(into);
             });
           }
         }
@@ -48,7 +50,7 @@ export const behaviour: Behaviour = {
             // A person who has already moved on, past the atom, keeps their place.
             const at = doc.activeElement;
             if (at !== null && at !== doc.body && at !== to && !element.contains(at)) return;
-            if (to?.isConnected === true && to.closest('[inert]') === null) to.focus();
+            if (to?.isConnected === true && to.closest('[inert]') === null) moveFocus(to);
           });
         }
         active = now;

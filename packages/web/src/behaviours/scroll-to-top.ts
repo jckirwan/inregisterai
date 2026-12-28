@@ -1,3 +1,4 @@
+import { moveFocus } from '../quiet-focus.ts';
 import { setAttr, type Behaviour } from './behaviour.ts';
 
 /** The buttons on the page now, each told when the page moves. One listener serves them all. */
@@ -32,7 +33,7 @@ export const behaviour: Behaviour = {
         page.setAttribute('tabindex', '-1');
         page.addEventListener('blur', () => page.removeAttribute('tabindex'), { once: true });
       }
-      page.focus({ preventScroll: true });
+      moveFocus(page, { preventScroll: true });
       window.scrollTo({ top: 0, behavior: context.lessMotion() ? 'instant' : 'smooth' });
     };
     element.addEventListener('click', go);

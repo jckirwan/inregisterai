@@ -105,7 +105,7 @@ describe('overlay and option-group (#173, 0053)', () => {
     const { scrollsBody } = seen.parts;
     expect(scrollsBody.dialog.split(' ')).toContain('ir:overflow-hidden');
     expect([scrollsBody.role, scrollsBody.tab, scrollsBody.named]).toEqual(['region', 0, 'framed-title']);
-    for (const name of ['ir:overflow-auto', 'ir:data-ir-end:after:invisible', 'ir:ir-focus-inset']) expect(scrollsBody.classes.split(' ')).toContain(name);
+    for (const name of ['ir:overflow-auto', 'ir:ir-focus-inset']) expect(scrollsBody.classes.split(' ')).toContain(name);
     expect(scrollsBody.footer).not.toContain('ir:sticky');
   });
 

@@ -1,5 +1,5 @@
 /**
- * Chromium for code that Bun runs: `import { chromium } from '<here>/tools/browser/playwright.ts'`.
+ * Chromium, and WebKit where it is installed, for code that Bun runs: `import { chromium } from '<here>/tools/browser/playwright.ts'`.
  *
  * Playwright driven from Bun hangs at random, in launch or goto, and `chromium.connect` to a browser server never
  * connects. So Node drives the browser. This is Playwright's own out-of-process mode, which its bindings for other
@@ -9,11 +9,13 @@
  * Each launch has a driver of its own, stopped when its browser closes. A driver whose parent exits stops by itself and
  * takes its browser with it.
  */
+import { existsSync } from 'node:fs';
 import { createRequire } from 'node:module';
-import type { Browser, BrowserType, LaunchOptions } from 'playwright';
+import { devices, webkit as theirs } from 'playwright';
+import type { Browser, BrowserContextOptions, BrowserType, LaunchOptions } from 'playwright';
 
 interface Driver {
-  readonly playwright: { readonly chromium: BrowserType };
+  readonly playwright: { readonly chromium: BrowserType; readonly webkit: BrowserType };
   stop(): Promise<void>;
 }
 
@@ -33,10 +35,10 @@ function startDriver(): Promise<Driver> {
   }
 }
 
-async function launch(options?: LaunchOptions): Promise<Browser> {
+async function launch(engine: 'chromium' | 'webkit', options?: LaunchOptions): Promise<Browser> {
   const driver = await startDriver();
   try {
-    const browser = await driver.playwright.chromium.launch(options);
+    const browser = await driver.playwright[engine].launch(options);
     const close = browser.close.bind(browser);
     browser.close = async given => {
       try {
@@ -52,4 +54,11 @@ async function launch(options?: LaunchOptions): Promise<Browser> {
   }
 }
 
-export const chromium: Pick<BrowserType, 'launch'> = { launch };
+export const chromium: Pick<BrowserType, 'launch'> = { launch: options => launch('chromium', options) };
+/** The engine of every browser on an iPhone. CI's test jobs do not install it, so a test that uses it is left out where it is not there. */
+export const webkit: Pick<BrowserType, 'launch'> = { launch: options => launch('webkit', options) };
+
+/** Whether WebKit is on this machine. Asking starts no browser. */
+export const webkitInstalled = (): boolean => existsSync(theirs.executablePath());
+/** The screen, the touch and the name of an iPhone, for a new page. */
+export const iPhone = devices['iPhone 15 Pro'] as BrowserContextOptions;

@@ -12,6 +12,7 @@
  * - Nothing took its place: focus goes to the first thing to press after where it was, or else the last one before,
  *   looking no further out than it must.
  */
+import { deepFocus, moveFocus } from '../quiet-focus.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
 
 interface Level {
@@ -31,13 +32,6 @@ export interface Way {
 
 /** How many replacements a drawing remembers, one inside another. */
 const WAYS = 8;
-
-/** The element that has focus, looked for inside parts too (0051). */
-function deepFocus(doc: Document): Element | null {
-  let at = doc.activeElement;
-  while (at?.shadowRoot?.activeElement) at = at.shadowRoot.activeElement;
-  return at;
-}
 
 const parentOf = (node: Node): Node | null => node.parentNode ?? (node as Partial<ShadowRoot>).host ?? null;
 
@@ -98,7 +92,7 @@ export function keepFocus(root: HTMLElement, ways: Way[]): () => void {
     // What the press did may have put focus somewhere already, such as in a window it opened.
     if (now !== null && now !== doc.body && now !== held && !gone(now)) return;
     const takes = (one: HTMLElement): boolean => {
-      one.focus();
+      moveFocus(one);
       return deepFocus(doc) === one;
     };
     for (const [depth, level] of levels.entries()) {

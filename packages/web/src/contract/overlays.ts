@@ -29,6 +29,7 @@
  *
  * Popovers and menus are not on this stack: the browser's own light-dismiss stack holds them.
  */
+import { moveFocus } from '../quiet-focus.ts';
 
 /** What an overlay tells the stack when it registers. */
 export interface OverlayEntry {
@@ -134,7 +135,7 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       for (const listener of [...listeners]) listener();
       const to = focusBack;
       focusBack = undefined;
-      if (to?.isConnected === true && to.closest('[inert]') === null) to.focus();
+      if (to?.isConnected === true && to.closest('[inert]') === null) moveFocus(to);
     });
   };
 
