@@ -1,0 +1,160 @@
+/**
+ * `bun run wake-cost`: what waking a page a server drew costs a slow phone, in a real browser (Chromium), issue 422.
+ *
+ * It draws a page of about 2,800 elements on the server (`page.ts`), serves it with its first styles, wakes it as a site does
+ * (`entry.ts`) with the processor slowed four times and a slow connection, and splits the work into its parts. It says too
+ * when the largest paint came, and what it was.
+ *
+ * Options: `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
+ * `--no-wake` each take one thing away, to see what the largest paint waits for; `--late` wakes the page after the stylesheets
+ * have been applied; `--whole` links the whole stylesheets.
+ */
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { gzipSync } from 'node:zlib';
+import { chromium } from '../browser/playwright.ts';
+import { devices } from 'playwright';
+import { loadDefinition } from '../../packages/definition/src/index.ts';
+import { brandStylesheet } from '../../packages/generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
+import { firstStyles } from '../../packages/web/src/server/first-styles.ts';
+import { PAGE } from './page.ts';
+
+const args = process.argv.slice(2);
+const has = (name: string): boolean => args.includes(`--${name}`);
+const RUNS = has('runs') ? Number(args[args.indexOf('--runs') + 1]) : 5;
+const ROOT = resolve(import.meta.dir, '..', '..');
+const out = mkdtempSync(join(tmpdir(), 'ir-wake-cost-'));
+
+const drawn = Bun.spawnSync(['bun', join(import.meta.dir, 'server-draw.ts'), join(out, 'page.html'), join(out, 'definition.json')], { stdout: 'inherit', stderr: 'inherit' });
+if (drawn.exitCode !== 0) process.exit(1);
+let html = readFileSync(join(out, 'page.html'), 'utf8').replace(/^<div /, `<ir-page page="${PAGE}" `).replace(/<\/div>$/, '</ir-page>');
+if (has('no-entrance')) html = html.replaceAll(/ data-ir-enter="\w+"/g, '');
+
+const definition = loadDefinition(join(ROOT, 'definition'));
+const sheets = [
+  { href: '/atoms.css', css: await blocksStylesheet(join(ROOT, 'packages', 'web', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder))) },
+  { href: '/brands.css', css: brandStylesheet(definition) },
+];
+const built = await Bun.build({ entrypoints: [join(import.meta.dir, 'entry.ts')], outdir: out, target: 'browser', naming: 'app.js', minify: !has('profile'), define: { 'process.env': JSON.stringify({ NODE_ENV: 'production' }) } });
+if (!built.success) {
+  for (const log of built.logs) console.error(String(log));
+  process.exit(1);
+}
+const head = has('whole') ? sheets.map(one => `<link rel="stylesheet" href="${one.href}">`).join('') : firstStyles({ html, sheets, brand: 'a' }).tags;
+const document_ = `<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Wake cost</title>${head}</head><body style="margin:0">${html}${has('no-wake') ? '' : '<script type="module" src="/app.js"></script>'}</body></html>`;
+const files: Record<string, readonly [string, string]> = {
+  '/': [document_, 'text/html'],
+  '/atoms.css': [sheets[0]?.css ?? '', 'text/css'],
+  '/brands.css': [sheets[1]?.css ?? '', 'text/css'],
+  '/app.js': [readFileSync(join(out, 'app.js'), 'utf8'), 'text/javascript'],
+  '/definition.json': [readFileSync(join(out, 'definition.json'), 'utf8'), 'application/json'],
+};
+const server = Bun.serve({
+  port: 0,
+  fetch(request) {
+    const path = new URL(request.url).pathname;
+    const file = files[path];
+    if (file !== undefined) return new Response(gzipSync(file[0]), { headers: { 'content-type': file[1], 'content-encoding': 'gzip' } });
+    if (path.startsWith('/assets/files/') && !has('no-fonts')) return new Response(Bun.file(join(ROOT, 'generated', 'web', path)));
+    return new Response('', { status: 404 });
+  },
+});
+
+interface TraceEvent { readonly name: string; readonly ts: number; readonly dur?: number; readonly tid: number; readonly pid: number; readonly args?: { readonly data?: { readonly message?: string } } }
+interface Run { readonly [name: string]: number }
+
+const middle = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+const browser = await chromium.launch();
+const runs: Run[] = [];
+let largest = '';
+let shown = 0;
+const inside = new Map<string, number>();
+try {
+  for (let run = 0; run < RUNS; run += 1) {
+    const context = await browser.newContext({ ...devices['Pixel 7'] });
+    const page = await context.newPage();
+    page.on('pageerror', error => console.error(`page error: ${error.message}`));
+    const session = await context.newCDPSession(page);
+    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await session.send('Network.enable');
+    await session.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
+    await page.addInitScript(() => {
+      const seen: unknown[] = [];
+      Reflect.set(window, 'paints', seen);
+      new PerformanceObserver(list => {
+        for (const entry of list.getEntries() as (PerformanceEntry & { element?: Element; size: number })[]) seen.push({ at: entry.startTime, what: entry.element?.localName, words: entry.element?.textContent?.slice(0, 40), size: entry.size });
+      }).observe({ type: 'largest-contentful-paint', buffered: true });
+    });
+    const events: TraceEvent[] = [];
+    session.on('Tracing.dataCollected', ({ value }) => events.push(...(value as unknown as TraceEvent[])));
+    await session.send('Tracing.start', { transferMode: 'ReportEvents', traceConfig: { includedCategories: ['devtools.timeline', 'blink.user_timing', 'toplevel', 'disabled-by-default-devtools.timeline'] } });
+    if (has('profile')) {
+      await session.send('Profiler.enable');
+      await session.send('Profiler.setSamplingInterval', { interval: 200 });
+      await session.send('Profiler.start');
+    }
+    await page.goto(`http://localhost:${server.port}/${has('late') ? '?late' : ''}`);
+    await page.waitForTimeout(4500);
+    if (has('profile')) {
+      const { profile } = await session.send('Profiler.stop');
+      const nodes = new Map(profile.nodes.map(node => [node.id, node]));
+      const parent = new Map(profile.nodes.flatMap(node => (node.children ?? []).map(child => [child, node.id] as const)));
+      (profile.samples ?? []).forEach((id, index) => {
+        const names = new Set<string>();
+        for (let at: number | undefined = id; at !== undefined; at = parent.get(at)) names.add(nodes.get(at)?.callFrame.functionName || '(anonymous)');
+        for (const name of names) inside.set(name, (inside.get(name) ?? 0) + (profile.timeDeltas?.[index] ?? 0) / 1000 / RUNS);
+      });
+    }
+    const ended = new Promise(done => session.once('Tracing.tracingComplete', done));
+    await session.send('Tracing.end');
+    await ended;
+    const seen = await page.evaluate(() => ({
+      spent: Reflect.get(window, 'spent') as Record<string, number> | undefined,
+      paints: Reflect.get(window, 'paints') as { at: number; what?: string; words?: string; size: number }[],
+      first: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0,
+      count: document.querySelectorAll('ir-page *').length,
+    }));
+    shown = seen.count;
+    largest = seen.paints.map(one => `${Math.round(one.at)} ms ${one.what} "${one.words}" (${one.size})`).join(', then ');
+    const wake = events.find(event => event.name === 'wake');
+    const main = events.filter(event => event.tid === wake?.tid && event.pid === wake.pid && event.dur !== undefined && event.ts + event.dur >= wake.ts);
+    const tasks = main.filter(event => event.name === 'RunTask').map(event => ({ from: event.ts, ms: (event.dur ?? 0) / 1000 }));
+    if (has('tasks') && run === RUNS - 1) {
+      const named = (names: readonly string[], from: number, to: number): string => main.filter(event => names.includes(event.name) && event.ts >= from && event.ts < to).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0).toFixed(0);
+      for (const { from, ms } of tasks.filter(task => task.ms > 20)) console.log(`task at ${((from - (wake?.ts ?? 0)) / 1000).toFixed(0)} ms from the wake: ${ms.toFixed(0)} ms, of it script ${named(['FunctionCall', 'EvaluateScript', 'RunMicrotasks'], from, from + ms * 1000)}, style ${named(['UpdateLayoutTree'], from, from + ms * 1000)}, layout ${named(['Layout'], from, from + ms * 1000)}, before paint ${named(['PrePaint', 'Paint', 'Layerize', 'Commit'], from, from + ms * 1000)}`);
+    }
+    const total = (names: readonly string[]): number => main.filter(event => names.includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0);
+    const { define = 0, layer = 0, draw = 0, live = 0, records = 0 } = seen.spent ?? {};
+    runs.push({
+      'first paint': seen.first,
+      'largest paint': seen.paints.at(-1)?.at ?? 0,
+      'the wake, in script': layer + define + draw,
+      '  the contract layer and its answers': layer,
+      '  the atoms defined and woken': define,
+      '  the first draw over what is there': draw,
+      'live, after the wake began': live,
+      'style and layout before the wake': events.filter(event => event.tid === wake?.tid && event.pid === wake.pid && event.ts < wake.ts && ['UpdateLayoutTree', 'Layout'].includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0),
+      'style, from the wake on': total(['UpdateLayoutTree']),
+      'layout, from the wake on': total(['Layout']),
+      'longest task from the wake on': Math.max(0, ...tasks.map(task => task.ms)),
+      'blocking from the wake on': tasks.reduce((sum, task) => sum + Math.max(0, task.ms - 50), 0),
+      'tasks over 50 ms from the wake on': tasks.filter(task => task.ms > 50).length,
+      'changes to the page after the same answers came again': records,
+    });
+    await context.close();
+  }
+} finally {
+  await browser.close();
+  await server.stop(true);
+  rmSync(out, { recursive: true, force: true });
+}
+
+console.log(`${shown} elements, processor slowed 4 times, 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most:`);
+for (const name of Object.keys(runs[0] ?? {})) {
+  const values = runs.map(run => run[name] ?? 0);
+  console.log(`${name.padEnd(54)} ${middle(values).toFixed(0).padStart(5)}  (${Math.min(...values).toFixed(0)} to ${Math.max(...values).toFixed(0)})`);
+}
+console.log(`largest paint, last run: ${largest}`);
+if (has('profile')) for (const [name, ms] of [...inside].sort((a, b) => b[1] - a[1]).slice(0, 60)) console.log(`${ms.toFixed(1).padStart(8)} ms  ${name}`);

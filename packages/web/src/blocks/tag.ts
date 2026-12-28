@@ -63,7 +63,7 @@ export class IrTag extends IrBlock {
     tag.className = `${look} ${badgeSteps(name => (name === 'paddinginline' ? '' : this.scaleStep(name, '')), 'ir:min-h-(--tag-height)')} ${side} ${this.looks(['tracking'])} ${tight} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
     this.setText(words, this.getAttribute('label') ?? '');
-    tag.replaceChildren(words, ...this.#extras);
+    this.fillWith(tag, [words, ...this.#extras]);
   }
 }
 
