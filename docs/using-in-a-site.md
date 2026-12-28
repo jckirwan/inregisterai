@@ -706,6 +706,35 @@ A page with parts (`"part": true`) draws them in the light DOM by default, which
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 
+### The first paint
+
+A browser paints nothing until every stylesheet in the head has come. On a slow phone that is most of the wait. `firstStyles` writes the rules the drawn page uses into the page itself, and brings the whole sheets after it:
+
+```js
+const { tags } = server.firstStyles({
+  html, // the drawn page, and any HTML of your own around it
+  sheets: [
+    { href: '/vendor/inregister/web/ir-atoms.css', css: atomsCss },
+    { href: '/src/inregister/web/brands.css', css: brandsCss },
+    { href: '/site.css', css: siteCss },
+  ],
+  brand: 'a', // the brand on the page's root
+});
+```
+
+Put `tags` in the head in place of the links to those stylesheets, in the same order. A site with a content security policy passes its `nonce`. A framework that writes the head itself takes `css`, `script` and `hrefs` instead.
+
+The whole sheets take over together once all have come, and the first styles go. If one cannot be fetched, the first styles stay. Without scripts, the sheets are linked as usual.
+
+What a page draws later may need a rule the first styles left out. So wait for the whole sheets before the runtime takes the page over:
+
+```js
+await ir.stylesReady();
+ir.drawPage(target, options);
+```
+
+On a page with no first styles it waits for nothing ([0144](decisions/0144-a-drawn-page-is-ready-before-the-code.md)).
+
 `server.js` also exports `fontHeadTags(definition.fonts, brand)`. It gives the font preload tags for your page's head. See [Fonts](#fonts).
 
 ## Fonts

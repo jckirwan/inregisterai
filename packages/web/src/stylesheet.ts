@@ -463,6 +463,16 @@ export function checkStylesheets(mode?: StylesheetMode): void {
   }
 }
 
+/**
+ * Waits until the whole stylesheets are in, on a page that `firstStyles` drew for its first paint (0144). What a page draws
+ * later may use a class the first styles left out, so take the page over after this. On any other page there is nothing to
+ * wait for. A sheet that could not be fetched is not waited for either.
+ */
+export function stylesReady(): Promise<void> {
+  if (typeof document === 'undefined' || document.querySelector('link[data-ir-whole]') === null) return Promise.resolve();
+  return new Promise(resolve => document.addEventListener('ir-styles', () => resolve(), { once: true }));
+}
+
 /** For tests: forgets every install, as a new page would. */
 export function resetStylesheets(): void {
   const state = shared();
