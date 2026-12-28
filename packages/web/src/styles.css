@@ -1919,21 +1919,23 @@ html {
 /*
  * A block shown by `when` can arrive and leave with a step: fade, rise or slide. The time and pace are the brand's motion settings.
  * Nothing moves for a person who asked for less motion, and the block is simply there or gone.
+ * An arrival starts from 0.01 and not from 0. A browser leaves words at 0 out of the largest paint, and counts them only when something
+ * paints them again, such as a font or the page waking, a second or more after a person could read them (issue 422).
  */
 @keyframes ir-in-fade {
   from {
-    opacity: 0;
+    opacity: 0.01;
   }
 }
 @keyframes ir-in-rise {
   from {
-    opacity: 0;
+    opacity: 0.01;
     translate: 0 var(--motion-rise);
   }
 }
 @keyframes ir-in-slide {
   from {
-    opacity: 0;
+    opacity: 0.01;
     translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1)) 0;
   }
 }

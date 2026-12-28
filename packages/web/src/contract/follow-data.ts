@@ -135,8 +135,16 @@ export function followData(contract: ContractLayer, options: FollowOptions): Fol
     const look = (): void => {
       const now = handle.get();
       // Only a new answer or a new failure is news: a fetch starting changes nothing that is shown.
-      if (said !== undefined && now.status === said.status && Object.is(now.value, said.value) && now.error === said.error && now.status !== 'pending') return;
+      const same = said !== undefined && now.status === said.status && Object.is(now.value, said.value) && now.error === said.error && now.status !== 'pending';
+      const again = same && now.status === 'ready' && now.at !== said?.at;
+      if (same && !again) return;
       said = now;
+      if (again) clear();
+      if (again && record.has(name) && ownValue(status, name) === 'ready') {
+        // The same answer came again (issue 422): that is said, and nothing is mapped or drawn for it.
+        options.changed({ name, call: item.call, status: 'ready' });
+        return;
+      }
       if (now.status === 'ready') {
         settle(name, item, now.value);
       } else if (now.status === 'failed') {

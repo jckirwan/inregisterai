@@ -1,0 +1,80 @@
+/**
+ * Waking a page a server drew a little at a time (issue 422). The browser wakes every atom of one name as that name is defined,
+ * and a page has thousands of atoms, so waking them all in one turn held a slow phone still for a tenth of a second and more.
+ * Here the names are defined a few at a time, those nearest the top of the page first, and the browser may paint and answer a
+ * press between them. The page is then drawn over its atoms in one turn, as before.
+ *
+ * An atom that can raise an event is not woken early, since nothing hears it before the page is drawn: a calendar says its month as
+ * it wakes. Two wait for a press alone, and may: a button, whose early press is remembered elsewhere (issue 410), and a link, which
+ * the browser follows by itself.
+ *
+ * What a person may have changed is not woken early either: a field, and a window. A field draws its control again as it wakes, so it
+ * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too.
+ */
+import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register.ts';
+import type { WebDefinition } from '../definition.ts';
+import { ownValue } from '../own.ts';
+import { checkStylesheets } from '../stylesheet.ts';
+
+/** How long one turn defines atoms before it lets the browser in, in milliseconds. One name more may run past it. */
+const TURN = 12;
+const PRESSED: ReadonlySet<string> = new Set(['button', 'link']);
+const HELD = 'input, select, textarea, dialog, [contenteditable]';
+
+/** The page and the shadow roots of its parts. */
+const rootsOf = (page: ParentNode): ParentNode[] => [page, ...[...page.querySelectorAll('[data-ir-part]')].flatMap(part => (part.shadowRoot === null ? [] : rootsOf(part.shadowRoot)))];
+
+/** The names still to be defined that may wake before the page is drawn, in the order they come on it. None when it has none. */
+function sleeping(page: ParentNode, entries: WebDefinition['entries']): string[] {
+  const waiting = new Set([...registeredBlocks().keys()].map(blockTag).filter(tag => customElements.get(tag) === undefined));
+  if (waiting.size === 0) return [];
+  const found = new Set<string>();
+  const quiet = (name: string): boolean => {
+    const card = ownValue(entries, name);
+    return PRESSED.has(name) || (card !== undefined && Object.keys(card.events ?? {}).length === 0);
+  };
+  const held = new Set([...registeredBlocks().keys()].filter(name => !quiet(name)).map(blockTag));
+  for (const root of rootsOf(page)) {
+    for (const element of root.querySelectorAll('*')) if (waiting.has(element.localName)) found.add(element.localName);
+    // The atom a control is in is the nearest one round it.
+    for (const control of root.querySelectorAll(HELD)) {
+      for (let at: Element | null = control; at !== null; at = at.parentElement) {
+        if (!waiting.has(at.localName)) continue;
+        held.add(at.localName);
+        break;
+      }
+    }
+  }
+  const first = [...found].filter(tag => !held.has(tag));
+  // The names this page does not have come last. There is nothing of theirs to wake, but each still has to be defined.
+  return first.length === 0 ? [] : [...first, ...[...waiting].filter(tag => !found.has(tag) && !held.has(tag))];
+}
+
+/** Lets the browser paint, and answer a press, before what comes next. */
+const nextTurn = (): Promise<void> => {
+  const { scheduler } = globalThis as { scheduler?: { yield?: () => Promise<void> } };
+  return scheduler?.yield === undefined ? new Promise(resolve => setTimeout(resolve)) : scheduler.yield();
+};
+
+/**
+ * Defines the atoms on `page` over several turns, and settles when the page can be drawn. Nothing when there are none to wake,
+ * so a page drawn in the browser, or a second one a server drew, is drawn at once. `still` says whether it is still wanted.
+ */
+export function wakeInTurns(page: ParentNode, { entries }: WebDefinition, still: () => boolean): Promise<void> | undefined {
+  const tags = sleeping(page, entries);
+  if (tags.length === 0) return undefined;
+  return (async () => {
+    await nextTurn();
+    // The first atom to wake looks at the page's stylesheets, which is a turn's work by itself. After this it has been done.
+    if (still()) checkStylesheets();
+    for (let from = -Infinity; tags.length > 0; ) {
+      if (performance.now() - from > TURN) {
+        await nextTurn();
+        if (!still()) return;
+        from = performance.now();
+      }
+      defineRegistered(customElements, tags.shift());
+    }
+    await nextTurn();
+  })();
+}
