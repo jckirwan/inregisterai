@@ -1,7 +1,7 @@
 import type { Responsive } from '@inregister/definition';
 import { withIds } from '../blocks/ids.ts';
 import { atRoute, withServerDom } from './scope.ts';
-import { drawPage } from '../render/render-page.ts';
+import { drawPage, isSecretField } from '../render/render-page.ts';
 import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
 import { defaultDefinition } from '../defaults.ts';
@@ -88,17 +88,38 @@ function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layou
 }
 
 /**
- * Writes what each control holds into its HTML: its value, whether it is ticked, which choice is picked. Those are properties,
- * which HTML does not carry, so a switch that is on would show as off, and the browser's runtime would take that for what the
- * reader had chosen and keep it (issue 420). A password is never written.
+ * Writes what each control holds into its HTML: its value, whether it is ticked, which choices are picked. Those are properties,
+ * which HTML does not carry, so a switch that is on would show as off (issue 420). What it writes is where the control starts, so
+ * the browser's runtime can tell what a reader has changed since from what the server gave (`keepTyped`).
+ *
+ * A secret is never written (`isSecretField`): a password, a one-time code or a hidden value. Nor is it left on the atom round
+ * the control, which the page gives it again as it wakes. A file control has nothing that HTML can say.
  */
 function sayControls(root: ParentNode): void {
   for (const input of root.querySelectorAll('input')) {
-    if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
-    else if (input.type !== 'password' && input.type !== 'file' && input.value !== '') input.setAttribute('value', input.value);
+    if (isSecretField(input)) hush(input);
+    else if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
+    else if (input.type !== 'file' && input.value !== '') input.setAttribute('value', input.value);
   }
-  for (const area of root.querySelectorAll('textarea')) if (area.value !== '') area.textContent = area.value;
-  for (const select of root.querySelectorAll('select')) Array.from(select.options).forEach((option, index) => option.toggleAttribute('selected', index === select.selectedIndex));
+  for (const area of root.querySelectorAll('textarea')) {
+    if (isSecretField(area)) hush(area);
+    // A browser drops one line break at the start of a textarea's HTML, so one that is part of the words is written twice.
+    else if (area.value !== '') area.textContent = area.value.replace(/^\n/, '\n\n');
+  }
+  // Read whole before any is written, since marking one choice may change which the select has picked.
+  for (const select of root.querySelectorAll('select')) {
+    const picked = Array.from(select.options, option => option.selected);
+    Array.from(select.options).forEach((option, index) => option.toggleAttribute('selected', picked[index] === true));
+  }
+}
+
+/** Takes a secret out of the HTML: off the control, and off the atom that was given it. */
+function hush(control: HTMLInputElement | HTMLTextAreaElement): void {
+  const secret = control.value;
+  if (secret === '') return;
+  control.removeAttribute('value');
+  if (control.localName === 'textarea') control.textContent = '';
+  for (let at = control.parentElement; at !== null; at = at.parentElement) if (at.getAttribute('value') === secret) at.removeAttribute('value');
 }
 
 /**
@@ -127,9 +148,6 @@ function draw(options: ServerPageOptions): string {
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
     markMade(host);
     sayControls(host);
-    // What a select has picked is no part of its HTML, so its option says so. Left out, the reader sees the first choice, and it is
-    // kept as theirs when the page wakes (issue 421).
-    for (const select of host.querySelectorAll('select')) for (const option of select.options) option.toggleAttribute('selected', option.selected);
     const css = layoutCss(host);
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);

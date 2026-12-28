@@ -38,15 +38,15 @@ for (const file of files) if (!existsSync(here(`./dist${file}`))) problems.push(
 for (const [, href = ''] of html.matchAll(/<link rel="icon" href="([^"]+)"/g)) if (!existsSync(here(`./dist${href}`))) problems.push(`the icon ${href} is missing`);
 if (!existsSync(here('./dist/favicon.ico'))) problems.push('dist/favicon.ico is missing, so a browser that asks for it gets the page');
 
-// A drawn page holds its words and its first styles, so it paints before any script has run (record 0144). The first page always
-// is one. draw-pages.tsx says which others are, and each page has an HTML file of its own either way.
+// Each page is drawn ahead, in an HTML file of its own. It holds its words and its first styles, so it paints before any script
+// has run (record 0144).
 let drawn = 0;
 for (const route of pageRoutes()) {
   const file = here(`./dist/${htmlFileFor(route)}`);
   const page = existsSync(file) ? readFileSync(file, 'utf8') : '';
   if (page === '') problems.push(`${route} has no HTML at dist/${htmlFileFor(route)}`);
   if (page.includes('<div id="root"></div>')) {
-    if (route === '/') problems.push('the first page is not drawn');
+    problems.push(`${route} is not drawn`);
     continue;
   }
   drawn += 1;

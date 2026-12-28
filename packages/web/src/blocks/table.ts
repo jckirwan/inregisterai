@@ -372,8 +372,9 @@ export class IrTable extends IrBlock {
   }
 
   /**
-   * Takes over the table a server drew in this element (issue 184), with its rows, at the first change that would draw one:
-   * a second table would otherwise be made beside it and the server's rows would stay. Until then it is left as it is.
+   * Takes over the table a server drew in this element (issue 184), with its rows and the blocks in them, as it first wakes. The
+   * blocks are in their cells already, so none of them is a child of this element, and the page drawer's first word on what the
+   * slots hold draws nothing again (`takeHeld`). Read from anywhere else, the table would find no heads (issue 434).
    */
   #adopt(): void {
     const box = this.querySelector<HTMLDivElement>(':scope > div[role="region"]');
@@ -385,9 +386,14 @@ export class IrTable extends IrBlock {
     this.#own = (table.caption?.id ?? '').replace(/-caption$/, '') || nextId('ir-table');
     this.#header = table.tHead ?? undefined;
     this.#body = table.tBodies[0];
+    this.#group = table.querySelector<HTMLTableColElement>(':scope > colgroup') ?? undefined;
     const rows = [...(this.#body?.rows ?? [])];
     this.#rows = new Map(rows.flatMap(row => (row.firstElementChild?.firstElementChild ? [[row.firstElementChild.firstElementChild, row] as const] : [])));
     this.#order = rows;
+    // Each cell holds its own blocks, floats and all. The empty cells that fill out a short row hold none.
+    const inside = (cells: Iterable<Element>): HTMLElement[][] => [...cells].map(cell => [...cell.children].filter((one): one is HTMLElement => one instanceof HTMLElement)).filter(blocks => blocks.length > 0);
+    this.#heads = inside(this.#header?.firstElementChild?.children ?? []);
+    this.#cells = inside(rows.flatMap(row => [...row.children]));
     if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, table)).observe(table, { attributes: true, attributeFilter: ['role'] });
   }
 
@@ -401,6 +407,7 @@ export class IrTable extends IrBlock {
   protected override update(): void {
     if (this.hasAttribute('cut')) this.#words ??= new CutWords(this);
     this.paint('ir:block ir:min-w-0');
+    if (this.#box === undefined) this.#adopt();
     this.#take();
     const caption = this.getAttribute('caption') ?? '';
     if (caption === '' || this.#heads.length === 0) {
@@ -409,7 +416,6 @@ export class IrTable extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    if (this.#box === undefined) this.#adopt();
     if (this.#box === undefined) {
       this.#own = nextId('ir-table');
       const box = document.createElement('div');
@@ -456,13 +462,15 @@ export class IrTable extends IrBlock {
       const group = document.createElement('colgroup');
       for (const step of widths) {
         const column = document.createElement('col');
+        // As an attribute, which a server's drawing carries: the property alone left the column wide until it woke.
         // A column that fits is asked to be 1px and is never narrower than what is in it. A grid's fixed columns cannot do that.
-        if (step === 'fit' && !grid) column.width = '1';
+        if (step === 'fit' && !grid) column.setAttribute('width', '1');
         else if (step !== 'fit' && step !== 'rest') column.className = `ir-colwidth-${step}`;
         group.append(column);
       }
       if (grid && widths.length > 0) group.append(document.createElement('col'));
-      this.#group = group;
+      // The one a server drew is kept while it says the same, so its table is not taken apart to put in another.
+      if (this.#group?.isEqualNode(group) !== true) this.#group = group;
       this.#fixed = fixed;
     }
     const lead = this.scaleStep('firstweight', '') === '' ? '' : `ir-weight-${this.scaleStep('firstweight', '')}`;
