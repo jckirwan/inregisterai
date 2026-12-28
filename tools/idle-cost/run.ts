@@ -149,13 +149,15 @@ try {
 
   const browser = await chromium.launch();
   try {
+    const atRestCounts = new Map<string, number>();
     for (const route of wanted) {
       const seen = await measure(browser, new URL(route, base).href, budgets.moving[route] ?? [], budgets.leftBusy[route]?.animations ?? [], false);
       console.log(`${route.padEnd(24)} ${said(seen.idle)}`);
+      atRestCounts.set(route, seen.idle.styleRecalcs);
       failures.push(...seen.failures.map(line => `${route}: ${line}`));
     }
-    // A page with no looping motion of its own, so what is caught is what was put there.
-    const quiet = routes.find(route => budgets.moving[route] === undefined && budgets.leftBusy[route] === undefined);
+    // The quietest page with no motion named for it, so what is caught is what was put there.
+    const quiet = [...atRestCounts].filter(([route]) => budgets.moving[route] === undefined && budgets.leftBusy[route] === undefined).sort((a, b) => a[1] - b[1])[0]?.[0];
     const caught = await measure(browser, new URL(quiet ?? '/', base).href, [], [], true);
     console.log(`Self-check, ${quiet} with an animation of left: ${said(caught.idle)}`);
     if (judge(caught.idle, budgets.idle).length === 0) failures.push('self-check: an animation of left was not caught, so this gate cannot see a busy page');

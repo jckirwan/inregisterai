@@ -9,9 +9,9 @@ import { join } from 'node:path';
  */
 const SOURCE = join(import.meta.dir, '..', 'src');
 
-/** Properties that change where a box is or how big it is, in their physical and logical names. */
+/** Properties that change where a box is or how big it is, in their physical and logical names, or repaint it as it moves. */
 const LAYOUT =
-  /^(left|right|top|bottom|inset(-.+)?|(min-|max-)?(width|height|inline-size|block-size)|margin(-.+)?|padding(-.+)?|border(-.+)?-width|gap|row-gap|column-gap|flex(-basis|-grow|-shrink)?|grid(-.+)?|font(-size|-weight)?|line-height|letter-spacing)$/;
+  /^(left|right|top|bottom|inset(-.+)?|(min-|max-)?(width|height|inline-size|block-size)|margin(-.+)?|padding(-.+)?|border(-.+)?-width|gap|row-gap|column-gap|flex(-basis|-grow|-shrink)?|grid(-.+)?|font(-size|-weight)?|line-height|letter-spacing|background-position(-x|-y)?)$/;
 
 /**
  * A custom property in a keyframe keeps the animation on the main thread, so each one is listed here with its reason.
@@ -46,8 +46,8 @@ function refused(css: string): string[] {
 
 describe('keyframes do not animate layout', () => {
   test('the guard sees a layout property and an unlisted custom property, and lets the compositor ones pass', () => {
-    const css = '@media screen { @keyframes a { 0% { left: 0; opacity: 0 } to { margin-inline-start: 1px; translate: 100% 0 } } } @keyframes b { to { --x: 1; scale: 2 } }';
-    expect(refused(css)).toEqual(['@keyframes a animates left', '@keyframes a animates margin-inline-start', '@keyframes b animates --x']);
+    const css = '@media screen { @keyframes a { 0% { left: 0; opacity: 0 } to { margin-inline-start: 1px; translate: 100% 0 } } } @keyframes b { to { --x: 1; scale: 2; background-position-x: 0 } }';
+    expect(refused(css)).toEqual(['@keyframes a animates left', '@keyframes a animates margin-inline-start', '@keyframes b animates --x', '@keyframes b animates background-position-x']);
   });
 
   test("none of the product's stylesheets does", () => {
@@ -55,5 +55,17 @@ describe('keyframes do not animate layout', () => {
     const all = sheets.map(sheet => readFileSync(join(SOURCE, sheet), 'utf8')).join('\n');
     expect(keyframes(all).map(one => one.name)).toContain('ir-flow-in');
     expect(refused(all)).toEqual([]);
+  });
+});
+
+/** A utility such as `transition-[left]`, which moves a box by its layout while it plays (issue 423). */
+const MOVED = /transition-\[[^\]]*\b(left|right|top|bottom|inset|width|height|margin|padding)\b[^\]]*\]/g;
+
+describe("the atoms and a company's pictures do not transition layout", () => {
+  test('none does', () => {
+    const root = join(import.meta.dir, '..', '..', '..');
+    const files = ['packages/web/src/**/*.ts', 'registered/**/*.ts'].flatMap(pattern => [...new Bun.Glob(pattern).scanSync(root)]);
+    expect(files).toContain('registered/change-story/web.ts');
+    expect(files.flatMap(file => (readFileSync(join(root, file), 'utf8').match(MOVED) ?? []).map(found => `${file}: ${found}`))).toEqual([]);
   });
 });

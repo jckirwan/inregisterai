@@ -129,7 +129,7 @@ describe('a button shows that its action is working', () => {
   });
 
   test('the spinner draws in the shared ring, still for a person who asked for less motion', () => {
-    expect(read(join(BLOCKS, 'hold.ts'))).toContain('ir:motion-safe:animate-spin');
+    expect(read(join(BLOCKS, 'hold.ts'))).toContain('ir:motion-safe:ir-turning');
     expect(read(join(BLOCKS, 'hold.ts'))).toContain('ir:ir-ring-current');
     expect(utility('ir-ring-current')).toContain('border-radius: 50%');
   });
