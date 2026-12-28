@@ -88,6 +88,20 @@ function partsAsShadowRoots(root: Element, stylesheets: readonly string[], layou
 }
 
 /**
+ * Writes what each control holds into its HTML: its value, whether it is ticked, which choice is picked. Those are properties,
+ * which HTML does not carry, so a switch that is on would show as off, and the browser's runtime would take that for what the
+ * reader had chosen and keep it (issue 420). A password is never written.
+ */
+function sayControls(root: ParentNode): void {
+  for (const input of root.querySelectorAll('input')) {
+    if (input.type === 'checkbox' || input.type === 'radio') input.toggleAttribute('checked', input.checked);
+    else if (input.type !== 'password' && input.type !== 'file' && input.value !== '') input.setAttribute('value', input.value);
+  }
+  for (const area of root.querySelectorAll('textarea')) if (area.value !== '') area.textContent = area.value;
+  for (const select of root.querySelectorAll('select')) Array.from(select.options).forEach((option, index) => option.toggleAttribute('selected', index === select.selectedIndex));
+}
+
+/**
  * Draws a page on the server and gives its HTML: the page's own element with everything inside it, and a small
  * stylesheet for layout that only the browser can measure. Content is checked against the page's shape as in the browser.
  *
@@ -112,6 +126,7 @@ function draw(options: ServerPageOptions): string {
     early.mark();
     // Each element the runtime made is marked, so the browser's runtime adopts it instead of drawing it again (issue 184).
     markMade(host);
+    sayControls(host);
     // What a select has picked is no part of its HTML, so its option says so. Left out, the reader sees the first choice, and it is
     // kept as theirs when the page wakes (issue 421).
     for (const select of host.querySelectorAll('select')) for (const option of select.options) option.toggleAttribute('selected', option.selected);

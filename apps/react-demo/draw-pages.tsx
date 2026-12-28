@@ -30,10 +30,10 @@ const { store } = await import('./src/store.ts');
 registerOwnBlocks();
 
 /**
- * Atoms that draw themselves a second time, beside what is there, when they wake on a page a server drew. A page that holds one
- * is sent empty and drawn in the browser, as every page was before. Take an atom out once it takes over what a server drew.
+ * A table does not wake over the one a server drew until something in it changes: a wide one does not get its box that scrolls,
+ * and a grid keeps a Tab stop too many. A page that holds one is sent empty and drawn in the browser. Take this out once it does.
  */
-const DRAWN_TWICE = /<ir-(?:disclosure|select|option|suggestions)[\s>]/;
+const NOT_WOKEN = /<ir-table[\s>]/;
 
 const here = (path: string): string => fileURLToPath(new URL(path, import.meta.url));
 const shell = readFileSync(here('./dist/index.html'), 'utf8');
@@ -53,9 +53,9 @@ for (const route of pageRoutes()) {
   const heading = withServerDom(() => pageHeading(Object.assign(document.createElement('div'), { innerHTML: page })));
   const title = `<title>${text(route === '/' ? HOME_TITLE : documentTitle(heading, SITE))}</title>`;
   mkdirSync(dirname(file), { recursive: true });
-  if (DRAWN_TWICE.test(page)) {
+  if (NOT_WOKEN.test(page)) {
     writeFileSync(file, shell.replace(TITLE, () => title));
-    console.log(`${route} is left to the browser: it holds an atom that does not take over what a server drew.`);
+    console.log(`${route} is left to the browser: it holds a table.`);
     continue;
   }
   const html = renderToString(

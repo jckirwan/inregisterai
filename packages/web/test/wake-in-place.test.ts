@@ -148,4 +148,24 @@ describe('a page a server drew, woken where it is', () => {
       expect(await open(page)).toBe(false);
     }, page => page.getByText('More of it').click());
   }, 30_000);
+
+  test('each control shows what it was given, before it wakes and after', async () => {
+    /** The controls of the page of every atom that do not hold what their atom says. */
+    const wrong = (page: Page): Promise<{ seen: number; wrong: string[] }> =>
+      page.evaluate(() => {
+        const held = Array.from(document.querySelectorAll('ir-switch, ir-checkbox, ir-radio, ir-slider, ir-number-field, ir-date-field, ir-time-field, ir-colour-field, ir-select')).flatMap(atom => {
+          const control = atom.querySelector<HTMLInputElement | HTMLSelectElement>('input, select');
+          const ticks = control instanceof HTMLInputElement && (control.type === 'checkbox' || control.type === 'radio');
+          const said = atom.getAttribute(ticks ? 'checked' : 'value');
+          return control === null || said === null || said === '' ? [] : [{ name: `${atom.localName} ${control.name}`, said, shown: ticks ? String((control as HTMLInputElement).checked) : control.value }];
+        });
+        return { seen: held.length, wrong: held.filter(({ said, shown }) => said !== shown).map(({ name, said, shown }) => `${name}: ${said}, shown ${shown}`) };
+      });
+    const right = async (page: Page): Promise<void> => {
+      const { seen, wrong: found } = await wrong(page);
+      expect(seen).toBeGreaterThan(8);
+      expect(found).toEqual([]);
+    };
+    await wake('atoms-page', SCREENS.wide, right, right);
+  }, 30_000);
 });
