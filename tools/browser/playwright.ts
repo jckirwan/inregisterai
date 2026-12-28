@@ -66,3 +66,5 @@ export const webkit: Pick<BrowserType, 'launch'> = { launch: options => launch('
 export const webkitInstalled = (): boolean => process.env['USE_WEBKIT'] === '1' || (process.env['CI'] === undefined && existsSync(theirs.executablePath()));
 /** The screen, the touch and the name of an iPhone, for a new page. */
 export const iPhone = devices['iPhone 15 Pro'] as BrowserContextOptions;
+/** The screen, the touch and the name of an Android phone, for a new page. */
+export const pixel = devices['Pixel 7'] as BrowserContextOptions;
