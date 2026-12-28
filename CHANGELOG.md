@@ -4,7 +4,7 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
-## Unreleased
+## 0.20.0 - Unreleased
 
 ### Added
 
@@ -21,6 +21,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - The focus ring of a window's scrolling body takes the window's round corners, so they no longer cut it (#409).
 - The fade at the end of a window's scrolling body, and of a framed `scroll-box`, reaches the bottom edge whatever the room inside. Words no longer show below it. The fade of a `scroll-box` is not drawn in forced colours (#409).
 - `columns` and `masonry` no longer warn about a missing container when a page is drawn on a server, or before they are on the page. In a browser they still warn when there is none (#409).
+
+### Upgrading from 0.19.0
+
+- Take the release, run `generate` again, and build and deploy the site. Nothing else is asked of a site.
+- To paint sooner on a slow connection, a site that draws on a server takes up `firstStyles`, `stylesReady` and `earlyPress`. There is a [guide for Next.js](docs/using-in-a-site.md#with-nextjs) (0144, #410).
+- A brand that set `--dialog-fade` to `0px` because the fade stopped short can take that out (#409).
 
 ## 0.19.0 - 2026-12-28
 
