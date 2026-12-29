@@ -494,7 +494,7 @@ createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
 - Pages and the definition stay as they are. The answer goes into the one cache, so everything that shows the call changes together.
 - `sink.next(answer)` takes the whole answer, checked against what the call `returns`. `sink.next(last => answer)` makes the next from the last, for a message that holds one change. `sink.changed()` asks the call again.
 - The stream is open while a page shows the answer, one for each input. It ends a quarter of a second after the last part of a page showing it goes, and stays open if one shows it again by then. So a framework that mounts a part twice while developing opens one stream and asks once.
-- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
+- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, takes only [a stream your gateway holds](sign-in.md#a-live-answer-through-the-gateway), or `changes` on the call.
 - For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
 
 ## Rules on a field

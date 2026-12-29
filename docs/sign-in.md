@@ -54,7 +54,7 @@ const gateway = createGateway({
 if (gateway.owns(request.url)) return gateway.handle(request);
 ```
 
-It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it with `sessionCookie(session, { adapter: 'company-id' })`, so the gateway gives the session only to the adapter that issued it. A cookie you rename must still start with `__Host-`. Give `maxAge` (seconds) if your cookie has one: a renewed cookie keeps it.
+It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`, and `POST /stream/<name>` when you give it `streams`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it with `sessionCookie(session, { adapter: 'company-id' })`, so the gateway gives the session only to the adapter that issued it. A cookie you rename must still start with `__Host-`. Give `maxAge` (seconds) if your cookie has one: a renewed cookie keeps it.
 
 ### What the gateway asks of you
 
@@ -89,6 +89,40 @@ createGateway({ contract: GATEWAY_CONTRACT, files: { most: 10 * 1024 * 1024, wai
 - `atOnce`: calls with files at one time in this copy of the server. One more is answered 503.
 
 Your server or host may have a smaller limit of its own for a request. A call's `wait` is the time the API has to answer once the gateway has the files, so give a slow one up to 15000.
+
+### A live answer through the gateway
+
+A call whose token the gateway adds may stay live too ([0159](decisions/0159-the-gateway-may-hold-a-calls-stream.md)). Your gateway holds the backend's stream, so the token stays on your server. Say how to open it, by the call's name:
+
+```ts
+import { createGateway, eventsOf } from '@inregister/release/gateway';
+
+createGateway({
+  ...options,
+  streams: {
+    'orders.mine': async function* (send, { url, signal }) {
+      // `send` adds the token. `eventsOf` reads server-sent events.
+      for await (const event of eventsOf(await send(`${url}/live`, { signal }))) yield { next: JSON.parse(event.data) };
+    },
+  },
+});
+```
+
+Then name the same calls where the page makes its layer:
+
+```ts
+import { createContractLayer, gatewayStreams } from '@inregister/release/core';
+
+createContractLayer({ client, ...contract, live: gatewayStreams('/ir-gateway', ['orders.mine']) });
+```
+
+- `{ next: answer }` is the whole new answer. `{ changed: true }` has the page ask the call again.
+- It ends at sign-out, when the session is renewed or no longer good, and after five minutes. The page then opens another, if there is still a visitor, and asks the call once for what it missed.
+- `streaming` changes the limits: `each` (8 for a visitor), `atOnce` (1000), `recheck` (how often the session is asked about, 30 seconds) and `life` (5 minutes).
+- It needs a server that stays up, and that passes an answer on as it comes. On one that runs for each request only, leave it out and use `changes`.
+- Serve the site over HTTP/2 or later. Over HTTP/1.1 a browser has six connections to one address in all its tabs, so a page holds 3 streams at most.
+- A gateway on another origin needs `gatewayStreams(url, names, { credentials: 'include' })`.
+- The API needs an adapter that can say a session is not real. One whose session is passed through as it is takes no stream, and neither does the registry's gateway.
 
 ## A page that needs a visitor
 
