@@ -41,6 +41,8 @@ Third is always right, only later. So everything below that finds something wron
 
 The worker asks nothing of the network. It gets the definition from the page. A block that does not fit its card is refused, as at the service.
 
+**The person who draws may be drawing what another wrote**, so the worker holds the values to the hosted service's limits before it reads them: 5,000 values, 200 in a list, 10,000 characters in a text, 262,144 in all the texts, 100 deep. The HTML may come to 1,048,576 bytes, and one drawing may take 10 seconds. A site remembers a drawing that failed, by the hash of the values and the release, and does not try it again until one of them changes. Without that, one bad post would cost each trusted person 10 seconds on every admin page.
+
 ### 3. Values and HTML are two things
 
 The post keeps the **values**: a composition's name, settings, words and slots. The HTML is a copy of what they draw, kept beside them. The values are the block. A site can throw every copy away and lose nothing.
@@ -51,6 +53,8 @@ The post keeps the **values**: a composition's name, settings, words and slots. 
 ### 4. Whose HTML is shown
 
 **Only HTML sent by someone who may put any HTML on the site already.** In WordPress that is the right `unfiltered_html`: administrators and editors, and on a network of sites only its own administrators. Such a person gains nothing by sending us bad HTML, since they can write a script into any post.
+
+**What is stored is signed, and the signature is checked each time it is shown.** The sender's number beside the HTML is only a number: an import file, or another plugin that writes post meta, can put an administrator's number next to its own HTML and the right hash. So the site signs what it keeps with a secret only it has: HMAC with SHA-256, over the site's number, the post's number, the block's id, the sender or the word `service`, the hash of the values and the HTML. The sender comes from the session, never from what was sent. The guide has the exact bytes, and `signature.tests.json` has cases. A signature says that this site stored this HTML, for this block, from this sender. It does not say the HTML is good.
 
 HTML from anyone else is not kept. Their posts lose little. The values are saved, and values are only data. The browser of the next trusted person draws them: when that person saves the post, or in the background while they have any admin page open. A drawing service does the same where there is one. Until then readers' browsers draw.
 
@@ -71,6 +75,10 @@ The HTML is also held to a list, each time before it is shown. That stops what i
 | Its own element | One, with the block's id, its composition and its language, and neither mark anywhere inside. The id is held to its shape first |
 | Addresses | Each is one of the values, or the definition's own. `https`, `http`, `mailto`, `tel`, a path or a place on the page. A file only from this site or a host in `pictureHosts` |
 | Texts, seen or only read aloud | A whole value, whole values after one another, a whole text of the definition with values in its places, or a number or a date. No character that is not seen, unless it is in the value |
+| What the runtime made | Every one of our elements has a number, `data-ir-made`: each once, from 0, with none left out. So nothing extra can stand there without one, and nothing be taken away from the end |
+| `hidden` and `inert` | Only where the composition has a behaviour that puts a part away, or on an atom that does it itself |
+| Lists and depth | An item stands directly in a list. No element is more than 200 deep |
+| Size | No more values than a worker draws, so the check itself stays quick |
 | Ids | Start with the block's own or with `ir-`, or are a value |
 | Places | Only those in the block's slots, once each, and empty |
 
@@ -82,7 +90,7 @@ It is a filter for these blocks and no other HTML. **It is never added to the li
 
 The first version of this record trusted it alone, for anyone who may write a post. Two scripts got through in one day, by the same way: a tag hidden in a text area, then in a stylesheet. Both are closed. But the check has to be written again in PHP by each plugin, and a list of what is allowed cannot say what a thing **looks** like. **It does not prove:**
 
-- **that the HTML is what the drawer makes of these values.** Parts may be left out, said twice or put in another order.
+- **that the HTML is what the drawer makes of these values.** Parts inside an atom may be left out or said twice, parts may be in another order, and in a composition that can put a part away the wrong one may be put away. A number in the wrong place breaks the takeover, not the check.
 - **that numbers and dates are right.** They are written in too many ways to look up. A price can say another price.
 - **that nothing is misleading.** Allowed parts can be put together to look like something else, within the atoms of the composition. A link whose press area is its whole box covers more when what is round it is left out.
 - **that the values are good.** An address in a value may lead anywhere.
@@ -91,9 +99,16 @@ The first version of this record trusted it alone, for anyone who may write a po
 
 The strongest test is another: HTML is right when it is, byte for byte, what a trusted drawer makes of the values. Whoever has such a drawer needs no other HTML to compare it with. They keep its own. So that is the design here, and the trusted drawer is a trusted person's browser or the service. HTML from anyone else is not even a hint worth keeping.
 
-### 7. A reader's browser has the last word
+### 7. What the reader's browser puts right
 
-Waking a block draws it from its values and puts right what differs.
+Waking a block draws it from its values, over the HTML that is there. It does not put right everything that could differ, and the first version of this record said it did. What holds:
+
+- **The takeover** writes each word and setting the values ask for. It takes off an element the drawer did not put there, and a setting, class or handler it did not write on an atom's own tag (`packages/web/src/render/as-drawn.ts`). When a numbered element is missing or is of another kind, it draws the block again from nothing.
+- **The takeover leaves** what stands inside an atom, beyond what the atom itself draws again: a setting on an inner element may stay. It also leaves a mark that starts with `data-ir-`.
+- **The check** refuses what is not on the list for that atom and element, one of our elements with no number of its own, and `hidden` or `inert` where nothing could have put it there.
+- **Together** they leave this: a setting on an element inside an atom that is on the list for it, and that the atom would not have written this time, may stay after the block wakes.
+
+A reader with no JavaScript sees the saved HTML as it is, and so does every reader until the block wakes. So this is no reason to show HTML from someone a site does not trust.
 
 ## Someone who may write but not publish
 
@@ -102,7 +117,10 @@ They may send any values, any HTML and any hash.
 | They try | What happens |
 |---|---|
 | To send HTML of their own | It is not kept. They have no `unfiltered_html` |
-| To write it into the post's meta another way | The key is protected, and the sender is kept beside the HTML. The check runs when it goes out |
+| To write it into the post's meta another way | The key is protected. What is there without the site's own signature is not shown, whatever it says of its sender. The check runs too |
+| To move signed HTML to another post, block, sender or set of values | Each is in what was signed, so the signature is wrong |
+| To make a trusted person's browser work without end | Values past the limits are refused before they are drawn, a drawing ends after 10 seconds, and one that failed is not tried again |
+| To send text that is not UTF-8, so that a PHP expression fails | `preg_match` gives `false`, which the guide says is a refusal |
 | To put a script or markup in a value | It is drawn as text, in a worker with no network and no page, and the check looks at what came out |
 | To put a bad address in a value | The atoms draw no address that is code. An ordinary one may still lead somewhere bad. Whoever reviews the post sees it |
 | To have an editor's browser send their HTML | The REST nonce stops another site. A script already running in the admin pages can do anything, here as everywhere |
@@ -118,6 +136,7 @@ They may send any values, any HTML and any hash.
 - **A site's own coded atoms** are not in the release, so neither is their HTML. `unchecked` in the list names each composition that has one. They get the empty element.
 - **A page whose address changes** has a wrong "current page" until its block wakes or is drawn again.
 - **A strict content security policy** must allow a worker from the site itself (`worker-src 'self'`).
+- **A text with two names side by side**, such as `{a}{b}`, or a value that holds the words between two names, is not known to the check. Such a block gets the empty element.
 - **1.4 MB** of code is loaded, once, in the editor only. A reader never gets it.
 
 ## Inline styles
@@ -128,5 +147,6 @@ The drawer writes a few `style` attributes, and the list says exactly which. Mos
 
 - An atom that writes a new element, attribute or class makes `bun run saved-html` stale, and the suite fails until it is run.
 - A site has to put in the new files with a new design. With the old list, new HTML is refused and readers' browsers draw.
-- A plugin has more to do than keep a string: who sent it, and a check in its own language with the cases to prove it. A plugin that leaves the check out still has the line of section 4.
+- A plugin has more to do than keep a string: who sent it, a signature, and a check in its own language with the cases to prove it. A plugin that leaves the check out still has the line of section 4, and only if it signs what it keeps.
+- When a site changes its secret keys, no signature holds any more. Its blocks get the empty element until they are drawn again.
 - 0149 stays as it is. Its service is asked for less.

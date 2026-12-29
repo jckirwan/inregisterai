@@ -33,6 +33,8 @@ export interface SavedHtmlRules {
   readonly atoms: Readonly<Record<string, Readonly<Record<string, SavedPart>>>>;
   /** For each composition offered, the atoms it is made of. */
   readonly blocks: Readonly<Record<string, readonly string[]>>;
+  /** What may put a whole part away, with `hidden` or `inert`: compositions with a behaviour that does, and atoms that do it themselves. */
+  readonly hiding: { readonly blocks: readonly string[]; readonly atoms: readonly string[] };
   /** Expressions here are whole: each starts with `^` and ends with `$`. In PCRE give them `u` and `D`, or `$` also matches before a last line break. */
   readonly classPattern: string;
   /** A class that takes an element out of its place. */
@@ -85,6 +87,11 @@ function reached(definition: Definition, name: string, found = new Set<string>()
   return found;
 }
 
+/** The behaviours a composition's own nodes attach. */
+function behavioursIn(card: BlockCard): string[] {
+  return [...nodesIn(card.composition)].flatMap(node => (node.behaviours ?? []).map(one => one.use));
+}
+
 /** Every text written into a composition, wherever it stands. */
 function* textsIn(value: unknown): Generator<string> {
   if (typeof value === 'string') yield value;
@@ -103,7 +110,7 @@ export function savedHtmlRules(definition: Definition, offered: readonly BlockCa
     else blocks[card.name] = atoms.map(name => `ir-${name}`);
   }
   const atoms = Object.fromEntries(
-    ['', 'place', ...[...new Set(Object.values(blocks).flat())].sort()].map(name => [
+    ['', 'place', 'part', ...[...new Set(Object.values(blocks).flat())].sort()].map(name => [
       name,
       Object.fromEntries(Object.entries(known[name] ?? {}).map(([tag, { styles, ...part }]) => [tag, { ...part, ...(styles === undefined ? {} : { styles: Object.fromEntries(Object.entries(styles).map(([property, values]) => [property, looks(values)])) }) }])),
     ]),
@@ -116,6 +123,7 @@ export function savedHtmlRules(definition: Definition, offered: readonly BlockCa
   return {
     atoms,
     blocks: sorted(blocks),
+    hiding: { blocks: Object.keys(blocks).filter(name => [...reached(definition, name)].some(one => behavioursIn(definition.entries[one] as BlockCard).some(behaviour => written.hiding.behaviours.includes(behaviour)))).sort(), atoms: written.hiding.atoms },
     classPattern: '^ir-[A-Za-z0-9_-]{1,80}$',
     placementPattern: PLACEMENT.source,
     // No mark that could end it, and nothing that starts as an address does: what holds an address is listed as one.

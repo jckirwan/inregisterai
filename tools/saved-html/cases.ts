@@ -2,6 +2,7 @@
  * Cases for a site's own code (0170), in whatever language it is: HTML a block may have, HTML it may not, and the hash of some values. A
  * plugin runs its check over them and must say the same. They hold their own rules and words, so they do not follow a site's definition.
  */
+import { createHmac } from 'node:crypto';
 import type { BlockCard, Definition } from '../../packages/definition/src/index.ts';
 import { savedHtmlRules, savedHtmlWords } from '../../packages/generate/src/saved-html.ts';
 import { savedHtmlProblem } from '../../packages/web/src/saved-html.ts';
@@ -18,6 +19,7 @@ const picture: Block = { id: 'post-3', block: 'case-picture', props: { picture: 
 const wall: Block = { id: 'post-4', block: 'case-wall', props: { separator: 'of' }, slots: { items: [{ place: 'words-1' }] } };
 
 const choice: Block = { id: 'post-6', block: 'case-choice', text: { label: 'Close' } };
+const prose: Block = { id: 'post-7', block: 'case-words', props: { words: [{ parts: [{ text: 'Close' }] }, { item: 'bullet', parts: [{ text: 'Close' }] }, { item: 'bullet', depth: 2, parts: [{ text: 'Close' }] }] }, text: { label: 'Close' } };
 const notices: Block = { id: 'post-5', block: 'case-notices', text: { label: 'Close' } };
 
 /** A composition with what the sample's own do not have: a layout only a stylesheet can say, a style and a place. */
@@ -52,7 +54,16 @@ const CASE_CHOICE = {
   ],
 };
 
-const OWN = { 'case-form': CASE_FORM, 'case-notices': CASE_NOTICES, 'case-choice': CASE_CHOICE, 'case-wall': CASE_WALL, 'case-picture': CASE_PICTURE };
+/** Structured words with lists in them, a note that opens, and a part of its own. */
+const CASE_WORDS = {
+  name: 'case-words', level: 'block', kind: 'composition', purpose: 'A case for a test.', props: { type: 'object', properties: { words: { type: 'array' } } }, text: { label: {} },
+  composition: [
+    { use: 'rich-text', props: { value: { $bind: 'props.words' } } },
+    { use: 'overlay', text: { label: { $bind: 'text.label' } }, slots: { body: [{ use: 'text', text: { text: { $bind: 'text.label' } } }] } },
+    { use: 'text', text: { text: { $bind: 'text.label' } }, part: true },
+  ],
+};
+const OWN = { 'case-form': CASE_FORM, 'case-notices': CASE_NOTICES, 'case-choice': CASE_CHOICE, 'case-words': CASE_WORDS, 'case-wall': CASE_WALL, 'case-picture': CASE_PICTURE };
 /** A definition with the cases' own compositions in it. */
 export const withCases = <T extends { readonly entries: object }>(definition: T): T => ({ ...definition, entries: { ...definition.entries, ...OWN } });
 
@@ -89,6 +100,17 @@ const CHANGES: readonly Change[] = [
   ['a closing tag with more in it', card, '</h4>', '</h4 onclick="alert(1)">'],
   ['a button in a button', card, /(<button [^>]*>)/, '$1<button type="button">Choose Solo</button>'],
   ['a cell with no table', card, '</h4>', '</h4><td></td>'],
+  ['an item in no list', prose, '<ul', '<li>Close</li><ul'],
+  ['an item in an item with no list between, which a browser takes out of the block', prose, /<li>Close(?=<)/, `<li><ir-overlay data-ir-atom=""><div><ir-rich-text data-ir-atom=""><li>Close</li></ir-rich-text></div></ir-overlay>`],
+  ...['dl', 'dt', 'dd', 'ruby', 'rt', 'rp', 'nobr', 'menu', 'center', 'font'].map((tag): Change => [`a ${tag}, which a browser ends by a rule of its own`, prose, '</p>', `</p><${tag}>Close</${tag}>`]),
+  ['a button with no number, which would stay when the block wakes', card, '</ir-button>', '</ir-button><ir-button data-ir-atom=""><button type="button">Choose Solo</button></ir-button>'],
+  ['a heading with no number', card, /<\/div>$/, '<ir-heading data-ir-atom=""><h4>Choose Solo</h4></ir-heading></div>'],
+  ['one more button, with a number that is taken', card, '</ir-button>', '</ir-button><ir-button data-ir-atom="" data-ir-made="0"><button type="button">Choose Solo</button></ir-button>'],
+  ['a number that is left out', card, 'data-ir-made="1"', 'data-ir-made="99"'],
+  ['a number written another way', card, 'data-ir-made="1"', 'data-ir-made="01"'],
+  ['a button that is hidden', card, '<ir-button ', '<ir-button hidden="" '],
+  ['a button that cannot be pressed', card, '<ir-button ', '<ir-button inert="" '],
+  ['a place that is hidden', wall, '<div data-ir-place', '<div hidden="" data-ir-place'],
   ['an address in a setting that holds none', card, 'density="compact"', 'density="javascript:alert(1)"'],
   ['a comment', card, '</h4>', '<!--></h4>'],
   ['a comment that hides an element', card, '</h4>', '</h4><!-- --!><img src=x onerror=alert(1)> -->'],
@@ -158,7 +180,7 @@ export function savedHtmlCases(definition: Definition, draw: DrawBlock): object 
   const names = ['plan-card'];
   const offered = [...names.map(name => definition.entries[name] as BlockCard), ...(Object.values(OWN) as unknown as BlockCard[])];
   const whole = withCases(definition);
-  const blocks = [card, form, picture, wall, notices, choice];
+  const blocks = [card, form, picture, wall, notices, choice, prose];
   // Only what the cases show, and no address of the sample's, so a change to its words or routes is no change here.
   const shown = blocks.map(block => draw(block, 'en')).join('\n');
   const all = savedHtmlWords(whole, offered, 'en');
@@ -186,7 +208,14 @@ export function savedHtmlCases(definition: Definition, draw: DrawBlock): object 
   for (const id of ['.*', 'post-1|.*', 'post-1$', '$&', 'Post-1', '1', '', `a${'a'.repeat(64)}`]) add(`an id no block may have: ${id.slice(0, 10)}`, { ...card, id }, plain.replaceAll('post-1', () => id), false);
   const good = draw(picture, 'en');
   for (const [address, passes] of ADDRESSES) add(`a link to ${address}`, { ...picture, props: { ...picture.props, to: address } }, good.replaceAll('https://site.example/hills', address.replaceAll('&', '&amp;')), passes);
-  return { note: 'Written by `bun run saved-html` (0170). Do not edit.', language: 'en', rules, words, cases };
+  const many = { ...card, props: { plan: { id: 'solo', name: 'Solo', features: Array.from({ length: 201 }, (_, at) => `Seat ${at}`) } } };
+  add('a list of more values than are drawn', many, draw(many, 'en'), false);
+  /** What is no UTF-8 cannot be written in JSON, so these are in base64. An expression with `u` gives `false` for each, and that is no yes. */
+  const [start = '', end = ''] = draw(card, 'en').split('>Choose Solo<');
+  const bytes = ([
+    ['a byte that starts nothing', [0xff]], ['half a character', [0xc3]], ['a `<` written too long', [0xc0, 0xbc]], ['half of a pair', [0xed, 0xa0, 0x80]], ['a byte past the last character', [0xf5, 0x80, 0x80, 0x80]],
+  ] as const).map(([name, bad]) => ({ name: `bad UTF-8: ${name}`, block: card, base64: Buffer.concat([Buffer.from(`${start}>Choose Solo`), Buffer.from(bad), Buffer.from(`<${end}`)]).toString('base64'), passes: false }));
+  return { note: 'Written by `bun run saved-html` (0170). Do not edit.', language: 'en', rules, words, cases, bytes };
 }
 
 export function valuesHashCases(): object {
@@ -204,4 +233,31 @@ export function valuesHashCases(): object {
     note: 'Written by `bun run saved-html` (0170). Do not edit.',
     cases: values.map(one => ({ values: one, text: canonicalText({ ...one, props: one.props ?? {}, text: one.text ?? {}, slots: one.slots ?? {}, region: one.region ?? '' }), hash: valuesHash(one) })),
   };
+}
+
+/** What a site signs before it keeps HTML, and what must not pass for it (0170). Each case is checked with `key`, against the `signature` it has. */
+export function signatureCases(): object {
+  const key = 'a key for tests only';
+  const kept = { site: 1, post: 7, block: 'post-7-1', sender: 'user:3', hash: valuesHash({ ...card, id: 'post-7-1', language: 'en' }), html: '<div data-ir-block="post-7-1">Zwei Pl\u00e4tze &amp; "more"\nSolo</div>' };
+  type Kept = typeof kept;
+  const textOf = ({ site, post, block, sender, hash, html }: Kept): string => ['inregister-saved-html-1', site, post, block, sender, hash, html].join('\n');
+  const signed = (one: Kept, by = key): string => createHmac('sha256', by).update(textOf(one), 'utf8').digest('hex');
+  const good = signed(kept);
+  const service = { ...kept, sender: 'service' };
+  const cases: (Kept & { name: string; signature: string; passes: boolean })[] = [
+    { name: 'as it was kept', ...kept, signature: good, passes: true },
+    { name: 'from the drawing service', ...service, signature: signed(service), passes: true },
+    { name: 'another sender', ...kept, sender: 'user:1', signature: good, passes: false },
+    { name: 'the service in place of a person', ...service, signature: good, passes: false },
+    { name: 'other HTML', ...kept, html: `${kept.html} `, signature: good, passes: false },
+    { name: 'the hash of other values', ...kept, hash: valuesHash({ ...form, language: 'en' }), signature: good, passes: false },
+    { name: 'another block', ...kept, block: 'post-7-2', signature: good, passes: false },
+    { name: 'another post', ...kept, post: 8, signature: good, passes: false },
+    { name: 'another site of a network', ...kept, site: 2, signature: good, passes: false },
+    { name: 'the key of another site, as in an import', ...kept, signature: signed(kept, 'another key'), passes: false },
+    { name: 'only a hash, with no key', ...kept, signature: new Bun.CryptoHasher('sha256').update(textOf(kept)).digest('hex'), passes: false },
+    { name: 'a signature cut short', ...kept, signature: good.slice(0, 32), passes: false },
+    { name: 'no signature', ...kept, signature: '', passes: false },
+  ];
+  return { note: 'Written by `bun run saved-html` (0170). Do not edit.', key, cases: cases.map(({ name, ...one }) => ({ name, ...one, text: textOf(one) })) };
 }

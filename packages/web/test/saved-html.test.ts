@@ -1,7 +1,9 @@
 import { describe, expect, test } from 'bun:test';
+import { createHmac } from 'node:crypto';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import cases from '../../generate/src/saved-html-cases.json';
+import signatures from '../../generate/src/signature-cases.json';
 import { wordpressFiles } from '../../generate/src/wordpress.ts';
 import { savedHtmlProblem } from '../src/saved-html.ts';
 import { PLACEMENT } from '../src/saved-html.ts';
@@ -22,6 +24,61 @@ describe('saved HTML (0170)', () => {
     test(`${one.passes ? 'passes' : 'is refused'}: ${one.name}`, () => {
       const why = savedHtmlProblem({ html: one.html, block: one.block as unknown as SavedHtml['block'], language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: cases.words as SavedHtml['words'] });
       expect(why === undefined).toBe(one.passes);
+    });
+  }
+
+  for (const one of cases.bytes) {
+    test(`is refused: ${one.name}`, () => {
+      expect(() => new TextDecoder('utf-8', { fatal: true }).decode(Buffer.from(one.base64, 'base64'))).toThrow();
+    });
+  }
+
+  test('half a character is refused, and so are more values or more depth than are drawn', () => {
+    const [one] = cases.cases.filter(each => each.passes);
+    const ask = (html: string, more: object = {}): string | undefined => savedHtmlProblem({ html, block: { ...one?.block, ...more } as unknown as SavedHtml['block'], language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: cases.words });
+    const from = one?.html.match(/ data-ir-made=/g)?.length ?? 0;
+    const nested = (times: number): string => (one?.html ?? '').replace(/<\/div>$/, `${Array.from({ length: times }, (_, at) => `<ir-text data-ir-made="${from + at}">`).join('')}${'</ir-text>'.repeat(times)}</div>`);
+    expect(ask(nested(20))).toBeUndefined();
+    expect(ask(nested(600))).toBe('is too deep');
+    expect(ask(`${one?.html}\ud800`)).toContain('is not text');
+    expect(ask(one?.html ?? '', { slots: { a: Array.from({ length: 201 }, () => 1) } })).toContain('more values');
+  });
+
+  /** Each took 18 seconds and more before. The most a post may hold, and the worst a definition could say (0170). */
+  test('no HTML makes the check slow', () => {
+    const [one] = cases.cases.filter(each => each.passes);
+    const ask = (html: string, more: object, texts: readonly string[], says: string): number => {
+      const from = performance.now();
+      const block = { ...one?.block, props: { ...one?.block.props, ...more } } as unknown as SavedHtml['block'];
+      const why = savedHtmlProblem({ html, block, language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: { ...cases.words, texts: [...cases.words.texts, ...texts] } });
+      const took = performance.now() - from;
+      // Refused for this and nothing sooner, or the time would say nothing.
+      expect(why).toContain(says);
+      return took;
+    };
+    const filled = (inside: string): string => (one?.html ?? '').replace(/<\/div>$/, `${inside}</div>`);
+    const values = Array.from({ length: 20 }, (_, at) => Array.from({ length: 200 }, (_each, place) => `v${at}x${place}`));
+    const ids = Array.from({ length: 12_000 }, (_, at) => `<ir-button data-ir-made="${at + 90}" id="v19x199-${at}"></ir-button>`).join('');
+    expect(filled(ids).length).toBeGreaterThan(600_000);
+    expect(ask(filled(ids), { values }, [], 'leaves out an element')).toBeLessThan(1_000);
+    expect(ask(filled(ids), { values: Array.from({ length: 20_000 }, (_, at) => `v${at}`) }, [], 'more values')).toBeLessThan(1_000);
+    const long = filled(`<ir-heading data-ir-made="90"><h4>${'1'.repeat(3_000)}x</h4></ir-heading>`);
+    for (const text of ['{a}{b}{c}{d}!', '{a} {b}{c}!', '{a}1{b}1{c}1{d}1{e}!', `${'{a}1'.repeat(200)}!`]) expect(ask(long, {}, [text], 'a text that is not in')).toBeLessThan(1_000);
+  });
+
+  test('a text with two names side by side is not known, since nobody can tell which is which', () => {
+    const [one] = cases.cases.filter(each => each.passes);
+    const html = (one?.html ?? '').replace('>One seat<', '>One seat near One seat<');
+    const ask = (text: string): string | undefined => savedHtmlProblem({ html, block: one?.block as unknown as SavedHtml['block'], language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: { ...cases.words, texts: [...cases.words.texts, text] } });
+    expect(html).not.toBe(one?.html ?? '');
+    expect(ask('{a} near {b}')).toBeUndefined();
+    expect(ask('{a}{b}')).toBeDefined();
+  });
+
+  for (const { name, text, signature, passes, ...kept } of signatures.cases) {
+    test(`the signature ${passes ? 'holds' : 'is refused'}: ${name}`, () => {
+      expect(text).toBe(['inregister-saved-html-1', kept.site, kept.post, kept.block, kept.sender, kept.hash, kept.html].join('\n'));
+      expect(createHmac('sha256', signatures.key).update(text, 'utf8').digest('hex') === signature).toBe(passes);
     });
   }
 

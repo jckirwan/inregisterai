@@ -12,6 +12,7 @@ const TRIES = 60_000;
 const PIECES = /<style>[^<]*<\/style>|<\/?[a-z][a-z0-9-]*(?: [A-Za-z][A-Za-z0-9:-]*="[^"]*")*>|[^<]+|</g;
 const EXTRA = [
   '<style>', '</style>', '<textarea>', '</textarea>', '<svg>', '</svg>', '<table>', '</table>', '<tr>', '<td>', '</p>', '<p>', '</a>', '<!--', '-->', '<!', '>', '"', '<', '/', ' ', '&lt;', '&#60;',
+  '<li>', '</li>', '<ul>', '</ul>', '<ol>', '<li>x</li>', '<ul><li>x</li></ul>', '<ir-text data-ir-made="0">', '</ir-text>', '<ir-overlay data-ir-made="0">', '</ir-overlay>', '<ir-rich-text data-ir-made="0">', '</ir-rich-text>', '<div>', '</div>', '<h4>', '<option>', '<label>', '<form>', '<legend>', '<summary>',
   '<img src=x onerror=x()>', '"><img src=x onerror=x()>', '<button aria-label="</style><img src=x onerror=x()>">', '<button aria-label="</textarea><img src=x onerror=x()>">', '<select><option>', '</option></select>', '<br>', '\n', '\u0000', '\u200b',
 ];
 
@@ -67,7 +68,9 @@ test('what passes is read by a browser as the check read it, however it was chan
         pieces[at] = text.slice(0, cut) + pick(EXTRA) + text.slice(cut);
       }
     }
-    const html = pieces.join('');
+    // Numbered again, as whoever wants to be let through would do.
+    let made = 0;
+    const html = pieces.join('').replace(/ data-ir-made="\d+"/g, () => ` data-ir-made="${made++}"`);
     if (savedHtmlProblem({ html, block: one.block as unknown as SavedHtml['block'], language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: cases.words }) === undefined) passed.set(html, treeOf(html));
   }
   // Too few would prove nothing.

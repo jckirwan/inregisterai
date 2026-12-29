@@ -98,8 +98,8 @@ const shapeOf = (property: string, value: string): string =>
 function noteElement(element: Element, id: string): void {
   let owner: Element | null = element;
   while (owner !== null && !owner.localName.startsWith('ir-')) owner = owner.parentElement;
-  // A place is the site's own, and may stand in any atom. What no atom is round is the block's own element.
-  const name = element.hasAttribute('data-ir-place') ? 'place' : (owner?.localName ?? '');
+  // A place is the site's own, and may stand in any atom. A part (0051) is the runtime's, round what a node draws. What no atom is round is the block's own element.
+  const name = element.hasAttribute('data-ir-place') ? 'place' : element.getAttribute('data-ir-part') === '' ? 'part' : (owner?.localName ?? '');
   if (name.startsWith('ir-') && !product.has(name.slice(3))) return;
   const part = ((atoms[name] ??= {})[element.localName] ??= { attributes: {}, classes: new Set(), placements: new Set(), styles: {} });
   part.placements.add(placementOf(element.getAttribute('class') ?? ''));
@@ -221,17 +221,26 @@ const partOf = (tag: string, { attributes, classes, placements, styles }: Part):
     ...(Object.keys(styles).length === 0 ? {} : { styles: Object.fromEntries(sorted(styles).map(([property, values]) => [property, [...values].sort()])) }),
   };
 };
+/** The code of a file, without what is said about it. */
+const codeOf = (path: string): string => readFileSync(path, 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+const PUTS_AWAY = /\.(?:hidden|inert) = |'(?:hidden|inert)'/;
 const written = {
   note: 'Written by `bun run saved-html` from what the drawer wrote (0170). Do not edit.',
+  // What may put a whole part away: read off the code, since a drawing shows it only in some states.
+  hiding: {
+    behaviours: behaviours.filter(name => PUTS_AWAY.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'behaviours', `${name}.ts`)))),
+    atoms: [...product].filter(name => /this\.(?:hidden|inert) = /.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'blocks', `${name}.ts`)))).map(name => `ir-${name}`).sort(),
+  },
   schemes: schemes.map(scheme => scheme.slice(0, -1)),
   atoms: Object.fromEntries(sorted(atoms).map(([name, parts]) => [name, Object.fromEntries(sorted(parts).map(([tag, part]) => [tag, partOf(tag, part)]))])),
 };
 /** The files this writes. The cases need the first one to be there. */
 const files = async (): Promise<[string, string][]> => {
-  const { savedHtmlCases, valuesHashCases, withCases } = await import('./cases.ts');
+  const { savedHtmlCases, signatureCases, valuesHashCases, withCases } = await import('./cases.ts');
   const source = withCases(definition as { entries: object }) as WebDefinition;
   return [
     ['saved-html-cases.json', `${JSON.stringify(savedHtmlCases(loadDefinition(join(ROOT, 'definition')), (block, language) => renderBlockToHtml({ definition: source, ...block, language })), null, 1)}\n`],
+    ['signature-cases.json', `${JSON.stringify(signatureCases(), null, 1)}\n`],
     ['values-hash-cases.json', `${JSON.stringify(valuesHashCases(), null, 1)}\n`],
   ];
 };

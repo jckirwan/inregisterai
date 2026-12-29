@@ -1,0 +1,162 @@
+{
+ "note": "Written by `bun run saved-html` (0170). Do not edit.",
+ "key": "a key for tests only",
+ "cases": [
+  {
+   "name": "as it was kept",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": true,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "from the drawing service",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "service",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "7b837915251799c94583f90461d89c26ee17cc6eeb5f1e43d24e0ee04a86501b",
+   "passes": true,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nservice\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "another sender",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:1",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:1\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "the service in place of a person",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "service",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nservice\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "other HTML",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div> ",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div> "
+  },
+  {
+   "name": "the hash of other values",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "b0a81e43c39ce7c740b7da08a784dd0039c09b253c1eeb4818de6c43dfd0e379",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\nb0a81e43c39ce7c740b7da08a784dd0039c09b253c1eeb4818de6c43dfd0e379\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "another block",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-2",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-2\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "another post",
+   "site": 1,
+   "post": 8,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n8\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "another site of a network",
+   "site": 2,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "passes": false,
+   "text": "inregister-saved-html-1\n2\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "the key of another site, as in an import",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "16f25c25f76afc52ff59656aee7d6a0d8882cc409c9de149c456325dd45bf9e7",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "only a hash, with no key",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "0e71ca5116b235dda5ae6dcd8631a0020fb34f76aff628eef5bbbd0ffb3534a4",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "a signature cut short",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "6db191f4630e3ee9f61487ba0832da07",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "no signature",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "",
+   "passes": false,
+   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  }
+ ]
+}

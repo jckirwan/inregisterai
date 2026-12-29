@@ -6,6 +6,7 @@
  * shows an empty element instead, and the reader's browser draws the block from its values. This is the pattern for a site's own code, held
  * to the same cases (`saved-html.tests.json`).
  */
+import { tooMuch } from './render/block-size.ts';
 import type { GivenBlock } from './render/block-page.ts';
 
 type Holds = string | readonly string[];
@@ -22,6 +23,7 @@ export interface SavedPart {
 export interface SavedHtmlRules {
   readonly atoms: Readonly<Record<string, Readonly<Record<string, SavedPart>>>>;
   readonly blocks: Readonly<Record<string, readonly string[]>>;
+  readonly hiding: { readonly blocks: readonly string[]; readonly atoms: readonly string[] };
   readonly classPattern: string;
   readonly placementPattern: string;
   readonly plainPattern: string;
@@ -42,9 +44,11 @@ export interface SavedHtml {
 /** The longest HTML of one block. A drawing service has the same limit. */
 const MOST = 1024 * 1024;
 const BLOCK_ID = /^[a-z][a-z0-9-]{0,63}$/;
+/** The deepest an element may stand. A browser stops nesting at some depth of its own, 512 in Chromium, and puts the rest beside it. */
+const MOST_DEEP = 200;
 const EMPTY = new Set(['br', 'col', 'hr', 'img', 'input', 'source', 'track', 'wbr']);
 /** What a browser reads by other rules than plain HTML, runs, or fetches. None is let through, whatever the list says. */
-const NEVER = new Set(['script', 'style', 'title', 'noscript', 'noembed', 'noframes', 'xmp', 'iframe', 'plaintext', 'listing', 'template', 'math', 'object', 'embed', 'applet', 'frame', 'frameset', 'base', 'link', 'meta', 'html', 'head', 'body', 'image', 'marquee', 'slot', 'portal']);
+const NEVER = new Set(['script', 'style', 'title', 'noscript', 'noembed', 'noframes', 'xmp', 'iframe', 'plaintext', 'listing', 'template', 'math', 'object', 'embed', 'applet', 'frame', 'frameset', 'base', 'link', 'meta', 'html', 'head', 'body', 'image', 'marquee', 'slot', 'portal', 'dl', 'dd', 'dt', 'ruby', 'rb', 'rt', 'rtc', 'rp', 'nobr', 'dir', 'menu', 'keygen', 'isindex', 'param', 'bgsound', 'center', 'font']);
 /** The only elements in a drawing. A browser takes any other out of it, or reads it by other rules. They stand nowhere else. */
 const SHAPES = new Set(['path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect', 'g']);
 /** Where a browser moves or drops what does not belong: only these may stand in it, and they stand nowhere else. */
@@ -53,6 +57,8 @@ const HOLDS: Readonly<Record<string, readonly string[]>> = {
   select: ['option', 'optgroup'], optgroup: ['option'], datalist: ['option'], option: [],
 };
 const HELD = new Set(Object.values(HOLDS).flat());
+/** An item starts by ending the item that is open, unless a list stands between them. So it stands in a list and nowhere else. */
+const LISTS = ['ul', 'ol'];
 /** A browser ends the one that is open where another starts, so the tree would not be the one read here. */
 const NOT_IN_ITSELF = ['a', 'button', 'form', 'label', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
 /** What ends an open paragraph. */
@@ -104,7 +110,24 @@ export function savedHtmlProblem(saved: SavedHtml): string | undefined {
 function reader(given: ReadonlySet<string>, words: SavedHtml['words']): (text: string) => boolean {
   const texts = new Set(words.texts);
   const platform = new Set(words.platform);
-  const filled = words.texts.filter(text => /\{[^{}]+\}/.test(text)).map(text => new RegExp(`^${text.split(/\{[^{}]+\}/).map(one => one.replace(/[\\^$.*+?()[\]{}|/]/g, '\\$&')).join('([^]{0,400}?)')}$`, 'u'));
+  // The words between the names. Of two names side by side the first is always empty, which is never known, so such a text is refused and the browser draws.
+  const filled = words.texts.filter(text => /\{[^{}]+\}/.test(text)).map(text => text.split(/\{[^{}]+\}/));
+  /** What stands where the names are. Each piece of the words is looked for once, from where the last one ended, so it never tries again. */
+  const between = (text: string, around: readonly string[]): string[] | undefined => {
+    const first = around[0] as string;
+    const last = around.at(-1) as string;
+    const end = text.length - last.length;
+    if (!text.startsWith(first) || !text.endsWith(last) || end < first.length) return undefined;
+    const found: string[] = [];
+    let from = first.length;
+    for (const one of around.slice(1, -1)) {
+      const at = text.indexOf(one, from);
+      if (at < 0 || at + one.length > end) return undefined;
+      found.push(text.slice(from, at));
+      from = at + one.length;
+    }
+    return [...found, text.slice(from, end)];
+  };
   // Letters only as the platform writes them, and nothing that is not seen: no mark of direction, no joiner.
   const written = (text: string): boolean => /^[\p{L}\p{M}\p{N}\p{P}\p{S}\p{Zs}]*$/u.test(text) && (text.match(/[\p{L}\p{M}]+/gu) ?? []).every(run => platform.has(run));
   const whole = (text: string): boolean => given.has(text) || texts.has(text) || written(text);
@@ -124,7 +147,7 @@ function reader(given: ReadonlySet<string>, words: SavedHtml['words']): (text: s
   return text => {
     const plain = text.trim();
     let known = said.get(plain);
-    if (known === undefined) said.set(plain, (known = whole(plain) || joined(plain) || filled.some(one => one.exec(plain)?.slice(1).every(part => whole(part.trim())) === true)));
+    if (known === undefined) said.set(plain, (known = whole(plain) || joined(plain) || filled.some(one => between(plain, one)?.every(part => whole(part.trim())) === true)));
     return known;
   };
 }
@@ -133,8 +156,11 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
   // The id goes into an expression below, so it is held first.
   if (!BLOCK_ID.test(block.id)) refuse('has an id no block may have');
   if (html.length > MOST) refuse('is too long');
+  // Half a character, which no text has, is what bad UTF-8 is here.
+  if (/[\ud800-\udfff]/u.test(html)) refuse('is not text');
   // eslint-disable-next-line no-control-regex
   if (/[\u0000-\u0008\u000b-\u001f\u007f-\u009f\ufffe\uffff]/.test(html)) refuse('has a control character');
+  if (tooMuch([block.props, block.text, block.slots]) !== undefined) refuse('is of more values than are drawn');
   const given = new Set([...textsIn({ props: block.props, text: block.text, slots: block.slots })].filter(text => text !== ''));
   const isKnown = reader(given, words);
   const steps = new RegExp(rules.classPattern);
@@ -170,8 +196,11 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
     const placed = placementOf(text);
     if (placed !== '' && part.placements?.includes(placed) !== true) refuse('is put in a place the drawer does not put it');
   };
+  const texts = new Set(words.texts);
+  /** A value, or a value with `-` and more after it. An id is short, so its beginnings are looked up and not the values gone through. */
+  const isNamed = (one: string): boolean => one.length <= 200 && (given.has(one) || [...one.matchAll(/-/g)].some(({ index }) => given.has(one.slice(0, index))));
   const names = (text: string): void => {
-    for (const one of text.split(' ')) if (one !== '' && !one.startsWith(`${block.id}_`) && !/^ir-[a-z0-9-]+$/.test(one) && !given.has(one) && ![...given].some(value => one.startsWith(`${value}-`)) && !words.texts.includes(one)) refuse('names an element that is not its own');
+    for (const one of text.split(' ')) if (one !== '' && !one.startsWith(`${block.id}_`) && !/^ir-[a-z0-9-]+$/.test(one) && !isNamed(one) && !texts.has(one)) refuse('names an element that is not its own');
   };
   const value = (tag: string, part: SavedPart, holds: Holds, text: string): void => {
     if (typeof holds !== 'string') holds.includes(text) || refuse('has a value the drawer does not write');
@@ -184,6 +213,10 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
     else plain.test(text) || refuse('has a value the drawer does not write');
   };
 
+  /** Whether anything in these compositions hides a part. */
+  const hides = blocks.some(one => rules.hiding.blocks.includes(one.block));
+  /** The runtime numbers what it makes, from 0. What has no number of its own would be left standing when the block wakes. */
+  const made = new Set<number>();
   /** The elements that are open, each with the atom it stands in. */
   const open: { readonly tag: string; readonly atom: string }[] = [];
   const isOpen = (tag: string): boolean => open.some(one => one.tag === tag);
@@ -199,6 +232,8 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
     if (inside !== undefined) {
       const only = own(HOLDS, inside.tag);
       if ((only !== undefined && !only.includes(tag)) || (HELD.has(tag) && only === undefined)) refuse('has an element where a browser would move it');
+      if (tag === 'li' && !LISTS.includes(inside.tag)) refuse('has an item that is in no list');
+      if (open.length >= MOST_DEEP) refuse('is too deep');
       if (SHAPES.has(tag) !== (inside.tag === 'svg' || inside.tag === 'g')) refuse('has an element a drawing does not hold, or a shape outside one');
       if (NOT_IN_ITSELF.some(one => one === tag || (/^h\d$/.test(one) && /^h\d$/.test(tag))) && open.some(one => one.tag === tag || (/^h\d$/.test(one.tag) && /^h\d$/.test(tag)))) refuse('has an element in one of its own kind');
       if (ENDS_P.has(tag) && isOpen('p')) refuse('has an element a paragraph cannot hold');
@@ -208,10 +243,16 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
       if (said.has(name)) refuse('says an attribute twice');
       said.set(name, decoded(raw));
     }
-    const atom = isRoot ? '' : said.has('data-ir-place') ? 'place' : tag.startsWith('ir-') ? tag : (inside?.atom ?? '');
+    const atom = isRoot ? '' : said.has('data-ir-place') ? 'place' : said.get('data-ir-part') === '' ? 'part' : tag.startsWith('ir-') ? tag : (inside?.atom ?? '');
     if (atom.startsWith('ir-') && !atoms.has(atom)) refuse('has an atom its composition does not');
     const part = !isRoot && atom === '' ? undefined : own(own(rules.atoms, atom), tag);
     if (part === undefined) return refuse('has an element the drawer does not write there');
+    if (atom === 'place' || said.get('data-ir-part') === '' || tag.startsWith('ir-')) {
+      const number = said.get('data-ir-made') ?? '';
+      if (!/^(?:0|[1-9][0-9]{0,5})$/.test(number) || made.has(Number(number))) refuse('has an element the drawer did not number');
+      made.add(Number(number));
+      if (!hides && !rules.hiding.atoms.includes(tag) && (said.has('hidden') || said.has('inert'))) refuse('has a part put away that nothing in it puts away');
+    }
     for (const [name, text] of said) {
       const holds = own(part.attributes, name);
       if (holds === undefined) refuse('has an attribute the drawer does not write there');
@@ -258,4 +299,5 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
     }
   }
   if (!ended) refuse('is not whole');
+  if ([...made].some(one => one >= made.size)) refuse('leaves out an element the drawer made');
 }

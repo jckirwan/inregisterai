@@ -19,7 +19,7 @@ Name the target in `inregister.json`:
 | `wordpress/themes/<brand>.json` | The brand's settings, for WordPress's own blocks |
 | `wordpress/saved-html.json` | [What a block's saved HTML may have in it](#4-check-the-html) |
 | `wordpress/words/<language>.json` | The words such HTML may have that are the definition's own |
-| `wordpress/saved-html.tests.json`, `wordpress/values-hash.tests.json` | Cases for the plugin's own tests |
+| `wordpress/saved-html.tests.json`, `wordpress/values-hash.tests.json`, `wordpress/signature.tests.json` | Cases for the plugin's own tests |
 
 They need WordPress 6.6 or later, for version 3 of `theme.json`. That is a default, not a decision: which versions a plugin supports is still open.
 
@@ -113,11 +113,39 @@ const { html, hash, pieces, release } = await drawer.draw({
 - Copy `web/draw-block-worker.js` of the release into the plugin and give its address. A browser starts a worker only from the page's own origin. A content security policy on the admin pages needs `worker-src 'self'`.
 - `definition` is `web/definition.json`, or the one you follow. After a change give it the new one with `drawer.use(definition)`.
 - It fails for a block that does not fit its card, such as one half filled in, and for one that takes over 10 seconds. Save nothing for it.
+- It refuses values that are too large: more than 5,000 values, 200 in one list, 10,000 characters in one text, 262,144 in all of them, or 100 deep. The HTML may be at most 1,048,576 bytes. A post you draw for may be written by someone who wants your browser to stand still.
+- **Remember each drawing that failed**, by the hash of its values and the release (`hash` and `release`). In PHP, work out the hash as [below](#the-hash). Do not ask for that block again until one of the two changes. Otherwise one bad post costs every trusted person 10 seconds on every admin page.
+- Draw only a few blocks for each admin page, one after another.
 - It asks nothing of the network and draws nothing on the page. The HTML is the one `renderBlockToHtml` gives in Node.
 
 ### 3. Keep it
 
-Keep, for each block: `html`, `hash`, `pieces`, `release`, and the number of the user who sent it. The user comes from the session, never from the request.
+Keep, for each block: `html`, `hash`, `pieces`, `release`, `sender` and `signature`.
+
+- `sender` is `user:` and the number of the user, such as `user:3`, or `service` for the drawing service. **Take the user from the session** (`get_current_user_id()`), never from the request.
+- `hash` is the one PHP works out from the saved post. Refuse the HTML when the one that was sent differs.
+- `signature` says that this site kept this HTML. **Without it the sender means nothing**: an import file or another plugin can write `user:1` beside HTML of its own.
+
+Sign these seven, with a line feed (`\n`) between them and none at the end, as UTF-8:
+
+| | |
+|---|---|
+| 1 | `inregister-saved-html-1` |
+| 2 | The site's number, `get_current_blog_id()` |
+| 3 | The post's number |
+| 4 | The block's id |
+| 5 | `sender` |
+| 6 | `hash` |
+| 7 | `html`, as it is |
+
+```php
+$signed    = implode( "\n", array( 'inregister-saved-html-1', get_current_blog_id(), $post_id, $block_id, $sender, $hash, $html ) );
+$signature = hash_hmac( 'sha256', $signed, wp_salt( 'auth' ) );
+```
+
+Hold each of the first six to its shape before you sign or check: numbers are whole numbers, `$sender` matches `/^(?:user:[1-9][0-9]*|service)$/D`, `$hash` matches `/^[0-9a-f]{64}$/D`, and the id is as in step 4. Then no line feed can move a part of one into the next. `signature.tests.json` has a key, the text and the signature of each case, and whether it `passes`.
+
+`wp_salt` reads the secret keys in `wp-config.php`. When they change, no signature holds, and the blocks are drawn again. Where the file has none, WordPress keeps them in the database, so there a copy of the database gives them away. Never send the secret or make a signature for anything but HTML that came through your own route or from the service.
 
 **WordPress does not filter post meta.** Its HTML filter is for a post's content, title and excerpt. Meta goes in as it is sent unless the key has a `sanitize_callback`. So nothing stands between what is sent and your readers but your own code.
 
@@ -133,12 +161,13 @@ This is the second line. The first is who sent it. It stops what is broken, old 
 
 | Field | What it says |
 |---|---|
-| `atoms` | For each atom, the elements it writes. `""` is the block's own element, a `div`, and `place` is a place |
+| `atoms` | For each atom, the elements it writes. `""` is the block's own element, a `div`, `place` is a place, and `part` is an element with `data-ir-part=""` |
 | `atoms[..][..].attributes` | What each attribute of that element holds |
 | `.classes`, `.steps` | Its classes, and the first word of those that name a step, such as `ir-gap` for `ir-gap-4`. A step also matches `classPattern` |
 | `.placements` | The classes that move it or put it over others, in the whole sets they are written in |
 | `.styles` | For each property of its `style`, what the value looks like |
 | `blocks` | For each composition, the atoms it is made of |
+| `hiding` | The compositions (`blocks`) and the atoms (`atoms`) that may write `hidden` and `inert` |
 | `placementPattern` | Which classes count as a placement |
 | `plainPattern` | What an attribute that holds `plain` looks like |
 | `layoutPattern` | The text of the one `<style>` a block may start with. Put the block's id where `{id}` is |
@@ -159,32 +188,35 @@ What an attribute holds is one of these, or a list of the few values it may have
 Read the HTML from start to end, one piece at a time. **Do not use an HTML parser that forgives. Refuse what you do not understand, and never step over it.** Do not take out what is wrong and keep the rest. Refuse the whole block unless:
 
 1. The id matches `^[a-z][a-z0-9-]{0,63}$`. Look at this first, and quote the id (`preg_quote`) where you put it in an expression.
-2. The HTML is at most 1,048,576 characters, is UTF-8, and has no control character but tab and line feed.
+2. The HTML is at most 1,048,576 characters, is UTF-8, and has no control character but tab and line feed. The values are within the limits of step 2.
+   **Any `false` from a `preg_` function is a refusal.** `preg_match` gives `false`, and not `0`, for text that is not UTF-8 and when it runs into a limit of its own. `if ( preg_match( $bad, $html ) ) refuse` then lets the HTML through. Compare with `=== 1` for what must match and with `=== 0` for what must not. `preg_replace`, `preg_split` and `preg_replace_callback` give `null` or `false`: refuse then too. Look at the text with `preg_match( '//u', $html ) === 1` first.
 3. Each piece is one of five: `<style>…</style>` with no `<` in it, a whole `<textarea …>…</textarea>` with no `<` or `>` in its text, `<name attribute="value">`, `</name>`, or text with no `<` or `>`. Names of elements are small letters. There is one space before each attribute, and its value is in double quotes. A value may have `<` and `>` in it.
    **A browser reads no tag in a stylesheet or a text area.** It ends each at the first `</style>` or `</textarea>`, even one inside a value. A check that reads tags in there lets a script through. That has happened to this check twice.
 4. The only character references are `&amp;`, `&lt;`, `&gt;`, `&quot;` and `&nbsp;`.
 5. No element is one a browser reads by rules of its own, whatever the list says: `NEVER` in the JavaScript has them.
-6. No element stands where a browser would move it: `HOLDS`, `SHAPES`, `NOT_IN_ITSELF` and `ENDS_P` there say where.
+6. No element stands where a browser would move it: `HOLDS`, `SHAPES`, `NOT_IN_ITSELF`, `LISTS` and `ENDS_P` there say where. An `li` stands directly in a `ul` or `ol`. No element is more than 200 deep.
 7. The atom of an element is the nearest element round it, itself too, whose name starts with `ir-`. That atom is one the composition, or a composition in its slots, is made of. The element and each attribute are on the list **for that atom and that element**. No attribute is there twice. Every element is closed in its turn. `br`, `col`, `hr`, `img`, `input`, `source`, `track` and `wbr` are not closed.
+   Each element whose name starts with `ir-`, each place and each element with `data-ir-part=""` has a `data-ir-made`. They are whole numbers, each once, from 0 with none left out. `hidden` and `inert` stand on one of these only when the element is in `hiding.atoms`, or one of the block's compositions is in `hiding.blocks`.
 8. There is one element round everything: a `div` whose `data-ir-block` is the id, whose `data-ir-page` is `block:` and the composition's name, and whose `lang` is the page's language.
 9. The `<style>` is the first thing in the block's own element, is there once and matches `layoutPattern`.
 10. Each `data-ir-place` is a place in the block's slots, is there once, and its element is empty.
 11. Every text, and every attribute that holds `words`, is known **as a whole**, without the spaces round it. It is one of these:
     - a value of the block, or several after one another with a space or a comma and a space between,
-    - one of `texts` in `words/<language>.json`, where each `{name}` in it stands for a value, a number or a date,
+    - one of `texts` in `words/<language>.json`, where each `{name}` in it stands for a value, a number or a date. Look for the words between the names once each, from left to right. Do not make an expression of the text: with a few names in it, one can take minutes to say no,
     - a number or a date: letters only from `platform`, and else only digits, marks and spaces (`\p{N}\p{P}\p{S}\p{Zs}`).
 
     So a value cannot be cut short, split over elements, or hide a character that is not seen.
 
 The expressions need the `u` and `D` modifiers in PHP. Without `D`, `$` also matches before a last line break.
 
-`savedHtmlProblem` in the release's `web/editor.js` does all of this in JavaScript, in about 300 lines: `packages/web/src/saved-html.ts`. Write yours beside it. Then run it over `saved-html.tests.json`: each case has HTML, the block's values and whether it `passes`, with the rules and words to use. **A plugin whose check fails one of them must not show saved HTML.**
+`savedHtmlProblem` in the release's `web/editor.js` does all of this in JavaScript, in about 300 lines: `packages/web/src/saved-html.ts`. Write yours beside it. Then run it over `saved-html.tests.json`: each case has HTML, the block's values and whether it `passes`, with the rules and words to use. `bytes` has HTML in base64 that is not UTF-8. All of it is refused. **A plugin whose check fails one of them must not show saved HTML.**
 
 **Never add these elements to `wp_kses_allowed_html`.** That list is for everything a writer types. With our elements on it, anyone who may write a post could type them by hand, with any words, and no check would look.
 
 ### What the check does not prove
 
-- **That the HTML is what the drawer makes of the values.** Parts may be missing, doubled or in another order.
+- **That the HTML is what the drawer makes of the values.** Parts inside an atom may be missing or doubled, and parts may be in another order.
+- **That the reader's browser puts all of it right.** Waking a block puts its words right and takes off extra elements. A setting inside an atom that is on the list may stay, and until the block wakes everybody sees the HTML as it is.
 - **That a number or a date is right.** A price can say another price.
 - **That it does not mislead.** Allowed parts can be put together to look like something else.
 - **Who made it.** The hash does not either.
@@ -196,9 +228,10 @@ So it is not a reason to show HTML from someone you do not trust, and no better 
 
 In the `render_callback`, show the HTML only when all of this is so:
 
-1. The hash of the values the post has now is the hash that was kept.
-2. The user who sent it has `unfiltered_html` now (`user_can( $user, 'unfiltered_html' )`), or the drawing service made it.
-3. The check of step 4 passes. Run it here too: an import or another plugin may have written the meta. You may keep the answer in the object cache, under a hash of the HTML, the values and the list. Ask about the user each time.
+1. The signature is right. Work it out again from the site, the post, the block's id and what was kept, and compare with `hash_equals( $expected, $signature )`. Do this **every time**, before you believe anything else that was kept.
+2. The hash of the values the post has now is the hash that was kept.
+3. The user in `sender` has `unfiltered_html` now (`user_can( $user, 'unfiltered_html' )`), or it is `service`.
+4. The check of step 4 passes. Run it here too: an import or another plugin may have written the meta. You may keep the answer in the object cache, under a hash of the HTML, the values and the list. Look at the signature, the hash and the user each time.
 
 If not, send this, with the same id:
 
@@ -211,6 +244,17 @@ Then put your own content in each place, such as the paragraphs in a slot. That 
 **Put the HTML in last.** After blocks are written, WordPress goes on changing the post: it turns quotes into curly ones, runs shortcodes, also inside attributes, and adds to pictures. So a value with `[gallery]` in it would run, and the HTML is no longer what you checked. Let the callback give back a random mark, new for each request, and swap it for the HTML in a `the_content` filter with a priority over 20. A block drawn outside `the_content`, such as in a template part, needs the same care where it is drawn.
 
 On the page, call `drawBlocks` with the same values, language and region, as [using it in a site](using-in-a-site.md#blocks-in-a-page-of-your-own) shows. Write the values into the page with `wp_json_encode` and `JSON_HEX_TAG`, or a `</script>` in a word ends the script.
+
+### Before you show any saved HTML
+
+1. Never lower the right. It is `unfiltered_html`, not `publish_posts` or `edit_posts`.
+2. Sign what you keep. At every render look at the signature, the sender's right now, the hash and the check.
+3. Take the sender from the session, never from the request.
+4. A `preg_` function that fails is a refusal.
+5. Remember drawings that failed, and hold values to a size before you draw or check them.
+6. Put the HTML in last, after everything that changes a post's text.
+7. Never add our elements to `wp_kses_allowed_html`.
+8. Run every case in `saved-html.tests.json`, `values-hash.tests.json` and `signature.tests.json` in your own tests. If one fails, show no saved HTML.
 
 ### The hash
 
