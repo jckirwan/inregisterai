@@ -85,6 +85,8 @@ A value is read with every `var()` followed. A shadow step takes a shadow itself
 
 ### The settings every brand sets
 
+A length that names no scale may say a `step` too, such as `"step": "2px"`, in a fixed unit. A length typed for it is a whole number of steps, or the check warns (IR548). `em`, `ch` and shares of the screen are not held. A `step` on another kind, or beside a `scale`, is refused (IR537).
+
 A setting every brand must set, that no scale's step reads, gets its kind from the base's `brands/kinds.json`, with the same words: `"--card-shadow": { "kind": "shadow" }`. A release ships the file. A setting of your own that the product never reads takes any safe text, unless your own `brands/kinds.json` gives it a kind. That file cannot change a kind the product gives (IR100) or repeat one a scale or `optional.json` says (IR537). `--palette-*` values are free, and are held where a setting uses them.
 
 ## A definition built on a release

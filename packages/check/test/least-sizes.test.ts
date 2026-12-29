@@ -71,7 +71,7 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
       expect(SAMPLE.sharedTokens[name]).toBeUndefined();
       expect(SAMPLE.optionalSettings[name]?.default).toBeDefined();
     }
-    expect(brandWith('c', { '--tick-size': '16px', '--switch-width': '2rem', '--switch-height': '1.15rem', '--switch-thumb': '1rem', '--slider-track': '4px', '--slider-thumb': '12px' }).codes).toEqual([]);
+    expect(brandWith('c', { '--tick-size': '16px', '--switch-width': '2rem', '--switch-height': '1.125rem', '--switch-thumb': '1rem', '--slider-track': '4px', '--slider-thumb': '12px' }).codes).toEqual([]);
   });
 
   test('a brand may pick any tap size at or above 24px', () => {

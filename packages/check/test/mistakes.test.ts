@@ -267,6 +267,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'code-in-too-many-boxes.json': ['IR136'],
   'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
+  'row-height-between-steps.json': ['IR548'],
   'site-hsl-as-hex.json': ['IR531'],
   'resting-toggle-fill-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR545'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).

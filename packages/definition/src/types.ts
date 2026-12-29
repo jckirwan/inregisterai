@@ -806,12 +806,14 @@ export interface OptionalSetting {
   /** The least and most a measured kind takes, such as `0px` and `16px`. */
   readonly least?: string;
   readonly most?: string;
+  /** The step a typed length lands on, such as `2px`: it is a whole number of them (0138). A length that points at a setting is held where that setting is written. */
+  readonly step?: string;
   /** The words of a `keyword`, or words another kind takes beside its own, such as `auto`. */
   readonly values?: readonly string[];
 }
 
 /** What a value may be: an optional setting's own words, or a scale's for every setting its steps read (0129). */
-export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'values'>;
+export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'step' | 'values'>;
 
 export type SettingKind = 'angle' | 'colour' | 'easing' | 'extent' | 'font' | 'gradient' | 'icon-set' | 'image' | 'keyword' | 'length' | 'length-or-share' | 'margin' | 'number' | 'place' | 'shadow' | 'share' | 'stretch' | 'synthesis' | 'time' | 'tracking' | 'weight';
 

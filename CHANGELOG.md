@@ -19,6 +19,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
 - IR723: a site's own atom draws one new thing. It may give a reason in `alsoMakes` for the parts of one of the product's atoms, such as a chart's own list of figures. A whole atom, such as a heading or a picture, or parts of two atoms, is a block, and is refused, as is a plain element given a role such as `button`. Write it as a composition ([0137](docs/decisions/0137-a-sites-atom-and-also-makes.md), #464).
 - `grouped` takes `total`, a field to add up in each group, and `total` takes `of`, a field to add up over a list ([0155](docs/decisions/0155-a-total-of-one-field-for-each-group.md), #399).
+- IR548 (warning): a brand's typed length lands on a step. 140 settings of the base say a `step` beside their least and most: 0.5px for lines and words, 1px for room and corners, 2px for the sizes of parts, 4px for widths. Nothing is refused and no page draws differently. A site that gets the warning writes one of the two lengths it names ([0138](docs/decisions/0138-brand-lengths-on-steps.md), #491).
 
 ### Changed
 

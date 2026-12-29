@@ -37,14 +37,16 @@
     "default": "44px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--tap-min-coarse": {
     "purpose": "The least width and height of anything a person presses where the pointer is coarse, such as a finger on a touch screen (record 0130). It takes the place of --tap-min there, and may only be larger. Left out, --tap-min is read everywhere.",
     "default": "var(--tap-min)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--tap-compact": {
     "purpose": "The least width and height of a pressed block whose use names the compact step of the tap scale, for a dense row of controls. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029), and it may not be larger than the roomy step.",
@@ -71,14 +73,16 @@
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--button-secondary-border-width": {
     "purpose": "How thick the edge of a second button is, drawn in --button-secondary-border-color. The default is the button's own edge, so a brand whose main button has no edge (a filled one) can still draw an outlined second button. 0px draws no edge. The edge keeps its contrast floor.",
     "default": "var(--button-border-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--text-small": {
     "purpose": "The size of the small step of the size scale: fine print, captions, hints and badges. It may not be under 12px (record 0030) unless the site allows small words (0082). It may not be larger than body text.",
@@ -116,7 +120,8 @@
     "default": "4px",
     "kind": "length",
     "least": "0px",
-    "most": "64px"
+    "most": "64px",
+    "step": "1px"
   },
   "--motion-wait": {
     "purpose": "How long a button waits before it shows a spinner while its action is still running, so an action that ends at once never flashes one. A time such as 150ms. 0s shows it straight away.",
@@ -162,7 +167,8 @@
     "default": "3rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--icon-set": {
     "purpose": "The icon set the brand draws every icon from, by the set's registered name, such as material. lucide, the base set, is used when a brand does not pick one.",
@@ -174,7 +180,8 @@
     "default": "100vh",
     "kind": "length",
     "least": "0px",
-    "most": "2160px"
+    "most": "2160px",
+    "step": "4px"
   },
   "--space-1": {
     "purpose": "Space step 1 of the space scale: the room a block puts between or inside things when a page names step 1. Steps must not shrink as they go up.",
@@ -229,14 +236,16 @@
     "default": "var(--space-6)",
     "kind": "length",
     "least": "0px",
-    "most": "320px"
+    "most": "320px",
+    "step": "1px"
   },
   "--section-heading-gap": {
     "purpose": "The room between a heading and what follows it in a stack with the sections look, so a heading sits with its own section rather than halfway between two. The default is space step 3.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--text-title": {
     "purpose": "The size of the title step of the size scale: text a little larger than lede, below a heading. The default is the size of a rank 3 heading.",
@@ -283,35 +292,40 @@
     "default": "var(--tap-min)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--button-padding-block": {
     "purpose": "The room above and below a button's words. The default is space step 2.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--button-padding-inline": {
     "purpose": "The room to each side of a button's words, at the regular and roomy density steps and with no step. A text button has none. The default is space step 4.",
     "default": "var(--space-4)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--button-padding-inline-compact": {
     "purpose": "The room to each side of a button's words at the compact density step. The default is space step 3.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--field-height": {
     "purpose": "The least height of a field with no density step: a text field, a select, a number, date, time, file or colour field. It is apart from the button height, so a brand can draw 56px fields beside 36px buttons. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). A use given a tap step takes that step's size instead. The default is the tap size.",
     "default": "var(--tap-min)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--control-height-roomy": {
     "purpose": "The least height of a control at the roomy density step, for a large button or field. It may not be smaller than the regular step.",
@@ -322,49 +336,56 @@
     "default": "2px",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--tick-size": {
     "purpose": "How wide and tall the box of a checkbox or a radio is. The row it sits in keeps the tap height, so the target stays as large. The default is 20px.",
     "default": "20px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--toggle-padding-inline-compact": {
     "purpose": "The room to each side of a toggle button's words at the compact density step, such as 11px. The default is space step 4, its room at any density.",
     "default": "var(--space-4)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--toggle-padding-block-compact": {
     "purpose": "The room above and below a toggle button's words at the compact density step. With 0px it is the compact control height. The default is space step 2.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--switch-width": {
     "purpose": "How wide a switch's track is. The knob travels the width less the height.",
     "default": "2.75rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--switch-height": {
     "purpose": "How tall a switch's track is. Its box is never under 24px tall, so a shorter track still meets WCAG 2.5.8.",
     "default": "1.5rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--switch-thumb": {
     "purpose": "How big a switch's knob is. The default fits inside the track with 2px round it. A knob larger than the track hangs over it: the switch grows by the part that hangs over, so nothing is cut off.",
     "default": "calc(var(--switch-height) - var(--tier-border-width) * 2 - 4px)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--switch-thumb-shadow": {
     "purpose": "The shadow under a switch's knob, as a box-shadow value. The default is no shadow.",
@@ -403,14 +424,16 @@
     "default": "0.375rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--slider-thumb": {
     "purpose": "How big a slider's thumb is. The slider keeps the tap height, so the target stays as large.",
     "default": "1.25rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--max-width-tiny": {
     "purpose": "The most a field or a button given the tiny step of the maxwidth scale may be wide, such as a box for a short number. It follows the narrow step when that is smaller.",
@@ -449,14 +472,16 @@
     "default": "80dvh",
     "kind": "length",
     "least": "0px",
-    "most": "2160px"
+    "most": "2160px",
+    "step": "4px"
   },
   "--motion-slide": {
     "purpose": "How far a block moves as it slides in or out. The slide, fade and rise steps of enter and leave use the other motion settings for time and pace.",
     "default": "24px",
     "kind": "length",
     "least": "0px",
-    "most": "400px"
+    "most": "400px",
+    "step": "1px"
   },
   "--motion-spring": {
     "purpose": "The pace of a move that springs: it goes a little past where it stops and settles back, as a CSS timing function. A drawer set to spring uses it. The default overshoots gently.",
@@ -468,21 +493,24 @@
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "32px"
+    "most": "32px",
+    "step": "1px"
   },
   "--card-hover-lift": {
     "purpose": "How far a card that reacts rises when it is hovered or something in it has focus. A small length such as 4px. 0px keeps it in place.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "32px"
+    "most": "32px",
+    "step": "1px"
   },
   "--card-press-lift": {
     "purpose": "How far a card that reacts stays raised while it is pressed. Less than the hover lift makes it look pushed in. 0px sets it back down.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "32px"
+    "most": "32px",
+    "step": "1px"
   },
   "--card-hover-line": {
     "purpose": "The colour of the edge of a card that reacts, while it is hovered or something in it has focus.",
@@ -715,77 +743,88 @@
     "default": "12rem",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--menu-width-min": {
     "purpose": "The least width of a menu of actions, such as 12rem. A menu grows to fit its longest item.",
     "default": "12rem",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--menu-list-width-min": {
     "purpose": "The least width of a list of menu rows drawn on its own, a stack with the menu look. The default is the menu width. A brand whose menu card holds its own least width, and whose bare list should not widen it, sets 0px.",
     "default": "var(--menu-width-min)",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--menu-row-size": {
     "purpose": "The size of the words of a menu's rows. The default is the small text size.",
     "default": "var(--text-small)",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5px"
   },
   "--drawer-width": {
     "purpose": "How wide a drawer that slides in from the start or the end is, such as 24rem. It is never wider than the screen.",
     "default": "24rem",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--overlay-width-max": {
     "purpose": "The widest a popover or a list of choices may grow, such as 24rem. It always keeps a margin from the screen edges.",
     "default": "24rem",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--list-height-max": {
     "purpose": "The tallest a list of choices may grow before it scrolls, such as 18rem.",
     "default": "18rem",
     "kind": "length",
     "least": "0px",
-    "most": "2160px"
+    "most": "2160px",
+    "step": "4px"
   },
   "--sidebar-width": {
     "purpose": "The widest a sidebar of links is when it is open, such as 16rem. The side column of columns with proportions side:rest or rest:side is as wide, unless the brand sets --side-column-width or the columns name a sidewidth.",
     "default": "16rem",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--side-column-width": {
     "purpose": "The width of the side column of columns with proportions side:rest or rest:side that name no sidewidth, such as a list beside what is picked from it, 20rem. The default is --sidebar-width, so a brand sets it only when that column is not as wide as its side bar.",
     "default": "var(--sidebar-width)",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--side-item-room": {
     "purpose": "The room at the start and end inside a link and a group heading of a navigation down the side of a page (a region with look side), where its icon and words start. The default is step 2 of the space scale.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--side-item-gap": {
     "purpose": "The room between the icon and the words of a link in a navigation down the side of a page (a region with look side), and between its words and a count beside them. The default is step 2 of the space scale.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--button-hover-surface": {
     "purpose": "The fill of a primary button under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
@@ -977,7 +1016,8 @@
     "default": "11pt",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5pt"
   },
   "--print-margin": {
     "purpose": "The margins of the printed page: one to four lengths in mm, cm, in, pt or px, as the CSS margin property takes them, such as 18mm or 20mm 15mm. The page's default brand sets them for the whole page. None may be under 5mm, where a printer cannot reach (IR523).",
@@ -1071,7 +1111,8 @@
     "default": "var(--space-5)",
     "kind": "length",
     "least": "0px",
-    "most": "320px"
+    "most": "320px",
+    "step": "1px"
   },
   "--page-grain": {
     "purpose": "How strong the grain over the page backdrop is: a number from 0 to 1, where 0 is none (IR518). The grain is a fine noise the product draws in --page-grain-color, over the glows and under every word. Every floor on the page must still hold where the grain is at its strongest (IR505). It is not drawn in print, in forced colours, or for a person who asked for less data. The default is 0.",
@@ -1090,7 +1131,8 @@
     "default": "180px",
     "kind": "length",
     "least": "1px",
-    "most": "1000px"
+    "most": "1000px",
+    "step": "4px"
   },
   "--selection-surface": {
     "purpose": "The fill behind words a person selects on a drawn page. Its words, --selection-text, must be readable on it (4.5). The default is the highlight's fill, --mark-surface.",
@@ -1107,7 +1149,8 @@
     "default": "var(--space-4)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--inverse-panel": {
     "purpose": "The fill of a panel on the inverse surface, such as a light panel on a dark page. Its words are --inverse-text, and must reach 4.5 on it. The default is the page's text colour, the page's own pair turned round. On a dark side that is a light panel, so a side says here what its own is (IR547).",
@@ -1308,7 +1351,8 @@
     "default": "0.25rem",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--tip-arrow-size": {
     "purpose": "How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow.",
@@ -1325,14 +1369,16 @@
     "default": "2.25rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--tab-height": {
     "purpose": "The least height of a tab, apart from the rows of a menu, so a brand can draw 32px tabs beside 36px menu rows. It may not be under 24px (IR512). The default is the row height.",
     "default": "var(--row-height)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--tab-weight": {
     "purpose": "How heavy the words of a tab are, as a font weight. The default is 500.",
@@ -1353,21 +1399,24 @@
     "default": "var(--radius-control)",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--tip-padding-inline": {
     "purpose": "The room to each side of a tooltip's words. The default is the second space step.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--tip-padding-block": {
     "purpose": "The room above and below a tooltip's words. The default is the first space step.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--slider-rail": {
     "purpose": "The colour of the part of a slider's track past its thumb. The default is the brand's line colour. A tint of the action colour suits a brand that draws the track in one hue. The thumb carries the contrast, not the track.",
@@ -1389,28 +1438,32 @@
     "default": "var(--overlay-width-max)",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--tip-size": {
     "purpose": "The size of the words in a tooltip's note. It may not be under 12px (record 0030) unless the site allows small words (0082). The default is the body size.",
     "default": "var(--text-body)",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5px"
   },
   "--overlay-border-width": {
     "purpose": "How thick the edge round a panel that opens over the page is: a popover, a menu, a list of choices or a dialog. 0px leaves it to its shadow. The default is the rule width.",
     "default": "var(--rule-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--panel-radius": {
     "purpose": "The corner radius of the panel of a popover and the list of a menu. The default is the card radius.",
     "default": "var(--radius-card)",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--popover-width": {
     "purpose": "How wide the panel of a popover is, such as 20rem, or fit-content for as wide as what it holds. It never goes wider than --overlay-width-max or the screen. The default is 18rem.",
@@ -1418,6 +1471,7 @@
     "kind": "length",
     "least": "0px",
     "most": "1200px",
+    "step": "4px",
     "values": [
       "fit-content"
     ]
@@ -1427,28 +1481,32 @@
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--menu-padding-block": {
     "purpose": "The room above the first row and below the last row of a menu's list, such as 8px. The default is the first space step.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--menu-padding-inline": {
     "purpose": "The room to each side of the rows of a menu's list, such as 0px for rows that run edge to edge. The default is the first space step.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--popover-padding": {
     "purpose": "The room between the edge of a popover's panel and what it holds, such as 10px. The default is the fourth space step.",
     "default": "var(--space-4)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--dialog-shadow": {
     "purpose": "The shadow under a dialog, a window in the middle of the screen, when its page names no shadow step. The default is the card shadow. It is apart from the drawer's, so a brand can draw a dialog higher than a drawer.",
@@ -1503,21 +1561,24 @@
     "default": "var(--space-4)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--notice-width": {
     "purpose": "How wide a toast is, such as 22rem, never wider than the screen less the room round it. The default is the overlay width.",
     "default": "var(--overlay-width-max)",
     "kind": "length",
     "least": "0px",
-    "most": "1200px"
+    "most": "1200px",
+    "step": "4px"
   },
   "--panel-margin": {
     "purpose": "The room a dialog or a drawer keeps from the edge of the screen when the screen is narrow, such as 16px. The default is the fifth space step.",
     "default": "var(--space-5)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--footer-surface": {
     "purpose": "The surface of a footer drawn as a bar, such as a dialog's row of answers, when its page sets footerbar. The default is the highlight surface.",
@@ -1543,14 +1604,16 @@
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--panel-offset": {
     "purpose": "How far the panel of a popover or the list of a menu stands from the button that opened it, a length such as 4px. 0px sets it against the button. The default is the second space step.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--tab-selected-text": {
     "purpose": "The colour of the chosen tab's words. The default is the page's text colour. A brand that marks the chosen tab in its action colour sets that. It is held readable (4.5) on the page surface, on the highlight surface and on the track of tabs.",
@@ -1569,7 +1632,8 @@
     "default": "initial",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5px"
   },
   "--table-row-head-weight": {
     "purpose": "How heavy the words of a table's row headers (the first cell of each row, with rowheader) are. The default is 600.",
@@ -1617,42 +1681,48 @@
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--table-cell-padding-block": {
     "purpose": "The room above and below the words in a table's cell. The default is the second space step. Set it here, not with paddingblock on the table, when the column headers should keep the room of --table-head-padding-block. A table given padding or paddingblock takes that instead.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--table-cell-padding-inline": {
     "purpose": "The room at each side of the words in a table's cells and column headers. The default is the third space step. A table given padding or paddinginline takes that instead, and a grid takes --grid-padding-inline.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--table-head-line-width": {
     "purpose": "How thick the line under a table's column heads is, in a plain table and in a grid. The default is the brand's tier edge width. Its colour is --table-head-line.",
     "default": "var(--tier-border-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--table-head-height": {
     "purpose": "The least height of a table's column headers, with their rule. The default is 0px, as tall as the words and the room round them. The words sit in the middle of it.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--table-head-padding-block": {
     "purpose": "The room above and below the words or the control in a table's column header. The default is the second space step, as a cell has. A brand whose head holds a button and is still short sets 0px here and its height in --table-head-height. A table given padding or paddingblock takes that instead, and a grid takes --grid-head-height.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--table-leading": {
     "purpose": "The line height of the words in a table's cells, a plain number such as 1.43 (IR516). The default is the brand's normal line height.",
@@ -1666,56 +1736,64 @@
     "default": "var(--rule-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--grid-padding-inline": {
     "purpose": "The room at each side of a cell of a table drawn as a grid (look: grid). The default is the third space step.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--grid-head-height": {
     "purpose": "The height of the header of a table drawn as a grid, with its rule. The default is 3.5rem.",
     "default": "3.5rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--grid-row-height": {
     "purpose": "The height of each row of a table drawn as a grid, with its rule. The default is 3.25rem.",
     "default": "3.25rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--grid-head-mark-height": {
     "purpose": "How tall the thin mark at the end of each header cell of a grid is. The default is 1.5rem.",
     "default": "1.5rem",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--disclosure-last-rule-width": {
     "purpose": "How thick the rule under the last of a stack of disclosures, such as an accordion, is. The default is the brand's rule width. 0px draws none, for a brand whose stack ends with its last section.",
     "default": "var(--rule-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--disclosure-summary-height": {
     "purpose": "The least height of the summary of a disclosure, the part that is pressed to open it. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the brand's tap size.",
     "default": "var(--tap-min)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--disclosure-size": {
     "purpose": "The size of the words of a disclosure, its summary and what opens. The default is the body text size.",
     "default": "var(--text-body)",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5px"
   },
   "--disclosure-weight": {
     "purpose": "How heavy the words of a disclosure's summary are. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and they keep the weight of the words round them.",
@@ -1752,35 +1830,40 @@
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--disclosure-padding-inline": {
     "purpose": "The room at each side of a disclosure's summary. The default is 0px, so the words sit at the edge.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--disclosure-padding-end": {
     "purpose": "The room under what a disclosure opens. The default is the third space step.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--disclosure-body-start": {
     "purpose": "The room above what a disclosure opens. The default is 0px.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--disclosure-body-inline": {
     "purpose": "The room at each side of what a disclosure opens. The default is 0px.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--disclosure-icon-tone": {
     "purpose": "The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default.",
@@ -1829,112 +1912,128 @@
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--disclosure-join-width": {
     "purpose": "How thick the thin rule between two joined sections is, drawn in the line colour at the top of every section but the first. The default is 0px, none. A raised look sets 1px.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--disclosure-rule-width": {
     "purpose": "How thick the rule under each section of a stack of disclosures is. The default is the brand's rule width. 0px draws none, for raised sections.",
     "default": "var(--rule-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--text-tag": {
     "purpose": "The size of the words of a tag (a chip, a skill label). The default is the size of a badge's words. It may not be under 12px (record 0030) unless the site allows small words (0082).",
     "default": "var(--text-badge)",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5px"
   },
   "--button-size-compact": {
     "purpose": "The size of the words of a button at the compact density. The default is the button's own word size. It may not be under 12px (record 0030) unless the site allows small words (0082).",
     "default": "var(--button-size)",
     "kind": "length",
     "least": "0px",
-    "most": "48px"
+    "most": "48px",
+    "step": "0.5px"
   },
   "--button-quiet-padding-inline": {
     "purpose": "How much room a quiet button has at each side of its words. The default is the button's own side room, so a brand whose text buttons sit closer to their words than its filled ones can say so. A text button, drawn as words alone, has none.",
     "default": "var(--button-padding-inline)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--button-secondary-padding-inline": {
     "purpose": "How much room a second button has at each side of its words. The default is the button's own side room.",
     "default": "var(--button-padding-inline)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--button-secondary-padding-block": {
     "purpose": "How much room a second button has above and below its words. The default is the button's own, so a brand whose outlined button takes the edge out of its padding can say so.",
     "default": "var(--button-padding-block)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--button-min-width": {
     "purpose": "The least width of a button, so a short word is not drawn as a narrow chip. 0px sets none. A brand sets it when its buttons keep a least width.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "480px"
+    "most": "480px",
+    "step": "4px"
   },
   "--field-padding-inline": {
     "purpose": "How much room a typed field has at each side of its words, edge not counted. The default is the third space step, so a brand whose fields sit closer to or further from their words can say so.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--control-gap": {
     "purpose": "The room between a checkbox and its words. A radio and a switch follow it unless the brand sets their own. The default is the second space step.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--radio-gap": {
     "purpose": "The room between a radio and its words. The default is the control gap. A brand sets its own when its radio is drawn larger than its checkbox and the words of both must start at the same place.",
     "default": "var(--control-gap)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--switch-gap": {
     "purpose": "The room between a switch and its words. The default is the control gap. The words start from the edge of the track, which is wider than a box, so a brand may set a room of its own here.",
     "default": "var(--control-gap)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--radio-size": {
     "purpose": "The width and height of a radio. The default is the tick size, so a brand whose radio is drawn larger than its checkbox can say so.",
     "default": "var(--tick-size)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--radio-dot": {
     "purpose": "The width and height of the dot in a chosen radio that the brand draws (a page's `drawn`). A length, or a share of the radio such as 34%, which is the default.",
     "default": "34%",
     "kind": "length-or-share",
     "least": "0px",
-    "most": "64px"
+    "most": "64px",
+    "step": "1px"
   },
   "--arrow-outset": {
     "purpose": "How far the arrow of a button that opens a box sits toward the button's edge, past its side room. 0px keeps it at the side room. A brand whose select draws its arrow close to the edge sets it. A button of words alone has no side room, so it keeps its arrow where it is.",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--symbol-hover-wash": {
     "purpose": "How much of its own colour a button drawn as its symbol alone takes as a wash under a pointer, such as a close button with the text emphasis: a share from 0% to 100%. The default is 12%.",
@@ -1948,21 +2047,24 @@
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--arrow-size": {
     "purpose": "The width and height of the small arrow after the words of a button that opens a box (0065). The default is the icon size.",
     "default": "var(--icon-size)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--nav-item-room": {
     "purpose": "The room at each side of a link, and of a words-only button that opens a box, when it is placed straight in a row of a navigation (a nav region), as the items of a site's menu are. It sits inside the link or button, so a hover fill covers it. A list of links, such as a breadcrumb, keeps its own room, and a button given room by its use keeps that. 0px, the default, adds none. It never reaches a link in running text (0065).",
     "default": "0px",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--nav-link-hover-surface": {
     "purpose": "The fill under a link in a row of a navigation (a nav region) while a pointer is on it, with the brand's control corners. The words must stay readable on it (4.5). transparent, the default, draws none. It never reaches a link in running text (0065).",
@@ -1993,7 +2095,8 @@
     "default": "var(--row-height)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--link-underline-offset": {
     "purpose": "How far below its words the line under a link is drawn. A length such as 2px, or auto to leave it to the typeface. The default is the first space step.",
@@ -2001,6 +2104,7 @@
     "kind": "length",
     "least": "0px",
     "most": "32px",
+    "step": "1px",
     "values": [
       "auto"
     ]
@@ -2015,7 +2119,8 @@
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--trail-current-weight": {
     "purpose": "How heavy the words of the crumb that is the page being shown are, as a font weight. It is darker than the others as well, so it never rests on weight alone. The default is the medium weight.",
@@ -2029,28 +2134,32 @@
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--pages-size": {
     "purpose": "The least width and height of a link to a page in pagination: a number, previous or next. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height.",
     "default": "var(--row-height)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--pages-gap": {
     "purpose": "The room between two links in pagination. The default is the first space step.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--pages-radius": {
     "purpose": "The corner radius of a link in pagination. A radius of half the size draws a circle. The default is the control radius.",
     "default": "var(--radius-control)",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--pages-weight": {
     "purpose": "How heavy the words of a pagination link are, as a font weight. The default is the medium weight.",
@@ -2071,28 +2180,32 @@
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--pages-icon-padding": {
     "purpose": "The room between the edge of previous or next and its symbol, and between that symbol and its words. The default is the first space step.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--pages-icon-size": {
     "purpose": "How big the symbol of previous or next is in pagination. The default is the icon size.",
     "default": "var(--icon-size)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--trail-mark-size": {
     "purpose": "How big the symbol between two crumbs is. It does not change words given as the separator. The default is the icon size.",
     "default": "var(--icon-size)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--tab-leading": {
     "purpose": "The line height of the words of a tab, such as 1.25. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and a tab takes the line height of the words round the tabs.",
@@ -2109,14 +2222,16 @@
     "default": "calc(var(--rule-width) * -1)",
     "kind": "length",
     "least": "-16px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--tab-padding-inline": {
     "purpose": "The room to each side of a tab's words, when the use names no step of its own. The default is the third space step.",
     "default": "var(--space-3)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--pages-current-edge": {
     "purpose": "The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour.",
@@ -2138,42 +2253,48 @@
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--bar-gap": {
     "purpose": "The room between two menus in a bar of menus. The default is the first space step.",
     "default": "var(--space-1)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--bar-radius": {
     "purpose": "The corner radius of a bar of menus. The default is the control radius.",
     "default": "var(--radius-control)",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--bar-item-height": {
     "purpose": "The least height of the button of a menu in a bar of menus. It may not be under 24px, the WCAG 2.2 AA floor (2.5.8, record 0029). The default is the row height.",
     "default": "var(--row-height)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "2px"
   },
   "--bar-item-padding-inline": {
     "purpose": "The room to each side of the words of the button of a menu in a bar of menus. The default is the second space step.",
     "default": "var(--space-2)",
     "kind": "length",
     "least": "0px",
-    "most": "160px"
+    "most": "160px",
+    "step": "1px"
   },
   "--bar-item-radius": {
     "purpose": "The corner radius of the button of a menu in a bar of menus. The default is the control radius.",
     "default": "var(--radius-control)",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--bar-item-weight": {
     "purpose": "How heavy the words of the button of a menu in a bar of menus are, as a font weight. The default is the medium weight.",
@@ -2268,14 +2389,16 @@
     "default": "var(--tier-border-width)",
     "kind": "length",
     "least": "0px",
-    "most": "16px"
+    "most": "16px",
+    "step": "0.5px"
   },
   "--radius-button": {
     "purpose": "The corner radius of a button and a toggle button, apart from fields and cards, such as 9999px for pill buttons beside square fields. Left unset, a button takes --radius-control.",
     "default": "initial",
     "kind": "length",
     "least": "0px",
-    "most": "9999px"
+    "most": "9999px",
+    "step": "1px"
   },
   "--tab-selected-surface": {
     "purpose": "The fill behind the chosen tab, in every look of tabs (an underlined row may have its own, --tab-underline-surface), such as a near-black one with --tab-selected-text set light. The highlight surface keeps the menu rows and the links. Left unset, a pill is filled with --highlight-surface, a tab in a track with the page's surface, and an underlined tab has no fill. The words of the chosen tab must reach 4.5 on it, and its focus ring is drawn in their colour.",
