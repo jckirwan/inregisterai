@@ -1,0 +1,29 @@
+# The drawing service on Fly.io, for one project. The steps are in docs/hosted-drawing.md.
+# Deploy it from the top of the repository, with --app and the name you gave it:
+#   fly deploy . --app <name> --config deploy/draw/fly.toml --dockerfile deploy/draw/Dockerfile --ignorefile deploy/draw/Dockerfile.dockerignore --ha=false
+[env]
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  # An ask that is not over https is sent to https before it reaches the service.
+  force_https = true
+  auto_stop_machines = "stop"
+  auto_start_machines = true
+  min_machines_running = 0
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 50
+    hard_limit = 100
+
+  [[http_service.checks]]
+    grace_period = "90s"
+    interval = "30s"
+    timeout = "5s"
+    method = "GET"
+    path = "/health"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

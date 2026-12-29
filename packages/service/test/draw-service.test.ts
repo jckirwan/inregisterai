@@ -933,6 +933,112 @@ process.exit(0);
   });
 });
 
+describe('is it safe to go live: inregister draw --hosted --check', () => {
+  const STRONG = '0123456789abcdef'.repeat(4);
+  const file = join(ROOT, 'generated', 'web', 'definition.json');
+  /** Runs the command with these keys in the environment. Gives how it ended and what it printed. */
+  const check = async (args: string[], keys: { INREGISTER_DRAW_KEY?: string; INREGISTER_PROJECT_KEY?: string } = { INREGISTER_DRAW_KEY: STRONG }): Promise<{ code: number; said: string }> => {
+    const names = ['INREGISTER_DRAW_KEY', 'INREGISTER_PROJECT_KEY'] as const;
+    const before = names.map(name => [name, process.env[name]] as const);
+    const printed: string[] = [];
+    const heard = spyOn(console, 'log').mockImplementation((...words: unknown[]) => void printed.push(words.join(' ')));
+    try {
+      for (const name of names) {
+        if (keys[name] === undefined) delete process.env[name];
+        else process.env[name] = keys[name];
+      }
+      const code = await runDraw([...args, '--check'], { drawerFile: '' });
+      return { code, said: printed.join('\n') };
+    } finally {
+      heard.mockRestore();
+      for (const [name, value] of before) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  };
+  /** A registry's answer for the definition, for whoever shows this key. */
+  const answering = async (key?: string, value: unknown = JSON.stringify(definition)): Promise<{ url: string; close: () => void }> => {
+    const server = createServer((request, response) => {
+      if (request.url === '/moved/state/definition') return void response.writeHead(302, { location: '/state/definition' }).end();
+      const may = key === undefined || request.headers.authorization === `Bearer ${key}`;
+      response.writeHead(may ? 200 : 401, { 'content-type': 'application/json' }).end(may ? JSON.stringify({ key: 'definition', version: 1, value }) : '{}');
+    });
+    await new Promise<void>(resolve => server.listen(0, '127.0.0.1', resolve));
+    return { url: `http://127.0.0.1:${(server.address() as AddressInfo).port}`, close: () => void server.close() };
+  };
+
+  test('yes, with a name, a key made at random and a definition, from a file or from the registry alone', async () => {
+    const fromFile = await check([file, '--hosted', 'draw.example.com']);
+    expect([fromFile.code, fromFile.said.split('\n').at(-1)]).toEqual([0, 'Safe to go live.']);
+    expect(fromFile.said).not.toContain('wrong');
+    const one = await answering('p'.repeat(40));
+    const project = { INREGISTER_DRAW_KEY: STRONG, INREGISTER_PROJECT_KEY: 'p'.repeat(40) };
+    const followed = await check(['--follow', one.url, '--hosted', 'draw.example.com', '--listen', '0.0.0.0'], project);
+    expect(followed.code).toBe(0);
+    // It can be read, and what to know is said: the key that can change the design, and the open port.
+    expect(followed.said).toMatch(/note {3}INREGISTER_PROJECT_KEY is on this machine, and it can change the design/);
+    expect(followed.said).toMatch(/note {3}It listens on 0\.0\.0\.0/);
+    for (const key of Object.values(project)) expect(followed.said).not.toContain(key);
+    one.close();
+  });
+
+  test('no, and it says which, for each thing that is not', async () => {
+    const one = await answering('p'.repeat(40));
+    const none = await answering(undefined, JSON.stringify({ ...definition, entries: Object.fromEntries(Object.entries(definition.entries).filter(([, card]) => (card as { level: string }).level === 'atom')) }));
+    const host = ['--hosted', 'draw.example.com'];
+    for (const [args, keys, says] of [
+      [[file, '--hosted', ''], undefined, 'needs the host name'],
+      [[file, '--hosted', 'https://draw.example.com'], undefined, 'needs the host name'],
+      [[file, ...host, '--listen', 'here'], undefined, 'must be an IP address'],
+      [[file, ...host], {}, 'INREGISTER_DRAW_KEY is not set'],
+      [[file, ...host], { INREGISTER_DRAW_KEY: 'Short-1' }, 'at least 32 characters'],
+      [[file, ...host], { INREGISTER_DRAW_KEY: KEY }, 'can be guessed'],
+      [[file, ...host], { INREGISTER_DRAW_KEY: STRONG, INREGISTER_PROJECT_KEY: STRONG }, "is the project's key"],
+      [[file, ...host, '--follow', 'http://registry.example.com'], undefined, 'needs an https:// address'],
+      [['no-such-file.json', ...host], undefined, 'There is no file'],
+      [['--follow', one.url, ...host], undefined, 'answered 401'],
+      [['--follow', `${one.url}/moved`, ...host], { INREGISTER_DRAW_KEY: STRONG, INREGISTER_PROJECT_KEY: 'p'.repeat(40) }, 'answered 302'],
+      [['--follow', none.url, ...host], undefined, 'no composition'],
+      [['--follow', 'http://127.0.0.1:9', ...host], undefined, 'could not be asked'],
+    ] as const) {
+      const { code, said } = await check([...args], keys);
+      const wrong = said.split('\n').filter(line => line.startsWith('wrong'));
+      expect([args, code, wrong.length, wrong[0]?.includes(says)]).toEqual([args, 1, 1, true]);
+      expect(said.split('\n').at(-1)).toBe('Not safe to go live: 1 to put right.');
+      for (const key of Object.values(keys ?? {})) expect(said).not.toContain(key);
+    }
+    one.close();
+    none.close();
+    // It is only for a hosted service, and it is never a way to start one with no definition.
+    await expect(check([file])).rejects.toThrow('Use:');
+    await expect(check(host)).rejects.toThrow('Use:');
+  });
+
+  test('the service starts from the registry alone, with no file', async () => {
+    const one = await answering();
+    process.env['INREGISTER_DRAW_KEY'] = STRONG;
+    const lines: string[] = [];
+    const heard = spyOn(console, 'error').mockImplementation((...words: unknown[]) => void lines.push(words.join(' ')));
+    try {
+      const running = runDraw(['--follow', one.url, '--port', '0', '--hosted', 'draw.example.com'], { drawerFile: join(ROOT, 'packages', 'service', 'src', 'draw-worker.ts'), drawerArgs: [join(ROOT, 'generated', 'web', 'registered.ts')] });
+      await until(lines, 'It listens at');
+      const port = Number(/listens at http:\/\/127\.0\.0\.1:(\d+)/.exec(lines.join('\n'))?.[1]);
+      const status = await new Promise(resolve => {
+        const sent = httpRequest({ host: '127.0.0.1', port, method: 'GET', path: '/pieces', headers: { host: 'draw.example.com', 'x-forwarded-proto': 'https', authorization: `Bearer ${STRONG}` } }, response => (response.resume(), resolve(response.statusCode)));
+        sent.end();
+      });
+      expect(status).toBe(200);
+      process.emit('SIGTERM');
+      expect(await running).toBe(0);
+    } finally {
+      heard.mockRestore();
+      delete process.env['INREGISTER_DRAW_KEY'];
+      one.close();
+    }
+  }, 20_000);
+});
+
 describe('the client in docs/server-rendering.md', () => {
   const doc = readFileSync(join(ROOT, 'docs', 'server-rendering.md'), 'utf8');
   const site = join(folder, 'php-site');
