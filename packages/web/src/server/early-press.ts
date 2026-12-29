@@ -57,7 +57,8 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
       if (behaviours.includes('select-one')) tabs.push(element);
       const steps = written === undefined ? [] : Array.isArray(written) ? written : [written];
       const [only] = steps;
-      if (only === undefined || steps.length > 1 || behaviours.some(name => !QUIET.includes(name))) return;
+      // One that acts once is counted by the runtime, which would open it a second time.
+      if (only === undefined || steps.length > 1 || only.once === true || behaviours.some(name => !QUIET.includes(name))) return;
       const verb = 'open' in only ? 'open' : 'close' in only ? 'close' : undefined;
       if (verb === undefined) return;
       const asked = overlayKeyIn(scope, (only as Record<typeof verb, string>)[verb]);

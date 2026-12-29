@@ -18,6 +18,7 @@ import type { CallStatus, Live } from './bindings.ts';
 import { arrange } from './arrange.ts';
 import { paintBehind } from './behind.ts';
 import { keepFocus } from './keep-focus.ts';
+import { followMove } from './page-focus.ts';
 import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
 import { overlayStack } from '../contract/overlays.ts';
@@ -521,6 +522,8 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
   const source = options.definition ?? defaultDefinition();
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
+  // Another page was shown here: focus follows a person who moves (0134).
+  const moved = target.dataset.irPage === undefined || target.dataset.irPage === page.name ? undefined : followMove(target);
   // Read before the blocks wake: a field draws its control again as it does, and what was typed in the old one would be lost (issue 410).
   const served = target.dataset.irPage === page.name && !mounted.has(target);
   const typed = served ? keepTyped(target, true) : undefined;
@@ -645,6 +648,8 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       } else setMark(target, 'data-ir-drawing', undefined);
     }
   }
+
+  moved?.(() => mounted.get(target)?.page === page.name);
 
   let now = held;
   /** How many visitors had left when this handle was made, or last drew again: what it is told is about those since. */

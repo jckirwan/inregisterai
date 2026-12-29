@@ -5,6 +5,7 @@
 import { registerBehaviour, type Behaviour } from './behaviour.ts';
 import { behaviour as activeDescendant } from './active-descendant.ts';
 import { behaviour as anchorPosition } from './anchor-position.ts';
+import { behaviour as copyText } from './copy-text.ts';
 import { behaviour as dialogRole } from './dialog-role.ts';
 import { behaviour as disclose } from './disclose.ts';
 import { behaviour as dismiss } from './dismiss.ts';
@@ -31,6 +32,7 @@ import { behaviour as reorder } from './reorder.ts';
 import { behaviour as rovingFocus } from './roving-focus.ts';
 import { behaviour as selectOne } from './select-one.ts';
 import { behaviour as scrollToTop } from './scroll-to-top.ts';
+import { behaviour as shareLink } from './share-link.ts';
 import { behaviour as shortcut } from './shortcut.ts';
 import { behaviour as skipOffscreen } from './skip-offscreen.ts';
 import { behaviour as slides } from './slides.ts';
@@ -39,7 +41,7 @@ import { behaviour as timedDismiss } from './timed-dismiss.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, holdPlace, holdTogether, hoverTip, liveRegion, liveValue, markBusy, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, scrollToTop, selectOne, shortcut, skipOffscreen, slides, swipeDismiss, timedDismiss, trapFocus, typeAhead, withinCount];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, holdPlace, holdTogether, hoverTip, liveRegion, liveValue, markBusy, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, scrollToTop, selectOne, shareLink, shortcut, skipOffscreen, slides, swipeDismiss, timedDismiss, trapFocus, typeAhead, withinCount];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

@@ -40,6 +40,7 @@ import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import { holdsHanded } from '../blocks/base.ts';
 import { pagePlace } from './places.ts';
+import { timings } from './timing.ts';
 import { addresses } from './keep-focus.ts';
 import type { Way } from './keep-focus.ts';
 import { leaveOut, within } from './steps.ts';
@@ -346,6 +347,7 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
  */
 function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame, raises?: () => ReadonlySet<string>): (elements: readonly Node[]) => void {
   const heard = new WeakMap<Node, Set<string>>();
+  const time = timings();
   return elements => {
     for (const eventName of Object.keys(current().node.on ?? {})) {
       for (const element of elements) {
@@ -380,7 +382,19 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
             if (carriesMany(withEvent.event) && JSON.stringify(settingsOf(fresh.node, fresh.scope)) !== shown) return undefined;
             return { ...fresh.scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
           };
-          const run = runSteps(stepsOf(written), withEvent, origin, drawing, later);
+          const steps = stepsOf(written);
+          /** The page as it is when a step that waited acts, or nothing once the block or its page has gone (0134). */
+          const byThen = (): Scope | undefined => {
+            if (drawing.gone === true || !origin.isConnected || !stillOn(origin)) return undefined;
+            if (drawing.walks === 'asked' && readsHanded(written)) drawing.catchUp?.();
+            return { ...current().scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
+          };
+          const now = (ref: OnRef): boolean =>
+            time(`${eventName} ${steps.indexOf(ref)}`, ref, () => {
+              const from = byThen();
+              if (from !== undefined) void runSteps([ref], from, origin, drawing, byThen);
+            });
+          const run = runSteps(steps, withEvent, origin, drawing, later, now);
           if (run === undefined) return;
           // First, so a control shows the right state before it stops being held.
           if (raiser === undefined) followPress(event, run, () => drawing.gone === true);
@@ -409,13 +423,15 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * The contract layer answers a failure and does not throw it, so what the run came to is read (`worked`, 0093).
  * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back,
  * with what the page started for each raise (issue 368), and says whether every action in it worked. An event no one ties to
- * an action has nothing to hand back.
+ * an action has nothing to hand back. `now` says of each step whether it acts now (0134): one that waits, or has had its one
+ * time, is passed over here, and the steps after it do not wait for it.
  */
-function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<boolean> | undefined {
+function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined, now?: (ref: OnRef) => boolean): Promise<boolean> | undefined {
   // A raise does not hold up the steps after it, but the press that asked for it waits for what it started.
   const raised: Promise<boolean>[] = [];
   const whole = (run?: Promise<boolean>): Promise<boolean> | undefined => (raised.length === 0 ? run : Promise.all(run === undefined ? raised : [...raised, run]).then(ends => ends.every(Boolean)));
   for (const [index, ref] of steps.entries()) {
+    if (now?.(ref) === false) continue;
     if (!isAction(ref)) {
       const run = answerOwn(ref, scope, drawing.overlays);
       if (run !== undefined) raised.push(run);
@@ -430,7 +446,7 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     // A failed action already says so where it runs; the steps after it are simply not taken.
-    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch((error: unknown) => {
+    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later, now) ?? true)))).catch((error: unknown) => {
       // The contract layer answers a failure as an outcome. What reaches here is a host's own `onAction`, or a later step.
       console.warn(`InRegisterAi: the action "${ref.action}" failed:`, error);
       return false;

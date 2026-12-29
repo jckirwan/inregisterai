@@ -1,0 +1,22 @@
+{
+  "name": "share-link",
+  "kind": "behaviour",
+  "purpose": "A press on the button opens the device's own way to share a link, this page's unless another is given. It raises shared once the person has shared it. Where the browser has no such way, it copies the link and raises copied. It raises failed when neither worked, and nothing when the person closes the share window.",
+  "aliases": ["share-button", "web-share", "share-page"],
+  "targets": { "web": "../../packages/web/src/behaviours/share-link.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "to": { "type": "string", "description": "The address to share: a path on this site, or an https: or http: address. Left out, the page the person is on." },
+    "title": { "type": "string", "description": "What the link is called, for the app it is shared to." }
+  },
+  "raises": { "shared": {}, "copied": {}, "failed": {} },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space press it." },
+    {
+      "criterion": "4.1.3",
+      "name": "Status Messages",
+      "how": "It says itself what came of the press, by shared, copied and failed. The share window is the device's own.",
+      "alternative": "Words in a live-region that say the link was copied, or that it was not."
+    }
+  ]
+}

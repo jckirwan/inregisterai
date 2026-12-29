@@ -1,4 +1,4 @@
-import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, STEP_WAIT, STEP_WAITS, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
@@ -32,6 +32,8 @@ export function nestsTooDeep(where: string): Problem {
  * IR107 a node fills a slot the block does not have
  * IR108 `outlet` names a slot the enclosing card does not declare
  * IR109 `on` names an event the block, or a behaviour on it, does not raise
+ * IR161 a step says when it acts in a way that cannot be: two waits at once, a wait too short or too long, a press that waits, or
+ *       a window that opens or closes late (0134)
  * IR110 `on` asks for an action that does not exist
  * IR111 `each` does not bind to a list, or has no `as`
  * IR112 `when` is not a binding
@@ -891,9 +893,30 @@ function checkEvents(visit: Visit, used: Card, out: Problem[]): void {
         out.push(error('IR160', `"${card.name}" writes step ${index + 1} of "${name}" on "${used.name}" as ${Array.isArray(ref) ? 'a list' : JSON.stringify(ref)}, which is not a step.`, at, 'Each step is one action, set, raise, open or close, such as { "action": "atoms.send" } or { "close": "edit" }. Put the steps of one list side by side.'));
         return;
       }
+      checkTiming(visit, ref as OnRef, name, at, out);
       checkStep(visit, ref as OnRef, carries, at, out);
     });
   }
+}
+
+/** IR161: when a step acts (0134). One wait of a length a person can live with, and never on a press or on a window. */
+function checkTiming(visit: Visit, ref: OnRef, event: string, at: string, out: Problem[]): void {
+  const by = visit.card.name;
+  const waits = STEP_WAITS.filter(key => Object.hasOwn(ref, key));
+  const fail = (message: string, where: string, fix: string): void => void out.push(error('IR161', message, where, fix));
+  if (Object.hasOwn(ref, 'once') && ref.once !== true) fail(`"${by}" writes "once" as ${JSON.stringify(ref.once)}.`, `${at}.once`, 'Write "once": true, or leave it out.');
+  const [wait] = waits;
+  if (wait === undefined) return;
+  if (waits.length > 1) {
+    fail(`"${by}" gives one step ${quoteList(waits)}, and a step has one wait.`, at, 'Keep "debounce" to act once the event is quiet, "throttle" to act at most once in a while, or "delay" to act a while after it.');
+    return;
+  }
+  const time = ref[wait];
+  if (typeof time !== 'number' || !Number.isInteger(time) || time < STEP_WAIT.least || time > STEP_WAIT.most) {
+    fail(`"${by}" gives "${wait}" as ${JSON.stringify(time)}, which is not a wait of ${STEP_WAIT.least} to ${STEP_WAIT.most} milliseconds.`, `${at}.${wait}`, `Write a whole number of milliseconds from ${STEP_WAIT.least} to ${STEP_WAIT.most}, such as 300 for a search as a person types.`);
+  }
+  if (event === 'press') fail(`"${by}" makes a press wait with "${wait}". A person who presses must see something happen at once.`, `${at}.${wait}`, `Take "${wait}" out. A button holds itself while its action runs, so a second press sends nothing.`);
+  if ('open' in ref || 'close' in ref) fail(`"${by}" ${'open' in ref ? 'opens' : 'closes'} a window late with "${wait}".`, `${at}.${wait}`, `Take "${wait}" out. For something that goes by itself, use the behaviour "timed-dismiss", which waits while a person reads it.`);
 }
 
 /** One step of an event: an action, or a step a composition answers itself (0053). */

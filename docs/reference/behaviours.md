@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 35 behaviours.
+A behaviour draws nothing and does one thing (record 0053). A composition attaches it to an atom with a `behaviours` list on the node, and two on one atom run in the order written. It writes only the ARIA its card names, onto the atom's control, its items, or a part a read points at. One key and one ARIA attribute have one owner on an atom (IR152). This definition has 37 behaviours.
 
 ```json
 { "overlay": { "open": "@props.open", "behaviours": [{ "dismiss": { "active": "@props.open" } }, { "trap-focus": { "active": "@props.open" } }], "on dismiss": "dialog.close" } }
@@ -12,6 +12,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 |---|---|
 | [active-descendant](#active-descendant) | Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. With autoselect, the first choice shown is active while the person types, so Enter takes it. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other. |
 | [anchor-position](#anchor-position) | Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. When it opens beside a button that opens it, such as a menu button, and any of that button is out of sight, the page scrolls by the least that brings it in, without animation; a button in view does not move. |
+| [copy-text](#copy-text) | A press on the button puts words on the clipboard, such as a code or an address. It raises copied once they are there and failed when they are not, so the page can say which in a live region. Use share-link for a link to a page. |
 | [dialog-role](#dialog-role) | Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it. |
 | [disclose](#disclose) | Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. |
 | [dismiss](#dismiss) | Lets a person put away what the atom shows, with Escape or a press outside it. A panel opened by a button, named in besides, is also put away when focus leaves both. It closes nothing itself: it raises dismiss, and the page sets the value that shows the atom back to false. On the browser's own modal window it holds the browser's own close, so the page stays the one owner of whether it is open. A part that sits beside what opened it, as a submenu does, is put away by the arrow toward the start too. |
@@ -37,6 +38,7 @@ A behaviour draws nothing and does one thing (record 0053). A composition attach
 | [roving-focus](#roving-focus) | Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed. |
 | [scroll-to-top](#scroll-to-top) | A press on the button goes to the top of the page, and the keyboard's place goes there too. The button is out of sight and out of the Tab order while the page is at its top, or within half a screen of it, and it keeps its room, so nothing moves as it comes and goes. Put it on one button in a bar with hug and stick bottom, last on the page. The back-to-top recipe is that button, ready made. |
 | [select-one](#select-one) | Makes the items of the atom a set of tabs: one is chosen, and its panel is the one shown. A press on an item raises choose; the page sets selected. It keeps the roles, the chosen mark and the ties between each tab and its panel true. When the chosen tab goes from the list, it chooses the one beside it and says so to a screen reader. A window that resets its tabs each time it opens asks the tab list with an ir-first event, and the first tab is chosen and raised as choose (0057). A lazy picture in a hidden panel waits until its panel is shown. A click in the gap between two items goes to the nearer one, up to 24px from it (0145). |
+| [share-link](#share-link) | A press on the button opens the device's own way to share a link, this page's unless another is given. It raises shared once the person has shared it. Where the browser has no such way, it copies the link and raises copied. It raises failed when neither worked, and nothing when the person closes the share window. |
 | [shortcut](#shortcut) | Gives a button a keyboard shortcut, such as Ctrl or Command K to open a search. The keys press the button from anywhere on the page, so the shortcut does what the button does and nothing more. It always holds Mod, Control, Alt or Meta, so a key typed on its own does nothing. With Mod, Control or Meta it also works while a person types in a field, but for the keys a field uses itself (A, C, V, X, Y, Z, B, I, U, the arrows, Backspace, Delete and Enter) and a key the field has taken; with Alt alone it leaves a field be. The same keys close the dialog or drawer the button opened. Behind any other dialog or drawer it does nothing. It tells assistive tools the keys. |
 | [skip-offscreen](#skip-offscreen) | Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut. |
 | [slides](#slides) | Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide. |
@@ -112,6 +114,34 @@ Places the atom beside another part of the page, such as a list of choices under
 | Criterion | How | Needs beside it |
 |---|---|---|
 | 1.4.10 Reflow | It stays inside the screen at 320 pixels wide, going to the other side or along an edge instead of off it. |  |
+
+## copy-text
+
+A press on the button puts words on the clipboard, such as a code or an address. It raises copied once they are there and failed when they are not, so the page can say which in a live region. Use share-link for a link to a page.
+
+- **Other names:** `copy-to-clipboard`, `clipboard`, `copy-button`
+- **Defined in:** `definition/behaviours/copy-text.json`
+- **Sits on:** an atom whose control is `button`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `text` | string | yes | The words to copy. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `copied` | any |
+| `failed` | any |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | It is a button, so Enter and Space press it. |  |
+| 4.1.3 Status Messages | It moves no focus and says itself whether it worked, by copied and failed. | Words in a live-region that say it was copied, or that it was not. |
 
 ## dialog-role
 
@@ -886,6 +916,36 @@ Makes the items of the atom a set of tabs: one is chosen, and its panel is the o
 
 - one `panels` part per item (IR156): A tab with no panel would choose nothing, and a screen reader would point at a part that is not there.
 - the behaviour `roving-focus` on the same atom: Tabs are one stop for the Tab key, and the arrow keys move between them.
+
+## share-link
+
+A press on the button opens the device's own way to share a link, this page's unless another is given. It raises shared once the person has shared it. Where the browser has no such way, it copies the link and raises copied. It raises failed when neither worked, and nothing when the person closes the share window.
+
+- **Other names:** `share-button`, `web-share`, `share-page`
+- **Defined in:** `definition/behaviours/share-link.json`
+- **Sits on:** an atom whose control is `button`
+
+**Reads**
+
+| Name | Kind | Needed | What it is |
+|---|---|---|---|
+| `to` | string | no | The address to share: a path on this site, or an https: or http: address. Left out, the page the person is on. |
+| `title` | string | no | What the link is called, for the app it is shared to. |
+
+**Raises**
+
+| Event | Carries |
+|---|---|
+| `shared` | any |
+| `copied` | any |
+| `failed` | any |
+
+**WCAG 2.2**
+
+| Criterion | How | Needs beside it |
+|---|---|---|
+| 2.1.1 Keyboard | It is a button, so Enter and Space press it. |  |
+| 4.1.3 Status Messages | It says itself what came of the press, by shared, copied and failed. The share window is the device's own. | Words in a live-region that say the link was copied, or that it was not. |
 
 ## shortcut
 
