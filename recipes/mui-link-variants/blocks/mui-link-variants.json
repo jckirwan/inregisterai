@@ -1,0 +1,31 @@
+{
+  "name": "mui-link-variants",
+  "kind": "variants",
+  "block": "link",
+  "as": "mui",
+  "purpose": "The MUI Link looks as named looks of the link atom: small, secondary and error. Every one keeps the line that marks a link.",
+  "aliases": [
+    "link variants",
+    "mui link"
+  ],
+  "variants": {
+    "body2": {
+      "purpose": "A small link, among small words.",
+      "settings": {
+        "size": "small"
+      }
+    },
+    "text-secondary": {
+      "purpose": "A muted link, such as those in a footer.",
+      "settings": {
+        "tone": "muted"
+      }
+    },
+    "error": {
+      "purpose": "A link in the danger colour, such as one to close an account.",
+      "settings": {
+        "tone": "danger"
+      }
+    }
+  }
+}

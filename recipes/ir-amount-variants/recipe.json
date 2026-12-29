@@ -1,0 +1,7 @@
+{
+  "name": "ir-amount-variants",
+  "matches": [],
+  "parity": null,
+  "reason": "A look of the product, not of a library, so there is nothing to match.",
+  "notes": "A variant set for the amount atom. The figures stay in line, as the atom draws them."
+}

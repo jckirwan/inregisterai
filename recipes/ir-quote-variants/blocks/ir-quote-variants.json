@@ -1,0 +1,29 @@
+{
+  "name": "ir-quote-variants",
+  "kind": "variants",
+  "block": "quote",
+  "as": "ir",
+  "purpose": "Looks for a quotation: one pulled out of a page in large words, and a short quiet one.",
+  "aliases": [
+    "quote variants",
+    "pull quote",
+    "testimonial look"
+  ],
+  "variants": {
+    "pull": {
+      "purpose": "A few words pulled out of the page, large and in the heading face.",
+      "settings": {
+        "size": "title",
+        "weight": "medium",
+        "face": "heading"
+      }
+    },
+    "aside": {
+      "purpose": "A short, quiet quotation, such as the message a reply answers.",
+      "settings": {
+        "size": "small",
+        "tone": "muted"
+      }
+    }
+  }
+}
