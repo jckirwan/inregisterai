@@ -5,7 +5,7 @@
 import { describe, expect, test } from 'bun:test';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { behaviourDifferences, moved, rolesOf, trimmed, visualDifference } from './compare.ts';
+import { behaviourDifferences, moved, rolesOf, settled, trimmed, visualDifference } from './compare.ts';
 import type { Figures, Picture } from './compare.ts';
 import { PAIRS } from './pairs.ts';
 import { declarations, hashOf, verified } from './pinned.ts';
@@ -75,6 +75,34 @@ describe('two keyboard walks', () => {
     expect(behaviourDifferences(theirs, theirs)).toEqual([]);
     expect(behaviourDifferences(theirs, [step('Tab', 'button', ['button']), step('Enter', 'button', ['button'])])).toEqual(['only theirs [button], only ours []']);
     expect(behaviourDifferences(theirs, [step('Tab', 'link', ['button', 'button']), step('Enter', 'button', ['button', 'button'])])).toEqual(['focus: theirs on button, ours on link']);
+  });
+});
+
+describe('a page is measured once it holds still', () => {
+  /** A look that gives these one after another, and says how many were taken. */
+  const looks = (...given: string[]) => {
+    const taken: string[] = [];
+    return { taken, look: () => { const next = given[taken.length] ?? ''; taken.push(next); return Promise.resolve(next); } };
+  };
+  const same = (seen: string): string => seen;
+
+  test('two looks alike are enough, and an odd one is looked past', async () => {
+    const still = looks('a', 'a', 'b');
+    expect(await settled('page', still.look, same)).toBe('a');
+    expect(still.taken).toHaveLength(2);
+    expect(await settled('page', looks('b', 'a', 'a').look, same)).toBe('a');
+  });
+
+  test('one that never holds still is refused, and named', async () => {
+    const moving = looks('a', 'b', 'a', 'b', 'a', 'b', 'b');
+    await expect(settled('mui-tabs, inregisterai', moving.look, same)).rejects.toThrow('mui-tabs, inregisterai: no two looks in a row were the same');
+    expect(moving.taken).toHaveLength(6);
+  });
+
+  test('the browser draws each tile whole (#533)', () => {
+    const run = readFileSync(join(import.meta.dir, 'run.ts'), 'utf8');
+    expect(run).toContain("['--disable-partial-raster']");
+    expect(run.match(/chromium\.launch\(.*\)/g)).toEqual(['chromium.launch({ args: STEADY })']);
   });
 });
 

@@ -19,7 +19,7 @@ import { join, resolve } from 'node:path';
 import { PNG } from 'pngjs';
 import type { Browser, Page } from 'playwright';
 import { chromium } from '../browser/playwright.ts';
-import { behaviourDifferences, moved, visualDifference } from './compare.ts';
+import { behaviourDifferences, moved, settled, visualDifference } from './compare.ts';
 import type { Figures, Picture, Step } from './compare.ts';
 import { walk } from './keys.ts';
 import { bundle, getKit, hasKit } from './kit.ts';
@@ -27,6 +27,7 @@ import type { Kit } from './kit.ts';
 import { oursHtml, writeOurs } from './ours.ts';
 import { PAIRS } from './pairs.ts';
 import type { Pair } from './pairs.ts';
+import { hashOf } from './pinned.ts';
 import { inside, partsOf } from './served.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..');
@@ -127,13 +128,21 @@ async function opened(browser: Browser, address: string, name: string, side: Sid
   return { page, errors };
 }
 
+/**
+ * Chromium may redraw only the part of a tile that changed, over what was there. Our atoms get their looks after the first
+ * paint, so it did, on some loads and not on others, and a rounded edge came out up to 1 level of 255 otherwise. A faint
+ * column on the limit of what counts as drawn then moved the whole picture by a pixel (#533). So each tile is drawn whole.
+ */
+const STEADY = ['--disable-partial-raster'];
+
 interface Side1 {
   readonly closed: Uint8Array;
   readonly open?: Uint8Array;
   readonly steps: readonly Step[];
 }
 
-async function side(browser: Browser, address: string, name: string, pair: Pair, which: Side): Promise<Side1> {
+/** One look at one side of a page, in pages of its own. */
+async function look(browser: Browser, address: string, name: string, pair: Pair, which: Side): Promise<Side1> {
   const { page, errors } = await opened(browser, address, name, which);
   const shoot = async (): Promise<Uint8Array> => page.screenshot({ animations: 'disabled', caret: 'hide' });
   const closed = await shoot();
@@ -153,6 +162,10 @@ async function side(browser: Browser, address: string, name: string, pair: Pair,
   if (wrong.length > 0) throw new Error(`${name}, ${which}: ${[...new Set(wrong)].join(' | ')}`);
   return { closed, ...(open === undefined ? {} : { open }), steps };
 }
+
+/** One side of a page, once two looks in a row saw the same: every pixel, and every role after every key. */
+const side = (browser: Browser, address: string, name: string, pair: Pair, which: Side): Promise<Side1> =>
+  settled(`${name}, ${which}`, () => look(browser, address, name, pair, which), seen => JSON.stringify([hashOf(seen.closed), seen.open === undefined ? null : hashOf(seen.open), seen.steps]));
 
 /** A small picture for a recipe: what is drawn with a little room round it, at most 480 wide. The browser writes the WebP. */
 async function small(browser: Browser, png: Uint8Array): Promise<Uint8Array> {
@@ -186,13 +199,14 @@ async function small(browser: Browser, png: Uint8Array): Promise<Uint8Array> {
   return Buffer.from(url.slice(url.indexOf(',') + 1), 'base64');
 }
 
-type Report = Record<string, Figures & { readonly differences: readonly string[] }>;
+/** `pictures` holds the hash of each picture, so two runs can be told apart to the pixel. */
+type Report = Record<string, Figures & { readonly differences: readonly string[]; readonly pictures: readonly string[] }>;
 
 async function measure(names: readonly string[], kit: Kit): Promise<{ readonly report: Report; readonly failed: string[] }> {
   rmSync(MEASURED, { recursive: true, force: true });
   mkdirSync(MEASURED, { recursive: true });
   const site = serve(kit);
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: STEADY });
   const report: Report = {};
   const failed: string[] = [];
   try {
@@ -210,6 +224,7 @@ async function measure(names: readonly string[], kit: Kit): Promise<{ readonly r
           ...(theirs.open === undefined || ours.open === undefined ? {} : { visualOpen: visualDifference(picture(theirs.open), picture(ours.open)) }),
           behaviourDiffs: differences.length,
           differences,
+          pictures: [theirs.closed, ours.closed, theirs.open, ours.open].flatMap(seen => (seen === undefined ? [] : [hashOf(seen).slice(0, 16)])),
         };
         for (const [which, seen] of [['reference', theirs], ['inregisterai', ours]] as const) {
           // The thing open says more than the button that opens it.
