@@ -115,6 +115,7 @@
       "--switch-thumb-on": "var(--pick-surface)",
       "--switch-track-on-mix": "100%",
       "--halo-size": "0px",
+      "--press-wash": "0%",
       "--halo-tint": "transparent",
       "--tip-arrow-size": "0px",
       "--tip-size": "var(--text-body)",
