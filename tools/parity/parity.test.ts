@@ -16,7 +16,9 @@ const pinned = JSON.parse(readFileSync(join(import.meta.dir, 'kit', 'shadcn.json
 
 interface Match { readonly library: string; readonly component?: string; readonly page?: string; readonly parity: Figures | null; readonly reason?: string; readonly screenshots?: Readonly<Record<string, string>> }
 interface Recipe { readonly name: string; readonly kind?: string; readonly matches: readonly Match[]; readonly parity: { readonly visual: number; readonly behaviourDiffs: number } | null; readonly reason?: string }
-const recipes = readdirSync(RECIPES).filter(name => existsSync(join(RECIPES, name, 'recipe.json'))).map(name => JSON.parse(readFileSync(join(RECIPES, name, 'recipe.json'), 'utf8')) as Recipe);
+const recipes = readdirSync(RECIPES).filter(name => existsSync(join(RECIPES, name, 'recipe.json'))).map(name => JSON.parse(readFileSync(join(RECIPES, name, 'recipe.json'), 'utf8')) as Recipe)
+  // An API or sign-in recipe names libraries of code. It draws nothing, so its matches have no figure, and it says why itself.
+  .filter(recipe => recipe.kind !== 'api' && recipe.kind !== 'sign-in');
 const matches = recipes.flatMap(recipe => recipe.matches.map(match => ({ recipe: recipe.name, match })));
 
 /** A white picture with a box of one colour in it. */
