@@ -52,7 +52,7 @@ const SEPARATOR = 'irSeparator';
 
 /**
  * `ir-list`: a list of items: bulleted, numbered, bare or inline. Props: `gap` (a step of the space scale for the room between items, one step by default), `kind`, `size` (a step of the brand's size scale,
- * body when left out), `leading` (a step of the brand's leading scale, or a step per screen; 1.6 when left out), `markertone` (a step of the brand's tones, for the bullet or number; muted when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list) and `look`. `labelledby` (a part that names it, as `@handle.name`). Text slot: `separator`, shown between the items of an inline list. Slot: `items` (its children).
+ * body when left out), `leading` (a step of the brand's leading scale, or a step per screen; 1.6 when left out), `markertone` (a step of the brand's tones, for the bullet or number; muted when left out), `separatortone` (a step of the brand's tones, for the separator of an inline list, or the words between the steps of a trail) and `look`. `labelledby` (a part that names it, as `@handle.name`). Text slot: `separator`, shown between the items of an inline list or a trail. Slot: `items` (its children).
  * Children: `free`.
  *
  * The block is the list. It carries `role="list"` and gives each block it was given `role="listitem"` where it already stands,
@@ -114,7 +114,8 @@ export class IrList extends IrBlock {
         mark.setAttribute('aria-hidden', 'true');
         mark.textContent = words;
       }
-      mark.classList.add('ir:text-ir-muted');
+      // Words between two steps take the tone the use names, as an inline list's separator does. A symbol stays muted.
+      mark.classList.add(words === '' ? 'ir:text-ir-muted' : 'ir:text-[color:var(--ir-separator-tone,var(--color-muted))]');
       if (words === '') mark.classList.add('ir:size-(--trail-mark-size)!');
       mark.dataset[SEPARATOR] = words;
       item.after(mark);
@@ -208,7 +209,7 @@ export class IrList extends IrBlock {
     const size = this.scaleStep('size', '');
     const room = this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1';
     const leading = this.space(['leading']);
-    const separatorTone = kind === 'inline' && look === 'none' ? this.space(['separatortone']) : '';
+    const separatorTone = (kind === 'inline' && look === 'none') || (trail && this.hasAttribute('separator')) ? this.space(['separatortone']) : '';
     this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';

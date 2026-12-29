@@ -1,7 +1,7 @@
 # 0134. What the State layer still lacks, and the choices it needs
 
-**Status:** Proposed, #399. Nothing here is built
-**Waits for:** the maintainer to choose the shape of each part. Nothing here is built until then.
+**Status:** Proposed, #399. A part that is built has a record of its own, named in its section
+**Waits for:** the maintainer to accept the record of each part.
 **Box:** State: effects and timing, constraints, API, the gateway, the signed-in visitor
 
 ## Context
@@ -12,11 +12,7 @@ Four lines of #399 cannot be built from the records as they stand. Each needs a 
 
 Of the closed list in [0054](0054-a-fourth-layer-content-language-and-region.md), three are built: a value kept in the address ([0073](0073-a-slice-may-keep-chosen-fields-in-the-pages-address.md)), a value remembered on this device (a slice's `keep`, [0012](0012-state-slices-keys-and-owners.md)), and timers within WCAG 2.2.1 (the toast's `timed-dismiss`, IR524).
 
-Proposed for the rest, each built when a page needs it:
-
-- **Debounce, throttle, delay, once** are keys on an event, beside `set` and `raise`: `"on value": { "debounce": 300, "set": { ... } }`. One of the first three, and `once` with any of them. The check holds the time between 100 and 2000 milliseconds. A person's press is never delayed.
-- **Copy and share** are two behaviours on a button, `copy-text` and `share-link`, which raise `copied` or `shared` so the page can say so in a live region. They act only on a press.
-- **Focus after moving between pages:** when `ir-page` changes page after its first, focus goes to the new page's main heading.
+The rest is built as [0156](0156-when-a-step-acts-copy-share-and-focus-after-a-move.md): when a step acts, copy and share, and focus after moving between pages.
 
 ## File uploads over GraphQL
 
@@ -35,6 +31,7 @@ A design would have to show all of this: the gateway holds the stream to the bac
 [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md) already lets a page bind `@constraint.<name>.days` to the recipe's `unavailable`, so the closed days are written once. It also says `day-refusal` stays. The recipe shows why a typed day is refused as it is typed. A constraint is judged when an action is asked for, and a composition cannot name one for its own fields. Taking the helper out would lose those words until the form is sent, or need a new way for a field to be judged while typing.
 
 Proposed: keep the helper.
+The helper is kept, and the `open-day` rule now judges for it: see [0157](0157-one-judge-for-a-closed-day.md).
 
 ## Questions
 

@@ -9,7 +9,7 @@
       "props": {
         "BreadcrumbLink href": "link to (a route)",
         "BreadcrumbPage": "the last link, marked current by mark-current last",
-        "BreadcrumbSeparator": "the brand's next symbol (gap: no per-use separator)",
+        "BreadcrumbSeparator": "the brand's next symbol, or the words of separator",
         "BreadcrumbEllipsis": "gap: no collapsed-items menu"
       },
       "events": {},
@@ -38,7 +38,7 @@
       "props": {
         "Link underline=hover color=inherit": "link tone muted (gap: no underline-on-hover setting)",
         "Typography last item": "last link, marked current",
-        "separator": "gap: the brand's next symbol; MUI uses '/'",
+        "separator": "separator, such as '/'; left out, the brand's next symbol",
         "maxItems": "gap"
       },
       "events": {},

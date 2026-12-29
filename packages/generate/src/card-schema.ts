@@ -1,4 +1,4 @@
-import { PRINT_USES, SCREENS_USES, handledParts, tiedToAnId } from '@inregister/definition';
+import { PRINT_USES, SCREENS_USES, STEP_TIMING, STEP_WAIT, STEP_WAITS, handledParts, tiedToAnId } from '@inregister/definition';
 import type { BlockCard, Definition, PageCard, Schema } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -6,8 +6,13 @@ type JsonSchema = Readonly<Record<string, unknown>>;
 
 const BIND: JsonSchema = { type: 'string', pattern: '^@' };
 const WORD: JsonSchema = { type: 'string', pattern: '^#' };
-/** One step of an event: an action by name, or one object (an action with its args, set, raise, open or close). */
-const ON_STEP: JsonSchema[] = [{ type: 'string' }, { type: 'object', minProperties: 1, maxProperties: 1 }];
+const WAIT: JsonSchema = { type: 'integer', minimum: STEP_WAIT.least, maximum: STEP_WAIT.most };
+/** One step of an event: an action by name, or one object (an action with its args, set, raise, open or close), with when it acts (0134). */
+const ON_STEP: JsonSchema[] = [
+  { type: 'string' },
+  { type: 'object', minProperties: 1, maxProperties: 1 },
+  { type: 'object', minProperties: 2, maxProperties: 4, properties: { ...Object.fromEntries(STEP_WAITS.map(key => [key, WAIT])), once: { const: true } }, anyOf: STEP_TIMING.map(key => ({ required: [key] })) },
+];
 /** A bind through a helper, a word with blanks, or either in the long form. */
 const WRITTEN_OUT: JsonSchema = { type: 'object' };
 const CHILDREN: JsonSchema = { type: 'array', items: { $ref: '#/$defs/placed' } };

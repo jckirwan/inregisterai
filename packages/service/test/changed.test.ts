@@ -4,7 +4,7 @@ import { request } from 'node:http';
 import { join } from 'node:path';
 import { WebSocket } from 'ws';
 import { changedKey, entryHash } from '@inregister/definition';
-import { MAX_VERSION, tagOf, versionTag } from '@inregister/definition/plan';
+import { tagOf, versionTag } from '@inregister/definition/plan';
 import { SOURCE_LIVE } from '../src/cli.ts';
 import type { Live } from '../src/live.ts';
 import { Registry } from '../src/registry.ts';
@@ -43,7 +43,7 @@ function copySample(): string {
 function withTeamFields(root: string): void {
   const file = join(root, 'contract', 'calls.json');
   const calls = JSON.parse(readFileSync(file, 'utf8')) as Record<string, Record<string, unknown>>;
-  calls['team.list'] = { ...calls['team.list'], takes: { teamId: 'string' }, changes: { by: ['teamId'] } };
+  calls['team.list'] = { ...calls['team.list'], takes: { teamId: 'string' }, changes: { by: ['teamId'], version: 'version' } };
   writeFileSync(file, `${JSON.stringify(calls, null, 2)}\n`);
 }
 
@@ -75,7 +75,7 @@ function post(live: Live, body: unknown, headers: Record<string, string> = {}, m
 }
 
 const bearer = (key: string): Record<string, string> => ({ authorization: `Bearer ${key}` });
-const ONE = { changes: [{ call: 'plans.list' }] };
+const ONE = { changes: [{ call: 'plans.list', version: 1 }] };
 
 describe('POST /changed: who may send it', () => {
   test('with no backend key set the route is 404', async () => {
@@ -122,18 +122,18 @@ describe('POST /changed: what the message says', () => {
     expect((await post(live, 'not json', headers)).status).toBe(400);
     expect((await post(live, {}, headers)).status).toBe(400);
     expect((await post(live, { changes: [] }, headers)).status).toBe(400);
-    const unknown = await post(live, { changes: [{ call: 'team.invite' }] }, headers);
+    const unknown = await post(live, { changes: [{ call: 'team.invite', version: 1 }] }, headers);
     expect(unknown.status).toBe(400);
     expect(unknown.body).toContain('changes');
-    const field = await post(live, { changes: [{ call: 'plans.list', where: { teamId: 'x' } }] }, headers);
+    const field = await post(live, { changes: [{ call: 'plans.list', where: { teamId: 'x' }, version: 1 }] }, headers);
     expect(field.status).toBe(400);
     expect(field.body).toContain('teamId');
-    expect((await post(live, { changes: Array.from({ length: 51 }, () => ({ call: 'plans.list' })) }, headers)).status).toBe(400);
+    expect((await post(live, { changes: Array.from({ length: 51 }, () => ({ call: 'plans.list', version: 1 })) }, headers)).status).toBe(400);
   });
 
   test('a message over 8 KB is 413', async () => {
     const live = await start(BACKEND);
-    expect((await post(live, { changes: [{ call: 'plans.list', where: { pad: 'x'.repeat(9000) } }] }, bearer(BACKEND))).status).toBe(413);
+    expect((await post(live, { changes: [{ call: 'plans.list', where: { pad: 'x'.repeat(9000) }, version: 1 }] }, bearer(BACKEND))).status).toBe(413);
   });
 
   test('more than 120 messages a minute is 429 with Retry-After', async () => {
@@ -176,7 +176,8 @@ describe('what a signal does on /live', () => {
     await Bun.sleep(400);
     const states = seen.filter(message => message.key === key);
     expect(states.length).toBe(2);
-    expect(states[1]?.value).toBe('2');
+    const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    expect(states[1]?.value).toBe(`2:${await versionTag(key, 1, salt)}`);
     expect(JSON.stringify(seen)).not.toContain('Starter');
     // The call's `any` key heard it too.
     expect(seen.some(message => message.key === changedKey('plans.list', 'any') && message.value !== '0')).toBe(true);
@@ -219,20 +220,21 @@ describe('a signal with `where`', () => {
     };
     const valueOf = (key: string): string | undefined => seen.filter(message => message.key === key).at(-1)?.value;
     await until(() => [keys.a, keys.b, keys.any].every(key => valueOf(key) === '0'));
-    expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: 'team-a' } }] }, bearer(BACKEND))).status).toBe(202);
-    await until(() => valueOf(keys.a) === '1');
+    expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: 'team-a' }, version: 1 }] }, bearer(BACKEND))).status).toBe(202);
+    const heardA = `1:${await versionTag(keys.a, 1, salt)}`;
+    await until(() => valueOf(keys.a) === heardA);
     // Give a wrong signal time to arrive, then see that it did not.
     await Bun.sleep(400);
-    expect(valueOf(keys.a)).toBe('1');
+    expect(valueOf(keys.a)).toBe(heardA);
     expect(valueOf(keys.b)).toBe('0');
     // The call's `any` key is for sites that follow the whole call, so it hears every entry's signal.
-    expect(valueOf(keys.any)).toBe('1');
+    expect(valueOf(keys.any)).toMatch(/^1\b/);
     expect(JSON.stringify(seen)).not.toContain('team-a');
     // A signal for the other team reaches the other entry, and the first one stays where it was.
-    expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: 'team-b' } }] }, bearer(BACKEND))).status).toBe(202);
-    await until(() => valueOf(keys.b) === '1');
+    expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: 'team-b' }, version: 1 }] }, bearer(BACKEND))).status).toBe(202);
+    await until(() => valueOf(keys.b) !== '0');
     await Bun.sleep(400);
-    expect(valueOf(keys.a)).toBe('1');
+    expect(valueOf(keys.a)).toBe(heardA);
     socket.close();
   });
 });
@@ -264,12 +266,12 @@ describe('signal counts are bounded (#92)', () => {
     const live = await start(BACKEND, true, 5);
     const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
     for (let turn = 0; turn < 8; turn += 1) {
-      expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: `team-${turn}` } }] }, bearer(BACKEND))).status).toBe(202);
+      expect((await post(live, { changes: [{ call: 'team.list', where: { teamId: `team-${turn}` }, version: turn }] }, bearer(BACKEND))).status).toBe(202);
     }
     const keyOf = async (team: string): Promise<string> => changedKey('team.list', await entryHash('team.list', ['teamId'], { teamId: team }, salt));
     expect((await live.state(await keyOf('team-0')))?.value).toBe('0');
-    expect((await live.state(await keyOf('team-7')))?.value).toBe('1');
-    expect((await live.state(changedKey('team.list', 'any')))?.value).toBe('8');
+    expect((await live.state(await keyOf('team-7')))?.value).toMatch(/^1:/);
+    expect((await live.state(changedKey('team.list', 'any')))?.value).toMatch(/^8\b/);
   });
 });
 
@@ -299,22 +301,20 @@ async function following(team: string, log?: (line: string) => void) {
   return { live, salt, key, any, whole, socket, raw, heard, times, signal };
 }
 
-describe('a signal that gives the version of the data (#459)', () => {
+describe('a signal gives the version of the data (#459)', () => {
   const where = { teamId: 'team-a' };
+  /** Longer than signals are joined for, so what should not be sent has had time to be. */
+  const QUIET = 400;
 
-  test('the entry key carries the count and the tag, and without a version the bare count', async () => {
+  test('the entry key carries the count and the tag', async () => {
     const page = await following('team-a');
     expect(page.heard(page.key)[0]?.value).toBe('0');
-    expect((await page.signal({ where, version: 'v-1' })).status).toBe(202);
+    expect((await page.signal({ where, version: 1 })).status).toBe(202);
     await page.times(page.key, 2);
-    const tag = await versionTag(page.key, 'v-1', page.salt);
+    const tag = await versionTag(page.key, 1, page.salt);
     expect(page.heard(page.key)[1]).toMatchObject({ value: `1:${tag}`, version: 2 });
     // Anyone who reads the key without following it gets the same value and the same version.
     expect(await page.live.state(page.key)).toMatchObject({ value: `1:${tag}`, version: 2 });
-    // The next signal gives none, so the tag is gone: it would speak of older data.
-    expect((await page.signal({ where })).status).toBe(202);
-    await page.times(page.key, 3);
-    expect(page.heard(page.key)[2]).toMatchObject({ value: '2', version: 3 });
     page.socket.close();
   });
 
@@ -326,87 +326,153 @@ describe('a signal that gives the version of the data (#459)', () => {
     expect(await live.state(key)).toEqual({ key, value: `1:${await versionTag(key, 7, salt)}`, version: 2 });
   });
 
-  test("the call's own key and its `any` key never carry a tag", async () => {
+  test("a signal about the whole call carries its tag on the call's own key and on its `any` key, and leaves entries alone", async () => {
     const page = await following('team-a');
-    await page.signal({ where, version: 'v-1' }, {});
-    await page.times(page.key, 2);
-    await page.times(page.any, 2);
+    expect((await page.signal({ version: 5 })).status).toBe(202);
     await page.times(page.whole, 2);
-    expect(tagOf(page.heard(page.key)[1]?.value)).toBeDefined();
-    expect(page.heard(page.any)[1]?.value).toBe('1');
-    expect(page.heard(page.whole)[1]?.value).toBe('1');
+    await page.times(page.any, 2);
+    expect(page.heard(page.whole)[1]?.value).toBe(`1:${await versionTag(page.whole, 5, page.salt)}`);
+    expect(page.heard(page.any)[1]?.value).toBe(`1:${await versionTag(page.any, 5, page.salt)}`);
+    await Bun.sleep(QUIET);
+    expect(page.heard(page.key)).toHaveLength(1);
     page.socket.close();
   });
 
-  test('signals joined into one send carry a tag only when every one gave the same version', async () => {
+  test('the `any` key says nothing of which entry changed, since anyone may follow it', async () => {
     const page = await following('team-a');
-    let count = 0;
+    await page.signal({ where, version: 3 });
+    await page.times(page.any, 2);
+    await page.signal({ where: { teamId: 'team-b' }, version: 1 }, { where, version: 4 });
+    await page.times(page.any, 3);
+    // The count alone: no hash, no part of one and no tag.
+    expect(page.heard(page.any).map(message => message.value)).toEqual(['0', '1', '2']);
+    page.socket.close();
+  });
+
+  test('on the `any` key, the tag of the whole call is not sent when an entry changed as well', async () => {
+    const page = await following('team-a');
+    // A page that goes by `any` would take the tag to mean its own entry had not changed. In both orders, and in one message.
+    const sends = [
+      async () => (await page.signal({ version: 5 }), await page.signal({ where, version: 1 })),
+      async () => (await page.signal({ where, version: 2 }), await page.signal({ version: 6 })),
+      async () => await page.signal({ version: 7 }, { where, version: 3 }),
+      async () => await page.signal({ where, version: 4 }, { version: 8 }),
+    ];
+    for (const [index, send] of sends.entries()) {
+      await send();
+      await page.times(page.any, index + 2);
+      await page.times(page.whole, index + 2);
+      expect(page.heard(page.any)[index + 1]?.value).toMatch(/^[1-9]\d*$/);
+      expect(tagOf(page.heard(page.whole)[index + 1]?.value)).toBe(await versionTag(page.whole, 5 + index, page.salt));
+    }
+    // The next signal for the whole call alone has its tag again.
+    await page.signal({ version: 9 });
+    await page.times(page.any, 6);
+    expect(tagOf(page.heard(page.any)[5]?.value)).toBe(await versionTag(page.any, 9, page.salt));
+    page.socket.close();
+  });
+
+  test('the tag on the `any` key is let go when nobody holds it, and its count stays', async () => {
+    const live = await start(BACKEND, true);
+    const any = changedKey('team.list', 'any');
+    await post(live, { changes: [{ call: 'team.list', version: 1 }] }, bearer(BACKEND));
+    await Bun.sleep(QUIET);
+    expect((await live.state(any))?.value).toBe('1');
+  });
+
+  test('of signals joined into one send, the greatest version is sent, whatever order they came in', async () => {
+    const page = await following('team-a');
     let sends = 1;
-    const tagged = async (version: string): Promise<string> => `${count}:${await versionTag(page.key, version, page.salt)}`;
     const next = async (): Promise<string | undefined> => {
       sends += 1;
       await page.times(page.key, sends);
-      return page.heard(page.key)[sends - 1]?.value;
+      return tagOf(page.heard(page.key)[sends - 1]?.value);
     };
-    const joined = async (...versions: (string | undefined)[]): Promise<string | undefined> => {
-      for (const version of versions) await page.signal({ where, ...(version === undefined ? {} : { version }) });
-      count += versions.length;
+    const joined = async (...versions: number[]): Promise<string | undefined> => {
+      for (const version of versions) await page.signal({ where, version });
       return next();
     };
-    expect(await joined('v-1', 'v-1')).toBe(await tagged('v-1'));
-    // Two versions: which one is newer cannot be told, whichever came last, and a third signal does not settle it.
-    expect(await joined('v-2', 'v-1')).toBe(String(count));
-    expect(await joined('v-1', 'v-2', 'v-2')).toBe(String(count));
-    // One without a version, first or last.
-    expect(await joined('v-3', undefined)).toBe(String(count));
-    expect(await joined(undefined, 'v-3')).toBe(String(count));
-    // What was sent before does not count: the next send speaks for its own signals.
-    expect(await joined('v-4')).toBe(await tagged('v-4'));
-    expect(await joined('v-5')).toBe(await tagged('v-5'));
-    // The same inside one message, which counts once for the entry.
-    const message = async (...versions: (string | undefined)[]): Promise<string | undefined> => {
-      await page.signal(...versions.map(version => ({ where, ...(version === undefined ? {} : { version }) })));
-      count += 1;
+    const message = async (...versions: number[]): Promise<string | undefined> => {
+      await page.signal(...versions.map(version => ({ where, version })));
       return next();
     };
-    expect(await message('v-6', 'v-6')).toBe(await tagged('v-6'));
-    expect(await message('v-6', 'v-7')).toBe(String(count));
-    expect(await message('v-6', 'v-7', 'v-7')).toBe(String(count));
-    expect(await message('v-7', undefined)).toBe(String(count));
+    const tag = (version: number): Promise<string> => versionTag(page.key, version, page.salt);
+    expect(await joined(1, 2)).toBe(await tag(2));
+    expect(await joined(4, 3)).toBe(await tag(4));
+    // By number, not as text: 10 is greater than 9.
+    expect(await joined(9, 10)).toBe(await tag(10));
+    expect(await message(11, 12)).toBe(await tag(12));
+    expect(await message(14, 13)).toBe(await tag(14));
+    await Bun.sleep(QUIET);
+    expect(page.heard(page.key)).toHaveLength(sends);
     page.socket.close();
   });
 
-  test('signals nobody was sent count as one span, which ends when a page follows the key', async () => {
+  test('a late signal with a lower version is not sent, on any key, and an equal one is', async () => {
+    const lines: string[] = [];
+    const page = await following('team-a', line => lines.push(line));
+    await page.signal({ where, version: 5 }, { version: 50 });
+    for (const key of [page.key, page.any, page.whole]) await page.times(key, 2);
+    // It is taken, since the backend did nothing wrong.
+    expect((await page.signal({ where, version: 4 }, { version: 49 })).status).toBe(202);
+    await Bun.sleep(QUIET);
+    for (const key of [page.key, page.any, page.whole]) expect(page.heard(key)).toHaveLength(2);
+    expect(lines.some(line => line.includes('2 change signal(s) not sent on'))).toBe(true);
+    await page.signal({ where, version: 5 });
+    await page.times(page.key, 3);
+    expect(page.heard(page.key)[2]?.value).toBe(`2:${await versionTag(page.key, 5, page.salt)}`);
+    page.socket.close();
+  });
+
+  test('each entry has versions of its own: a lower one for another entry is news', async () => {
+    const page = await following('team-a');
+    await page.signal({ where: { teamId: 'team-b' }, version: 100 });
+    await page.times(page.any, 2);
+    await page.signal({ where, version: 1 });
+    await page.times(page.key, 2);
+    await page.times(page.any, 3);
+    page.socket.close();
+  });
+
+  test('a signal that came before a page followed the key counts, and a lower one after it does not', async () => {
     const live = await start(BACKEND, true);
     const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
     const key = changedKey('team.list', await entryHash('team.list', ['teamId'], where, salt));
-    const signal = (version: string) => post(live, { changes: [{ call: 'team.list', where, version }] }, bearer(BACKEND));
-    await signal('v-2');
-    // Longer than signals are joined for.
-    await Bun.sleep(400);
-    await signal('v-1');
-    await Bun.sleep(400);
-    const socket = new WebSocket(`ws://127.0.0.1:${live.port}/live`, { headers: { host: 'demo.example' } });
-    const values: string[] = [];
-    socket.on('message', data => {
-      const message = JSON.parse(data.toString()) as { key?: string; value?: string };
-      if (message.key === key && message.value !== undefined) values.push(message.value);
-    });
-    await new Promise<void>(resolve => socket.once('open', () => resolve()));
-    socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [key] }));
-    const until = async (count: number): Promise<void> => {
-      const end = Date.now() + 10_000;
-      while (values.length < count) {
-        if (Date.now() > end) throw new Error('timed out');
-        await Bun.sleep(10);
-      }
-    };
-    await until(1);
-    expect(values[0]).toBe('2');
-    await signal('v-3');
-    await until(2);
-    expect(values[1]).toBe(`3:${await versionTag(key, 'v-3', salt)}`);
-    socket.close();
+    const signal = (version: number) => post(live, { changes: [{ call: 'team.list', where, version }] }, bearer(BACKEND));
+    await signal(2);
+    await Bun.sleep(QUIET);
+    await signal(1);
+    expect((await live.state(key))?.value).toBe(`1:${await versionTag(key, 2, salt)}`);
+  });
+
+  test('once its count is let go, a key takes any version as new, so a page asks rather than misses a change', async () => {
+    const live = await start(BACKEND, true, 5);
+    const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    const key = changedKey('team.list', await entryHash('team.list', ['teamId'], where, salt));
+    const signal = (teamId: string, version: number) => post(live, { changes: [{ call: 'team.list', where: { teamId }, version }] }, bearer(BACKEND));
+    await signal('team-a', 9);
+    for (let turn = 0; turn < 8; turn += 1) await signal(`other-${turn}`, turn);
+    expect((await live.state(key))?.value).toBe('0');
+    await signal('team-a', 3);
+    expect((await live.state(key))?.value).toBe(`1:${await versionTag(key, 3, salt)}`);
+  });
+
+  test("a call whose `changes` is written anew starts its versions again, since the numbers may mean something else", async () => {
+    const root = copySample();
+    withTeamFields(root);
+    const registry = new Registry(root);
+    const live = await startLiveFor(registry, SOURCE_LIVE, { public: { hosts: ['demo.example'], writeKey: WRITE, backendKey: BACKEND } });
+    lives.push(live);
+    const key = changedKey('team.list');
+    const signal = (version: number) => post(live, { changes: [{ call: 'team.list', version }] }, bearer(BACKEND));
+    await signal(1_700_000_000_000);
+    await signal(3);
+    expect((await live.state(key))?.value).toMatch(/^1:/);
+    // The contract now names another field for the version: a count, where it was a time.
+    const card = registry.definition.contract.calls['team.list'] as { changes?: { by: string[]; version?: string } };
+    card.changes = { by: ['teamId'], version: 'revision' };
+    await signal(4);
+    expect((await live.state(key))?.value).toMatch(/^2:/);
   });
 
   test('a long message and a short one after it are counted in the order they came', async () => {
@@ -416,15 +482,15 @@ describe('a signal that gives the version of the data (#459)', () => {
     const long = Array.from({ length: 50 }, (_, index) => ({ call: 'team.list', where: { teamId: `other-${index}` }, version: index }));
     for (let round = 1; round <= 10; round += 1) {
       const short = { teamId: `team-${round}` };
-      await Promise.all([post(live, { changes: long }, bearer(BACKEND)), post(live, { changes: [{ call: 'team.list', where: short }] }, bearer(BACKEND))]);
-      expect((await live.state(changedKey('team.list', await entryHash('team.list', ['teamId'], short, salt))))?.value).toBe('1');
+      await Promise.all([post(live, { changes: long }, bearer(BACKEND)), post(live, { changes: [{ call: 'team.list', where: short, version: round }] }, bearer(BACKEND))]);
+      expect((await live.state(changedKey('team.list', await entryHash('team.list', ['teamId'], short, salt))))?.value).toMatch(/^1:/);
     }
   });
 
   test('a site on an older release, which only looks for another value, hears every signal, the same version or not', async () => {
     const page = await following('team-a');
-    for (const [index, version] of ['v-1', 'v-1', undefined, 'v-1'].entries()) {
-      await page.signal({ where, ...(version === undefined ? {} : { version }) });
+    for (const [index, version] of [1, 1, 2, 2].entries()) {
+      await page.signal({ where, version });
       await page.times(page.key, index + 2);
     }
     const values = page.heard(page.key).map(message => message.value);
@@ -433,47 +499,59 @@ describe('a signal that gives the version of the data (#459)', () => {
     page.socket.close();
   });
 
-  test('a version that does not fit is 400 with what is wrong, and nothing is counted', async () => {
+  test('a signal with no version is 400, with or without `where`, says what to add, and nothing is counted', async () => {
     const page = await following('team-a');
-    for (const version of ['x'.repeat(MAX_VERSION + 1), '', null, true, {}, ['v-1']]) {
-      const reply = await page.signal({ where }, { where, version });
+    for (const item of [{}, { where }]) {
+      const reply = await page.signal({ where, version: 1 }, item);
       expect(reply.status).toBe(400);
-      expect(reply.body).toContain('changes[1].version');
-      expect(reply.body).toContain(String(MAX_VERSION));
+      expect(reply.body).toContain('changes[1] has no \\"version\\"');
+      expect(reply.body).toContain('grows with every change');
+      // The field of the answer that holds it, from the contract.
+      expect(reply.body).toContain('gives in \\"version\\"');
     }
+    for (const key of [page.key, page.any, page.whole]) expect((await page.live.state(key))?.value).toBe('0');
+    page.socket.close();
+  });
+
+  test('a version that is not a whole number from 0 up is 400 with what is wrong, and nothing is counted', async () => {
+    const page = await following('team-a');
     // As text, since 1e400 is a number only in JSON. A number past the safe ones has lost digits, so two versions could look the same.
-    for (const version of ['1.5', '9007199254740992', '-9007199254740992', '1e400', '-1e400']) {
-      const reply = await post(page.live, `{ "changes": [ { "call": "team.list", "where": { "teamId": "team-a" }, "version": ${version} } ] }`, bearer(BACKEND));
-      expect(reply.status).toBe(400);
-      expect(reply.body).toContain('changes[0].version');
-      expect(reply.body).toContain('whole number');
-      expect(reply.body).not.toContain(version);
+    for (const version of ['"18"', '"v-1"', '""', 'null', 'true', '{}', '[18]', '-1', '1.5', '9007199254740992', '1e400', '-1e400']) {
+      for (const named of ['', '"where": { "teamId": "team-a" }, ']) {
+        const reply = await post(page.live, `{ "changes": [ { "call": "team.list", ${named}"version": ${version} } ] }`, bearer(BACKEND));
+        expect(reply.status).toBe(400);
+        expect(reply.body).toContain('changes[0].version must be a whole number from 0 to 9007199254740991');
+        expect(reply.body).toContain('not as text');
+      }
     }
-    const alone = await page.signal({ version: 'v-1' });
-    expect(alone.status).toBe(400);
-    expect(alone.body).toContain('where');
-    expect((await page.live.state(page.key))?.value).toBe('0');
-    expect((await page.live.state(page.any))?.value).toBe('0');
-    expect((await page.signal({ where, version: 'x'.repeat(MAX_VERSION) })).status).toBe(202);
-    for (const version of [0, 42, Number.MAX_SAFE_INTEGER, '1.5', '9007199254740993', 'v']) expect((await page.signal({ where, version })).status).toBe(202);
+    for (const key of [page.key, page.any, page.whole]) expect((await page.live.state(key))?.value).toBe('0');
+    for (const version of [0, 42, Number.MAX_SAFE_INTEGER]) {
+      expect((await page.signal({ where, version })).status).toBe(202);
+      expect((await page.signal({ version })).status).toBe(202);
+    }
     page.socket.close();
   });
 
   test('the version itself is in no log line, no message of `/live` and no answer', async () => {
     const lines: string[] = [];
     const page = await following('team-a', line => lines.push(line));
-    const marked = 'marked-version-6f1d';
+    const marked = 7_316_042_958_113;
     const replies = [
       await page.signal({ where, version: marked }),
-      // Refused ones too: too long, and with no `where`.
-      await page.signal({ where, version: marked.repeat(20) }),
-      await page.signal({ version: marked }),
-      await post(page.live, `{ "changes": [ { "version": "${marked}" `, bearer(BACKEND)),
+      // Old news, which is logged as such.
+      await page.signal({ where, version: marked - 1 }),
+      // Refused ones too: not a whole number, text, and a message that is not JSON.
+      await page.signal({ where, version: marked + 0.5 }),
+      await page.signal({ version: String(marked) }),
+      await post(page.live, `{ "changes": [ { "version": ${marked} `, bearer(BACKEND)),
     ];
-    expect(replies.map(reply => reply.status)).toEqual([202, 400, 400, 400]);
+    expect(replies.map(reply => reply.status)).toEqual([202, 202, 400, 400, 400]);
     await page.times(page.key, 2);
     expect(lines.some(line => line.includes('change signal'))).toBe(true);
-    for (const text of [...lines, ...page.raw, ...replies.map(reply => reply.body)]) expect(text).not.toContain(marked);
+    for (const text of [...lines, ...page.raw, ...replies.map(reply => reply.body)]) {
+      expect(text).not.toContain(String(marked));
+      expect(text).not.toContain(String(marked - 1));
+    }
     page.socket.close();
   });
 

@@ -259,6 +259,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
+  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528'],
   'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
@@ -351,6 +352,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Two parts of one composition carry one handle (0053).
   'handle-used-twice.json': ['IR143'],
   'empty-list-of-steps.json': ['IR160'],
+  'press-that-waits.json': ['IR161'],
   // The field and its label both still point at the handle's old name.
   'points-at-a-missing-handle.json': ['IR304', 'IR304'],
   // A handle setting with a misspelled handle reaches nothing (0053).

@@ -1,7 +1,8 @@
 import type { Helper, ShippedHelper } from '@inregister/definition';
 import { runSteps, StepsRefused } from '@inregister/definition/steps';
 import { isSafeAddress, isSitePath } from './address.ts';
-import { firstRefused, readDay, readUnavailable } from './blocks/dates.ts';
+import { closedReason } from '@inregister/definition/constraints';
+import { readUnavailable } from './blocks/dates.ts';
 import { currentDefinition, currentPage } from './defaults.ts';
 import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
 
@@ -425,14 +426,12 @@ export const HELPERS = {
     const held = all.filter(holding(list).has).length;
     return held > 0 && held < all.length;
   },
-  // Why a day, or the days from `from` to it, cannot be picked (0086). A half typed or missing day is not refused here.
+  // Why a day, or the days from `from` to it, cannot be picked (0086). A half typed or missing day is not refused here. The
+  // `open-day` rule judges it (0157), so a day refused as it is typed is one the constraint refuses, and for the same reason.
   'day-refusal': (value, args) => {
-    const day = readDay(value);
-    const from = readDay(args['from']);
-    if (day === '' || (from !== '' && from > day)) return '';
     // Each is read as a day, twice.
     spend(40 * listOf(args['in']).length);
-    return firstRefused(from === '' ? day : from, day, readUnavailable(args['in']))?.reason ?? '';
+    return closedReason({ days: readUnavailable(args['in']), from: 'from' }, value, { from: args['from'] }) ?? '';
   },
   // The first or last record a page shows, for a line such as "11-20 of 95". Both are 0 when there is nothing to show.
   'page-range': (value, args) => {

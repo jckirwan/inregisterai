@@ -512,6 +512,30 @@ In the long form it is `"on": { "press": [{ "action": "team.save" }, { "set": { 
 - A `close` or a `set` to false in a list counts as the way out of a `trap-focus` (IR153), and a `raise` in a list counts as raising the event (IR155).
 - An empty list, or a list inside a list, is refused (IR160).
 
+### When a step acts
+
+A step may say when it acts, beside what it does ([0156](decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md)). A search box can hold what is typed at once, and ask once the person pauses:
+
+```json
+{ "text-field": { "name": "words", "label": "#books.search", "behaviours": [{ "live-value": { "value": "@local.words" } }],
+  "on value": [{ "set": { "local.words": "@event.value" } }, { "debounce": 300, "books.search": { "words": "@event.value" } }] } }
+```
+
+- `debounce` acts once the event has been quiet for that long. `throttle` acts at once, then at most once in that time. `delay` acts that long after each event. Each is in milliseconds, from 100 to 2000, and a step has one of them.
+- `"once": true` acts the first time only, for as long as the block is drawn. It goes alone or with one of the three.
+- An action that takes nothing is written with an empty group: `{ "debounce": 300, "books.refresh": {} }`.
+- A step that waits does not hold up the steps after it. It reads the page as it is when it acts, and does nothing if its block or its page has gone. So save what must not be lost on `change` or on a press.
+- A press never waits, and a window never opens or closes late (IR161). For something that goes by itself, use `timed-dismiss`.
+
+### Copy and share
+
+Two behaviours for a button. `copy-text` copies the words it reads. `share-link` opens the device's own way to share a link, or copies it where there is none. Each says what came of it, so the page can say so in a live region:
+
+```json
+{ "button": { "label": "@text.copy", "behaviours": [{ "copy-text": { "text": "@props.code" } }],
+  "on copied": { "set": { "local.said": "copied" } }, "on failed": { "set": { "local.said": "failed" } } } }
+```
+
 ### Buttons that share one save
 
 A button holds itself while its own press is saving. When two buttons change the same thing, such as a star and a pass on one row, put the behaviour `hold-together` on the `row` or `stack` round them. While either saves, both are held:

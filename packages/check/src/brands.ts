@@ -10,6 +10,7 @@ import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
+import { pressFloors } from './press-floors.ts';
 import { worstOverAnything } from './behind.ts';
 import { raisedFloor } from './contrast.ts';
 import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
@@ -115,6 +116,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const hover = toggleHoverFloors(definition, tokens);
   const onRows = { ...tokens, ...rows.tints };
   const onHover = { ...tokens, ...hover.tints };
+  const press = pressFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
     ...at(tokens, [...definition.floors, ...fields]),
@@ -123,6 +125,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
     ...at(tokens, navFloors(definition, tokens)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
+    ...at({ ...tokens, ...press.tints }, press.floors, true),
     ...at(onRows, tickFloors(ticks, tokens, shared, rowLooks), true),
   ];
   return { floors, hover };

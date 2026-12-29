@@ -1,5 +1,6 @@
 import { parseScreenSteps, validate, variantKey, ownValue } from '@inregister/definition';
 import type { Definition, Schema } from '@inregister/definition';
+import { FIELDS } from './field-look-floors.ts';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { isTypedInLook } from './scales.ts';
@@ -20,6 +21,14 @@ const PLAIN_NAME = /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/;
 
 /** Boolean settings that change how a block is drawn and nothing else, so a variant may set them. */
 const LOOK_FLAGS: ReadonlySet<string> = new Set(['drawn']);
+
+/**
+ * How a field is drawn is a fixed choice, not a step, and changes nothing a field does (0063 allows a fixed choice). `bare` is
+ * left out: it needs a placeholder on the use, which a variant cannot hold.
+ */
+const FIELD_LOOKS: readonly string[] = ['outlined', 'filled', 'underlined'];
+
+const isFieldLook = (block: string, name: string): boolean => name === 'look' && FIELDS.includes(block);
 
 export function checkVariants(definition: Definition): Problem[] {
   const out = problemList();
@@ -57,8 +66,12 @@ export function checkVariants(definition: Definition): Problem[] {
         }
         // Looks only: a setting that takes a brand scale, or one of the few flags that only change how a block is drawn. A flag that
         // changes what a block does (open, disabled, stacking) is never set by a variant, because a use cannot see it.
-        if (wanted.scale === undefined && !(wanted.type === 'boolean' && LOOK_FLAGS.has(name))) {
-          out.push(error('IR175', `The variant "${variant}" of "${set.block}" sets "${name}", which does not take a step. A variant sets looks only: settings that take a scale step, and flags that change only how the block is drawn.`, place, `Leave "${name}" out of the variant.`));
+        if (isFieldLook(set.block, name) && !FIELD_LOOKS.includes(String(value))) {
+          out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "look" the value "${String(value)}", which a variant may not give a field.`, place, `Use one of ${quoteList(FIELD_LOOKS)}. A bare field needs a placeholder, so say "look": "bare" on the use.`));
+          continue;
+        }
+        if (wanted.scale === undefined && !(wanted.type === 'boolean' && LOOK_FLAGS.has(name)) && !isFieldLook(set.block, name)) {
+          out.push(error('IR175', `The variant "${variant}" of "${set.block}" sets "${name}", which does not take a step. A variant sets looks only: settings that take a scale step, the look of a field, and flags that change only how the block is drawn.`, place, `Leave "${name}" out of the variant.`));
           continue;
         }
         const issues = validate(value, wanted, name);

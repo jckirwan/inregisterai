@@ -409,7 +409,7 @@
     "most": "100%"
   },
   "--halo-size": {
-    "purpose": "How far a circle drawn round a drawn checkbox or radio, and round a switch's knob, reaches past it on hover and keyboard focus. 0px draws none. The focus ring is drawn as well, so focus stays as clear as it is.",
+    "purpose": "How far a circle drawn round a checkbox or a radio, and round a switch's knob, reaches past it on hover and keyboard focus. 0px draws none. The focus ring is drawn as well, so focus stays as clear as it is.",
     "default": "0px",
     "kind": "length",
     "scale": "space"
@@ -2034,6 +2034,13 @@
     "least": "0px",
     "most": "160px",
     "step": "1px"
+  },
+  "--press-wash": {
+    "purpose": "How much of its own words' colour a button takes where it is pressed, spreading from the point that was pressed: a share from 0% to 100%. The words are held readable on it. 0% draws none. Nothing spreads for a person who asked for less motion.",
+    "default": "0%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
   },
   "--symbol-hover-wash": {
     "purpose": "How much of its own colour a button drawn as its symbol alone takes as a wash under a pointer, such as a close button with the text emphasis: a share from 0% to 100%. The default is 12%.",

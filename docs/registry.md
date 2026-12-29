@@ -50,6 +50,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`, excep
 | `INREGISTER_HOSTS` | Host names the service answers for, separated by commas. A request for another name gets `403`. It also makes the service's public address `https://<first name>`, which sign-in needs. Without it only this machine is answered. `/health` is always answered |
 | `RENDER_EXTERNAL_HOSTNAME` | Added to the host names. Render sets it |
 | `INREGISTER_WRITE_KEY` | A key for scripts and CI. Sent as `Authorization: Bearer <key>`. Recorded as the writer `write-key`. Leave empty or unset to turn it off |
+| `INREGISTER_BACKEND_KEY` | The backend's own key for `POST /changed`, and for nothing else. Unset, which is the default, means the route answers `404`. See [the backend's change signals](#the-backends-change-signals) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Both must be set to turn sign-in on |
 | `INREGISTER_WRITERS` | GitHub logins that may write, separated by commas, in any letter case. An entry may be `login:id` (such as `alice:12345`) to also require that account number. Read once at start: to revoke someone, remove them and restart |
 | `DATABASE_URL` | Where to keep accepted changes and sign-ins. The scheme picks the store: `postgres://` or `postgresql://`, `mongodb://` or `mongodb+srv://`, `sqlite:<path>`, `file:<folder>`. See [storage](#storage) |
@@ -77,7 +78,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
-| `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once and start 600 new follows a minute; a further follow is refused with an error message. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
+| `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once, and start 600 new follows a minute, a read here counting as one; a further follow is refused with an error message, and a further read with `429`. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
 | `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise. It gets the check a `register` of the same content would get: `422` with each problem and its fix, and nothing is sent. See [what fails the check](#what-fails-the-check-is-not-sent) |
 | `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
@@ -88,6 +89,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/p/<name>/...` | any | One project: every route on this page, under its own address. Every request needs the project's key as `Authorization: Bearer <key>`, or the sign-in of one of its owners, even to read. `401` for a wrong key, a sign-in that is not an owner, and a project that does not exist, all alike. See [projects](#projects) |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
+| `/changed` | POST | The backend says a call's data changed, with the version it now has. Needs the backend key. See [the backend's change signals](#the-backends-change-signals) |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
 | `/try/brand` | POST, DELETE | A trial of a brand colour, open to anyone. Off by default: `404`. See below |
 | `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
@@ -288,6 +290,39 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 - The service pings every 30 seconds and drops a connection that does not answer.
 - Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
 
+### The backend's change signals
+
+A backend says a call's data changed with `POST /changed` ([record 0148](decisions/0148-one-question-has-one-request-on-its-way.md)). It never sends the data.
+
+```sh
+curl -X POST https://registry.example/changed \
+  -H "Authorization: Bearer $INREGISTER_BACKEND_KEY" -H "Content-Type: application/json" \
+  -d '{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" }, "version": 18 } ] }'
+```
+
+| Field | What it is |
+|---|---|
+| `call` | A call that has `changes` in `contract/calls.json` |
+| `where` | The fields in the call's `changes.by`, which pick out one entry. Leave it out when every entry of the call may have changed |
+| `version` | Always needed. The version the data now has: a whole number from 0 to 9007199254740991, sent as a number and not as text. It is the number the call's answer gives in the field `changes.version` names |
+
+The answer is `202` with `{"accepted": <items>}`. A message is at most 8 KB and 50 items, and 120 messages a minute are taken.
+
+- **A version only grows.** Give each change a greater one than the last, for that entry or that call. A lower one is old news: it is taken, and not sent on. So two servers may signal in any order. Signals for one key within 250 milliseconds are sent as one, with the greatest version.
+- **Never start the numbers again.** After a database is put back from a backup, or a count is set to 0, lower versions are not sent on until they pass the greatest one heard. Start the registry again then, or go on from a greater number. The registry also starts afresh for a call when its `changes` changes.
+- **It forgets in the safe direction.** The greatest version is kept in memory, beside the signal count, for at most 10000 keys. A key a site follows is never let go. When one is forgotten, or the registry starts again, any version counts as new, and a page asks once more than it had to.
+- **A version is not a secret, and neither is how often a call changes.** Anyone who may follow `/live` can follow a call's keys. The count tells them how many changes there were and when, for the whole call. The tag lets them check a guess at the version. To learn of one entry they must first guess its fields, and an address may try 600 keys a minute. So let `by` name fields that cannot be guessed, such as a random id, where that matters.
+
+On `/live` the value of each key is `0` before the first signal, then:
+
+| Key | Who hears it | Value |
+|---|---|---|
+| `changed:<call>:<hash>` | A page that holds that entry | `<count>:<tag>` |
+| `changed:<call>` | A page that holds any entry, for a signal with no `where` | `<count>:<tag>` |
+| `changed:<call>:any` | A page that holds more entries of the call than it may follow one by one, for every signal of the call | `<count>:<tag>` when only the whole call was signalled since the last send, and `<count>` when an entry was |
+
+A page cannot follow every entry by its own key, because one client address may follow 20 `changed:` keys at once, over all its sockets. That keeps one address from filling the 1000 the service holds, and from watching many entries. The `any` key says nothing about which entry changed, for the same reason. A page that goes by it asks again each time an entry changes.
+
 ### The index and the pieces
 
 `brands` is every brand's settings as one CSS text. It is also served in parts, so a change to one brand does not send every brand ([record 0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)). `brands:index` is `{"parts": [["head", "<hash>"], ["brand:a", "<hash>"], ...]}`, in the order of the cascade, and `brands:part:<name>` is `{"hash": "<hash>", "value": "<css>"}`. The values joined with a new line are what `brands` holds. A follower shows the sheet only when every part matches the newest index. `followBrand` and `followDefinition` do this.
@@ -441,6 +476,6 @@ This matters because a site that follows its registry still loads only the block
 
 ## What it logs
 
-Lines go to standard error. Start-up says how many entries it has and how many problems to fix, the address it answers on, whether anyone can change anything, whether a build hook is set, and whether changes are saved. Accepted MCP changes are logged with who made them and the files written. Fatal start-up mistakes are in [troubleshooting](troubleshooting.md#the-registrys-start-up-messages).
+Lines go to standard error. Start-up says how many entries it has and how many problems to fix, the address it answers on, whether anyone can change anything, whether a build hook is set, and whether changes are saved. A change signal is logged with how many calls and items it had, and how many were old news, never the fields or the versions. Accepted MCP changes are logged with who made them and the files written. Fatal start-up mistakes are in [troubleshooting](troubleshooting.md#the-registrys-start-up-messages).
 
 On a hosted service, an unhandled error is logged and the service carries on.

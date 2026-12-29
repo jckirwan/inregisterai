@@ -269,6 +269,40 @@ describe('placed blocks', () => {
   });
 });
 
+describe('when a step acts (0134)', () => {
+  test('is written beside the step in the short form, and comes back as it was', () => {
+    const written = {
+      button: {
+        label: '#go',
+        'on value': [
+          { debounce: 300, 'books.search': { words: '@event.value' } },
+          { once: true, 'books.opened': {} },
+          { throttle: 200, set: { 'local.words': '@event.value' } },
+          { delay: 500, raise: 'typed' },
+        ],
+      },
+    };
+    const long = expandNode(written, CARDS);
+    expect(long.on).toEqual({
+      value: [
+        { action: 'books.search', args: { words: { $bind: 'event.value' } }, debounce: 300 },
+        { action: 'books.opened', once: true },
+        { set: { 'local.words': { $bind: 'event.value' } }, throttle: 200 },
+        { raise: 'typed', delay: 500 },
+      ],
+    });
+    expect(shortenNode(long, CARDS)).toEqual(written);
+    // The long form reads as it is written.
+    expect(expandNode(long as never, CARDS)).toEqual(long);
+  });
+
+  test('a wait with nothing to do is said', () => {
+    const problems: string[] = [];
+    expandNode({ button: { label: '#go', 'on value': { debounce: 300 } } }, CARDS, problems, 'home: composition[0]');
+    expect(problems).toHaveLength(1);
+  });
+});
+
 describe('every card in the sample', () => {
   const folders = ['atoms', 'compositions', 'pages'].map(folder => join(ROOT, 'definition', folder)).concat(join(ROOT, 'registered'), ...readdirSync(join(ROOT, 'recipes')).map(name => join(ROOT, 'recipes', name, 'blocks')).filter(folder => existsSync(folder)));
   const files = folders.flatMap(folder => readdirSync(folder).filter(name => name.endsWith('.json')).map(name => join(folder, name)));
