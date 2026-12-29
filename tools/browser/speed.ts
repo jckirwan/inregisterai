@@ -9,7 +9,7 @@
 import { launchBare } from './bare.ts';
 
 /** What the fixed work took, in milliseconds, on the machine the budgets were set on, with nothing slowed. */
-export const SET_ON = 106;
+export const SET_ON = 89;
 
 /**
  * The work, done once in a page that has done nothing yet: script the browser has not read before, then a page of elements
