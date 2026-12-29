@@ -2,7 +2,7 @@ import { IrBlock, reflect } from './base.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
-import { quietFocus } from '../quiet-focus.ts';
+import { deepFocus, quietFocus } from '../quiet-focus.ts';
 import { blurClasses, paintSurface } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
@@ -431,7 +431,7 @@ export class IrOverlay extends IrBlock {
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
       this.#describe(dialog);
-      this.#back = focusBack(dialog.ownerDocument.activeElement, dialog);
+      this.#back = focusBack(deepFocus(dialog.ownerDocument), dialog);
       dialog.showModal();
       this.#focusFirst(dialog);
       quietFocus(dialog.ownerDocument);

@@ -1,3 +1,4 @@
+import { focusedIn, holdsFocus } from '../blocks/root.ts';
 import { moveFocus } from '../quiet-focus.ts';
 import { setAttr, tabbable, truth, type Behaviour } from './behaviour.ts';
 
@@ -27,7 +28,6 @@ export const behaviour: Behaviour = {
     const { element } = context;
     let on = false;
     let marked: HTMLElement[] = [];
-    const doc = element.ownerDocument;
     const onKey = (event: KeyboardEvent): void => {
       if (!on || event.key !== 'Tab') return;
       const inside = tabbable(context.control());
@@ -37,7 +37,7 @@ export const behaviour: Behaviour = {
         event.preventDefault();
         return;
       }
-      const at = doc.activeElement;
+      const at = focusedIn(element);
       if (event.shiftKey && (at === first || !element.contains(at))) {
         event.preventDefault();
         last.focus();
@@ -61,7 +61,7 @@ export const behaviour: Behaviour = {
         if (on) {
           setAttr(control, 'aria-modal', 'true');
           if (!native) marked = inertOutside(element);
-          if (!element.contains(doc.activeElement) || doc.activeElement === element) {
+          if (!holdsFocus(element) || focusedIn(element) === element) {
             const first = tabbable(control)[0];
             if (first !== undefined) moveFocus(first);
           }

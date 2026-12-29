@@ -2,6 +2,7 @@ import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
 import { FIELD_CLASSES, fieldLook, floatingLabel, markRequired, reaches, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
+import { focusedIn } from './root.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
 const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
@@ -248,7 +249,7 @@ export class IrTextField extends IrBlock {
     const label = this.#label;
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
-    const lifted = this.getAttribute('labelplace') === 'raised' || document.activeElement === input || input.value !== '' || this.#held('start').length > 0;
+    const lifted = this.getAttribute('labelplace') === 'raised' || focusedIn(input) === input || input.value !== '' || this.#held('start').length > 0;
     label.className = `${floatingLabel(lifted)} ${this.looks(['tracking'])}`;
   }
 

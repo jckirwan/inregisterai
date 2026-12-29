@@ -1,4 +1,5 @@
 import { nextId } from '../blocks/ids.ts';
+import { focusedIn } from '../blocks/root.ts';
 import { listedIn, partAt, setAttr, truth, watchGroups, type Behaviour, type Item } from './behaviour.ts';
 
 /** A control that holds typed words. */
@@ -63,7 +64,7 @@ export const behaviour: Behaviour = {
      */
     const ready = (): void => {
       const first = autoselect && typing && shown();
-      if ((!stays && !first) || field === null || field.ownerDocument.activeElement !== field) return;
+      if ((!stays && !first) || field === null || focusedIn(field) !== field) return;
       const list = shownItems();
       if (first ? active !== (list[0]?.control ?? null) : !list.some(item => item.control === active)) activate(list[0]);
     };
