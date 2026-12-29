@@ -642,6 +642,372 @@ describe('a signal that says which version the data has', () => {
   });
 });
 
+describe('an action that says which version its change made', () => {
+  const SALT = 'registry-salt';
+  const holds = { type: 'object', properties: { items: { type: 'array' }, version: {} }, required: ['items'] };
+  const calls = {
+    ...CALLS,
+    'team.list': { ...CALLS['team.list'], returns: holds, changes: { by: ['teamId'], version: 'version' } },
+    'plain.list': { ...CALLS['team.list'], returns: holds, changes: { by: ['teamId'] } },
+  } as unknown as Record<string, Call>;
+  const add = { purpose: 'x', call: 'books.add', invalidates: ['team.list'], version: 'rev' };
+  const state = { team: { purpose: 'x', shape: { type: 'object', properties: { draft: { type: 'string' } } }, initial: { draft: 'sea' }, keep: 'page' } } as unknown as Record<string, StateSlice>;
+  const names = ['team.add', 'team.clear', 'team'];
+  const plan = { owners: { team: { provides: names, slices: ['team'], hasCode: false, wait: 5000 } }, names: Object.fromEntries(names.map(name => [name, 'team'])), always: ['team'], pages: {}, salt: SALT };
+  const open: ContractLayer[] = [];
+  let warn: ReturnType<typeof spyOn>;
+  beforeEach(() => void (warn = spyOn(console, 'warn').mockImplementation(() => undefined)));
+  afterEach(() => {
+    for (const layer of open.splice(0)) layer.close();
+    warn.mockRestore();
+  });
+
+  /**
+   * A page showing teams, a backend whose teams each count their own changes, and a write to team t-1 that makes its change
+   * at once and answers when it is let go. `asked` has the team of each request for data.
+   */
+  async function showing(more: { action?: object; shown?: readonly string[]; call?: string; versions?: Record<string, unknown>; answers?: (version: unknown) => unknown; holds?: (version: unknown) => unknown; layer?: Partial<ContractLayerOptions> } = {}) {
+    const versions: Record<string, unknown> = { 't-1': 1, 't-2': 1, ...more.versions };
+    const asked: string[] = [];
+    const heard = new Map<string, Set<(value?: string) => void>>();
+    const reads: { slow: number; fails: boolean } = { slow: 2, fails: false };
+    const call = more.call ?? 'team.list';
+    const writes: { resolve: (answer: unknown) => void; reject: (why: Error) => void }[] = [];
+    const layer = layerOf(
+      {
+        call: async (name: string, input: { teamId: string }) => {
+          if (name === 'books.add') {
+            versions['t-1'] = typeof versions['t-1'] === 'number' ? versions['t-1'] + 1 : 'b';
+            return new Promise((resolve, reject) => void writes.push({ resolve, reject }));
+          }
+          asked.push(input.teamId);
+          const seen = versions[input.teamId];
+          const { fails } = reads;
+          await wait(reads.slow);
+          if (fails) throw new Error('down');
+          return { items: [seen], ...(more.holds === undefined ? { version: seen } : (more.holds(seen) as object)) };
+        },
+      },
+      {
+        state,
+        actions: { 'team.add': { ...add, invalidates: [call], ...more.action }, 'team.clear': { purpose: 'x', sets: { 'team.draft': '' }, invalidates: [call] } } as unknown as Record<string, Action>,
+        plan,
+        calls,
+        follow: (key, onSignal) => {
+          const set = heard.get(key) ?? new Set();
+          heard.set(key, set.add(onSignal));
+          return () => void set.delete(onSignal);
+        },
+        ...more.layer,
+      },
+    );
+    open.push(layer);
+    const shown = more.shown ?? ['t-1'];
+    const query = (teamId: string) => layer.query(call, { teamId });
+    for (const teamId of shown) query(teamId).subscribe(() => undefined);
+    await wait(20);
+    expect(asked).toEqual([...shown]);
+    asked.length = 0;
+    const key = changedKey(call, await entryHash(call, ['teamId'], { teamId: 't-1' }, SALT));
+    let count = 0;
+    const answer = more.answers ?? ((version: unknown) => ({ rev: version }));
+    return {
+      layer,
+      asked,
+      reads,
+      query,
+      get: () => query('t-1').get(),
+      /** The registry's signal for team t-1, with the version it has now, or with none. */
+      signal: async (tagged = true): Promise<void> => {
+        const value = signalValue((count += 1), tagged ? await versionTag(key, versions['t-1'] as string | number, SALT) : undefined);
+        for (const listener of [...(heard.get(key) ?? [])]) listener(value);
+      },
+      elsewhere: (teamId = 't-1') => void (versions[teamId] = (versions[teamId] as number) + 1),
+      /** Sends the write. `ends` lets its answer come, `fails` refuses it. The version is the one its change made. */
+      press: async () => {
+        const outcome = layer.run({ action: 'team.add', args: {} });
+        await wait();
+        const made = versions['t-1'];
+        const mine = writes.at(-1);
+        return { outcome, ends: async () => (mine?.resolve(answer(made)), void (await outcome)), fails: async () => (mine?.reject(new Error('refused')), void (await outcome)) };
+      },
+    };
+  }
+
+  for (const tagged of [true, false])
+    test(`and the signal ${tagged ? '' : 'with no version '}that comes before its answer are one request`, async () => {
+      const page = await showing();
+      const write = await page.press();
+      await page.signal(tagged);
+      await wait(20);
+      expect(page.asked).toEqual(['t-1']);
+      await write.ends();
+      await wait(20);
+      expect(page.asked).toEqual(['t-1']);
+      expect(page.get()).toMatchObject({ status: 'ready', value: { items: [2] }, stale: false, fetching: false });
+      // The same signal said again is about what the page has.
+      if (tagged) await page.signal();
+      await wait(20);
+      expect(page.asked).toEqual(['t-1']);
+      expect(warn.mock.calls).toEqual([]);
+    });
+
+  test('and the signal that comes after its answer are one request', async () => {
+    const page = await showing();
+    const write = await page.press();
+    await write.ends();
+    await wait(20);
+    await page.signal();
+    await wait(20);
+    expect(page.asked).toEqual(['t-1']);
+    expect(page.get()).toMatchObject({ value: { items: [2] }, stale: false });
+  });
+
+  test('and ends while the request for the signal is on its way waits for it, and asks no more', async () => {
+    const page = await showing();
+    page.reads.slow = 15;
+    const write = await page.press();
+    await page.signal();
+    await wait(5);
+    expect(page.get().fetching).toBe(true);
+    await write.ends();
+    expect(page.get().fetching).toBe(true);
+    await wait(40);
+    expect(page.asked).toEqual(['t-1']);
+    expect(page.get()).toMatchObject({ value: { items: [2] }, stale: false, fetching: false });
+  });
+
+  for (const first of ['action', 'signal'])
+    for (const [what, wrong, asks] of [
+      ['fits both asks no more', undefined, 1],
+      ['does not fit the signal asks once more', 'signal', 2],
+      ['does not fit the action asks once more', 'action', 2],
+    ] as const)
+      test(`and its signal both wait for the request on its way, the ${first} first: an answer that ${what}`, async () => {
+        const page = await showing(wrong === 'action' ? { answers: () => ({ rev: 9 }) } : {});
+        page.reads.slow = 25;
+        const write = await page.press();
+        page.query('t-1').refetch();
+        // The request has version 2 by now. A later change makes the signal's 3.
+        if (wrong === 'signal') page.elsewhere();
+        if (first === 'signal') await page.signal();
+        await write.ends();
+        if (first === 'action') await page.signal();
+        expect(page.get()).toMatchObject({ value: { version: 1 }, fetching: true });
+        await wait(80);
+        expect(page.asked).toHaveLength(asks);
+        expect(page.get()).toMatchObject({ value: { version: wrong === 'signal' ? 3 : 2 }, stale: false, fetching: false });
+      });
+
+  test('is asked for when the answer on its way turns out to have another version', async () => {
+    const page = await showing({ answers: () => ({ rev: 9 }) });
+    page.reads.slow = 15;
+    const write = await page.press();
+    await page.signal();
+    await wait(5);
+    expect(page.get().fetching).toBe(true);
+    await write.ends();
+    await wait(60);
+    expect(page.asked).toEqual(['t-1', 't-1']);
+  });
+
+  test('is asked for when the answer the page holds has another version', async () => {
+    const page = await showing({ answers: () => ({ rev: 3 }) });
+    const write = await page.press();
+    await page.signal();
+    await wait(20);
+    await write.ends();
+    await wait(20);
+    expect(page.asked).toEqual(['t-1', 't-1']);
+  });
+
+  test('twice, of two versions, while a request is on its way is asked for once more', async () => {
+    const page = await showing();
+    page.reads.slow = 15;
+    const [first, second] = [await page.press(), await page.press()];
+    page.query('t-1').refetch();
+    // Both answers come, with versions 2 and 3. The request has 3, and nothing says which is the later one.
+    await Promise.all([first.ends(), second.ends()]);
+    await wait(60);
+    expect(page.asked).toHaveLength(2);
+  });
+
+  test('leaves alone the entry that has it, and asks for another entry of the call with another version', async () => {
+    const page = await showing({ shown: ['t-1', 't-2'] });
+    const write = await page.press();
+    await page.signal();
+    page.query('t-2').refetch();
+    await wait(20);
+    page.asked.length = 0;
+    await write.ends();
+    await wait(20);
+    expect(page.asked).toEqual(['t-2']);
+  });
+
+  test('asks for an entry whose answer is from before the write, though its own count is at the same number', async () => {
+    const page = await showing({ shown: ['t-1', 't-2'], versions: { 't-2': 2 } });
+    const write = await page.press();
+    await page.signal();
+    await wait(20);
+    // The write changed team t-2 as well, which was at 2 and is at 3 now. Team t-1 went from 1 to 2.
+    page.elsewhere('t-2');
+    page.asked.length = 0;
+    await write.ends();
+    await wait(20);
+    expect(page.asked).toEqual(['t-2']);
+    expect(page.query('t-2').get()).toMatchObject({ value: { items: [3] }, stale: false });
+  });
+
+  test('knows a number and a text that read the same as one version', async () => {
+    const page = await showing({ answers: version => ({ rev: String(version) }) });
+    const write = await page.press();
+    await page.signal();
+    await wait(20);
+    await write.ends();
+    await wait(20);
+    expect(page.asked).toEqual(['t-1']);
+  });
+
+  const longest = 'v'.repeat(MAX_VERSION);
+  for (const [what, more] of [
+    ['the action names no version', { action: { version: undefined } }],
+    ['the action\'s answer has no such field', { answers: () => ({}) }],
+    ['the action\'s answer has the field deeper in', { answers: (version: unknown) => ({ item: { rev: version } }) }],
+    ['both versions are empty', { answers: () => ({ rev: '' }), holds: () => ({ version: '' }) }],
+    ['both versions are too long', { answers: () => ({ rev: `${longest}v` }), holds: () => ({ version: `${longest}v` }) }],
+    ['both versions are numbers too large to be told from the next one', { answers: () => ({ rev: 2 ** 53 }), holds: () => ({ version: 2 ** 53 }) }],
+    ['both versions are numbers that are not whole', { answers: () => ({ rev: 1.5 }), holds: () => ({ version: 1.5 }) }],
+    ['neither version is a text or a number', { answers: () => ({ rev: null }), holds: () => ({ version: null }) }],
+    ['the call it marks old names no version', { call: 'plain.list' }],
+    ['the answer the page holds lacks the field', { holds: () => ({}) }],
+  ] as const)
+    test(`asks as before when ${what}`, async () => {
+      const page = await showing(more as never);
+      const write = await page.press();
+      await page.signal(false);
+      await wait(20);
+      expect(page.asked).toEqual(['t-1']);
+      await write.ends();
+      await wait(20);
+      expect(page.asked).toEqual(['t-1', 't-1']);
+    });
+
+  test('takes the longest version there may be', async () => {
+    const page = await showing({ answers: () => ({ rev: longest }), holds: () => ({ version: longest }) });
+    const write = await page.press();
+    await page.signal(false);
+    await wait(20);
+    await write.ends();
+    await wait(20);
+    expect(page.asked).toEqual(['t-1']);
+  });
+
+  describe('still asks for an answer that has it but is old for another reason:', () => {
+    test('something marked it old while no one listened', async () => {
+      const page = await showing({ shown: [] });
+      const write = await page.press();
+      await page.layer.load({ name: 'other', data: { team: { call: 'team.list', input: { teamId: 't-1' } } } } as never);
+      page.layer.invalidate(['team.list']);
+      await write.ends();
+      expect(page.get()).toMatchObject({ value: { version: 2 }, stale: true });
+      page.query('t-1').subscribe(() => undefined);
+      await wait(20);
+      expect(page.asked).toEqual(['t-1', 't-1']);
+    });
+
+    test('its fresh time has passed', async () => {
+      const page = await showing({ layer: { calls: { ...calls, 'team.list': { ...calls['team.list'], fresh: 0 } } as never } });
+      const write = await page.press();
+      await page.signal();
+      await wait(20);
+      await write.ends();
+      await wait(20);
+      expect(page.asked).toEqual(['t-1', 't-1']);
+    });
+
+    test('its last request failed, and it is asked at once, not after its wait', async () => {
+      const page = await showing();
+      const write = await page.press();
+      await page.signal();
+      await wait(20);
+      page.reads.fails = true;
+      page.query('t-1').refetch();
+      await wait(20);
+      expect(page.get()).toMatchObject({ status: 'failed', value: { version: 2 } });
+      page.reads.fails = false;
+      page.asked.length = 0;
+      await write.ends();
+      await wait(20);
+      expect(page.asked).toEqual(['t-1']);
+      expect(page.get()).toMatchObject({ status: 'ready', stale: false });
+    });
+
+    test('the request it waited for failed', async () => {
+      const page = await showing();
+      page.reads.slow = 15;
+      page.reads.fails = true;
+      const write = await page.press();
+      await page.signal();
+      await wait(5);
+      expect(page.get().fetching).toBe(true);
+      await write.ends();
+      await wait(40);
+      expect(page.get()).toMatchObject({ status: 'failed', stale: true });
+    });
+
+    test('the connection came back while the request was on its way', async () => {
+      const page = await showing();
+      page.reads.slow = 15;
+      const write = await page.press();
+      await page.signal();
+      await wait(5);
+      expect(page.get().fetching).toBe(true);
+      await write.ends();
+      page.layer.catchUp();
+      await wait(60);
+      expect(page.asked).toEqual(['t-1', 't-1']);
+    });
+  });
+
+  test('that is refused leaves the signal\'s request as it was, and the next signal is heard', async () => {
+    const page = await showing();
+    const write = await page.press();
+    page.reads.slow = 15;
+    await page.signal();
+    await wait(5);
+    expect(page.get().fetching).toBe(true);
+    await write.fails();
+    expect((await write.outcome).status).toBe('failed');
+    await wait(30);
+    expect(page.asked).toEqual(['t-1']);
+    page.elsewhere();
+    await page.signal();
+    await wait(30);
+    expect(page.asked).toEqual(['t-1', 't-1']);
+    expect(page.get()).toMatchObject({ value: { items: [3] }, stale: false });
+  });
+
+  test('and runs another that marks the same call old is still one request', async () => {
+    const page = await showing({ action: { runs: [{ action: 'team.clear' }] } });
+    const write = await page.press();
+    await page.signal();
+    await wait(20);
+    await write.ends();
+    await wait(20);
+    expect(page.layer.state.get()).toMatchObject({ team: { draft: '' } });
+    expect(page.asked).toEqual(['t-1']);
+  });
+
+  test('is not believed of an action that only reads, which changes nothing', async () => {
+    const page = await showing({ action: { call: 'team.list', version: 'version' }, shown: ['t-1', 't-2'] });
+    const looked = page.layer.run({ action: 'team.add', args: { teamId: 't-1' } });
+    page.query('t-2').refetch();
+    await looked;
+    await wait(20);
+    expect(page.asked).toEqual(['t-1', 't-2', 't-2']);
+  });
+});
+
 describe('two contract layers on one page', () => {
   const held = globalThis as { document?: unknown };
   const stack = { subscribe: () => () => undefined } as never;

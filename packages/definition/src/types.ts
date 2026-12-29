@@ -1102,6 +1102,12 @@ export interface Action {
   readonly sets?: Readonly<Record<string, unknown>>;
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */
   readonly invalidates?: readonly string[];
+  /**
+   * The field at the top of what the action's call returns that holds the version its change made: the same version the
+   * calls in `invalidates` give in the field their `changes.version` names. A page whose answer to one of them was asked
+   * for after the action was sent, and has that version already, does not ask again (0148).
+   */
+  readonly version?: string;
   /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
   readonly runs?: readonly ActionRun[];
   /** What the action's inputs must be: an input's name to the names of constraints, all judged before its call and `sets` (0125). */

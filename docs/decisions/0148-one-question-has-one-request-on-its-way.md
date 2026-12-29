@@ -37,6 +37,14 @@ A **question** is a call and its input, as they are sent. No input, an empty inp
     - The check holds the field: text or a number at the top of what a reading call `returns` (IR687). The field is new, so no older definition is refused and `migrate upgrade` has nothing to do.
 
     The backend has two duties. It gives every change to the answer a new version, and it signals after the change can be read. **A version must not be a secret.** The tag does not hide it. The salt is public, so someone who already holds an entry's key can try likely versions until one matches.
+12. **An action may say which version its change made, and an answer that has that version is not asked for again.** An action's `version` names the field at the top of its call's answer that holds the version the change made. It is the same version the calls in `invalidates` give in the field their `changes.version` names. When the action ends, the page compares the two as texts, so 7 and "7" are one. With rule 11, an action and the signal for its change are one request, whichever comes first.
+    - It counts only for an answer asked for after the write was sent. That is so when the signal came first. An older answer cannot have the change. If it has the same version, that is another entry's own count, which happens to stand at the same number.
+    - A request on its way is waited for first, up to the call's `wait`. When a signal with a version waits as well, the answer must fit both.
+    - An action that this one `runs`, and that only changes state, goes by the same version.
+    - Everything else asks, as before: an action that names no version, an answer without the field, a version rule 11 would not take, a call that names no version, another version, two actions with different versions, a failed request, and an answer that is old for another reason. An action that is refused marks nothing old, as before.
+    - The check holds the field (IR688): text or a number at the top of what a writing call `returns`, on an action whose `invalidates` names at least one call with a `changes.version`. It is an error, as other settings that can do nothing are (IR622, IR628). The field is new, so no older definition is refused and `migrate upgrade` has nothing to do.
+
+    The backend has one more duty. The answer to a write gives the version that write made, and not a later one it happens to read.
 
 ## What changes in 0098
 
@@ -45,6 +53,7 @@ Point 3 there says a stream ends when the last one to show the answer stops. Rul
 ## What holds it
 
 - `packages/web/test/one-request.test.ts` has a test for each rule.
+- `packages/service/test/changed-page.test.ts` starts a registry and has a page follow it over `/live`: the same version asks nothing, another or none asks once, and an action with its signal is one request in both orders.
 - `packages/web/test/cache-live.test.ts` holds the rest of what a stream does.
 - `bun run live-site` loads each page of the demo site and fails when a page makes the same request twice as it loads.
 - `bun run wake-cost` wakes a page primed with a server's answers, marks them old, and fails when a call is asked more than once.
@@ -53,10 +62,10 @@ Point 3 there says a stream ends when the last one to show the answer stops. Rul
 
 An action's `invalidates` and the backend's signal for the same change still ask twice in these cases, one after the other and never together. Each asks because the page cannot tell that it has the change:
 
-- **The contract or the backend gives no version.** This is how it was for every call before rule 11.
-- **More than 16 entries of one call on a site.** Those past the 16 follow the call's `any` key. It speaks of every entry, so it never has a tag.
+- **The contract or the backend gives no version.** This is how it was for every call before rules 11 and 12. The backend must give every change a new version. A page takes the same version to mean the same data, so a change that keeps the old version may not be shown until the answer's `fresh` time has passed.
+- **More than 16 entries of one call on a site.** Those past the 16 follow the call's `any` key. It speaks of every entry, so it never has a tag, and a signal after the action's answer asks again. One before it does not (rule 12).
 - **A signal about a whole call.** It names no entry, so it has no version.
-- **The signal comes before the action's own answer.** The page asks because of the signal, and once more when the action ends, since the action does not say which version it made.
+- **An action that changes more entries than it gives a version for.** Its answer has one version. Another entry it changed has a version of its own, so when its signal comes first it is asked for twice.
 - **Signals close together that do not agree.** The registry joins those within 250 milliseconds into one. When they gave different versions, or one gave none, it passes on no tag.
 
 These stay, and each is right to:
@@ -69,6 +78,7 @@ These stay, and each is right to:
 
 - **The name of the change, in place of a version.** The page sends a random name with each write, the backend gives it back with `POST /changed`, and the registry passes on every name it joined into one signal. The page does not ask when all of them are its own. Two things are against it. A page would choose a value that is then sent to every other page on a shared channel. And each write would carry a new header, which every other origin (CORS) and the gateway must let through.
 - **Leave the repeat as it is.** Never old data, and one request too many for each change a person makes.
+- **Believe the action's version whatever answer has it.** No need to know when the answer was asked for. But two entries that each count their own changes often stand at the same number, and an action that changed both would leave one of them old.
 - **Join the request on its way when a call is marked old.** One request fewer, and a page that can stay on old data.
 - **Stop the request on its way and ask again.** The backend still does the work of both, and the reader waits longer for a first answer.
 - **Ignore a second ask, or a signal, for a short time after an answer.** A real change in that time would be lost.

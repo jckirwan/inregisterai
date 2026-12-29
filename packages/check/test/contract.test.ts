@@ -256,6 +256,32 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
     expect(says('rev', {}, false)).toEqual(['IR628']);
   });
 
+  test('IR688 the version an action made is a text or a number its writing call returns, and a call it makes old has one to compare', () => {
+    const calls = {
+      'cms.posts': named({ reads: true }, { returns: { type: 'object', properties: { rev: { type: 'string' } } }, changes: { by: ['tag'], version: 'rev' } }),
+      'cms.plain': named({ reads: true }, { changes: { by: ['tag'] } }),
+      'cms.add': named({ reads: false }, { returns: { type: 'object', properties: { rev: { type: 'string' }, at: { type: 'number' }, count: { type: 'integer' }, items: { type: 'array' }, meta: { type: 'object', properties: { rev: { type: 'string' } } } } } }),
+    };
+    const found = (more: Record<string, unknown>): Problem[] =>
+      checkWith(d => {
+        (d.contract as { apis?: unknown }).apis = { cms };
+        Object.assign(d.contract.calls, structuredClone(calls));
+        // An action is held by its owner and in the contract's one list, as when a definition is read.
+        for (const held of [d.owners['team']?.actions, d.contract.actions]) (held as Record<string, unknown>)['team.post'] = { purpose: 'Adds a post.', call: 'cms.add', invalidates: ['cms.posts'], version: 'rev', ...more };
+      });
+    const says = (more: Record<string, unknown>): string[] => codes(found(more));
+    for (const version of ['rev', 'at', 'count', undefined]) expect(says({ version })).toEqual([]);
+    for (const version of ['revision', 'items', 'meta', 'meta.rev', 'toString', '', 3, null]) expect(says({ version })).toEqual(['IR688']);
+    // One call with a version is enough. The others are asked again, as before.
+    expect(says({ invalidates: ['cms.plain', 'cms.posts'] })).toEqual([]);
+    for (const more of [{ invalidates: ['cms.plain'] }, { invalidates: [] }, { invalidates: undefined }, { call: undefined }, { call: 'cms.posts' }]) expect(says(more)).toEqual(['IR688']);
+    // A call that is not there is said once, by its own rule.
+    expect(says({ call: 'cms.gone' })).toEqual(['IR605']);
+    const [problem] = found({ invalidates: ['cms.plain'] });
+    expect([problem?.message, problem?.where]).toEqual(['The action "team.post" says which version its change made, but no call in its "invalidates" says where its own version is, so there is nothing to compare it with.', 'state/team.json: team.post.version']);
+    expect(problem?.fix).toContain('"cms.plain"');
+  });
+
   test("a call that names only its API and writes cannot use the site's own token", () => {
     const held = { cms: { ...cms, headers: {}, session: { source: 'site-token', token: { $secret: 'cms.token' } } } };
     expect(withCms(named({ reads: true }), held)).toEqual([]);

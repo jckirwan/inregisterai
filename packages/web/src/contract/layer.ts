@@ -9,8 +9,8 @@ import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
 import { layerAsks } from './one-layer.ts';
 import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
-import { createCache } from './cache.ts';
-import type { Cache, Question, QueryHandle } from './cache.ts';
+import { createCache, versionIn } from './cache.ts';
+import type { Cache, Made, Question, QueryHandle } from './cache.ts';
 import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
 import { withCalledDays } from './days.ts';
@@ -46,10 +46,11 @@ const isEmptyAnswer = (value: unknown): boolean => typeof value === 'object' && 
 /** Does this call only read? A GET does, and so does a call with no method that says it `reads` (0096). Any other may write, also one that says nothing. */
 const isRead = ({ backend }: { readonly backend?: Call['backend'] }): boolean => backend?.method === 'GET' || (backend?.method === undefined && backend?.reads === true);
 
-/** When an action's change was made, as the count of requests begun by then, and the question it just had answered, if it read. */
+/** When an action's change was made, as the count of requests begun by then, the question it just had answered, if it read, and the version it made, if it wrote and says. */
 interface Changed {
   readonly begun: number;
   readonly answered?: Question;
+  readonly made?: Made;
 }
 
 /** What became of an action that was asked for. */
@@ -597,11 +598,13 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       const input = { ...fields, ...args };
       const asks = ownValue(calls, known.call);
       const reads = asks !== undefined && isRead(asks);
+      const sent = cache.fetches();
       // A read is one question however it is asked, so it goes through the cache and shares a request. A write is sent each
       // time, and never through the cache: two presses may be two orders (0148).
       const result = reads ? await cache.ask(known.call, input, signal) : await (client as AnyCall).call(known.call, input, signal === undefined ? undefined : { signal });
       // The change is made by now, so what is asked from here on has it.
-      const asOf: Changed = { begun: cache.fetches(), ...(reads ? { answered: { call: known.call, input } } : {}) };
+      const version = reads ? undefined : versionIn(result, known.version);
+      const asOf: Changed = { begun: cache.fetches(), ...(reads ? { answered: { call: known.call, input } } : {}), ...(version === undefined ? {} : { made: { version, sent } }) };
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
@@ -639,9 +642,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
-  /** The answers this action made old. What was asked after its change, and what it just read, are new already (0148). */
+  /** The answers this action made old. What was asked after its change, what it just read, and what has the version it made, are new already (0148). */
   function markOld(known: Action, asOf: Changed): void {
-    cache.invalidate(known.invalidates ?? [], undefined, asOf.begun, asOf.answered);
+    cache.invalidate(known.invalidates ?? [], undefined, asOf.begun, asOf.answered, asOf.made);
   }
 
   function superseded(action: string): ActionOutcome {
