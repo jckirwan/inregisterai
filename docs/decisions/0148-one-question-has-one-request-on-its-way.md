@@ -29,6 +29,7 @@ A **question** is a call and its input, as they are sent. No input, an empty inp
 7. **An action that only reads asks through the cache.** It joins a request for its question, and others join its own. The answer is kept for all. With none on its way it always asks, since a press wants an answer from now. A call marked old on its way gives the action the answer after the change. Its own `invalidates` does not ask again for the answer it was just given.
 8. **An action that writes never joins and is never joined.** Two presses may be two orders. The contract tells them apart: a call reads when its method is `GET`, or when it has no method and says `"reads": true` (0096). Every other call counts as a write.
 9. **A page asks once, as it starts, who is signed in.** The layer leaves it to the site when the site has asked already.
+10. **A page has one contract layer.** Two have two caches, so a question both ask is sent twice. When a second layer for the same contract reads from the backend while the first is open, the console says so, once for the page. They are not joined. Each has its own client, state and visitor, and an answer must not pass from one visitor to another. A layer that never reads, one that was closed, one on a server and one with another `keepAs` are not counted.
 
 ## What changes in 0098
 
@@ -43,17 +44,24 @@ Point 3 there says a stream ends when the last one to show the answer stops. Rul
 
 ## Not covered
 
-- **Two pieces of news about one change.** An action marks a call old, and the backend also signals the change. The page cannot tell that they are the same, so the second may ask again after the first. It never asks beside it.
-- **Two contract layers on one page** have two caches. A site makes one.
-- **A client that takes no notice of its signal.** A request past its call's `wait`, or let go when a visitor leaves, is stopped by a signal. The generated client's own `fetch` heeds it. A connector that does not may still have the old request out when the next one is sent.
-- **Who is signed in, asked again by `check()`,** may be sent beside an earlier ask. 0075 wants this: someone may have signed in since, so the earlier answer cannot be believed, and waiting for it would hold up the sign-in. A tab told of a sign-in by another tab does the same.
-- **The gateway's one retry.** When the gateway answers that a session was just renewed, the generated client sends the call once more, after the first has ended.
+One repeat is open, and waits for a choice by the maintainer (#459):
+
+- **An action's `invalidates`, and the backend's signal for the same change.** The call is asked once for each, one after the other and never together. The page cannot tell that they are the same. A signal is a count on a key (`changed:<call>:<hash>`). The hash names the entry, from the call and its `by` fields, and says nothing of what the entry holds. The count goes up once for each signal, and an answer does not carry it. So a signal that comes after the action's answer may be about a later change, and the page asks. Leaving it out could show old data for good. To end the repeat, something new must be sent. Two ways:
+  - **A version.** The backend sends the version of the data with `POST /changed`, the registry passes it on, and the contract names the field of the answer that holds it. The page does not ask when its answer has that version already. With no version, or another one, it asks.
+  - **The name of the change.** The page sends a random name with each write, the backend gives it back with `POST /changed`, and the registry passes on every name it joined into one signal. The page does not ask when all of them are its own and it has asked since. This adds a header to each write, which another origin and the gateway must let through.
+
+These stay, and each is right to:
+
+- **Who is signed in, asked again by `check()`,** may be sent beside an earlier ask. It stays because someone may have signed in since the earlier one was sent, so its answer cannot be believed (0075). A tab told of a sign-in by another tab does the same.
+- **A connector that takes no notice of its signal** may still have an old request out when the next one is sent. It stays because only the site's own code can stop that request: the page has let go of it, and waiting for it could be waiting for ever. The generated client's own `fetch` heeds the signal.
+- **The gateway's one retry** sends a call once more after a session was renewed. It stays because the first was refused and gave no data, so the second is the only one that answers. It begins after the first has ended.
 
 ## Options weighed
 
 - **Join the request on its way when a call is marked old.** One request fewer, and a page that can stay on old data.
 - **Stop the request on its way and ask again.** The backend still does the work of both, and the reader waits longer for a first answer.
-- **Ignore a second ask for a short time after an answer.** A real change in that time would be lost.
+- **Ignore a second ask, or a signal, for a short time after an answer.** A real change in that time would be lost.
+- **Share one cache between two layers.** No request twice, and one visitor's answer within reach of a layer that has another visitor, or a client for another address.
 - **End a stream at the next task, not after a moment.** It covers an effect run twice, but not a page that is drawn again over several turns (0147).
 - **Give a reading action the answer the cache holds.** No request at all, and a "refresh" button that does nothing.
 

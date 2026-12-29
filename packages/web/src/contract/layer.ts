@@ -6,6 +6,7 @@ import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
+import { layerAsks } from './one-layer.ts';
 import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
@@ -243,6 +244,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const given = options.client as AnyCall | undefined;
   // A call through the gateway that answers 401 means the visitor is signed out: the gateway already refreshed once (0060).
   let visitor: Visitor | undefined;
+  /** Set once this layer has read from the backend: takes it off the page's list of layers that do (0148). */
+  let leave: (() => void) | undefined;
   const client: AnyCall | undefined =
     given === undefined
       ? undefined
@@ -250,6 +253,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
           ...(given.session === undefined ? {} : { session: () => (given.session as () => Promise<{ signedIn: boolean }>).call(given) }),
           ...(given.signOut === undefined ? {} : { signOut: () => (given.signOut as () => Promise<void>).call(given) }),
           async call(name, input, init) {
+            const asked = ownValue(calls, name);
+            if (asked !== undefined && isRead(asked)) leave ??= layerAsks({ keepAs, calls }, reason => said?.(reason));
             const mine = visitor?.isVisitorCall(name) === true;
             // A sign-in may have just happened: a visitor's call waits to hear who it would be made as.
             if (mine && visitor?.asking() === true) {
@@ -787,6 +792,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     whileDrawing: activation.whileDrawing,
     onReport: activation.onReport,
     close() {
+      leave?.();
+      // It is not counted again for a call made after this.
+      leave = () => undefined;
       address.close();
       cache.close();
       activation.close();

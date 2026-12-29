@@ -28,6 +28,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
   - A stream (`live`) whose last listener leaves and comes back at once, as when a framework mounts a part twice while developing. It stays open a quarter of a second after the last one leaves, and ends then if no one is back (#451).
   - An action whose call only reads, run while the same question was on its way. It shares that request, and its answer is kept for the page. It is now held to the call's `wait` and `returns`, as a page's data is. An action that writes is sent each time, as before (#451).
   - Who is signed in, when a site calls `layer.visitor.check()` as it makes the layer. The layer's own first ask is left out then (#451).
+- A page with two contract layers for one contract is told so once on the console, when both read from the backend. Each has its own cache, so a call both ask is sent twice ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - Focus in a part with a shadow root of its own goes where it goes in the page ([0051](docs/decisions/0051-several-parts-on-one-page.md), #454). The atoms and behaviours asked the document what has focus, and it names only the part's host. In such a part:
   - A window opened before the runtime arrived, or from an item of a menu, gives focus back to what opened it, or to the menu's button, as it closes. It went to the part's last control, or nowhere.
   - `trap-focus` lets Tab go through a window. Each press went back to its first control.
