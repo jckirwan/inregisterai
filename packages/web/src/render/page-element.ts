@@ -34,8 +34,9 @@ export interface DataDetail {
 /**
  * `ir-page`: draws a page from the definition.
  *
- * Attributes: `page` (a page name) or `route`, and `lang`. Changing `lang` is all it takes to
- * change language. The element sets its own `dir` to match.
+ * Attributes: `page` (a page name) or `route`, `lang` and `region`. Changing `lang` is all it takes to
+ * change language. The element sets its own `dir` to match. `region`, such as `NZ`, is the reader's: dates, money and
+ * numbers are written for it. Left out, the definition's `defaultRegion` is used, and with none the language decides.
  * Properties: `contract` (a contract layer, used for data, actions and shared state), or `data` handed in directly,
  * `content` (the page's content, when the app fetched it from a content system) and `definition`.
  * When shared state the page reads changes, only the places that read it are brought up to date. The page is not drawn again.
@@ -54,7 +55,7 @@ export interface DataDetail {
 export const TYPED_KEEP = 15 * 60_000;
 
 export class IrPage extends ElementBase {
-  static readonly observedAttributes = ['page', 'route', 'lang'] as const;
+  static readonly observedAttributes = ['page', 'route', 'lang', 'region'] as const;
 
   #contract: ContractLayer | undefined;
   #data: Readonly<Record<string, unknown>> | undefined;
@@ -362,6 +363,7 @@ export class IrPage extends ElementBase {
   /** Draws one page into this element: now, with what has come so far. The rest fills in as each call answers. */
   #drawPage(page: WebPageCard, woke = false): void {
     const language = this.getAttribute('lang');
+    const region = this.getAttribute('region');
     // Entering a page is an effect, not drawing: the owners the page lists activate now, so an owner with no code of its
     // own is already in the state when the page is drawn. One with code is pending, and fills in when it is ready.
     // Before anything is asked or drawn: a definition from a registry may shut what this build holds as public (0060).
@@ -381,6 +383,7 @@ export class IrPage extends ElementBase {
           ...(this.#content === undefined ? {} : { content: this.#content }),
           ...(state === undefined ? {} : { state }),
           ...(language === null ? {} : { language }),
+          ...(region === null ? {} : { region }),
           onAction: request => this.#ask(request),
           // What was typed goes back into the page as soon as it is drawn, so then every field is there at once.
           inSteps: this.#typed === undefined,

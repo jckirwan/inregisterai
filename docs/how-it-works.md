@@ -30,7 +30,7 @@ The demos are thin. Almost nothing in them is specific to pricing or teams. They
   "composition": [
     { "use": "page-shell", "slots": { "main": [
       { "use": "pricing-table",
-        "props": { "plans": { "$bind": "data.plans" }, "chosenPlan": { "$bind": "state.session.chosenPlan" } },
+        "props": { "plans": { "$bind": "data.plans.items" }, "chosenPlan": { "$bind": "state.session.chosenPlan" } },
         "text": { "title": { "$bind": "content.title" }, "chooseLabel": { "$word": "plans.choose" } } }
     ] } }
   ]
@@ -52,7 +52,7 @@ It names two things from the shared list, says where its words come from, and sa
 Because a page is data, a rule can ask simple questions of it:
 
 - Is every `use` a name in the shared list?
-- Does every `$bind` path lead to something that exists? For `data.plans`, the rule looks up the call `plans.list`, reads the shape it returns, and compares that with what `pricing-table` says it needs.
+- Does every `$bind` path lead to something that exists? For `data.plans.items`, the rule looks up the call `plans.list`, reads the shape it returns, and compares that with what `pricing-table` says it needs.
 - Does part of this page arrange blocks the same way an existing composite already does? Each node is reduced to a short line describing its arrangement, and the lines are compared.
 
 That last one is why a page rebuilt from scratch is caught. Two pieces of code that do the same thing cannot be compared reliably. Two lists of lines can.

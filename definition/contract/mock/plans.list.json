@@ -1,26 +1,29 @@
-[
-  {
-    "id": "starter",
-    "name": "Starter",
-    "features": [
-      "3 projects",
-      "1 person"
-    ]
-  },
-  {
-    "id": "team",
-    "name": "Team",
-    "features": [
-      "20 projects",
-      "10 people"
-    ]
-  },
-  {
-    "id": "company",
-    "name": "Company",
-    "features": [
-      "Unlimited projects",
-      "Unlimited people"
-    ]
-  }
-]
+{
+  "version": 1,
+  "items": [
+    {
+      "id": "starter",
+      "name": "Starter",
+      "features": [
+        "3 projects",
+        "1 person"
+      ]
+    },
+    {
+      "id": "team",
+      "name": "Team",
+      "features": [
+        "20 projects",
+        "10 people"
+      ]
+    },
+    {
+      "id": "company",
+      "name": "Company",
+      "features": [
+        "Unlimited projects",
+        "Unlimited people"
+      ]
+    }
+  ]
+}

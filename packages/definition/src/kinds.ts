@@ -329,12 +329,17 @@ export function heldKinds(definition: Definition): Map<string, KindRule[]> {
  * scale. A scale's steps and a setting of `kinds.json` (`typed`) may be a shadow itself.
  */
 export function kindFault(setting: KindRule, definition: Definition, typed = false): string | undefined {
-  const { kind, scale, least, most, values } = setting;
+  const { kind, scale, least, most, step, values } = setting;
   if (kind === undefined) return 'says no kind';
   if (!Object.hasOwn(BOUNDED, kind)) return `says the kind "${String(kind)}", which is not one`;
   if (scale !== undefined && !Object.hasOwn(definition.scales, scale)) return `names the scale "${scale}", which is not one`;
   if (kind === 'shadow' && scale === undefined && !typed) return 'is a shadow and names no scale';
   if (kind === 'keyword' && (values === undefined || values.length === 0)) return 'is a keyword and lists no values';
+  if (step !== undefined) {
+    if (kind !== 'length' && kind !== 'length-or-share') return 'has a step and is not a length';
+    if (scale !== undefined) return 'names a scale and a step, and takes only one of them';
+    if ((stepSize(step) ?? 0) <= 0) return `has the step "${step}", which is not a length over 0 in a fixed unit`;
+  }
   if (!BOUNDED[kind] || scale !== undefined) return undefined;
   if (least === undefined || most === undefined) return `is a ${kind} and says no least and most, and no scale`;
   return spanOrAmount(least) && spanOrAmount(most) ? undefined : 'has a least or a most that is not an amount';
@@ -455,11 +460,44 @@ export function settingTakes(rule: KindRule, value: string, definition: Definiti
   return resolved === undefined || taken(resolved.trim()) || fits(resolved, rule, definition);
 }
 
+/** Units a length is typed in that come to the same px everywhere. `em`, `ch` and a share of the screen do not, so no step holds them. */
+const TYPED = /(?<![\w.])(\d*\.?\d+)(px|rem|pt|mm|cm|in)\b/gi;
+
+/** A length in a fixed unit, in px, or undefined when it is not one. */
+function stepSize(text: string): number | undefined {
+  const found = [...text.trim().matchAll(TYPED)];
+  const [whole, amount, unit] = found[0] ?? [];
+  return found.length === 1 && whole === text.trim() ? Number(amount) * (ownValue(UNITS, (unit ?? '').toLowerCase())?.[0] ?? 0) : undefined;
+}
+
+/** A length typed between two steps, and the steps either side of it, in the unit it is typed in. */
+export interface OffStep {
+  readonly typed: string;
+  readonly near: readonly [string, string];
+}
+
+/**
+ * The first length typed in a value that is not a whole number of the rule's steps (0138), or undefined. Only what is typed
+ * is read: `var(--space-2)` is held where that setting is written. The setting's default is always taken.
+ */
+export function offStep(rule: KindRule, value: string, fallback?: string): OffStep | undefined {
+  const size = rule.step === undefined ? undefined : stepSize(rule.step);
+  if (size === undefined || size <= 0 || value.length > MOST_BRAND_VALUE || value.trim() === fallback?.trim()) return undefined;
+  for (const [typed, amount, unit] of value.replace(/--[\w-]+/g, '').matchAll(TYPED)) {
+    const per = ownValue(UNITS, (unit ?? '').toLowerCase())?.[0] ?? 1;
+    const steps = (Number(amount) * per) / size;
+    if (Math.abs(steps - Math.round(steps)) < 0.001) continue;
+    const written = (count: number): string => `${Number(((count * size) / per).toFixed(4))}${unit}`;
+    return { typed, near: [written(Math.floor(steps)), written(Math.ceil(steps))] };
+  }
+  return undefined;
+}
+
 /** What the kind takes, in words, for the fix. */
 export function kindWords(setting: KindRule, definition: Definition): string {
-  const { kind, scale, least, most, values } = setting;
+  const { kind, scale, least, most, step, values } = setting;
   const also = values === undefined || values.length === 0 || kind === 'keyword' ? '' : `, or ${values.join(' or ')}`;
-  const range = `from ${least} to ${most}`;
+  const range = `from ${least} to ${most}${step === undefined ? '' : `, in steps of ${step}`}`;
   if (scale !== undefined) {
     const found = ownValue(definition.scales, scale);
     const steps = found === undefined ? [] : found.steps.map(step => `var(${stepSetting(found, step)})`);

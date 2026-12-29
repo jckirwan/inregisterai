@@ -3,7 +3,7 @@ import type { Constraint } from './constraints.ts';
 import type { BrandSides } from './sides.ts';
 
 export interface Schema {
-  /** `file` is a file a person chose. Only a writing call takes one, at the top of its `takes` (0158, IR689). */
+  /** `file` is a file a person chose. Only a writing call takes one, at the top of its `takes` (0158, IR690). */
   readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'file';
   readonly enum?: readonly (string | number | boolean)[];
   readonly properties?: Readonly<Record<string, Schema>>;
@@ -756,6 +756,13 @@ export interface Manifest {
   readonly languages: readonly string[];
   readonly defaultLanguage: string;
   readonly rightToLeft: readonly string[];
+  /**
+   * The regions this company writes for (0164), such as `NZ` and `AU`: two capital letters, or the three digits of a wider
+   * area such as `419`. A region is the reader's or the page's, never a brand's. Left out, the language alone decides.
+   */
+  readonly regions?: readonly string[];
+  /** The region a page is written for when nobody gives it one. One of `regions`. */
+  readonly defaultRegion?: string;
   /** The targets this company ships to, such as `web`. The check warns when a page uses something one of them cannot draw. */
   readonly targets?: readonly string[];
   /** Folders outside the definition that hold more registrations, relative to the definition folder. */
@@ -799,7 +806,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */
@@ -832,12 +839,14 @@ export interface OptionalSetting {
   /** The least and most a measured kind takes, such as `0px` and `16px`. */
   readonly least?: string;
   readonly most?: string;
+  /** The step a typed length lands on, such as `2px`: it is a whole number of them (0138). A length that points at a setting is held where that setting is written. */
+  readonly step?: string;
   /** The words of a `keyword`, or words another kind takes beside its own, such as `auto`. */
   readonly values?: readonly string[];
 }
 
 /** What a value may be: an optional setting's own words, or a scale's for every setting its steps read (0129). */
-export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'values'>;
+export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'step' | 'values'>;
 
 export type SettingKind = 'angle' | 'colour' | 'easing' | 'extent' | 'font' | 'gradient' | 'icon-set' | 'image' | 'keyword' | 'length' | 'length-or-share' | 'margin' | 'number' | 'place' | 'shadow' | 'share' | 'stretch' | 'synthesis' | 'time' | 'tracking' | 'weight';
 
@@ -1108,10 +1117,11 @@ export interface Call {
    * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
    * out an entry; an empty list means only "all of it changed". Only a call that reads may have it.
    *
-   * `version` names the field at the top of the answer that holds the version of the data, a text or a whole number. When the
-   * backend says the version with the change, a page whose answer has that version already does not ask again (0148).
+   * `version` names the field at the top of the answer that holds the version of the data: a whole number, 0 or more, that
+   * grows with every change. The backend says the version with each change, and a page whose answer has it already does not
+   * ask again (0148).
    */
-  readonly changes?: { readonly by: readonly string[]; readonly version?: string };
+  readonly changes?: { readonly by: readonly string[]; readonly version: string };
 }
 
 /** A named thing a screen can ask for. */
@@ -1129,9 +1139,10 @@ export interface Action {
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */
   readonly invalidates?: readonly string[];
   /**
-   * The field at the top of what the action's call returns that holds the version its change made: the same version the
-   * calls in `invalidates` give in the field their `changes.version` names. A page whose answer to one of them was asked
-   * for after the action was sent, and has that version already, does not ask again (0148).
+   * The field at the top of what the action's call returns that holds the version its change made, a whole number, or a list
+   * with the version of every entry it changed. They are the versions the calls in `invalidates` give in the field their
+   * `changes.version` names. A page whose answer to one of them was asked for after the action was sent, and has its version
+   * already, does not ask again (0148). Needed when `invalidates` names a call with `changes`.
    */
   readonly version?: string;
   /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */

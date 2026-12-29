@@ -11,7 +11,7 @@ A page can draw a `file-field`, and a constraint can judge the file's kind and s
 ## Decision
 
 - **`file` is a shape.** A call that writes may take one, or a list of them, at the top of its `takes`: `{ "job": "string", "cv": "file", "more?": ["file"] }`. In the generated client it is a `Blob`, which a `File` is.
-- **It goes nowhere else (IR689).** Not into state, an action's `takes`, a setting, an event, an answer, a path or a call that reads. So no file is ever kept in state, in storage, in the address or in the API cache, and nothing has to remember to leave it out.
+- **It goes nowhere else (IR690).** Not into state, an action's `takes`, a setting, an event, an answer, a path or a call that reads. So no file is ever kept in state, in storage, in the address or in the API cache, and nothing has to remember to leave it out.
 - **The page writes nothing new.** The file chosen in the `file-field` whose `name` is the field goes with the call, beside the words typed. A field no call takes is still not sent.
 - **A call with a method and a path is sent as a form**, `multipart/form-data`. Each field is a part and each file is one. It is a form when no file was chosen too, so the backend reads one kind of body.
 - **A connector is handed the files apart**, in `files`, and the ready form in `form`. The product builds no upload protocol. The recipes send them: `api-graphql` by the GraphQL multipart request convention, which the server must take, and `api-apollo` through a link of the site's that can. `api-apollo` refuses files until the site says it has one, since the usual link would send an empty object without a word.

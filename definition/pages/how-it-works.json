@@ -115,7 +115,7 @@
                         "children": [
                           {
                             "pricing-table": {
-                              "plans": "@data.plans",
+                              "plans": "@data.plans.items",
                               "chosenPlan": "@state.session.chosenPlan",
                               "rank": 3,
                               "title": "@content.examples.pricing.title",
@@ -325,7 +325,7 @@
                                 "plan-card": {
                                   "plan": "@plan",
                                   "chooseLabel": "#plans.choose",
-                                  "each": "@data.plans as plan",
+                                  "each": "@data.plans.items as plan",
                                   "key": "@plan.id"
                                 }
                               }

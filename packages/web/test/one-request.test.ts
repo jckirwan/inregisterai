@@ -4,7 +4,7 @@
  */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { Action, Api, Call, StateSlice } from '@inregister/definition';
-import { changedKey, entryHash, MAX_VERSION, signalValue, versionTag } from '@inregister/definition/plan';
+import { changedKey, entryHash, signalValue, versionTag } from '@inregister/definition/plan';
 import { createCache, FOLLOW_SHARE, LIVE_LINGER, stableText } from '../src/contract/cache.ts';
 import { followData } from '../src/contract/follow-data.ts';
 import type { FollowedItem } from '../src/contract/follow-data.ts';
@@ -343,7 +343,7 @@ describe('a signal that says which version the data has', () => {
       fails: (is: boolean) => void (failing = is),
       add: () => layer.run({ action: 'team.add', args: {} }),
       /** One signal on the entry's own key, with the tag of a version, or none. */
-      signal: async (of?: string | number, salt = SALT) => send(key, signalValue((count += 1), of === undefined ? undefined : await versionTag(key, of, salt))),
+      signal: async (of?: number, salt = SALT) => send(key, signalValue((count += 1), of === undefined ? undefined : await versionTag(key, of, salt))),
     };
   }
 
@@ -391,27 +391,32 @@ describe('a signal that says which version the data has', () => {
     expect(page.shown()).toMatchObject({ value: { items: [1] }, stale: false });
   });
 
-  test('twice, of two versions, while the answer is on its way asks once more: which is the later one is not known', async () => {
-    const page = await showing();
-    const [one, two] = [await versionTag(page.key, 2, SALT), await versionTag(page.key, 1, SALT)];
-    await page.add();
-    page.elsewhere();
-    page.send(page.key, signalValue(1, one));
-    page.send(page.key, signalValue(2, two));
-    await wait(40);
-    expect(page.answers).toEqual([0, 1, 2]);
-    expect(page.shown()).toMatchObject({ value: { items: [2] } });
-  });
+  for (const [what, changed, asks] of [
+    ['which has the last', false, [0, 1]],
+    ['which has only the first', true, [0, 1, 2]],
+  ] as const)
+    test(`twice, a later version each time, while the answer is on its way goes by the last: an answer ${what}`, async () => {
+      const page = await showing();
+      const [one, two] = [await versionTag(page.key, changed ? 1 : 0, SALT), await versionTag(page.key, changed ? 2 : 1, SALT)];
+      await page.add();
+      if (changed) page.elsewhere();
+      page.send(page.key, signalValue(1, one));
+      page.send(page.key, signalValue(2, two));
+      await wait(40);
+      expect(page.answers).toEqual([...asks]);
+      expect(page.shown()).toMatchObject({ value: { items: [asks.at(-1)] }, stale: false });
+    });
 
   for (const [what, more, tag] of [
     ['a call that names no version', { calls: callWith({ by: ['teamId'] }) }, 0],
     ['a signal with no tag', {}, undefined],
     ['an answer without the field', { version: () => undefined }, 0],
-    ['an answer whose field is empty', { version: () => '' }, ''],
-    ['an answer whose field is neither text nor a number', { version: () => ({ at: 0 }) }, '[object Object]'],
+    ['an answer whose field is a text', { version: () => '0' }, 0],
+    ['an answer whose field is a list', { version: () => [0] }, 0],
+    ['an answer whose field is empty', { version: () => null }, 0],
     ['a number too large to be told from the next one', { version: () => 2 ** 53 }, 2 ** 53],
     ['a number that is not whole', { version: () => 1.5 }, 1.5],
-    ['a text longer than a version may be', { version: () => 'v'.repeat(MAX_VERSION + 1) }, 'v'.repeat(MAX_VERSION + 1)],
+    ['a number below 0', { version: () => -1 }, -1],
     ['a registry whose salt is not known', { layer: { plan: unsalted } }, 0],
   ] as const)
     test(`${what} is asked for as before`, async () => {
@@ -443,29 +448,48 @@ describe('a signal that says which version the data has', () => {
     expect(page.answers).toEqual([0, 0, 0, 0]);
   });
 
-  test('is known by a text as well, the longest too', async () => {
-    const longest = 'v'.repeat(MAX_VERSION);
-    const page = await showing({ version: () => longest });
-    await page.signal(longest);
+  test('is known by the largest version there may be', async () => {
+    const page = await showing({ version: () => Number.MAX_SAFE_INTEGER });
+    await page.signal(Number.MAX_SAFE_INTEGER);
     await wait(30);
     expect(page.answers).toEqual([0]);
   });
 
-  test('for the whole call is asked for, whatever its value says or the entry\'s own key said last', async () => {
+  test('for the whole call asks nothing when the answer has that version, and once when it has another', async () => {
     const page = await showing();
-    await page.signal(0);
-    await wait(20);
-    expect(page.answers).toEqual([0]);
     const key = changedKey('team.list');
     page.send(key, signalValue(1, await versionTag(key, 0, SALT)));
     await wait(30);
+    expect(page.answers).toEqual([0]);
+    // A tag made with the entry's own key says nothing on the call's.
+    page.send(key, signalValue(2, await versionTag(page.key, 0, SALT)));
+    await wait(30);
     expect(page.answers).toEqual([0, 0]);
-    // Also one that comes while a signal of the entry's own is still being compared.
+    page.elsewhere();
+    page.send(key, signalValue(3, await versionTag(key, 1, SALT)));
+    await wait(30);
+    expect(page.answers).toEqual([0, 0, 1]);
+  });
+
+  test('for the whole call with no tag is asked for, also while a signal of the entry\'s own is being compared', async () => {
+    const page = await showing();
     const tagged = signalValue(2, await versionTag(page.key, 0, SALT));
     page.send(page.key, tagged);
-    page.send(key, signalValue(2));
+    page.send(changedKey('team.list'), signalValue(2));
     await wait(30);
-    expect(page.answers).toEqual([0, 0, 0]);
+    expect(page.answers).toEqual([0, 0]);
+  });
+
+  test('for the whole call and for the entry at once must both fit the answer', async () => {
+    for (const [own, all] of [[0, 1], [1, 0]] as const) {
+      const page = await showing();
+      const key = changedKey('team.list');
+      const values = [signalValue(1, await versionTag(page.key, own, SALT)), signalValue(1, await versionTag(key, all, SALT))] as const;
+      page.send(page.key, values[0]);
+      page.send(key, values[1]);
+      await wait(30);
+      expect(page.answers).toEqual([0, 0]);
+    }
   });
 
   test('works for a call whose "by" is empty, which has one entry for all', async () => {
@@ -479,19 +503,39 @@ describe('a signal that says which version the data has', () => {
     expect(page.answers).toEqual([0, 1]);
   });
 
-  test('on the key for any is asked for by the entries past the share', async () => {
-    const asked: string[] = [];
-    const heard = new Map<string, (value?: string) => void>();
-    const client = { call: async (_name: string, input?: unknown) => (asked.push(stableText(input)), { items: [], version: 0 }) };
-    const cache = createCache({ calls: () => NAMED, client, salt: () => SALT, follow: (key, onSignal) => (heard.set(key, onSignal), () => void heard.delete(key)) });
-    for (let index = 0; index <= FOLLOW_SHARE; index += 1) cache.query('team.list', { teamId: `t-${index}` }).subscribe(() => undefined);
-    await wait(30);
-    asked.length = 0;
-    const any = changedKey('team.list', 'any');
-    heard.get(any)?.(signalValue(1, await versionTag(any, 0, SALT)));
-    await wait(20);
-    expect(asked).toEqual([`{"teamId":"t-${FOLLOW_SHARE}"}`]);
-    cache.close();
+  describe('on the key for any, which the entries past the share follow,', () => {
+    /** More entries than have a key of their own. All answers have version 0. The last two are past the share. */
+    async function crowded() {
+      const asked: string[] = [];
+      const heard = new Map<string, (value?: string) => void>();
+      const client = { call: async (_name: string, input?: unknown) => (asked.push((input as { teamId: string }).teamId), { items: [], version: 0 }) };
+      const cache = createCache({ calls: () => NAMED, client, salt: () => SALT, follow: (key, onSignal) => (heard.set(key, onSignal), () => void heard.delete(key)) });
+      const names = Array.from({ length: FOLLOW_SHARE + 2 }, (_, index) => `t-${index}`);
+      for (const teamId of names) cache.query('team.list', { teamId }).subscribe(() => undefined);
+      await wait(30);
+      expect(asked).toEqual(names);
+      asked.length = 0;
+      const any = changedKey('team.list', 'any');
+      const send = async (value: string): Promise<string[]> => {
+        heard.get(any)?.(value);
+        await wait(20);
+        return asked.splice(0);
+      };
+      return { cache, any, send, past: names.slice(FOLLOW_SHARE) };
+    }
+
+    test('of the whole call asks each of them once, and none that has that version', async () => {
+      const { cache, any, send, past } = await crowded();
+      expect(await send(signalValue(1, await versionTag(any, 0, SALT)))).toEqual([]);
+      expect(await send(signalValue(2, await versionTag(any, 1, SALT)))).toEqual(past);
+      cache.close();
+    });
+
+    test('of some entry has no tag, since anyone may follow that key, and asks each of them', async () => {
+      const { cache, send, past } = await crowded();
+      expect(await send(signalValue(1))).toEqual(past);
+      cache.close();
+    });
   });
 
   describe('it holds, but marked old for another reason, is still asked for:', () => {
@@ -677,7 +721,7 @@ describe('an action that says which version its change made', () => {
       {
         call: async (name: string, input: { teamId: string }) => {
           if (name === 'books.add') {
-            versions['t-1'] = typeof versions['t-1'] === 'number' ? versions['t-1'] + 1 : 'b';
+            versions['t-1'] = (versions['t-1'] as number) + 1;
             return new Promise((resolve, reject) => void writes.push({ resolve, reject }));
           }
           asked.push(input.teamId);
@@ -711,17 +755,21 @@ describe('an action that says which version its change made', () => {
     const key = changedKey(call, await entryHash(call, ['teamId'], { teamId: 't-1' }, SALT));
     let count = 0;
     const answer = more.answers ?? ((version: unknown) => ({ rev: version }));
+    const tagged = async (): Promise<string> => signalValue((count += 1), await versionTag(key, versions['t-1'] as number, SALT));
+    const send = (value: string): void => {
+      for (const listener of [...(heard.get(key) ?? [])]) listener(value);
+    };
     return {
       layer,
       asked,
       reads,
+      send,
+      /** What the registry says of team t-1 as it stands now, for `send` later. */
+      tagged,
       query,
       get: () => query('t-1').get(),
       /** The registry's signal for team t-1, with the version it has now, or with none. */
-      signal: async (tagged = true): Promise<void> => {
-        const value = signalValue((count += 1), tagged ? await versionTag(key, versions['t-1'] as string | number, SALT) : undefined);
-        for (const listener of [...(heard.get(key) ?? [])]) listener(value);
-      },
+      signal: async (withVersion = true): Promise<void> => send(withVersion ? await tagged() : signalValue((count += 1))),
       elsewhere: (teamId = 't-1') => void (versions[teamId] = (versions[teamId] as number) + 1),
       /** Sends the write. `ends` lets its answer come, `fails` refuses it. The version is the one its change made. */
       press: async () => {
@@ -821,15 +869,40 @@ describe('an action that says which version its change made', () => {
     expect(page.asked).toEqual(['t-1', 't-1']);
   });
 
-  test('twice, of two versions, while a request is on its way is asked for once more', async () => {
+  test('twice, while a request sent after both is on its way, is asked for no more: it has the later version, so the earlier too', async () => {
     const page = await showing();
     page.reads.slow = 15;
     const [first, second] = [await page.press(), await page.press()];
     page.query('t-1').refetch();
-    // Both answers come, with versions 2 and 3. The request has 3, and nothing says which is the later one.
+    // Both answers come, with versions 2 and 3. The request has 3.
     await Promise.all([first.ends(), second.ends()]);
     await wait(60);
-    expect(page.asked).toHaveLength(2);
+    expect(page.asked).toHaveLength(1);
+    expect(page.get()).toMatchObject({ value: { version: 3 }, stale: false });
+  });
+
+  test('and a later change someone else made, signalled as one, are one request', async () => {
+    const page = await showing();
+    const write = await page.press();
+    page.elsewhere();
+    await page.signal();
+    await wait(20);
+    await write.ends();
+    await wait(20);
+    expect(page.asked).toEqual(['t-1']);
+    expect(page.get()).toMatchObject({ value: { version: 3 }, stale: false });
+  });
+
+  test('is known when its signal comes after the page has a later version still', async () => {
+    const page = await showing();
+    const write = await page.press();
+    const late = await page.tagged();
+    page.elsewhere();
+    await write.ends();
+    await wait(20);
+    page.send(late);
+    await wait(20);
+    expect(page.asked).toEqual(['t-1']);
   });
 
   test('leaves alone the entry that has it, and asks for another entry of the call with another version', async () => {
@@ -858,26 +931,18 @@ describe('an action that says which version its change made', () => {
     expect(page.query('t-2').get()).toMatchObject({ value: { items: [3] }, stale: false });
   });
 
-  test('knows a number and a text that read the same as one version', async () => {
-    const page = await showing({ answers: version => ({ rev: String(version) }) });
-    const write = await page.press();
-    await page.signal();
-    await wait(20);
-    await write.ends();
-    await wait(20);
-    expect(page.asked).toEqual(['t-1']);
-  });
-
-  const longest = 'v'.repeat(MAX_VERSION);
   for (const [what, more] of [
     ['the action names no version', { action: { version: undefined } }],
     ['the action\'s answer has no such field', { answers: () => ({}) }],
     ['the action\'s answer has the field deeper in', { answers: (version: unknown) => ({ item: { rev: version } }) }],
-    ['both versions are empty', { answers: () => ({ rev: '' }), holds: () => ({ version: '' }) }],
-    ['both versions are too long', { answers: () => ({ rev: `${longest}v` }), holds: () => ({ version: `${longest}v` }) }],
+    ['the action\'s version is a text', { answers: (version: unknown) => ({ rev: String(version) }) }],
+    ['the action\'s list is empty', { answers: () => ({ rev: [] }) }],
+    ['the action\'s list has something else in it', { answers: (version: unknown) => ({ rev: [version, null] }) }],
+    ['both versions are texts', { answers: () => ({ rev: 'b' }), holds: () => ({ version: 'b' }) }],
     ['both versions are numbers too large to be told from the next one', { answers: () => ({ rev: 2 ** 53 }), holds: () => ({ version: 2 ** 53 }) }],
     ['both versions are numbers that are not whole', { answers: () => ({ rev: 1.5 }), holds: () => ({ version: 1.5 }) }],
-    ['neither version is a text or a number', { answers: () => ({ rev: null }), holds: () => ({ version: null }) }],
+    ['both versions are below 0', { answers: () => ({ rev: -1 }), holds: () => ({ version: -1 }) }],
+    ['neither version is a number', { answers: () => ({ rev: null }), holds: () => ({ version: null }) }],
     ['the call it marks old names no version', { call: 'plain.list' }],
     ['the answer the page holds lacks the field', { holds: () => ({}) }],
   ] as const)
@@ -892,14 +957,27 @@ describe('an action that says which version its change made', () => {
       expect(page.asked).toEqual(['t-1', 't-1']);
     });
 
-  test('takes the longest version there may be', async () => {
-    const page = await showing({ answers: () => ({ rev: longest }), holds: () => ({ version: longest }) });
+  test('takes the largest version there may be', async () => {
+    const page = await showing({ answers: () => ({ rev: Number.MAX_SAFE_INTEGER }), holds: () => ({ version: Number.MAX_SAFE_INTEGER }) });
     const write = await page.press();
     await page.signal(false);
     await wait(20);
     await write.ends();
     await wait(20);
     expect(page.asked).toEqual(['t-1']);
+  });
+
+  test('asks for an answer that has only an earlier version of its list, when no signal would say later which entry that is', async () => {
+    // The entry may be at 2 because it is the one that went to 2, or because it has yet to go to 7.
+    for (const [layer, asks] of [[{ follow: undefined }, 2], [{}, 1]] as const) {
+      const page = await showing({ answers: version => ({ rev: [version, 7] }), layer: layer as never });
+      const write = await page.press();
+      page.query('t-1').refetch();
+      await wait(20);
+      await write.ends();
+      await wait(20);
+      expect(page.asked).toHaveLength(asks);
+    }
   });
 
   describe('still asks for an answer that has it but is old for another reason:', () => {
@@ -1008,6 +1086,214 @@ describe('an action that says which version its change made', () => {
   });
 });
 
+describe('an action and the signals for its change ask each entry once', () => {
+  const SALT = 'registry-salt';
+  const holds = { type: 'object', properties: { items: { type: 'array' }, version: {} }, required: ['items'] };
+  const calls = { ...CALLS, 'team.list': { ...CALLS['team.list'], returns: holds, changes: { by: ['teamId'], version: 'version' } } } as unknown as Record<string, Call>;
+  const actions = { 'team.add': { purpose: 'x', call: 'books.add', invalidates: ['team.list'], version: 'made' } } as unknown as Record<string, Action>;
+  const plan = { owners: { team: { provides: ['team.add'], slices: [], hasCode: false, wait: 5000 } }, names: { 'team.add': 'team' }, always: ['team'], pages: {}, salt: SALT };
+  const open: ContractLayer[] = [];
+  afterEach(() => {
+    for (const layer of open.splice(0)) layer.close();
+  });
+
+  /** A page showing teams, each at version 1, a backend that answers a write when told to, and a registry that sends what `/live` does. */
+  async function site(shown: number) {
+    const versions = new Map<string, number>();
+    const at = (teamId: string): number => versions.get(teamId) ?? 1;
+    const asked: string[] = [];
+    const heard = new Map<string, Set<(value?: string) => void>>();
+    let answers: ((made: unknown) => void) | undefined;
+    let count = 0;
+    const layer = layerOf(
+      {
+        call: async (name: string, input: { teamId: string }) => {
+          if (name === 'books.add') return new Promise(done => (answers = made => done({ made })));
+          asked.push(input.teamId);
+          const version = at(input.teamId);
+          await wait(2);
+          return { items: [version], version };
+        },
+      },
+      {
+        actions,
+        plan,
+        calls,
+        follow: (key, onSignal) => {
+          const set = heard.get(key) ?? new Set();
+          heard.set(key, set.add(onSignal));
+          return () => void set.delete(onSignal);
+        },
+      },
+    );
+    open.push(layer);
+    const names = Array.from({ length: shown }, (_, index) => `t-${index}`);
+    const get = (teamId: string) => layer.query('team.list', { teamId }).get();
+    for (const teamId of names) layer.query('team.list', { teamId }).subscribe(() => undefined);
+    await wait(30);
+    expect(asked).toEqual(names);
+    asked.length = 0;
+    const [whole, any] = [changedKey('team.list'), changedKey('team.list', 'any')];
+    /**
+     * What the registry sends for one join of signals: each team's version on its own key, and the whole call's on the call's.
+     * The `any` key has a tag only when the whole call alone was signalled.
+     */
+    const signals = async (teams: readonly string[], all?: number): Promise<void> => {
+      count += 1;
+      const said: [string, string | undefined][] = [];
+      for (const teamId of teams) {
+        const key = changedKey('team.list', await entryHash('team.list', ['teamId'], { teamId }, SALT));
+        said.push([key, await versionTag(key, at(teamId), SALT)]);
+      }
+      if (all !== undefined) said.push([whole, await versionTag(whole, all, SALT)]);
+      said.push([any, all === undefined || teams.length > 0 ? undefined : await versionTag(any, all, SALT)]);
+      for (const [key, tag] of said) for (const listener of [...(heard.get(key) ?? [])]) listener(signalValue(count, tag));
+      await wait(30);
+    };
+    return {
+      names,
+      asked,
+      at,
+      signals,
+      to: (teamId: string, version: number) => void versions.set(teamId, version),
+      shows: () => names.map(teamId => (get(teamId).value as { version: number }).version),
+      settled: () => names.every(teamId => get(teamId).status === 'ready' && !get(teamId).stale && !get(teamId).fetching),
+      press: async () => {
+        const outcome = layer.run({ action: 'team.add', args: {} });
+        await wait();
+        return async (made: unknown): Promise<void> => {
+          answers?.(made);
+          expect((await outcome).status).toBe('done');
+          await wait(30);
+        };
+      },
+    };
+  }
+
+  const LAST = FOLLOW_SHARE + 1;
+  for (const first of ['action', 'signals'] as const) {
+    const inTurn = async (ends: () => Promise<void>, signals: () => Promise<void>): Promise<void> => {
+      if (first === 'action') await ends();
+      await signals();
+      if (first === 'signals') await ends();
+    };
+    /** Each team shown was asked for once, and what is shown is what the backend has. */
+    const once = (page: Awaited<ReturnType<typeof site>>): void => {
+      expect([...page.asked].sort()).toEqual([...page.names].sort());
+      expect(page.shows()).toEqual(page.names.map(page.at));
+      expect(page.settled()).toBe(true);
+    };
+
+    test(`one entry with a key of its own, the ${first} first`, async () => {
+      const page = await site(FOLLOW_SHARE);
+      const ends = await page.press();
+      page.to('t-0', 2);
+      await inTurn(() => ends(2), () => page.signals(['t-0']));
+      once(page);
+    });
+
+    test(`one entry the page does not show, the ${first} first`, async () => {
+      const page = await site(FOLLOW_SHARE);
+      const ends = await page.press();
+      page.to('elsewhere', 2);
+      await inTurn(() => ends(2), () => page.signals(['elsewhere']));
+      once(page);
+    });
+
+    test(`the whole call, by a version no entry has, the ${first} first`, async () => {
+      const page = await site(LAST + 1);
+      const ends = await page.press();
+      for (const teamId of page.names) page.to(teamId, 2);
+      await inTurn(() => ends(100), () => page.signals([], 100));
+      once(page);
+    });
+
+    test(`the whole call, by the version each answer has, the ${first} first`, async () => {
+      const page = await site(LAST + 1);
+      const ends = await page.press();
+      for (const teamId of page.names) page.to(teamId, 2);
+      await inTurn(() => ends(2), () => page.signals([], 2));
+      once(page);
+    });
+
+    test(`several entries at versions of their own, the ${first} first`, async () => {
+      const page = await site(FOLLOW_SHARE);
+      const ends = await page.press();
+      page.to('t-0', 9);
+      page.to('t-1', 2);
+      page.to('t-2', 5);
+      await inTurn(() => ends([9, 2, 5]), () => page.signals(['t-0', 't-1', 't-2']));
+      once(page);
+    });
+
+    test(`joined with a later change of someone else's, the ${first} first`, async () => {
+      const page = await site(FOLLOW_SHARE);
+      const ends = await page.press();
+      page.to('t-0', 3);
+      // The action made 2. The registry joined that with the 3 that came after it, and sent the greater.
+      await inTurn(() => ends(2), () => page.signals(['t-0']));
+      once(page);
+    });
+  }
+
+  // The one case that stays (0148): the key those entries follow never says which entry changed.
+  test('but for the entries past the share, which a signal after the action asks once more', async () => {
+    const page = await site(LAST + 1);
+    const ends = await page.press();
+    page.to(`t-${LAST}`, 2);
+    await ends(2);
+    await page.signals([`t-${LAST}`]);
+    expect(page.asked).toHaveLength(page.names.length + 2);
+    expect(page.asked.slice(-2)).toEqual([`t-${FOLLOW_SHARE}`, `t-${LAST}`]);
+    expect(page.shows()).toEqual(page.names.map(page.at));
+  });
+
+  test('and an entry past the share that the action changed is asked once when the signal comes first', async () => {
+    const page = await site(LAST + 1);
+    const ends = await page.press();
+    page.to(`t-${LAST}`, 2);
+    await page.signals([`t-${LAST}`]);
+    await ends(2);
+    expect(page.asked.filter(teamId => teamId === `t-${LAST}`)).toHaveLength(1);
+    expect(page.shows()).toEqual(page.names.map(page.at));
+  });
+
+  test('a change to an entry past the share, joined with a signal for the whole call that the page has, is not missed', async () => {
+    const page = await site(LAST + 1);
+    const ends = await page.press();
+    await ends(100);
+    page.asked.length = 0;
+    page.to(`t-${LAST}`, 101);
+    await page.signals([`t-${LAST}`], 100);
+    expect(page.asked).toEqual([`t-${FOLLOW_SHARE}`, `t-${LAST}`]);
+    expect(page.shows()).toEqual(page.names.map(page.at));
+  });
+
+  test('a signal for the whole call that is later than what the action made asks again, once', async () => {
+    const page = await site(2);
+    const ends = await page.press();
+    await ends(100);
+    page.to('t-0', 2);
+    page.to('t-1', 2);
+    page.asked.length = 0;
+    await page.signals([], 101);
+    expect(page.asked).toEqual(['t-0', 't-1']);
+    expect(page.shows()).toEqual([2, 2]);
+  });
+
+  test('a request an earlier signal caused is not taken for one that has a later write', async () => {
+    const page = await site(1);
+    await page.signals([], 100);
+    page.asked.length = 0;
+    const ends = await page.press();
+    page.to('t-0', 2);
+    await ends(101);
+    await page.signals([], 101);
+    expect(page.asked).toEqual(['t-0']);
+    expect(page.shows()).toEqual([2]);
+  });
+});
+
 describe('two contract layers on one page', () => {
   const held = globalThis as { document?: unknown };
   const stack = { subscribe: () => () => undefined } as never;
@@ -1065,6 +1351,53 @@ describe('two contract layers on one page', () => {
       for (const layer of [onPage(), onPage()]) await asks(layer);
     });
     expect(lines).toEqual([]);
+  });
+});
+
+describe('a site whose own code leaves out the value of a live key', () => {
+  const held = globalThis as { document?: unknown };
+  const LAYERS = Symbol.for('inregister.contract-layers');
+  const made: ContractLayer[] = [];
+  afterEach(() => {
+    for (const layer of made.splice(0)) layer.close();
+    delete held.document;
+    delete (globalThis as Record<symbol, unknown>)[LAYERS];
+  });
+
+  /** Two signals to each of two layers on one page, what the console heard of `onSignal`, and how often the backend was asked. */
+  async function hear(page: boolean, value: string | undefined): Promise<{ lines: string[]; asked: number }> {
+    delete (globalThis as Record<symbol, unknown>)[LAYERS];
+    if (page) held.document = {};
+    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    const api = backend();
+    try {
+      for (const keepAs of ['one', 'two']) {
+        const heard = new Set<(value?: string) => void>();
+        const layer = layerOf(api, { keepAs, overlays: { subscribe: () => () => undefined } as never, follow: (_key, onSignal) => (heard.add(onSignal), () => void heard.delete(onSignal)) });
+        made.push(layer);
+        layer.query('team.list', { teamId: 't-1' }).subscribe(() => undefined);
+        await wait(20);
+        for (const _turn of [1, 2]) {
+          [...heard][0]?.(value);
+          await wait(20);
+        }
+      }
+      return { lines: warn.mock.calls.map(([line]: unknown[]) => String(line)).filter((line: string) => line.includes('onSignal')), asked: api.asked.length };
+    } finally {
+      warn.mockRestore();
+    }
+  }
+
+  test('is told once for the page, in plain words, and still asks at each signal', async () => {
+    const { lines, asked } = await hear(true, undefined);
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('onSignal(value)');
+    expect(asked).toBe(6);
+  });
+
+  test('is not told so when the value is there, or on a server', async () => {
+    expect((await hear(true, '1')).lines).toEqual([]);
+    expect((await hear(false, undefined)).lines).toEqual([]);
   });
 });
 
