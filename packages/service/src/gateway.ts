@@ -292,6 +292,7 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
    * address because an API now names it (0058).
    */
   const unbindChanged = (definition: Definition, spared: ReadonlySet<string> = new Set()): string[] => {
+  const unbindChanged = (definition: Definition, justSet: ReadonlySet<string> = new Set()): string[] => {
     let touched = false;
     let over = 0;
     for (const [name, stored] of secrets) {
@@ -325,6 +326,7 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     const cleared: string[] = [];
     for (const [name, stored] of secrets) {
       if (spared.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
+      if (justSet.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
       secrets.delete(name);
       cleared.push(name);
     }
