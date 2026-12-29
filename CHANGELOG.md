@@ -16,6 +16,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Fixed
 
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
+- Text typed into a field before a page a server drew has woken is kept in a part with a shadow root of its own too, and so is focus. A password or a one-time code is still never kept (#440).
 - `slides`, `disclose`, `anchor-position`, `hover-tip`, `select-one`, `overlay`, `image` and `rich-text` no longer make the browser style and lay out the whole page in the turn that draws it (#445).
 - The demo site is built for the browsers its stylesheet needs. It was written for older ones, which doubled the stylesheet and the time to style a page. It no longer puts the brands on the page again when the registry sends the ones it was built with (#445).
 - One question to the backend has one request on its way, and one change asks it once ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #446). These asked twice:

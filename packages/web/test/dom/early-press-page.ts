@@ -5,6 +5,13 @@ import type { WebDefinition } from '../../src/definition.ts';
 const button = (label: string, press: unknown, more: Record<string, unknown> = {}) => ({ button: { label, 'on press': press, ...more } });
 const lines = (count: number) => Array.from({ length: count }, (_, at) => ({ text: { text: `Line ${at + 1}` } }));
 
+/** Fields a reader may type in early (issue 440). The two sets have the same names, so each is known by its place too. */
+const asked = (label: string) => [
+  { 'text-field': { name: 'seat', label: `Seat ${label}` } },
+  { 'text-field': { name: 'pass', kind: 'password', label: `Password ${label}` } },
+  { 'text-field': { name: 'code', autocomplete: 'one-time-code', label: `Code ${label}` } },
+];
+
 /** A composition whose use hears the press of the button inside it. */
 const wrapped = { name: 't-wrapped', level: 'block', kind: 'composition', purpose: 'A button.', slots: ['main'], composition: [{ stack: { children: [{ outlet: 'main' }] } }] };
 
@@ -52,6 +59,8 @@ const written = {
     ...lines(30),
     { stack: { enter: 'rise', children: [{ text: { text: 'Arrives' } }] } },
     { stack: { part: true, children: [{ stack: { enter: 'rise', children: [{ text: { text: 'Arrives apart' } }] } }, button('Open apart', { open: 'apart' }), { dialog: { handle: 'apart', title: 'Apart', closelabel: 'Close apart', body: [{ 'text-field': { name: 'apart', label: 'Apart' } }] } }] } },
+    { stack: { part: true, children: asked('apart') } },
+    ...asked('here'),
   ],
 };
 

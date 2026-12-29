@@ -299,6 +299,27 @@ describe('a press before the runtime', () => {
     await page.close();
   }, 30_000);
 
+  for (const [way, how] of [
+    ['taken over', 'take()'],
+    ['drawn afresh', 'take(true)'],
+  ] as const) {
+    test(`words typed in a part with a shadow root of its own are kept, and focus, but never a secret (issue 440): ${way}`, async () => {
+      const page = await served();
+      for (const where of ['here', 'apart']) {
+        await page.getByLabel(`Password ${where}`, { exact: true }).fill('hush');
+        await page.getByLabel(`Code ${where}`, { exact: true }).fill('123456');
+        await page.getByLabel(`Seat ${where}`, { exact: true }).fill(`4 ${where}`);
+      }
+      await letIn(page, how as 'take()');
+      const part = `[...document.querySelectorAll('[data-ir-part=""]')].at(-1).shadowRoot`;
+      const held = `(root => ['seat', 'pass', 'code'].map(name => root.querySelector('[name=' + name + ']').value))`;
+      expect(await run<string[]>(page, `${held}(${part})`)).toEqual(['4 apart', '', '']);
+      expect(await run<string[]>(page, `${held}(document)`)).toEqual(['4 here', '', '']);
+      expect(await run<string | undefined>(page, `${part}.activeElement?.name`)).toBe('seat');
+      await page.close();
+    }, 30_000);
+  }
+
   test('a page that is drawn afresh, since the server had an older one, still shows the window', async () => {
     const page = await served();
     await press(page, 'Open edit');
