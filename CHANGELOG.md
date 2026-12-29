@@ -26,8 +26,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A served page is styled for its woken atoms, the room its bars take among it, before the turn that draws it (#445).
 - On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
-
 - `day-refusal` asks the `open-day` rule, so a closed day typed in a `date-range` is refused for the reason the constraint gives when the form is sent. An end on a closed day before its start now says so ([0157](docs/decisions/0157-one-judge-for-a-closed-day.md), #399).
+
 ### Fixed
 
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
