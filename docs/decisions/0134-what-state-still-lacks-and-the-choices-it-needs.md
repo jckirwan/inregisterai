@@ -24,7 +24,9 @@ Built as [0158](0158-a-call-may-send-files.md): a call may take a field of the s
 
 [0098](0098-a-call-may-stay-live.md) refuses it, and says it needs its own record and a need. Such a call stays live by `changes` today.
 
-A design would have to show all of this: the gateway holds the stream to the backend, so the token stays on the server; the stream ends on sign-out, on a renewed session and on an expired token, also on another instance of the gateway; one visitor's stream can never be read by another; and streams per visitor are limited. A gateway that runs as a short-lived function cannot hold one. **Not proposed until a site needs it.**
+A design would have to show all of this: the gateway holds the stream to the backend, so the token stays on the server; the stream ends on sign-out, on a renewed session and on an expired token, also on another instance of the gateway; one visitor's stream can never be read by another; and streams per visitor are limited. A gateway that runs as a short-lived function cannot hold one.
+
+Built as [0159](0159-the-gateway-may-hold-a-calls-stream.md), which shows each of these.
 
 ## `date-range` and the `open-day` constraint
 
@@ -37,5 +39,5 @@ The helper is kept, and the `open-day` rule now judges for it: see [0157](0157-o
 
 1. Are the shapes for debounce and its kind, copy and share, and focus right?
 2. Should the contract send files, as above?
-3. Does any site need a stream through the gateway?
+3. May the gateway hold a stream, as in 0159?
 4. Is `day-refusal` to stay?

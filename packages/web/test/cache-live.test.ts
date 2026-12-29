@@ -3,6 +3,7 @@ import { describe, expect, spyOn, test } from 'bun:test';
 import type { Api, Call } from '@inregister/definition';
 import { createCache } from '../src/contract/cache.ts';
 import type { CacheOptions } from '../src/contract/cache.ts';
+import { gatewayStreams } from '../src/contract/gateway-live.ts';
 import { createContractLayer } from '../src/contract/layer.ts';
 import type { LiveSink } from '../src/contract/live.ts';
 
@@ -55,6 +56,24 @@ describe('when a stream is open', () => {
     stops[1]?.();
     await after();
     expect(log.at(-1)).toBe('end');
+    cache.close();
+  });
+
+  test('a visitor\'s stream opens once they are signed in, and not before', async () => {
+    let signedIn = false;
+    const { cache, log, waiting } = start({ mayHold: () => signedIn });
+    const stop = cache.query('list').subscribe(() => {});
+    expect([log, waiting.length]).toEqual([[], 0]);
+    signedIn = true;
+    cache.invalidate(['list']);
+    await after();
+    expect([log, waiting.length]).toEqual([['open {}'], 1]);
+    // Signed out: the stream ends with the answer, and stays ended.
+    signedIn = false;
+    cache.forget(['list'], true);
+    await after();
+    expect(log).toEqual(['open {}', 'end']);
+    stop();
     cache.close();
   });
 
@@ -314,6 +333,11 @@ describe('the layer', () => {
     expect(make('other')).toThrow('the layer was not given');
     expect(make('about', {})).toThrow('which is about the visitor');
     make('list')().close();
+    // The gateway may hold the stream of a call it adds the token to, and of no other.
+    const held = (name: string) => () => createContractLayer({ client: { call: async () => [] } as never, state: {}, actions: {}, calls: CALLS, apis, keepAs: 'live', live: gatewayStreams('/ir-gateway', [name]) });
+    held('mine')().close();
+    expect(held('list')).toThrow('does not go through the gateway');
+    expect(held('about')).toThrow('does not go through the gateway');
     quiet.mockRestore();
   });
 });
