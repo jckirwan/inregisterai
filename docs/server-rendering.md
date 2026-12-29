@@ -62,7 +62,7 @@ For a page of your own with a few blocks in it, such as a post, ask for one comp
 | `slots` | For each slot, a list of more blocks (`block`, `props`, `text`, `slots`, `key`) or places for your own content (`{ "place": "words" }`) |
 | `language`, `region`, `partStylesheets` | As for a page |
 
-To draw many at once, send `{ "language": "en", "blocks": [ ... ] }` to `/draw-blocks`, up to 50, each with an id of its own. The answer is JSON, `{ "blocks": [{ "id", "html" }] }`, in the same order. One that cannot be drawn has a `status` and an `error` in its place, and the others are drawn.
+To draw many at once, send `{ "language": "en", "blocks": [ ... ] }` to `/draw-blocks`, up to 50, each with an id of its own. The answer is JSON, `{ "blocks": [{ "id", "html" }] }`, in the same order. One that cannot be drawn has a `status` and an `error` in its place, and the others are drawn. Each one also says what it was drawn from, and `GET /pieces` gives what those are now, so a site that saves HTML [knows what to draw again](hosted-drawing.md#know-what-to-draw-again).
 
 A site whose own machine cannot run this can have public blocks drawn on another one: see [drawing public blocks on another machine](hosted-drawing.md).
 

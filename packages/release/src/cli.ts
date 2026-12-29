@@ -136,6 +136,7 @@ writeFileSync(
     "import './index.ts';",
     `export { renderBlockToHtml, renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `export type { ServerBlockOptions, ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `export { blockProblems, piecesOfBlock } from '${from(entryDir, join(WEB_SOURCE, 'render', 'block-page.ts'))}';`,
     `export { fontHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'font-links.ts'))}';`,
     `export { EARLY_PRESS, earlyPress } from '${from(entryDir, join(WEB_SOURCE, 'server', 'early-press.ts'))}';`,
     `export { firstStyles } from '${from(entryDir, join(WEB_SOURCE, 'server', 'first-styles.ts'))}';`,

@@ -16,6 +16,9 @@
  *
  *   { "language": "en", "blocks": [{ "block": "plan-card", "id": "post-7-1", ... }, ...] }
  *
+ * That answer says which pieces of the registry's `index` each was drawn from, with their hashes (0124), so a site that saved the HTML
+ * knows when to ask again: `GET /pieces` gives every hash as it is now, for the same key.
+ *
  * It is given a visitor's data, so it is closed by default:
  * - It listens on the loopback address only, unless it is started as a hosted service (below).
  * - It does not start without a key, and every request must show it.
@@ -47,8 +50,10 @@ import { followRegistry } from '../../web/src/follow.ts';
 import { askLiveTicket } from '../../web/src/server/live-ticket.ts';
 import { take } from '../../web/src/last-good.ts';
 import { whyNotDrawable } from '../../web/src/render/drawable.ts';
-import { blockCard, blockProblems, isBlockId } from '../../web/src/render/block-page.ts';
+import { blockCard, blockProblems, isBlockId, piecesOfBlock } from '../../web/src/render/block-page.ts';
+import type { GivenBlock } from '../../web/src/render/block-page.ts';
 import type { WebDefinition } from '../../web/src/definition.ts';
+import { piecesOf } from '@inregister/definition';
 import { readLimited } from './body.ts';
 import { MOST_NESTED, nestsPast } from '@inregister/definition/depth';
 import { logLine, plainLog } from './log-line.ts';
@@ -138,6 +143,8 @@ export interface DrawServiceOptions {
   /** 0, the default, takes any free port. */
   readonly port?: number;
   readonly log?: (line: string) => void;
+  /** The version of the release that draws, said with many blocks: another one may draw them another way. */
+  readonly release?: string;
   /**
    * Draw public blocks for a site on another machine (0149). `host` is the name it is asked by, such as `draw.example.com`. `listen` is
    * the address it listens on, for the proxy in front of it that ends TLS. Default 127.0.0.1. Left out, nothing but this machine is answered.
@@ -216,6 +223,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   if (options.follow !== undefined && options.definition['fixed'] === true) throw new Error('This site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so its pages follow no registry. Take "fixedAtBuild" out and build again to follow one, which is the normal way, or start without --follow.');
   let definition = options.definition as unknown as DrawnDefinition;
   const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = hosted === undefined ? MAX_DRAW_HTML : HOSTED_LIMITS.html, wait = DRAW_WAIT, waiting: mostWaiting = hosted === undefined ? MAX_DRAW_WAITING : HOSTED_LIMITS.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute } = options.limits ?? {};
+  const released = options.release === undefined ? {} : { release: options.release };
   const allowance = hosted === undefined ? undefined : new Allowance(perMinute);
   const beside = hosted === undefined ? BESIDE : BESIDE_HOSTED;
   const log = plainLog(options.log ?? ((): void => undefined));
@@ -299,6 +307,17 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     trying = false;
   };
 
+  /** The hash of each piece of a definition, worked out once for each one that is drawn from. */
+  const hashes = new WeakMap<DrawnDefinition, ReadonlyMap<string, string>>();
+  const hashesOf = (source: DrawnDefinition): ReadonlyMap<string, string> => {
+    const known = hashes.get(source) ?? new Map(Object.entries(piecesOf(source as unknown as Record<string, unknown>)).map(([name, { hash }]) => [name, hash]));
+    hashes.set(source, known);
+    return known;
+  };
+  /** What a block is drawn from, by piece, as the registry's `index` names and hashes them. */
+  const drawnFrom = (source: DrawnDefinition, block: GivenBlock, language: string | undefined): Record<string, string> =>
+    Object.fromEntries(piecesOfBlock(source as unknown as WebDefinition, block, language).map(name => [name, hashesOf(source).get(name) ?? '']));
+
   /** One page is drawn at a time, so each has the whole of its time and one that is ended takes no other with it. */
   let last: Promise<unknown> = Promise.resolve();
   const inTurn = <T>(job: () => Promise<T>): Promise<T> => {
@@ -337,6 +356,11 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
     if (shown === undefined || !sameKey(shown, options.key)) return refuse(401, 'Send the key as "Authorization: Bearer <key>".', { 'www-authenticate': 'Bearer' });
     if (hosted !== undefined && request.headers.cookie !== undefined) return refuse(400, "Send no cookie. A visitor's request must never be passed on.");
+    if (request.url === '/pieces') {
+      if (request.method !== 'GET') return refuse(405, 'Use GET.', { allow: 'GET' });
+      answer(response, 200, JSON.stringify({ ...released, pieces: Object.fromEntries(hashesOf(definition)) }), 'application/json; charset=utf-8');
+      return { status: 200 };
+    }
     if (request.url !== '/draw' && request.url !== '/draw-blocks') return refuse(404, 'Drawing is at /draw, and at /draw-blocks for many blocks.');
     if (request.method !== 'POST') return refuse(405, 'Use POST.', { allow: 'POST' });
     if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')) return refuse(415, 'Send JSON, as application/json.');
@@ -394,12 +418,17 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   };
 
   /** Draws one page or block, in its turn. Why a drawing failed can quote what it was given, so it is said nowhere. A caller that has gone away is not drawn for. */
-  const drawOne = async (asked: Record<string, unknown>, response: ServerResponse, what: 'page' | 'block'): Promise<{ readonly html: string } | { readonly status: number; readonly error: string }> => {
+  const drawOne = async (asked: Record<string, unknown>, response: ServerResponse, what: 'page' | 'block'): Promise<{ readonly html: string; readonly source: DrawnDefinition } | { readonly status: number; readonly error: string }> => {
     try {
       const { public: _said, ...options } = asked;
-      const html = await inTurn(async () => (response.destroyed ? undefined : drawer.draw(options)));
+      // Read as it is handed over. Should a newer one be taken before it is drawn, the hashes said are the older ones, so the site asks again. Never the other way round.
+      let source = definition;
+      const html = await inTurn(async () => {
+        source = definition;
+        return response.destroyed ? undefined : drawer.draw(options);
+      });
       if (html === undefined) return { status: 499, error: '' };
-      return Buffer.byteLength(html) > mostHtml ? { status: 500, error: `The ${what} came to more than ${mostHtml} bytes.` } : { html };
+      return Buffer.byteLength(html) > mostHtml ? { status: 500, error: `The ${what} came to more than ${mostHtml} bytes.` } : { html, source };
     } catch (problem) {
       return problem instanceof DrawTooLong ? { status: 504, error: `The ${what} took too long to draw.` } : { status: 500, error: `The ${what} could not be drawn.` };
     }
@@ -451,7 +480,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
 
     const until = Date.now() + blocksWait;
     let bytes = 0;
-    const answers: ({ readonly id: unknown; readonly html: string } | { readonly id: unknown; readonly status: number; readonly error: string })[] = [];
+    const language = asked['language'] as string | undefined;
+    const answers: ({ readonly id: unknown; readonly html: string; readonly pieces: Readonly<Record<string, string>> } | { readonly id: unknown; readonly status: number; readonly error: string })[] = [];
     for (const one of blocks) {
       const { id } = one;
       if (response.destroyed) return { status: 499, page };
@@ -462,11 +492,13 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
           : bytes > MAX_DRAW_HTML
             ? { status: 507, error: 'The answer is full. Ask for this block again.' }
             : await drawOne({ ...shared, ...one }, response, 'block'));
-      if ('html' in drawn) bytes += Buffer.byteLength(drawn.html);
-      answers.push({ id, ...drawn });
+      if ('html' in drawn) {
+        bytes += Buffer.byteLength(drawn.html);
+        answers.push({ id, html: drawn.html, pieces: drawnFrom(drawn.source, one as unknown as GivenBlock, language) });
+      } else answers.push({ id, ...drawn });
     }
     if (response.destroyed) return { status: 499, page };
-    answer(response, 200, JSON.stringify({ blocks: answers }), 'application/json; charset=utf-8');
+    answer(response, 200, JSON.stringify({ ...released, blocks: answers }), 'application/json; charset=utf-8');
     return { status: 200, page };
   };
 
@@ -521,7 +553,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
 }
 
 /** `inregister draw`: runs until it is stopped. */
-export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOptions, 'drawerFile' | 'drawerArgs'>): Promise<number> {
+export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOptions, 'drawerFile' | 'drawerArgs' | 'release'>): Promise<number> {
   const given: Record<string, string | undefined> = {};
   const rest: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
