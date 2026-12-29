@@ -122,7 +122,7 @@ Run one copy of the registry. The people and sites watching for changes over the
 ## Safety
 
 - Serve it over HTTPS only. The Caddy proxy in `deploy/` does this for you.
-- Keep `GITHUB_CLIENT_SECRET`, `INREGISTER_WRITE_KEY`, `INREGISTER_BUILD_HOOK` and the database password out of the repository.
+- Keep `GITHUB_CLIENT_SECRET`, `INREGISTER_WRITE_KEY`, `INREGISTER_TOKEN_KEY`, `INREGISTER_BUILD_HOOK` and the database password out of the repository. Keep the token key apart from copies of the database too.
 - Give `INREGISTER_WRITERS` only the people who may change the design system. Reading is open to anyone.
 - Put `INREGISTER_HOSTS` to the names you serve. A request for any other name gets `403`.
 

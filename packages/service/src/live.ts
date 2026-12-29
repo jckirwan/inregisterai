@@ -63,6 +63,7 @@ import { MAX_ASSET_BYTES } from './registry.ts';
 import { contentProblems } from './guard.ts';
 import { createTrial } from './trial.ts';
 import type { TrialOptions } from './trial.ts';
+import type { SealedRecord } from './sealed.ts';
 import type { Registry } from './registry.ts';
 
 export interface LiveOptions {
@@ -94,6 +95,8 @@ export interface LiveOptions {
      */
     readonly owner?: (request: IncomingMessage) => { readonly login: string; readonly id: number } | undefined;
   };
+  /** Where the gateway's tokens are kept past a restart, sealed (record 0136). Left out, they are held in memory only. */
+  readonly gatewayTokens?: SealedRecord;
   /** The brand and settings a visitor may try (see trial.ts). Left out, `/try/brand` answers 404. */
   readonly trial?: TrialOptions;
   /** Do not listen. The caller routes requests to `handle` and upgrades to `upgrade`, as the projects of a hosted registry are. */
@@ -287,7 +290,8 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   };
   const trial = options.trial === undefined ? undefined : createTrial(registry, options.trial, options.behindProxy === true);
   // The registry's own gateway, for site tokens only (0060). Its tokens are this registry's: a project has its own.
-  const gateway = createRegistryGateway({ definition: () => registry.definition, behindProxy: options.behindProxy === true, log });
+  const gateway = createRegistryGateway({ definition: () => registry.definition, behindProxy: options.behindProxy === true, log, ...(options.gatewayTokens === undefined ? {} : { kept: options.gatewayTokens }) });
+  if (options.gatewayTokens !== undefined) await gateway.open();
   const hosted = options.public;
   const hosts = (hosted?.hosts ?? []).map(host => host.toLowerCase());
   // Font addresses point at this registry's own origin when it knows it, so a site that does not proxy still loads them.
@@ -1125,6 +1129,7 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       await new Promise<void>(resolve => sockets.close(() => resolve()));
       server.closeAllConnections();
       await new Promise<void>(resolve => server.close(() => resolve()));
+      await gateway.close();
     },
   };
   return live;

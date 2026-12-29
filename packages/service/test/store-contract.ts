@@ -1,7 +1,7 @@
 /**
  * What every store must do. Written once, and run against each store: memory, SQLite, files, PostgreSQL, MongoDB,
  * and any store module you write. To test your own, call `storeContract` and `authStoreContract` from a `.test.ts`
- * file with a way to open your store. See packages/service/STORES.md.
+ * file with a way to open your store, and `sealedStoreContract` if it keeps the gateway's tokens. See packages/service/STORES.md.
  */
 import { afterAll, describe, expect, test } from 'bun:test';
 import { parseTokens } from '@inregister/definition';
@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { Registry } from '../src/registry.ts';
 import { restore } from '../src/store.ts';
+import type { SealedStore } from '../src/sealed.ts';
 import type { AuthStore, Store, StoredFile } from '../src/store.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -33,6 +34,12 @@ export interface AuthHarness {
   reset?: () => Promise<void>;
   /** False for a store that hands back expired records until something else clears them. Default true. */
   clearsExpired?: boolean;
+  unavailable?: () => string | undefined;
+}
+
+export interface SealedHarness {
+  /** The same key must reach the same data. A different key must be separate data. */
+  open(key: string): Promise<SealedStore>;
   unavailable?: () => string | undefined;
 }
 
@@ -349,6 +356,62 @@ export function authStoreContract(name: string, harness: AuthHarness): void {
       const loaded = await (await open(key)).load();
       expect(loaded.tokens).toEqual([t]);
       expect(loaded.bindings).toEqual([{ login: 'octo', githubId: 42 }]);
+    });
+  });
+}
+
+/** The store of the gateway's sealed tokens (record 0136). It is given sealed text only, so any text stands for it here. */
+export function sealedStoreContract(name: string, harness: SealedHarness): void {
+  const opened: SealedStore[] = [];
+  afterAll(async () => {
+    for (const store of opened) await store.close().catch(() => undefined);
+  });
+  const open = async (key: string): Promise<SealedStore> => {
+    const store = await harness.open(key);
+    opened.push(store);
+    return store;
+  };
+  const it = (title: string, body: (key: string) => Promise<void>): void => {
+    test(title, async () => {
+      const why = harness.unavailable?.();
+      if (why !== undefined) {
+        console.warn(`SKIPPED "${name}: ${title}": ${why}`);
+        return;
+      }
+      await body(nextKey(name));
+    });
+  };
+
+  describe(`${name}: the sealed store contract`, () => {
+    it('starts with nothing', async key => {
+      expect(await (await open(key)).load('registry')).toBeUndefined();
+    });
+
+    it('keeps one text for each name, exactly, and a later one takes its place', async key => {
+      const store = await open(key);
+      await store.save('registry', 'v1.a.b.c');
+      await store.save('project:acme', 'v1.d-e_f.g.h');
+      await store.save('registry', `v1.${'x'.repeat(100_000)}`);
+      expect(await store.load('registry')).toBe(`v1.${'x'.repeat(100_000)}`);
+      expect(await store.load('project:acme')).toBe('v1.d-e_f.g.h');
+      expect(await store.load('project:other')).toBeUndefined();
+    });
+
+    it('drop forgets that name only, and a name that is not there is fine', async key => {
+      const store = await open(key);
+      await store.save('registry', 'one');
+      await store.save('project:acme', 'two');
+      await store.drop('registry');
+      await store.drop('never-there');
+      expect(await store.load('registry')).toBeUndefined();
+      expect(await store.load('project:acme')).toBe('two');
+    });
+
+    it('what was saved is still there after the store is closed and opened again', async key => {
+      const store = await open(key);
+      await store.save('registry', 'one');
+      await store.close();
+      expect(await (await open(key)).load('registry')).toBe('one');
     });
   });
 }
