@@ -76,7 +76,7 @@ const raw = (headers: Record<string, string>, method = 'POST', path = '/draw'): 
   });
 
 describe('the drawing service', () => {
-  test("answers renderPageToHtml's own HTML, and the runtime takes it over with no element added or taken out", async () => {
+  test("answers renderPageToHtml's own HTML, and the runtime takes it over with no element added, and none taken out but the server's own stylesheet", async () => {
     const asked: { options: Record<string, unknown>; html: string }[] = [];
     for (const options of [
       { page: 'landing-page' },
