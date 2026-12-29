@@ -1,7 +1,7 @@
 import { ownValue } from '../own.ts';
 import type { Call } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
-import { changedKey, entryHash } from '@inregister/definition/plan';
+import { changedKey, entryHash, MAX_VERSION, tagOf, versionTag } from '@inregister/definition/plan';
 import type { LiveCall } from './live.ts';
 
 /**
@@ -59,10 +59,11 @@ export interface CacheOptions {
   readonly linger?: number;
   readonly warn?: (message: string) => void;
   /**
-   * Follows a live key: `onSignal` runs each time the key's value changes after the first value. Returns the way to stop.
+   * Follows a live key: `onSignal` runs each time the key's value changes after the first value, and is given that value.
+   * Returns the way to stop. With no value given, a signal always asks, since it may be about any version (0148).
    * Given, the cache follows the keys of calls that declare `changes`, so the backend can mark entries old.
    */
-  readonly follow?: (key: string, onSignal: () => void) => () => void;
+  readonly follow?: (key: string, onSignal: (value?: string) => void) => () => void;
   /** The site's streams, by call name (0098). An entry's is open while someone listens to it, and for `linger` after. */
   readonly live?: Readonly<Record<string, LiveCall>>;
   /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
@@ -181,6 +182,8 @@ interface Entry {
   again: boolean;
   /** Something said the data changed, and no answer asked for since has come. What a stream sends may be from before it. */
   owed: boolean;
+  /** Signals that gave a version not yet compared with the answer. Any other mark puts an end to them, since it asks. */
+  heard: Heard | undefined;
   dropTimer: ReturnType<typeof setTimeout> | undefined;
   /** Stops following this entry's live key, once one is followed. */
   unwatch: (() => void) | undefined;
@@ -200,6 +203,28 @@ interface Entry {
   past: boolean;
   /** Goes up each time the entry is forgotten, so an answer to an older fetch is not kept. */
   turn: number;
+}
+
+/** Signals on an entry's own key that named a version, waiting to be compared with the answer it holds (0148). */
+interface Heard {
+  readonly key: string;
+  /** The salt the key was made with. */
+  readonly salt: string;
+  /** Every tag heard. Two that differ do not say which is the later one. */
+  readonly tags: Set<string>;
+  /** Ends when they were compared, or are of no use any more. */
+  done: Promise<void>;
+}
+
+/**
+ * The version an answer says it has, if the registry would take it with a signal. One that is empty, too long, or a number
+ * that is not whole or too large to be told from the next one says nothing.
+ */
+function versionIn(answer: unknown, field: string | undefined): string | number | undefined {
+  if (field === undefined || typeof answer !== 'object' || answer === null || Array.isArray(answer)) return undefined;
+  const version = ownValue(answer as Record<string, unknown>, field);
+  if (typeof version === 'string') return version === '' || version.length > MAX_VERSION ? undefined : version;
+  return Number.isSafeInteger(version) ? (version as number) : undefined;
 }
 
 interface Group {
@@ -248,10 +273,45 @@ export function createCache(options: CacheOptions): Cache {
 
   /** Marks one entry old, and fetches it again when someone is listening. */
   const markOld = (entry: Entry): void => {
+    entry.heard = undefined;
     entry.owed = true;
     publish(entry, { stale: true });
     if (entry.inflight !== undefined) entry.again = true;
     else if (entry.listeners.size > 0) void fetchEntry(entry);
+  };
+
+  /**
+   * Compares the version a signal gave with the answer the entry holds, once no request for it is on its way. The same
+   * version, in an answer nothing else marked old, asks nothing. Everything else asks, as a signal with no version does.
+   */
+  const compare = async (entry: Entry, heard: Heard): Promise<void> => {
+    for (;;) {
+      // A request ends by its call's `wait`, so this never waits for good.
+      while (entry.heard === heard && entry.inflight !== undefined) await entry.inflight;
+      if (entry.heard !== heard) return;
+      const answer = entry.snapshot.value;
+      const version = versionIn(answer, callOf(entry.call)?.changes?.version);
+      const tag = version === undefined ? undefined : await versionTag(heard.key, version, heard.salt);
+      if (entry.heard !== heard) return;
+      // Asked or answered while the tag was worked out: that answer is the one to look at.
+      if (entry.inflight !== undefined || entry.snapshot.value !== answer) continue;
+      const same = tag !== undefined && heard.tags.size === 1 && heard.tags.has(tag) && options.salt?.() === heard.salt;
+      if (same && entry.snapshot.status === 'ready' && !entry.owed && !isOld(entry)) entry.heard = undefined;
+      else markOld(entry);
+      return;
+    }
+  };
+
+  /** A signal on an entry's own key. One that names a version may be about the answer the entry has, or is being given (0148). */
+  const hear = (entry: Entry, key: string, salt: string | undefined, value: string | undefined): void => {
+    const tag = tagOf(value);
+    if (tag === undefined || salt === undefined || callOf(entry.call)?.changes?.version === undefined) return markOld(entry);
+    if (entry.heard !== undefined) return void entry.heard.tags.add(tag);
+    const heard: Heard = { key, salt, tags: new Set([tag]), done: Promise.resolve() };
+    entry.heard = heard;
+    heard.done = compare(entry, heard).catch(() => {
+      if (entry.heard === heard) markOld(entry);
+    });
   };
 
   /**
@@ -281,8 +341,10 @@ export function createCache(options: CacheOptions): Cache {
       mine.past += 1;
       mine.any ??= follow(changedKey(entry.call, 'any'), () => markCall(entry.call, true));
     } else {
-      void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined, options.salt?.()).then(hash => {
-        if (!stopped) stopHash = follow(changedKey(entry.call, hash), () => markOld(entry));
+      const salt = options.salt?.();
+      void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined, salt).then(hash => {
+        const key = changedKey(entry.call, hash);
+        if (!stopped) stopHash = follow(key, value => hear(entry, key, salt, value));
       });
     }
     entry.unwatch = () => {
@@ -325,7 +387,7 @@ export function createCache(options: CacheOptions): Cache {
     if (known === undefined || options.mayHold?.(entry.call) === false) return;
     const issues = validate(value, known.returns, entry.call);
     if (issues.length > 0) return warn(`An answer its stream sent for "${entry.call}" does not fit what the call returns, so it was left out: ${issues.slice(0, 3).join('; ')}.`);
-    if (entry.owed) {
+    if (entry.owed || entry.heard !== undefined) {
       // Shown, and the fetch for the change goes on, with its wait after a failure.
       const { error: _error, ...rest } = entry.snapshot;
       entry.snapshot = { ...rest, status: 'ready', value, at: now(), stale: true };
@@ -406,6 +468,7 @@ export function createCache(options: CacheOptions): Cache {
     entry.unwatch = undefined;
     // Another may have its place by now.
     if (entries.get(key) === entry) entries.delete(key);
+    entry.heard = undefined;
     // A handle may still hold it. It has no answer from here on: what forgets later would not find it (0092).
     entry.turn += 1;
     abort(entry);
@@ -416,7 +479,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, dropTimer: undefined, unwatch: undefined, endLive: undefined, lingerTimer: undefined, waiters: 0, problem: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, heard: undefined, dropTimer: undefined, unwatch: undefined, endLive: undefined, lingerTimer: undefined, waiters: 0, problem: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -580,6 +643,11 @@ export function createCache(options: CacheOptions): Cache {
       entry.waiters += 1;
       try {
         await fetchEntry(entry);
+        // A signal waited to be compared with that answer. When it was from before the change, the next one is on its way.
+        if (entry.heard !== undefined) {
+          await entry.heard.done;
+          await entry.inflight;
+        }
       } finally {
         entry.waiters -= 1;
       }
@@ -592,13 +660,16 @@ export function createCache(options: CacheOptions): Cache {
       const begins = entry.inflight === undefined;
       // Marked old on its way: that answer may be from before the change, so the one after it is waited for.
       const late = !begins && entry.again;
+      // A signal waits to be compared with that answer. Whether it is from before the change is known then.
+      const heard = begins ? undefined : entry.heard;
       if (begins) endWait(entry);
       let withdraw = (): void => undefined;
       const withdrawn = new Promise<void>(done => (withdraw = done));
       signal?.addEventListener('abort', withdraw, { once: true });
       const answered = async (): Promise<void> => {
         await fetchEntry(entry);
-        if (late && entry.snapshot.stale && signal?.aborted !== true) await fetchEntry(entry);
+        await heard?.done;
+        if ((late || heard !== undefined) && entry.snapshot.stale && signal?.aborted !== true) await fetchEntry(entry);
       };
       entry.waiters += 1;
       const work = answered();
@@ -617,6 +688,8 @@ export function createCache(options: CacheOptions): Cache {
           entry.inflight = undefined;
           entry.again = false;
           publish(entry, { fetching: false });
+          // The answer it would have been compared with does not come.
+          if (entry.heard !== undefined) markOld(entry);
         }
         throw new Error(`The call "${call}" was withdrawn.`);
       }
@@ -663,6 +736,7 @@ export function createCache(options: CacheOptions): Cache {
         abort(entry);
         entry.again = false;
         entry.owed = false;
+        entry.heard = undefined;
         entry.inflight = undefined;
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.retryTimer = undefined;
@@ -694,6 +768,7 @@ export function createCache(options: CacheOptions): Cache {
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.unwatch?.();
         entry.endLive?.();
+        entry.heard = undefined;
         entry.turn += 1;
         abort(entry);
         entry.snapshot = { ...entry.snapshot, fetching: false };

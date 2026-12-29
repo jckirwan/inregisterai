@@ -1081,8 +1081,11 @@ export interface Call {
   /**
    * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
    * out an entry; an empty list means only "all of it changed". Only a call that reads may have it.
+   *
+   * `version` names the field at the top of the answer that holds the version of the data, a text or a whole number. When the
+   * backend says the version with the change, a page whose answer has that version already does not ask again (0148).
    */
-  readonly changes?: { readonly by: readonly string[] };
+  readonly changes?: { readonly by: readonly string[]; readonly version?: string };
 }
 
 /** A named thing a screen can ask for. */

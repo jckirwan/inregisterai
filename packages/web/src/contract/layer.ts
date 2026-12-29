@@ -102,8 +102,11 @@ export interface ContractLayerOptions {
    * Left out, every slice and action is one owner that is active from the start, with one warning and a report.
    */
   readonly plan?: Plan;
-  /** Follows a live key, so the backend can say a call's data changed. Returns the way to stop. See `followRegistry`. */
-  readonly follow?: (key: string, onSignal: () => void) => () => void;
+  /**
+   * Follows a live key, so the backend can say a call's data changed. Runs `onSignal` with the key's value each time it
+   * changes after the first. Returns the way to stop. See `followRegistry`.
+   */
+  readonly follow?: (key: string, onSignal: (value?: string) => void) => () => void;
   /**
    * A site's own streams, by call name, such as a GraphQL subscription (0098). Each says when there is a newer answer to
    * its call. For a call that reads, and not one about the visitor or one whose token the gateway adds.

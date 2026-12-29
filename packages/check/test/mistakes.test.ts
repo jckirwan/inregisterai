@@ -192,6 +192,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-fresh-out-of-range.json': ['IR623'],
   'call-changes-on-a-write.json': ['IR628'],
   'call-changes-by-unknown-field.json': ['IR628'],
+  'call-version-not-in-the-answer.json': ['IR687'],
   'owner-code-leaves-its-folder.json': ['IR630'],
   'owner-code-imports-a-file.json': ['IR631'],
   // Once for the file on an absolute path, once for the import whose name is worked out when it runs.

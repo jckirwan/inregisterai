@@ -6,6 +6,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.22.2 - 2026-12-30
 
+### Added
+
+- A backend may give the `version` the data now has with a change signal: `POST /changed` takes it beside `call` and `where`. The registry sends a tag made from it on that entry's live key, and never the version itself, so a page can tell that its answer has that change already. Without a version nothing changes, and a site on an older release asks each time, as before ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- A call's `changes` may name the `version` field of its answer. When the backend signals a change with its version, a page whose answer has that version already does not ask again. So an action's `invalidates` and the signal for the same change are one request, not two. `follow` now gives `onSignal` the key's value: a site with a `followKey` of its own hands it on, and asks each time, as before, until it does ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- IR687: `changes.version` must name a text or a number at the top of what the call returns.
+
 ### Changed
 
 - The first draw of a page walks it once for all that its behaviours and fields say as they settle. Each one that set a local value walked the whole page, 7 to 9 times on a page with every atom. Over a page a server drew, that walk has a turn of its own, and `data-ir-drawing` stays until it is made (#445).
