@@ -66,6 +66,8 @@ export interface Visitor {
    * again, with no sign-in step, says `routine: true`, and keeps the visitor as they were.
    */
   check(options?: { readonly routine?: boolean }): Promise<VisitorStatus>;
+  /** The layer's own first ask, as it starts. Not made when the site has asked already, so the page starts with one (0148). */
+  start(): void;
   /**
    * Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. It
    * rejects when the session could not be ended; this page has forgotten the visitor all the same.
@@ -152,7 +154,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
-    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, theirs: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', start: () => undefined, signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, theirs: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
     const api = ownValue(calls, name)?.backend?.api;
@@ -455,6 +457,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     used,
     status,
     check: given => check(undefined, given?.routine === true),
+    start() {
+      if (asked === 0) void check(undefined);
+    },
     async signOut() {
       end();
       // This page and the other tabs forget first, so a gateway that does not answer keeps nothing on screen.

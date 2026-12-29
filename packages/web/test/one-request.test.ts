@@ -5,11 +5,12 @@
 import { describe, expect, test } from 'bun:test';
 import type { Action, Api, Call, StateSlice } from '@inregister/definition';
 import { changedKey, entryHash } from '@inregister/definition/plan';
-import { createCache, FOLLOW_SHARE, stableText } from '../src/contract/cache.ts';
+import { createCache, FOLLOW_SHARE, LIVE_LINGER, stableText } from '../src/contract/cache.ts';
 import { followData } from '../src/contract/follow-data.ts';
 import type { FollowedItem } from '../src/contract/follow-data.ts';
 import { createContractLayer } from '../src/contract/layer.ts';
 import type { ContractLayer, ContractLayerOptions } from '../src/contract/layer.ts';
+import type { LiveSink } from '../src/contract/live.ts';
 
 const list = { type: 'object', properties: { items: { type: 'array' } }, required: ['items'] };
 const CALLS = {
@@ -227,6 +228,248 @@ describe('a visitor who arrives', () => {
     await wait(40);
     expect(listening).toBe(true);
     expect(api.asked).toHaveLength(1);
+    layer.close();
+  });
+});
+
+describe('a stream whose last listener leaves', () => {
+  /** A site with a stream for its books, and what became of each one opened. */
+  function streaming(more: Partial<ContractLayerOptions> = {}) {
+    const api = backend();
+    const log: string[] = [];
+    const sinks: LiveSink[] = [];
+    const live = { 'books.list': (_input: unknown, sink: LiveSink) => (log.push('open'), sinks.push(sink), () => void log.push('end')) };
+    return { api, log, sinks, layer: layerOf(api, { live, ...more }) };
+  }
+  const books = { books: { call: 'books.list' } };
+
+  for (const [when, pause] of [
+    ['the same turn', () => undefined],
+    ['the next microtask', () => Promise.resolve()],
+    ['the next task', () => wait()],
+  ] as const)
+    for (const answered of [false, true])
+      test(`and comes back in ${when}, ${answered ? 'with the answer there' : 'with the request on its way'}, keeps its stream and asks once`, async () => {
+        const { api, log, layer } = streaming();
+        const first = show(layer, books);
+        if (answered) await wait(20);
+        first.stop();
+        await pause();
+        show(layer, books);
+        await wait(LIVE_LINGER + 50);
+        expect(api.asked).toEqual(['books.list {}']);
+        expect(log).toEqual(['open']);
+        layer.close();
+        expect(log).toEqual(['open', 'end']);
+      });
+
+  test('and does not come back is ended once, and the next one to show it opens another and asks', async () => {
+    const { api, log, layer } = streaming();
+    show(layer, books).stop();
+    expect(log).toEqual(['open']);
+    await wait(LIVE_LINGER + 50);
+    expect(log).toEqual(['open', 'end']);
+    show(layer, books);
+    await wait(20);
+    expect(log).toEqual(['open', 'end', 'open']);
+    expect(api.asked).toHaveLength(2);
+    expect(api.together).toEqual([]);
+    layer.close();
+  });
+
+  test('is kept from the last leaving, not the first', async () => {
+    const { log, layer } = streaming();
+    show(layer, books).stop();
+    await wait(LIVE_LINGER * 0.6);
+    show(layer, books).stop();
+    await wait(LIVE_LINGER * 0.6);
+    expect(log).toEqual(['open']);
+    await wait(LIVE_LINGER);
+    expect(log).toEqual(['open', 'end']);
+    layer.close();
+  });
+
+  test('misses nothing said while no one listens: an answer is shown, and a change is asked for once', async () => {
+    const { api, sinks, layer } = streaming();
+    const first = show(layer, books);
+    await wait(20);
+    first.stop();
+    sinks[0]?.next({ items: ['new'] });
+    const second = show(layer, books);
+    expect(second.followed.data).toEqual({ books: { items: ['new'] } });
+    expect(api.asked).toHaveLength(1);
+    second.stop();
+    sinks[0]?.changed();
+    expect(api.asked).toHaveLength(1);
+    show(layer, books);
+    await wait(20);
+    expect(api.asked).toHaveLength(2);
+    layer.close();
+  });
+
+  test('is ended at once when the layer closes', () => {
+    const { log, layer } = streaming();
+    show(layer, books).stop();
+    layer.close();
+    expect(log).toEqual(['open', 'end']);
+  });
+});
+
+describe('an action whose call only reads', () => {
+  const actions = {
+    'books.look': { purpose: 'x', call: 'books.list' },
+    'books.refresh': { purpose: 'x', call: 'books.list', invalidates: ['books.list'] },
+    'books.add': { purpose: 'x', call: 'books.add' },
+    'books.search': { purpose: 'x', call: 'books.find' },
+  } as unknown as Record<string, Action>;
+  const calls = { ...CALLS, 'books.find': { purpose: 'x', backend: { api: 'graph', reads: true }, returns: list }, 'books.drop': { purpose: 'x', backend: { api: 'graph', reads: false }, returns: { type: 'object' } } } as unknown as Record<string, Call>;
+  const run = (layer: ContractLayer, action: string, args = {}, signal?: AbortSignal) => layer.run({ action, args, ...(signal === undefined ? {} : { signal }) });
+
+  test('joins a request a page has on its way, and is given its answer', async () => {
+    const api = backend();
+    const layer = layerOf(api, { actions });
+    show(layer, { books: { call: 'books.list' } });
+    expect(await run(layer, 'books.look')).toEqual({ action: 'books.look', status: 'done', result: { items: [] } });
+    expect(api.asked).toHaveLength(1);
+    layer.close();
+  });
+
+  test('is joined by a page, and by another run of it', async () => {
+    const api = backend();
+    const layer = layerOf(api, { actions });
+    const runs = [run(layer, 'books.look'), run(layer, 'books.look')];
+    const { followed } = show(layer, { books: { call: 'books.list' } });
+    expect((await Promise.all(runs)).map(one => one.status)).toEqual(['done', 'done']);
+    expect(followed.status).toEqual({ books: 'ready' });
+    expect(api.asked).toHaveLength(1);
+    layer.close();
+  });
+
+  test('is known by "reads" for a call with no method', async () => {
+    const api = backend();
+    const layer = layerOf(api, { actions, calls });
+    await Promise.all([run(layer, 'books.search', { search: 'sea' }), run(layer, 'books.search', { search: 'sea' }), run(layer, 'books.search', { search: 'sky' })]);
+    expect(api.asked).toEqual(['books.find {"search":"sea"}', 'books.find {"search":"sky"}']);
+    layer.close();
+  });
+
+  test('asks again when its answer is there already: a press is a new question', async () => {
+    const api = backend();
+    const layer = layerOf(api, { actions });
+    show(layer, { books: { call: 'books.list' } });
+    await wait(20);
+    await run(layer, 'books.look');
+    expect(api.asked).toHaveLength(2);
+    layer.close();
+  });
+
+  for (const shown of [false, true])
+    test(`and marks that call old does not ask for the answer it was just given, ${shown ? 'joined to a page' : 'asked by itself'}`, async () => {
+      const api = backend();
+      const layer = layerOf(api, { actions });
+      if (shown) show(layer, { books: { call: 'books.list' } });
+      await run(layer, 'books.refresh');
+      if (!shown) show(layer, { books: { call: 'books.list' } });
+      await wait(30);
+      expect(api.asked).toHaveLength(1);
+      layer.close();
+    });
+
+  for (const shown of [false, true])
+    test(`is given the answer after a change, when the call was marked old on its way ${shown ? 'to a page' : 'to no one'}`, async () => {
+      let turn = 0;
+      const asked: number[] = [];
+      const layer = layerOf({ call: async () => { const mine = (turn += 1); asked.push(mine); await wait(5); return { items: [mine] }; } }, { actions });
+      const query = layer.query('books.list');
+      if (shown) query.subscribe(() => undefined);
+      else query.refetch();
+      layer.invalidate(['books.list']);
+      const runs = await Promise.all([run(layer, 'books.look'), run(layer, 'books.look')]);
+      for (const one of runs) expect(one).toEqual({ action: 'books.look', status: 'done', result: { items: [2] } });
+      expect(asked).toEqual([1, 2]);
+      layer.close();
+    });
+
+  test('one that is withdrawn leaves the request to those who share it, and stops one that is its alone', async () => {
+    const signals: AbortSignal[] = [];
+    const layer = layerOf({ call: async (_name: string, _input: unknown, init: { signal: AbortSignal }) => { signals.push(init.signal); await wait(10); return { items: [] }; } }, { actions });
+    const { followed } = show(layer, { books: { call: 'books.list' } });
+    const shared = new AbortController();
+    const joined = run(layer, 'books.look', {}, shared.signal);
+    shared.abort();
+    expect((await joined).status).toBe('withdrawn');
+    await wait(20);
+    expect([signals[0]?.aborted, followed.status]).toEqual([false, { books: 'ready' }]);
+    const alone = new AbortController();
+    const own = run(layer, 'books.look', { of: 'one' }, alone.signal);
+    alone.abort();
+    expect((await own).status).toBe('withdrawn');
+    expect(signals[1]?.aborted).toBe(true);
+    // And the question can be asked again.
+    expect((await run(layer, 'books.look', { of: 'one' })).status).toBe('done');
+    expect(signals).toHaveLength(3);
+    layer.close();
+  });
+
+  test('one that fails gives the error the client gave, and the next press asks at once', async () => {
+    const refusal = Object.assign(new Error('refused'), { status: 422 });
+    let asked = 0;
+    const layer = layerOf({ call: async () => { asked += 1; throw refusal; } }, { actions });
+    for (const turn of [1, 2]) {
+      const outcome = await run(layer, 'books.look');
+      expect(outcome.status === 'failed' && outcome.error).toBe(refusal);
+      expect(asked).toBe(turn);
+    }
+    layer.close();
+  });
+
+  test('one that writes joins nothing and is not joined: two writes are two writes', async () => {
+    const api = backend();
+    const layer = layerOf(api, { actions: { ...actions, 'books.drop': { purpose: 'x', call: 'books.drop' } }, calls });
+    await Promise.all([run(layer, 'books.add', { title: 'sea' }), run(layer, 'books.add', { title: 'sea' }), run(layer, 'books.drop'), run(layer, 'books.drop')]);
+    expect(api.asked).toEqual(['books.add {"title":"sea"}', 'books.add {"title":"sea"}', 'books.drop {}', 'books.drop {}']);
+    layer.close();
+  });
+});
+
+describe('an entry that was let go', () => {
+  test('and is left twice does not take the one there now with it', async () => {
+    const api = backend();
+    const cache = createCache({ calls: () => CALLS, client: api, keepIdle: 5 });
+    const stop = cache.query('books.list').subscribe(() => undefined);
+    await wait(10);
+    stop();
+    await wait(20);
+    cache.query('books.list').subscribe(() => undefined);
+    stop();
+    await wait(20);
+    cache.query('books.list').subscribe(() => undefined);
+    await wait(20);
+    expect(api.asked).toHaveLength(2);
+    cache.close();
+  });
+});
+
+describe('who is signed in', () => {
+  const apis = { shop: { purpose: 'x', session: { source: 'visitor-session' } } } as unknown as Record<string, Api>;
+  function signing() {
+    let asked = 0;
+    const layer = layerOf({ call: backend().call, session: async () => { asked += 1; await wait(5); return { signedIn: true, subject: 'v-1' }; } }, { apis });
+    return { layer, asked: () => asked };
+  }
+
+  test('is asked once as a page starts, also when the site asks as it makes the layer', async () => {
+    const { layer, asked } = signing();
+    expect(await layer.visitor.check()).toBe('signed-in');
+    await wait(10);
+    expect(asked()).toBe(1);
+    layer.close();
+  });
+
+  test('is asked by the layer when the site does not', async () => {
+    const { layer, asked } = signing();
+    await wait(20);
+    expect([asked(), layer.visitor.status()]).toEqual([1, 'signed-in']);
     layer.close();
   });
 });
