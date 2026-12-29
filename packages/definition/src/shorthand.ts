@@ -42,7 +42,7 @@
  */
 import { ownValue } from './own.ts';
 import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
-import { ENTER_ONS, MOTION_STEPS, isActionRef, isBind, isWordRef } from './types.ts';
+import { ENTER_ONS, MOTION_STEPS, STEP_TIMING, isActionRef, isBind, isWordRef } from './types.ts';
 import { hasSlot } from './registry.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
@@ -324,9 +324,15 @@ function expandSteps(value: Json, problems: string[], where: string): OnSteps {
 /**
  * One `on` entry in the long form (0053): `{ "set": { "local.x": "@event.value" } }` sets local values, `{ "raise": "saved" }`
  * or `{ "raise": { "saved": { "name": "@local.name" } } }` raises the composition's event, `{ "open": "edit" }` and
- * `{ "close": "edit" }` ask the overlay stack. Anything else names an action, as before.
+ * `{ "close": "edit" }` ask the overlay stack. Anything else names an action, as before. When the step acts is written beside
+ * any of them, `{ "debounce": 300, "books.search": { "words": "@event.value" } }` (0134).
  */
 function expandOn(value: Json, problems: string[], where: string): OnRef {
+  if (isObject(value) && STEP_TIMING.some(key => Object.hasOwn(value, key))) {
+    const entries = Object.entries(value);
+    const isTiming = ([key]: [string, unknown]): boolean => (STEP_TIMING as readonly string[]).includes(key);
+    return { ...expandOn(Object.fromEntries(entries.filter(entry => !isTiming(entry))), problems, where), ...Object.fromEntries(entries.filter(isTiming)) };
+  }
   if (isObject(value) && Object.keys(value).length === 1) {
     const [word, inner] = Object.entries(value)[0] ?? [];
     if (word === 'set' && isObject(inner)) return { set: expandArgs(inner) };
@@ -499,6 +505,12 @@ function shortSteps(steps: OnSteps): Json {
 
 /** One `on` entry in the short form. */
 function shortOn(ref: OnRef): Json {
+  const timing = Object.fromEntries(STEP_TIMING.flatMap(key => (ref[key] === undefined ? [] : [[key, ref[key] as Json]])));
+  if (Object.keys(timing).length > 0) {
+    const step = shortOn(Object.fromEntries(Object.entries(ref).filter(([key]) => !(STEP_TIMING as readonly string[]).includes(key))) as unknown as OnRef);
+    // An action that takes nothing is its name alone, which has no place for a time beside it.
+    return { ...timing, ...(typeof step === 'string' ? { [step]: {} } : (step as JsonObject)) };
+  }
   if (isActionRef(ref)) return ref.args === undefined ? ref.action : { [ref.action]: shortArgs(ref.args) };
   if ('set' in ref) return { set: shortArgs(ref.set) };
   if ('raise' in ref) return ref.args === undefined ? { raise: ref.raise } : { raise: { [ref.raise]: shortArgs(ref.args) } };

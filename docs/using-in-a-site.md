@@ -293,6 +293,8 @@ A host that loads its own data gives the handle each answer with the state from 
 
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
 
+**Focus follows a move.** When you show another page in the same `ir-page`, or call `drawPage` for another page on the same element, focus goes to the new page's title, so a screen reader says where the person now is and Tab starts there ([0156](decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md)). It moves only when focus was on a link, on something that went with the old page, or nowhere, so a person typing in your own search box stays there. Nothing scrolls: that stays your router's. If you make a new element for each page, move focus yourself.
+
 **A link in a drawer or a dialog** goes where it says and closes it, so a site writes a link in one place and needs no code to close anything. Back then returns to the page the drawer was opened from, one step. Your router only has to move as usual. A link in a `menu` or `popover` closes that too.
 
 ## Pages made of parts
