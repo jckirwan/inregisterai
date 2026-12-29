@@ -245,6 +245,17 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
     expect(withCms(named({ reads: false }, changes))).toEqual(['IR628']);
   });
 
+  test('IR687 the version of the data is a text or a number at the top of what a reading call returns', () => {
+    const returns = { type: 'object', properties: { rev: { type: 'string' }, at: { type: 'number' }, count: { type: 'integer' }, items: { type: 'array' }, live: { type: 'boolean' }, meta: { type: 'object', properties: { rev: { type: 'string' } } } } };
+    const says = (version: unknown, more: Record<string, unknown> = {}, reads = true): string[] => withCms(named({ reads }, { returns, changes: { by: ['tag'], version }, ...more }));
+    for (const field of ['rev', 'at', 'count']) expect(says(field)).toEqual([]);
+    for (const field of ['revision', 'items', 'live', 'meta', 'meta.rev', 'toString', '', 3, null]) expect(says(field)).toEqual(['IR687']);
+    expect(says('rev', { returns: {} })).toEqual(['IR687']);
+    expect(says('length', { returns: { type: 'array', items: { type: 'object' } } })).toEqual(['IR687']);
+    // On a call that writes, the whole of "changes" is refused, once.
+    expect(says('rev', {}, false)).toEqual(['IR628']);
+  });
+
   test("a call that names only its API and writes cannot use the site's own token", () => {
     const held = { cms: { ...cms, headers: {}, session: { source: 'site-token', token: { $secret: 'cms.token' } } } };
     expect(withCms(named({ reads: true }), held)).toEqual([]);

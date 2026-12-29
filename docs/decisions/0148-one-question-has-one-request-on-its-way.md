@@ -30,6 +30,13 @@ A **question** is a call and its input, as they are sent. No input, an empty inp
 8. **An action that writes never joins and is never joined.** Two presses may be two orders. The contract tells them apart: a call reads when its method is `GET`, or when it has no method and says `"reads": true` (0096). Every other call counts as a write.
 9. **A page asks once, as it starts, who is signed in.** The layer leaves it to the site when the site has asked already.
 10. **A page has one contract layer.** Two have two caches, so a question both ask is sent twice. When a second layer for the same contract reads from the backend while the first is open, the console says so, once for the page. They are not joined. Each has its own client, state and visitor, and an answer must not pass from one visitor to another. A layer that never reads, one that was closed, one on a server and one with another `keepAs` are not counted.
+11. **A signal may say which version the data has, and a page that holds that version does not ask.** A backend gives a `version` with `POST /changed`. A call's `changes.version` names the field at the top of its answer that holds the same thing. The registry sends a tag made from the version on the entry's own live key: the value is `<count>:<tag>`, not `<count>`. The page makes the tag of the answer it holds and compares the two.
+    - A request on its way is waited for first, up to the call's `wait`.
+    - The same tag takes away only the ask this signal would have caused. An answer that is old for another reason is still asked: an action marked it, its `fresh` time passed, the connection was lost, or its last request failed.
+    - Everything else asks, as before: no tag, another tag, two signals with different tags, a signal on the call's own key or its `any` key, a salt that is not known or has changed, a call that names no version, an answer without the field, or a field that is empty, longer than 128 characters or not a safe whole number.
+    - The check holds the field: text or a number at the top of what a reading call `returns` (IR687). The field is new, so no older definition is refused and `migrate upgrade` has nothing to do.
+
+    The backend has two duties. It gives every change to the answer a new version, and it signals after the change can be read. **A version must not be a secret.** The tag does not hide it. The salt is public, so someone who already holds an entry's key can try likely versions until one matches.
 
 ## What changes in 0098
 
@@ -44,11 +51,13 @@ Point 3 there says a stream ends when the last one to show the answer stops. Rul
 
 ## Not covered
 
-One repeat is open, and waits for a choice by the maintainer (#459):
+An action's `invalidates` and the backend's signal for the same change still ask twice in these cases, one after the other and never together. Each asks because the page cannot tell that it has the change:
 
-- **An action's `invalidates`, and the backend's signal for the same change.** The call is asked once for each, one after the other and never together. The page cannot tell that they are the same. A signal is a count on a key (`changed:<call>:<hash>`). The hash names the entry, from the call and its `by` fields, and says nothing of what the entry holds. The count goes up once for each signal, and an answer does not carry it. So a signal that comes after the action's answer may be about a later change, and the page asks. Leaving it out could show old data for good. To end the repeat, something new must be sent. Two ways:
-  - **A version.** The backend sends the version of the data with `POST /changed`, the registry passes it on, and the contract names the field of the answer that holds it. The page does not ask when its answer has that version already. With no version, or another one, it asks.
-  - **The name of the change.** The page sends a random name with each write, the backend gives it back with `POST /changed`, and the registry passes on every name it joined into one signal. The page does not ask when all of them are its own and it has asked since. This adds a header to each write, which another origin and the gateway must let through.
+- **The contract or the backend gives no version.** This is how it was for every call before rule 11.
+- **More than 16 entries of one call on a site.** Those past the 16 follow the call's `any` key. It speaks of every entry, so it never has a tag.
+- **A signal about a whole call.** It names no entry, so it has no version.
+- **The signal comes before the action's own answer.** The page asks because of the signal, and once more when the action ends, since the action does not say which version it made.
+- **Two versions close together.** When the registry joins signals that gave different versions into one, it passes on no tag.
 
 These stay, and each is right to:
 
@@ -58,6 +67,8 @@ These stay, and each is right to:
 
 ## Options weighed
 
+- **The name of the change, in place of a version.** The page sends a random name with each write, the backend gives it back with `POST /changed`, and the registry passes on every name it joined into one signal. The page does not ask when all of them are its own. Two things are against it. A page would choose a value that is then sent to every other page on a shared channel. And each write would carry a new header, which every other origin (CORS) and the gateway must let through.
+- **Leave the repeat as it is.** Never old data, and one request too many for each change a person makes.
 - **Join the request on its way when a call is marked old.** One request fewer, and a page that can stay on old data.
 - **Stop the request on its way and ask again.** The backend still does the work of both, and the reader waits longer for a first answer.
 - **Ignore a second ask, or a signal, for a short time after an answer.** A real change in that time would be lost.
@@ -67,6 +78,7 @@ These stay, and each is right to:
 
 ## Consequences
 
+- A site hands the live key's value on to `onSignal`. One written before this hands on nothing, and asks each time, as before.
 - An action that reads is held to its call's `wait` and to what the call `returns`, as a page's data is. Before, a slow or ill-fitting answer to an action was let through.
 - An entry with a live key of its own is no longer asked again when some other entry of its call changes.
 - A browser also sends a preflight (`OPTIONS`) before a call to another origin that carries a token. It is the browser's, and is not a second request for the data. A count of requests must leave it out.

@@ -48,6 +48,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  * IR686 a canned answer in contract/mock/ does not fit what its call returns, or is for a call there is not
+ * IR687 a call's `changes.version` is not a text or a number at the top of what the call returns (record 0148)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out = problemList();
@@ -94,6 +95,21 @@ function checkMocks(definition: Definition, out: Problem[]): void {
   }
 }
 
+/** The field an answer says its version in. A page compares it with the version the backend signals, so it is one plain value. */
+function checkVersion(name: string, call: Call, where: string, out: Problem[]): void {
+  const version: unknown = call.changes?.version;
+  // A call that does not say what it returns is told so on its own (IR674).
+  if (version === undefined || call.returns === undefined) return;
+  const fields = call.returns.type === 'object' ? (call.returns.properties ?? {}) : {};
+  const plain = (field: Schema | undefined): boolean => field?.type === 'string' || field?.type === 'number' || field?.type === 'integer';
+  const fits = Object.keys(fields).filter(field => plain(ownValue(fields, field)));
+  if (typeof version === 'string' && fits.includes(version)) return;
+  const found = typeof version === 'string' ? ownValue(fields, version) : undefined;
+  const why = typeof version !== 'string' ? 'which is not the name of a field' : found === undefined ? 'but what it returns has no such field at the top' : 'but that field is not a text or a number';
+  const fix = fits.length === 0 ? 'Have the backend send the version as a text or a number at the top of the answer, add that field to "returns", and name it.' : `Name the field at the top of the answer that holds the version of the data, a text or a number: ${quoteList(fits)}.`;
+  out.push(error('IR687', `The call "${name}" says the version of its data is in ${JSON.stringify(version)}, ${why}.`, `${where}.changes.version`, `${fix} Or take "version" out: a page then asks again at each signal.`));
+}
+
 /** The cache: what a call may say about itself, and which actions may touch it. */
 function checkCache(definition: Definition, out: Problem[]): void {
   const calls = definition.contract.calls;
@@ -112,6 +128,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
           }
         }
       }
+      if (isRead(call)) checkVersion(name, call, where, out);
     }
     if (call.fresh !== undefined && !(typeof call.fresh === 'number' && Number.isFinite(call.fresh) && call.fresh >= 0 && call.fresh <= 86400)) {
       out.push(error('IR623', `The call "${name}" has "fresh" set to ${JSON.stringify(call.fresh)}, which is outside 0 to 86400 seconds.`, `${where}.fresh`, 'Use a number of seconds from 0 to 86400.'));
