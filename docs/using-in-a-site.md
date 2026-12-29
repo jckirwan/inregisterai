@@ -724,6 +724,38 @@ A page with parts (`"part": true`) draws them in the light DOM by default, which
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 
+### Blocks in a page of your own
+
+A post in a content system is your own words with a few blocks in it. `renderBlockToHtml` draws one composition by itself, by its registered name:
+
+```js
+const html = server.renderBlockToHtml({
+  definition,
+  id: 'post-7-1', // the block's own id, once on the page
+  block: 'plan-card',
+  language: 'en',
+  props: { plan: { id: 'solo', name: 'Solo', features: ['One seat'] } },
+  text: { chooseLabel: 'Choose Solo' },
+});
+```
+
+In the browser, `drawBlocks` takes every one of them over, each in the element whose `data-ir-block` is its id. Give it the same values, and one contract layer for the whole page:
+
+```js
+ir.drawBlocks(blocks, { definition, language: 'en', inSteps: true, onAction: request => layer.run(request) });
+```
+
+`drawBlock(element, { id, block, props, text, ... })` draws one. Call either again with a new definition or new values, and only what changed is drawn. For a block that no server drew, write an empty `<div data-ir-block="post-7-1"></div>` and it is drawn there.
+
+- **Give each block an id of its own:** a lower-case letter, then letters, digits and `-`, at most 64. Every id the block needs is made from it, so the same composition twice in a post shares none.
+- **What you hand in is only a value.** A setting or a word that looks like a bind, a `#word` or markup is shown as it is. `blockProblems(definition, { block, props, text, slots })` says what does not fit the card, and drawing says it on the console.
+- **A slot takes more blocks,** `slots: { panels: [{ block: 'plan-card', key: 'a', props, text }] }`, with a `key` where the composition picks by one.
+- **A slot takes your own content too,** as a place: `slots: { action: [{ place: 'words' }] }`. It is drawn as one empty element, `<div data-ir-place="words">`, and you fill it, on the server before you send it or in the browser. The runtime leaves what is in it alone. A place is refused in a slot the composition draws once for each item.
+- **A composition reads no page data and no shared state,** so a block draws only from what it is handed. Its actions run as usual. An event that only a page answers, such as `expand`, is heard by no one here.
+- **`earlyPress` and `firstStyles` work on a post** as on a page.
+
+The reasons are in [record 0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md).
+
 ### The first paint
 
 A browser paints nothing until every stylesheet in the head has come. On a slow phone that is most of the wait. `firstStyles` writes the rules the drawn page uses into the page itself, and brings the whole sheets after it:

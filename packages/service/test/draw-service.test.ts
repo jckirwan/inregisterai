@@ -121,6 +121,77 @@ describe('the drawing service', () => {
   });
 });
 
+describe('one composition, for a page that is the site\'s own (0149)', () => {
+  const plan = { id: 'solo', name: `Solo "><script>alert(1)</script> ${SECRET}`, features: ['One'] };
+  const good = { block: 'plan-card', id: 'post-7-1', language: 'en', props: { plan }, text: { chooseLabel: 'Choose' } };
+
+  test("answers renderBlockToHtml's own HTML, with values as text, and logs the composition's name alone", async () => {
+    const response = await ask(good);
+    expect([response.status, response.headers.get('content-type'), response.headers.get('cache-control')]).toEqual([200, 'text/html; charset=utf-8', 'no-store']);
+    const html = await response.text();
+    const file = join(folder, 'block.json');
+    writeFileSync(file, JSON.stringify({ definition, asked: [{ options: good, html }] }));
+    const run = Bun.spawnSync(['bun', join(import.meta.dir, 'draw-direct.ts'), file], { stdout: 'pipe', stderr: 'pipe' });
+    const [seen] = JSON.parse(run.stdout.toString().trim().split('\n').at(-1) ?? '[]') as { direct: string; elements: number; kept: boolean; changed: number; scripts: number }[];
+    expect(html === seen?.direct).toBe(true);
+    expect(seen).toMatchObject({ kept: true, changed: 0, scripts: 0 });
+    expect(html).toContain('data-ir-block="post-7-1"');
+    await until(logs, 'draw: plan-card 200');
+    expect(logs.join('\n')).not.toContain(SECRET);
+    expect(logs.join('\n')).not.toContain('post-7-1');
+  }, 60_000);
+
+  test('what is not on the card, not a composition, or a page\'s own is refused, and nothing sent is said back', async () => {
+    const said: string[] = [];
+    for (const [status, body] of [
+      [404, { ...good, block: 'account-page' }],
+      [404, { ...good, block: 'heading' }],
+      [404, { ...good, block: 'constructor' }],
+      [404, { ...good, block: SECRET }],
+      [400, { ...good, block: 1 }],
+      [400, { ...good, id: undefined }],
+      [400, { ...good, id: `"${SECRET}` }],
+      [400, { ...good, id: 'a_b' }],
+      [400, { ...good, language: SECRET }],
+      // A page's own fields, which could hold a visitor's data, are not a block's.
+      [400, { ...good, page: 'account-page' }],
+      [400, { ...good, data: { me: SECRET } }],
+      [400, { ...good, state: { [SECRET]: 1 } }],
+      [400, { ...good, content: SECRET }],
+      [400, { ...good, address: `?q=${SECRET}` }],
+      [400, { ...good, definition: {} }],
+      [400, { ...good, at: 'b' }],
+      [400, { ...good, props: { plan, [SECRET]: 1 } }],
+      [400, { ...good, props: { plan: { $bind: SECRET } } }],
+      [400, { ...good, text: { chooseLabel: { $word: SECRET } } }],
+      [400, { ...good, slots: { items: [{ html: SECRET }] } }],
+      [400, { page: 'account-page', id: 'a' }],
+      [400, { page: 'account-page', props: {} }],
+    ] as const) {
+      const response = await ask(body);
+      expect([body, response.status]).toEqual([body, status]);
+      said.push(await response.text());
+    }
+    expect(said.join('\n')).not.toContain(SECRET);
+    expect((await (await ask({ ...good, props: {} })).json()) as unknown).toEqual({ error: 'The block does not fit its card: props.plan is missing.' });
+  });
+
+  test('a site whose pages are its own has none in its definition: a new one is taken when a composition draws from it, and not when none does', async () => {
+    const noPages = Object.fromEntries(Object.entries(definition.entries).filter(([, card]) => (card as { level: string }).level !== 'page'));
+    const one = await registry();
+    const lines: string[] = [];
+    const followed = await start({ definition: { ...definition, entries: noPages }, follow: one.url, log: line => lines.push(line) });
+    const labelled = (words: unknown): string => JSON.stringify({ ...definition, entries: { ...noPages, 'plan-card': { ...(noPages['plan-card'] as object), composition: [{ use: 'heading', props: { rank: 2 }, text: { text: words } }] } } });
+    one.say(labelled('From the registry'));
+    await until(lines, 'following the registry, definition 1');
+    expect(await (await ask(good, {}, followed)).text()).toContain('From the registry');
+    one.say(JSON.stringify({ ...definition, entries: Object.fromEntries(Object.entries(noPages).filter(([, card]) => (card as { level: string }).level === 'atom')) }));
+    await until(lines, 'definition 2 cannot be drawn');
+    expect(await (await ask(good, {}, followed)).text()).toContain('From the registry');
+    one.stop();
+  }, 60_000);
+});
+
 /** A registry's /live, which says whatever it is told to, and keeps what it was sent. */
 const registry = async (): Promise<{ url: string; heard: string[]; say: (value: string) => void; stop: () => void }> => {
   const heard: string[] = [];

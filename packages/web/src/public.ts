@@ -17,6 +17,10 @@ export type { WebBlockCard, WebCard, WebContract, WebDefinition, WebPageCard } f
 export { defaultDefinition, useDefinition } from './defaults.ts';
 export { contentProblems, drawPage, renderPage, stateReads } from './render/render-page.ts';
 export type { ActionRequest, DrawnPage, RenderPageOptions } from './render/render-page.ts';
+export { drawBlock, drawBlocks } from './render/draw-block.ts';
+export type { BlockOnPage, BlockSettings, DrawBlockOptions } from './render/draw-block.ts';
+export { blockProblems } from './render/block-page.ts';
+export type { BlockProblem, GivenBlock, PlaceInSlot, SlottedBlock } from './render/block-page.ts';
 export { IrPage, definePage } from './render/page-element.ts';
 export { moveDrawnPage } from './early-press.ts';
 export { pagePlace } from './render/places.ts';

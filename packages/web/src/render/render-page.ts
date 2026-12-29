@@ -3,7 +3,7 @@ import { constraintMessage } from '../contract/messages.ts';
 import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
-import { defineRegistered } from '../blocks/register.ts';
+import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register.ts';
 import { redrawMoved } from '../blocks/early.ts';
 import { nextTurn, wakeInTurns } from './wake.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
@@ -81,6 +81,11 @@ export interface RenderPageOptions {
    * the same mark until it is. The handle works meanwhile: what it is told is what the page is drawn with.
    */
   readonly inSteps?: boolean;
+  /**
+   * The id of the block this drawing is, among others on one page (0149). `drawBlock` sets it. The ids of the parts are made from it,
+   * so the same composition drawn twice shares none.
+   */
+  readonly at?: string;
 }
 
 /** The page root's own look: the brand's text colour and body type, and the brand's colours for selected words. */
@@ -226,9 +231,10 @@ function changedSince(input: Control): boolean {
 
 /**
  * What is in the controls of `target`, to give back once it is drawn again. With `served`, `target` holds HTML a server sent, and
- * only what the reader changed there is kept: the rest is what the server gave, and the page may know better by now.
+ * only what the reader changed there is kept: the rest is what the server gave, and the page may know better by now. `given` is what
+ * its controls held as they woke, for one that woke while another page was drawn.
  */
-export function keepTyped(target: HTMLElement, served = false): Typed {
+export function keepTyped(target: HTMLElement, served = false, given?: Typed['values']): Typed {
   const values = new Map<string, { value: string; checked: boolean | undefined }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
@@ -237,8 +243,10 @@ export function keepTyped(target: HTMLElement, served = false): Typed {
     // A password, a hidden value or a one-time code is never kept: the visitor types it again (security review 1).
     if (isSecretField(input)) continue;
     if (input === focusedIn(input)) focused = key;
-    if (served && !changedSince(input)) continue;
-    values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
+    const checked = input instanceof HTMLInputElement ? input.checked : undefined;
+    const woke = given?.get(key);
+    if (served && (woke === undefined ? !changedSince(input) : woke.value === input.value && woke.checked === checked)) continue;
+    values.set(key, { value: input.value, checked });
   }
   return { values, focused };
 }
@@ -253,6 +261,27 @@ export function restoreTyped(target: HTMLElement, typed: Typed, newer?: WeakSet<
     }
     if (key === typed.focused) input.focus();
   }
+}
+
+/** What the controls of a page a server drew held as they woke, when another page's drawing woke them (0149). */
+const wokeWith = new WeakMap<HTMLElement, Typed['values']>();
+
+/**
+ * A browser defines an atom for the whole document, so the first page drawn wakes the fields of every other one a server drew there,
+ * such as the next block of a post (0149), and a field draws its control again as it wakes. Call this before the atoms are defined, and
+ * what it gives after: what a reader typed in the others goes back, and is still told apart from what the server gave.
+ */
+function keepBeside(target: HTMLElement): () => void {
+  const names = globalThis.customElements;
+  if (names === undefined || [...registeredBlocks().keys()].every(name => names.get(blockTag(name)) !== undefined)) return () => undefined;
+  const others = [...document.querySelectorAll<HTMLElement>('[data-ir-page]')].filter(one => !target.contains(one) && !mounted.has(one));
+  const kept = others.map(one => [one, keepTyped(one, true)] as const);
+  return () => {
+    for (const [one, typed] of kept) {
+      wokeWith.set(one, keepTyped(one).values);
+      restoreTyped(one, typed);
+    }
+  };
 }
 
 /** A page that has been drawn, and keeps itself up to date with shared state and with its calls as they answer. */
@@ -300,9 +329,9 @@ function constraintsFor({ source, language }: Drawing): { constraints?: Readonly
 /** The page's own scope: its content, its data, where each call is, and shared state. */
 function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
-  const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
+  const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: held.drawing.at, depth: handleDepths(held.composition ?? []) };
   const overlays = held.drawing.overlays;
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, ...constraintsFor(held.drawing), address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: held.drawing.at, repeat: [], language: held.drawing.language, ...constraintsFor(held.drawing), address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** How many walks one change may ask for, one after another, before the page stops asking. */
@@ -527,10 +556,13 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
   const moved = target.dataset.irPage === undefined || target.dataset.irPage === page.name ? undefined : followMove(target);
   // Read before the blocks wake: a field draws its control again as it does, and what was typed in the old one would be lost (issue 410).
   const served = target.dataset.irPage === page.name && !mounted.has(target);
-  const typed = served ? keepTyped(target, true) : undefined;
+  const typed = served ? keepTyped(target, true, wokeWith.get(target)) : undefined;
+  wokeWith.delete(target);
   const early = served ? earlyPresses(target) : undefined;
   // The blocks of a page a server drew wake here, and look up their pictures and icons as they do: in this page's definition (issue 421).
+  const giveBack = keepBeside(target);
   drawingWith(source, defineRegistered, page.name);
+  giveBack();
 
   const id = options.language ?? source.manifest.defaultLanguage;
   // The reader's region, or else the one the definition writes for when a page is given none (0164).
@@ -589,7 +621,7 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     // What a server drew is all there already, and what was typed on it goes back into fields that must be there.
     const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
-      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
+      const drawing: Drawing = { root: target, page: page.name, at: options.at ?? '', claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
