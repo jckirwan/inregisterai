@@ -13,7 +13,8 @@
  *   index                      every piece of the definition with its hash, and the salt: what a site follows (0124)
  *   def:<piece>                one piece of the definition with its hash (see pieces.ts in packages/definition)
  *   page:<name>:<language>     one page, drawn to HTML
- *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data)
+ *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data).
+ *                              On one entry's key, `<count>:<tag>` when the last signal gave a version of the data (0148)
  *
  * It also stands in for the backend. A definition may keep a canned answer for each of its calls, in
  * `contract/mock/<call name>.json`. Those are served at `/backend/<the call's own path>`, so a site's demo pages have
@@ -46,6 +47,7 @@ import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { BRAND_PART_PREFIX, BRANDS_INDEX_KEY } from '@inregister/definition/pieces';
 import { ASSET_FILE, assetMime, changedKey, entryHash, INDEX_KEY, MAX_BY_VALUE, PIECE_PREFIX, piecesOf, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
+import { MAX_VERSION, signalValue, versionTag } from '@inregister/definition/plan';
 import type { Definition, Piece } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
 import { BRAND_PART_JOIN, brandStylesheet, brandStylesheetParts, ownerChunkAddress, ownerCode, webBundle } from '../../generate/src/web.ts';
@@ -361,11 +363,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   /**
    * How many signals each `changed:` key has had. Joined signals count once. A key nobody follows is counted too, so a
    * later follower sees it, but the counts are bounded: past `maxSignalCounts`, the oldest count of a key no socket holds
-   * is let go first. A key that is held is never let go from under its socket.
+   * is let go first. A key that is held is never let go from under its socket. Beside the count is the tag of the version
+   * the last signal gave, if it gave one: a signal without one takes the tag away, since it would speak of older data.
    */
-  const signalCounts = new Map<string, number>();
+  const signalCounts = new Map<string, { readonly count: number; readonly tag: string | undefined }>();
   const maxSignalCounts = options.maxSignalCounts ?? MAX_SIGNAL_COUNTS;
-  const countSignal = (key: string): void => {
+  const countSignal = (key: string, tag: string | undefined): void => {
     const before = signalCounts.get(key);
     // Kept in the order last signalled, so the oldest is first.
     signalCounts.delete(key);
@@ -376,11 +379,13 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
         break;
       }
     }
-    signalCounts.set(key, (before ?? 0) + 1);
+    signalCounts.set(key, { count: (before?.count ?? 0) + 1, tag });
   };
   /** This registry's salt for entry hashes, so a hash means nothing on any other registry. */
   const signalSalt = options.signalSalt ?? randomBytes(16).toString('hex');
   const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
+  /** Messages are hashed and counted one at a time, in the order they came, so the last signal for a key is the one whose version it says. */
+  let signalTurn: Promise<unknown> = Promise.resolve();
   const backendRate = new RateWindow(CHANGED_RATE, 60_000);
 
   /**
@@ -400,13 +405,17 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     (current().brands ??= new Map(brandStylesheetParts(registry.definition, generatorOptions).map(({ name, text }) => [name, { hash: createHash('sha256').update(text).digest('hex').slice(0, 16), value: text }])));
   const brandSheet = (): string => [...brandPieces().values()].map(part => part.value).join(BRAND_PART_JOIN);
 
+  /** The version of a `changed:` key, from its value: one more than its count. */
+  const changedVersion = (value: string): number => Number.parseInt(value, 10) + 1;
+
   /** Works a key's value out from the registry as it stands. `undefined` for a key that names nothing. */
   const compute = async (key: string): Promise<string | undefined> => {
     if (key.startsWith('changed:')) {
       const [, call, hash, extra] = key.split(':');
       if (call === undefined || extra !== undefined || (hash !== undefined && hash !== 'any' && !/^[0-9a-f]{64}$/.test(hash))) return undefined;
       if (ownValue(registry.definition.contract.calls, call)?.changes === undefined) return undefined;
-      return String(signalCounts.get(key) ?? 0);
+      const signalled = signalCounts.get(key);
+      return signalValue(signalled?.count ?? 0, signalled?.tag);
     }
     if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(registry.definition, generatorOptions)}`;
     if (key === 'brands') return brandSheet();
@@ -473,7 +482,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     if (before !== undefined && before.value === worked.value) return before;
     // A `changed:` key's version follows its count, so nothing is kept about it once it is let go.
     const changed = key.startsWith('changed:');
-    const version = changed ? Number(worked.value) + 1 : Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
+    const version = changed ? changedVersion(worked.value) : Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
     if (changed) heldChanged.add(key);
     else versions.set(key, version);
     const next: StateValue = { key, version, value: worked.value };
@@ -508,7 +517,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       if (held !== undefined) return held;
       if (!key.startsWith('changed:')) return refresh(key);
       const worked = await work(key);
-      return worked.kind === 'value' ? { key, version: Number(worked.value) + 1, value: worked.value } : undefined;
+      return worked.kind === 'value' ? { key, version: changedVersion(worked.value), value: worked.value } : undefined;
     });
   /** What a socket gets when its address already follows as many `changed:` keys as one address may. */
   const ADDRESS_FULL = Symbol('address full');
@@ -736,7 +745,8 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
   /**
    * `POST /changed`: the backend says a call's data changed. Only the backend's own key is taken (never the write key
    * or a sign-in), and never a request from a page. The message names a call and the fields that pick out entries,
-   * never data. The fields stay here: the signal goes out on a hash key, only to sites that hold that entry.
+   * never data. The fields stay here: the signal goes out on a hash key, only to sites that hold that entry. It may give
+   * the version the entry's data now has. That stays here too: only its tag goes out, on that entry's key and no other.
    */
   const changed = async (request: IncomingMessage, response: ServerResponse): Promise<void> => {
     const say = (status: number, body: Readonly<Record<string, unknown>>, more: Readonly<Record<string, string>> = {}): void => {
@@ -777,15 +787,18 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     const list = typeof body === 'object' && body !== null && !Array.isArray(body) ? (body as { changes?: unknown }).changes : undefined;
     if (!Array.isArray(list) || list.length === 0) return say(400, { error: 'Send "changes": a list of one or more { "call", "where" }.' });
     if (list.length > CHANGED_ITEMS) return say(400, { error: `A message may carry at most ${CHANGED_ITEMS} changes.` });
-    const keys: string[] = [];
+    const signals: { readonly call: string; readonly by: readonly string[]; readonly fields?: Record<string, unknown>; readonly version?: string | number }[] = [];
     for (const [index, item] of list.entries()) {
       const at = `changes[${index}]`;
       if (typeof item !== 'object' || item === null || Array.isArray(item)) return say(400, { error: `${at} must be { "call", "where" }.` });
-      const { call, where } = item as { call?: unknown; where?: unknown };
+      const { call, where, version } = item as { call?: unknown; where?: unknown; version?: unknown };
       const card = typeof call === 'string' && Object.hasOwn(registry.definition.contract.calls, call) ? registry.definition.contract.calls[call] : undefined;
       if (typeof call !== 'string' || card?.changes === undefined) return say(400, { error: `${at}.call must name a call whose "changes" is set in contract/calls.json.` });
+      // The version itself is never said back, here or in the log.
+      if (version !== undefined && ((typeof version !== 'string' && typeof version !== 'number') || String(version).length > MAX_VERSION)) return say(400, { error: `${at}.version must be a string or number of at most ${MAX_VERSION} characters.` });
       if (where === undefined) {
-        keys.push(changedKey(call));
+        if (version !== undefined) return say(400, { error: `${at}.version needs a "where": it is the version of one entry's data, and a signal without "where" is about every entry of the call.` });
+        signals.push({ call, by: card.changes.by });
         continue;
       }
       if (typeof where !== 'object' || where === null || Array.isArray(where)) return say(400, { error: `${at}.where must be an object of fields.` });
@@ -794,23 +807,33 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
         if (!card.changes.by.includes(field)) return say(400, { error: `${at}.where names "${field}", which is not in the call's "changes.by": ${card.changes.by.join(', ') || 'nothing'}.` });
         if ((typeof value !== 'string' && typeof value !== 'number') || String(value).length > MAX_BY_VALUE) return say(400, { error: `${at}.where.${field} must be a string or number of at most ${MAX_BY_VALUE} characters.` });
       }
-      keys.push(changedKey(call, await entryHash(call, card.changes.by, fields, signalSalt)));
+      signals.push({ call, by: card.changes.by, fields, ...(version === undefined ? {} : { version }) });
     }
     // Only the call and the count are logged, never the values.
     log(`live: change signal for ${new Set(list.map(item => String((item as { call?: unknown }).call))).size} call(s), ${list.length} item(s)`);
-    // Every signal also goes on the call's `any` key, for a site that holds too many entries of one call to follow each by its hash.
-    const calls = new Set(list.map(item => String((item as { call?: unknown }).call)));
-    for (const signalKey of new Set([...keys, ...[...calls].map(call => changedKey(call, 'any'))])) {
-      // Signals for one key close together are joined into one send.
-      countSignal(signalKey);
-      if (signalJoin.has(signalKey)) continue;
-      const timer = setTimeout(() => {
-        signalJoin.delete(signalKey);
-        void inTurn(() => refreshKeys(states.has(signalKey) ? [signalKey] : []));
-      }, CHANGED_JOIN);
-      timer.unref();
-      signalJoin.set(signalKey, timer);
-    }
+    const counted = signalTurn.then(async () => {
+      // Each key once for the message, with the tag its last item gave.
+      const tags = new Map<string, string | undefined>();
+      for (const { call, by, fields, version } of signals) {
+        const signalKey = changedKey(call, fields === undefined ? undefined : await entryHash(call, by, fields, signalSalt));
+        tags.set(signalKey, version === undefined ? undefined : await versionTag(signalKey, version, signalSalt));
+      }
+      // Every signal also goes on the call's `any` key, for a site that holds too many entries of one call to follow each by its hash. It speaks of every entry, so it never has a tag.
+      for (const { call } of signals) tags.set(changedKey(call, 'any'), undefined);
+      for (const [signalKey, tag] of tags) {
+        // Signals for one key close together are joined into one send.
+        countSignal(signalKey, tag);
+        if (signalJoin.has(signalKey)) continue;
+        const timer = setTimeout(() => {
+          signalJoin.delete(signalKey);
+          void inTurn(() => refreshKeys(states.has(signalKey) ? [signalKey] : []));
+        }, CHANGED_JOIN);
+        timer.unref();
+        signalJoin.set(signalKey, timer);
+      }
+    });
+    signalTurn = counted.catch(() => undefined);
+    await counted;
     return say(202, { accepted: list.length });
   };
 
