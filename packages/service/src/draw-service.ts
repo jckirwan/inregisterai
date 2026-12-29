@@ -51,6 +51,7 @@ import { askLiveTicket } from '../../web/src/server/live-ticket.ts';
 import { take } from '../../web/src/last-good.ts';
 import { whyNotDrawable } from '../../web/src/render/drawable.ts';
 import { blockCard, blockProblems, isBlockId, piecesOfBlock } from '../../web/src/render/block-page.ts';
+import { tooMuch } from '../../web/src/render/block-size.ts';
 import type { GivenBlock } from '../../web/src/render/block-page.ts';
 import type { WebDefinition } from '../../web/src/definition.ts';
 import { piecesOf } from '@inregister/definition';
@@ -105,8 +106,6 @@ export const HOSTED_LIMITS = {
   /** The most memory the drawing process may fill, in megabytes, so that both processes fit a small machine of 512. */
   memory: 256,
 } as const;
-/** What one block may be handed in a hosted service: the letters of one text, the length of one list, and the values in all. */
-const HOSTED_VALUES = { text: 10_000, list: 200, all: 5_000 } as const;
 /** The compositions a hosted service tries a new definition with. */
 const TRIED_BLOCKS = 32;
 const MINUTE = 60_000;
@@ -220,23 +219,6 @@ function hostedAt({ host, listen = '127.0.0.1' }: { readonly host: string; reado
   // The project's key changes the design. A site that only needs blocks drawn must never hold it.
   if (followKey !== undefined && sameKey(key, followKey)) throw new Error("The draw key must not be the project's key. Make another with: openssl rand -hex 32");
   return { host: host.toLowerCase(), listen };
-}
-
-/** Why a block's values are more than a hosted service takes, or nothing. It says no value back. Nesting has its own limit, held before this. */
-function tooMuch(block: unknown): string | undefined {
-  let count = 0;
-  const visit = (value: unknown): string | undefined => {
-    if ((count += 1) > HOSTED_VALUES.all) return `A block may hold at most ${HOSTED_VALUES.all} values.`;
-    if (typeof value === 'string') return value.length > HOSTED_VALUES.text ? `A text may be at most ${HOSTED_VALUES.text} characters.` : undefined;
-    if (typeof value !== 'object' || value === null) return undefined;
-    if (Array.isArray(value) && value.length > HOSTED_VALUES.list) return `A list may be at most ${HOSTED_VALUES.list} long.`;
-    for (const inner of Object.values(value)) {
-      const why = visit(inner);
-      if (why !== undefined) return why;
-    }
-    return undefined;
-  };
-  return visit(block);
 }
 
 /** Counts what was drawn in the last minute, for one key: the blocks, or the milliseconds they took. */

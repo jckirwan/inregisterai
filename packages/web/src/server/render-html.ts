@@ -30,7 +30,13 @@ export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
 };
 
 /** What a block drawn on the server needs (0149). The same as `drawBlock` in the browser, without actions. */
-export type ServerBlockOptions = Omit<DrawBlockOptions, 'onAction' | 'overlays' | 'inSteps'> & Pick<ServerPageOptions, 'partStylesheets' | 'colorScheme'>;
+export type ServerBlockOptions = Omit<DrawBlockOptions, 'onAction' | 'overlays' | 'inSteps'> & Pick<ServerPageOptions, 'partStylesheets' | 'colorScheme'> & {
+  /**
+   * The address of the page the block is drawn for (0170), such as `/blog/a-post` or `https://site.example/blog/a-post`, so a link to
+   * that page is marked as the current one, as it will be there. Left out, no link is.
+   */
+  readonly pageAddress?: string;
+};
 
 /** The query a responsive step sits under: a screen width, or a container's width. */
 function query(value: Responsive, rem: number): string {
@@ -163,6 +169,9 @@ export function renderPageToHtml(options: ServerPageOptions): string {
   return withServerDom(() => withIds(() => atRoute(route, () => draw(options))));
 }
 
+/** The address of a block's page when none is given: no page's, so no link in it is the current one. */
+const BLOCK_ROUTE = '/ir-block';
+
 /** What the ids of a block start with. No block's id has a `_`, so no two blocks share a start. */
 const startOf = (id: string): string => `${id}_`;
 
@@ -170,10 +179,10 @@ const startOf = (id: string): string => `${id}_`;
  * Draws one composition on the server and gives its HTML (0149), for a page that is the site's own, such as a post. `drawBlock` takes it
  * over in the browser. Drawn apart, at any time and in any order, blocks with ids of their own share no id and no layout rule.
  */
-export function renderBlockToHtml({ partStylesheets, colorScheme, ...options }: ServerBlockOptions): string {
+export function renderBlockToHtml({ partStylesheets, colorScheme, pageAddress, ...options }: ServerBlockOptions): string {
   const page = pageOptions(options.definition ?? defaultDefinition(), options);
   const whole: ServerPageOptions = { ...page, ...(partStylesheets === undefined ? {} : { partStylesheets }), ...(colorScheme === undefined ? {} : { colorScheme }) };
-  return withServerDom(() => withIds(() => atRoute('/ir-block', () => draw(whole)), startOf(options.id)));
+  return withServerDom(() => withIds(() => atRoute(pageAddress ?? BLOCK_ROUTE, () => draw(whole)), startOf(options.id)));
 }
 
 /** What the drawing under way may come to, in bytes. A drawing is one step with no wait in it, so there is only ever one. */

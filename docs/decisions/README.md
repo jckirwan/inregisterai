@@ -159,6 +159,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0164](0164-regions-register-through-the-door.md) | Proposed, #485, built as proposed: `regions` and `defaultRegion` register through the door as languages do, the reader's region wins, and an atom that writes a value reads the page's region | Content, language and region: the content registry |
 | [0165](0165-the-whole-list-of-behaviours.md) | Proposed, #489, built and waits for the maintainer: the closed list of 88 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
 | [0166](0166-parity-is-measured-in-the-repository.md) | Proposed, #510, built as proposed: `bun run parity` measures every recipe's figures again in CI, with the libraries fetched when it runs and each fetched file pinned by its hash | Components: recipes |
+| [0170](0170-an-editor-draws-the-blocks-it-saves.md) | Proposed, #520, built and waits for the maintainer: a block editor's browser draws the blocks of a post it saves, with the one drawer in a worker. The HTML is a copy of the values. A site shows it only from someone who may put any HTML on it already, and checks it against the values behind that. The service of 0149 stays for posts made without an editor | Components: block registry, the page drawer |
 
 ## Status
 
