@@ -2,7 +2,7 @@
  * One question has at most one request on its way, and a primed answer is an answer (record 0148).
  * Each way a second request could start is held here.
  */
-import { describe, expect, test } from 'bun:test';
+import { afterEach, describe, expect, spyOn, test } from 'bun:test';
 import type { Action, Api, Call, StateSlice } from '@inregister/definition';
 import { changedKey, entryHash } from '@inregister/definition/plan';
 import { createCache, FOLLOW_SHARE, LIVE_LINGER, stableText } from '../src/contract/cache.ts';
@@ -209,6 +209,124 @@ describe('one change the backend signals', () => {
     expect(api.asked).toHaveLength(FOLLOW_SHARE + 2);
     expect(new Set(api.asked).size).toBe(FOLLOW_SHARE + 2);
     cache.close();
+  });
+});
+
+describe('an action marks a call old, and the backend signals', () => {
+  const actions = { 'team.add': { purpose: 'x', call: 'books.add', invalidates: ['team.list'] } } as unknown as Record<string, Action>;
+
+  /** A page showing one team, a backend whose answer says how many changes it has had, and the way to signal. */
+  async function showing() {
+    let changes = 0;
+    let out = 0;
+    let together = 0;
+    const answers: number[] = [];
+    const heard = new Set<() => void>();
+    const layer = layerOf(
+      {
+        call: async (name: string) => {
+          if (name === 'books.add') return { done: (changes += 1) };
+          together = Math.max(together, (out += 1));
+          const seen = changes;
+          await wait(5);
+          out -= 1;
+          answers.push(seen);
+          return { items: [seen] };
+        },
+      },
+      { actions, follow: (_key, onSignal) => (heard.add(onSignal), () => void heard.delete(onSignal)) },
+    );
+    const { followed } = show(layer, { team: { call: 'team.list', input: { teamId: 't-1' } } });
+    await wait(20);
+    // The call's own key, one signal, as the registry sends it.
+    const signal = (): void => [...heard][0]?.();
+    return { layer, followed, answers, signal, together: () => together, elsewhere: () => void (changes += 1) };
+  }
+
+  test('of a later change: it is asked again, and the newer answer is what is shown', async () => {
+    const { layer, followed, answers, signal, together, elsewhere } = await showing();
+    await layer.run({ action: 'team.add', args: {} });
+    await wait(20);
+    expect(followed.data).toEqual({ team: { items: [1] } });
+    elsewhere();
+    signal();
+    await wait(20);
+    expect(answers).toEqual([0, 1, 2]);
+    expect(followed.data).toEqual({ team: { items: [2] } });
+    expect(together()).toBe(1);
+    layer.close();
+  });
+
+  test('of a later change while the action\'s own answer is on its way: one more follows it, never beside it', async () => {
+    const { layer, followed, answers, signal, together, elsewhere } = await showing();
+    await layer.run({ action: 'team.add', args: {} });
+    elsewhere();
+    signal();
+    await wait(30);
+    expect(answers).toEqual([0, 1, 2]);
+    expect(followed.data).toEqual({ team: { items: [2] } });
+    expect(together()).toBe(1);
+    layer.close();
+  });
+});
+
+describe('two contract layers on one page', () => {
+  const held = globalThis as { document?: unknown };
+  const stack = { subscribe: () => () => undefined } as never;
+  const LAYERS = Symbol.for('inregister.contract-layers');
+  const made: ContractLayer[] = [];
+  const said = (warn: { mock: { calls: unknown[][] } }): string[] => warn.mock.calls.map(([line]) => String(line)).filter(line => line.includes('two contract layers'));
+  const onPage = (more: Partial<ContractLayerOptions> = {}): ContractLayer => {
+    const layer = layerOf(backend(), { overlays: stack, calls: structuredClone(CALLS), ...more });
+    made.push(layer);
+    return layer;
+  };
+  const asks = (layer: ContractLayer) => layer.load({ name: 'shelf', data: { books: { call: 'books.list' } } } as never);
+  /** Runs with a page there or not, and gives what was said about two layers. */
+  async function hear(page: boolean, work: () => Promise<void>): Promise<string[]> {
+    delete (globalThis as Record<symbol, unknown>)[LAYERS];
+    if (page) held.document = {};
+    const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    try {
+      await work();
+      return said(warn);
+    } finally {
+      warn.mockRestore();
+    }
+  }
+  afterEach(() => {
+    for (const layer of made.splice(0)) layer.close();
+    delete held.document;
+    delete (globalThis as Record<symbol, unknown>)[LAYERS];
+  });
+
+  test('that both ask are said once, in plain words', async () => {
+    const lines = await hear(true, async () => {
+      for (const layer of [onPage(), onPage(), onPage()]) await asks(layer);
+    });
+    expect(lines).toHaveLength(1);
+    expect(lines[0]).toContain('Make one and share it');
+  });
+
+  test('are not said when one never asks, was closed, holds another contract or is kept under another name', async () => {
+    const lines = await hear(true, async () => {
+      // As a framework that runs a setup twice while developing does: one of the two is never used.
+      onPage();
+      const first = onPage();
+      await asks(first);
+      first.close();
+      await asks(onPage());
+      await asks(onPage({ calls: { 'books.list': CALLS['books.list'] as Call } }));
+      await asks(onPage({ keepAs: 'another-site' }));
+    });
+    expect(lines).toEqual([]);
+  });
+
+  test('are not said on a server, which makes one for each request', async () => {
+    const lines = await hear(false, async () => {
+      for (const layer of [onPage(), onPage()]) await asks(layer);
+    });
+    expect(lines).toEqual([]);
   });
 });
 
