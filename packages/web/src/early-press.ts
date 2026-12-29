@@ -166,7 +166,7 @@ function carryOnEntrances(page: Element): void {
 }
 
 /** The marks the page's own element carries, which the runtime reads or a reader would see go. */
-const PAGE_MARKS = ['data-ir-canvas', 'lang', 'dir'] as const;
+const PAGE_MARKS = ['data-ir-canvas', 'lang', 'data-ir-locale', 'dir'] as const;
 
 /**
  * Moves a page a server drew into another element, such as an `ir-page` a framework made, for the runtime to adopt there. Call it

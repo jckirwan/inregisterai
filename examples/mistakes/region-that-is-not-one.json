@@ -1,0 +1,7 @@
+{
+  "story": "An AI tool was asked to write prices for the United Kingdom and added the code people say aloud, UK. The code for that region is GB, so a price would be written by another rule.",
+  "manifest": {
+    "regions": ["UK", "NZ"],
+    "defaultRegion": "NZ"
+  }
+}

@@ -180,7 +180,7 @@ export class IrDayGrid extends IrBlock {
   #draw(): void {
     const table = this.#table;
     if (table === undefined) return;
-    const language = this.language();
+    const language = this.locale();
     const month = monthOf(this.#day);
     const refused = this.#refused();
     const now = today();
@@ -259,7 +259,7 @@ export class IrDayGrid extends IrBlock {
     const day = this.#dayAt(event.target);
     if (day === '') return;
     const forward = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
-    const inWeek = (weekdayOf(day) - firstWeekday(this.language()) + DAYS) % DAYS;
+    const inWeek = (weekdayOf(day) - firstWeekday(this.locale()) + DAYS) % DAYS;
     const months = event.shiftKey ? 12 : 1;
     const moves: Readonly<Record<string, () => string>> = {
       ArrowRight: () => addDays(day, forward),

@@ -8,7 +8,7 @@ The definition is the design system written down once, as plain files. Everythin
 
 ```text
 definition/
-  inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
+  inregister.json          brands, languages, regions, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
@@ -700,6 +700,20 @@ Every language must have every key. A word with number forms must give every for
 ### The product's own words
 
 The product has words of its own, in English, Spanish and French: `format.missing`, `format.ordinal`, and `constraint.<rule>` for every rule. They are under every definition ([0139](decisions/0139-the-base-of-words-is-the-products.md)), so a site need not write them. Give your own under the same key, or under `constraint.<name>` for one constraint, to say it your way. In a language the product does not ship, write them yourself.
+
+### Regions
+
+Dates, money and numbers are written for the reader's region as well as the language: 3 February in New Zealand, February 3 in the United States. Say in `inregister.json` which regions you write for, and which one a page is for when nobody gives it one ([0164](decisions/0164-regions-register-through-the-door.md)):
+
+```json
+{ "regions": ["NZ", "AU", "US"], "defaultRegion": "NZ" }
+```
+
+- Both may be left out. Then the language alone decides.
+- A region is two capital letters (`GB`, not `UK`), or the three digits of a wider area, such as `419` for Latin America. A code that is not one, or one listed twice, is refused (IR228). So is a default that is not listed (IR229).
+- The reader's own region wins: `<ir-page region="AU">`, or `region` in `renderPage` and on a server. A region you did not list is still written for.
+- A region changes how a value is written, never which words are shown. For other words, add a language such as `pt-BR`.
+- A region is the reader's or the page's, never a brand's ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)).
 
 ### Words the app's own code reads
 

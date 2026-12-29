@@ -261,7 +261,7 @@ export class IrButton extends IrBlock {
     const said = this.getAttribute('badgelabel') ?? '';
     this.#badge = undefined;
     if (count === undefined || count === 0 || said === '') return undefined;
-    const shown = new Intl.NumberFormat(this.language()).format(count);
+    const shown = new Intl.NumberFormat(this.locale()).format(count);
     const badge = document.createElement('span');
     const tone = this.scaleStep('badgetone', '');
     badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
