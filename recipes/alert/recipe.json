@@ -6,7 +6,10 @@
       "component": "Alert",
       "importFrom": "@/components/ui/alert",
       "page": "shadcn-alert",
-      "parity": null,
+      "parity": {
+        "visual": 72.81,
+        "behaviourDiffs": 1
+      },
       "screenshots": {
         "reference": "shots/shadcn-alert-reference.webp",
         "inregisterai": "shots/shadcn-alert-inregisterai.webp"
@@ -20,7 +23,10 @@
       "component": "Alert",
       "importFrom": "@mui/material/Alert",
       "page": "mui-alert",
-      "parity": null,
+      "parity": {
+        "visual": 5.73,
+        "behaviourDiffs": 1
+      },
       "screenshots": {
         "reference": "shots/mui-alert-reference.webp",
         "inregisterai": "shots/mui-alert-inregisterai.webp"
@@ -30,6 +36,9 @@
       }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 72.81,
+    "behaviourDiffs": 1
+  },
   "notes": "Not measured yet. The matches are the library components this recipe is meant to stand in for."
 }

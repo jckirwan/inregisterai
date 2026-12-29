@@ -296,6 +296,6 @@ describe("a variant of a library's set is asked for within the set's name (0070,
     });
     const known = Object.entries(SHIPPED_LOOKS).map(([name, set]) => [name, { recipe: set.recipe, as: name.split('-')[0], block: set.block, names: [...set.names].sort() }] as const);
     expect(Object.fromEntries(known)).toEqual(Object.fromEntries(shipped));
-    expect([...new Set(shipped.map(([, set]) => set.as))].sort()).toEqual(['mui', 'shadcn']);
+    expect([...new Set(shipped.map(([, set]) => set.as))].sort()).toEqual(['ir', 'mui', 'shadcn']);
   });
 });

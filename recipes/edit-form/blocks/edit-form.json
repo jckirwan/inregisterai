@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A form that is not lost by a slip. Once a person has changed something and not sent it, a line says so, closing the tab has the browser ask, and a press on a link that would leave the page opens a window that asks whether to stay. Put the fields in body and tie an action to save. When the save works the form is clean again.",
-  "aliases": ["unsaved-changes-form", "guarded-form", "settings-form"],
+  "aliases": ["unsaved-changes-form", "guarded-form"],
   "text": {
     "savelabel": {
       "shape": "plain",

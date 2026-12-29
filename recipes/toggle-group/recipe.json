@@ -16,8 +16,8 @@
         "onChange": "on change on each radio"
       },
       "parity": {
-        "visual": 58.82,
-        "behaviourDiffs": 2
+        "visual": 51.96,
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/mui-toggle-button-reference.webp",
@@ -38,7 +38,7 @@
         "onChange": "on change"
       },
       "parity": {
-        "visual": 67.21,
+        "visual": 90.14,
         "behaviourDiffs": 1
       },
       "screenshots": {
@@ -48,8 +48,8 @@
     }
   ],
   "parity": {
-    "visual": 67.21,
-    "behaviourDiffs": 2
+    "visual": 90.14,
+    "behaviourDiffs": 1
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."
 }

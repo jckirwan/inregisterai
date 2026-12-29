@@ -9,6 +9,7 @@ import { behaviourDifferences, moved, rolesOf, trimmed, visualDifference } from 
 import type { Figures, Picture } from './compare.ts';
 import { PAIRS } from './pairs.ts';
 import { declarations, hashOf, verified } from './pinned.ts';
+import { inside, partsOf } from './served.ts';
 
 const RECIPES = join(import.meta.dir, '..', '..', 'recipes');
 const pinned = JSON.parse(readFileSync(join(import.meta.dir, 'kit', 'shadcn.json'), 'utf8')) as { readonly style: string; readonly base: string; readonly components: readonly string[]; readonly hashes: Readonly<Record<string, string>> };
@@ -143,5 +144,37 @@ describe('code that is fetched', () => {
     expect(job.match(/permissions:/g)).toHaveLength(1);
     expect(job).toContain('persist-credentials: false');
     expect(job).not.toMatch(/secrets\.|github\.token|pull_request_target|: write/);
+  });
+});
+
+describe("the tool's own server", () => {
+  const folder = join(import.meta.dir, 'out', 'release');
+  /** The file an address means, as the server reads it: the browser's own tidying first, then the folder. */
+  const asked = (path: string): string | null => {
+    const parts = partsOf(new URL(path, 'http://127.0.0.1').pathname);
+    return parts === null ? null : inside(folder, parts.slice(1));
+  };
+
+  test('a file inside the folder is found, however deep', () => {
+    expect(asked('/release/web/index.js')).toBe(join(folder, 'web', 'index.js'));
+    expect(asked('/release/web/..index.js')).toBe(join(folder, 'web', '..index.js'));
+  });
+
+  test('a way out of the folder is refused, also when it is written in escapes', () => {
+    for (const path of ['/release/%2e%2e%2fpackage.json', '/release/web/%2e%2e%2f%2e%2e%2f%2e%2e%2fpackage.json', '/release/..%2f..%2f..%2frun.ts', '/release/%2e%2e%2frelease-old/a.js', '/release/']) expect(asked(path)).toBeNull();
+    expect(inside(folder, ['..'])).toBeNull();
+    expect(inside(folder, ['web', '..', '..', 'kit.json'])).toBeNull();
+  });
+
+  test('a backslash, a NUL and a broken escape are refused', () => {
+    for (const path of ['/release/..%5c..%5cpackage.json', '/release/web%5cindex.js', '/release/a%00.js', '/release/%zz']) expect(asked(path)).toBeNull();
+    expect(inside(folder, ['..\\..\\package.json'])).toBeNull();
+    expect(inside(folder, ['a\0'])).toBeNull();
+  });
+
+  test('it answers this machine only', () => {
+    const run = readFileSync(join(import.meta.dir, 'run.ts'), 'utf8');
+    expect(run.match(/Bun\.serve\(/g)).toHaveLength(1);
+    expect(run).toMatch(/Bun\.serve\(\{\s*(?:\/\/[^\n]*\n\s*)?hostname: '127\.0\.0\.1'/);
   });
 });

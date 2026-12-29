@@ -10,7 +10,7 @@
         "Label + Input": "text-field variant: shadcn.tight"
       },
       "parity": {
-        "visual": 59.83,
+        "visual": 41.61,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -20,7 +20,7 @@
     }
   ],
   "parity": {
-    "visual": 59.83,
+    "visual": 41.61,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the text-field atom."

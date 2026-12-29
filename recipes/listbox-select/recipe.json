@@ -19,7 +19,8 @@
         "onValueChange": "on change -> @event.value"
       },
       "parity": {
-        "visual": 41.21,
+        "visual": 48.65,
+        "visualOpen": 33.25,
         "behaviourDiffs": 2
       },
       "screenshots": {
@@ -44,7 +45,8 @@
         "onChange": "on change"
       },
       "parity": {
-        "visual": 93.22,
+        "visual": 86.85,
+        "visualOpen": 65.96,
         "behaviourDiffs": 2
       },
       "screenshots": {
@@ -54,7 +56,7 @@
     }
   ],
   "parity": {
-    "visual": 93.22,
+    "visual": 86.85,
     "behaviourDiffs": 2
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."

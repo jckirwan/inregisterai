@@ -11,7 +11,7 @@
         "variant=outlined": "tag variant: mui.outlined"
       },
       "parity": {
-        "visual": 5.52,
+        "visual": 34.75,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -21,7 +21,7 @@
     }
   ],
   "parity": {
-    "visual": 5.52,
+    "visual": 34.75,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the tag atom. A brand sets --badge-height, --wash-muted, --wash-clear and the edge steps, or takes the defaults."
