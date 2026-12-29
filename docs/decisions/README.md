@@ -154,6 +154,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0155](0155-a-total-of-one-field-for-each-group.md) | Proposed, #399, built and waits for the maintainer: `grouped` adds up one field in each group, and `total` adds up one field of a list | State: derivations |
 | [0156](0156-when-a-step-acts-copy-share-and-focus-after-a-move.md) | Proposed, #399, built and waits for the maintainer: a step of an event may wait (`debounce`, `throttle`, `delay`) or act once (IR161); the behaviours `copy-text` and `share-link`; focus goes to the title of the page a person moves to | State: effects and timing; Components: behaviours |
 | [0157](0157-one-judge-for-a-closed-day.md) | Proposed, #399, built and waits for the maintainer: the `open-day` rule judges a day as it is typed too, and the helper `day-refusal` is how a page shows that | State: constraints |
+| [0158](0158-a-call-may-send-files.md) | Proposed, #399, built and waits for the maintainer: a writing call may take a `file` (IR690), sent as a form, handed to a connector apart from the input, and through the gateway for a visitor with a session, within limits | State: API, the gateway |
 | [0164](0164-regions-register-through-the-door.md) | Proposed, #485, built as proposed: `regions` and `defaultRegion` register through the door as languages do, the reader's region wins, and an atom that writes a value reads the page's region | Content, language and region: the content registry |
 
 ## Status

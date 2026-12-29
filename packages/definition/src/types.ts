@@ -3,7 +3,8 @@ import type { Constraint } from './constraints.ts';
 import type { BrandSides } from './sides.ts';
 
 export interface Schema {
-  readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
+  /** `file` is a file a person chose. Only a writing call takes one, at the top of its `takes` (0158, IR690). */
+  readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'file';
   readonly enum?: readonly (string | number | boolean)[];
   readonly properties?: Readonly<Record<string, Schema>>;
   readonly required?: readonly string[];

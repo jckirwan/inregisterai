@@ -18,6 +18,8 @@ export interface GraphQLRequest {
   readonly name: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly input: Readonly<Record<string, unknown>>;
+  /** The files of a call that sends some, by field. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   readonly signal?: AbortSignal;
 }
 
@@ -91,6 +93,20 @@ async function bodyOf(response: Response, signal: AbortSignal | undefined): Prom
   }
 }
 
+/**
+ * A document with files, as the GraphQL multipart request convention has it: the operation with a null where each file
+ * goes, a map from each part to its place, then the files. The server must take it.
+ */
+function withFiles(document: string, input: Readonly<Record<string, unknown>>, files: Readonly<Record<string, Blob | readonly Blob[]>>): FormData {
+  const places = Object.entries(files).flatMap(([field, given]) => (given instanceof Blob ? [[`variables.${field}`, given] as const] : given.map((file, index) => [`variables.${field}.${index}`, file] as const)));
+  const holes = Object.fromEntries(Object.entries(files).map(([field, given]) => [field, given instanceof Blob ? null : given.map(() => null)]));
+  const form = new FormData();
+  form.append('operations', JSON.stringify({ query: document, variables: { ...input, ...holes } }));
+  form.append('map', JSON.stringify(Object.fromEntries(places.map(([place], index) => [String(index), [place]]))));
+  places.forEach(([, file], index) => form.append(String(index), file));
+  return form;
+}
+
 export function graphqlConnector<R extends GraphQLRequest = GraphQLRequest>(options: GraphQLOptions<R>): (request: R) => Promise<unknown> {
   const send = options.fetch ?? ((url: string, init: RequestInit) => fetch(url, init));
   // The server must refuse one by GET too. This says so where it is written.
@@ -104,11 +120,15 @@ export function graphqlConnector<R extends GraphQLRequest = GraphQLRequest>(opti
     }
     const headers = new Headers({ ...request.headers });
     headers.set('accept', 'application/graphql-response+json, application/json;q=0.9');
-    headers.set('content-type', 'application/json');
+    const files = request.files !== undefined && Object.keys(request.files).length > 0 ? request.files : undefined;
+    if (files !== undefined && options.useGet === true) throw new Error(`The call "${request.name}" sends files, and "useGet" is for an API that is only read.`);
+    // With files, the type names the form's own boundary, so `fetch` writes it.
+    if (files === undefined) headers.set('content-type', 'application/json');
+    else headers.delete('content-type');
     // POST unless the site asks for GET: a document and its variables do not belong in an address.
     const parts = new URLSearchParams({ query: call.document, variables: JSON.stringify(request.input) });
     const response = await send(options.useGet === true ? `${options.endpoint}${options.endpoint.includes('?') ? '&' : '?'}${parts}` : options.endpoint, {
-      ...(options.useGet === true ? { method: 'GET' } : { method: 'POST', body: JSON.stringify({ query: call.document, variables: request.input }) }),
+      ...(options.useGet === true ? { method: 'GET' } : { method: 'POST', body: files === undefined ? JSON.stringify({ query: call.document, variables: request.input }) : withFiles(call.document, request.input, files) }),
       headers,
       ...(options.credentials === undefined ? {} : { credentials: options.credentials }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),

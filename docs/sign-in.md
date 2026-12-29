@@ -76,6 +76,20 @@ The gateway passes an API's response body on as the API sent it, so an API that 
 
 It logs a refused origin by its host only, and each 401 by call name and why. It never logs a session.
 
+### Files through the gateway
+
+A call that takes [files](definition-format.md#sending-files) may go through the gateway when its API takes a visitor's session ([0158](decisions/0158-a-call-may-send-files.md)). The gateway reads no file until it knows the session, and holds the files in memory until the API has answered. These are the limits, and `files` changes them:
+
+```ts
+createGateway({ contract: GATEWAY_CONTRACT, files: { most: 10 * 1024 * 1024, wait: 60_000, atOnce: 16 } /* and the rest */ });
+```
+
+- `most`: bytes in one call, its files and its input together. More is answered 413.
+- `wait`: milliseconds for them to arrive. Longer is answered 408.
+- `atOnce`: calls with files at one time in this copy of the server. One more is answered 503.
+
+Your server or host may have a smaller limit of its own for a request. A call's `wait` is the time the API has to answer once the gateway has the files, so give a slow one up to 15000.
+
 ## A page that needs a visitor
 
 ```json

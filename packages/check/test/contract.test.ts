@@ -311,6 +311,24 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
     expect(problem?.fix).toContain('"cms.plain"');
   });
 
+  test('IR690 a file goes only to the top of what a writing call takes', () => {
+    const file: Schema = { type: 'file' };
+    const group = (properties: Record<string, Schema>): Schema => ({ type: 'object', properties });
+    const withCall = (backend: Call['backend'], takes: Schema, returns: Schema = { type: 'object' }): string[] =>
+      codes(checkWith(d => {
+        (d.contract as { apis?: unknown }).apis = { cms };
+        Object.assign(d.contract.calls, { 'cms.send': { purpose: 'Sends.', backend, takes, returns } });
+      }));
+    const post = { method: 'POST', path: '/send', api: 'cms' } as const;
+    expect(withCall(post, group({ cv: file, more: { type: 'array', items: file } }))).toEqual([]);
+    expect(withCall({ api: 'cms', reads: false }, group({ cv: file }))).toEqual([]);
+    expect(withCall(post, group({ inner: group({ cv: file }) }))).toEqual(['IR690']);
+    expect(withCall(post, group({}), group({ cv: file }))).toEqual(['IR690']);
+    expect(withCall({ api: 'cms', reads: true }, group({ cv: file }))).toEqual(['IR690']);
+    for (const method of ['GET', 'DELETE'] as const) expect(withCall({ ...post, method }, group({ cv: file }))).toEqual(['IR690']);
+    expect(withCall({ ...post, path: '/send/{cv}' }, { ...group({ cv: file }), required: ['cv'] })).toEqual(['IR690']);
+  });
+
   test("a call that names only its API and writes cannot use the site's own token", () => {
     const held = { cms: { ...cms, headers: {}, session: { source: 'site-token', token: { $secret: 'cms.token' } } } };
     expect(withCms(named({ reads: true }), held)).toEqual([]);

@@ -11,6 +11,10 @@ export interface SiteRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
+  /** And the files alone, by field. A function of yours is given them with the rest of the input. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -24,7 +28,7 @@ const sendAsWritten: SiteConnector = async request => {
   const response = await fetch(request.url, {
     method: request.method,
     headers: { ...request.headers },
-    ...(request.body === undefined ? {} : { body: request.body }),
+    ...(request.form !== undefined ? { body: request.form } : request.body === undefined ? {} : { body: request.body }),
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw Object.assign(new Error(`The call "${request.name}" failed with status ${response.status}.`), { status: response.status });
@@ -60,7 +64,7 @@ export function reduxApiConnector(functions: Readonly<Record<string, SiteFunctio
     if (send === undefined) return rest(request);
     signal?.throwIfAborted();
     try {
-      return await orAborted(send(request.input, signal === undefined ? {} : { signal }), signal);
+      return await orAborted(send({ ...request.input, ...request.files }, signal === undefined ? {} : { signal }), signal);
     } catch (problem) {
       signal?.throwIfAborted();
       throw asError(name, problem);

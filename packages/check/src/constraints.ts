@@ -13,7 +13,7 @@
  * IR226 a constraint in use has no word, its own or its rule's
  * IR227 a constraint's word has a blank that is not one of the rule's arguments
  */
-import { CONSTRAINT_RULES, isActionRef, isDay, ownValue, ruleHolds } from '@inregister/definition';
+import { CONSTRAINT_RULES, isActionRef, isDay, isFileShape, ownValue, ruleHolds } from '@inregister/definition';
 import type { Action, CompositionNode, Constraint, Definition, RuleArg, RuleCard, RuleFit, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -221,8 +221,8 @@ function checkMust(definition: Definition, held: Held, out: Problem[]): (readonl
       out.push(error('IR678', `${whose} says what "${input}" must be with something that is not a list of constraint names.`, at, NAMES_FIX));
       continue;
     }
-    // A file is never in a call's JSON, so a file rule is on a file field's name, and its value is the files chosen.
-    const files = kind === 'action' && (names as readonly string[]).some(wanted => ruleOf(ownValue(declared, wanted))?.fits.includes('file') === true);
+    // What a rule reads of a file input is the list of the files chosen, also for a field no call takes.
+    const files = kind === 'action' && (isFileShape(ownValue(values, input)) || (names as readonly string[]).some(wanted => ruleOf(ownValue(declared, wanted))?.fits.includes('file') === true));
     const schema: Schema | undefined = files ? { type: 'array' } : ownValue(values, input);
     if (schema === undefined) {
       const all = Object.keys(values);
