@@ -18,6 +18,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
 - `slides`, `disclose`, `anchor-position`, `hover-tip`, `select-one`, `overlay`, `image` and `rich-text` no longer make the browser style and lay out the whole page in the turn that draws it (#445).
 - The demo site is built for the browsers its stylesheet needs. It was written for older ones, which doubled the stylesheet and the time to style a page. It no longer puts the brands on the page again when the registry sends the ones it was built with (#445).
+- A page a server drew keeps its elements when it wakes, with blocks nested inside a layer's child. The whole page was made again. A place for the site's own content that sits straight in a layer keeps its name too, so `pagePlace` finds it. A layer now marks its children with `data-ir-spot`, not `data-ir-place` (#449).
 - One question to the backend has one request on its way, and one change asks it once ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #446). These asked twice:
   - A call primed or asked with no input, and shown by a page that gives it an empty one, or one with no field set. They are one question now.
   - An action that changes what a call is asked with and names that call in `invalidates`, such as a search. So did an action whose `runs` names another that marks the same call old.
