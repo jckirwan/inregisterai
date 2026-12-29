@@ -146,7 +146,7 @@ describe('shapes', () => {
   test('a shape that cannot be read is said, and read as anything', () => {
     const problems: string[] = [];
     expect(expandSchema({ title: 'text' }, problems, 'page: content.shape')).toEqual({ type: 'object', properties: { title: {} }, required: ['title'] });
-    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, a named shape (rich-text, picture), or a list of values such as "small | large"']);
+    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, file, a named shape (rich-text, picture), or a list of values such as "small | large"']);
   });
 
   test('a field called type, among other fields, is a field (#375)', () => {
