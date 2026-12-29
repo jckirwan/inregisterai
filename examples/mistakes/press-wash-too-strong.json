@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool gave brand B a strong wash where a button is pressed, and the words on the main button are lost in it.",
+  "brands": {
+    "b": {
+      "--press-wash": "8%"
+    }
+  }
+}
