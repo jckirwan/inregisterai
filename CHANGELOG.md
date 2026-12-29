@@ -23,6 +23,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
   - An action that changes what a call is asked with and names that call in `invalidates`, such as a search. So did an action whose `runs` names another that marks the same call old.
   - A change the backend signals, on a site showing more than 16 entries of one call. An entry with a live key of its own is also left alone when only another entry changed.
   - A visitor's call that a site's own code asks as the sign-in arrives.
+- A page a server drew for a signed-in visitor, asked for again without `inSteps` while it is still waking and after that visitor has left, is drawn from nothing. What was typed on it was kept. With `inSteps` it already went.
 
 ### Upgrading from 0.22.1
 
