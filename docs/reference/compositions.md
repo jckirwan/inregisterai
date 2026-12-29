@@ -972,7 +972,7 @@ A place to give a file: choose it with the browser's own chooser, let it go anyw
 A form that is not lost by a slip. Once a person has changed something and not sent it, a line says so, closing the tab has the browser ask, and a press on a link that would leave the page opens a window that asks whether to stay. Put the fields in body and tie an action to save. When the save works the form is clean again.
 
 - **Level:** block
-- **Other names:** `unsaved-changes-form`, `guarded-form`, `settings-form`
+- **Other names:** `unsaved-changes-form`, `guarded-form`
 - **Drawn by:** web
 - **Made from:** [form](blocks.md#form), [stack](blocks.md#stack), [row](blocks.md#row), [button](blocks.md#button), [text](blocks.md#text), [overlay](blocks.md#overlay), [heading](blocks.md#heading), [link](blocks.md#link)
 - **Parts a use can set:** `window` ([overlay](blocks.md#overlay)), `title` ([heading](blocks.md#heading)), `words` ([text](blocks.md#text)). Write `<handle>.<setting>` on the use, such as `window.open`
