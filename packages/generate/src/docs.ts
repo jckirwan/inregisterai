@@ -259,8 +259,8 @@ function behavioursPage(definition: Definition, base: string): OutputFile {
 /** What a setting takes, short: its kind, then its scale, its least and most, or its words (0129). */
 function takes(setting: KindRule | undefined): string {
   if (setting?.kind === undefined) return '';
-  const { kind, scale, least, most, values } = setting;
-  const held = scale !== undefined ? `a step of ${scale}` : least !== undefined ? `${least} to ${most}` : '';
+  const { kind, scale, least, most, step, values } = setting;
+  const held = scale !== undefined ? `a step of ${scale}` : least !== undefined ? `${least} to ${most}${step === undefined ? '' : ` in steps of ${step}`}` : '';
   return [kind, held, (values ?? []).map(value => code(value)).join(' ')].filter(part => part !== '').join(', ');
 }
 
