@@ -153,3 +153,35 @@ export function blockAsPage(source: WebDefinition, given: GivenBlock): { readonl
   const card: WebPageCard = { name: page, level: 'page', kind: 'composition', route: '/ir-block', frame: 'plain', composition: [nodeFor(source, given, 'content.')] };
   return { definition: { ...source, entries: { ...source.entries, [page]: card } }, page, content: given };
 }
+
+/**
+ * The pieces of the definition a block is drawn from, by the names the registry's `index` gives them (0124): the shared ones, the
+ * words of its language, and a piece for it and for each composition it reaches, in its own nodes and in what was put in its slots.
+ * A site keeps their hashes beside the HTML it saved, and draws the block again when one of them differs (0149).
+ *
+ * `app` and `content:` are left out, since a composition reads neither. What the definition does not have is left out too.
+ */
+export function piecesOfBlock(source: Pick<WebDefinition, 'entries' | 'words' | 'manifest'>, given: GivenBlock, language?: string): string[] {
+  const pieces = new Set(['atoms', 'library', 'assets']);
+  // A picture's words may be in the language without its region, or in the first language.
+  const { defaultLanguage } = source.manifest;
+  for (const one of [language ?? defaultLanguage, (language ?? defaultLanguage).split('-')[0] ?? '', defaultLanguage]) if (ownValue(source.words, one) !== undefined) pieces.add(`words:${one}`);
+  const reach = (name: string | undefined): void => {
+    const card = blockCard(source, name);
+    if (card === undefined || pieces.has(`block:${name}`)) return;
+    pieces.add(`block:${name}`);
+    walk(card.composition);
+  };
+  const walk = (nodes: readonly CompositionNode[] | undefined): void => {
+    for (const node of nodes ?? []) {
+      reach(node.use);
+      for (const list of [...Object.values(node.slots ?? {}), node.otherwise]) walk(list);
+    }
+  };
+  const visit = (one: GivenBlock): void => {
+    reach(one.block);
+    for (const list of Object.values(one.slots ?? {})) for (const inner of list) if (!('place' in inner)) visit(inner);
+  };
+  visit(given);
+  return [...pieces].sort();
+}

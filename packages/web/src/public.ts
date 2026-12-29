@@ -19,7 +19,7 @@ export { contentProblems, drawPage, renderPage, stateReads } from './render/rend
 export type { ActionRequest, DrawnPage, RenderPageOptions } from './render/render-page.ts';
 export { drawBlock, drawBlocks } from './render/draw-block.ts';
 export type { BlockOnPage, BlockSettings, DrawBlockOptions } from './render/draw-block.ts';
-export { blockProblems } from './render/block-page.ts';
+export { blockProblems, piecesOfBlock } from './render/block-page.ts';
 export type { BlockProblem, GivenBlock, PlaceInSlot, SlottedBlock } from './render/block-page.ts';
 export { IrPage, definePage } from './render/page-element.ts';
 export { moveDrawnPage } from './early-press.ts';

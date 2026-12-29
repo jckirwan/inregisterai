@@ -8,7 +8,7 @@ import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 import { definition as sample } from '../src/definition.ts';
-import { blockProblems, isBlockId } from '../src/render/block-page.ts';
+import { blockProblems, isBlockId, piecesOfBlock } from '../src/render/block-page.ts';
 import { POST, withPostBlocks } from './dom/block-post.ts';
 
 /**
@@ -20,7 +20,7 @@ const ROOT = join(import.meta.dir, '..', '..', '..');
 
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
-let made: { blocks: Record<string, string>; problems: string[]; again: boolean; drawn: { scripts: number; words: string[] }; refused: Record<string, string> };
+let made: { blocks: Record<string, string>; problems: string[]; again: boolean; drawn: { scripts: number; words: string[] }; refused: Record<string, string>; alone: { id: string; names: string[]; same: boolean }[] };
 
 beforeAll(async () => {
   const out = mkdtempSync(join(tmpdir(), 'ir-block-'));
@@ -119,6 +119,26 @@ describe('a composition drawn by itself on a server', () => {
   test('only a composition is drawn, and only with an id that can be one', () => {
     for (const name of ['atom', 'page', 'none']) expect(made.refused[name]).toContain('no composition named');
     expect(made.refused['id']).toContain('needs an id of its own');
+  });
+});
+
+describe('what a block is drawn from, by the pieces of the index (0124)', () => {
+  test('drawn from those pieces and nothing else, each block is the same', () => {
+    expect(made.alone.filter(one => !one.same)).toEqual([]);
+    expect(made.alone.find(one => one.id === 'post-1')?.names).toEqual(['assets', 'atoms', 'block:plan-card', 'library', 'words:en']);
+    // What was put in its slots is in the list too.
+    expect(made.alone.find(one => one.id === 'post-6')?.names).toEqual(['assets', 'atoms', 'block:plan-card', 'block:signup-form', 'block:tab-set', 'library', 'words:en']);
+  });
+
+  test('a composition is followed through every list of its nodes, a loop ends, and a language brings the ones it falls back to', () => {
+    const block = (name: string, composition: object[]): object => ({ name, level: 'block', kind: 'composition', composition });
+    const source = {
+      manifest: { defaultLanguage: 'en' },
+      words: { en: {}, pt: {}, 'pt-BR': {}, fr: {} },
+      entries: { a: block('a', [{ use: 'stack', slots: { items: [{ use: 'b' }] } }]), b: block('b', [{ use: 'stack', when: true, otherwise: [{ use: 'c' }] }]), c: block('c', [{ use: 'a' }]), d: block('d', []), stack: { name: 'stack', level: 'atom', kind: 'coded' } },
+    } as never;
+    expect(piecesOfBlock(source, { block: 'a' }, 'pt-BR')).toEqual(['assets', 'atoms', 'block:a', 'block:b', 'block:c', 'library', 'words:en', 'words:pt', 'words:pt-BR']);
+    expect(piecesOfBlock(source, { block: 'd' })).toEqual(['assets', 'atoms', 'block:d', 'library', 'words:en']);
   });
 });
 

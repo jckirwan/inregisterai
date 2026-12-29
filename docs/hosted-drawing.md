@@ -59,6 +59,23 @@ The answer has one entry for each block, in the same order. One that could not b
 
 The fields of a block are in [drawing pages on a server](server-rendering.md#ask-for-a-page). Give every block in an ask an id of its own, such as the post's number and the block's place in it. `partStylesheets` is not taken here.
 
+## Know what to draw again
+
+A brand change is CSS, and touches no HTML you saved. A change to a composition, an atom, a shared word or a picture may. So the answer says what each block was drawn from, and which release drew it:
+
+```json
+{ "release": "0.23.0", "blocks": [{ "id": "post-7-1", "html": "<div ...>", "pieces": { "block:plan-card": "5f0c...", "atoms": "91aa...", "library": "...", "assets": "...", "words:en": "..." } }] }
+```
+
+1. Save `pieces` and `release` beside the HTML.
+2. On a schedule, such as every ten minutes, ask `GET /pieces` with the same key. It answers `{ "release", "pieces" }` with every hash as it is now.
+3. Draw again each block that has a hash that differs, or that is no longer there. Draw them all again when the release differs.
+4. When the new HTML is the same as the old, save only the new hashes, and clear no page cache.
+
+`atoms`, `library`, `assets` and `words:<language>` are shared, so a change to one of them marks every block that uses it. Send them 50 at a time.
+
+A server in JavaScript has the same list as `piecesOfBlock(definition, { block, slots }, language)`, from `web/server.js`.
+
 ## What your site must do
 
 The service cannot tell a draft from a published post. These are yours to keep:

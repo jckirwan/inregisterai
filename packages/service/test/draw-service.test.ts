@@ -12,6 +12,7 @@ import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { PageDrawer } from '../src/drawer.ts';
+import { piecesOf } from '@inregister/definition';
 import { runDraw, startDrawService } from '../src/draw-service.ts';
 import type { DrawService, DrawServiceOptions } from '../src/draw-service.ts';
 import { DRAW_USAGE } from '../src/usage.ts';
@@ -520,21 +521,61 @@ describe('many blocks in one ask (0149)', () => {
   const card = (id: string, name = 'Solo'): Record<string, unknown> => ({ block: 'plan-card', id, props: { plan: { id: 'a', name, features: [] } }, text: { chooseLabel: 'Choose' } });
   const many = (body: unknown, at: DrawService = service): Promise<Response> =>
     fetch(`${at.url}/draw-blocks`, { method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' }, body: JSON.stringify(body) });
-  type Answers = { blocks: { id: string; html?: string; status?: number; error?: string }[] };
+  type Answers = { release?: string; blocks: { id: string; html?: string; pieces?: Record<string, string>; status?: number; error?: string }[] };
 
   test('each is answered in its own place, the same as when it is asked for alone, and one that cannot be drawn takes no other with it', async () => {
     const response = await many({ language: 'fr', blocks: [card('post-1-1'), { ...card('post-1-2'), props: { plan: SECRET } }, { ...card('post-1-3'), block: 'account-page' }, card('post-2-1', 'Duo')] });
     expect([response.status, response.headers.get('content-type'), response.headers.get('cache-control')]).toEqual([200, 'application/json; charset=utf-8', 'no-store']);
     const { blocks } = (await response.json()) as Answers;
+    const index = piecesOf(definition);
+    const from = Object.fromEntries(['assets', 'atoms', 'block:plan-card', 'library', 'words:en', 'words:fr'].map(name => [name, index[name]?.hash]));
     const alone = async (one: object): Promise<string> => (await ask({ ...one, language: 'fr' })).text();
     expect(blocks).toEqual([
-      { id: 'post-1-1', html: await alone(card('post-1-1')) },
+      { id: 'post-1-1', html: await alone(card('post-1-1')), pieces: from },
       { id: 'post-1-2', status: 400, error: 'The block does not fit its card: props.plan does not fit the shape on its card.' },
       { id: 'post-1-3', status: 404, error: 'The definition has no such composition.' },
-      { id: 'post-2-1', html: await alone(card('post-2-1', 'Duo')) },
+      { id: 'post-2-1', html: await alone(card('post-2-1', 'Duo')), pieces: from },
     ]);
     await until(logs, 'draw: 4 blocks 200');
   });
+
+  test("says the pieces by the hashes of the registry's index, and they change with what a block is drawn from and with nothing else", async () => {
+    const one = await registry();
+    const lines: string[] = [];
+    const followed = await start({ follow: one.url, release: '9.9.9', log: line => lines.push(line) });
+    const pieces = async (): Promise<Record<string, string>> => {
+      const said = (await (await many({ blocks: [card('a')] }, followed)).json()) as Answers;
+      expect(said.release).toBe('9.9.9');
+      return said.blocks[0]?.pieces ?? {};
+    };
+    const first = await pieces();
+    /** Every hash as it is now, which a site asks for on a schedule. */
+    const all = async (): Promise<{ release: string; pieces: Record<string, string> }> => (await fetch(`${followed.url}/pieces`, { headers: { authorization: `Bearer ${KEY}` } })).json() as never;
+    expect(await all()).toEqual({ release: '9.9.9', pieces: Object.fromEntries(Object.entries(piecesOf(definition)).map(([name, { hash }]) => [name, hash])) });
+    expect((await fetch(`${followed.url}/pieces`)).status).toBe(401);
+    expect((await fetch(`${followed.url}/pieces`, { method: 'POST', headers: { authorization: `Bearer ${KEY}` } })).status).toBe(405);
+    let version = 0;
+    /** Has the registry say a definition with one part changed, and gives the pieces whose hash is then another. */
+    const after = async (change: object): Promise<string[]> => {
+      one.say(JSON.stringify({ ...definition, ...change }));
+      await until(lines, `following the registry, definition ${(version += 1)}`);
+      const now = await pieces();
+      expect((await all()).pieces).toMatchObject(now);
+      return Object.keys(now).filter(name => now[name] !== first[name]);
+    };
+    const { entries, words } = definition as unknown as { entries: Record<string, object>; words: Record<string, object> };
+    const card2 = (name: string): object => ({ entries: { ...entries, [name]: { ...entries[name], changed: true } } });
+    expect(await after(card2('plan-card'))).toEqual(['block:plan-card']);
+    expect(await after(card2('button'))).toEqual(['atoms']);
+    expect(await after({ words: { ...words, en: { ...words['en'], changed: 'x' } } })).toEqual(['words:en']);
+    expect(await after({ icons: { ...(definition as { icons?: object }).icons, changed: {} } })).toEqual(['assets']);
+    expect(await after({ formatters: { changed: {} } })).toEqual(['library']);
+    // Another composition, a page, another language and the contract are no part of it.
+    expect(await after(card2('signup-form'))).toEqual([]);
+    expect(await after(card2('account-page'))).toEqual([]);
+    expect(await after({ words: { ...words, fr: { ...words['fr'], changed: 'x' } } })).toEqual([]);
+    one.stop();
+  }, 60_000);
 
   test('a list that is empty, too long or not a list, an id given twice, and a field a block does not take are refused, with nothing said back', async () => {
     const said: string[] = [];
