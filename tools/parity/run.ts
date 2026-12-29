@@ -27,6 +27,7 @@ import type { Kit } from './kit.ts';
 import { oursHtml, writeOurs } from './ours.ts';
 import { PAIRS } from './pairs.ts';
 import type { Pair } from './pairs.ts';
+import { inside, partsOf } from './served.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..');
 const OUT = join(import.meta.dir, 'out');
@@ -87,9 +88,13 @@ function serve(kit: Kit): { readonly address: string; stop(): Promise<void> } {
   const html = (body: string): Response => new Response(body, { headers: { 'content-type': 'text/html' } });
   const css = (body: string): Response => new Response(body, { headers: { 'content-type': 'text/css' } });
   const server = Bun.serve({
+    // This machine only: the folders hold packages and fetched code.
+    hostname: '127.0.0.1',
     port: 0,
     async fetch(request) {
-      const [, first = '', ...rest] = decodeURIComponent(new URL(request.url).pathname).split('/');
+      const parts = partsOf(new URL(request.url).pathname);
+      if (parts === null) return new Response('', { status: 404 });
+      const [first = '', ...rest] = parts;
       if (first === 'fonts.css') return css(fonts);
       if (first === 'reference.css') return css(kit.stylesheet);
       const pair = PAIRS[rest[0] ?? ''];
@@ -98,12 +103,13 @@ function serve(kit: Kit): { readonly address: string; stop(): Promise<void> } {
         const sheet = pair.library === 'shadcn' ? '<link rel="stylesheet" href="/reference.css">' : '';
         return html(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${rest[0]}</title><link rel="stylesheet" href="/fonts.css">${sheet}</head><body style="margin:0"><main style="padding:24px;font-family:${pair.library === 'shadcn' ? "'Geist Variable'" : 'Roboto'},sans-serif"><div id="pane"></div></main><script type="module" src="/script/${pair.library === 'shadcn' ? 'shadcn' : 'mui'}-entry.js"></script></body></html>`);
       }
-      const folder = folders[first];
-      const file = folder === undefined || rest.includes('..') ? undefined : Bun.file(join(folder, ...rest));
-      return file !== undefined && (await file.exists()) ? new Response(file) : new Response('', { status: 404 });
+      const folder = Object.hasOwn(folders, first) ? folders[first] : undefined;
+      const target = folder === undefined ? null : inside(folder, rest);
+      const file = target === null ? null : Bun.file(target);
+      return file !== null && (await file.exists()) ? new Response(file) : new Response('', { status: 404 });
     },
   });
-  return { address: `http://localhost:${server.port}`, stop: () => server.stop(true) };
+  return { address: `http://127.0.0.1:${server.port}`, stop: () => server.stop(true) };
 }
 
 const picture = (png: Uint8Array): Picture => PNG.sync.read(Buffer.from(png));
