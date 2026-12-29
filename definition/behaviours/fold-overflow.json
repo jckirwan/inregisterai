@@ -1,0 +1,31 @@
+{
+  "name": "fold-overflow",
+  "kind": "behaviour",
+  "purpose": "Keeps the items of a row that wraps on one line. Those that do not fit are hidden, and fold is raised with their keys, so the page lists the same ones in a menu. The part \"more\" points at, which holds that menu, is shown only while something is folded. It looks again when the row's width or its items change.",
+  "aliases": ["priority-nav", "overflow-menu", "responsive-toolbar"],
+  "targets": { "web": "../../packages/web/src/behaviours/fold-overflow.ts" },
+  "items": true,
+  "reads": {
+    "more": {
+      "type": "handle",
+      "required": true,
+      "description": "The part that holds the menu of what does not fit. It is hidden while everything fits."
+    }
+  },
+  "raises": { "fold": { "keys": ["string"], "count": "number" } },
+  "aria": { "items": ["hidden"], "more": ["hidden"] },
+  "focus": "When the item with focus is folded, the menu's button.",
+  "wcag": [
+    {
+      "criterion": "1.4.10",
+      "name": "Reflow",
+      "how": "In a narrow place, or with the page zoomed in, the row stays one line and nothing scrolls sideways."
+    },
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "What is folded is out of reach in the row and in reach in the menu, never both.",
+      "alternative": "A menu in the part \"more\" points at that lists each item whose key is folded."
+    }
+  ]
+}

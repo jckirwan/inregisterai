@@ -157,6 +157,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0158](0158-a-call-may-send-files.md) | Proposed, #399, built and waits for the maintainer: a writing call may take a `file` (IR690), sent as a form, handed to a connector apart from the input, and through the gateway for a visitor with a session, within limits | State: API, the gateway |
 | [0159](0159-the-gateway-may-hold-a-calls-stream.md) | Proposed, #399, built and waits for the maintainer: the site's gateway may hold a stream for a call whose token it adds, for as long as the session lasts, within limits | State: API, the gateway |
 | [0164](0164-regions-register-through-the-door.md) | Proposed, #485, built as proposed: `regions` and `defaultRegion` register through the door as languages do, the reader's region wins, and an atom that writes a value reads the page's region | Content, language and region: the content registry |
+| [0165](0165-the-whole-list-of-behaviours.md) | Proposed, #489, built and waits for the maintainer: the closed list of 88 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
 
 ## Status
 

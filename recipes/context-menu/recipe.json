@@ -1,0 +1,7 @@
+{
+  "name": "context-menu",
+  "matches": [],
+  "parity": null,
+  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "notes": "shadcn/ui's Context Menu is the nearest match, but it has no button. This one always shows one, since not everybody can press twice or hold."
+}

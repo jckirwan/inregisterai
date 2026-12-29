@@ -1,0 +1,30 @@
+{
+  "name": "move-between",
+  "kind": "behaviour",
+  "purpose": "Sends the items of several lists beside each other, as the columns of a board, from one list to another. It sits on each list, told its own name and where every list is. Alt with the Left or Right key sends the item that has focus to the list on that side. An item that raises send, from a button of its own, goes one list back (by -1) or on (by 1). A drag lets it go over any of them. Each raises move with the item's key, the list it was in and the one it goes to, and the page keeps which list holds what. Focus follows the item to its new list.",
+  "aliases": ["kanban", "board", "transfer-items", "drag-between-lists"],
+  "targets": { "web": "../../packages/web/src/behaviours/move-between.ts" },
+  "items": true,
+  "reads": {
+    "lane": { "type": "string", "required": true, "description": "The key of the list it sits on." },
+    "lanes": { "type": "parts", "required": true, "description": "Every list of the board, in page order." }
+  },
+  "raises": { "move": { "key": "string", "from": "string", "to": "string", "moved": [{ "key": "string", "lane": "string" }] } },
+  "focus": "On a button of the moved item, in its new list: the first after a move back, the last after a move on.",
+  "keys": ["Alt+ArrowLeft", "Alt+ArrowRight"],
+  "gestures": ["drag"],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Alt with an arrow key sends the item that has focus, and so does a button in it."
+    },
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A drag is never the only way.",
+      "alternative": "A button in each item for each way it can go, which raises send with by set to -1 or 1."
+    },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus goes with the item to its new list, to a button in it." }
+  ]
+}

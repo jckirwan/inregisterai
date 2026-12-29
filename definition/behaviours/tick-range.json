@@ -1,0 +1,18 @@
+{
+  "name": "tick-range",
+  "kind": "behaviour",
+  "purpose": "Shift with a press on a box, or with Space on it, gives every box between it and the last one pressed the same answer, in the rows of a table or a list. Each box in between raises its own change, as if the person had pressed it, so the page keeps one way of knowing what is ticked. The box in a table's header that ticks every row is left out. Without Shift nothing changes.",
+  "aliases": ["shift-select", "select-range", "range-selection"],
+  "targets": { "web": "../../packages/web/src/behaviours/tick-range.ts" },
+  "reads": { "active": { "type": "boolean", "description": "Whether a range may be ticked. Left out, it may." } },
+  "keys": ["Shift+Space"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Shift with Space does what Shift with a press does." },
+    {
+      "criterion": "3.2.2",
+      "name": "On Input",
+      "how": "Only the boxes the person named by its two ends change, and each says its own state.",
+      "alternative": "Each box can be ticked by itself, so nobody has to know of the Shift key."
+    }
+  ]
+}

@@ -258,7 +258,7 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. In the sa
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
-`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
+`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. `wordpress/`, for [a WordPress site](wordpress.md), is written only when `wordpress` is named. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry
 
@@ -547,6 +547,33 @@ Two behaviours for a button. `copy-text` copies the words it reads. `share-link`
 { "button": { "label": "@text.copy", "behaviours": [{ "copy-text": { "text": "@props.code" } }],
   "on copied": { "set": { "local.said": "copied" } }, "on failed": { "set": { "local.said": "failed" } } } }
 ```
+
+### Which behaviour does what
+
+The whole list, with the behaviour, the atom or the browser that does each thing, is in record [0165](decisions/0165-the-whole-list-of-behaviours.md). Each behaviour's reads, events and keys are in [the behaviours reference](reference/behaviours.md). To see one at work, start from its recipe:
+
+| To do this | Behaviour | Recipe |
+|---|---|---|
+| Arrows through a tree | `tree-keys` | `tree` |
+| Tick a range of rows with Shift | `tick-range` | `data-grid` |
+| Turn typed words into tags, and take one away by a key | `tag-entry`, `remove-item` | `tag-field` |
+| Open a menu by a second press or a held finger | `open-context` | `context-menu` |
+| Move the buttons that do not fit into a menu | `fold-overflow` | `action-row` |
+| Make a picture larger and move it | `pan-zoom` | `zoom-picture` |
+| Send a card from one list to another | `move-between` | `board` |
+| Change how two parts share their width | `resize-parts` | `split-view` |
+| Say how many letters are left | `count-left` | `counted-text-area` |
+| Ask before unsaved work is lost | `hold-unsaved` | `edit-form` |
+| List what is wrong in a form | `gather-errors` | `checked-form` |
+| Mark the link to the section in view | `mark-in-view` | `page-contents` |
+| Add more to a list by a button | `show-added` | `load-more-list` |
+| Warn before time runs out, and give more | `time-left` | `time-limit` |
+| Fill the screen, and keep it on | `full-screen`, `keep-awake` | `stage` |
+| Two ends of a range that cannot cross | `keep-apart` | `range-slider` |
+| Change words in place | `edit-keys` | `inline-edit` |
+| Drop or paste a file | `drop-files` | `drop-zone` |
+
+A drag, a swipe or a held finger is never the only way. Each of these has a button or a key that does the same.
 
 ### Buttons that share one save
 
@@ -1089,6 +1116,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form (Laravel: words and scales only). Swift and MAUI carry a brand's [dark side](brands.md#the-dark-side-outside-the-web) and its [more contrast sides](brands.md#more-contrast-outside-the-web). Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `wordpress/` | Only when `targets` names `wordpress`: a block type and a form for each composition an editor can use, and each brand as `theme.json` data ([guide](wordpress.md)) |
 | `contract/names.ts`, `client.ts` | Typed names (with `HelperName`), and a plain client with `ApiError` |
 | `contract/rtk.ts` | The same contract on Redux Toolkit. Written only when `inregister.json` has `"rtk": true`, because it needs `@reduxjs/toolkit` |
 

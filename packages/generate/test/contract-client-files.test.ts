@@ -42,7 +42,7 @@ const recorder = () => {
   const sent: { url: string; init: RequestInit }[] = [];
   return { sent, fetch: async (url: string, init: RequestInit) => (sent.push({ url, init }), Response.json({})) };
 };
-const partsOf = (body: unknown): unknown[] => [...(body as FormData).entries()].map(([name, value]) => [name, typeof value === 'string' ? value : `${value.name} ${value.type} ${value.size}`]);
+const partsOf = (body: unknown): unknown[] => [...(body as FormData).entries()].map(([name, value]) => [name, typeof value === 'string' ? value : `${(value as File).name} ${(value as File).type} ${(value as File).size}`]);
 
 test('is sent as a form, with each file as a part and no type written by hand', async () => {
   const { sent, fetch } = recorder();

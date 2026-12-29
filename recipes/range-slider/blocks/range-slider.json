@@ -1,0 +1,104 @@
+{
+  "name": "range-slider",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Two sliders for the two ends of a range, such as a lowest and a highest price. Neither can pass the other. Each has its own label and is moved by a drag, a press on its line or the arrow keys, and the two numbers are shown as they move. It raises change with both.",
+  "aliases": ["price-range", "min-max-slider", "two-thumb-slider"],
+  "props": {
+    "lowname": { "type": "string", "description": "The name the lower number is sent under." },
+    "highname": { "type": "string", "description": "The name the higher number is sent under." },
+    "low": { "type": "number", "description": "The lower number it starts with." },
+    "high": { "type": "number", "description": "The higher number it starts with." },
+    "min": { "type": "number", "description": "The smallest number." },
+    "max": { "type": "number", "description": "The largest number." },
+    "step?": { "type": "number", "description": "How far one press of an arrow key moves. Left out, 1." },
+    "apart?": { "type": "number", "description": "How far apart the two stay. Left out, 0." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the pair, such as \"Price\"." },
+    "lowlabel": { "shape": "plain", "required": true, "purpose": "Names the lower end, such as \"Lowest\"." },
+    "highlabel": { "shape": "plain", "required": true, "purpose": "Names the higher end, such as \"Highest\"." },
+    "toword": { "shape": "plain", "required": true, "purpose": "The word between the two numbers, such as \"to\"." },
+    "unit": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the numbers count, such as \"euros\". Left out, the numbers stand alone."
+    }
+  },
+  "print": "hidden",
+  "events": { "change": { "low": "number", "high": "number" } },
+  "local": {
+    "lowest": { "shape": "number", "start": 0, "purpose": "The lower number now." },
+    "highest": { "shape": "number", "start": 0, "purpose": "The higher number now." }
+  },
+  "composition": [
+    {
+      "field-group": {
+        "look": "bare",
+        "legend": "@text.label",
+        "children": [
+          {
+            "stack": {
+              "gap": 3,
+              "behaviours": [{ "keep-apart": { "low": "@handle.from", "high": "@handle.to", "gap": "@props.apart" } }],
+              "on pair": { "set": { "local.lowest": "@event.low", "local.highest": "@event.high" } },
+              "children": [
+                {
+                  "text": {
+                    "numbers": "tabular",
+                    "text": {
+                      "@local.lowest": "join",
+                      "with": "@text.toword",
+                      "then": "@local.highest",
+                      "last": "@text.unit"
+                    }
+                  }
+                },
+                {
+                  "stack": {
+                    "gap": 1,
+                    "children": [
+                      { "field-label": { "for": "@handle.from", "text": "@text.lowlabel" } },
+                      {
+                        "slider": {
+                          "field": "@handle.from",
+                          "name": "@props.lowname",
+                          "value": "@props.low",
+                          "min": "@props.min",
+                          "max": "@props.max",
+                          "step": "@props.step",
+                          "handle": "from",
+                          "on change": { "raise": { "change": { "low": "@local.lowest", "high": "@local.highest" } } }
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "stack": {
+                    "gap": 1,
+                    "children": [
+                      { "field-label": { "for": "@handle.to", "text": "@text.highlabel" } },
+                      {
+                        "slider": {
+                          "field": "@handle.to",
+                          "name": "@props.highname",
+                          "value": "@props.high",
+                          "min": "@props.min",
+                          "max": "@props.max",
+                          "step": "@props.step",
+                          "handle": "to",
+                          "on change": { "raise": { "change": { "low": "@local.lowest", "high": "@local.highest" } } }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

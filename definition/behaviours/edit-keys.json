@@ -1,0 +1,22 @@
+{
+  "name": "edit-keys",
+  "kind": "behaviour",
+  "purpose": "For a field that takes the place of the words it changes. It takes focus as it comes, with its words chosen. Enter raises save with the words, or Control with Enter in a field of several lines, and Escape raises giveup. When the field goes, focus goes back to the button that began it.",
+  "aliases": ["inline-edit", "click-to-edit", "editable-text"],
+  "targets": { "web": "../../packages/web/src/behaviours/edit-keys.ts" },
+  "attachesTo": ["input", "textarea"],
+  "reads": {},
+  "raises": { "save": { "value": "string" }, "giveup": {} },
+  "focus": "In the field as it comes, and on the button that began it as it goes, which the page does.",
+  "keys": ["Enter", "Escape"],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Enter saves and Escape gives up.",
+      "alternative": "A button that saves beside the field, for a person who does not know the keys."
+    },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus goes into the field as it comes and back to what began it as it goes." },
+    { "criterion": "3.2.2", "name": "On Input", "how": "Typing changes nothing until the person saves." }
+  ]
+}

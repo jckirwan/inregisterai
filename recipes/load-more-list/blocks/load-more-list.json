@@ -1,0 +1,84 @@
+{
+  "name": "load-more-list",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A list that shows more when a person asks, with a button at its end and never by itself as they scroll. Focus goes to the first of the new ones, so nobody loses their place. The page owns the entries: it hears more, fetches the next ones and gives the longer list. Set more to false when there are no others, and the button goes.",
+  "aliases": ["load-more", "incremental-list", "append-list"],
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "to": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "What is shown so far, each with a key, its words and, when it leads somewhere, its address."
+    },
+    "more": { "type": "boolean", "description": "Whether there are more to ask for." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the list, such as \"Orders\"."
+    },
+    "morelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says, such as \"Show more orders\"."
+    },
+    "shownword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number shown when it changes, such as \"orders shown\"."
+    }
+  },
+  "events": { "more": {} },
+  "composition": [
+    {
+      "stack": {
+        "gap": 3,
+        "children": [
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
+          {
+            "list": {
+              "kind": "bare",
+              "gap": 2,
+              "labelledby": "@handle.name",
+              "behaviours": [{ "show-added": { "more": "@handle.more" } }],
+              "children": [
+                {
+                  "stack": {
+                    "gap": 0,
+                    "each": "@props.entries as one",
+                    "key": "@one.key",
+                    "children": [
+                      {
+                        "link": {
+                          "to": "@one.to",
+                          "label": "@one.label",
+                          "when": "@one.to",
+                          "otherwise": [{ "text": { "text": "@one.label" } }]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "button": {
+              "emphasis": "secondary",
+              "label": "@text.morelabel",
+              "when": "@props.more",
+              "handle": "more",
+              "on press": { "raise": "more" }
+            }
+          },
+          { "announce": { "text": { "@props.entries.length": "join", "with": "@text.shownword" } } }
+        ]
+      }
+    }
+  ]
+}

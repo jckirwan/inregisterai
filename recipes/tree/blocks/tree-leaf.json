@@ -1,0 +1,35 @@
+{
+  "name": "tree-leaf",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One thing at the end of a tree, with nothing in it. A press raises pick with its value. With current it is marked as the one being shown.",
+  "aliases": ["tree-item", "tree-file"],
+  "props": {
+    "value": { "type": "string", "description": "What pick says was picked, such as a file's path." },
+    "icon?": "string:icon",
+    "current?": { "type": "boolean", "description": "Whether this is the one being shown now." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words of the leaf, such as a file's name." }
+  },
+  "events": { "pick": { "value": "string" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "behaviours": [{ "mark-current": { "last": "@props.current", "kind": "true" } }],
+        "children": [
+          {
+            "button": {
+              "emphasis": "text",
+              "align": "start",
+              "icon": "@props.icon",
+              "label": "@text.label",
+              "on press": { "raise": { "pick": { "value": "@props.value" } } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

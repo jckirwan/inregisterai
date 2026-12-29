@@ -30,8 +30,8 @@ const panel = (behaviours: NonNullable<CompositionNode['behaviours']>, on: NonNu
 });
 
 describe('behaviours (0053)', () => {
-  test('the sample has thirty-seven behaviours and its seven sample compositions pass', () => {
-    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'copy-text', 'dialog-role', 'disclose', 'dismiss', 'filter', 'focus-restore', 'fold-when-narrow', 'grid-cells', 'hold-page', 'hold-place', 'hold-together', 'hover-tip', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'menu-role', 'menubar-role', 'open-at-last', 'pick-one', 'pick-option', 'press-one', 'reorder', 'roving-focus', 'scroll-to-top', 'select-one', 'share-link', 'shortcut', 'skip-offscreen', 'slides', 'swipe-dismiss', 'timed-dismiss', 'trap-focus', 'type-ahead', 'within-count']);
+  test('the sample has fifty-seven behaviours and its seven sample compositions pass', () => {
+    expect(Object.keys(SAMPLE.behaviours ?? {}).sort()).toEqual(['active-descendant', 'anchor-position', 'copy-text', 'count-left', 'dialog-role', 'disclose', 'dismiss', 'drop-files', 'edit-keys', 'filter', 'focus-restore', 'fold-overflow', 'fold-when-narrow', 'full-screen', 'gather-errors', 'grid-cells', 'hold-page', 'hold-place', 'hold-together', 'hold-unsaved', 'hover-tip', 'keep-apart', 'keep-awake', 'live-region', 'live-value', 'mark-busy', 'mark-current', 'mark-in-view', 'menu-role', 'menubar-role', 'move-between', 'open-at-last', 'open-context', 'pan-zoom', 'pick-one', 'pick-option', 'press-one', 'remove-item', 'reorder', 'resize-parts', 'roving-focus', 'scroll-to-top', 'select-one', 'share-link', 'shortcut', 'show-added', 'skip-offscreen', 'slides', 'swipe-dismiss', 'tag-entry', 'tick-range', 'time-left', 'timed-dismiss', 'trap-focus', 'tree-keys', 'type-ahead', 'within-count']);
     expect(checkPage([overlay([{ use: 'dismiss', with: { active: open } }, { use: 'trap-focus', with: { active: open } }])])).toEqual([]);
   });
 

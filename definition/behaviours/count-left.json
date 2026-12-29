@@ -1,0 +1,22 @@
+{
+  "name": "count-left",
+  "kind": "behaviour",
+  "purpose": "Says how many more characters fit in a field. It raises count when the page is first drawn and each time the words change, with how many are used and left, whether few are left, and how many are too many. It stops nobody from typing on, so a person can paste, see how much is too much, and cut it down.",
+  "aliases": ["character-count", "characters-left", "counter"],
+  "targets": { "web": "../../packages/web/src/behaviours/count-left.ts" },
+  "attachesTo": ["input", "textarea"],
+  "reads": {
+    "most": { "type": "number", "required": true, "description": "How many characters fit." },
+    "warn": { "type": "number", "description": "How many left counts as few. Left out, a fifth of the most, and never above 20." }
+  },
+  "raises": { "count": { "used": "number", "left": "number", "extra": "number", "near": "boolean", "over": "boolean" } },
+  "wcag": [
+    { "criterion": "3.3.2", "name": "Labels or Instructions", "how": "A person sees how much fits before the form refuses it." },
+    {
+      "criterion": "4.1.3",
+      "name": "Status Messages",
+      "how": "The number changes with each letter, which nobody wants read aloud.",
+      "alternative": "An announce whose words change only when few are left and when there are too many."
+    }
+  ]
+}

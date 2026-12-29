@@ -1,0 +1,7 @@
+{
+  "name": "counted-text-area",
+  "matches": [],
+  "parity": null,
+  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "notes": "No shadcn/ui or MUI component counts for itself."
+}
