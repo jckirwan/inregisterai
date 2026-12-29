@@ -24,7 +24,7 @@ import { blockElementNames, blocksStylesheet } from '../../packages/release/src/
 import { firstStyles } from '../../packages/web/src/server/first-styles.ts';
 import { PAGE } from './page.ts';
 import { siteRuns } from './site.ts';
-import { slowedLike, workTakes } from '../browser/speed.ts';
+import { apart, MOVED, slowedLike, workTakes } from '../browser/speed.ts';
 
 const args = process.argv.slice(2);
 const has = (name: string): boolean => args.includes(`--${name}`);
@@ -179,6 +179,8 @@ for (const [way, route] of Object.entries(ROUTES)) {
   siteBuilt = true;
 }
 
+// Read again once the pages are measured: if the machine's speed moved meanwhile, the figures were not all taken alike.
+const tookAfter = await workTakes();
 // The middle of the runs is held to a budget, so the cost that issues 422 and 441 took out cannot come back unseen.
 const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as Record<(typeof WAYS)[number], Record<string, [number, string]>>;
 const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page", atoms: "The built demo site's atoms page" } as const;
@@ -201,6 +203,7 @@ for (const way of wanted) {
   }
 }
 if (largest !== '') console.log(`\nlargest paint, last run: ${largest}`);
+if (apart(took, tookAfter) > MOVED) console.log(`\nThe machine's speed moved while this ran: the fixed work took ${took.toFixed(1)} ms before and ${tookAfter.toFixed(1)} ms after. Something else was using it. Run this again on a machine left alone before believing a figure near its budget.`);
 console.log(over === 0 ? 'Waking a page a server drew is within budget.' : `${over} over budget.`);
 if (has('profile')) for (const [name, ms] of [...inside].sort((a, b) => b[1] - a[1]).slice(0, 60)) console.log(`${ms.toFixed(1).padStart(8)} ms  ${name}`);
 if (over > 0) process.exit(1);

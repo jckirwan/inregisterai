@@ -46,17 +46,33 @@ const WORK = `(() => {
   return tall + sum < 0 ? 0 : performance.now() - from;
 })()`;
 
-/** What the work takes here, in milliseconds: the middle of five pages. */
-export async function workTakes(): Promise<number> {
+/** What the work took in each of `count` fresh pages, in milliseconds, in the order they ran. */
+export async function workSamples(count: number): Promise<number[]> {
   const browser = await launchBare();
   try {
     const took: number[] = [];
-    for (let at = 0; at < 5; at += 1) took.push(await browser.visit<number>({ address: 'about:blank', before: '', read: WORK, settle: 300, slower: 1 }));
-    return took.sort((a, b) => a - b)[2] as number;
+    for (let at = 0; at < count; at += 1) took.push(await browser.visit<number>({ address: 'about:blank', before: '', read: WORK, settle: 300, slower: 1 }));
+    return took;
   } finally {
     await browser.close();
   }
 }
+
+/**
+ * What the work takes here, in milliseconds: the least of fifteen pages. Whatever else the machine is doing only ever makes a
+ * page slower, so the quickest one is nearest to what the machine can do. The middle of five moved by a tenth from one run to
+ * the next on a machine left alone, and every figure held to a budget moved with it. The least of fifteen moves by a
+ * twentieth.
+ */
+export async function workTakes(): Promise<number> {
+  return Math.min(...(await workSamples(15)));
+}
+
+/** How far apart two readings of `workTakes` are, as a share of the smaller. Over `MOVED`, the machine's speed changed between them. */
+export const apart = (one: number, other: number): number => Math.abs(one - other) / Math.min(one, other);
+
+/** Two readings further apart than this were not taken on a machine at one speed. */
+export const MOVED = 0.08;
 
 /**
  * How many times to slow this machine, for `times` on the machine the budgets were set on. Never under 1: a browser cannot be
