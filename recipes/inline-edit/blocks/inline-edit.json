@@ -16,7 +16,11 @@
       "purpose": "What the button that starts says, such as \"Change\". The words themselves are added after it."
     },
     "savelabel": { "shape": "plain", "required": true, "purpose": "What the button that saves says, such as \"Save\"." },
-    "cancellabel": { "shape": "plain", "required": true, "purpose": "What the button that gives up says, such as \"Cancel\"." }
+    "cancellabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that gives up says, such as \"Cancel\"."
+    }
   },
   "print": "hidden",
   "events": { "save": { "value": "string" } },
@@ -31,6 +35,27 @@
         "align": "center",
         "gap": 2,
         "when": "@local.editing",
+        "otherwise": [
+          {
+            "row": {
+              "narrow": "keep",
+              "align": "center",
+              "gap": 2,
+              "children": [
+                { "text": { "text": "@props.value" } },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "pencil",
+                    "emphasis": "text",
+                    "label": { "@text.editlabel": "join", "with": "@props.value" },
+                    "on press": { "set": { "local.typed": "@props.value", "local.editing": true } }
+                  }
+                }
+              ]
+            }
+          }
+        ],
         "children": [
           {
             "text-field": {
@@ -51,26 +76,11 @@
               "on press": [{ "set": { "local.editing": false } }, { "raise": { "save": { "value": "@local.typed" } } }]
             }
           },
-          { "button": { "emphasis": "text", "label": "@text.cancellabel", "on press": { "set": { "local.editing": false } } } }
-        ],
-        "otherwise": [
           {
-            "row": {
-              "narrow": "keep",
-              "align": "center",
-              "gap": 2,
-              "children": [
-                { "text": { "text": "@props.value" } },
-                {
-                  "button": {
-                    "iconframe": "padded",
-                    "icon": "pencil",
-                    "emphasis": "text",
-                    "label": { "@text.editlabel": "join", "with": "@props.value" },
-                    "on press": { "set": { "local.typed": "@props.value", "local.editing": true } }
-                  }
-                }
-              ]
+            "button": {
+              "emphasis": "text",
+              "label": "@text.cancellabel",
+              "on press": { "set": { "local.editing": false } }
             }
           }
         ]

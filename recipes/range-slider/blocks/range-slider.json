@@ -19,7 +19,11 @@
     "lowlabel": { "shape": "plain", "required": true, "purpose": "Names the lower end, such as \"Lowest\"." },
     "highlabel": { "shape": "plain", "required": true, "purpose": "Names the higher end, such as \"Highest\"." },
     "toword": { "shape": "plain", "required": true, "purpose": "The word between the two numbers, such as \"to\"." },
-    "unit": { "shape": "plain", "required": false, "purpose": "What the numbers count, such as \"euros\". Left out, the numbers stand alone." }
+    "unit": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the numbers count, such as \"euros\". Left out, the numbers stand alone."
+    }
   },
   "print": "hidden",
   "events": { "change": { "low": "number", "high": "number" } },

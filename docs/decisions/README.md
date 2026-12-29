@@ -155,6 +155,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0156](0156-when-a-step-acts-copy-share-and-focus-after-a-move.md) | Proposed, #399, built and waits for the maintainer: a step of an event may wait (`debounce`, `throttle`, `delay`) or act once (IR161); the behaviours `copy-text` and `share-link`; focus goes to the title of the page a person moves to | State: effects and timing; Components: behaviours |
 | [0157](0157-one-judge-for-a-closed-day.md) | Proposed, #399, built and waits for the maintainer: the `open-day` rule judges a day as it is typed too, and the helper `day-refusal` is how a page shows that | State: constraints |
 | [0164](0164-regions-register-through-the-door.md) | Proposed, #485, built as proposed: `regions` and `defaultRegion` register through the door as languages do, the reader's region wins, and an atom that writes a value reads the page's region | Content, language and region: the content registry |
+| [0165](0165-the-whole-list-of-behaviours.md) | Proposed, #489, built and waits for the maintainer: the closed list of 88 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
 
 ## Status
 

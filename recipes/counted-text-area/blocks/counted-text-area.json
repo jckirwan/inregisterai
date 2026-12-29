@@ -13,10 +13,26 @@
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Message\"." },
-    "leftword": { "shape": "plain", "required": true, "purpose": "Said after the number left, such as \"characters left\"." },
-    "overword": { "shape": "plain", "required": true, "purpose": "Said after the number too many, such as \"characters too many\"." },
-    "nearsaid": { "shape": "plain", "required": true, "purpose": "Read out once when few are left, such as \"Few characters left\"." },
-    "oversaid": { "shape": "plain", "required": true, "purpose": "Read out once when there are too many, such as \"Too many characters\"." }
+    "leftword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number left, such as \"characters left\"."
+    },
+    "overword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number too many, such as \"characters too many\"."
+    },
+    "nearsaid": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Read out once when few are left, such as \"Few characters left\"."
+    },
+    "oversaid": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Read out once when there are too many, such as \"Too many characters\"."
+    }
   },
   "print": "hidden",
   "events": { "change": { "value": "string" } },
@@ -60,7 +76,11 @@
             }
           },
           {
-            "field-error": { "for": "@props.field", "text": { "@local.extra": "join", "with": "@text.overword" }, "when": "@local.over" }
+            "field-error": {
+              "for": "@props.field",
+              "text": { "@local.extra": "join", "with": "@text.overword" },
+              "when": "@local.over"
+            }
           },
           {
             "announce": {

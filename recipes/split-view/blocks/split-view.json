@@ -6,7 +6,11 @@
   "aliases": ["splitter", "resizable-panels", "split-pane", "two-panes"],
   "drag": { "does": "share the width between the two parts", "instead": "button" },
   "text": {
-    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the handle, such as \"Width of the list\"." },
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the handle, such as \"Width of the list\"."
+    },
     "narrowerlabel": {
       "shape": "plain",
       "required": true,
@@ -20,7 +24,9 @@
   },
   "slots": ["start", "end"],
   "events": { "resize": { "size": "number" } },
-  "local": { "size": { "shape": "number", "start": 50, "purpose": "The share of the width the first part takes, out of 100." } },
+  "local": {
+    "size": { "shape": "number", "start": 50, "purpose": "The share of the width the first part takes, out of 100." }
+  },
   "composition": [
     {
       "row": {
@@ -42,11 +48,11 @@
                     "icon": "chevron-left",
                     "emphasis": "text",
                     "tap": "compact",
+                    "label": "@text.narrowerlabel",
                     "on press": [
                       { "set": { "local.size": { "@local.size": "plus", "by": -10, "least": 20 } } },
                       { "raise": { "resize": { "size": "@local.size" } } }
-                    ],
-                    "label": "@text.narrowerlabel"
+                    ]
                   }
                 },
                 {
@@ -55,16 +61,14 @@
                     "icon": "ellipsis-vertical",
                     "emphasis": "text",
                     "tap": "compact",
+                    "label": "@text.label",
                     "behaviours": [
-                      {
-                        "resize-parts": { "part": "@handle.start", "size": "@local.size", "controls": "@handle.bar" }
-                      }
+                      { "resize-parts": { "part": "@handle.start", "size": "@local.size", "controls": "@handle.bar" } }
                     ],
                     "on resize": [
                       { "set": { "local.size": "@event.size" } },
                       { "raise": { "resize": { "size": "@event.size" } } }
-                    ],
-                    "label": "@text.label"
+                    ]
                   }
                 },
                 {
@@ -73,17 +77,17 @@
                     "icon": "chevron-right",
                     "emphasis": "text",
                     "tap": "compact",
+                    "label": "@text.widerlabel",
                     "on press": [
                       { "set": { "local.size": { "@local.size": "plus", "by": 10, "most": 80 } } },
                       { "raise": { "resize": { "size": "@local.size" } } }
-                    ],
-                    "label": "@text.widerlabel"
+                    ]
                   }
                 }
               ]
             }
           },
-          { "stack": { "children": [{ "outlet": "end" }] } }
+          { "stack": [{ "outlet": "end" }] }
         ]
       }
     }

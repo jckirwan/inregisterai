@@ -45,8 +45,8 @@
                           "icon": "chevron-left",
                           "emphasis": "text",
                           "tap": "compact",
-                          "when": { "@props.place": "compare", "is": "above", "than": 1 },
                           "label": { "@text.backlabel": "join", "with": "@props.card.label" },
+                          "when": { "@props.place": "compare", "is": "above", "than": 1 },
                           "on press": { "raise": { "send": { "by": -1 } } }
                         }
                       },
@@ -56,8 +56,8 @@
                           "icon": "chevron-right",
                           "emphasis": "text",
                           "tap": "compact",
-                          "when": { "@props.place": "compare", "is": "below", "than": "@props.count" },
                           "label": { "@text.onlabel": "join", "with": "@props.card.label" },
+                          "when": { "@props.place": "compare", "is": "below", "than": "@props.count" },
                           "on press": { "raise": { "send": { "by": 1 } } }
                         }
                       }

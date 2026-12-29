@@ -59,10 +59,15 @@ export const behaviour: Behaviour = {
       dragged = undefined;
       if (key === undefined) return;
       const item = context.items().find(one => one.key === key);
-      const over = lanes.find(one => {
+      const across = lanes.filter(one => {
         const box = one.getBoundingClientRect();
-        // Only across: a list with little in it is short, and is let go on anywhere down its column.
         return event.clientX >= box.left && event.clientX <= box.right;
+      });
+      // Side by side, a list with little in it is short, so a card is let go on anywhere down its column. One above another, as on
+      // a phone, only on the list itself.
+      const over = across.length < 2 ? across[0] : across.find(one => {
+        const box = one.getBoundingClientRect();
+        return event.clientY >= box.top && event.clientY <= box.bottom;
       });
       if (item !== undefined) send(item, over);
     };

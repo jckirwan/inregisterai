@@ -14,10 +14,16 @@
     "copylabel": { "shape": "plain", "required": true, "purpose": "What the copy button says, such as \"Copy\"." },
     "sharelabel": { "shape": "plain", "required": true, "purpose": "What the share button says, such as \"Share\"." },
     "copied": { "shape": "plain", "required": true, "purpose": "Said once it is copied, such as \"Link copied\"." },
-    "failed": { "shape": "plain", "required": true, "purpose": "Said when it is not, such as \"Not copied. Select the link and copy it.\"." }
+    "failed": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when it is not, such as \"Not copied. Select the link and copy it.\"."
+    }
   },
   "print": "hidden",
-  "local": { "said": { "shape": "string", "start": "", "purpose": "What came of the last press: copied, failed or nothing yet." } },
+  "local": {
+    "said": { "shape": "string", "start": "", "purpose": "What came of the last press: copied, failed or nothing yet." }
+  },
   "composition": [
     {
       "stack": {
@@ -29,7 +35,14 @@
               "align": "end",
               "gap": 2,
               "children": [
-                { "text-field": { "name": "@props.name", "readonly": true, "value": "@props.to", "label": "@text.label" } },
+                {
+                  "text-field": {
+                    "name": "@props.name",
+                    "readonly": true,
+                    "value": "@props.to",
+                    "label": "@text.label"
+                  }
+                },
                 {
                   "button": {
                     "emphasis": "secondary",

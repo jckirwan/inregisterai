@@ -12,7 +12,11 @@
   ],
   "props": { "tap?": "scale:tap" },
   "text": {
-    "label": { "shape": "plain", "required": true, "purpose": "What the button that opens the menu says, such as \"Actions for report.pdf\"." }
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that opens the menu says, such as \"Actions for report.pdf\"."
+    }
   },
   "slots": ["body", "items"],
   "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the menu is shown." } },
@@ -57,7 +61,12 @@
               "handle": "panel",
               "behaviours": [
                 {
-                  "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open", "align": "end", "gap": "panel" }
+                  "anchor-position": {
+                    "anchor": "@handle.trigger",
+                    "active": "@local.open",
+                    "align": "end",
+                    "gap": "panel"
+                  }
                 },
                 { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
                 { "hold-page": { "active": "@local.open", "setting": "menu" } },

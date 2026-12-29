@@ -17,9 +17,21 @@
     "more": { "type": "boolean", "description": "Whether there are more to ask for." }
   },
   "text": {
-    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the list, such as \"Orders\"." },
-    "morelabel": { "shape": "plain", "required": true, "purpose": "What the button says, such as \"Show more orders\"." },
-    "shownword": { "shape": "plain", "required": true, "purpose": "Said after the number shown when it changes, such as \"orders shown\"." }
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the list, such as \"Orders\"."
+    },
+    "morelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says, such as \"Show more orders\"."
+    },
+    "shownword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number shown when it changes, such as \"orders shown\"."
+    }
   },
   "events": { "more": {} },
   "composition": [

@@ -4,8 +4,13 @@
   "kind": "composition",
   "purpose": "A branch of a tree: a row that shows and folds what is in it. Put more tree-branch and tree-leaf blocks in it. It starts folded unless startopen is true.",
   "aliases": ["tree-folder", "tree-parent"],
-  "props": { "icon?": "string:icon", "startopen?": { "type": "boolean", "description": "Whether it is open when the page is first drawn." } },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "The words of the branch, such as a folder's name." } },
+  "props": {
+    "icon?": "string:icon",
+    "startopen?": { "type": "boolean", "description": "Whether it is open when the page is first drawn." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words of the branch, such as a folder's name." }
+  },
   "slots": ["items"],
   "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether what is in it is shown." } },
   "composition": [
@@ -22,14 +27,24 @@
               "label": "@text.label",
               "behaviours": [
                 {
-                  "disclose": { "open": "@local.open", "panel": "@handle.inside", "startfolded": { "@props.startopen": "not" } }
+                  "disclose": {
+                    "open": "@local.open",
+                    "panel": "@handle.inside",
+                    "startfolded": { "@props.startopen": "not" }
+                  }
                 }
               ],
               "on expand": { "set": { "local.open": "@event.open" } }
             }
           },
           {
-            "stack": { "gap": 0, "paddingstart": 0, "paddinginline": 4, "handle": "inside", "children": [{ "outlet": "items" }] }
+            "stack": {
+              "gap": 0,
+              "paddingstart": 0,
+              "paddinginline": 4,
+              "handle": "inside",
+              "children": [{ "outlet": "items" }]
+            }
           }
         ]
       }

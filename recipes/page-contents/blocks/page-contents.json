@@ -7,11 +7,21 @@
   "props": {
     "entries": {
       "type": "array",
-      "items": { "type": "object", "properties": { "to": { "type": "string" }, "label": { "type": "string" } }, "required": ["to", "label"] },
+      "items": {
+        "type": "object",
+        "properties": { "to": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["to", "label"]
+      },
       "description": "The parts, in page order: the anchor of each region as \"#name\", and its words."
     }
   },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the list, such as \"On this page\"." } },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the list, such as \"On this page\"."
+    }
+  },
   "print": "hidden",
   "composition": [
     {
@@ -24,7 +34,11 @@
             "stack": {
               "gap": 0,
               "behaviours": ["mark-in-view"],
-              "children": [{ "link": { "to": "@one.to", "label": "@one.label", "each": "@props.entries as one", "key": "@one.to" } }]
+              "children": [
+                {
+                  "link": { "to": "@one.to", "label": "@one.label", "each": "@props.entries as one", "key": "@one.to" }
+                }
+              ]
             }
           }
         ]

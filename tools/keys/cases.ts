@@ -1695,6 +1695,10 @@ export const CASES: readonly Case[] = [
       await page.mouse.move(last.x + last.width / 2, card.y + 4, { steps: 5 });
       await page.mouse.up();
       await expectIn('a drag', '|Sand|Paint');
+      await page.setViewportSize({ width: 340, height: 900 });
+      await settle(page);
+      await page.locator('ir-list p', { hasText: 'Paint' }).click();
+      await expectIn('a press on a card, with the lists one above another', '|Sand|Paint');
       return said;
     },
   },
@@ -1706,9 +1710,10 @@ export const CASES: readonly Case[] = [
       await page.getByRole('button', { name: 'Send' }).click();
       await settle(page);
       const list = (await page.locator('ir-list button').allTextContents()).map(one => one.trim()).join('|');
-      if (list !== 'Name Give the name|Town Give the town') said.push(`the list says ${list}`);
+      // An empty field keeps the browser's own words, whatever they are.
+      if (!/^Name \S.*\|Town \S/.test(list)) said.push(`the list says ${list}`);
       if (!(await page.evaluate(() => document.activeElement?.localName === 'ir-card'))) said.push(`focus is ${await focus(page)}, not the list`);
-      await page.getByRole('button', { name: 'Town Give the town' }).click();
+      await page.getByRole('button', { name: /^Town/ }).click();
       if (!(await page.getByRole('textbox', { name: 'Town' }).evaluate(one => one === document.activeElement))) said.push('a press on Town did not go to its field');
       await page.keyboard.type('Leeds');
       if ((await page.getByRole('textbox', { name: 'Town' }).getAttribute('aria-invalid')) !== null) said.push('Town is still said to be wrong');

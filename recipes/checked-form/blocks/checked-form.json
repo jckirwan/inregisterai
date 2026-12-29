@@ -5,8 +5,16 @@
   "purpose": "A form that lists every field that is not right in one place when it is sent, at its top, each as a button that goes to its field. The words are the ones each field was given, else the browser's. Put the fields in body and tie an action to send. A short form does not need it: the browser shows one at a time.",
   "aliases": ["error-summary-form", "validation-summary", "long-form"],
   "text": {
-    "wrongtitle": { "shape": "plain", "required": true, "purpose": "The title of the list, such as \"These need another look\"." },
-    "sendlabel": { "shape": "plain", "required": true, "purpose": "What the button that sends the form says, such as \"Send\"." }
+    "wrongtitle": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The title of the list, such as \"These need another look\"."
+    },
+    "sendlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that sends the form says, such as \"Send\"."
+    }
   },
   "slots": ["body"],
   "print": "hidden",
@@ -33,16 +41,14 @@
                   "card": {
                     "tone": "danger",
                     "labelledby": "@handle.title",
-                    "handle": "summary",
                     "when": { "@local.wrong.length": "compare", "is": "above", "than": 0 },
+                    "handle": "summary",
                     "children": [
                       {
                         "stack": {
                           "gap": 2,
                           "children": [
-                            {
-                              "heading": { "rank": 2, "size": "small", "text": "@text.wrongtitle", "handle": "title" }
-                            },
+                            { "heading": { "rank": 2, "size": "small", "text": "@text.wrongtitle", "handle": "title" } },
                             {
                               "list": {
                                 "kind": "bare",
@@ -53,10 +59,10 @@
                                     "button": {
                                       "emphasis": "text",
                                       "align": "start",
-                                      "handle": "link",
                                       "label": { "@one.name": "join", "with": "@one.message" },
                                       "each": "@local.wrong as one",
-                                      "key": "@one.key"
+                                      "key": "@one.key",
+                                      "handle": "link"
                                     }
                                   }
                                 ]
@@ -69,7 +75,7 @@
                   }
                 },
                 { "outlet": "body" },
-                { "row": { "children": [{ "button": { "submits": true, "label": "@text.sendlabel" } }] } }
+                { "row": [{ "button": { "submits": true, "label": "@text.sendlabel" } }] }
               ]
             }
           }

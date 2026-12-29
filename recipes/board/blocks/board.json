@@ -8,7 +8,11 @@
   "props": {
     "lanes": {
       "type": "array",
-      "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] },
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
       "description": "The columns, in order, each with a key and its words."
     },
     "entries": {
@@ -27,8 +31,16 @@
       "required": true,
       "purpose": "What the button for the column before says, such as \"Move back\". The card's own words are added after it."
     },
-    "onlabel": { "shape": "plain", "required": true, "purpose": "What the button for the column after says, such as \"Move on\"." },
-    "movedlabel": { "shape": "plain", "required": true, "purpose": "Said when a card has moved, before the column's words, such as \"Moved to\"." }
+    "onlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button for the column after says, such as \"Move on\"."
+    },
+    "movedlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when a card has moved, before the column's words, such as \"Moved to\"."
+    }
   },
   "print": "hidden",
   "events": { "move": { "key": "string", "from": "string", "to": "string" } },
@@ -68,9 +80,7 @@
                             { "set": { "local.moved": { "@local.moved": "dropped", "keys": ["@event.key"] } } },
                             { "set": { "local.moved": { "@local.moved": "added", "with": "@event.moved" } } },
                             { "set": { "local.last": "@event.to" } },
-                            {
-                              "raise": { "move": { "key": "@event.key", "from": "@event.from", "to": "@event.to" } }
-                            }
+                            { "raise": { "move": { "key": "@event.key", "from": "@event.from", "to": "@event.to" } } }
                           ],
                           "children": [
                             {
@@ -84,11 +94,7 @@
                                   "@props.entries": "where",
                                   "tests": [
                                     { "field": "lane", "is": "equals", "to": "@lane.key" },
-                                    {
-                                      "field": "key",
-                                      "is": "not-one-of",
-                                      "to": { "@local.moved": "keys" }
-                                    }
+                                    { "field": "key", "is": "not-one-of", "to": { "@local.moved": "keys" } }
                                   ]
                                 },
                                 "as": "one",
@@ -121,14 +127,14 @@
           },
           {
             "announce": {
-              "each": "@props.lanes as lane",
-              "key": "@lane.key",
               "text": {
                 "@local.last": "match",
                 "to": "@lane.key",
                 "then": { "@text.movedlabel": "join", "with": "@lane.label" },
                 "else": ""
-              }
+              },
+              "each": "@props.lanes as lane",
+              "key": "@lane.key"
             }
           }
         ]

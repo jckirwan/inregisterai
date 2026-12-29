@@ -9,7 +9,9 @@
     "icon?": "string:icon",
     "current?": { "type": "boolean", "description": "Whether this is the one being shown now." }
   },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "The words of the leaf, such as a file's name." } },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words of the leaf, such as a file's name." }
+  },
   "events": { "pick": { "value": "string" } },
   "composition": [
     {

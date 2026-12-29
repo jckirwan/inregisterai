@@ -12,7 +12,11 @@
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Photo of the receipt\"." },
-    "hint": { "shape": "plain", "required": true, "purpose": "The other ways, such as \"Or drop it here, or paste it\"." },
+    "hint": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The other ways, such as \"Or drop it here, or paste it\"."
+    },
     "refused": {
       "shape": "plain",
       "required": true,
@@ -54,7 +58,9 @@
                 },
                 { "text": { "size": "small", "tone": "muted", "text": "@text.hint" } },
                 { "text": { "size": "small", "tone": "danger", "text": "@text.refused", "when": "@local.refused" } },
-                { "announce": { "text": { "@local.refused": "match", "to": true, "then": "@text.refused", "else": "" } } }
+                {
+                  "announce": { "text": { "@local.refused": "match", "to": true, "then": "@text.refused", "else": "" } }
+                }
               ]
             }
           }

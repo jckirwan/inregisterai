@@ -5,13 +5,21 @@
   "purpose": "A part a person can show over the whole screen and keep lit, such as a recipe followed while cooking, a talk or a ticket shown at a door. One button shows it over the whole screen and puts it back, and one keeps the screen from going dark. Where the device cannot show it larger, that button is not there, and where it will not stay lit, that button turns itself off again.",
   "aliases": ["fullscreen-panel", "presentation", "cook-mode", "keep-screen-on"],
   "text": {
-    "fulllabel": { "shape": "plain", "required": true, "purpose": "What the button says before, such as \"Full screen\"." },
+    "fulllabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says before, such as \"Full screen\"."
+    },
     "smalllabel": {
       "shape": "plain",
       "required": true,
       "purpose": "What it says while the part is over the whole screen, such as \"Leave full screen\"."
     },
-    "awakelabel": { "shape": "plain", "required": true, "purpose": "What the button that keeps the screen lit says, such as \"Keep screen on\"." }
+    "awakelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that keeps the screen lit says, such as \"Keep screen on\"."
+    }
   },
   "slots": ["body"],
   "print": "hidden",
@@ -36,7 +44,12 @@
                 {
                   "button": {
                     "emphasis": "secondary",
-                    "label": { "@local.full": "match", "to": true, "then": "@text.smalllabel", "else": "@text.fulllabel" },
+                    "label": {
+                      "@local.full": "match",
+                      "to": true,
+                      "then": "@text.smalllabel",
+                      "else": "@text.fulllabel"
+                    },
                     "behaviours": [{ "full-screen": { "part": "@handle.stage" } }],
                     "on full": { "set": { "local.full": "@event.full" } }
                   }

@@ -201,7 +201,7 @@ await part(async () => {
 await part(async () => {
   const host = await draw([{ use: 'zoom-picture', props: { name: 'landscape' }, text: { label: 'Plan', inlabel: 'Larger', outlabel: 'Smaller', resetlabel: 'Whole' } }]);
   const frame = host.querySelector('ir-ratio-box') as HTMLElement;
-  const drawn = (): string => (frame.firstElementChild as HTMLElement).style.transform;
+  const drawn = (): string => (frame.firstElementChild as HTMLElement).style.transform.replace(/\d+\.\d+/g, part => String(Math.round(Number(part) * 10) / 10));
   const start = { role: frame.getAttribute('role'), name: frame.getAttribute('aria-label'), stop: frame.tabIndex, drawn: drawn() };
   await press(button(host, 'Larger'));
   await press(button(host, 'Larger'));

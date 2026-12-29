@@ -9,17 +9,38 @@
     "name?": { "type": "string", "format": "image", "description": "The registered picture." },
     "picture?": {
       "type": "object",
-      "properties": { "src": { "type": "string" }, "alt": { "type": "string" }, "width": { "type": "number" }, "height": { "type": "number" } },
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
       "required": ["src", "alt"],
       "description": "A picture from content or a call's answer, in place of name."
     },
     "ratio?": "scale:ratio"
   },
   "text": {
-    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the frame, such as \"Floor plan, zoom and move\"." },
-    "inlabel": { "shape": "plain", "required": true, "purpose": "What the button that makes it larger says, such as \"Zoom in\"." },
-    "outlabel": { "shape": "plain", "required": true, "purpose": "What the button that makes it smaller says, such as \"Zoom out\"." },
-    "resetlabel": { "shape": "plain", "required": true, "purpose": "What the button that puts it back says, such as \"Whole picture\"." }
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the frame, such as \"Floor plan, zoom and move\"."
+    },
+    "inlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes it larger says, such as \"Zoom in\"."
+    },
+    "outlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes it smaller says, such as \"Zoom out\"."
+    },
+    "resetlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that puts it back says, such as \"Whole picture\"."
+    }
   },
   "print": "hidden",
   "local": { "zoom": { "shape": "number", "start": 1, "purpose": "How large the picture is drawn, from 1." } },
@@ -58,7 +79,11 @@
                   }
                 },
                 {
-                  "button": { "emphasis": "text", "label": "@text.resetlabel", "on press": { "set": { "local.zoom": 1 } } }
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@text.resetlabel",
+                    "on press": { "set": { "local.zoom": 1 } }
+                  }
                 }
               ]
             }

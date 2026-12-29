@@ -6,16 +6,31 @@
   "aliases": ["session-timeout", "countdown", "held-seat-timer"],
   "props": {
     "active": { "type": "boolean", "description": "Whether the time runs." },
-    "seconds": { "type": "number", "description": "How many seconds there are, from now or from the last press for more." },
+    "seconds": {
+      "type": "number",
+      "description": "How many seconds there are, from now or from the last press for more."
+    },
     "warn?": {
       "type": "number",
       "description": "How many seconds before the end the card is shown. Never under 20, so there is time to press. Left out, 60."
     }
   },
   "text": {
-    "title": { "shape": "plain", "required": true, "purpose": "What is about to end, such as \"Your seats are held a little longer\"." },
-    "leftword": { "shape": "plain", "required": true, "purpose": "Said after the number of seconds, such as \"seconds left\"." },
-    "morelabel": { "shape": "plain", "required": true, "purpose": "What the button says, such as \"I need more time\"." }
+    "title": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What is about to end, such as \"Your seats are held a little longer\"."
+    },
+    "leftword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number of seconds, such as \"seconds left\"."
+    },
+    "morelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says, such as \"I need more time\"."
+    }
   },
   "print": "hidden",
   "events": { "more": {}, "done": {} },
@@ -30,7 +45,12 @@
         "gap": 0,
         "behaviours": [
           {
-            "time-left": { "active": "@props.active", "seconds": "@props.seconds", "warn": "@props.warn", "round": "@local.round" }
+            "time-left": {
+              "active": "@props.active",
+              "seconds": "@props.seconds",
+              "warn": "@props.warn",
+              "round": "@local.round"
+            }
           }
         ],
         "on tick": { "set": { "local.left": "@event.left" } },
@@ -67,9 +87,7 @@
                         "button": {
                           "label": "@text.morelabel",
                           "on press": [
-                            {
-                              "set": { "local.warned": false, "local.round": { "@local.round": "plus", "by": 1 } }
-                            },
+                            { "set": { "local.warned": false, "local.round": { "@local.round": "plus", "by": 1 } } },
                             { "raise": "more" }
                           ]
                         }
@@ -81,7 +99,10 @@
             }
           },
           {
-            "announce": { "urgency": "now", "text": { "@local.warned": "match", "to": true, "then": "@text.title", "else": "" } }
+            "announce": {
+              "urgency": "now",
+              "text": { "@local.warned": "match", "to": true, "then": "@text.title", "else": "" }
+            }
           }
         ]
       }
