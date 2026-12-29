@@ -1,4 +1,4 @@
-import { childLists, isBind, resolveToken, stepSetting } from '@inregister/definition';
+import { childLists, isBind, ownValue, resolveToken, stepSetting, variantKey } from '@inregister/definition';
 import type { CompositionNode, Definition, Floor } from '@inregister/definition';
 import { problemList, warning } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -9,7 +9,7 @@ import { allCards } from './walk.ts';
  * A field drawn in a look of its own (its `look` setting) is held to the floors a field is held to. Filled takes the brand's
  * `--field-filled-surface`; outlined, underlined and bare stand on the page. A brand is held only to the looks a page asks for.
  */
-const FIELDS: readonly string[] = ['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select'];
+export const FIELDS: readonly string[] = ['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select'];
 
 const SURFACES: Readonly<Record<string, string>> = { filled: '--field-filled-surface', outlined: '--color-surface', underlined: '--color-surface', bare: '--color-surface' };
 
@@ -24,15 +24,27 @@ function* fieldsUsed(definition: Definition): Generator<{ readonly node: Composi
   }
 }
 
+/** What a use gives a setting: its own value, or else that of the variant it picks. A variant taken from a value may be any of the block's. */
+function given(definition: Definition, node: CompositionNode, setting: string): readonly unknown[] {
+  const own: unknown = node.props?.[setting];
+  if (own !== undefined) return [own];
+  const variant: unknown = node.props?.['variant'];
+  if (variant === undefined) return [];
+  const sets = Object.values(definition.variants ?? {}).filter(set => set.block === node.use);
+  return sets.flatMap(set => Object.entries(set.variants ?? {}).flatMap(([name, body]) => {
+    const value: unknown = isBind(variant) || variantKey(set, name) === variant ? ownValue(body?.settings, setting) : undefined;
+    return value === undefined ? [] : [value];
+  }));
+}
+
 /** Everything a floor asks for, without the words of why. */
 const pairOf = ({ why: _why, ...asks }: Floor): string => JSON.stringify(Object.entries(asks).sort(([a], [b]) => a.localeCompare(b)));
 
 export function fieldLookFloors(definition: Definition): readonly Floor[] {
   const asked = new Set<string>();
   for (const { node } of fieldsUsed(definition)) {
-    const look: unknown = node.props?.['look'];
     // A look taken from a value may be any of them.
-    for (const one of isBind(look) ? Object.keys(SURFACES) : [look]) {
+    for (const one of given(definition, node, 'look').flatMap(look => (isBind(look) ? Object.keys(SURFACES) : [look]))) {
       const surface = typeof one === 'string' && Object.hasOwn(SURFACES, one) ? SURFACES[one] : undefined;
       if (surface !== undefined) asked.add(surface);
     }
@@ -51,8 +63,8 @@ export function fieldZoom(definition: Definition): Problem[] {
   const out = problemList();
   const scale = definition.scales['size'];
   if (scale === undefined) return out;
-  for (const { node, card, file } of fieldsUsed(definition)) {
-    const size: unknown = node.props?.['size'];
+  const sized = [...fieldsUsed(definition)].flatMap(used => given(definition, used.node, 'size').map(size => ({ ...used, size })));
+  for (const { node, card, file, size } of sized) {
     const step = typeof size === 'string' ? size.trim().split(/\s+/)[0] : undefined;
     const known = scale.steps.find(one => String(one) === step);
     if (known === undefined) continue;
