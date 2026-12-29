@@ -55,6 +55,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`, excep
 | `DATABASE_URL` | Where to keep accepted changes and sign-ins. The scheme picks the store: `postgres://` or `postgresql://`, `mongodb://` or `mongodb+srv://`, `sqlite:<path>`, `file:<folder>`. See [storage](#storage) |
 | `MONGODB_URI` | A MongoDB address, as before. Setting both this and `DATABASE_URL` is an error and the service will not start |
 | `INREGISTER_STORE_MODULE` | A module of your own that opens the stores, for any other database. `DATABASE_URL` is handed to it with any scheme. See [storage](#storage) |
+| `INREGISTER_TOKEN_KEY` | A key of your own, 32 random bytes in base64 (`openssl rand -base64 32`). With it, and a database, the tokens [the registry's gateway](sign-in.md#no-server-the-registrys-gateway) holds are kept there too, sealed, so a restart does not lose them. Not set, they are held in memory only. A value of any other shape stops the start. See [the gateway's tokens](#the-gateways-tokens) |
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, and name a project's owners, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
 | `INREGISTER_BEHIND_PROXY` | `1` when a proxy sits in front of the service and adds the caller's address as the last `X-Forwarded-For` entry, which projects then use to count a caller's tries. It also tells sockets of one client from another. Off by default: with no proxy, that header is written by the caller and is not trusted. Render and the `deploy/` Caddy setup both put a proxy in front |
@@ -387,10 +388,10 @@ The built-in stores, chosen by the scheme of `DATABASE_URL`:
 | Address | Store | Notes |
 |---|---|---|
 | (nothing set) | Memory | Lasts as long as the process. The service warns loudly at start that nothing is saved. `/health` says `saved: false` |
-| `postgres://...` or `postgresql://...` | PostgreSQL | Tables are made at start when missing: `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`. No migration tool |
-| `mongodb://...` or `mongodb+srv://...` | MongoDB | The database is the one named in the string. Collections `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`. `MONGODB_URI` also still works |
+| `postgres://...` or `postgresql://...` | PostgreSQL | Tables are made at start when missing: `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`, and `gateway_sealed` when a token key is set. No migration tool |
+| `mongodb://...` or `mongodb+srv://...` | MongoDB | The database is the one named in the string. Collections of the same names. `MONGODB_URI` also still works |
 | `sqlite:<path>` | SQLite | One file, no server and no new dependency. It uses the SQLite that comes with the runtime (`node:sqlite` on Node 22.5 and later, `bun:sqlite` on Bun). Same tables as PostgreSQL |
-| `file:<folder>` | JSON files | No database at all: `<folder>/definition/` has one JSON file per stored file, `<folder>/auth/` has the sign-in records. Each write goes to a temporary file and is renamed over the real one. One registry process should own a folder |
+| `file:<folder>` | JSON files | No database at all: `<folder>/definition/` has one JSON file per stored file, `<folder>/auth/` has the sign-in records, `<folder>/gateway/` the sealed tokens. Each write goes to a temporary file and is renamed over the real one. One registry process should own a folder |
 
 `sqlite:` and `file:` addresses take a path written any of these ways, and they work the same on Windows: `sqlite:data/registry.db`, `sqlite:/var/lib/registry.db`, `sqlite:C:/data/registry.db`, `sqlite:///C:/data/registry.db`, `file:data/store`, `file:///C:/data/store`. A relative path is read from the folder the service runs in. A bare drive letter such as `C:\data` is refused with a message that says to write `sqlite:C:\data` or `file:C:\data`.
 
@@ -407,7 +408,21 @@ export async function openAuthStore(url: string): Promise<AuthStore> { /* the sa
 
 `url` is the value of `DATABASE_URL`, which may use any scheme when a module is set. The module is a path (`./my-store.mjs`, read from the folder the service runs in), a `file:` address, or a package name. It is loaded at start, so a module that is missing or lacks either function stops the service early with a message that says so. The code for the built-in stores in `packages/service/src` (`postgres-store.ts`, `sqlite-store.ts`, `file-store.ts`, and the MongoDB ones in `store.ts`) are worked examples, and `packages/service/test/` holds the behaviour every store is held to. To add a store to the product itself, return it from `openDatabase` in `packages/service/src/stores.ts` and teach `kindOfAddress` its scheme.
 
+A module may also export `openSealedStore(url)`, for [the gateway's tokens](#the-gateways-tokens). Without it they are held in memory only, and the log says so.
+
+### The gateway's tokens
+
+A site's token, set at `PUT /gateway/tokens`, is held in memory. With `INREGISTER_TOKEN_KEY` set it is kept in the same database too, so a registry that starts again still has it ([0136](decisions/0136-the-registry-gateway-could-keep-tokens-sealed.md)).
+
+- Each registry, and each project, has one record: its tokens, its settings and what each is for. It is sealed with AES-256-GCM. The database sees only the sealed text, in `gateway_sealed` (a table, a collection, or the folder `gateway/`).
+- Keep the key apart from the database and its copies. Whoever has both can read the tokens. Whoever has only one cannot.
+- A token is read back only when the call and the API it was set for are unchanged. If they changed while the registry was down, it is dropped, and must be set again.
+- **Changing the key** means setting the tokens again. A record sealed with another key is not read: the log says so once, and it is left in place until tokens are set again or taken away.
+- An old copy of the database holds the tokens it had then. When a token leaks, end it where it was made, not only here.
+
 ### Mistakes it catches at start
+
+- `INREGISTER_TOKEN_KEY is not 32 bytes in base64.` The message never repeats what was given.
 
 - `Both DATABASE_URL and MONGODB_URI are set. Set only one: the registry keeps its changes in one database.`
 - A `DATABASE_URL` that starts with a drive letter, not a scheme, is refused and the message says what to write instead.

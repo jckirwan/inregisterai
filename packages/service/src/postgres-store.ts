@@ -6,6 +6,7 @@
  */
 import postgres from 'postgres';
 import type { Sql } from 'postgres';
+import type { SealedStore } from './sealed.ts';
 import type { AuthStore, ClientRecord, LoginBinding, Store, StoredFile, TokenRecord } from './store.ts';
 
 /** A table name is put into the statement as an identifier, so it must be plain. */
@@ -154,6 +155,36 @@ export async function postgresAuthStore(url: string): Promise<AuthStore> {
     },
     async saveBinding({ login, githubId }) {
       await sql`insert into auth_logins (login, github_id) values (${login}, ${githubId}) on conflict (login) do update set github_id = excluded.github_id`;
+    },
+    async close() {
+      await sql.end({ timeout: 5 });
+    },
+  };
+}
+
+/**
+ * The gateway's sealed records in PostgreSQL, one row for each registry, in a table of their own (record 0136). It makes
+ * its own connection.
+ */
+export async function postgresSealedStore(url: string, tableName = 'gateway_sealed'): Promise<SealedStore> {
+  const table = plain(tableName);
+  const sql = connect(url);
+  try {
+    await prepare(sql, [`create table if not exists ${table} (name text primary key, sealed text not null, at text not null)`]);
+  } catch (problem) {
+    await sql.end({ timeout: 1 }).catch(() => undefined);
+    throw problem;
+  }
+  return {
+    async load(name) {
+      const rows = await sql<{ readonly sealed: string }[]>`select sealed from ${sql(table)} where name = ${name}`;
+      return rows[0]?.sealed;
+    },
+    async save(name, sealed) {
+      await sql`insert into ${sql(table)} (name, sealed, at) values (${name}, ${sealed}, ${new Date().toISOString()}) on conflict (name) do update set sealed = excluded.sealed, at = excluded.at`;
+    },
+    async drop(name) {
+      await sql`delete from ${sql(table)} where name = ${name}`;
     },
     async close() {
       await sql.end({ timeout: 5 });

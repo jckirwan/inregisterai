@@ -4,6 +4,7 @@
  *
  *   <dir>/definition/<one file per stored definition file>.json
  *   <dir>/auth/tokens.json, clients.json, logins.json   (one file per kind of sign-in record)
+ *   <dir>/gateway/<one file per registry>.json           (the gateway's tokens, sealed, only with INREGISTER_TOKEN_KEY)
  *
  * Every write goes to a temporary file in the same folder and is then renamed over the real one, so a crash never
  * leaves half a file. One save writes all its files to temporary files first, then renames them into place.
@@ -13,6 +14,7 @@ import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, writeFileSync
 import { join } from 'node:path';
 import { addressToPath } from './address.ts';
 import type { PathRules } from './address.ts';
+import type { SealedStore } from './sealed.ts';
 import type { AuthStore, ClientRecord, LoginBinding, Store, StoredFile, TokenRecord } from './store.ts';
 
 /** Where a `file:` address points: `file:data/store`, `file:C:/data/store` or `file:///abs/store`. */
@@ -60,12 +62,12 @@ function writeAllAtomic(items: readonly { path: string; text: string }[]): void 
   }
 }
 
-/** Writes a file whole or not at all. */
-function writeAtomic(path: string, text: string): void {
+/** Writes a file whole or not at all. `mode` is who may read it, on a system that has such a thing. */
+function writeAtomic(path: string, text: string, mode?: number): void {
   counter += 1;
   const temp = `${path}.${process.pid}.${counter}.tmp`;
   try {
-    writeFileSync(temp, text);
+    writeFileSync(temp, text, mode === undefined ? {} : { mode });
     renameReplacing(temp, path);
   } catch (problem) {
     rmSync(temp, { force: true });
@@ -168,6 +170,20 @@ export async function fileAuthStore(url: string): Promise<AuthStore> {
       once(() => {
         logins.write([...logins.read().filter(other => other.login !== binding.login), binding]);
       }),
+    close: () => once(() => undefined),
+  };
+}
+
+/** The gateway's sealed records as JSON files in `<dir>/gateway`, one for each registry (record 0136). Only this user may read them. */
+export async function fileSealedStore(url: string): Promise<SealedStore> {
+  const dir = join(filePath(url), 'gateway');
+  mkdirSync(dir, { recursive: true });
+  const place = (name: string): string => join(dir, `${encodeURIComponent(name)}.json`);
+  const once = queue();
+  return {
+    load: name => once(() => readJson<{ readonly sealed: string }>(place(name))?.sealed),
+    save: (name, sealed) => once(() => writeAtomic(place(name), `${JSON.stringify({ name, sealed, at: new Date().toISOString() }, null, 2)}\n`, 0o600)),
+    drop: name => once(() => rmSync(place(name), { force: true })),
     close: () => once(() => undefined),
   };
 }

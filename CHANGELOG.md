@@ -12,6 +12,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A call's `changes` may name the `version` field of its answer. When the backend signals a change with its version, a page whose answer has that version already does not ask again. So an action's `invalidates` and the signal for the same change are one request, not two. `follow` now gives `onSignal` the key's value: a site with a `followKey` of its own hands it on, and asks each time, as before, until it does ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - IR687: `changes.version` must name a text or a number at the top of what the call returns.
 - An action may name the `version` field of its call's answer, beside `invalidates`: the version its change made. When the backend's signal reaches the page before the action's own answer, the page has asked already, and it does not ask again if what it got has that version. So an action and its signal are one request in either order ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- The registry's gateway keeps its site tokens past a restart, when its owner sets `INREGISTER_TOKEN_KEY` and a database. They are sealed with that key, and used only where they were set to go. With no key they are held in memory, as before ([guide](docs/registry.md#the-gateways-tokens), [0136](docs/decisions/0136-the-registry-gateway-could-keep-tokens-sealed.md), #470).
+- A site token may be set with `expires`, a time after which it is not sent and is forgotten (#470).
+- A store module may export `openSealedStore`, for those tokens (#470).
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
 
 ### Changed

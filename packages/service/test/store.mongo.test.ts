@@ -6,9 +6,9 @@ import { createServer } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { MongoClient } from 'mongodb';
-import { mongoAuthStore, mongoStore } from '../src/store.ts';
+import { mongoAuthStore, mongoSealedStore, mongoStore } from '../src/store.ts';
 import type { AuthStore, Store } from '../src/store.ts';
-import { authStoreContract, storeContract } from './store-contract.ts';
+import { authStoreContract, sealedStoreContract, storeContract } from './store-contract.ts';
 
 // The shared expectations every store meets are in store-contract.ts. Here they run against a real MongoDB (started
 // here when mongod is installed), and then the cases only MongoDB has. Without mongod they pass and say so.
@@ -116,6 +116,8 @@ authStoreContract('mongodb', {
   },
   unavailable: () => unavailable,
 });
+
+sealedStoreContract('mongodb', { open: key => mongoSealedStore(uri, `sealed_${key}`), unavailable: () => unavailable });
 
 describe('mongoStore (a real MongoDB)', () => {
   needs('the files are kept in the database the URI names, one document per file keyed by path', async () => {
