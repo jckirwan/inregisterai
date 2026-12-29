@@ -1,3 +1,4 @@
+import { holdsFocus } from '../blocks/root.ts';
 import { truth, type Behaviour } from './behaviour.ts';
 
 /** How long a note stays when the brand does not say (`--notice-time`), in milliseconds. */
@@ -62,7 +63,7 @@ export const behaviour: Behaviour = {
         if (now && !active) {
           left = context.time('notice-time', STAY);
           pointed = false;
-          focused = element.contains(element.ownerDocument.activeElement);
+          focused = holdsFocus(element);
           active = true;
           run();
         } else if (!now && active) {

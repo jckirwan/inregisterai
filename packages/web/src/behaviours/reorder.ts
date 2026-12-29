@@ -1,3 +1,4 @@
+import { focusedIn } from '../blocks/root.ts';
 import { setAttr, text, type Behaviour, type Item } from './behaviour.ts';
 
 /** The ways a move button inside an item can point, as `button`'s `move` says. */
@@ -53,7 +54,7 @@ export const behaviour: Behaviour = {
       const item = items[from];
       if (item === undefined) return;
       event.preventDefault();
-      const active = element.ownerDocument.activeElement;
+      const active = focusedIn(element);
       // Focus on a move button's real button is kept as that move button, so it can pass to the other one at an end.
       const used = active instanceof HTMLElement && item.element.contains(active) ? (active.closest<HTMLElement>('[move]') ?? active) : item.control;
       ask(items, from, from + step, used);
@@ -116,7 +117,7 @@ export const behaviour: Behaviour = {
         const way = done.focus.getAttribute('move');
         const other = way === 'up' ? moveButton(item, 'down') : way === 'down' ? moveButton(item, 'up') : null;
         const target = done.focus.hasAttribute('inert') && other !== null ? controlOf(other) : way === null ? done.focus : controlOf(done.focus);
-        if (target.isConnected && element.ownerDocument.activeElement !== target) target.focus();
+        if (target.isConnected && focusedIn(target) !== target) target.focus();
       }
       const duration = context.motion('motion-quick');
       const now = item.element.getBoundingClientRect?.();

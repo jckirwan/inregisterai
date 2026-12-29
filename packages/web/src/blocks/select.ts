@@ -2,6 +2,7 @@ import { reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 import { FIELD_CLASSES, IrField, fieldLook, floatingLabel, markRequired, reaches } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
+import { focusedIn } from './root.ts';
 
 /**
  * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
@@ -63,7 +64,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     if (label === undefined) return;
     // With nothing chosen at all, as `value: ""` with no placeholder draws it, the label rests too.
     const picked = select.selectedOptions[0];
-    const lifted = this.getAttribute('labelplace') === 'raised' || (picked !== undefined && !picked.disabled) || document.activeElement === select;
+    const lifted = this.getAttribute('labelplace') === 'raised' || (picked !== undefined && !picked.disabled) || focusedIn(select) === select;
     label.className = floatingLabel(lifted);
   }
 

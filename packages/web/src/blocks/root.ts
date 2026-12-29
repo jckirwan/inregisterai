@@ -13,3 +13,8 @@ export function rootOf(node: Node): Document | ShadowRoot {
 export function focusedIn(node: Node): Element | null {
   return rootOf(node).activeElement;
 }
+
+/** Whether focus is in an element, or in a part it holds, whose host then counts as the element with focus. */
+export function holdsFocus(element: Element): boolean {
+  return element.contains(focusedIn(element));
+}

@@ -1,4 +1,5 @@
-import { moveFocus } from '../quiet-focus.ts';
+import { holdsFocus, rootOf } from '../blocks/root.ts';
+import { deepFocus, moveFocus } from '../quiet-focus.ts';
 import { partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
 
 /**
@@ -18,21 +19,30 @@ export const behaviour: Behaviour = {
     let lastOutside: HTMLElement | null = null;
     const doc = element.ownerDocument;
     const onFocusIn = (event: FocusEvent): void => {
-      if (event.target instanceof HTMLElement && !element.contains(event.target)) lastOutside = event.target;
+      // The path starts at what took focus, where the target the document sees is the host of the part it is in (0051).
+      const [to] = event.composedPath();
+      if (to instanceof HTMLElement && !event.composedPath().includes(element)) lastOutside = to;
     };
     doc.addEventListener('focusin', onFocusIn, true);
+    /** The atom's own part, once it is in one: the document is not told of focus that moves inside a part. */
+    let part: ShadowRoot | undefined;
     return {
       update(reads) {
         const now = truth(reads['active']);
+        const root = rootOf(element);
+        if (part === undefined && 'host' in root) {
+          part = root;
+          part.addEventListener('focusin', onFocusIn as EventListener, true);
+        }
         if (now && !active) {
-          const focused = doc.activeElement;
-          back = focused instanceof HTMLElement && focused !== doc.body && !element.contains(focused) ? focused : lastOutside;
+          const focused = deepFocus(doc);
+          back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : lastOutside;
           if (truth(reads['into'])) {
             // Once every behaviour on the atom has run, so the atom is shown and placed before focus goes in.
             queueMicrotask(() => {
-              if (element.hidden || element.contains(doc.activeElement)) return;
-              const part = partAt(element, reads['to']);
-              const stops = part === null ? [] : tabbable(part);
+              if (element.hidden || holdsFocus(element)) return;
+              const aim = partAt(element, reads['to']);
+              const stops = aim === null ? [] : tabbable(aim);
               // A grid or a list that holds one stop for the Tab key keeps it on what a person came for, such as the picked day.
               const first = stops.find(one => one.getAttribute('tabindex') === '0') ?? stops[0];
               if (first !== undefined) return moveFocus(first);
@@ -48,8 +58,8 @@ export const behaviour: Behaviour = {
           // After every behaviour on the atom has run, and after a modal window has closed, so focus can leave it.
           queueMicrotask(() => {
             // A person who has already moved on, past the atom, keeps their place.
-            const at = doc.activeElement;
-            if (at !== null && at !== doc.body && at !== to && !element.contains(at)) return;
+            const at = deepFocus(doc);
+            if (at !== null && at !== doc.body && at !== to && !holdsFocus(element)) return;
             if (to?.isConnected === true && to.closest('[inert]') === null) moveFocus(to);
           });
         }
@@ -57,6 +67,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         doc.removeEventListener('focusin', onFocusIn, true);
+        part?.removeEventListener('focusin', onFocusIn as EventListener, true);
       },
     };
   },

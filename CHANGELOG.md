@@ -23,6 +23,11 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
   - An action that changes what a call is asked with and names that call in `invalidates`, such as a search. So did an action whose `runs` names another that marks the same call old.
   - A change the backend signals, on a site showing more than 16 entries of one call. An entry with a live key of its own is also left alone when only another entry changed.
   - A visitor's call that a site's own code asks as the sign-in arrives.
+- Focus in a part with a shadow root of its own goes where it goes in the page ([0051](docs/decisions/0051-several-parts-on-one-page.md), #454). The atoms and behaviours asked the document what has focus, and it names only the part's host. In such a part:
+  - A window opened before the runtime arrived, or from an item of a menu, gives focus back to what opened it, or to the menu's button, as it closes. It went to the part's last control, or nowhere.
+  - `trap-focus` lets Tab go through a window. Each press went back to its first control.
+  - `focus-restore` gives focus back, `reorder` keeps it on the item's move buttons, and `timed-dismiss` waits while focus is inside.
+  - A combobox with `autoselect` has its first choice ready, a label inside a field lifts on focus, and a reason shown on request stays while its control has focus.
 - A page a server drew for a signed-in visitor, asked for again without `inSteps` while it is still waking and after that visitor has left, is drawn from nothing. What was typed on it was kept. With `inSteps` it already went.
 
 ### Upgrading from 0.22.1
