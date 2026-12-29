@@ -1,0 +1,99 @@
+{
+  "name": "counted-text-area",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A field of several lines that says how many more characters fit. A person may type on past the end, sees how many are too many, and cuts them. A screen reader is told once when few are left and once when there are too many, not at every letter. What a form sends must be checked again by the backend.",
+  "aliases": ["character-count", "textarea-counter", "message-field"],
+  "props": {
+    "field": { "type": "string", "description": "The name of the field on the page." },
+    "name": { "type": "string", "description": "The name the words are sent under." },
+    "most": { "type": "number", "description": "How many characters fit." },
+    "value?": { "type": "string", "description": "The words it starts with." },
+    "required?": { "type": "boolean", "description": "It must be filled in before the form is sent." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Message\"." },
+    "leftword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number left, such as \"characters left\"."
+    },
+    "overword": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said after the number too many, such as \"characters too many\"."
+    },
+    "nearsaid": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Read out once when few are left, such as \"Few characters left\"."
+    },
+    "oversaid": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Read out once when there are too many, such as \"Too many characters\"."
+    }
+  },
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "left": { "shape": "number", "start": 0, "purpose": "How many more characters fit." },
+    "extra": { "shape": "number", "start": 0, "purpose": "How many are too many." },
+    "near": { "shape": "boolean", "start": false, "purpose": "Whether few are left." },
+    "over": { "shape": "boolean", "start": false, "purpose": "Whether there are too many." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          { "field-label": { "for": "@props.field", "text": "@text.label" } },
+          {
+            "text-area": {
+              "field": "@props.field",
+              "name": "@props.name",
+              "value": "@props.value",
+              "required": "@props.required",
+              "behaviours": [{ "count-left": { "most": "@props.most" } }],
+              "on count": {
+                "set": {
+                  "local.left": "@event.left",
+                  "local.extra": "@event.extra",
+                  "local.near": "@event.near",
+                  "local.over": "@event.over"
+                }
+              },
+              "on change": { "raise": { "change": { "value": "@event.value" } } }
+            }
+          },
+          {
+            "text": {
+              "size": "small",
+              "tone": "muted",
+              "numbers": "tabular",
+              "text": { "@local.left": "join", "with": "@text.leftword" },
+              "when": { "@local.over": "not" }
+            }
+          },
+          {
+            "field-error": {
+              "for": "@props.field",
+              "text": { "@local.extra": "join", "with": "@text.overword" },
+              "when": "@local.over"
+            }
+          },
+          {
+            "announce": {
+              "text": {
+                "@local.over": "match",
+                "to": true,
+                "then": "@text.oversaid",
+                "else": { "@local.near": "match", "to": true, "then": "@text.nearsaid", "else": "" }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

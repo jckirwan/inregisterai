@@ -1,0 +1,21 @@
+{
+  "name": "remove-item",
+  "kind": "behaviour",
+  "purpose": "Delete or Backspace on an item of the atom raises dropitem with its key and its place, and the page takes it from its list. Focus goes to the next item, or the one before. In a field the two keys take away a letter, as always.",
+  "aliases": ["delete-key", "removable-items", "backspace-remove"],
+  "targets": { "web": "../../packages/web/src/behaviours/remove-item.ts" },
+  "items": true,
+  "reads": {},
+  "raises": { "dropitem": { "key": "string", "index": "number" } },
+  "focus": "On the next item once one is gone, else on the one before, which the page does for anything with focus that goes.",
+  "keys": ["Delete", "Backspace"],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The keys do what the item's own button does.",
+      "alternative": "A button in each item that takes it away, so nobody has to know of the keys."
+    },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus goes to the next item, never back to the top of the page." }
+  ]
+}

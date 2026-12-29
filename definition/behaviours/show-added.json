@@ -1,0 +1,18 @@
+{
+  "name": "show-added",
+  "kind": "behaviour",
+  "purpose": "After a press on the button that asks for more of a list, moves focus to the first of the new items once they are there, to its first link or button or to the item itself, so a person goes on where the list went on. A person who has moved on to something else meanwhile stays there.",
+  "aliases": ["load-more", "focus-new-items", "append-focus"],
+  "targets": { "web": "../../packages/web/src/behaviours/show-added.ts" },
+  "items": true,
+  "reads": { "more": { "type": "handle", "required": true, "press": true, "description": "The button that asks for more." } },
+  "focus": "On the first new item, once, after a press on the button that asked for more.",
+  "wcag": [
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "Focus goes to where the new items begin, not to the end of the list or the top of the page."
+    },
+    { "criterion": "3.2.1", "name": "On Focus", "how": "Focus moves only after a press that asked for more." }
+  ]
+}

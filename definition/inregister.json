@@ -51,7 +51,26 @@
     "../recipes/timeline/blocks",
     "../recipes/toast/blocks",
     "../recipes/toggle-group/blocks",
-    "../recipes/tooltip/blocks"
+    "../recipes/tooltip/blocks",
+    "../recipes/action-row/blocks",
+    "../recipes/board/blocks",
+    "../recipes/checked-form/blocks",
+    "../recipes/context-menu/blocks",
+    "../recipes/counted-text-area/blocks",
+    "../recipes/drop-zone/blocks",
+    "../recipes/edit-form/blocks",
+    "../recipes/inline-edit/blocks",
+    "../recipes/load-more-list/blocks",
+    "../recipes/page-contents/blocks",
+    "../recipes/show-password/blocks",
+    "../recipes/range-slider/blocks",
+    "../recipes/share-bar/blocks",
+    "../recipes/split-view/blocks",
+    "../recipes/stage/blocks",
+    "../recipes/tag-field/blocks",
+    "../recipes/time-limit/blocks",
+    "../recipes/tree/blocks",
+    "../recipes/zoom-picture/blocks"
   ],
   "pictureHosts": ["pictures.example.com"]
 }

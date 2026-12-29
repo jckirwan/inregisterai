@@ -40,6 +40,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - Variant sets for 22 more atoms, as recipes made only of steps: amount, date-time, quote, rich-text, field-label, list, link, outside-link, divider, icon, image, video, ratio-box, stack, bar, overlay, table and the five other fields. Looks of the product's own say `ir`, such as `ir.stat`. [The guide](docs/variants.md#the-sets-that-ship) lists every set, and says why 35 atoms have none (#473).
 - A variant may give a field its `look`: `outlined`, `filled` or `underlined`. So `mui.filled` and `mui.standard` are there for every field but the file, colour and slider ones. The floors for a field, and IR535, read the look and size a variant gives ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), #473).
 - Regions register through the door, as languages do ([0164](docs/decisions/0164-regions-register-through-the-door.md), #485). `regions` and `defaultRegion` in `inregister.json`, both optional, say which regions a site writes for and which one a page is for when nobody gives it one. `ir-page` takes a `region`, the registry serves `/pages/<name>?region=NZ`, and `find` and `get` show the regions. A code that is not a region is refused (IR228), and so is a default that is not listed (IR229).
+- Twenty behaviours, which finish the closed list: `tree-keys`, `tick-range`, `remove-item`, `tag-entry`, `open-context`, `fold-overflow`, `pan-zoom`, `move-between`, `resize-parts`, `count-left`, `hold-unsaved`, `gather-errors`, `mark-in-view`, `show-added`, `time-left`, `full-screen`, `keep-awake`, `keep-apart`, `edit-keys` and `drop-files`. The whole list of 88, with where each one lives or why it is left out, is in [0165](docs/decisions/0165-the-whole-list-of-behaviours.md) ([guide](docs/definition-format.md#which-behaviour-does-what), #489).
+- Nineteen recipes: `tree`, `tag-field`, `context-menu`, `action-row`, `zoom-picture`, `board`, `split-view`, `counted-text-area`, `edit-form`, `checked-form`, `page-contents`, `load-more-list`, `time-limit`, `stage`, `range-slider`, `inline-edit`, `drop-zone`, `show-password` and `share-bar` (#489).
+- In the `data-grid` recipe, Shift with a press or with Space ticks every row from the last one ticked (#489).
 - `bun run sign-in --keycloak` runs both sign-in recipes against Keycloak, a real identity provider, in a container and with no account. `bun run sign-in` does the same with a provider you have an account with ([guide](docs/sign-in-providers.md), #499).
 
 ### Changed
@@ -50,6 +53,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
 - `find` lists a set of looks after a recipe that does a job, where both fit a search as well (#473).
 - `day-refusal` asks the `open-day` rule, so a closed day typed in a `date-range` is refused for the reason the constraint gives when the form is sent. An end on a closed day before its start now says so ([0157](docs/decisions/0157-one-judge-for-a-closed-day.md), #399).
+- `context-menu` is a recipe of its own, and no longer another name for `menu` (#489).
 
 ### Fixed
 

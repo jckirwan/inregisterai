@@ -164,7 +164,8 @@
                     "direction": "@local.direction",
                     "sortable": true
                   }
-                }
+                },
+                { "tick-range": { "active": "@props.selectable" } }
               ],
               "headers": [
                 {

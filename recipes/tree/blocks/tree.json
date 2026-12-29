@@ -1,0 +1,32 @@
+{
+  "name": "tree",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A tree of things inside things, such as folders and files or the pages of a guide. Put tree-branch and tree-leaf in it. It is one stop for the Tab key: the arrow keys go through what is shown, open a branch and fold it, and a letter goes to the next one that starts with it. A tree made of atoms and the tree-keys behaviour.",
+  "aliases": ["tree-view", "file-tree", "nested-list", "folder-tree"],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the tree, such as \"Files\"."
+    }
+  },
+  "slots": ["items"],
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "children": [
+          { "text": { "unseen": true, "text": "@text.label", "handle": "name" } },
+          {
+            "stack": {
+              "gap": 0,
+              "behaviours": [{ "tree-keys": { "by": "@handle.name" } }],
+              "children": [{ "outlet": "items" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

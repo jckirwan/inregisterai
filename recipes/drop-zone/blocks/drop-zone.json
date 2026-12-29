@@ -1,0 +1,71 @@
+{
+  "name": "drop-zone",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A place to give a file: choose it with the browser's own chooser, let it go anywhere on the card, or paste it. It is one file field, so the file is sent under one name however it came. The card is marked while a file is carried over it, and says so when a file is not of a kind it takes. It raises change with the file's name. The backend must check the file again.",
+  "aliases": ["dropzone", "file-drop", "upload-area"],
+  "drag": { "does": "give a file from another window", "instead": "file-field" },
+  "props": {
+    "name": { "type": "string", "description": "The name the file is sent under." },
+    "accept?": { "type": "string", "description": "The kinds it takes, such as \"image/*,.pdf\"." },
+    "required?": { "type": "boolean", "description": "A file must be given before the form is sent." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Photo of the receipt\"." },
+    "hint": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The other ways, such as \"Or drop it here, or paste it\"."
+    },
+    "refused": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Shown and read out when a file is not taken, such as \"Only one picture or PDF\"."
+    }
+  },
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "over": { "shape": "boolean", "start": false, "purpose": "Whether a file is being carried over the card." },
+    "refused": { "shape": "boolean", "start": false, "purpose": "Whether the last file was not taken." }
+  },
+  "composition": [
+    {
+      "card": {
+        "emphasis": "dashed",
+        "picked": "@local.over",
+        "behaviours": [{ "drop-files": { "field": "@handle.file" } }],
+        "on over": { "set": { "local.over": "@event.over" } },
+        "on refused": { "set": { "local.refused": true } },
+        "children": [
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                { "field-label": { "for": "@handle.file", "text": "@text.label" } },
+                {
+                  "file-field": {
+                    "field": "@handle.file",
+                    "name": "@props.name",
+                    "accept": "@props.accept",
+                    "required": "@props.required",
+                    "handle": "file",
+                    "on change": [
+                      { "set": { "local.refused": false } },
+                      { "raise": { "change": { "value": "@event.value" } } }
+                    ]
+                  }
+                },
+                { "text": { "size": "small", "tone": "muted", "text": "@text.hint" } },
+                { "text": { "size": "small", "tone": "danger", "text": "@text.refused", "when": "@local.refused" } },
+                {
+                  "announce": { "text": { "@local.refused": "match", "to": true, "then": "@text.refused", "else": "" } }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

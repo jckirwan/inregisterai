@@ -1,0 +1,95 @@
+{
+  "name": "zoom-picture",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A picture a person can look at closely, such as a floor plan or a map drawn as an image. Buttons make it larger and smaller and put it back, and so do two fingers, the wheel with Control held, and the plus, minus and 0 keys. While it is larger, a drag or the arrow keys move it, and a press brings that point to the middle. It is never larger than four times.",
+  "aliases": ["pinch-zoom-image", "magnifier", "floor-plan-viewer"],
+  "drag": { "does": "move the picture about while it is larger", "instead": "ratio-box" },
+  "props": {
+    "name?": { "type": "string", "format": "image", "description": "The registered picture." },
+    "picture?": {
+      "type": "object",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
+      "required": ["src", "alt"],
+      "description": "A picture from content or a call's answer, in place of name."
+    },
+    "ratio?": "scale:ratio"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the frame, such as \"Floor plan, zoom and move\"."
+    },
+    "inlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes it larger says, such as \"Zoom in\"."
+    },
+    "outlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes it smaller says, such as \"Zoom out\"."
+    },
+    "resetlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that puts it back says, such as \"Whole picture\"."
+    }
+  },
+  "print": "hidden",
+  "local": { "zoom": { "shape": "number", "start": 1, "purpose": "How large the picture is drawn, from 1." } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "ratio-box": {
+              "ratio": "@props.ratio",
+              "behaviours": [{ "pan-zoom": { "zoom": "@local.zoom", "label": "@text.label" } }],
+              "on zoom": { "set": { "local.zoom": "@event.zoom" } },
+              "children": [{ "image": { "name": "@props.name", "picture": "@props.picture", "fit": "contain" } }]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "narrow": "wrap",
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "icon": "plus",
+                    "label": "@text.inlabel",
+                    "on press": { "set": { "local.zoom": { "@local.zoom": "plus", "by": 0.5, "most": 4 } } }
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "icon": "minus",
+                    "label": "@text.outlabel",
+                    "on press": { "set": { "local.zoom": { "@local.zoom": "plus", "by": -0.5, "least": 1 } } }
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "text",
+                    "label": "@text.resetlabel",
+                    "on press": { "set": { "local.zoom": 1 } }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

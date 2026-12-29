@@ -1,0 +1,7 @@
+{
+  "name": "share-bar",
+  "matches": [],
+  "parity": null,
+  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "notes": "No shadcn/ui or MUI component does this. It uses two behaviours, copy-text and share-link."
+}

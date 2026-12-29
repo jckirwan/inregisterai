@@ -1,0 +1,106 @@
+{
+  "name": "edit-form",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A form that is not lost by a slip. Once a person has changed something and not sent it, a line says so, closing the tab has the browser ask, and a press on a link that would leave the page opens a window that asks whether to stay. Put the fields in body and tie an action to save. When the save works the form is clean again.",
+  "aliases": ["unsaved-changes-form", "guarded-form", "settings-form"],
+  "text": {
+    "savelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that sends the form says, such as \"Save\"."
+    },
+    "unsaved": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Shown while there is something not saved, such as \"Not saved yet\"."
+    },
+    "asktitle": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The title of the window that asks, such as \"Leave without saving?\"."
+    },
+    "askwords": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What is lost, such as \"Your changes are not saved.\"."
+    },
+    "leavelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the link that leaves says, such as \"Leave\"."
+    },
+    "staylabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that stays says, such as \"Keep editing\"."
+    }
+  },
+  "slots": ["body"],
+  "print": "hidden",
+  "events": { "save": {} },
+  "local": {
+    "unsaved": { "shape": "boolean", "start": false, "purpose": "Whether something is changed and not saved." },
+    "to": { "shape": "string", "start": "/", "purpose": "The address of the link that was held." }
+  },
+  "composition": [
+    {
+      "form": {
+        "behaviours": [{ "hold-unsaved": { "asking": "@handle.window" } }],
+        "on unsaved": { "set": { "local.unsaved": "@event.unsaved" } },
+        "on leave": [{ "set": { "local.to": "@event.to" } }, { "open": "window" }],
+        "on submit": { "raise": "save" },
+        "children": [
+          {
+            "stack": {
+              "gap": 4,
+              "children": [
+                { "outlet": "body" },
+                {
+                  "row": {
+                    "gap": 3,
+                    "align": "center",
+                    "children": [
+                      { "button": { "submits": true, "label": "@text.savelabel" } },
+                      {
+                        "text": { "size": "small", "tone": "muted", "text": "@text.unsaved", "when": "@local.unsaved" }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "overlay": {
+              "labelledby": "@handle.title",
+              "describedby": "@handle.words",
+              "alert": true,
+              "handle": "window",
+              "behaviours": [
+                { "dismiss": { "active": "@open.window", "outside": false } },
+                { "trap-focus": { "active": "@open.window" } }
+              ],
+              "top": [{ "heading": { "rank": 2, "text": "@text.asktitle", "handle": "title" } }],
+              "body": [{ "text": { "text": "@text.askwords", "handle": "words" } }],
+              "footer": [
+                {
+                  "row": {
+                    "spread": "end",
+                    "narrow": "wrap",
+                    "gap": 3,
+                    "align": "center",
+                    "children": [
+                      { "link": { "to": "@local.to", "label": "@text.leavelabel" } },
+                      { "button": { "label": "@text.staylabel", "on press": { "close": "window" } } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
