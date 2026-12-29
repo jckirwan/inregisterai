@@ -75,6 +75,8 @@ export const LEAST_DRAW_KEY = 32;
 export const DRAW_MEMORY = 512;
 /** How many of the pages lately drawn a new definition must still draw before it is taken. */
 const TRIED_PAGES = 8;
+/** The fewest different characters `--check` takes in a key. One made at random has at least this many. */
+const LEAST_DIFFERENT = 8;
 /** What a trial gives when its process died or ran out of time twice, so nothing is known of the definition. */
 const NOT_JUDGED = Symbol('not judged');
 /** What a drawing gives when the minute's drawing time is spent. */
@@ -100,6 +102,8 @@ export const HOSTED_LIMITS = {
   /** The refusals one address is told in a minute before its key is known. */
   strangers: 60,
   connections: 100,
+  /** The most memory the drawing process may fill, in megabytes, so that both processes fit a small machine of 512. */
+  memory: 256,
 } as const;
 /** What one block may be handed in a hosted service: the letters of one text, the length of one list, and the values in all. */
 const HOSTED_VALUES = { text: 10_000, list: 200, all: 5_000 } as const;
@@ -280,7 +284,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   // The browser of such a site follows nothing, so a page drawn here from the registry's definition would not be the one it has.
   if (options.follow !== undefined && options.definition['fixed'] === true) throw new Error('This site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so its pages follow no registry. Take "fixedAtBuild" out and build again to follow one, which is the normal way, or start without --follow.');
   let definition = options.definition as unknown as DrawnDefinition;
-  const usual = hosted === undefined ? { body: MAX_DRAW_BODY, html: MAX_DRAW_HTML, wait: DRAW_WAIT, waiting: MAX_DRAW_WAITING, answer: MAX_DRAW_HTML } : HOSTED_LIMITS;
+  const usual = hosted === undefined ? { body: MAX_DRAW_BODY, html: MAX_DRAW_HTML, wait: DRAW_WAIT, waiting: MAX_DRAW_WAITING, answer: MAX_DRAW_HTML, memory: DRAW_MEMORY } : HOSTED_LIMITS;
   const { body: mostBody = usual.body, html: mostHtml = usual.html, wait = usual.wait, waiting: mostWaiting = usual.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute, drawing = HOSTED_LIMITS.drawing, strangers = HOSTED_LIMITS.strangers, connections = HOSTED_LIMITS.connections } = options.limits ?? {};
   const released = options.release === undefined ? {} : { release: options.release };
   const allowance = hosted === undefined ? undefined : new Allowance(perMinute);
@@ -288,7 +292,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   const knocks = hosted === undefined ? undefined : new RateWindow(strangers, MINUTE);
   const beside = hosted === undefined ? BESIDE : BESIDE_HOSTED;
   const log = plainLog(options.log ?? ((): void => undefined));
-  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: DRAW_MEMORY, most: mostHtml, held });
+  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: usual.memory, most: mostHtml, held });
   const drawer = drawerFor({ definition: options.definition });
   /** The names of the pages last drawn, or of the compositions when hosted, newest last. Names only: nothing one was drawn with is kept. */
   const drawnLately = new Set<string>();
@@ -633,27 +637,142 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   };
 }
 
-/** `inregister draw`: runs until it is stopped. */
+/** How long a registry may take to answer with its definition at start. A small host may have to wake first. */
+const FIRST_DEFINITION_WAIT = 60_000;
+/** The most a registry's answer may weigh, in bytes. */
+const MOST_DEFINITION = 32 * 1024 * 1024;
+
+/** The definition a registry has now, for a service that is started with no file of its own. What it throws never names the key. */
+async function definitionAt(registry: string, key: string | undefined): Promise<Record<string, unknown>> {
+  checkRegistry(registry);
+  let answered: Response;
+  let text: string;
+  try {
+    // A redirect is not followed: the key goes to the address that was given and nowhere else.
+    answered = await fetch(`${registry.replace(/\/+$/, '')}/state/definition`, { redirect: 'manual', signal: AbortSignal.timeout(FIRST_DEFINITION_WAIT), headers: key === undefined ? {} : { authorization: `Bearer ${key}` } });
+    if (Number(answered.headers.get('content-length') ?? 0) > MOST_DEFINITION) throw new Error('too large');
+    text = await answered.text();
+  } catch {
+    throw new Error('The registry could not be asked for its definition.');
+  }
+  if (!answered.ok) throw new Error(`The registry answered ${answered.status} to the ask for its definition.${[401, 403, 404].includes(answered.status) ? ' A project on a hosted registry needs its address, with /p/ and its name, and INREGISTER_PROJECT_KEY.' : ''}`);
+  try {
+    const { value } = JSON.parse(text) as { value?: unknown };
+    const definition: unknown = typeof value === 'string' ? JSON.parse(value) : value;
+    if (isObject(definition)) return definition;
+  } catch {
+    // Said below.
+  }
+  throw new Error('The registry did not answer with a definition.');
+}
+
+/** One line of `inregister draw --check`. A `note` is something to know, and stops nothing. */
+export interface HostedFinding {
+  readonly is: 'ok' | 'wrong' | 'note';
+  readonly says: string;
+}
+
+/** Whether a hosted service with these settings is safe to go live. It says nothing of any key but whether it will do. */
+export async function checkHostedDraw(settings: { readonly host: string; readonly listen?: string; readonly key: string; readonly follow?: string; readonly followKey?: string; readonly read: () => Promise<Record<string, unknown>> }): Promise<HostedFinding[]> {
+  const { host, listen = '127.0.0.1', key, follow, followKey, read } = settings;
+  const found: HostedFinding[] = [];
+  const say = (is: HostedFinding['is'], says: string): void => void found.push({ is, says });
+  const holds = (fits: () => unknown): string | undefined => {
+    try {
+      fits();
+      return undefined;
+    } catch (problem) {
+      return problem instanceof Error ? problem.message : String(problem);
+    }
+  };
+  // The keys are held against each other below, so each problem has a line of its own.
+  const name = holds(() => hostedAt({ host, listen }, key, undefined));
+  if (name !== undefined) say('wrong', name);
+  else if (/^localhost(:|$)/i.test(host) || isIP(host) !== 0) say('note', `It answers to "${host}", which is for a trial on this machine. A site elsewhere needs a name of its own.`);
+  else say('ok', `It answers to "${host}" and to no other name.`);
+  say('ok', 'It answers only what its proxy got over https. The proxy must set X-Forwarded-Proto itself.');
+  if (name === undefined && !/^(?:127\.|::1$)/.test(listen)) say('note', `It listens on ${listen}, so other machines can reach its port. Let only the proxy reach it.`);
+
+  if (key === '') say('wrong', 'INREGISTER_DRAW_KEY is not set. Make one with: openssl rand -hex 32');
+  else if (key.length < LEAST_DRAW_KEY) say('wrong', `INREGISTER_DRAW_KEY needs at least ${LEAST_DRAW_KEY} characters. Make one with: openssl rand -hex 32`);
+  else if (new Set(key).size < LEAST_DIFFERENT) say('wrong', 'INREGISTER_DRAW_KEY repeats a few characters, so it can be guessed. Make one with: openssl rand -hex 32');
+  else say('ok', 'The draw key is set and long enough.');
+  if (followKey !== undefined) {
+    if (key !== '' && sameKey(key, followKey)) say('wrong', "INREGISTER_DRAW_KEY is the project's key, which can change the design. Make another with: openssl rand -hex 32");
+    else say('ok', "The draw key is not the project's key.");
+    say('note', "INREGISTER_PROJECT_KEY is on this machine, and it can change the design. Keep it as safe as the registry's own settings.");
+  }
+
+  const registry = follow === undefined ? undefined : holds(() => checkRegistry(follow));
+  if (registry !== undefined) say('wrong', registry);
+  else {
+    if (follow === undefined) say('note', 'No registry is followed, so a change to the design needs a new definition file and a restart.');
+    else say('ok', 'It follows its registry over a safe address.');
+    try {
+      const definition = await read();
+      const why = whyNotDrawable(definition);
+      const blocks = why === undefined ? blocksOf(definition as unknown as DrawnDefinition).length : 0;
+      if (why !== undefined) say('wrong', `The definition cannot be drawn: ${logLine(why)}`);
+      else if (blocks === 0) say('wrong', 'The definition has no composition, so there is nothing to draw.');
+      else say('ok', `The definition can be read. It has ${blocks} ${blocks === 1 ? 'composition' : 'compositions'}.`);
+    } catch (problem) {
+      say('wrong', problem instanceof Error ? logLine(problem.message) : 'The definition could not be read.');
+    }
+  }
+  const { body, html, wait, perMinute, drawing, connections } = HOSTED_LIMITS;
+  say('ok', `Limits: a body of ${body / 1024} KB, a block of ${html / 1024 / 1024} MB of HTML drawn in ${wait / 1000} seconds, ${perMinute} blocks and ${drawing / 1000} seconds of drawing in a minute, ${connections} connections.`);
+  return found;
+}
+
+/** `inregister draw`: runs until it is stopped. With `--check` it says whether a hosted service is safe to start, and ends. */
 export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOptions, 'drawerFile' | 'drawerArgs' | 'release'>): Promise<number> {
   const given: Record<string, string | undefined> = {};
   const rest: string[] = [];
+  let checks = false;
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? '';
+    if (arg === '--check') {
+      checks = true;
+      continue;
+    }
     if (['--port', '--follow', '--hosted', '--listen'].includes(arg)) given[arg] = args[(index += 1)] ?? '';
     else rest.push(arg);
   }
   const [file] = rest;
-  const port = Number(given['--port'] || Number.NaN);
+  // A check opens no port.
+  const port = Number(given['--port'] || (checks ? 0 : Number.NaN));
   const { '--follow': follow, '--hosted': host, '--listen': listen } = given;
-  if (file === undefined || rest.length > 1 || file.startsWith('--') || !Number.isInteger(port) || port < 0 || port > 65535 || (listen !== undefined && host === undefined)) throw new Error(`Use: ${DRAW_USAGE}`);
+  // With no file, the definition is read from the registry that is followed.
+  if ((file === undefined && !follow) || rest.length > 1 || file?.startsWith('--') === true || (checks && host === undefined) || !Number.isInteger(port) || port < 0 || port > 65535 || (listen !== undefined && host === undefined)) throw new Error(`Use: ${DRAW_USAGE}`);
   const key = process.env['INREGISTER_DRAW_KEY'] ?? '';
-  if (key === '') throw new Error('Set INREGISTER_DRAW_KEY to a key of your own, and give your server the same one. Make one with: openssl rand -hex 32');
+  if (key === '' && !checks) throw new Error('Set INREGISTER_DRAW_KEY to a key of your own, and give your server the same one. Make one with: openssl rand -hex 32');
   // Taken out of the environment once read, so nothing started from here is given it.
   delete process.env['INREGISTER_DRAW_KEY'];
   // For a project on a hosted registry. A shared registry asks for none. Handed over with or without --follow, so it is always held against the draw key.
   const followKey = process.env['INREGISTER_PROJECT_KEY'] ?? '';
   delete process.env['INREGISTER_PROJECT_KEY'];
-  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(host === undefined ? {} : { hosted: { host, ...(listen === undefined ? {} : { listen }) } }), ...(follow === undefined ? {} : { follow }), ...(followKey === '' ? {} : { followKey }), log: line => console.error(line) });
+  const read = async (): Promise<Record<string, unknown>> => {
+    if (file === undefined) return definitionAt(follow ?? '', followKey === '' ? undefined : followKey);
+    let text: string;
+    try {
+      text = readFileSync(file, 'utf8');
+    } catch {
+      throw new Error(`There is no file ${file} to read the definition from.`);
+    }
+    try {
+      return JSON.parse(text) as Record<string, unknown>;
+    } catch {
+      throw new Error(`${file} is not JSON. Give the web/definition.json that generate writes.`);
+    }
+  };
+  if (checks && host !== undefined) {
+    const found = await checkHostedDraw({ host, key, read, ...(listen === undefined ? {} : { listen }), ...(follow === undefined ? {} : { follow }), ...(followKey === '' ? {} : { followKey }) });
+    for (const { is, says } of found) console.log(`${is.padEnd(5)}  ${says}`);
+    const wrong = found.filter(({ is }) => is === 'wrong').length;
+    console.log(wrong === 0 ? 'Safe to go live.' : `Not safe to go live: ${wrong} to put right.`);
+    return wrong === 0 ? 0 : 1;
+  }
+  const service = await startDrawService({ ...parts, definition: await read(), key, port, ...(host === undefined ? {} : { hosted: { host, ...(listen === undefined ? {} : { listen }) } }), ...(follow === undefined ? {} : { follow }), ...(followKey === '' ? {} : { followKey }), log: line => console.error(line) });
   const drawnAt = host === undefined ? `Pages are drawn at ${service.url}/draw, for this machine only.` : `Public blocks are drawn at https://${host}/draw and https://${host}/draw-blocks. It listens at ${service.url}, for a proxy in front of it that ends TLS.`;
   console.error(`${drawnAt}${follow === undefined ? ' No registry is followed (--follow), so a change needs a new build and a restart.' : ''}`);
   return new Promise(resolve => {

@@ -44,6 +44,10 @@ Set it up in this order:
 
 `/health` answers `"saved": true` when changes are being saved. The blueprint file names `MONGODB_URI` as the database setting in its comments. It does not list `DATABASE_URL`, so add that variable yourself in the dashboard if you use PostgreSQL.
 
+## The drawing service for a site with no Node
+
+It is a program of its own, apart from the registry, in `deploy/draw`. See [drawing public blocks on another machine](hosted-drawing.md#set-one-up).
+
 ## The colour trial
 
 `/try/brand` lets a visitor try a brand colour, with no key. It is off by default and answers `404`. To turn it on, set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`, such as `a` and `--palette-blue`, and restart. Only the visitor who asked sees the colour, and nothing is kept. See [the trial](registry.md#the-trial-of-a-brand-colour).

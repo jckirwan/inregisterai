@@ -11,7 +11,7 @@ InRegisterAi keeps a design system as plain files, checks every change against r
 | [Architecture](architecture.md) | The four layers, a diagram of their boxes and what holds each box today, the packages, and how data flows to every target and a live site |
 | [Using it in a site](using-in-a-site.md) | The release, blocks in plain HTML and React, drawing pages, the backend client, following a registry |
 | [Drawing pages on a server that is not JavaScript](server-rendering.md) | A PHP, .NET or Ruby site sends finished pages: the drawing service, a client in PHP, and what keeps a visitor's data on the machine |
-| [Drawing public blocks on another machine](hosted-drawing.md) | For a site whose host has no Node: a drawing service for published content only, off by default and waiting for a decision ([0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md)) |
+| [Drawing public blocks on another machine](hosted-drawing.md) | For a site whose host has no Node: how to set up a drawing service of your own for published content, on Render, Fly.io or Docker. Off by default and waiting for a decision ([0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md)) |
 | [Files for a WordPress site](wordpress.md) | What `generate` writes for WordPress: block types, their forms, and each brand as `theme.json` data. Files only: there is no plugin yet |
 | [Sign-in and the gateway](sign-in.md) | Session sources for an API, a gateway that holds every token, pages that need a signed-in visitor, sign-out |
 | [Variants](variants.md) | Named looks for one block, made only of brand steps; how to register and pick one |
