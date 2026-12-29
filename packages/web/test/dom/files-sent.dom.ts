@@ -18,7 +18,8 @@ const layer = createContractLayer({
 
 document.body.innerHTML = '<form><input type="file" name="cv"><input type="file" name="more" multiple><input type="file" name="stray"><input name="note" value="hi"><button></button></form>';
 const origin = document.querySelector('button') as unknown as Element;
-const choose = (name: string, files: readonly File[]): void => void Object.defineProperty(document.querySelector(`[name="${name}"]`), 'files', { configurable: true, get: () => files });
+// Set as the fake DOM's own files, so the field's `value` and its "required" follow them, as in a browser.
+const choose = (name: string, files: readonly File[]): void => void Reflect.set(document.querySelector(`[name="${name}"]`) as unknown as object, 'files', files);
 const run = async (args: Record<string, unknown> = {}): Promise<unknown> => {
   sent = [];
   const outcome = await layer.run({ action: 'cv.send', args, origin, messageFor: name => `said ${name}` });

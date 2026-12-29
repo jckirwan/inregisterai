@@ -62,6 +62,8 @@ function gateway(extra: Partial<GatewayOptions> = {}) {
         signOut: async () => undefined,
       },
     },
+    // The contract has an API whose session is passed through, so sign-out needs a hook.
+    endSession: async () => undefined,
     clientOf: () => 'caller',
     singleCopy: true,
     fetch,

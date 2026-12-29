@@ -74,7 +74,7 @@ describe('a new place for a login or a secret', () => {
     needsOwner({ calls: { 'cms.one': get('cms', { headers: token }) } }, '"cms"', '"cms.token"');
   });
   test("a call to the app's own backend with a secret header", () => {
-    needsOwner({ calls: { 'own.one': { purpose: 'Read.', backend: { method: 'GET', path: '/v2/pricing/plans' }, headers: token, returns: [{ name: 'string' }] } } }, 'own backend', '"cms.token"');
+    needsOwner({ calls: { 'own.one': { purpose: 'Read.', backend: { method: 'GET', path: '/v2/pricing/plans' }, headers: token, returns: { items: [{ name: 'string' }] } } } }, 'own backend', '"cms.token"');
   });
 
   test('once it is there, other changes to it are open, and so is taking it away', () => {
