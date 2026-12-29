@@ -181,7 +181,7 @@ export class IrImage extends IrBlock {
     if (this.#drew) return;
     this.#drew = true;
     const there = [...this.childNodes];
-    if (there.length !== count || !there.every((one): one is HTMLImageElement => one instanceof HTMLImageElement)) return;
+    if (there.length !== count || !there.every((one): one is HTMLImageElement => (one as Element).localName === 'img')) return;
     this.#served = true;
     this.#pictures = there;
     for (const picture of there) {
