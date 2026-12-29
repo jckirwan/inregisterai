@@ -169,7 +169,7 @@ export abstract class IrBlock extends ElementBase {
 
   /** The language the page drawer said the block is drawn in, for a block drawn before it is on the page. */
   #given: string | undefined;
-  /** The same with the page's region (0156), such as `en-NZ`. */
+  /** The same with the page's region (0164), such as `en-NZ`. */
   #givenLocale: string | undefined;
 
   /** Drawn off the page, and not on the page yet. */

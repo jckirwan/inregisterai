@@ -3,13 +3,14 @@ import { existsSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from 'nod
 import { tmpdir } from 'node:os';
 import { join, posix, relative, resolve, win32 } from 'node:path';
 import postgres from 'postgres';
-import { fileAuthStore, fileStore, filePath } from '../src/file-store.ts';
-import { postgresAuthStore, postgresStore } from '../src/postgres-store.ts';
+import { fileAuthStore, fileSealedStore, fileStore, filePath } from '../src/file-store.ts';
+import { postgresAuthStore, postgresSealedStore, postgresStore } from '../src/postgres-store.ts';
+import { MemorySealedStore } from '../src/sealed.ts';
 import { chooseDatabase } from '../src/serve.ts';
-import { sqliteAuthStore, sqlitePath, sqliteStore } from '../src/sqlite-store.ts';
+import { sqliteAuthStore, sqlitePath, sqliteSealedStore, sqliteStore } from '../src/sqlite-store.ts';
 import { MemoryAuthStore, MemoryStore } from '../src/store.ts';
 import { kindOfAddress, loadStoreModule, openDatabase } from '../src/stores.ts';
-import { authStoreContract, storeContract } from './store-contract.ts';
+import { authStoreContract, sealedStoreContract, storeContract } from './store-contract.ts';
 
 setDefaultTimeout(60_000);
 
@@ -34,11 +35,22 @@ authStoreContract('memory', {
   clearsExpired: false,
 });
 
+const memorySealed = new Map<string, MemorySealedStore>();
+sealedStoreContract('memory', {
+  open: async key => {
+    const store = memorySealed.get(key) ?? new MemorySealedStore();
+    memorySealed.set(key, store);
+    return store;
+  },
+});
+
 storeContract('sqlite', { open: key => sqliteStore(`sqlite:${join(tmp, `${key}.db`)}`), closeFails: true });
 authStoreContract('sqlite', { open: key => sqliteAuthStore(`sqlite:${join(tmp, `${key}-auth.db`)}`) });
+sealedStoreContract('sqlite', { open: key => sqliteSealedStore(`sqlite:${join(tmp, `${key}-sealed.db`)}`) });
 
 storeContract('files', { open: key => fileStore(`file:${join(tmp, key)}`) });
 authStoreContract('files', { open: key => fileAuthStore(`file:${join(tmp, `${key}-auth`)}`) });
+sealedStoreContract('files', { open: key => fileSealedStore(`file:${join(tmp, `${key}-sealed`)}`) });
 
 // A store module: the same stores, reached through INREGISTER_STORE_MODULE.
 const PLUGIN = join(import.meta.dir, 'plugin-store.ts');
@@ -57,6 +69,14 @@ authStoreContract('store module', {
     return openAuth();
   },
   clearsExpired: false,
+});
+
+sealedStoreContract('store module', {
+  open: async key => {
+    const { openSealed } = await throughModule(key);
+    if (openSealed === undefined) throw new Error('The module gave no sealed store.');
+    return openSealed();
+  },
 });
 
 // PostgreSQL runs only when TEST_DATABASE_URL names a database the tests may write to.
@@ -86,6 +106,14 @@ authStoreContract('postgres', {
     const sql = postgres(url, { onnotice: () => undefined });
     await sql.unsafe('truncate auth_tokens, auth_clients, auth_logins');
     await sql.end();
+  },
+  unavailable: pgWhy,
+});
+sealedStoreContract('postgres', {
+  open: async key => {
+    const table = `s_${key}`.slice(0, 60);
+    if (!tables.includes(table)) tables.push(table);
+    return postgresSealedStore(url, table);
   },
   unavailable: pgWhy,
 });
@@ -201,6 +229,14 @@ describe('INREGISTER_STORE_MODULE', () => {
     const path = join(tmp, 'half.mjs');
     writeFileSync(path, 'export async function openStore() { return {}; }\n');
     await expect(loadStoreModule(path)).rejects.toThrow(/must export both openStore\(url\) and openAuthStore\(url\)/);
+  });
+
+  test('a module may leave out openSealedStore: it then has no place for sealed tokens', async () => {
+    const path = join(tmp, 'two.mjs');
+    writeFileSync(path, 'export async function openStore() { return {}; }\nexport async function openAuthStore() { return {}; }\n');
+    const opened = await openDatabase({ kind: 'module', url: '', module: path });
+    expect(opened.store).toBeDefined();
+    expect(opened.openSealed).toBeUndefined();
   });
 
   test('a module that cannot be found is a clear error that names it', async () => {

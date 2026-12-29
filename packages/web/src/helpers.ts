@@ -1,7 +1,8 @@
 import type { Helper, ShippedHelper } from '@inregister/definition';
 import { runSteps, StepsRefused } from '@inregister/definition/steps';
 import { isSafeAddress, isSitePath } from './address.ts';
-import { firstRefused, readDay, readUnavailable } from './blocks/dates.ts';
+import { closedReason } from '@inregister/definition/constraints';
+import { readUnavailable } from './blocks/dates.ts';
 import { currentDefinition, currentPage } from './defaults.ts';
 import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
 
@@ -112,6 +113,12 @@ const missing = (value: unknown): boolean => value === undefined || value === nu
 
 /** A field of an item, by its name: only the item's own, never `constructor` or what every object has. */
 const fieldOf = (item: unknown, name: string): unknown => (typeof item === 'object' && item !== null && Object.hasOwn(item, name) ? (item as Record<string, unknown>)[name] : undefined);
+
+/** The numbers of a list added up, or of one field of its items when a field is named. What is not a number counts as nothing. */
+function sumOf(list: readonly unknown[], field: string): number {
+  if (field !== '') spend(list.length);
+  return list.reduce<number>((sum, item) => sum + (numberOf(field === '' ? item : fieldOf(item, field)) ?? 0), 0);
+}
 
 /** One name or a list of names, as a list. */
 const namesOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? listOf(value) : [value]);
@@ -419,14 +426,12 @@ export const HELPERS = {
     const held = all.filter(holding(list).has).length;
     return held > 0 && held < all.length;
   },
-  // Why a day, or the days from `from` to it, cannot be picked (0086). A half typed or missing day is not refused here.
+  // Why a day, or the days from `from` to it, cannot be picked (0086). A half typed or missing day is not refused here. The
+  // `open-day` rule judges it (0157), so a day refused as it is typed is one the constraint refuses, and for the same reason.
   'day-refusal': (value, args) => {
-    const day = readDay(value);
-    const from = readDay(args['from']);
-    if (day === '' || (from !== '' && from > day)) return '';
     // Each is read as a day, twice.
     spend(40 * listOf(args['in']).length);
-    return firstRefused(from === '' ? day : from, day, readUnavailable(args['in']))?.reason ?? '';
+    return closedReason({ days: readUnavailable(args['in']), from: 'from' }, value, { from: args['from'] }) ?? '';
   },
   // The first or last record a page shows, for a line such as "11-20 of 95". Both are 0 when there is nothing to show.
   'page-range': (value, args) => {
@@ -501,7 +506,8 @@ export const HELPERS = {
     const rest = groups.get('');
     groups.delete('');
     if (rest !== undefined) groups.set('', rest);
-    return [...groups].map(([key, items]) => ({ key, items }));
+    const total = nameOf(args['total'] ?? '');
+    return [...groups].map(([key, items]) => (total === '' ? { key, items } : { key, items, total: sumOf(items, total) }));
   },
   sorted: (value, args, language) => {
     const list = listOf(value);
@@ -536,7 +542,7 @@ export const HELPERS = {
     if (!Number.isFinite(from) || !Number.isFinite(count) || from < 1 || count < 1) return [];
     return list.slice(from - 1, from - 1 + count);
   },
-  total: value => listOf(value).reduce<number>((sum, item) => sum + (numberOf(item) ?? 0), 0),
+  total: (value, args) => sumOf(listOf(value), nameOf(args['of'] ?? '')),
   at: (value, args) => {
     const key = args['key'];
     if (Array.isArray(value)) return listOf(value).find(item => keyOf(item) !== undefined && same(identity(item), identity(key))) ?? null;

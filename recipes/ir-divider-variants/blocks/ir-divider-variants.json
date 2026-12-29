@@ -1,0 +1,26 @@
+{
+  "name": "ir-divider-variants",
+  "kind": "variants",
+  "block": "divider",
+  "as": "ir",
+  "purpose": "Looks for a line: the short coloured rule under a title, and a strong line between two parts.",
+  "aliases": [
+    "divider variants",
+    "accent rule"
+  ],
+  "variants": {
+    "accent": {
+      "purpose": "A short rule in the accent colour, under a title. It runs across, not down.",
+      "settings": {
+        "length": 8,
+        "tone": "accent"
+      }
+    },
+    "strong": {
+      "purpose": "A line in the colour of the words, where the usual one is too faint to part two things.",
+      "settings": {
+        "tone": "text"
+      }
+    }
+  }
+}

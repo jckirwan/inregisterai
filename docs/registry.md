@@ -50,11 +50,13 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`, excep
 | `INREGISTER_HOSTS` | Host names the service answers for, separated by commas. A request for another name gets `403`. It also makes the service's public address `https://<first name>`, which sign-in needs. Without it only this machine is answered. `/health` is always answered |
 | `RENDER_EXTERNAL_HOSTNAME` | Added to the host names. Render sets it |
 | `INREGISTER_WRITE_KEY` | A key for scripts and CI. Sent as `Authorization: Bearer <key>`. Recorded as the writer `write-key`. Leave empty or unset to turn it off |
+| `INREGISTER_BACKEND_KEY` | The backend's own key for `POST /changed`, and for nothing else. Unset, which is the default, means the route answers `404`. See [the backend's change signals](#the-backends-change-signals) |
 | `GITHUB_CLIENT_ID`, `GITHUB_CLIENT_SECRET` | The GitHub OAuth app. Both must be set to turn sign-in on |
 | `INREGISTER_WRITERS` | GitHub logins that may write, separated by commas, in any letter case. An entry may be `login:id` (such as `alice:12345`) to also require that account number. Read once at start: to revoke someone, remove them and restart |
 | `DATABASE_URL` | Where to keep accepted changes and sign-ins. The scheme picks the store: `postgres://` or `postgresql://`, `mongodb://` or `mongodb+srv://`, `sqlite:<path>`, `file:<folder>`. See [storage](#storage) |
 | `MONGODB_URI` | A MongoDB address, as before. Setting both this and `DATABASE_URL` is an error and the service will not start |
 | `INREGISTER_STORE_MODULE` | A module of your own that opens the stores, for any other database. `DATABASE_URL` is handed to it with any scheme. See [storage](#storage) |
+| `INREGISTER_TOKEN_KEY` | A key of your own, 32 random bytes in base64 (`openssl rand -base64 32`). With it, and a database, the tokens [the registry's gateway](sign-in.md#no-server-the-registrys-gateway) holds are kept there too, sealed, so a restart does not lose them. Not set, they are held in memory only. A value of any other shape stops the start. See [the gateway's tokens](#the-gateways-tokens) |
 | `INREGISTER_MAX_ASSET_BYTES` | The most a font file uploaded to `PUT /assets/files` may be, in bytes. Default 2097152 (2 MB). A value that is not a whole number above zero is said in the log and the default is used |
 | `INREGISTER_MAINTAINERS` | Who may change `state/tiers.json` and `locks.json`, and name a project's owners, as `login:id` entries separated by commas, such as `alice:12345` (the number is the GitHub account number). Both must match, so a renamed or reused login gets nothing, and an entry with no number matches no one. Each is also a writer. Read at each change |
 | `INREGISTER_BEHIND_PROXY` | `1` when a proxy sits in front of the service and adds the caller's address as the last `X-Forwarded-For` entry, which projects then use to count a caller's tries. It also tells sockets of one client from another. Off by default: with no proxy, that header is written by the caller and is not trusted. Render and the `deploy/` Caddy setup both put a proxy in front |
@@ -76,7 +78,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?region=NZ` one of the definition's regions (another is `404`; left out, the default one), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
-| `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once and start 600 new follows a minute; a further follow is refused with an error message. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
+| `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once, and start 600 new follows a minute, a read here counting as one; a further follow is refused with an error message, and a further read with `429`. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
 | `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise. It gets the check a `register` of the same content would get: `422` with each problem and its fix, and nothing is sent. See [what fails the check](#what-fails-the-check-is-not-sent) |
 | `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
 | `/assets/files/<sha256>.<type>` | GET, HEAD | A stored font or image file, as bytes. The type is `woff2`, `png`, `jpg`, `webp`, `avif` or `svg`. `404` for a hash that is not stored, for a type the file was not stored as, and for any name that is not 64 lower case hex letters and a type |
@@ -87,6 +89,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/p/<name>/...` | any | One project: every route on this page, under its own address. Every request needs the project's key as `Authorization: Bearer <key>`, or the sign-in of one of its owners, even to read. `401` for a wrong key, a sign-in that is not an owner, and a project that does not exist, all alike. See [projects](#projects) |
 | `/mcp` | POST and the rest | The MCP server over streamable HTTP |
 | `/live` | WebSocket | Subscribers. See below |
+| `/changed` | POST | The backend says a call's data changed, with the version it now has. Needs the backend key. See [the backend's change signals](#the-backends-change-signals) |
 | `/backend/<path>` | any | The stand-in backend: each call's canned answer from `contract/mock/<call>.json`, matched by the call's own method and path. `404` when there is none. Nothing sent to it is kept |
 | `/try/brand` | POST, DELETE | A trial of a brand colour, open to anyone. Off by default: `404`. See below |
 | `/register`, `/authorize`, `/authorize/decision`, `/token`, `/oauth/github/callback`, `/.well-known/oauth-*` | | Sign-in. Only on a `--public` service with GitHub sign-in set. See below |
@@ -233,7 +236,7 @@ Hand over a change. It is checked first. A change that would add a problem is re
 | `remove` | `remove.words`: word keys to take out of every language at once. A key that does not exist, or that a page still uses, is refused. The check warns about a word nothing uses (IR214). `remove.assets`: fonts, icon sets and images to take out, by name. `remove.files`: stored files to take out, by sha256. One that is still used is refused: a font a brand draws in, an icon set a brand picks or an icon pins, an image a page shows, a file a font face or an image names. An asset from a released library and the base icon set cannot be removed. The check warns about an asset nothing uses (IR830) and a file nothing names (IR831). `remove.brands` (names) and `remove.steps` (`steps[scale]`) take out a brand or a scale step: only the maintainer may (IR907), never the default brand (IR908), and not while anything uses it, which the refusal names (IR909). A step of a released library stays ([0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)). `remove.regions` takes out regions: only the maintainer may (IR907), and never the default one (IR908) |
 | `cleanUp` | The clean-up of unused files, sent alone. `"list"` answers with the stored files that nothing has named since they were uploaded (IR910) and writes nothing. Content handed in with `PUT /content/<page>` counts as naming a file; content kept only in an outside system is not seen. A list of their hashes takes exactly those out. A file that anything ever named is never on the list, because an older build of a site may still ask for its address, and nor is a file stored before the list was kept (`uploads.json`): take such a file out with `remove.files` when you know no site asks for it ([0135](decisions/0135-pages-keep-their-own-routes-and-the-door-takes-out.md)) |
 | `languages` | Languages to add, such as `["es"]`. Give every word in the new language in the same change |
-| `regions`, `defaultRegion` | Regions to add, such as `["NZ", "AU"]`, and the one a page is written for when nobody gives it one. `null` takes the default away. Any writer may send them ([0156](decisions/0156-regions-register-through-the-door.md)). See [regions](definition-format.md#regions) |
+| `regions`, `defaultRegion` | Regions to add, such as `["NZ", "AU"]`, and the one a page is written for when nobody gives it one. `null` takes the default away. Any writer may send them ([0164](decisions/0164-regions-register-through-the-door.md)). See [regions](definition-format.md#regions) |
 | `content` | `content[content key][language]`, for a page whose content is kept in the definition |
 | `brands` | `brands[brand]["--setting"] = value`. `null` removes a setting. The brand `shared` is the shared file. A brand the definition does not have is added when every setting the default brand sets is sent ([add a brand](brands.md#add-a-brand)) |
 | `scales` | `scales[scale] = { steps, after?, before? }`: new steps for a scale that is there, such as `{ "space": { "steps": [9] } }`. Send the brand setting each step reads in every brand, or in `brands.shared`, in the same change. A floor the scale asks for is added to `brands/floors.json` with the step. A scale holds at most 64 steps, and only the maintainer takes one out, with `remove.steps` ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)) |
@@ -287,6 +290,39 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 - Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
 - The service pings every 30 seconds and drops a connection that does not answer.
 - Locally, the handshake is refused for another host or another site's page. When hosted, it is refused for a host name not in `INREGISTER_HOSTS`.
+
+### The backend's change signals
+
+A backend says a call's data changed with `POST /changed` ([record 0148](decisions/0148-one-question-has-one-request-on-its-way.md)). It never sends the data.
+
+```sh
+curl -X POST https://registry.example/changed \
+  -H "Authorization: Bearer $INREGISTER_BACKEND_KEY" -H "Content-Type: application/json" \
+  -d '{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" }, "version": 18 } ] }'
+```
+
+| Field | What it is |
+|---|---|
+| `call` | A call that has `changes` in `contract/calls.json` |
+| `where` | The fields in the call's `changes.by`, which pick out one entry. Leave it out when every entry of the call may have changed |
+| `version` | Always needed. The version the data now has: a whole number from 0 to 9007199254740991, sent as a number and not as text. It is the number the call's answer gives in the field `changes.version` names |
+
+The answer is `202` with `{"accepted": <items>}`. A message is at most 8 KB and 50 items, and 120 messages a minute are taken.
+
+- **A version only grows.** Give each change a greater one than the last, for that entry or that call. A lower one is old news: it is taken, and not sent on. So two servers may signal in any order. Signals for one key within 250 milliseconds are sent as one, with the greatest version.
+- **Never start the numbers again.** After a database is put back from a backup, or a count is set to 0, lower versions are not sent on until they pass the greatest one heard. Start the registry again then, or go on from a greater number. The registry also starts afresh for a call when its `changes` changes.
+- **It forgets in the safe direction.** The greatest version is kept in memory, beside the signal count, for at most 10000 keys. A key a site follows is never let go. When one is forgotten, or the registry starts again, any version counts as new, and a page asks once more than it had to.
+- **A version is not a secret, and neither is how often a call changes.** Anyone who may follow `/live` can follow a call's keys. The count tells them how many changes there were and when, for the whole call. The tag lets them check a guess at the version. To learn of one entry they must first guess its fields, and an address may try 600 keys a minute. So let `by` name fields that cannot be guessed, such as a random id, where that matters.
+
+On `/live` the value of each key is `0` before the first signal, then:
+
+| Key | Who hears it | Value |
+|---|---|---|
+| `changed:<call>:<hash>` | A page that holds that entry | `<count>:<tag>` |
+| `changed:<call>` | A page that holds any entry, for a signal with no `where` | `<count>:<tag>` |
+| `changed:<call>:any` | A page that holds more entries of the call than it may follow one by one, for every signal of the call | `<count>:<tag>` when only the whole call was signalled since the last send, and `<count>` when an entry was |
+
+A page cannot follow every entry by its own key, because one client address may follow 20 `changed:` keys at once, over all its sockets. That keeps one address from filling the 1000 the service holds, and from watching many entries. The `any` key says nothing about which entry changed, for the same reason. A page that goes by it asks again each time an entry changes.
 
 ### The index and the pieces
 
@@ -388,10 +424,10 @@ The built-in stores, chosen by the scheme of `DATABASE_URL`:
 | Address | Store | Notes |
 |---|---|---|
 | (nothing set) | Memory | Lasts as long as the process. The service warns loudly at start that nothing is saved. `/health` says `saved: false` |
-| `postgres://...` or `postgresql://...` | PostgreSQL | Tables are made at start when missing: `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`. No migration tool |
-| `mongodb://...` or `mongodb+srv://...` | MongoDB | The database is the one named in the string. Collections `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`. `MONGODB_URI` also still works |
+| `postgres://...` or `postgresql://...` | PostgreSQL | Tables are made at start when missing: `definition_files`, `auth_tokens`, `auth_clients`, `auth_logins`, and `gateway_sealed` when a token key is set. No migration tool |
+| `mongodb://...` or `mongodb+srv://...` | MongoDB | The database is the one named in the string. Collections of the same names. `MONGODB_URI` also still works |
 | `sqlite:<path>` | SQLite | One file, no server and no new dependency. It uses the SQLite that comes with the runtime (`node:sqlite` on Node 22.5 and later, `bun:sqlite` on Bun). Same tables as PostgreSQL |
-| `file:<folder>` | JSON files | No database at all: `<folder>/definition/` has one JSON file per stored file, `<folder>/auth/` has the sign-in records. Each write goes to a temporary file and is renamed over the real one. One registry process should own a folder |
+| `file:<folder>` | JSON files | No database at all: `<folder>/definition/` has one JSON file per stored file, `<folder>/auth/` has the sign-in records, `<folder>/gateway/` the sealed tokens. Each write goes to a temporary file and is renamed over the real one. One registry process should own a folder |
 
 `sqlite:` and `file:` addresses take a path written any of these ways, and they work the same on Windows: `sqlite:data/registry.db`, `sqlite:/var/lib/registry.db`, `sqlite:C:/data/registry.db`, `sqlite:///C:/data/registry.db`, `file:data/store`, `file:///C:/data/store`. A relative path is read from the folder the service runs in. A bare drive letter such as `C:\data` is refused with a message that says to write `sqlite:C:\data` or `file:C:\data`.
 
@@ -408,7 +444,21 @@ export async function openAuthStore(url: string): Promise<AuthStore> { /* the sa
 
 `url` is the value of `DATABASE_URL`, which may use any scheme when a module is set. The module is a path (`./my-store.mjs`, read from the folder the service runs in), a `file:` address, or a package name. It is loaded at start, so a module that is missing or lacks either function stops the service early with a message that says so. The code for the built-in stores in `packages/service/src` (`postgres-store.ts`, `sqlite-store.ts`, `file-store.ts`, and the MongoDB ones in `store.ts`) are worked examples, and `packages/service/test/` holds the behaviour every store is held to. To add a store to the product itself, return it from `openDatabase` in `packages/service/src/stores.ts` and teach `kindOfAddress` its scheme.
 
+A module may also export `openSealedStore(url)`, for [the gateway's tokens](#the-gateways-tokens). Without it they are held in memory only, and the log says so.
+
+### The gateway's tokens
+
+A site's token, set at `PUT /gateway/tokens`, is held in memory. With `INREGISTER_TOKEN_KEY` set it is kept in the same database too, so a registry that starts again still has it ([0136](decisions/0136-the-registry-gateway-could-keep-tokens-sealed.md)).
+
+- Each registry, and each project, has one record: its tokens, its settings and what each is for. It is sealed with AES-256-GCM. The database sees only the sealed text, in `gateway_sealed` (a table, a collection, or the folder `gateway/`).
+- Keep the key apart from the database and its copies. Whoever has both can read the tokens. Whoever has only one cannot.
+- A token is read back only when the call and the API it was set for are unchanged. If they changed while the registry was down, it is dropped, and must be set again.
+- **Changing the key** means setting the tokens again. A record sealed with another key is not read: the log says so once, and it is left in place until tokens are set again or taken away.
+- An old copy of the database holds the tokens it had then. When a token leaks, end it where it was made, not only here.
+
 ### Mistakes it catches at start
+
+- `INREGISTER_TOKEN_KEY is not 32 bytes in base64.` The message never repeats what was given.
 
 - `Both DATABASE_URL and MONGODB_URI are set. Set only one: the registry keeps its changes in one database.`
 - A `DATABASE_URL` that starts with a drive letter, not a scheme, is refused and the message says what to write instead.
@@ -427,6 +477,6 @@ This matters because a site that follows its registry still loads only the block
 
 ## What it logs
 
-Lines go to standard error. Start-up says how many entries it has and how many problems to fix, the address it answers on, whether anyone can change anything, whether a build hook is set, and whether changes are saved. Accepted MCP changes are logged with who made them and the files written. Fatal start-up mistakes are in [troubleshooting](troubleshooting.md#the-registrys-start-up-messages).
+Lines go to standard error. Start-up says how many entries it has and how many problems to fix, the address it answers on, whether anyone can change anything, whether a build hook is set, and whether changes are saved. A change signal is logged with how many calls and items it had, and how many were old news, never the fields or the versions. Accepted MCP changes are logged with who made them and the files written. Fatal start-up mistakes are in [troubleshooting](troubleshooting.md#the-registrys-start-up-messages).
 
 On a hosted service, an unhandled error is logged and the service carries on.

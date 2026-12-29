@@ -1,0 +1,19 @@
+{
+  "name": "mui-icon-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "SvgIcon",
+      "importFrom": "@mui/material/SvgIcon",
+      "parity": null,
+      "reason": "There is no harness page for it yet.",
+      "props": {
+        "color=action, primary and so on": "icon variant: mui.action and so on",
+        "fontSize=small, large": "iconsize: small, large"
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "There is no harness page for it yet.",
+  "notes": "A variant set for the icon atom. An icon with a tone, such as info, has a colour already and takes none of these."
+}

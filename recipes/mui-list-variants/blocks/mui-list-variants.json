@@ -1,0 +1,21 @@
+{
+  "name": "mui-list-variants",
+  "kind": "variants",
+  "block": "list",
+  "as": "mui",
+  "purpose": "The dense MUI list as a named look of the list atom.",
+  "aliases": [
+    "dense list",
+    "mui list"
+  ],
+  "variants": {
+    "dense": {
+      "purpose": "Small words on close lines, with no room between the items.",
+      "settings": {
+        "size": "small",
+        "leading": "snug",
+        "gap": 0
+      }
+    }
+  }
+}

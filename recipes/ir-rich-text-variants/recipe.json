@@ -1,0 +1,7 @@
+{
+  "name": "ir-rich-text-variants",
+  "matches": [],
+  "parity": null,
+  "reason": "A look of the product, not of a library, so there is nothing to match.",
+  "notes": "A variant set for the rich-text atom. A heading in the document keeps the size of its rank."
+}

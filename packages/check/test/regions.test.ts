@@ -1,4 +1,4 @@
-/** The regions in `inregister.json` (record 0156). */
+/** The regions in `inregister.json` (record 0164). */
 import { describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';

@@ -30,8 +30,8 @@ import { constraintWords, ruleWordsInUse } from './constraints.ts';
  * IR218 a word, or one of its number forms, is only spaces (any kind, non-breaking and zero-width too) or nothing (#294)
  * IR220 a page's content is missing for a language
  * IR221 a page's content does not fit the shape the page expects
- * IR228 `regions` is not a list of region codes, each given once (0156)
- * IR229 `defaultRegion` is not one of `regions` (0156)
+ * IR228 `regions` is not a list of region codes, each given once (0164)
+ * IR229 `defaultRegion` is not one of `regions` (0164)
  */
 export function checkText(definition: Definition): Problem[] {
   const out = problemList();
@@ -58,7 +58,7 @@ function isRegion(code: unknown): code is string {
   return new Intl.DisplayNames(['en'], { type: 'region', fallback: 'none' }).of(code) !== undefined;
 }
 
-/** The regions in `inregister.json` are regions, each once, and the default one is among them (0156). */
+/** The regions in `inregister.json` are regions, each once, and the default one is among them (0164). */
 function checkRegions(definition: Definition, out: Problem[]): void {
   const { regions, defaultRegion }: { readonly regions?: unknown; readonly defaultRegion?: unknown } = definition.manifest;
   const where = 'inregister.json: regions';

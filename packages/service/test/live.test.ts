@@ -230,7 +230,7 @@ describe('HTTP', () => {
     expect(reply.body).not.toContain('Your name');
   });
 
-  test('?region= serves a listed region, a page with none is written for the default one, and both follow a change (0156)', async () => {
+  test('?region= serves a listed region, a page with none is written for the default one, and both follow a change (0164)', async () => {
     const { registry, live: own } = await start();
     const day = { name: 'day-page', level: 'page', kind: 'composition', route: '/demo/day', purpose: 'A day.', composition: [{ heading: { rank: 1, text: '#nav.home' } }, { 'date-time': { value: '2026-02-03' } }] };
     const first = registry.register({ regions: ['NZ', 'US'], cards: [day] } as unknown as Change);

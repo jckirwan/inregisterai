@@ -158,12 +158,15 @@ async function buildAndWatch(): Promise<SiteResult> {
   const calls = signalledCalls();
   const failures: string[] = [];
   let signals = 0;
+  let version = 0;
   const signal = async (): Promise<void> => {
     if (calls.length === 0) return;
+    // Each signal is about a newer version than the last, and than the sample's answers have.
+    version = Math.max(Date.now(), version + 1);
     const answer = await fetch(`${registryUrl}/changed`, {
       method: 'POST',
       headers: { authorization: `Bearer ${backendKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ changes: calls.map(call => ({ call })) }),
+      body: JSON.stringify({ changes: calls.map(call => ({ call, version })) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!answer.ok) failures.push(`The registry turned down a change signal: ${answer.status} ${await answer.text()}`);

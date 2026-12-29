@@ -7,7 +7,10 @@
       "importFrom": "@mui/material/TextField",
       "page": "mui-text-field",
       "props": {
-        "variant=outlined": "text-field variant: mui.outlined"
+        "variant=outlined": "text-field variant: mui.outlined",
+        "variant=filled": "text-field variant: mui.filled",
+        "variant=standard": "text-field variant: mui.standard",
+        "size=small": "text-field variant: mui.small"
       },
       "parity": {
         "visual": 51.13,
@@ -26,5 +29,5 @@
     "visual": 51.13,
     "behaviourDiffs": 0
   },
-  "notes": "A variant set for the text-field atom."
+  "notes": "Six variant sets, one for each field a person types in or picks from: text-field, text-area, number-field, date-field, time-field and select. Only the outlined text field was measured."
 }

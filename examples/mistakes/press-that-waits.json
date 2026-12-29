@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool wanted no double saves, so it made a button's press wait half a second. A person would press and see nothing happen.",
+  "entries": [
+    {
+      "name": "late-bar",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A button that saves what is being edited.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The words on the button." } },
+      "events": { "saved": {} },
+      "composition": [{ "use": "button", "text": { "label": { "$bind": "text.label" } }, "on": { "press": { "raise": "saved", "debounce": 500 } } }]
+    }
+  ]
+}

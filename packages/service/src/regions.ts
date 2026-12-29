@@ -1,5 +1,5 @@
 /**
- * Regions at the door (record 0156). A region is added as a language is, by any writer. The default one is set or taken away.
+ * Regions at the door (record 0164). A region is added as a language is, by any writer. The default one is set or taken away.
  * Only the maintainer takes a region out, and never the default one: a site may be asking for pages written for it. Whether a
  * code is a region, and whether the default one is listed, is for the check (IR228, IR229), which reads the file the same way.
  */

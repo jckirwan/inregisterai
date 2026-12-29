@@ -1,0 +1,30 @@
+{
+  "name": "mui-bar-variants",
+  "kind": "variants",
+  "block": "bar",
+  "as": "mui",
+  "purpose": "The two heights of the MUI toolbar as named looks of the bar atom.",
+  "aliases": [
+    "bar variants",
+    "toolbar variants",
+    "app bar"
+  ],
+  "variants": {
+    "regular": {
+      "purpose": "A tall bar on a raised surface.",
+      "settings": {
+        "surface": "raised",
+        "paddingblock": 3,
+        "paddinginline": 5
+      }
+    },
+    "dense": {
+      "purpose": "A low bar on a raised surface. What is in it keeps its tap size.",
+      "settings": {
+        "surface": "raised",
+        "paddingblock": 1,
+        "paddinginline": 5
+      }
+    }
+  }
+}

@@ -335,10 +335,11 @@
     ]
   },
   "grouped": {
-    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value.",
+    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. With total set to a field, each group also has the sum of that field's numbers as its total, so the groups can be sorted by it.",
     "value": "array",
     "takes": {
-      "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." }
+      "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." },
+      "total?": { "type": "string", "format": "field-of-value", "description": "The name of a number field to add up in each group. An item with no number there counts as nothing." }
     },
     "returns": "array",
     "cases": [
@@ -354,6 +355,20 @@
           { "key": "history", "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4 }] },
           { "key": "poetry", "items": [{ "genre": "poetry", "n": 3 }] },
           { "key": "", "items": [{ "n": 2 }] }
+        ]
+      },
+      {
+        "value": [
+          { "genre": "history", "n": 1 },
+          { "n": 2 },
+          { "genre": "poetry", "n": "3" },
+          { "genre": "history", "n": 4.5 }
+        ],
+        "args": { "by": "genre", "total": "n" },
+        "gives": [
+          { "key": "history", "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4.5 }], "total": 5.5 },
+          { "key": "poetry", "items": [{ "genre": "poetry", "n": "3" }], "total": 0 },
+          { "key": "", "items": [{ "n": 2 }], "total": 2 }
         ]
       },
       { "value": null, "args": { "by": "genre" }, "gives": [] }
@@ -562,7 +577,7 @@
     ]
   },
   "day-refusal": {
-    "purpose": "Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. On a new page an open-day constraint does this.",
+    "purpose": "Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. The open-day rule judges it, so this says as a day is typed what an open-day constraint on the action says when the form is sent.",
     "takes": {
       "type": "object",
       "properties": {
@@ -577,6 +592,11 @@
     },
     "returns": "string",
     "cases": [
+      {
+        "value": "2026-12-25",
+        "args": { "in": [{ "date": "2026-12-25", "reason": "Closed" }], "from": "2026-12-28" },
+        "gives": "Closed"
+      },
       {
         "value": "2026-12-25",
         "args": { "in": [{ "date": "2026-12-24", "to": "2026-12-26", "reason": "Closed" }] },
@@ -784,10 +804,14 @@
     ]
   },
   "total": {
-    "purpose": "The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0.",
+    "purpose": "The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. With of set to a field, the sum of that field's numbers across the items.",
     "value": "array",
+    "takes": {
+      "of?": { "type": "string", "format": "field-of-value", "description": "The name of a number field of each item to add up, in place of the items themselves." }
+    },
     "returns": "number",
     "cases": [
+      { "value": [{ "genre": "history", "n": 1 }, { "n": 2.5 }, { "n": "4" }, 8], "args": { "of": "n" }, "gives": 3.5 },
       { "value": [1, 2, 3.5], "gives": 6.5 },
       { "value": [4, "x", null, -1], "gives": 3 },
       { "value": [], "gives": 0 },

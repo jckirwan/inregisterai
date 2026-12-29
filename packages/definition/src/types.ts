@@ -316,8 +316,33 @@ export interface CloseRef {
   readonly close: string;
 }
 
-/** What an event of a placed block does: asks for an action, sets local values, raises the composition's event, or opens or closes an overlay. */
-export type OnRef = ActionRef | SetRef | RaiseRef | OpenRef | CloseRef;
+/**
+ * When a step acts (0134), written beside what it does: `{ "debounce": 300, "action": "books.search" }`. The times are in
+ * milliseconds, one of the three on a step. A step that waits does not hold up the steps after it.
+ */
+export interface StepTiming {
+  /** Acts once the event has been quiet for this long, on the newest one. */
+  readonly debounce?: number;
+  /** Acts at once, then at most once in this long, on the newest event. */
+  readonly throttle?: number;
+  /** Acts this long after each event. */
+  readonly delay?: number;
+  /** Acts the first time only, for as long as the block is drawn. */
+  readonly once?: true;
+}
+
+/** The keys of a step that say when it acts, the three waits first. */
+export const STEP_WAITS = ['debounce', 'throttle', 'delay'] as const;
+export const STEP_TIMING = [...STEP_WAITS, 'once'] as const satisfies readonly (keyof StepTiming)[];
+
+/** The least and the most a step may wait, in milliseconds. Less is no wait, and more reads as a page that is broken. */
+export const STEP_WAIT = { least: 100, most: 2000 } as const;
+
+/**
+ * What an event of a placed block does: asks for an action, sets local values, raises the composition's event, or opens or closes
+ * an overlay. Each may say when it acts.
+ */
+export type OnRef = (ActionRef | SetRef | RaiseRef | OpenRef | CloseRef) & StepTiming;
 
 /**
  * What one event of a placed block does: one step, or a list of steps run in order, each one an `OnRef`, such as
@@ -731,7 +756,7 @@ export interface Manifest {
   readonly defaultLanguage: string;
   readonly rightToLeft: readonly string[];
   /**
-   * The regions this company writes for (0156), such as `NZ` and `AU`: two capital letters, or the three digits of a wider
+   * The regions this company writes for (0164), such as `NZ` and `AU`: two capital letters, or the three digits of a wider
    * area such as `419`. A region is the reader's or the page's, never a brand's. Left out, the language alone decides.
    */
   readonly regions?: readonly string[];

@@ -1,4 +1,4 @@
-/** Regions register through the door (record 0156): added by anyone, one of them the default, taken out by the maintainer. */
+/** Regions register through the door (record 0164): added by anyone, one of them the default, taken out by the maintainer. */
 import { afterAll, beforeEach, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import { cpSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';

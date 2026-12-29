@@ -1,0 +1,28 @@
+{
+  "name": "mui-overlay-variants",
+  "kind": "variants",
+  "block": "overlay",
+  "as": "mui",
+  "purpose": "The MUI dialog as named looks of the overlay atom: the usual window and one that fills the screen.",
+  "aliases": [
+    "full screen window",
+    "mui window"
+  ],
+  "variants": {
+    "dialog": {
+      "purpose": "A regular window with room inside and a deep shadow.",
+      "settings": {
+        "width": "regular",
+        "padding": 5,
+        "shadow": "floating"
+      }
+    },
+    "full-screen": {
+      "purpose": "A window that fills the screen, such as a long form on a phone.",
+      "settings": {
+        "width": "full",
+        "padding": 5
+      }
+    }
+  }
+}

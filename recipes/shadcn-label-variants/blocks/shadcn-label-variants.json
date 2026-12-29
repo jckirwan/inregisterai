@@ -1,0 +1,20 @@
+{
+  "name": "shadcn-label-variants",
+  "kind": "variants",
+  "block": "field-label",
+  "as": "shadcn",
+  "purpose": "The shadcn/ui label as a named look of the field-label atom: body-size words of medium weight.",
+  "aliases": [
+    "label variants",
+    "shadcn label"
+  ],
+  "variants": {
+    "label": {
+      "purpose": "Body-size words of medium weight.",
+      "settings": {
+        "size": "body",
+        "weight": "medium"
+      }
+    }
+  }
+}

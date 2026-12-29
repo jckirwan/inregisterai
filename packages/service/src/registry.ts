@@ -75,7 +75,7 @@ export interface Change {
   readonly removeCards?: readonly string[];
   /** Languages to add to the definition. Give the words for each one in the same change. */
   readonly languages?: readonly string[];
-  /** Regions to add to the definition, such as "NZ" (0156). */
+  /** Regions to add to the definition, such as "NZ" (0164). */
   readonly regions?: readonly string[];
   /** The region a page is written for when nobody gives it one. One of the regions. `null` takes it away. */
   readonly defaultRegion?: string | null;
@@ -86,7 +86,7 @@ export interface Change {
    * `assets` are fonts, icon sets and images by name, and `files` are stored files by their sha256. An asset or a file
    * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go. `brands` and `steps`
    * (steps[scale]) take out a brand or a scale step nothing uses, on the maintainer's word only (0135). `regions` are the same,
-   * and never the default one (0156).
+   * and never the default one (0164).
    */
   readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[]; readonly brands?: readonly string[]; readonly steps?: Readonly<Record<string, readonly (string | number)[]>>; readonly regions?: readonly string[] };
   /**

@@ -1,0 +1,20 @@
+{
+  "name": "shadcn-table-variants",
+  "kind": "variants",
+  "block": "table",
+  "as": "shadcn",
+  "purpose": "The shadcn/ui table as a named look of the table atom.",
+  "aliases": [
+    "table variants",
+    "shadcn table"
+  ],
+  "variants": {
+    "table": {
+      "purpose": "A small step of room round each cell, with the first column in medium weight.",
+      "settings": {
+        "padding": 2,
+        "firstweight": "medium"
+      }
+    }
+  }
+}

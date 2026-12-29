@@ -9,13 +9,25 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - The Swift and MAUI outputs carry a brand's more contrast sides. A solid Swift colour follows the reader's contrast setting, and MAUI gets a second dictionary, `Brand.<id>.MoreContrast.xaml`, under the same keys ([guide](docs/brands.md#more-contrast-outside-the-web), #466).
+- A backend's change signal says which version the data now has: `POST /changed` takes `version`, a whole number that only grows, beside `call` and `where`. The registry sends a tag made from it on `/live`, and never the version itself, so a page can tell that its answer has that change already. That holds for a signal about one entry and for one about a whole call. Signals close together are sent as one with the greatest version, and a late one with a lower version is not sent on ([guide](docs/registry.md#the-backends-change-signals), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- `--press-wash`, a brand setting: a press on a button spreads from the point that was pressed, in a share of the button's own words' colour. The default is none, so nothing changes until a brand sets it. The words are held readable on it (IR505, IR528) (#478).
+- The halo a brand sets with `--halo-size` and `--halo-tint` is drawn round a checkbox or radio the browser draws too, not only a `drawn` one (#478).
 - A backend may give the `version` the data now has with a change signal: `POST /changed` takes it beside `call` and `where`. The registry sends a tag made from it on that entry's live key, and never the version itself, so a page can tell that its answer has that change already. Without a version nothing changes, and a site on an older release asks each time, as before ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - A call's `changes` may name the `version` field of its answer. When the backend signals a change with its version, a page whose answer has that version already does not ask again. So an action's `invalidates` and the signal for the same change are one request, not two. `follow` now gives `onSignal` the key's value: a site with a `followKey` of its own hands it on, and asks each time, as before, until it does ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- A step of an event may say when it acts: `debounce`, `throttle` or `delay`, from 100 to 2000 milliseconds, and `once`. A press never waits (IR161) ([guide](docs/definition-format.md#when-a-step-acts), [0156](docs/decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md), #399).
+- Two behaviours for a button: `copy-text` copies words, and `share-link` opens the device's own way to share a link, or copies it. They raise `copied`, `shared` and `failed` ([0156](docs/decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md), #399).
+- When another page is shown in the same `ir-page`, or drawn by `drawPage` on the same element, focus goes to its title. It moves only from a link, from something that went with the old page, or from nowhere ([0156](docs/decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md), #399).
 - IR687: `changes.version` must name a text or a number at the top of what the call returns.
 - An action may name the `version` field of its call's answer, beside `invalidates`: the version its change made. When the backend's signal reaches the page before the action's own answer, the page has asked already, and it does not ask again if what it got has that version. So an action and its signal are one request in either order ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- The registry's gateway keeps its site tokens past a restart, when its owner sets `INREGISTER_TOKEN_KEY` and a database. They are sealed with that key, and used only where they were set to go. With no key they are held in memory, as before ([guide](docs/registry.md#the-gateways-tokens), [0136](docs/decisions/0136-the-registry-gateway-could-keep-tokens-sealed.md), #470).
+- A site token may be set with `expires`, a time after which it is not sent and is forgotten (#470).
+- A store module may export `openSealedStore`, for those tokens (#470).
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
 - IR723: a site's own atom draws one new thing. It may give a reason in `alsoMakes` for the parts of one of the product's atoms, such as a chart's own list of figures. A whole atom, such as a heading or a picture, or parts of two atoms, is a block, and is refused, as is a plain element given a role such as `button`. Write it as a composition ([0137](docs/decisions/0137-a-sites-atom-and-also-makes.md), #464).
-- Regions register through the door, as languages do ([0156](docs/decisions/0156-regions-register-through-the-door.md), #485). `regions` and `defaultRegion` in `inregister.json`, both optional, say which regions a site writes for and which one a page is for when nobody gives it one. `ir-page` takes a `region`, the registry serves `/pages/<name>?region=NZ`, and `find` and `get` show the regions. A code that is not a region is refused (IR228), and so is a default that is not listed (IR229).
+- `grouped` takes `total`, a field to add up in each group, and `total` takes `of`, a field to add up over a list ([0155](docs/decisions/0155-a-total-of-one-field-for-each-group.md), #399).
+- Variant sets for 22 more atoms, as recipes made only of steps: amount, date-time, quote, rich-text, field-label, list, link, outside-link, divider, icon, image, video, ratio-box, stack, bar, overlay, table and the five other fields. Looks of the product's own say `ir`, such as `ir.stat`. [The guide](docs/variants.md#the-sets-that-ship) lists every set, and says why 35 atoms have none (#473).
+- A variant may give a field its `look`: `outlined`, `filled` or `underlined`. So `mui.filled` and `mui.standard` are there for every field but the file, colour and slider ones. The floors for a field, and IR535, read the look and size a variant gives ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), #473).
+- Regions register through the door, as languages do ([0164](docs/decisions/0164-regions-register-through-the-door.md), #485). `regions` and `defaultRegion` in `inregister.json`, both optional, say which regions a site writes for and which one a page is for when nobody gives it one. `ir-page` takes a `region`, the registry serves `/pages/<name>?region=NZ`, and `find` and `get` show the regions. A code that is not a region is refused (IR228), and so is a default that is not listed (IR229).
 
 ### Changed
 
@@ -23,9 +35,13 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A served page is styled for its woken atoms, the room its bars take among it, before the turn that draws it (#445).
 - On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
+- `find` lists a set of looks after a recipe that does a job, where both fit a search as well (#473).
+- `day-refusal` asks the `open-day` rule, so a closed day typed in a `date-range` is refused for the reason the constraint gives when the form is sent. An end on a closed day before its start now says so ([0157](docs/decisions/0157-one-judge-for-a-closed-day.md), #399).
 
 ### Fixed
 
+- `GET /state/<key>` for a `changed:` key counts toward the 600 an address may ask for in a minute, as a follow on `/live` does. It had no limit, so anyone could try guessed entries there as fast as they liked (#459).
+- `separatortone` colours the words between the steps of a trail, such as a breadcrumb's. It passed the check and did nothing (#478).
 - `amount`, `date-time`, the days of a calendar and the count on a button or a link are written for the page's region. They read the language alone. They also follow when the language of an open page changes (#485).
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
 - Text typed into a field before a page a server drew has woken is kept in a part with a shadow root of its own too, and so is focus. A password or a one-time code is still never kept (#440).
@@ -56,6 +72,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Upgrading from 0.22.1
 
+- **A backend that sends `POST /changed` must give `version` with every item.** The registry refuses one without it, with `400`. Send a whole number that grows with every change, the same one the call's answer gives. Change the backend first: a registry on 0.22.1 takes the field and pays it no heed.
 - A site that bundles the stylesheet should name its browsers to the bundler: Chrome and Edge 111, Firefox 128 and Safari 16.4, or later. Some bundlers write for much older ones when nothing is said.
 - A site that puts the brands `followDefinition` hands it on the page can leave out a sheet equal to the one it was built with, as `apps/react-demo/src/live.ts` does.
 

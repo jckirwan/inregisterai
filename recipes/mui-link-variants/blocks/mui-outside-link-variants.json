@@ -1,0 +1,30 @@
+{
+  "name": "mui-outside-link-variants",
+  "kind": "variants",
+  "block": "outside-link",
+  "as": "mui",
+  "purpose": "The MUI Link looks as named looks of the outside-link atom, for one drawn as a link. One drawn as a button takes the emphasis of a button instead.",
+  "aliases": [
+    "outside link variants"
+  ],
+  "variants": {
+    "body2": {
+      "purpose": "A small link, among small words.",
+      "settings": {
+        "size": "small"
+      }
+    },
+    "text-secondary": {
+      "purpose": "A muted link, such as those in a footer.",
+      "settings": {
+        "tone": "muted"
+      }
+    },
+    "error": {
+      "purpose": "A link in the danger colour, such as one to close an account.",
+      "settings": {
+        "tone": "danger"
+      }
+    }
+  }
+}

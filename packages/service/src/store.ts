@@ -13,6 +13,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync
 import { dirname, join, relative } from 'node:path';
 import { MongoClient } from 'mongodb';
 import { failures, held, newErrors } from './guard.ts';
+import type { SealedStore } from './sealed.ts';
 import { placeIn } from './place.ts';
 import type { Held } from './guard.ts';
 import type { Registry } from './registry.ts';
@@ -317,12 +318,14 @@ export interface AuthStore {
 }
 
 /**
- * What a store module exports. Point `INREGISTER_STORE_MODULE` at a module with these two functions to keep the
+ * What a store module exports. Point `INREGISTER_STORE_MODULE` at a module with the first two functions to keep the
  * registry's data in any database. Each gets the value of `DATABASE_URL`, which may use any scheme.
+ * `openSealedStore` may be left out. Then the gateway's tokens are kept in memory only (record 0136).
  */
 export interface StoreModule {
   openStore(url: string): Promise<Store>;
   openAuthStore(url: string): Promise<AuthStore>;
+  openSealedStore?(url: string): Promise<SealedStore>;
 }
 
 /** A sign-in store that lasts as long as the process. For tests, and for running with nowhere to save. */
@@ -422,6 +425,30 @@ export async function mongoAuthStore(uri: string): Promise<AuthStore> {
     },
     async saveBinding({ login, githubId }) {
       await logins.replaceOne({ _id: login }, { githubId }, { upsert: true });
+    },
+    async close() {
+      await client.close();
+    },
+  };
+}
+
+/**
+ * The gateway's sealed records in MongoDB, one document for each registry, in a collection of their own (record 0136).
+ * It makes its own connection.
+ */
+export async function mongoSealedStore(uri: string, collectionName = 'gateway_sealed'): Promise<SealedStore> {
+  const client = new MongoClient(uri, { serverSelectionTimeoutMS: 10_000 });
+  await client.connect();
+  const collection = client.db().collection<{ readonly _id: string; readonly sealed: string; readonly at: string }>(collectionName);
+  return {
+    async load(name) {
+      return (await collection.findOne({ _id: name }))?.sealed;
+    },
+    async save(name, sealed) {
+      await collection.replaceOne({ _id: name }, { sealed, at: new Date().toISOString() }, { upsert: true });
+    },
+    async drop(name) {
+      await collection.deleteOne({ _id: name });
     },
     async close() {
       await client.close();

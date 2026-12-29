@@ -1,0 +1,21 @@
+{
+  "name": "mui-label-variants",
+  "kind": "variants",
+  "block": "field-label",
+  "as": "mui",
+  "purpose": "The MUI form label as a named look of the field-label atom: muted words of regular weight.",
+  "aliases": [
+    "form label variants",
+    "mui form label"
+  ],
+  "variants": {
+    "form-label": {
+      "purpose": "Body-size, muted words of regular weight.",
+      "settings": {
+        "size": "body",
+        "weight": "regular",
+        "tone": "muted"
+      }
+    }
+  }
+}

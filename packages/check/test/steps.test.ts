@@ -70,4 +70,26 @@ describe('several steps for one event', () => {
     const nested = checkPage([{ use: 'button', text: { label: words }, on: { press: [{ action: 'atoms.send' }, [{ action: 'atoms.send' }]] } } as unknown as CompositionNode]);
     expect(codes(nested)).toContain('IR160');
   });
+
+  const field = (steps: unknown): CompositionNode => ({ use: 'text-field', props: { name: 'words' }, text: { label: words }, behaviours: [{ use: 'live-value', with: { value: '' } }], on: { value: steps } }) as unknown as CompositionNode;
+
+  test('a step may say when it acts, alone or in a list (0134)', () => {
+    for (const timing of [{ debounce: 300 }, { throttle: 100 }, { delay: 2000 }, { once: true }, { debounce: 300, once: true }]) {
+      expect(checkPage([field({ action: 'atoms.send', ...timing })], { activates: ['atoms'] })).toEqual([]);
+      expect(checkPage([field([{ action: 'atoms.send' }, { action: 'atoms.send', ...timing }])], { activates: ['atoms'] })).toEqual([]);
+    }
+    expect(checkPage([{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.send', once: true } } }], { activates: ['atoms'] })).toEqual([]);
+  });
+
+  test('IR161 two waits, a wait too short, too long or not a number, and a "once" that is not true', () => {
+    const said = (timing: unknown) => checkPage([field({ action: 'atoms.send', ...(timing as object) })], { activates: ['atoms'] });
+    for (const timing of [{ debounce: 300, delay: 300 }, { debounce: 99 }, { throttle: 2001 }, { delay: 150.5 }, { debounce: '300' }, { once: false }]) expect(codes(said(timing))).toEqual(['IR161']);
+    expect(said({ debounce: 5000 })[0]?.message).toBe('"test-page" gives "debounce" as 5000, which is not a wait of 100 to 2000 milliseconds.');
+  });
+
+  test('IR161 a press never waits, and a window never opens or closes late', () => {
+    expect(codes(checkPage([{ use: 'button', text: { label: words }, on: { press: { action: 'atoms.send', delay: 300 } } }], { activates: ['atoms'] }))).toEqual(['IR161']);
+    const late = checkWith(d => addComposite(d, editor([{ raise: 'saved' }, { close: 'window' }], { composition: [{ use: 'overlay', handle: 'window', text: { label: words }, slots: { body: [field([{ raise: 'saved' }, { close: 'window', delay: 500 }])] } }] })));
+    expect(codes(late)).toEqual(['IR161']);
+  });
 });

@@ -4,10 +4,11 @@
 import { createRequire } from 'node:module';
 import { isAbsolute, join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { fileAuthStore, fileStore } from './file-store.ts';
-import { postgresAuthStore, postgresStore } from './postgres-store.ts';
-import { sqliteAuthStore, sqliteStore } from './sqlite-store.ts';
-import { mongoAuthStore, mongoStore } from './store.ts';
+import { fileAuthStore, fileSealedStore, fileStore } from './file-store.ts';
+import { postgresAuthStore, postgresSealedStore, postgresStore } from './postgres-store.ts';
+import type { SealedStore } from './sealed.ts';
+import { sqliteAuthStore, sqliteSealedStore, sqliteStore } from './sqlite-store.ts';
+import { mongoAuthStore, mongoSealedStore, mongoStore } from './store.ts';
 import type { AuthStore, Store, StoreModule } from './store.ts';
 
 /** Where a hosted registry keeps what is registered. */
@@ -70,7 +71,12 @@ export async function loadStoreModule(name: string, cwd: string = process.cwd())
   if (typeof openStore !== 'function' || typeof openAuthStore !== 'function') {
     throw new Error(`INREGISTER_STORE_MODULE "${name}" must export both openStore(url) and openAuthStore(url). See packages/service/STORES.md.`);
   }
-  return { openStore: openStore as StoreModule['openStore'], openAuthStore: openAuthStore as StoreModule['openAuthStore'] };
+  const openSealedStore = source['openSealedStore'];
+  return {
+    openStore: openStore as StoreModule['openStore'],
+    openAuthStore: openAuthStore as StoreModule['openAuthStore'],
+    ...(typeof openSealedStore === 'function' ? { openSealedStore: openSealedStore as NonNullable<StoreModule['openSealedStore']> } : {}),
+  };
 }
 
 export interface Opened {
@@ -78,24 +84,27 @@ export interface Opened {
   readonly store: Store | undefined;
   /** Opens the sign-in store on the same database, or `undefined` when nothing is kept. */
   readonly openAuth: (() => Promise<AuthStore>) | undefined;
+  /** Opens the store of the gateway's sealed tokens on the same database, or `undefined` when it has no place for them. */
+  readonly openSealed: (() => Promise<SealedStore>) | undefined;
 }
 
 /** Opens the store the database names. For a module, the module is loaded first, so a bad one stops the start-up early. */
 export async function openDatabase(database: Database): Promise<Opened> {
   switch (database.kind) {
     case 'postgres':
-      return { store: await postgresStore(database.url), openAuth: () => postgresAuthStore(database.url) };
+      return { store: await postgresStore(database.url), openAuth: () => postgresAuthStore(database.url), openSealed: () => postgresSealedStore(database.url) };
     case 'mongodb':
-      return { store: await mongoStore(database.url), openAuth: () => mongoAuthStore(database.url) };
+      return { store: await mongoStore(database.url), openAuth: () => mongoAuthStore(database.url), openSealed: () => mongoSealedStore(database.url) };
     case 'sqlite':
-      return { store: await sqliteStore(database.url), openAuth: () => sqliteAuthStore(database.url) };
+      return { store: await sqliteStore(database.url), openAuth: () => sqliteAuthStore(database.url), openSealed: () => sqliteSealedStore(database.url) };
     case 'files':
-      return { store: await fileStore(database.url), openAuth: () => fileAuthStore(database.url) };
+      return { store: await fileStore(database.url), openAuth: () => fileAuthStore(database.url), openSealed: () => fileSealedStore(database.url) };
     case 'module': {
       const loaded = await loadStoreModule(database.module);
-      return { store: await loaded.openStore(database.url), openAuth: () => loaded.openAuthStore(database.url) };
+      const { openSealedStore } = loaded;
+      return { store: await loaded.openStore(database.url), openAuth: () => loaded.openAuthStore(database.url), openSealed: openSealedStore === undefined ? undefined : () => openSealedStore(database.url) };
     }
     case 'memory':
-      return { store: undefined, openAuth: undefined };
+      return { store: undefined, openAuth: undefined, openSealed: undefined };
   }
 }
