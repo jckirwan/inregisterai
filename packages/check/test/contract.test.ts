@@ -16,7 +16,7 @@ function call(d: Mutable<Definition>, name: string): Mutable<Call> {
 
 /** The shape of one item the backend returns for plans. */
 function backendPlan(d: Mutable<Definition>): Mutable<Schema> {
-  const item = d.contract.backend.paths['/v2/pricing/plans']?.['get']?.returns.items;
+  const item = d.contract.backend.paths['/v2/pricing/plans']?.['get']?.returns.properties?.['items']?.items;
   if (item === undefined) throw new Error('no backend plans');
   return item;
 }
@@ -353,7 +353,7 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
 
   test('a page that turns its data with a map is checked against what the map gives', () => {
     expect(codes(withMap(d => ({ from: 'plans.list', shape: plansShape(d) })))).toEqual([]);
-    const problems = withMap(() => ({ from: 'plans.list', shape: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } } }));
+    const problems = withMap(() => ({ from: 'plans.list', shape: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' } }, required: ['id'] } } }, required: ['items'] } }));
     expect(codes(problems)).toEqual(['IR606']);
     expect(problems[0]?.message).toContain('the map "plans.cards"');
   });

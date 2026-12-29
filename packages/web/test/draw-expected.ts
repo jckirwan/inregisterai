@@ -2,7 +2,7 @@
 
 export interface Seen {
   readonly elements: number;
-  /** Every element there before is there after. */
+  /** Every element there before is there after, but for the server's own stylesheet at the top of a page it drew. */
   readonly sameNodes: boolean;
   readonly added: number;
   readonly removed: number;
@@ -34,14 +34,15 @@ export const ADOPTING: readonly string[] = ['ir-badge', 'ir-code-sample', 'ir-fi
 export const DRAW_EXPECTED = {
   firstDraw: 'drawn into an empty element, a page takes no node out: nothing is drawn twice',
   upgrade: "a server's HTML put on the page gains only the page's element, and the atoms that adopt take no node out as they wake",
-  takeover: "the runtime adopts the server's HTML: the same elements, no node added or taken out",
+  takeover: "the runtime adopts the server's HTML: the same elements, no node added, and none taken out but the server's own stylesheet",
 } as const;
 
 /** Whether one page keeps the promise for one part of the report. */
 function holds(kind: keyof typeof DRAW_EXPECTED, seen: Seen): boolean {
   if (kind === 'firstDraw') return seen.removed === 0;
   if (kind === 'upgrade') return seen.addedAt.some(place => place.endsWith('> div')) && !seen.removedIn.some(block => ADOPTING.includes(block));
-  return seen.sameNodes && seen.added === 0 && seen.removed === 0;
+  // The server's rules for columns it could not measure hold only until the page wakes, so their one element goes (issue 523).
+  return seen.sameNodes && seen.added === 0 && (seen.removed === 0 || (seen.removed === 1 && seen.removedAt.join() === 'div < style'));
 }
 
 /** What breaks the promise for one part of the report, one line per page. An empty list means it holds. */

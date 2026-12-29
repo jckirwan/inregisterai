@@ -9,6 +9,9 @@ export const EARLY = Symbol('ir-draw-early');
 /** The key of the method on every coded block that draws it again when the language or region around it has changed. */
 export const MOVED = Symbol('ir-language-moved');
 
+/** The key of the method on every coded block that gives the classes it has put on its own tag. */
+export const PAINTED = Symbol('ir-painted');
+
 /**
  * Draws a coded block before it goes on the page, in the language given and for the locale given (the language with the page's region), so going on the page changes nothing in it.
  * Anything that is not a coded block, or a block already drawn or on the page, is left as it is.

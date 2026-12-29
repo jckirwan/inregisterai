@@ -8,8 +8,8 @@
  *   a node taken out while the page is first drawn was drawn twice.
  * - `upgrade`: drawn on a server (`renderPageToHtml`), and its HTML put on the page as a browser parses it, in a template, so
  *   its blocks are made only when it goes on the page. That adds one node, the page's own element, and takes none out.
- * - `takeover`: the runtime then draws the page into that element. It adopts what is there: the same elements, and no node
- *   added or taken out.
+ * - `takeover`: the runtime then draws the page into that element. It adopts what is there: the same elements, no node added,
+ *   and none taken out but the server's own stylesheet.
  */
 import { drawPage } from '../src/render/render-page.ts';
 import { renderPageToHtml } from '../src/server/render-html.ts';
@@ -29,7 +29,7 @@ function blockOf(node: Node): string {
 
 /** Watches `root` while `step` runs, and says what changed in it. */
 async function watch(root: Element, step: () => void): Promise<Seen> {
-  const before = [...root.querySelectorAll('*')];
+  const before = [...root.querySelectorAll('*')].filter(element => element.localName !== 'style' || element.parentElement !== root);
   const records: MutationRecord[] = [];
   const observer = new MutationObserver(found => records.push(...found));
   observer.observe(root, { subtree: true, childList: true, attributes: true });

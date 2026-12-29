@@ -22,7 +22,9 @@ for (const { options, html } of asked) {
   document.body.append(host);
   await new Promise(resolve => setTimeout(resolve, 30));
   const page = host.lastElementChild as HTMLElement;
-  const before = [...page.querySelectorAll('*')];
+  // The server's own stylesheet, at the top of a page with columns it could not measure, is the one element that goes (issue 523).
+  const sheet = page.querySelector(':scope > style');
+  const before = [...page.querySelectorAll('*')].filter(element => element !== sheet);
   const records: MutationRecord[] = [];
   const observer = new Observer(found => void records.push(...found));
   observer.observe(page, { subtree: true, childList: true });
@@ -32,7 +34,7 @@ for (const { options, html } of asked) {
   records.push(...observer.takeRecords());
   observer.disconnect();
   const after = new Set(page.querySelectorAll('*'));
-  seen.push({ direct, elements: before.length, kept: before.every(element => after.has(element)), changed: records.length, scripts: page.querySelectorAll('script').length });
+  seen.push({ direct, elements: before.length, kept: before.every(element => after.has(element)), changed: records.filter(({ addedNodes, removedNodes }) => addedNodes.length > 0 || removedNodes.length !== 1 || removedNodes[0] !== sheet).length, scripts: page.querySelectorAll('script').length });
   host.remove();
 }
 console.log(JSON.stringify(seen));

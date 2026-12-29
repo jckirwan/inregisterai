@@ -58,7 +58,7 @@ const partPage = { name: 'part-page', level: 'page', kind: 'composition', route:
 const partBundle = { ...bundle, entries: { ...bundle.entries, [partPage.name]: partPage } };
 const lightPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' } });
 const shadowPart = renderPageToHtml({ definition: partBundle as never, page: 'part-page', content: { title: 'Inside' }, partStylesheets: ['/r/blocks.css', '/r/brands.css'] });
-const template = /<div data-ir-part="" style="display: contents;" data-ir-made="\d+"><template shadowrootmode="open"><link rel="stylesheet" href="\/r\/blocks.css"><link rel="stylesheet" href="\/r\/brands.css"><ir-stack[^]*Inside[^]*<\/ir-stack><\/template><\/div>/;
+const template = /<div data-ir-part="" data-ir-made="\d+" style="display: contents;"><template shadowrootmode="open"><link rel="stylesheet" href="\/r\/blocks.css"><link rel="stylesheet" href="\/r\/brands.css"><ir-stack[^]*Inside[^]*<\/ir-stack><\/template><\/div>/;
 
 // A server is given the address (0073): the fields the page keeps there are in the first HTML.
 const filters = { purpose: 'What the list is narrowed by.', shape: { type: 'object', properties: { query: { type: 'string' } } }, initial: { query: '' }, address: { query: 'q' } };
@@ -111,13 +111,13 @@ console.log(
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
     hasTitle: html.includes('<h1') && html.includes('The wall'),
     words: ['One', 'Two', 'Three'].every(word => html.includes(word)),
-    container: html.includes('container-name: page') || html.includes('container-name:page'),
+    container: html.includes('style="container: page / inline-size;"'),
     baseRule: html.includes('[data-ir-server="s1"]{grid-template-columns:repeat(1,minmax(0,1fr))}'),
     twoColumns: html.includes('@container page (min-width: 48rem){[data-ir-server="s1"]{grid-template-columns:repeat(2,minmax(0,1fr))}'),
     threeColumns: html.includes('@container page (min-width: 72rem)'),
     inTurn: html.includes('[data-ir-server="s1"]>:nth-child(3n+2){grid-column:2}'),
     noPlacement: !html.includes('grid-row:') && !html.includes('grid-auto-rows'),
-    partInLightDom: /<div data-ir-part="" style="display: contents;" data-ir-made="\d+"><ir-stack[^]*Inside/.test(lightPart) && !lightPart.includes('<template'),
+    partInLightDom: /<div data-ir-part="" data-ir-made="\d+" style="display: contents;"><ir-stack[^]*Inside/.test(lightPart) && !lightPart.includes('<template'),
     partAsDeclarativeShadow: template.test(shadowPart),
   }),
 );

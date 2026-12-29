@@ -1,0 +1,281 @@
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+
+/**
+ * A page a server drew is as the drawer would have made it: the same bytes from the server's document and a browser's, with
+ * nothing in them a filter may trip on, and once the browser has taken it over, nothing on it that the drawer did not put there.
+ */
+setDefaultTimeout(60_000);
+
+let browser: Browser;
+let app = '';
+let served: Record<string, string>;
+
+beforeAll(async () => {
+  const out = mkdtempSync(join(tmpdir(), 'ir-as-drawn-'));
+  const run = (...command: string[]): void => {
+    const done = Bun.spawnSync(['bun', ...command], { stdout: 'pipe', stderr: 'pipe' });
+    if (done.exitCode !== 0) throw new Error(done.stderr.toString());
+  };
+  run(join(import.meta.dir, 'dom', 'as-drawn-server.ts'), join(out, 'served.json'));
+  run('build', join(import.meta.dir, 'dom', 'as-drawn-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"');
+  served = JSON.parse(readFileSync(join(out, 'served.json'), 'utf8')) as typeof served;
+  app = readFileSync(join(out, 'app.js'), 'utf8');
+  rmSync(out, { recursive: true, force: true });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+});
+
+declare const window: Window & typeof globalThis & { drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void };
+
+const html = (id: string): string => {
+  const found = served[id];
+  if (found === undefined) throw new Error(`Nothing was drawn as "${id}".`);
+  return found;
+};
+
+/** The page as it stands once it was taken over: the HTML of it, and of each part's shadow root. */
+interface After {
+  readonly html: string;
+  readonly wrong: readonly string[];
+}
+
+/** Puts a page a server drew into a new document, changes it with `change`, and takes it over. */
+async function takeOver(id: string, inSteps = false, change?: (root: HTMLElement) => void, from = html(id)): Promise<After> {
+  const page = await browser.newPage();
+  const wrong: string[] = [];
+  page.on('pageerror', error => wrong.push(String(error)));
+  await page.setContent(`<!doctype html><html lang="en"><head><title>Page</title></head><body>${from}</body></html>`);
+  if (change !== undefined) await page.evaluate(`(${change.toString()})(document.body.firstElementChild)`);
+  await page.addScriptTag({ content: app, type: 'module' });
+  await page.waitForFunction(() => 'take' in window);
+  await page.evaluate(({ id, inSteps }) => window.take(document.body.firstElementChild as HTMLElement, id, inSteps), { id, inSteps });
+  await page.waitForFunction(() => document.querySelector('[data-ir-drawing]') === null);
+  // A list puts its own marks right in the turn after what it holds has changed.
+  await page.evaluate(() => new Promise(resolve => setTimeout(resolve, 20)));
+  const after = await page.evaluate(() => (document.body.firstElementChild as HTMLElement).outerHTML);
+  await page.close();
+  return { html: after, wrong };
+}
+
+describe('the HTML a server draws', () => {
+  test('is the same bytes as the same drawer gives in a browser', async () => {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><html lang="en"><body></body></html>');
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'drawAll' in window);
+    const drawn = await page.evaluate(() => window.drawAll());
+    await page.close();
+    expect(Object.keys(served).length).toBeGreaterThan(8);
+    for (const id of Object.keys(served).filter(one => one !== 'atoms-page')) expect([id, drawn[id]]).toEqual([id, served[id]]);
+    // The page of every atom has two of the sample's own atoms and its address besides, which are not the product's to write.
+    const styles = (whole: string | undefined): string[] => [...(whole ?? '').matchAll(/<(ir-[a-z-]+|video)\b[^>]* style="([^"]*)"/g)].map(found => `${found[1]} ${found[2]}`);
+    expect(styles(served['atoms-page']).length).toBeGreaterThan(20);
+    expect(styles(drawn['atoms-page'])).toEqual(styles(served['atoms-page']));
+  });
+
+  test('a named size container is written in one way', () => {
+    expect(html('post-4')).toContain('style="container: wall / inline-size;"');
+    expect(html('styled')).toContain('container: inner / inline-size;');
+    expect(html('styled')).toContain('container-type: inline-size;');
+  });
+
+  test('no attribute holds a raw < or >, so a filter that ends a tag at the first > keeps it whole', () => {
+    for (const [id, whole] of Object.entries(served)) {
+      // As such a filter reads it: everything from `<` to the next `>`. Each tag then has all of its quotes.
+      const cut = (whole.replace(/<style>[^]*?<\/style>/g, '').match(/<[a-z][^>]*>/g) ?? []).filter(tag => tag.split('"').length % 2 === 0 || tag.slice(1).includes('<'));
+      expect([id, cut]).toEqual([id, []]);
+    }
+    expect(html('post-4')).toContain('ir:[ir-bar&gt;&amp;]:w-full');
+  });
+
+  test('is escaped in one pass, whatever a value holds', () => {
+    const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'as-drawn-hostile.ts')], { stdout: 'pipe', stderr: 'pipe' });
+    expect(run.stderr.toString()).toBe('');
+    const { ms, whole } = JSON.parse(run.stdout.toString()) as { ms: number; whole: boolean };
+    expect(whole).toBe(true);
+    // The same length of plain words takes about as long.
+    expect(ms).toBeLessThan(100);
+  });
+
+  test('every value is read back as it was given', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html lang="en"><body>${html('styled')}</body></html>`);
+    const said = await page.evaluate(() => [...document.querySelectorAll('ir-text[id]')].map(one => [one.getAttribute('text'), one.textContent]));
+    const separator = await page.evaluate(() => document.querySelector('ir-list')?.getAttribute('separator'));
+    await page.close();
+    const words = 'a <b class="c"> & \'d\' > e\u00a0f &gt; "g"';
+    expect(said).toEqual([[words, words]]);
+    expect(separator).toBe('"<b>"');
+  });
+});
+
+describe('taking over HTML as the server drew it', () => {
+  test('takes nothing off any atom, and no element out', async () => {
+    const page = await browser.newPage();
+    // The server's own marks, which end here, and the earliest day that one date gives another once both can be read.
+    const names = ['data-ir-server', 'data-ir-early-tab', 'min'];
+    await page.setContent('<!doctype html><html lang="en"><body></body></html>');
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'drawAll' in window);
+    // Drawing once defines the atoms, so each page below is awake before it is taken over, and only that turn is looked at.
+    await page.evaluate(() => void window.drawAll());
+    for (const [id, whole] of Object.entries(served)) {
+      const lost = await page.evaluate(({ id, names, whole }) => {
+        document.body.setHTMLUnsafe(whole);
+        const root = document.body.firstElementChild as HTMLElement;
+        const watch = new MutationObserver(() => undefined);
+        for (const one of [root, root.querySelector('[data-ir-part]')?.shadowRoot]) if (one) watch.observe(one, { subtree: true, childList: true, attributes: true, attributeOldValue: true });
+        window.take(root, id, false);
+        const had = new Map<Element, Set<string>>();
+        return watch.takeRecords().flatMap(({ target, attributeName, oldValue, removedNodes }) => {
+          const element = target as HTMLElement;
+          if (attributeName === null) return [...removedNodes].filter(node => node instanceof Element && node.hasAttribute('data-ir-made')).map(node => `${element.localName} < ${node.nodeName}`);
+          if (!element.hasAttribute('data-ir-made') || names.includes(attributeName)) return [];
+          const before = had.get(element) ?? new Set();
+          had.set(element, before);
+          // One it had is gone at the end, or was gone for a moment and was written again.
+          const gone = oldValue === null ? before.has(attributeName) : !element.hasAttribute(attributeName);
+          if (oldValue !== null) before.add(attributeName);
+          return gone ? [`${element.localName}.${attributeName}`] : [];
+        });
+      }, { id, names, whole });
+      expect([id, lost]).toEqual([id, []]);
+    }
+    await page.close();
+  });
+});
+
+/** Ways saved HTML may differ from what was drawn. Each runs in the page, so it uses nothing from here. */
+const CHANGES: Readonly<Record<string, (root: HTMLElement) => void>> = {
+  'a handler on an atom': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => one.setAttribute('onclick', 'window.hit = true')),
+  'a handler on an element inside an atom': root => root.querySelectorAll('ir-button > button, ir-text > p, ir-heading > *').forEach(one => one.setAttribute('onpointerenter', 'window.hit = true')),
+  'a class on an atom': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => one.classList.add('stray', 'ir:hidden')),
+  'a style on an atom': root => root.querySelectorAll<HTMLElement>('[data-ir-made]:not([data-ir-place])').forEach(one => { one.style.display = 'none'; one.style.setProperty('position', 'fixed', 'important'); }),
+  'a setting on an atom': root => {
+    root.querySelectorAll('ir-stack').forEach(one => one.setAttribute('height', 'screen'));
+    root.querySelectorAll('ir-button').forEach(one => one.setAttribute('disabled', 'true'));
+    root.querySelectorAll('ir-text').forEach(one => one.setAttribute('truncate', 'true'));
+  },
+  'an attribute no atom has': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => { one.setAttribute('title', 'stray'); one.setAttribute('contenteditable', 'true'); }),
+  'a mark that hides an atom': root => root.querySelectorAll('ir-text, ir-heading').forEach(one => { one.setAttribute('data-ir-leaving', ''); one.setAttribute('data-ir-print', 'only'); }),
+  'an element among what a slot holds': root => root.querySelectorAll('ir-stack, ir-card, ir-columns, ir-container, ir-row, ir-list, [data-ir-wrap]').forEach(one => {
+    one.prepend(Object.assign(document.createElement('em'), { textContent: 'stray' }));
+    one.append(Object.assign(document.createElement('a'), { href: 'https://other.example', textContent: 'stray' }));
+  }),
+  'words among what a slot holds': root => root.querySelectorAll('ir-stack, ir-card, [data-ir-wrap]').forEach(one => one.append('stray')),
+  'an element round an atom': root => root.querySelectorAll('ir-stack > ir-text, ir-card > ir-heading').forEach(one => {
+    const round = document.createElement('p');
+    one.before(round);
+    round.append(one);
+  }),
+  'an element and a stylesheet at the top of the page': root => {
+    root.prepend(Object.assign(document.createElement('style'), { textContent: '[data-ir-server="x"]{grid-column:1} body{display:none}' }));
+    root.append(Object.assign(document.createElement('p'), { textContent: 'stray' }));
+  },
+};
+
+describe('taking over HTML that was changed since', () => {
+  const ids = ['post-1', 'post-2', 'post-4', 'post-6', 'styled', 'parted'];
+  let whole: Record<string, string>;
+  beforeAll(async () => {
+    whole = {};
+    for (const id of ids) {
+      const { html: after, wrong } = await takeOver(id);
+      expect(wrong).toEqual([]);
+      whole[id] = after;
+    }
+  });
+
+  for (const [name, change] of Object.entries(CHANGES)) {
+    test(`${name} goes, and the page is as it would have been`, async () => {
+      for (const id of ids) {
+        for (const inSteps of [false, true]) {
+          const { html: after, wrong } = await takeOver(id, inSteps, change);
+          expect([id, inSteps, wrong]).toEqual([id, inSteps, []]);
+          expect([id, inSteps, after]).toEqual([id, inSteps, whole[id] as string]);
+        }
+      }
+    });
+  }
+
+  test("what the site put in a place is the site's, whatever it holds", async () => {
+    const own = '<em class="ours" style="display: block;" onclick="window.ours = true">My <b>own</b></em>, and words<style>.ours{color:red}</style>';
+    const from = html('post-4').replace(/(<div data-ir-place="words"[^>]*)>/, `$1 class="ours" title="Ours" onclick="window.ours = true">${own}`);
+    const { html: after } = await takeOver('post-4', true, undefined, from);
+    expect(after).toContain(own);
+    expect(after).toMatch(/<div data-ir-place="words"[^>]* class="ours" title="Ours" onclick="window.ours = true">/);
+  });
+
+  test('a stylesheet and a handler put in the shadow root of a part go', async () => {
+    const inside = async (change: boolean): Promise<string> => {
+      const page = await browser.newPage();
+      await page.setContent(`<!doctype html><html lang="en"><body>${html('shadowed')}</body></html>`);
+      const isRoot = await page.evaluate(change => {
+        const root = document.querySelector('[data-ir-part]')?.shadowRoot;
+        if (change) {
+          root?.append(Object.assign(document.createElement('style'), { textContent: '[data-ir-server]{display:none}' }), Object.assign(document.createElement('p'), { textContent: 'stray' }));
+          root?.querySelector('ir-text')?.setAttribute('onclick', 'window.hit = true');
+          root?.querySelector('p')?.setAttribute('onclick', 'window.hit = true');
+        }
+        return root instanceof ShadowRoot;
+      }, change);
+      expect(isRoot).toBe(true);
+      await page.addScriptTag({ content: app, type: 'module' });
+      await page.waitForFunction(() => 'take' in window);
+      await page.evaluate(() => window.take(document.body.firstElementChild as HTMLElement, 'shadowed', false));
+      const drawn = await page.evaluate(() => document.querySelector('[data-ir-part]')?.shadowRoot?.innerHTML ?? '');
+      await page.close();
+      return drawn;
+    };
+    const whole = await inside(false);
+    const changed = await inside(true);
+    expect(whole).toContain('<link rel="stylesheet" href="/atoms.css">');
+    expect(whole).toContain('grid-template-columns');
+    expect(whole).not.toContain('<style>');
+    expect(whole).not.toContain('data-ir-server');
+    expect(changed).toBe(whole);
+  });
+
+  test('hostile text, however long, does not hold the page up', async () => {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><html lang="en"><body></body></html>');
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'drawAll' in window);
+    await page.evaluate(() => void window.drawAll());
+    const took = (change: boolean) => page.evaluate(({ whole, change }) => {
+      document.body.innerHTML = whole;
+      const root = document.body.firstElementChild as HTMLElement;
+      if (change) {
+        // Rules like the server's own, with an end that is not: a pattern that can read them in several ways tries every one.
+        const rules = '@media x {[data-ir-server="s1"]{grid-column:1}}'.repeat(5_000) + '[data-ir-server="s1"]{grid-column:1}'.repeat(5_000);
+        root.prepend(Object.assign(document.createElement('style'), { textContent: `${rules}!` }));
+        root.querySelector('ir-text')?.setAttribute('class', `ir:block ${Array.from({ length: 20_000 }, (_, at) => `x${at}`).join(' ')}`);
+      }
+      const start = performance.now();
+      window.take(root, 'post-1', false);
+      return { ms: performance.now() - start, html: root.outerHTML };
+    }, { whole: html('post-1'), change });
+    await took(false);
+    const plain = await took(false);
+    const hostile = await took(true);
+    await page.close();
+    expect(hostile.html).toBe(plain.html);
+    expect(hostile.ms - plain.ms).toBeLessThan(50);
+  });
+
+  test("a company's own atom keeps what it may have written on its tag, and loses a handler", async () => {
+    const after = await takeOver('atoms-page', false, root => root.querySelectorAll('ir-band').forEach(one => { one.setAttribute('onclick', 'window.hit = true'); one.setAttribute('title', 'Its own'); }));
+    const bands = after.html.match(/<ir-band [^>]*>/g) ?? [];
+    expect(bands.length).toBeGreaterThan(3);
+    expect(bands.filter(tag => tag.includes('onclick'))).toEqual([]);
+    expect(bands.every(tag => tag.includes('title="Its own"') && tag.includes('--band-muted'))).toBe(true);
+  });
+});

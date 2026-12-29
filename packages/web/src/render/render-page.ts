@@ -22,6 +22,7 @@ import { keepFocus } from './keep-focus.ts';
 import { followMove } from './page-focus.ts';
 import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
+import { asDrawn, whileTaking } from './as-drawn.ts';
 import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
@@ -630,10 +631,13 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     };
     // A page a server drew is adopted: each piece takes the element the server made for it, so nothing is drawn again (issue 184).
     const adopt = foreign === undefined ? undefined : adoption(target);
-    held = mount(adopt);
+    const first = whileTaking(() => mount(adopt));
+    held = first.drawn;
     if (adopt?.done() === true) {
       // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
       for (const block of target.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
+      // Saved HTML can be old, or changed on its way: what the drawer would not have put there goes.
+      asDrawn(target, first.taken);
       arrange(target, held.root.nodes());
       // Drawn by a server that wrote for another region than this page is given.
       if (regionMoved) redrawMoved(target);
