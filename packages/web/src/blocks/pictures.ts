@@ -69,6 +69,25 @@ export interface ContentPicture {
 /** What `contentPicture` gives: the picture to draw, or what is wrong with it, in plain words. */
 export type ContentPictures = { readonly pictures: HTMLImageElement[] } | { readonly missing: 'picture' | 'alt'; readonly why: string };
 
+/** Why an address may not be drawn, by the one rule for a file a page shows: a path on this site (0101), or `https:` on a host in `pictureHosts` (0031). */
+const fileProblem = (src: string): string | undefined => (isSitePath(src.trim()) ? undefined : pictureAddressProblem(src, currentDefinition()?.manifest.pictureHosts ?? []));
+
+/** What a `data:` address may hold for each part of a page that plays or shows it. None of these can run anything there. */
+const DATA = { picture: /^data:image\//i, media: /^data:(?:audio|video)\//i, captions: /^data:text\/vtt[;,]/i } as const;
+
+/**
+ * The address of a picture, a recording or a captions file that an atom takes as one setting, or nothing when it may not be drawn, and
+ * then the console says why. It is held to the rule of a content picture. A `data:` address of its own kind is drawn too: it is the file itself.
+ */
+export function fileAddress(block: string, name: string, given: string | null, kind: keyof typeof DATA): string {
+  const address = (given ?? '').trim();
+  if (address === '' || DATA[kind].test(address)) return address;
+  const problem = fileProblem(address);
+  if (problem === undefined) return address;
+  console.warn(`InRegisterAi: ${block} left out its "${name}", whose address ${problem}. Only a path on this site, or an https: address on the hosts in pictureHosts, is drawn.`);
+  return '';
+}
+
 /**
  * The picture for a content picture (0031), shared by `image` and `rich-text`. Its address must be a path on this site (0101)
  * or `https:` on a host the definition lists in `pictureHosts`, and its alt text must not be blank. Anything else gives no picture and says why.
@@ -77,8 +96,7 @@ export function contentPicture(given: unknown, shape: string, raise?: (event: 'l
   const picture = typeof given === 'object' && given !== null && !Array.isArray(given) ? (given as Readonly<Record<string, unknown>>) : {};
   const src = typeof picture['src'] === 'string' ? picture['src'] : '';
   const alt = typeof picture['alt'] === 'string' ? picture['alt'].trim() : '';
-  // A path on this site needs no listed host (0101).
-  const problem = src === '' ? 'has no address' : isSitePath(src.trim()) ? undefined : pictureAddressProblem(src, currentDefinition()?.manifest.pictureHosts ?? []);
+  const problem = src === '' ? 'has no address' : fileProblem(src);
   if (problem !== undefined) return { missing: 'picture', why: `whose address ${problem}. Only a path on this site, or an https: address on the hosts in pictureHosts, is drawn` };
   if (alt === '') return { missing: 'alt', why: 'with no alt text. A picture from content always needs alt text' };
   const element = document.createElement('img');

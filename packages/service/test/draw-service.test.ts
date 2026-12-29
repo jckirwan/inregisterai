@@ -11,9 +11,9 @@ import { networkInterfaces, tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
-import { PageDrawer } from '../src/drawer.ts';
+import { DrawTooLarge, PageDrawer } from '../src/drawer.ts';
 import { piecesOf } from '@inregister/definition';
-import { runDraw, startDrawService } from '../src/draw-service.ts';
+import { HOSTED_LIMITS, runDraw, startDrawService } from '../src/draw-service.ts';
 import type { DrawService, DrawServiceOptions } from '../src/draw-service.ts';
 import { DRAW_USAGE } from '../src/usage.ts';
 
@@ -486,6 +486,27 @@ describe('what someone could try', () => {
     expect(await (await ask({ page: 'account-page' }, {}, weak)).text()).toBe('drawn');
   }, 20_000);
 
+  test('to have it make too much: the drawing process measures the HTML itself and never sends it, so the service holds none of it', async () => {
+    const sent = join(folder, 'sent.txt');
+    const large = stand('large', `if (!globalThis.told) { globalThis.told = true; const send = process.send.bind(process); process.send = reply => (require('node:fs').appendFileSync(${JSON.stringify(sent)}, JSON.stringify(reply).length + ' '), send(reply)); } return '\u00e9'.repeat(options.count);`);
+    const drawer = new PageDrawer(large.drawerFile as string, [], { most: 1000 });
+    try {
+      // It counts bytes, not letters.
+      expect((await drawer.draw({ count: 500 })).length).toBe(500);
+      await expect(drawer.draw({ count: 501 })).rejects.toBeInstanceOf(DrawTooLarge);
+      await expect(drawer.draw({ count: 5_000_000 })).rejects.toBeInstanceOf(DrawTooLarge);
+      expect((await drawer.draw({ count: 1 })).length).toBe(1);
+      expect(Math.max(...readFileSync(sent, 'utf8').trim().split(' ').map(Number))).toBeLessThan(1000);
+    } finally {
+      drawer.close();
+    }
+  }, 20_000);
+
+  test('to have it write out a page far past the limit: it stops before the HTML is made', async () => {
+    const run = Bun.spawnSync(['bun', join(import.meta.dir, 'draw-most.ts')], { stdout: 'pipe', stderr: 'pipe' });
+    expect(JSON.parse(run.stdout.toString().trim().split('\n').at(-1) ?? '{}')).toEqual({ whole: true, same: true, written: 2, refused: true });
+  }, 60_000);
+
   test('to pile pages up: past its limit it says so at once, and it draws again after', async () => {
     const busy = await start({ ...stand('busy', "const end = Date.now() + 100; while (Date.now() < end) {} return 'drawn';"), limits: { waiting: 2 } });
     const statuses = (await Promise.all(Array.from({ length: 8 }, () => ask({ page: 'account-page' }, {}, busy)))).map(response => response.status);
@@ -574,7 +595,10 @@ describe('many blocks in one ask (0149)', () => {
     const first = await pieces();
     /** Every hash as it is now, which a site asks for on a schedule. */
     const all = async (): Promise<{ release: string; pieces: Record<string, string> }> => (await fetch(`${followed.url}/pieces`, { headers: { authorization: `Bearer ${KEY}` } })).json() as never;
-    expect(await all()).toEqual({ release: '9.9.9', pieces: Object.fromEntries(Object.entries(piecesOf(definition)).map(([name, { hash }]) => [name, hash])) });
+    // Only what a block can be drawn from. The names of the site's pages and of its content are no business of a site that draws blocks.
+    const every = Object.entries(piecesOf(definition)).map(([name, { hash }]) => [name, hash] as const);
+    expect(every.some(([name]) => name.startsWith('page:')) && every.some(([name]) => name.startsWith('content:'))).toBe(true);
+    expect(await all()).toEqual({ release: '9.9.9', pieces: Object.fromEntries(every.filter(([name]) => /^(?:atoms|library|assets|words:.+|block:.+)$/.test(name))) });
     expect((await fetch(`${followed.url}/pieces`)).status).toBe(401);
     expect((await fetch(`${followed.url}/pieces`, { method: 'POST', headers: { authorization: `Bearer ${KEY}` } })).status).toBe(405);
     let version = 0;
@@ -755,6 +779,90 @@ describe('hosted, for public blocks', () => {
     // Beside the site there is no such limit.
     const local = await start({ ...stand('minute', "return 'x';"), limits: { perMinute: 1 } });
     for (let index = 0; index < 3; index += 1) expect((await ask(one, {}, local)).status).toBe(200);
+  }, 20_000);
+
+  test('to wear it out with a few slow blocks: the time spent drawing in a minute has a limit too', async () => {
+    const slow = await start({ ...stand('slow', "const end = Date.now() + 120; while (Date.now() < end) {} return 'x';"), hosted: { host: HOST }, limits: { drawing: 200 } });
+    const many = await send({ public: true, blocks: ['a', 'b', 'c', 'd', 'e'].map(id => ({ ...one, id })) }, {}, { at: slow, path: '/draw-blocks' });
+    const statuses = (JSON.parse(many.text) as { blocks: { status?: number }[] }).blocks.map(({ status }) => status ?? 200);
+    expect([statuses[0], statuses.at(-1)]).toEqual([200, 429]);
+    const over = await send(good, {}, { at: slow });
+    expect([over.status, over.headers['retry-after']]).toEqual([429, '60']);
+    expect([HOSTED_LIMITS.drawing, HOSTED_LIMITS.wait]).toEqual([20_000, 2_000]);
+    // Beside the site there is no such limit.
+    const local = await start({ ...stand('slow', "const end = Date.now() + 120; while (Date.now() < end) {} return 'x';"), limits: { drawing: 1 } });
+    for (let index = 0; index < 2; index += 1) expect((await ask(one, {}, local)).status).toBe(200);
+  }, 20_000);
+
+  test('to wear it out with one large block: a long text, a long list, many short lists and a large body are refused, and nothing is drawn', async () => {
+    const drawn = join(folder, 'large-drawn.txt');
+    const at = await start({ ...stand('count', `require('node:fs').appendFileSync(${JSON.stringify(drawn)}, 'x'); return 'x';`), hosted: { host: HOST } });
+    const plan = (features: unknown[], name = 'Solo'): object => ({ ...good, props: { plan: { id: 'a', name, features } } });
+    const plans = (count: number, features: number): object => ({ public: true, id: 'a', block: 'pricing-table', props: { plans: Array.from({ length: count }, (_, index) => ({ id: `p${index}`, name: 'Solo', features: Array.from({ length: features }, () => 'One') })) }, text: { title: 'Plans', intro: 'Pick one', chooseLabel: 'Choose' } });
+    for (const [body, why] of [
+      [plan([], 'x'.repeat(10_001)), 'A text may be at most 10000 characters.'],
+      [{ ...good, text: { chooseLabel: 'x'.repeat(10_001) } }, 'A text may be at most 10000 characters.'],
+      [plan(Array.from({ length: 201 }, () => 'One')), 'A list may be at most 200 long.'],
+      [plans(200, 40), 'A block may hold at most 5000 values.'],
+    ] as const) {
+      const said = await send(body, {}, { at });
+      expect([said.status, said.text]).toEqual([400, JSON.stringify({ error: why })]);
+    }
+    const { public: _said, ...big } = plan([], 'x'.repeat(10_001)) as { public: boolean };
+    const many = await send({ public: true, blocks: [big, { ...one, id: 'b' }] }, {}, { at, path: '/draw-blocks' });
+    expect((JSON.parse(many.text) as { blocks: { status?: number }[] }).blocks.map(({ status }) => status ?? 200)).toEqual([400, 200]);
+    expect((await send('x'.repeat(256 * 1024 + 1), {}, { at })).status).toBe(413);
+    expect(readFileSync(drawn, 'utf8')).toBe('x');
+    // At the limit it is drawn.
+    expect((await send(plan(Array.from({ length: 200 }, () => 'One'), 'x'.repeat(10_000)), {}, { at })).status).toBe(200);
+  }, 20_000);
+
+  test('to have a broken design take the place of a good one: each composition drawn lately must draw from the new one', async () => {
+    const registryOf = await registry();
+    const said: string[] = [];
+    // One that never draws with no values says nothing of a new definition.
+    const body = "const { broken } = options.definition; if (options.block === broken) throw new Error('broken'); if (options.block === 'signup-form' && options.id === 'trial') throw new Error('no values'); return 'drawn ' + (options.definition.mark ?? 'first');";
+    const at = await start({ ...stand('broken', body), hosted: { host: HOST }, follow: registryOf.url, log: line => said.push(line) });
+    const { props: _props, text: _text, ...bare } = one;
+    expect((await send(good, {}, { at })).text).toBe('drawn first');
+    expect((await send({ public: true, blocks: [{ ...bare, block: 'signup-form', id: 'b', text: Object.fromEntries(Object.keys((definition.entries['signup-form'] as { text?: object }).text ?? {}).map(name => [name, 'x'])) }] }, {}, { at, path: '/draw-blocks' })).text).toContain('drawn first');
+    registryOf.say(JSON.stringify({ ...definition, broken: 'plan-card', mark: 'second' }));
+    await until(said, 'definition 1 cannot be drawn');
+    expect((await send(good, {}, { at })).text).toBe('drawn first');
+    registryOf.say(JSON.stringify({ ...definition, broken: 'pricing-table', mark: 'third' }));
+    await until(said, 'following the registry, definition 2');
+    expect((await send(good, {}, { at })).text).toBe('drawn third');
+    registryOf.stop();
+  }, 30_000);
+
+  test('to hold it with many connections: past its limit a new one is let go, and one that ends makes room', async () => {
+    // Run by Node, as the service is. Bun's own server does not know this limit.
+    const built = await Bun.build({ entrypoints: [join(import.meta.dir, '..', 'src', 'draw-service.ts')], outdir: join(folder, 'node'), naming: 'service.mjs', target: 'node' });
+    expect(built.success).toBe(true);
+    const file = join(folder, 'node', 'knock.mjs');
+    writeFileSync(
+      file,
+      `import { connect } from 'node:net';
+import { readFileSync } from 'node:fs';
+import { startDrawService } from './service.mjs';
+const wait = time => new Promise(done => setTimeout(done, time));
+const service = await startDrawService({ definition: JSON.parse(readFileSync(${JSON.stringify(join(ROOT, 'generated', 'web', 'definition.json'))}, 'utf8')), key: ${JSON.stringify(KEY)}, drawerFile: '', hosted: { host: ${JSON.stringify(HOST)} }, limits: { connections: 2 } });
+const closed = [];
+const knock = name => new Promise(done => { const socket = connect(service.port, '127.0.0.1', () => done(socket)); socket.on('error', () => {}); socket.on('close', () => closed.push(name)); });
+const [first] = [await knock('first'), await knock('second'), await knock('third')];
+await wait(300);
+const before = [...closed];
+first.destroy();
+await wait(100);
+await knock('fourth');
+await wait(300);
+console.log(JSON.stringify([before, closed]));
+process.exit(0);
+`,
+    );
+    const run = Bun.spawnSync(['node', file], { stdout: 'pipe', stderr: 'pipe' });
+    expect(JSON.parse(run.stdout.toString() || '[]')).toEqual([['third'], ['third', 'first']]);
+    expect(HOSTED_LIMITS.connections).toBe(100);
   }, 20_000);
 
   test('to read from its log or its health what was sent', async () => {

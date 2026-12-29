@@ -58,6 +58,10 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- `avatar`, `video` and `audio` hold their `src`, `poster` and `captions` to the rule of a picture: a path on this site, or `https:` on a host in `pictureHosts`. They took any address, `javascript:` and `//other.example` among them. A `data:` address of their own kind is still drawn. **Breaking** for a site that shows a file from a host it does not list ([guide](docs/brands.md#pictures-from-content), #482).
+- The drawing process measures a page's HTML before it sends it, and stops before writing out one that is far too large, so the service never holds it (#482).
+- `inregister draw --hosted` has smaller limits: a body of 256 KB, 2 seconds for a block, 20 seconds of drawing in a minute, 10,000 characters in a text, 200 items in a list, 5,000 values in a block and 100 connections. It tries a new definition with the compositions it drew lately before it uses it. The [guide](docs/hosted-drawing.md#check-each-answer-before-you-save-it) and record 0149 say what a site must check before it saves an answer (#482).
+- `GET /pieces` names only the pieces a block can be drawn from, and no page or content (#482).
 - The process that draws pages, for the registry and for `inregister draw`, is given a short list of environment variables and not the service's own, so no key or database address reaches it. `inregister draw --hosted` refuses a draw key that is the project's key when it follows no registry too, and an address that keeps asking without the key cannot fill its log.
 - Text typed into a page a server drew is kept when another page on the same document wakes first. A browser defines an atom for the whole document, so the first page woke the fields of every other one (#481).
 - `GET /state/<key>` for a `changed:` key counts toward the 600 an address may ask for in a minute, as a follow on `/live` does. It had no limit, so anyone could try guessed entries there as fast as they liked (#459).
@@ -92,6 +96,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Upgrading from 0.22.1
 
+- **An avatar, video or recording from another host needs that host in `pictureHosts`.** Left out of it, the avatar shows the initials, the player has no file, and the console says why. An `http:` address and a path with no `/` first, such as `a.mp4`, are not drawn either.
 - **A backend that sends `POST /changed` must give `version` with every item.** The registry refuses one without it, with `400`. Send a whole number that grows with every change, the same one the call's answer gives. Change the backend first: a registry on 0.22.1 takes the field and pays it no heed.
 - A site that bundles the stylesheet should name its browsers to the bundler: Chrome and Edge 111, Firefox 128 and Safari 16.4, or later. Some bundlers write for much older ones when nothing is said.
 - A site that puts the brands `followDefinition` hands it on the page can leave out a sheet equal to the one it was built with, as `apps/react-demo/src/live.ts` does.

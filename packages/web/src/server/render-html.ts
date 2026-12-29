@@ -176,9 +176,29 @@ export function renderBlockToHtml({ partStylesheets, colorScheme, ...options }: 
   return withServerDom(() => withIds(() => atRoute('/ir-block', () => draw(whole)), startOf(options.id)));
 }
 
-/** A page, or a block when `block` is given: what a drawing process answers with. */
-export function renderToHtml(options: Readonly<Record<string, unknown>>): string {
-  return 'block' in options ? renderBlockToHtml(options as unknown as ServerBlockOptions) : renderPageToHtml(options as ServerPageOptions);
+/** What the drawing under way may come to, in bytes. A drawing is one step with no wait in it, so there is only ever one. */
+let mostBytes = Number.POSITIVE_INFINITY;
+
+/** Stops a drawing once its words and settings alone are past the limit, before any HTML is written. The HTML is never smaller than those. */
+function stopPast(most: number, root: Node): void {
+  let bytes = 0;
+  const count = (node: Node): void => {
+    if (node.nodeType === 3) bytes += node.textContent?.length ?? 0;
+    if (node.nodeType === 1) for (const { value } of (node as Element).attributes) bytes += value.length;
+    if (bytes > most) throw Object.assign(new Error('The page is too large.'), { name: 'PageTooLarge' });
+    for (const child of node.childNodes) count(child);
+  };
+  count(root);
+}
+
+/** A page, or a block when `block` is given: what a drawing process answers with. `most` is the most bytes it may come to: well past it, it stops. */
+export function renderToHtml(options: Readonly<Record<string, unknown>>, most = Number.POSITIVE_INFINITY): string {
+  mostBytes = most;
+  try {
+    return 'block' in options ? renderBlockToHtml(options as unknown as ServerBlockOptions) : renderPageToHtml(options as ServerPageOptions);
+  } finally {
+    mostBytes = Number.POSITIVE_INFINITY;
+  }
 }
 
 function draw(options: ServerPageOptions): string {
@@ -201,6 +221,7 @@ function draw(options: ServerPageOptions): string {
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
+    if (mostBytes !== Number.POSITIVE_INFINITY) stopPast(mostBytes, host);
     return host.outerHTML;
   } finally {
     host.remove();

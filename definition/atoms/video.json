@@ -7,13 +7,21 @@
   "targets": { "web": "../../packages/web/src/blocks/video.ts" },
   "control": "video",
   "props": {
-    "src": { "type": "string", "format": "address", "description": "The address of the video." },
+    "src": {
+      "type": "string",
+      "format": "address",
+      "description": "The address of the video. A path on this site, or an https: address on a host in pictureHosts in inregister.json."
+    },
     "poster?": {
       "type": "string",
       "format": "address",
-      "description": "The address of a picture to show before it plays."
+      "description": "The address of a picture to show before it plays, by the same rule."
     },
-    "captions?": { "type": "string", "format": "address", "description": "The address of a captions file." },
+    "captions?": {
+      "type": "string",
+      "format": "address",
+      "description": "The address of a captions file, by the same rule."
+    },
     "cap?": "none | screen",
     "fit?": "cover | contain",
     "ratio?": "scale:ratio",
