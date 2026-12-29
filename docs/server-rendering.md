@@ -238,7 +238,7 @@ See [following a registry live](using-in-a-site.md#following-a-registry-live) an
 Saved HTML can be old, or changed on its way. When the runtime takes a page over, it leaves the page as it would have drawn it:
 
 - On an atom's own tag it takes off what neither the atom nor the page drawer wrote: a setting the page did not give, a class, a style, any other attribute, and above all a handler such as `onclick`. A handler on an element inside an atom goes too.
-- It takes out an element, or words, beside the ones the page put in an atom's slot, in a part, or at the top of the page. An element wrapped round an atom goes, and the atom stays.
+- It takes out an element, or words, beside the ones the page put in an atom's slot, in a part, or at the top of the page. A `<style>` there goes too, the server's own among them, whose rules no longer apply. An element wrapped round an atom goes, and the atom stays.
 - What a site puts in [a place of its own](using-in-a-site.md) (`data-ir-place`) is the site's. Nothing in it or on it is touched, a handler too.
 - A company's own atom keeps what it may have written on its tag, since the runtime cannot tell. It loses handlers, and settings the page did not give. An element added among what it holds stays.
 - An atom that a behaviour may write on, such as a tab or a named part, keeps a `role`, an `aria-` name, `hidden` and the like. An element added inside what an atom draws for itself, such as a button's own `<button>`, is the atom's to put right, and not every atom does.

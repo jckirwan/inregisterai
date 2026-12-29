@@ -33,20 +33,23 @@ const styled = block('test-styled', { said: { type: 'string' }, steps: { type: '
 ]);
 /** A part (0051), and media whose attributes a script sets as properties. */
 const parted = block('test-parted', { said: { type: 'string' } }, [
-  { use: 'stack', part: true, slots: { items: [text({ $bind: 'props.said' }), { use: 'video', props: { src: '/a.mp4' }, text: { label: { $bind: 'props.said' } } }] } },
+  { use: 'stack', part: true, slots: { items: [text({ $bind: 'props.said' }), { use: 'columns', container: 'aside', props: { columns: '1 @md/aside:2' }, slots: { items: [text({ $bind: 'props.said' })] } }, { use: 'video', props: { src: '/a.mp4' }, text: { label: { $bind: 'props.said' } } }] } },
 ]);
 
 const base = withPostBlocks(sample);
-const definition = { ...base, entries: { ...base.entries, 'test-styled': styled, 'test-parted': parted } } as unknown as WebDefinition;
+export const definition = { ...base, entries: { ...base.entries, 'test-styled': styled, 'test-parted': parted } } as unknown as WebDefinition;
+
+/** The part written as a shadow root, which nothing outside looks into. */
+export const SHADOWED = 'shadowed';
 
 /** Words with everything an attribute's value has to escape. */
 export const SAID = 'a <b class="c"> & \'d\' > e\u00a0f &gt; "g"';
-export const BLOCKS: readonly BlockOnPage[] = [...POST, { id: 'styled', block: 'test-styled', props: { said: SAID, steps: ['One', 'Two', 'Three'] } }, { id: 'parted', block: 'test-parted', props: { said: SAID } }];
+export const BLOCKS: readonly BlockOnPage[] = [...POST, { id: 'styled', block: 'test-styled', props: { said: SAID, steps: ['One', 'Two', 'Three'] } }, { id: 'parted', block: 'test-parted', props: { said: SAID } }, { id: SHADOWED, block: 'test-parted', props: { said: SAID } }];
 /** The sample's page of every atom, by itself. */
 export const ATOMS = 'atoms-page';
 
 /** Each as the server's drawer gives it, in whatever document this runs in. */
-export const drawAll = (): Record<string, string> => ({ ...Object.fromEntries(BLOCKS.map(one => [one.id, renderBlockToHtml({ definition, ...one })])), [ATOMS]: renderPageToHtml({ definition, page: ATOMS }) });
+export const drawAll = (): Record<string, string> => ({ ...Object.fromEntries(BLOCKS.map(one => [one.id, renderBlockToHtml({ definition, ...one, ...(one.id === SHADOWED ? { partStylesheets: ['/atoms.css'] } : {}) })])), [ATOMS]: renderPageToHtml({ definition, page: ATOMS }) });
 
 /** Takes one of them over in the browser. */
 export function take(target: HTMLElement, id: string, inSteps: boolean): void {

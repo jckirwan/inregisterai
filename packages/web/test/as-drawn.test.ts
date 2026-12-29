@@ -96,6 +96,15 @@ describe('the HTML a server draws', () => {
     expect(html('post-4')).toContain('ir:[ir-bar&gt;&amp;]:w-full');
   });
 
+  test('is escaped in one pass, whatever a value holds', () => {
+    const run = Bun.spawnSync(['bun', join(import.meta.dir, 'dom', 'as-drawn-hostile.ts')], { stdout: 'pipe', stderr: 'pipe' });
+    expect(run.stderr.toString()).toBe('');
+    const { ms, whole } = JSON.parse(run.stdout.toString()) as { ms: number; whole: boolean };
+    expect(whole).toBe(true);
+    // The same length of plain words takes about as long.
+    expect(ms).toBeLessThan(100);
+  });
+
   test('every value is read back as it was given', async () => {
     const page = await browser.newPage();
     await page.setContent(`<!doctype html><html lang="en"><body>${html('styled')}</body></html>`);
@@ -120,10 +129,10 @@ describe('taking over HTML as the server drew it', () => {
     await page.evaluate(() => void window.drawAll());
     for (const [id, whole] of Object.entries(served)) {
       const lost = await page.evaluate(({ id, names, whole }) => {
-        document.body.innerHTML = whole;
+        document.body.setHTMLUnsafe(whole);
         const root = document.body.firstElementChild as HTMLElement;
         const watch = new MutationObserver(() => undefined);
-        watch.observe(root, { subtree: true, childList: true, attributes: true, attributeOldValue: true });
+        for (const one of [root, root.querySelector('[data-ir-part]')?.shadowRoot]) if (one) watch.observe(one, { subtree: true, childList: true, attributes: true, attributeOldValue: true });
         window.take(root, id, false);
         const had = new Map<Element, Set<string>>();
         return watch.takeRecords().flatMap(({ target, attributeName, oldValue, removedNodes }) => {
@@ -203,6 +212,63 @@ describe('taking over HTML that was changed since', () => {
     const { html: after } = await takeOver('post-4', true, undefined, from);
     expect(after).toContain(own);
     expect(after).toMatch(/<div data-ir-place="words"[^>]* class="ours" title="Ours" onclick="window.ours = true">/);
+  });
+
+  test('a stylesheet and a handler put in the shadow root of a part go', async () => {
+    const inside = async (change: boolean): Promise<string> => {
+      const page = await browser.newPage();
+      await page.setContent(`<!doctype html><html lang="en"><body>${html('shadowed')}</body></html>`);
+      const isRoot = await page.evaluate(change => {
+        const root = document.querySelector('[data-ir-part]')?.shadowRoot;
+        if (change) {
+          root?.append(Object.assign(document.createElement('style'), { textContent: '[data-ir-server]{display:none}' }), Object.assign(document.createElement('p'), { textContent: 'stray' }));
+          root?.querySelector('ir-text')?.setAttribute('onclick', 'window.hit = true');
+          root?.querySelector('p')?.setAttribute('onclick', 'window.hit = true');
+        }
+        return root instanceof ShadowRoot;
+      }, change);
+      expect(isRoot).toBe(true);
+      await page.addScriptTag({ content: app, type: 'module' });
+      await page.waitForFunction(() => 'take' in window);
+      await page.evaluate(() => window.take(document.body.firstElementChild as HTMLElement, 'shadowed', false));
+      const drawn = await page.evaluate(() => document.querySelector('[data-ir-part]')?.shadowRoot?.innerHTML ?? '');
+      await page.close();
+      return drawn;
+    };
+    const whole = await inside(false);
+    const changed = await inside(true);
+    expect(whole).toContain('<link rel="stylesheet" href="/atoms.css">');
+    expect(whole).toContain('grid-template-columns');
+    expect(whole).not.toContain('<style>');
+    expect(whole).not.toContain('data-ir-server');
+    expect(changed).toBe(whole);
+  });
+
+  test('hostile text, however long, does not hold the page up', async () => {
+    const page = await browser.newPage();
+    await page.setContent('<!doctype html><html lang="en"><body></body></html>');
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'drawAll' in window);
+    await page.evaluate(() => void window.drawAll());
+    const took = (change: boolean) => page.evaluate(({ whole, change }) => {
+      document.body.innerHTML = whole;
+      const root = document.body.firstElementChild as HTMLElement;
+      if (change) {
+        // Rules like the server's own, with an end that is not: a pattern that can read them in several ways tries every one.
+        const rules = '@media x {[data-ir-server="s1"]{grid-column:1}}'.repeat(5_000) + '[data-ir-server="s1"]{grid-column:1}'.repeat(5_000);
+        root.prepend(Object.assign(document.createElement('style'), { textContent: `${rules}!` }));
+        root.querySelector('ir-text')?.setAttribute('class', `ir:block ${Array.from({ length: 20_000 }, (_, at) => `x${at}`).join(' ')}`);
+      }
+      const start = performance.now();
+      window.take(root, 'post-1', false);
+      return { ms: performance.now() - start, html: root.outerHTML };
+    }, { whole: html('post-1'), change });
+    await took(false);
+    const plain = await took(false);
+    const hostile = await took(true);
+    await page.close();
+    expect(hostile.html).toBe(plain.html);
+    expect(hostile.ms - plain.ms).toBeLessThan(50);
   });
 
   test("a company's own atom keeps what it may have written on its tag, and loses a handler", async () => {

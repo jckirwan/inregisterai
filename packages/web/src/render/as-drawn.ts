@@ -167,9 +167,6 @@ const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly
   'ir-table': [{ own: 'div' }, { at: ':scope > div > table > * > tr > *' }],
 };
 
-/** The rules `renderPageToHtml` writes for columns it could not measure, and nothing else. They hold only until the page wakes. */
-const SERVER_RULES = /^(?:(?:@(?:media|container) [^{}]*\{)?(?:\[data-ir-server="[\w-]+"\](?:>:nth-child\([\dn+]+\))?\{grid-(?:template-columns|column):[^{}]*\})+\}?\s*)+$/;
-
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
 /** Takes out of `holder` each element, and each run of words, that is not the drawer's and not the atom's own. */
@@ -231,16 +228,18 @@ const watched = (element: Element, name: string): boolean => (element.constructo
 
 function clearClasses(element: Element, said: Said | undefined, placed: boolean): void {
   const painted = (element as { [PAINTED]?: () => readonly string[] })[PAINTED]?.() ?? [];
-  let extra: string[] | undefined;
+  const kept: string[] = [];
   let at = 0;
   for (const name of element.classList) {
     // A server wrote them in the order they are painted, so nearly every one is found at once.
     if (painted[at] === name) at += 1;
-    else if (!painted.includes(name) && said?.classes.has(name) !== true && !(placed && name.startsWith('ir:'))) (extra ??= []).push(name);
+    else if (!painted.includes(name) && said?.classes.has(name) !== true && !(placed && name.startsWith('ir:'))) continue;
+    kept.push(name);
   }
-  if (extra === undefined) return;
-  if (extra.length === element.classList.length) element.removeAttribute('class');
-  else element.classList.remove(...extra);
+  if (kept.length === element.classList.length) return;
+  // Written at once: taken off one by one, a very long list of classes would hold the page up.
+  if (kept.length === 0) element.removeAttribute('class');
+  else element.setAttribute('class', kept.join(' '));
 }
 
 function clearStyles(element: HTMLElement, said: Said | undefined, own: readonly string[] | undefined, held: readonly string[] | undefined): void {
@@ -257,6 +256,11 @@ function clearStyles(element: HTMLElement, said: Said | undefined, own: readonly
 
 /** Every handler written in the HTML of the page, inside its atoms too. The runtime never writes one: it listens. */
 function clearHandlers(root: ParentNode & Node): void {
+  // A shadow root cannot be asked, only what it holds.
+  if (root.nodeType !== 1) {
+    for (const child of root.children) clearHandlers(child);
+    return;
+  }
   const document = root.ownerDocument;
   // The browser looks through a whole page's attributes by itself, far faster than a script can ask each element for its own.
   if (document === null || typeof document.evaluate !== 'function') return;
@@ -279,10 +283,13 @@ export function asDrawn(target: HTMLElement, page: Taken): void {
   for (const [part, holder] of page.parts) {
     clearTag(page, { element: part, given: () => false }, PART);
     if (part.style.display !== 'contents') part.style.display = 'contents';
-    if (holder !== part) clearHandlers(holder);
-    clear(page, holder, 'link[rel="stylesheet"],style');
+    if (holder !== part) {
+      clearHandlers(holder);
+      for (const block of holder.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
+    }
+    clear(page, holder, 'link[rel="stylesheet"],style[data-ir-installed]');
   }
   clearHandlers(target);
-  for (const one of target.children) if (one.localName === 'style' && !SERVER_RULES.test(one.textContent ?? '')) one.remove();
-  clear(page, target, 'style,[data-ir-announce]');
+  // The server's own stylesheet goes too, whatever it says: its rules are for the marks that `drawPage` has just taken off.
+  clear(page, target, '[data-ir-announce]');
 }
