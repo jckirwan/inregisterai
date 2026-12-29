@@ -201,6 +201,27 @@ export function renderToHtml(options: Readonly<Record<string, unknown>>, most = 
   }
 }
 
+/** One opening tag that has attributes, as a document writes it: each value in double quotes, with every double quote in it escaped. */
+const TAG = /<[a-z][^\s"<>]*(?: [^\s"=<>]+="[^"]*")+>/gi;
+const IN_VALUE: Readonly<Record<string, string>> = { '<': '&lt;', '>': '&gt;', '\u00a0': '&nbsp;' };
+
+/** Puts the style last on each tag, where a browser writes one that a script set. So a page is the same bytes whichever document drew it. */
+function styleLast(root: ParentNode): void {
+  for (const element of root.querySelectorAll('[style]')) {
+    const style = element.getAttribute('style') ?? '';
+    element.removeAttribute('style');
+    element.setAttribute('style', style);
+  }
+}
+
+/**
+ * The element as HTML, with `<` and `>` escaped in every attribute's value, as the HTML standard now asks and browsers do. Raw they
+ * are still valid, but a filter such as a content system's may end the tag at the first `>`, and a block's class names have many.
+ */
+function written(host: Element): string {
+  return host.outerHTML.replace(TAG, tag => tag.replace(/"[^"]*"/g, value => value.replace(/[<>\u00a0]/g, one => IN_VALUE[one] ?? one)));
+}
+
 function draw(options: ServerPageOptions): string {
   const host = document.createElement('div');
   document.body.append(host);
@@ -218,11 +239,13 @@ function draw(options: ServerPageOptions): string {
     sayControls(host);
     if (options.at !== undefined) host.setAttribute(BLOCK, options.at);
     const css = layoutCss(host, options.at === undefined ? '' : startOf(options.at));
+    // Before a part is put in a template, which nothing looks into.
+    styleLast(host);
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
     if (mostBytes !== Number.POSITIVE_INFINITY) stopPast(mostBytes, host);
-    return host.outerHTML;
+    return written(host);
   } finally {
     host.remove();
   }

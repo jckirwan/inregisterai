@@ -36,7 +36,8 @@ export class IrVideo extends IrBlock {
     const video = this.inner('video');
     video.controls = true;
     video.preload = 'metadata';
-    video.playsInline = true;
+    // Written as the attribute, which a server's HTML carries and a property there does not.
+    video.toggleAttribute('playsinline', true);
     const fit = this.choice('fit', ['cover', 'contain'] as const, 'contain') === 'cover' ? 'ir:object-cover' : 'ir:object-contain';
     const shape = this.hasAttribute('ratio') ? this.looks(['ratio']) : 'ir:aspect-video';
     video.className = `ir:ir-frame-screen ir:block ir:h-auto ir:w-full ${fit} ${shape} ${this.looks(['round'])} ` + (capped ? 'ir:mx-auto ir:max-w-[calc(var(--ratio-cap)*var(--ir-ratio,1.7778))]' : 'ir:max-w-full');

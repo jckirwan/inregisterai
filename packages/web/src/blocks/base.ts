@@ -2,7 +2,7 @@ import { nextId } from './ids.ts';
 import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
-import { EARLY, MOVED } from './early.ts';
+import { EARLY, MOVED, PAINTED } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
@@ -606,6 +606,11 @@ export abstract class IrBlock extends ElementBase {
   protected setText(element: Node, text: string): void {
     if (element.textContent === text && [...element.childNodes].every(node => node.nodeType === 3)) return;
     element.textContent = text;
+  }
+
+  /** The classes the block has on its own tag by its own doing, in the order it put them there. */
+  [PAINTED](): readonly string[] {
+    return this.#tap === '' ? this.#painted : [...this.#painted, this.#tap];
   }
 
   /** Sets the block's own utility classes, leaving any class the page author added. */
