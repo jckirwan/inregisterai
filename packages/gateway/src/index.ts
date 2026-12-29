@@ -1087,7 +1087,7 @@ export function createGateway(options: GatewayOptions): Gateway {
     let input: unknown;
     if (withFiles) {
       try {
-        if (!(await mayBring(request, known))) return refused(json, name, 'no session to take files from');
+        if (!(await mayBring(request, known))) return refused(json, name, 'no session, and files are taken only in one');
       } catch (problem) {
         if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
         throw problem;
