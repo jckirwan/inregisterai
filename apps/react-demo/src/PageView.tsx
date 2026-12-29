@@ -67,12 +67,16 @@ const Page = ({ route, language, onNavigate, built = '' }: PageViewProps) => {
     if (page !== undefined) layer.enter(page.name);
     const first = holder.current.firstElementChild;
     const element = (target.current ??= first instanceof HTMLElement && page !== undefined && first.dataset['irPage'] === page.name ? first : holder.current);
+    // Over the page the build drew, `inSteps` has the atoms wake a few at a time, and the page is drawn once they have (0147).
     drawn.current = layer.whileDrawing(() => drawPage(element, { definition, route, language, data, status, state: layer.state.get(), inSteps: true, onAction: request => runAction(dispatch, request) }));
     // This app owns the document, so the document says what the page says: its language and direction (WCAG 3.1.1)
     // and a title of its own (WCAG 2.4.2). The renderer only sets lang on the page's own box, because a page may be
     // drawn into part of someone else's document.
-    document.documentElement.lang = language;
-    document.documentElement.dir = isRightToLeft(definition, language) ? 'rtl' : 'ltr';
+    // Each is written only when it changes: the same `lang` written again has the browser style every element again (#441).
+    const { documentElement: root } = document;
+    const dir = isRightToLeft(definition, language) ? 'rtl' : 'ltr';
+    if (root.lang !== language) root.lang = language;
+    if (root.dir !== dir) root.dir = dir;
     const retitle = (): void => {
       const title = route === '/' ? HOME_TITLE : documentTitle(pageHeading(element), SITE);
       // Setting the same title again still swaps the title's text node, so it is set only when it changes.

@@ -1,6 +1,6 @@
 # 0147. A page a server drew wakes a few atoms at a time, and its HTML says what each control holds
 
-**Status:** Accepted, 2026-12-29, #421, #422, #434. Adds to [0121](0121-a-long-page-is-drawn-in-steps.md) and [0144](0144-a-drawn-page-is-ready-before-the-code.md).
+**Status:** Accepted, 2026-12-29, #421, #422, #434, #441. Adds to [0121](0121-a-long-page-is-drawn-in-steps.md) and [0144](0144-a-drawn-page-is-ready-before-the-code.md).
 **Box:** Components: the page registry (the page drawer, and a page drawn on a server)
 
 ## Context
@@ -13,6 +13,7 @@ The server's HTML also said nothing of what a control held. A switch that was on
 
 - **The page is still drawn whole, in one turn (0121 stands).** What is spread out is the waking of the atoms the server already drew.
 - **Atoms wake a few at a time, those nearest the top of the page first.** Each turn is kept short, and the browser may paint and take a press between turns. The page is then drawn over its atoms in one turn, as before.
+- **`drawPage` does the same when given `inSteps` (#441).** Its handle works from the start, and what it is told while the atoms wake is what the page is drawn with. Without `inSteps` it still draws at once, as 0121 says.
 - **Three kinds of atom are not woken early.** A field wakes in the turn that keeps what was typed. A window opened early is handed over in that turn too, as 0144 says. An atom that raises an event waits for the page, since nothing hears it before then. A button and a link may wake early: an early press is remembered, and the browser follows a link by itself.
 - **`data-ir-drawing` stays on a served page until its atoms are awake.** A site that waits for a page waits for the mark to go, and no longer for the end of the turn.
 - **The server's HTML says what each control holds:** on or off, the choice, the value. The page looks the same before and after it wakes.

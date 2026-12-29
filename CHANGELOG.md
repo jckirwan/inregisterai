@@ -4,6 +4,23 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.22.1 - 2026-12-29
+
+### Changed
+
+- `drawPage` with `inSteps` wakes a page a server drew over several turns, as `<ir-page>` does, and draws it once its atoms are awake. A site with a framework of its own woke every atom in one turn. On the demo site, with the processor slowed four times, the longest task went from about 270 ms to about 90 ms, with the other changes here. The element has `data-ir-drawing` until then, and the handle works meanwhile: what it is told is what the page is drawn with (0147, #441).
+- The first look at a page's stylesheets takes about a third less time, and a linked stylesheet is looked through once, not again each time a stylesheet joins the page (#441).
+
+### Fixed
+
+- A page with a bar at the top and one at the bottom is styled once for the room they take, not twice (#441).
+- `scroll-to-top` looks at the scroll place in the next frame, before it is painted. It looked in the turn that drew the page, so the browser styled and laid out all of it at once (#441).
+
+### Upgrading from 0.22.0
+
+- Take the release, run `generate` again, and build and deploy the site.
+- A site that draws over a server's page with `drawPage` gets the shorter tasks by passing `inSteps: true`. One that already does, and reads the page straight after, must wait for `data-ir-drawing` to go from the element.
+
 ## 0.22.0 - 2026-12-29
 
 ### Added

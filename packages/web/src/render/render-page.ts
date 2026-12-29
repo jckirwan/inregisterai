@@ -4,6 +4,7 @@ import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
 import { defineRegistered } from '../blocks/register.ts';
+import { wakeInTurns } from './wake.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
@@ -73,6 +74,9 @@ export interface RenderPageOptions {
   /**
    * Draws what fills the screen first, and the rest of a long page in steps after the browser has painted (0121). While parts
    * are still to come the element has `data-ir-drawing`. A page opened at a place on it, such as by Back, is drawn whole.
+   *
+   * Over a page a server drew, its atoms wake a few at a time first, and the page is then drawn in one go (0147). The element has
+   * the same mark until it is. The handle works meanwhile: what it is told is what the page is drawn with.
    */
   readonly inSteps?: boolean;
 }
@@ -358,6 +362,10 @@ function follow(target: HTMLElement, drawing: Drawing): void {
  * happen. The next drawing there starts from nothing.
  */
 export function forgetPage(target: HTMLElement): void {
+  if (waking.delete(target)) {
+    setMark(target, 'data-ir-drawing', undefined);
+    target.replaceChildren();
+  }
   const held = mounted.get(target);
   if (held === undefined) return;
   held.drawing.gone = true;
@@ -376,6 +384,67 @@ export function forgetPage(target: HTMLElement): void {
   target.replaceChildren();
 }
 
+/** A page a server drew whose atoms are waking, for `drawPage` with `inSteps` (0147). */
+interface Waking {
+  readonly page: string;
+  /** What it will be drawn with: what was handed over, brought up to date by its handles. */
+  options: RenderPageOptions;
+  /** The page once it is drawn. */
+  drawn?: DrawnPage;
+}
+
+const waking = new WeakMap<HTMLElement, Waking>();
+
+const visitorsLeft = (options: RenderPageOptions): number => departuresIn(options.state ?? {});
+
+/** Draws a page that was waking, now, with what is known by then. */
+function endWaking(target: HTMLElement, held: Waking): void {
+  if (waking.get(target) !== held) return;
+  waking.delete(target);
+  held.drawn = drawNow(target, held.options);
+}
+
+/**
+ * Hands a waking page something newer to be drawn with. A visitor who was shown has left when the counts differ: then what the
+ * server drew goes at once, with what was typed on it, and the page is drawn from nothing.
+ */
+function renew(target: HTMLElement, held: Waking, options: RenderPageOptions): void {
+  const left = visitorsLeft(held.options) !== visitorsLeft(options);
+  held.options = options;
+  if (!left) return;
+  target.replaceChildren();
+  delete target.dataset.irPage;
+  endWaking(target, held);
+}
+
+/** The handle to a page that is waking. Once the page is drawn, it is the drawn page's own. */
+function wakingHandle(target: HTMLElement, held: Waking, page: WebPageCard): DrawnPage {
+  const waits = (): boolean => held.drawn === undefined && waking.get(target) === held;
+  /** A state from before a visitor left, handed in late: nothing is taken from it. */
+  const late = (state: ContractState): boolean => departuresIn(state) < visitorsLeft(held.options);
+  return {
+    page,
+    update(state) {
+      if (!waits()) held.drawn?.update(state);
+      else if (!late(state)) {
+        // The address was read into the first state. This one is newer.
+        const { address: _address, data, status, ...rest } = held.options;
+        // With new state alone there is no telling whose the data is, so none is carried past a visitor who left.
+        const same = departuresIn(state) === visitorsLeft(held.options);
+        renew(target, held, { ...rest, ...(same && data !== undefined ? { data } : {}), ...(same && status !== undefined ? { status } : {}), state });
+      }
+    },
+    loaded(data, status, state) {
+      if (!waits()) held.drawn?.loaded(data, status, state);
+      else if (state === undefined) held.options = { ...held.options, data, status };
+      else if (!late(state)) {
+        const { address: _address, ...rest } = held.options;
+        renew(target, held, { ...rest, data, status, state });
+      }
+    },
+  };
+}
+
 /**
  * Draws a page from the definition into `target`, and gives a handle to keep it up to date.
  *
@@ -384,8 +453,41 @@ export function forgetPage(target: HTMLElement): void {
  * that read what changed, so focus and what a person typed stay. A different page, or an element the runtime did not draw
  * (the HTML a server sent first), is drawn fresh, and the runtime takes over from there.
  * Use `update` for new shared state and `loaded` as calls answer. `drew` is the server's own, for the marks it writes (issue 410).
+ *
+ * With `inSteps`, over a page a server drew, the atoms wake a few at a time and the page is drawn after that (0147).
  */
 export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?: Drew): DrawnPage {
+  const source = options.definition ?? defaultDefinition();
+  const page = findPage(source, options);
+  const before = waking.get(target);
+  // Atoms wake only on the page, so one drawn off it is drawn at once.
+  if (options.inSteps === true && drew === undefined && page !== undefined && target.isConnected && target.dataset.irPage === page.name && !mounted.has(target)) {
+    if (before?.page === page.name) {
+      renew(target, before, options);
+      return wakingHandle(target, before, page);
+    }
+    const held: Waking = { page: page.name, options };
+    const woken = wakeInTurns(target, source, () => target.isConnected && waking.get(target) === held);
+    if (woken !== undefined) {
+      waking.set(target, held);
+      setMark(target, 'data-ir-drawing', '');
+      // Whatever goes wrong as they wake, such as a second stylesheet, is said, and the page is drawn.
+      void woken
+        .catch((error: unknown) => reportError(error))
+        .then(() => endWaking(target, held))
+        .catch((error: unknown) => reportError(error));
+      return wakingHandle(target, held, page);
+    }
+  }
+  waking.delete(target);
+  const drawn = drawNow(target, options, drew);
+  // A handle from while it was waking follows the page now drawn.
+  if (before !== undefined && before.page === drawn.page.name) before.drawn = drawn;
+  return drawn;
+}
+
+/** `drawPage` in this turn. `ir-page` uses it, since it wakes a server's page itself, before it asks for the page's data. */
+export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: Drew): DrawnPage {
   const source = options.definition ?? defaultDefinition();
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
@@ -515,7 +617,7 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
     if (departures === now.left) return false;
     // A state from before a visitor left, handed in late: nothing is taken from it.
     if (departures < now.left) return true;
-    drawPage(target, { ...again, ...ownContent, state: next, data: nextData, status });
+    drawNow(target, { ...again, ...ownContent, state: next, data: nextData, status });
     now = mounted.get(target) ?? now;
     mine = now.left;
     return true;

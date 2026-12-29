@@ -5,7 +5,10 @@
  * (`entry.ts`) with the processor slowed four times and a slow connection, and splits the work into its parts. It says too
  * when the largest paint came, and what it was.
  *
- * Options: `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
+ * It wakes the page both ways a site can: as an `ir-page`, and with `drawPage`, as a site with a framework of its own does. Then
+ * it loads the built demo site's landing page (`site.ts`), a real site, and times its tasks. Each has its budgets (issue 441).
+ *
+ * Options: `--only <ir-page|drawPage|site>` measures one of the three; `--built` takes the demo site as it was last built; `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
  * `--no-wake` each take one thing away, to see what the largest paint waits for; `--late` wakes the page after the stylesheets
  * have been applied; `--whole` links the whole stylesheets.
  */
@@ -19,16 +22,22 @@ import { brandStylesheet } from '../../packages/generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
 import { firstStyles } from '../../packages/web/src/server/first-styles.ts';
 import { PAGE } from './page.ts';
+import { siteRuns } from './site.ts';
+import { slowedLike, workTakes } from '../browser/speed.ts';
 
 const args = process.argv.slice(2);
 const has = (name: string): boolean => args.includes(`--${name}`);
 const RUNS = has('runs') ? Number(args[args.indexOf('--runs') + 1]) : 5;
+const WAYS = ['ir-page', 'drawPage', 'site'] as const;
+const only = has('only') ? args[args.indexOf('--only') + 1] : undefined;
+if (only !== undefined && !(WAYS as readonly string[]).includes(only)) throw new Error(`--only takes ${WAYS.join(', ')}, not "${only}".`);
+const wanted = WAYS.filter(way => only === undefined || way === only);
 const ROOT = resolve(import.meta.dir, '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'ir-wake-cost-'));
 
 const drawn = Bun.spawnSync(['bun', join(import.meta.dir, 'server-draw.ts'), join(out, 'page.html'), join(out, 'definition.json')], { stdout: 'inherit', stderr: 'inherit' });
 if (drawn.exitCode !== 0) process.exit(1);
-let html = readFileSync(join(out, 'page.html'), 'utf8').replace(/^<div /, `<ir-page page="${PAGE}" `).replace(/<\/div>$/, '</ir-page>');
+let html = readFileSync(join(out, 'page.html'), 'utf8');
 if (has('no-entrance')) html = html.replaceAll(/ data-ir-enter="\w+"/g, '');
 
 const definition = loadDefinition(join(ROOT, 'definition'));
@@ -42,9 +51,11 @@ if (!built.success) {
   process.exit(1);
 }
 const head = has('whole') ? sheets.map(one => `<link rel="stylesheet" href="${one.href}">`).join('') : firstStyles({ html, sheets, brand: 'a' }).tags;
-const document_ = `<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Wake cost</title>${head}</head><body style="margin:0">${html}${has('no-wake') ? '' : '<script type="module" src="/app.js"></script>'}</body></html>`;
+/** The page as each way finds it: in an `ir-page`, or in the element the server drew. */
+const documentFor = (body: string): string => `<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Wake cost</title>${head}</head><body style="margin:0">${body}${has('no-wake') ? '' : '<script type="module" src="/app.js"></script>'}</body></html>`;
 const files: Record<string, readonly [string, string]> = {
-  '/': [document_, 'text/html'],
+  '/ir-page': [documentFor(html.replace(/^<div /, `<ir-page page="${PAGE}" `).replace(/<\/div>$/, '</ir-page>')), 'text/html'],
+  '/drawPage': [documentFor(html), 'text/html'],
   '/atoms.css': [sheets[0]?.css ?? '', 'text/css'],
   '/brands.css': [sheets[1]?.css ?? '', 'text/css'],
   '/app.js': [readFileSync(join(out, 'app.js'), 'utf8'), 'text/javascript'],
@@ -65,18 +76,21 @@ interface TraceEvent { readonly name: string; readonly ts: number; readonly dur?
 interface Run { readonly [name: string]: number }
 
 const middle = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+// Four times slower on the machine the budgets were set on, and as slow as that here.
+const took = await workTakes();
+const slower = slowedLike(4, took);
 const browser = await chromium.launch();
-const runs: Run[] = [];
+const seenRuns = new Map<string, Run[]>();
 let largest = '';
 let shown = 0;
 const inside = new Map<string, number>();
 try {
-  for (let run = 0; run < RUNS; run += 1) {
+  for (const way of wanted.filter(one => one !== 'site')) for (let run = 0; run < RUNS; run += 1) {
     const context = await browser.newContext({ ...pixel });
     const page = await context.newPage();
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
     const session = await context.newCDPSession(page);
-    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
     await session.send('Network.enable');
     await session.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
     await page.addInitScript(() => {
@@ -94,7 +108,7 @@ try {
       await session.send('Profiler.setSamplingInterval', { interval: 200 });
       await session.send('Profiler.start');
     }
-    await page.goto(`http://localhost:${server.port}/${has('late') ? '?late' : ''}`);
+    await page.goto(`http://localhost:${server.port}/${way}${has('late') ? '?late' : ''}`);
     await page.waitForTimeout(4500);
     if (has('profile')) {
       const { profile } = await session.send('Profiler.stop');
@@ -113,7 +127,7 @@ try {
       spent: Reflect.get(window, 'spent') as Record<string, number> | undefined,
       paints: Reflect.get(window, 'paints') as { at: number; what?: string; words?: string; size: number }[],
       first: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0,
-      count: document.querySelectorAll('ir-page *').length,
+      count: document.querySelectorAll('[data-ir-page] *').length,
     }));
     shown = seen.count;
     largest = seen.paints.map(one => `${Math.round(one.at)} ms ${one.what} "${one.words}" (${one.size})`).join(', then ');
@@ -126,13 +140,15 @@ try {
     }
     const total = (names: readonly string[]): number => main.filter(event => names.includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0);
     const { define = 0, layer = 0, draw = 0, live = 0, records = 0 } = seen.spent ?? {};
+    const runs = seenRuns.get(way) ?? [];
+    seenRuns.set(way, runs);
     runs.push({
       'first paint': seen.first,
       'largest paint': seen.paints.at(-1)?.at ?? 0,
-      'the wake, in script': layer + define + draw,
-      '  the contract layer and its answers': layer,
-      '  the atoms defined and woken': define,
-      '  the first draw over what is there': draw,
+      'the contract layer and its answers': layer,
+      'the atoms defined and woken': define,
+      // Only `ir-page` draws inside the layer's `whileDrawing`, which is what says how long it took.
+      ...(way === 'ir-page' ? { 'the first draw over what is there': draw } : {}),
       'live, after the wake began': live,
       'style and layout before the wake': events.filter(event => event.tid === wake?.tid && event.pid === wake.pid && event.ts < wake.ts && ['UpdateLayoutTree', 'Layout'].includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0),
       'style, from the wake on': total(['UpdateLayoutTree']),
@@ -150,24 +166,30 @@ try {
   rmSync(out, { recursive: true, force: true });
 }
 
-console.log(`${shown} elements, processor slowed 4 times, 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most:`);
-for (const name of Object.keys(runs[0] ?? {})) {
-  const values = runs.map(run => run[name] ?? 0);
-  console.log(`${name.padEnd(54)} ${middle(values).toFixed(0).padStart(5)}  (${Math.min(...values).toFixed(0)} to ${Math.max(...values).toFixed(0)})`);
-}
-console.log(`largest paint, last run: ${largest}`);
+if (wanted.includes('site')) seenRuns.set('site', await siteRuns(RUNS, has('built'), slower));
 
-// The middle of the runs is held to a budget, so the cost that issue 422 took out cannot come back unseen.
-const budgets = (JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { middle: Record<string, [number, string]> }).middle;
+// The middle of the runs is held to a budget, so the cost that issues 422 and 441 took out cannot come back unseen.
+const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as Record<(typeof WAYS)[number], Record<string, [number, string]>>;
+const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page" } as const;
 let over = 0;
-for (const [name, [most, why]] of Object.entries(budgets)) {
-  const values = runs.map(run => run[name]);
-  if (values.some(value => value === undefined)) throw new Error(`budgets.json names "${name}", which this tool does not measure.`);
-  const seen = middle(values as number[]);
-  if (seen <= most) continue;
-  over += 1;
-  console.log(`FAIL ${name}: ${seen.toFixed(0)} ms is over its budget of ${most} ms. ${why}`);
+console.log(`Processor slowed ${slower} times: a fixed piece of work takes ${took.toFixed(1)} ms here, and this is as slow as 4 times on the machine the budgets were set on. 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most${shown === 0 ? '' : `. The page has ${shown} elements`}.`);
+for (const way of wanted) {
+  const runs = seenRuns.get(way) ?? [];
+  console.log(`\n${TITLES[way]}:`);
+  for (const name of Object.keys(runs[0] ?? {})) {
+    const values = runs.map(run => run[name] ?? 0);
+    console.log(`${name.padEnd(54)} ${middle(values).toFixed(0).padStart(5)}  (${Math.min(...values).toFixed(0)} to ${Math.max(...values).toFixed(0)})`);
+  }
+  for (const [name, [most, why]] of Object.entries(budgets[way])) {
+    const values = runs.map(run => run[name]);
+    if (values.length === 0 || values.some(value => value === undefined)) throw new Error(`budgets.json names "${name}" for ${way}, which this tool does not measure.`);
+    const seen = middle(values as number[]);
+    if (seen <= most) continue;
+    over += 1;
+    console.log(`FAIL ${way}, ${name}: ${seen.toFixed(0)} ms is over its budget of ${most} ms. ${why}`);
+  }
 }
+if (largest !== '') console.log(`\nlargest paint, last run: ${largest}`);
 console.log(over === 0 ? 'Waking a page a server drew is within budget.' : `${over} over budget.`);
 if (has('profile')) for (const [name, ms] of [...inside].sort((a, b) => b[1] - a[1]).slice(0, 60)) console.log(`${ms.toFixed(1).padStart(8)} ms  ${name}`);
 if (over > 0) process.exit(1);

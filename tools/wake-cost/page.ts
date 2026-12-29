@@ -1,6 +1,7 @@
 /**
  * The page the wake-cost tool wakes (issue 422): about 2,800 elements, drawn from six calls, as a site with its content in a
- * content system has. Its longest text on the first screen arrives with an entrance, as a site's own would. Invented words.
+ * content system has. Its longest text on the first screen arrives with an entrance, as a site's own would. It has what a site has
+ * round its words too (issue 441): a bar at the top with a picture for each brand, and a way back to the top. Invented words.
  */
 import { expandItems, expandNode, expandSchema } from '../../packages/definition/src/shorthand.ts';
 import type { CardIndex } from '../../packages/definition/src/shorthand.ts';
@@ -62,6 +63,7 @@ const CARDS = [
     level: 'page',
     purpose: 'The page the wake-cost tool wakes.',
     composition: [
+      { bar: { stick: 'top', children: [{ image: { name: 'logo' } }, { text: { text: '#wake.name' } }] } },
       {
         stack: {
           gap: 6,
@@ -84,11 +86,14 @@ const CARDS = [
           ],
         },
       },
+      { bar: { stick: 'bottom', hug: true, bare: true, children: [{ button: { move: 'up', iconframe: 'padded', emphasis: 'primary', label: '#wake.top', behaviours: ['scroll-to-top'] } }] } },
     ],
   },
 ];
 
 const WORDS: Readonly<Record<string, string>> = {
+  'wake.name': 'The library',
+  'wake.top': 'Back to top',
   'wake.title': 'What the library holds',
   'wake.lede': 'The library keeps what people bring to it: books, films, records, maps, letters and prints. Each one has a note on where it came from and who looked after it. Nothing here is rare, and all of it was used. Come in on any day, ask for what you like, and take a seat by the window while it is found for you. If you have something to add, leave it at the desk with a line on why it matters.',
   'wake.more': 'See more',

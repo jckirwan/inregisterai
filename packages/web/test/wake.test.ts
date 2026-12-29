@@ -97,14 +97,15 @@ async function open(waitUntil: 'load' | 'commit' = 'load'): Promise<Page> {
 const live = (page: Page): Promise<unknown> => page.waitForFunction(() => customElements.get('ir-text-field') !== undefined && !document.querySelector('ir-page')?.hasAttribute('data-ir-drawing'));
 
 describe('a page a server drew', () => {
-  test('wakes over several turns, top first and fields last, and keeps every node but a field\'s own', async () => {
+  test('wakes over several turns, top first and fields last, and keeps every node but a field\'s and a picture\'s own', async () => {
     const page = await open();
     await live(page);
     await page.waitForTimeout(400);
     const { defined, changed, answered } = await seenOn(page);
     const atoms = defined.filter(one => one.name !== 'ir-page');
     const at = (name: string): number => atoms.findIndex(one => one.name === name);
-    expect(at('ir-stack')).toBe(0);
+    expect(at('ir-bar')).toBe(0);
+    expect(at('ir-stack')).toBeLessThan(at('ir-heading'));
     expect(at('ir-heading')).toBeLessThan(at('ir-card'));
     // An atom that can raise an event waits for the page to hear it, on this page or not.
     for (const name of ['ir-day-grid', 'ir-image', 'ir-overlay', 'ir-text-field']) expect(atoms[at(name)]?.turn).toBe(atoms.at(-1)?.turn as number);
@@ -113,7 +114,7 @@ describe('a page a server drew', () => {
     expect(atoms[at('ir-heading')]?.turn).toBeLessThan(atoms.at(-1)?.turn ?? 0);
     expect(atoms.filter(one => one.name === 'ir-heading' || one.name === 'ir-tag').every(one => one.waking)).toBe(true);
     // The mark for a page still to come is all that is written on the page itself. `data-ir-atom` would style all of it anew.
-    expect([...new Set(changed)].filter(one => !one.startsWith('ir-text-field '))).toEqual(['IR-PAGE data-ir-drawing']);
+    expect([...new Set(changed)].filter(one => !/^ir-(?:text-field|image) /.test(one))).toEqual(['IR-PAGE data-ir-drawing']);
     // Each call answered from the server's words, and then again when it was asked again.
     expect(answered).toHaveLength(12);
     expect(new Set(answered).size).toBe(6);
