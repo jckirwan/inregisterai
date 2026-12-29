@@ -469,7 +469,7 @@ describe('a signal gives the version of the data (#459)', () => {
     await signal(3);
     expect((await live.state(key))?.value).toMatch(/^1:/);
     // The contract now names another field for the version: a count, where it was a time.
-    const card = registry.definition.contract.calls['team.list'] as { changes?: { by: string[]; version?: string } };
+    const card = registry.definition.contract.calls['team.list'] as unknown as { changes?: { by: string[]; version?: string } };
     card.changes = { by: ['teamId'], version: 'revision' };
     await signal(4);
     expect((await live.state(key))?.value).toMatch(/^2:/);

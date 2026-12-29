@@ -1,5 +1,4 @@
 import { describe, expect, test } from 'bun:test';
-import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BASE_CONFIG, loadDefinition, offStep } from '../../definition/src/index.ts';
 import type { Definition, KindRule } from '../../definition/src/index.ts';
@@ -58,8 +57,7 @@ describe('offStep', () => {
 
 describe('the step a setting says', () => {
   test('every length of the base says a step or a scale', () => {
-    const read = (file: string): Record<string, KindRule> => JSON.parse(readFileSync(join(BASE_CONFIG, file), 'utf8')) as Record<string, KindRule>;
-    const lengths = Object.entries({ ...read('optional.json'), ...read('kinds.json') }).filter(([, one]) => one.kind === 'length' || one.kind === 'length-or-share');
+    const lengths = Object.entries({ ...BASE_CONFIG.optionalSettings, ...BASE_CONFIG.kinds } as Record<string, KindRule>).filter(([, one]) => one.kind === 'length' || one.kind === 'length-or-share');
     expect(lengths.length).toBeGreaterThan(100);
     expect(lengths.filter(([, one]) => (one.step === undefined) === (one.scale === undefined)).map(([name]) => name)).toEqual([]);
   });

@@ -291,7 +291,6 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
    * changed since it was set. Says which of the last, by name. Any writer may change an API (0127), so a value set as an ordinary setting must not become an
    * address because an API now names it (0058).
    */
-  const unbindChanged = (definition: Definition, spared: ReadonlySet<string> = new Set()): string[] => {
   const unbindChanged = (definition: Definition, justSet: ReadonlySet<string> = new Set()): string[] => {
     let touched = false;
     let over = 0;
@@ -325,7 +324,6 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     }
     const cleared: string[] = [];
     for (const [name, stored] of secrets) {
-      if (spared.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
       if (justSet.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
       secrets.delete(name);
       cleared.push(name);
