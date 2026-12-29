@@ -5,8 +5,8 @@
       "plans.list": {
         "purpose": "The plans someone can choose from.",
         "backend": { "method": "GET", "path": "/v2/pricing/plans" },
-        "returns": [{ "id": "string", "name": "string", "features": ["string"] }],
-        "changes": { "by": ["teamId"] }
+        "returns": { "items": [{ "id": "string", "name": "string", "features": ["string"] }], "version": "integer" },
+        "changes": { "by": ["teamId"], "version": "version" }
       }
     }
   }

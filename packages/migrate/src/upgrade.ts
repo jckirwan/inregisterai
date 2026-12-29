@@ -20,6 +20,8 @@
  *   `newwindowlabel` is listed, with the recipe or an outside-link holding the image.
  * - Levels are atom, block and page (0066, IR177): `molecule`, `organism` and `template` become `block`. Atoms kept in the old
  *   `blocks/` folder are listed, to be moved to `atoms/`.
+ * - A call with `changes` says where its answer's version is, and so does an action that marks such a call old (0148, IR687,
+ *   IR688, IR689). Each that does not is listed. Nothing is written: only the backend can send a version.
  *
  * Each rule that refuses old definitions says in its record whether `upgrade` handles it.
  */
@@ -290,6 +292,34 @@ export function elementsMade(code: string): string[] {
  * Upgrades a definition's files. `readText` gives a file of the definition by its path from the definition, to read an atom's web code.
  * Nothing is written: the changed files come back, and the caller writes them.
  */
+/** Is it a number, in the shorthand or in full? */
+const isNumber = (schema: Json): boolean => ['integer', 'number'].includes(isObject(schema) ? String(schema['type']) : String(schema));
+
+/** The calls and actions a version has to be added to, and what the backend must send. Only a person can do it. */
+function versionsMissing(files: JsonFiles, calls: Json): string[] {
+  const left: string[] = [];
+  const followed = new Set<string>();
+  for (const [name, call] of Object.entries(isObject(calls) ? calls : {})) {
+    if (!isObject(call) || !isObject(call['changes'])) continue;
+    followed.add(name);
+    const version = call['changes']['version'];
+    if (typeof version === 'string' && isNumber(field(call['returns'], version))) continue;
+    left.push(`contract/calls.json: "${name}" has "changes", and ${version === undefined ? 'no "version" in it' : 'its "version" does not name a number in the answer'} (0148). Have the backend give a whole number that grows with every change at the top of the answer, and send the same number with POST /changed. Then name the field in "changes.version". An answer that is a list must become an object that holds the list.`);
+  }
+  for (const [file, content] of files) {
+    const actions = isObject(content) ? content['actions'] : undefined;
+    if (!file.startsWith('state/') || !isObject(actions)) continue;
+    for (const [name, action] of Object.entries(actions)) {
+      if (!isObject(action) || typeof action['call'] !== 'string' || action['version'] !== undefined) continue;
+      const call = isObject(calls) ? calls[action['call']] : undefined;
+      if (isObject(call) && (call['reads'] === true || (isObject(call['backend']) && call['backend']['method'] === 'GET'))) continue;
+      const old = Array.isArray(action['invalidates']) ? action['invalidates'].filter(one => typeof one === 'string' && followed.has(one)) : [];
+      if (old.length > 0) left.push(`${file}: the action "${name}" marks ${old.map(one => `"${one}"`).join(', ')} old and gives no "version" (0148). Have the write answer with the version its change made, or a list with one for each entry it changed. Then name that field in "version".`);
+    }
+  }
+  return left;
+}
+
 export function upgradeDefinition(files: JsonFiles, readText: (path: string) => string | undefined): UpgradeResult {
   const changed: JsonFiles = new Map();
   const done: string[] = [];
@@ -303,6 +333,7 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
   const sets = lookSets(files, from);
   const oldFolder = [...files].filter(([file, one]) => file.startsWith('blocks/') && isObject(one) && one['level'] === 'atom').map(([file]) => file);
   if (oldFolder.length > 0) left.push(`blocks/: ${oldFolder.length} atom${oldFolder.length === 1 ? ' is' : 's are'} in the old folder (IR177). Move the folder to atoms/, and the web paths in each card with it.`);
+  left.push(...versionsMissing(files, calls));
   for (const [file, content] of [...files].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!isObject(content) || typeof content['name'] !== 'string') continue;
     let card: JsonObject = content;

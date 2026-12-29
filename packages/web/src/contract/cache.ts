@@ -1,7 +1,7 @@
 import { ownValue } from '../own.ts';
 import type { Call } from '@inregister/definition';
 import { validate } from '@inregister/definition/schema';
-import { changedKey, entryHash, MAX_VERSION, tagOf, versionTag } from '@inregister/definition/plan';
+import { changedKey, entryHash, tagOf, versionTag } from '@inregister/definition/plan';
 import type { LiveCall } from './live.ts';
 
 /**
@@ -60,10 +60,13 @@ export interface CacheOptions {
   readonly warn?: (message: string) => void;
   /**
    * Follows a live key: `onSignal` runs each time the key's value changes after the first value, and is given that value.
-   * Returns the way to stop. With no value given, a signal always asks, since it may be about any version (0148).
+   * Returns the way to stop. With no value given, a signal always asks, since it may be about any version (0148), and
+   * `bare` is told.
    * Given, the cache follows the keys of calls that declare `changes`, so the backend can mark entries old.
    */
   readonly follow?: (key: string, onSignal: (value?: string) => void) => () => void;
+  /** Told each time a signal came with no value: the site's own `follow` does not hand it on. */
+  readonly bare?: () => void;
   /** The site's streams, by call name (0098). An entry's is open while someone listens to it, and for `linger` after. */
   readonly live?: Readonly<Record<string, LiveCall>>;
   /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
@@ -82,9 +85,10 @@ export interface Question {
   readonly input?: unknown;
 }
 
-/** The version an action's change made, from the answer to its call (0148). */
+/** The versions an action's change made, from the answer to its call (0148). */
 export interface Made {
-  readonly version: string;
+  /** One for each entry the write changed, whichever call it is of. Never empty. */
+  readonly versions: readonly number[];
   /** What `fetches()` said as the write was sent. An answer asked for before it is not from this change, whatever version it has. */
   readonly sent: number;
 }
@@ -101,8 +105,8 @@ export interface Cache {
    *
    * A request on its way may have been read before the change, so one more follows it, never beside it (0148). Whoever
    * knows when the change was gives `since`, what `fetches()` said then: a request begun after it has the change already.
-   * `but` is a question just answered by `ask`, which is as new as it can be, and is left as it is. `made` is the version
-   * the change made: an entry that has it already, in an answer asked for after the write was sent, is left as it is too.
+   * `but` is a question just answered by `ask`, which is as new as it can be, and is left as it is. `made` has the versions
+   * the change made: an entry that has its own already, in an answer asked for after the write was sent, is left as it is too.
    */
   invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>, since?: number, but?: Question, made?: Made): void;
   /**
@@ -139,8 +143,14 @@ const FIVE_MINUTES = 5 * 60_000;
 export const LIVE_LINGER = 250;
 /** The first wait after a failed call, and the most it grows to, in milliseconds. */
 export const DEFAULT_BACKOFF = { first: 1000, most: 60_000 } as const;
-/** How many entries of one call are followed each by its own key. Past this, the call's `any` key stands for all of them. */
+/**
+ * How many entries of one call are followed each by its own key. The registry lets one client address follow 20 keys. Past
+ * this, the call's `any` key stands for all of them. Anyone may follow that key, so it never says which entry changed, and
+ * each of those entries asks at a signal about any one of them.
+ */
 export const FOLLOW_SHARE = 16;
+/** How many of a call's latest actions, and of the latest signals about all of it, are remembered. One let go of asks once more, and never shows old data. */
+const MOST_RECENT = 32;
 
 /** The same text for the same input, whatever order its fields were written in. */
 export function stableText(value: unknown): string {
@@ -190,6 +200,8 @@ interface Entry {
   again: boolean;
   /** Something said the data changed, and no answer asked for since has come. What a stream sends may be from before it. */
   owed: boolean;
+  /** Which fetch gave the answer it holds, as `began` counts them. 0 for one primed or from a stream: nothing says when that was read. */
+  from: number;
   /** Signals and actions that gave a version not yet compared with the answer. Any other mark puts an end to them, since it asks. */
   heard: Heard | undefined;
   dropTimer: ReturnType<typeof setTimeout> | undefined;
@@ -213,26 +225,64 @@ interface Entry {
   turn: number;
 }
 
-/** Changes that named a version, waiting to be compared with the answer the entry holds (0148). */
+/** What a signal said: the key its tag is made with, the registry's salt then, and the tag. */
+interface Said {
+  readonly key: string;
+  readonly salt: string;
+  readonly tag: string;
+}
+
+/** A signal about a whole call, and how many fetches had begun when it was first heard. One begun since has the change. */
+interface SaidOfAll extends Said {
+  readonly at: number;
+}
+
+/** What an action made, and how many fetches had begun when it ended. One begun since has the change. */
+interface Ended {
+  readonly made: Made;
+  readonly ended: number;
+}
+
+/** The latest of each for one call, the oldest first. */
+interface Recent {
+  readonly signals: SaidOfAll[];
+  readonly actions: Ended[];
+}
+
+/**
+ * Changes that named a version, waiting to be compared with the answer the entry holds (0148). Of two signals on one key
+ * the last is kept: versions only grow, and the registry sends no older one after a newer.
+ */
 interface Heard {
-  /** Signals on the entry's own key: the key, the salt it was made with, and every tag heard. Two that differ do not say which is the later one. */
-  signals: { readonly key: string; readonly salt: string; readonly tags: Set<string> } | undefined;
-  /** The versions actions made, as texts. The same holds for two that differ. */
-  readonly made: Set<string>;
+  /** About this entry alone. */
+  own: Said | undefined;
+  /** About every entry of the call. */
+  all: SaidOfAll | undefined;
+  /** What actions made. */
+  readonly made: Set<Made>;
+  /** Goes up as each one joins, so what was compared can be told from what is here now. */
+  joined: number;
   /** Ends when they were compared, or are of no use any more. */
   done: Promise<void>;
 }
 
-/**
- * The version an answer says it has, if the registry would take it with a signal. One that is empty, too long, or a number
- * that is not whole or too large to be told from the next one says nothing.
- */
-export function versionIn(answer: unknown, field: string | undefined): string | undefined {
-  if (field === undefined || typeof answer !== 'object' || answer === null || Array.isArray(answer)) return undefined;
-  const version = ownValue(answer as Record<string, unknown>, field);
-  if (typeof version === 'string') return version === '' || version.length > MAX_VERSION ? undefined : version;
-  // As a text, so 7 and "7" are one version, as they are in a tag.
-  return Number.isSafeInteger(version) ? String(version) : undefined;
+/** A version is a whole number, 0 or more, that is not too large to be told from the next one. Anything else says nothing. */
+const isVersion = (value: unknown): value is number => Number.isSafeInteger(value) && (value as number) >= 0;
+
+const fieldOf = (answer: unknown, field: string | undefined): unknown =>
+  field === undefined || typeof answer !== 'object' || answer === null || Array.isArray(answer) ? undefined : ownValue(answer as Record<string, unknown>, field);
+
+/** The version an answer says it has. */
+export function versionIn(answer: unknown, field: string | undefined): number | undefined {
+  const version = fieldOf(answer, field);
+  return isVersion(version) ? version : undefined;
+}
+
+/** The versions a write says it made: one, or a list of them. A list with anything else in it says nothing. */
+export function versionsIn(answer: unknown, field: string | undefined): readonly number[] | undefined {
+  const given = fieldOf(answer, field);
+  const versions: readonly unknown[] = Array.isArray(given) ? given : [given];
+  return versions.length > 0 && versions.every(isVersion) ? versions : undefined;
 }
 
 interface Group {
@@ -255,6 +305,7 @@ export function createCache(options: CacheOptions): Cache {
   /** A visitor just left: no stream opens and no listener starts a fetch until the page has taken the new state in, so neither is asked with their value. */
   let settling: ReturnType<typeof setTimeout> | undefined;
   const groups = new Map<string, Group>();
+  const recent = new Map<string, Recent>();
 
   const keyOf = (call: string, input: unknown): string => `${call}\u0000${questionOf(input)}`;
   const callOf = (name: string): Call | undefined => (Object.hasOwn(options.calls(), name) ? options.calls()[name] : undefined);
@@ -288,64 +339,143 @@ export function createCache(options: CacheOptions): Cache {
     else if (entry.listeners.size > 0) void fetchEntry(entry);
   };
 
+  const recentOf = (call: string): Recent => {
+    let held = recent.get(call);
+    if (held === undefined) recent.set(call, (held = { signals: [], actions: [] }));
+    return held;
+  };
+  const keepLatest = <T>(list: T[], one: T): void => {
+    list.push(one);
+    if (list.length > MOST_RECENT) list.shift();
+  };
+
+  /** Is the tag one of these versions'? */
+  const isOneOf = async ({ key, salt, tag }: Said, versions: readonly number[]): Promise<boolean> => {
+    for (const version of versions) if ((await versionTag(key, version, salt)) === tag) return true;
+    return false;
+  };
+
   /**
-   * Compares the version a signal or an action gave with the answer the entry holds, once no request for it is on its way.
-   * The same version, in an answer nothing else marked old, asks nothing. Everything else asks, as a change with no version does.
+   * Has the answer the change a signal about its entry speaks of? Yes when it has that very version, or a later one than an
+   * action here made that the signal is about: the versions of one entry only grow.
+   */
+  const hasOwn = (entry: Entry, own: Said, version: number | undefined): Promise<boolean> =>
+    version === undefined ? Promise.resolve(false) : isOneOf(own, [version, ...recentOf(entry.call).actions.flatMap(({ made }) => made.versions.filter(one => one < version))]);
+
+  /** Has the answer the change a signal about the whole call speaks of? */
+  const hasAll = async (entry: Entry, all: SaidOfAll, version: number | undefined): Promise<boolean> => {
+    // Asked for after the signal, which comes when the change can be read.
+    if (entry.from > all.at) return true;
+    if (version !== undefined && (await isOneOf(all, [version]))) return true;
+    // Asked for after an action here ended, and the signal is about what that action made.
+    for (const { made, ended } of recentOf(entry.call).actions) if (entry.from > ended && (await isOneOf(all, made.versions))) return true;
+    return false;
+  };
+
+  /**
+   * Has the answer what an action made? Only one asked for after the write was sent can: an older one with such a version is
+   * about something else.
+   */
+  const hasMade = async (entry: Entry, made: Made, version: number | undefined): Promise<boolean> => {
+    if (entry.from <= made.sent) return false;
+    if (version !== undefined) {
+      // No version the write made is later, so if it changed this entry, the answer has that too.
+      if (made.versions.every(one => one <= version)) return true;
+      // One of several, so it may be another entry's. The signal for this entry's own change then says so, if it is followed.
+      if (entry.unwatch !== undefined && made.versions.includes(version)) return true;
+    }
+    // The signal about the whole call came first, and had the entry asked.
+    for (const all of recentOf(entry.call).signals) if (entry.from > all.at && (await isOneOf(all, made.versions))) return true;
+    return false;
+  };
+
+  const hasEach = async (entry: Entry, { own, all, made }: Heard, version: number | undefined): Promise<boolean> => {
+    if (own !== undefined && !(await hasOwn(entry, own, version))) return false;
+    if (all !== undefined && !(await hasAll(entry, all, version))) return false;
+    for (const one of [...made]) if (!(await hasMade(entry, one, version))) return false;
+    // A tag made with a salt the registry has left behind says nothing now.
+    return [own, all].every(said => said === undefined || said.salt === options.salt?.());
+  };
+
+  /**
+   * Compares the versions signals and actions gave with the answer the entry holds, once no request for it is on its way.
+   * An answer that has every change, and that nothing else marked old, asks nothing. Everything else asks.
    */
   const compare = async (entry: Entry, heard: Heard): Promise<void> => {
     for (;;) {
       // A request ends by its call's `wait`, so this never waits for good.
       while (entry.heard === heard && entry.inflight !== undefined) await entry.inflight;
       if (entry.heard !== heard) return;
+      const { from } = entry;
+      const { joined } = heard;
       const answer = entry.snapshot.value;
-      const version = versionIn(answer, callOf(entry.call)?.changes?.version);
-      const { signals } = heard;
-      const tag = version === undefined || signals === undefined ? undefined : await versionTag(signals.key, version, signals.salt);
+      const has = await hasEach(entry, heard, versionIn(answer, callOf(entry.call)?.changes?.version));
       if (entry.heard !== heard) return;
-      // Asked or answered while the tag was worked out: that answer is the one to look at.
-      if (entry.inflight !== undefined || entry.snapshot.value !== answer) continue;
-      const signalled = signals === undefined || (tag !== undefined && signals.tags.size === 1 && signals.tags.has(tag) && options.salt?.() === signals.salt);
-      const fits = heard.made.size === 0 || (version !== undefined && heard.made.size === 1 && heard.made.has(version));
-      if (signalled && fits && entry.snapshot.status === 'ready' && !entry.owed && !isOld(entry)) entry.heard = undefined;
+      // Asked, answered or told of another change while the tags were worked out: what is there now is what to look at.
+      if (entry.inflight !== undefined || entry.snapshot.value !== answer || entry.from !== from || heard.joined !== joined) continue;
+      if (has && entry.snapshot.status === 'ready' && !entry.owed && !isOld(entry)) entry.heard = undefined;
       else markOld(entry);
       return;
     }
   };
 
-  /** A signal on an entry's own key. One that names a version may be about the answer the entry has, or is being given (0148). */
-  const hear = (entry: Entry, key: string, salt: string | undefined, value: string | undefined): void => {
-    const tag = tagOf(value);
-    if (tag === undefined || salt === undefined || callOf(entry.call)?.changes?.version === undefined) return markOld(entry);
-    if (entry.heard?.signals !== undefined) return void entry.heard.signals.tags.add(tag);
-    const signals = { key, salt, tags: new Set([tag]) };
-    if (entry.heard !== undefined) entry.heard.signals = signals;
-    else weigh(entry, { signals, made: new Set(), done: Promise.resolve() });
-  };
-
-  /** Starts the comparing of a change that named a version. Others that come meanwhile join it. */
-  const weigh = (entry: Entry, heard: Heard): void => {
+  /** Adds a change to what is waiting to be compared, and starts the comparing when nothing was. */
+  const weigh = (entry: Entry, change: { readonly own?: Said; readonly all?: SaidOfAll; readonly made?: Made }): void => {
+    const heard: Heard = entry.heard ?? { own: undefined, all: undefined, made: new Set(), joined: 0, done: Promise.resolve() };
+    heard.own = change.own ?? heard.own;
+    heard.all = change.all ?? heard.all;
+    if (change.made !== undefined) heard.made.add(change.made);
+    heard.joined += 1;
+    if (entry.heard === heard) return;
     entry.heard = heard;
     heard.done = compare(entry, heard).catch(() => {
       if (entry.heard === heard) markOld(entry);
     });
   };
 
+  /** What is needed to compare a signal's tag: the registry's salt, and a call that says where its version is. */
+  const saltFor = (call: string): string | undefined => (callOf(call)?.changes?.version === undefined ? undefined : options.salt?.());
+
+  /** A signal about one entry. It may be about the answer the entry has, or is being given (0148). */
+  const hear = (entry: Entry, key: string, salt: string | undefined, tag: string | undefined): void => {
+    if (tag === undefined || salt === undefined) markOld(entry);
+    else weigh(entry, { own: { key, salt, tag } });
+  };
+
+  /** Remembers a signal about a whole call. The same one said again is the first one. */
+  const heardOfAll = (call: string, key: string, salt: string, tag: string): SaidOfAll => {
+    const { signals } = recentOf(call);
+    const known = signals.find(one => one.key === key && one.salt === salt && one.tag === tag);
+    if (known !== undefined) return known;
+    const all = { key, salt, tag, at: started };
+    keepLatest(signals, all);
+    return all;
+  };
+
   /**
    * An action's change to an entry. The answer may have it already, when the backend's signal for it came first and had the
-   * entry asked. Only an answer asked for after the write was sent can: an older one with that version is about something else.
+   * entry asked.
    */
   const acted = (entry: Entry, made: Made | undefined): void => {
-    if (made === undefined || entry.began <= made.sent) return markOld(entry);
-    if (entry.heard !== undefined) entry.heard.made.add(made.version);
-    else weigh(entry, { signals: undefined, made: new Set([made.version]), done: Promise.resolve() });
+    if (made === undefined || (entry.inflight === undefined ? entry.from : entry.began) <= made.sent) markOld(entry);
+    else weigh(entry, { made });
   };
 
   /**
    * A signal for a call. The registry sends each one on the call's `any` key as well, so an entry goes by one or the other,
-   * and one change does not ask it twice (0148).
+   * and one change does not ask it twice (0148). Its value has a tag when it is about the whole call. On the `any` key a
+   * value with none is about some entry, and nothing says which.
    */
-  const markCall = (call: string, past: boolean): void => {
-    for (const entry of entries.values()) if (entry.call === call && entry.past === past) markOld(entry);
+  const hearCall = (call: string, key: string, past: boolean, value: string | undefined): void => {
+    if (value === undefined) options.bare?.();
+    const salt = saltFor(call);
+    const tag = tagOf(value);
+    const all = salt === undefined || tag === undefined ? undefined : heardOfAll(call, key, salt, tag);
+    for (const entry of entries.values()) {
+      if (entry.call !== call || entry.past !== past) continue;
+      if (all === undefined) markOld(entry);
+      else weigh(entry, { all });
+    }
   };
 
   /** Follows the live keys that tell this entry its data changed. Only for a call that declares `changes`. */
@@ -353,10 +483,12 @@ export function createCache(options: CacheOptions): Cache {
     const follow = options.follow;
     const by = callOf(entry.call)?.changes?.by;
     if (follow === undefined || by === undefined) return;
-    let group = groups.get(entry.call);
+    const { call } = entry;
+    let group = groups.get(call);
     if (group === undefined) {
-      group = { entries: 0, past: 0, stops: [follow(changedKey(entry.call), () => markCall(entry.call, false))], any: undefined };
-      groups.set(entry.call, group);
+      const key = changedKey(call);
+      group = { entries: 0, past: 0, stops: [follow(key, value => hearCall(call, key, false, value))], any: undefined };
+      groups.set(call, group);
     }
     const mine = group;
     mine.entries += 1;
@@ -364,13 +496,17 @@ export function createCache(options: CacheOptions): Cache {
     let stopHash: (() => void) | undefined;
     entry.past = mine.entries > FOLLOW_SHARE;
     if (entry.past) {
+      const key = changedKey(call, 'any');
       mine.past += 1;
-      mine.any ??= follow(changedKey(entry.call, 'any'), () => markCall(entry.call, true));
+      mine.any ??= follow(key, value => hearCall(call, key, true, value));
     } else {
-      const salt = options.salt?.();
-      void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined, salt).then(hash => {
-        const key = changedKey(entry.call, hash);
-        if (!stopped) stopHash = follow(key, value => hear(entry, key, salt, value));
+      void entryHash(call, by, entry.input as Record<string, unknown> | undefined, options.salt?.()).then(hash => {
+        const key = changedKey(call, hash);
+        if (stopped) return;
+        stopHash = follow(key, value => {
+          if (value === undefined) options.bare?.();
+          hear(entry, key, saltFor(call), tagOf(value));
+        });
       });
     }
     entry.unwatch = () => {
@@ -417,6 +553,7 @@ export function createCache(options: CacheOptions): Cache {
       // Shown, and the fetch for the change goes on, with its wait after a failure.
       const { error: _error, ...rest } = entry.snapshot;
       entry.snapshot = { ...rest, status: 'ready', value, at: now(), stale: true };
+      entry.from = 0;
     } else {
       if (entry.inflight !== undefined) {
         entry.turn += 1;
@@ -426,6 +563,7 @@ export function createCache(options: CacheOptions): Cache {
       }
       if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
       entry.retryTimer = undefined;
+      entry.from = 0;
       entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
     }
     for (const listener of [...entry.listeners]) listener();
@@ -505,7 +643,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, heard: undefined, dropTimer: undefined, unwatch: undefined, endLive: undefined, lingerTimer: undefined, waiters: 0, problem: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, from: 0, heard: undefined, dropTimer: undefined, unwatch: undefined, endLive: undefined, lingerTimer: undefined, waiters: 0, problem: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -570,7 +708,8 @@ export function createCache(options: CacheOptions): Cache {
     // A visitor's call while no one is signed in is not made. It is fetched when someone signs in.
     if (options.mayHold?.(entry.call) === false) return Promise.resolve();
     started += 1;
-    entry.began = started;
+    const mine = started;
+    entry.began = mine;
     publish(entry, { fetching: true });
     const turn = entry.turn;
     const stop = new AbortController();
@@ -602,6 +741,7 @@ export function createCache(options: CacheOptions): Cache {
         } else {
           // Something changed while it was on its way: it is shown, and asked again, now or when next shown.
           entry.owed = entry.again;
+          entry.from = mine;
           // The same answer again keeps the one there was, so whatever shows it can tell there is nothing to draw (issue 422).
           const last = entry.snapshot.value;
           entry.snapshot = { status: 'ready', value: sameAnswer(last, value) ? last : value, at: now(), stale: entry.again, fetching: false };
@@ -723,6 +863,8 @@ export function createCache(options: CacheOptions): Cache {
       throw entry.snapshot.status === 'failed' ? entry.problem : new Error(`The call "${call}" was let go before its answer came.`);
     },
     invalidate(calls, where, since, but, made) {
+      // Remembered for the signal about the whole call, which may come later. One action may run another for the same change.
+      if (made !== undefined) for (const { actions } of calls.map(recentOf)) if (!actions.some(one => one.made === made)) keepLatest(actions, { made, ended: since ?? started });
       const answered = but === undefined ? undefined : entries.get(keyOf(but.call, but.input));
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call) || entry === answered) continue;
@@ -737,11 +879,14 @@ export function createCache(options: CacheOptions): Cache {
       if (known === undefined || options.mayHold?.(call) === false || validate(value, known.returns, call).length > 0) return false;
       const entry = entryFor(call, input);
       entry.owed = false;
+      entry.from = 0;
       entry.snapshot = { status: 'ready', value, at: now(), stale: false, fetching: false };
       for (const listener of [...entry.listeners]) listener();
       return true;
     },
     forget(calls, asked = false) {
+      if (asked) recent.clear();
+      else for (const call of calls) recent.delete(call);
       if (asked) {
         if (settling !== undefined) clearTimeout(settling);
         settling = setTimeout(() => {
@@ -762,6 +907,7 @@ export function createCache(options: CacheOptions): Cache {
         abort(entry);
         entry.again = false;
         entry.owed = false;
+        entry.from = 0;
         entry.heard = undefined;
         entry.inflight = undefined;
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
@@ -800,6 +946,7 @@ export function createCache(options: CacheOptions): Cache {
         entry.snapshot = { ...entry.snapshot, fetching: false };
       }
       entries.clear();
+      recent.clear();
     },
   };
 }

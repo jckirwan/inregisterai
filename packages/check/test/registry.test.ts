@@ -214,7 +214,7 @@ describe('a block relabelled as an atom is refused, whatever alsoMakes says (IR7
     expect(said).toContain('a <h3> is what "heading" already is');
     expect(said).toContain('a <img> is what "image" already is');
     expect(said).toContain('draws parts of "text" and "list"');
-    expect(problems.every(problem => problem.fix.includes('composition'))).toBe(true);
+    expect(problems.every(problem => problem.fix?.includes('composition'))).toBe(true);
   });
 
   for (const [tag, name] of [['h2', 'heading'], ['img', 'image'], ['video', 'video'], ['form', 'form'], ['nav', 'region'], ['progress', 'progress']] as const) {

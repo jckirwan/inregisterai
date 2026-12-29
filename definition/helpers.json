@@ -339,7 +339,11 @@
     "value": "array",
     "takes": {
       "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." },
-      "total?": { "type": "string", "format": "field-of-value", "description": "The name of a number field to add up in each group. An item with no number there counts as nothing." }
+      "total?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The name of a number field to add up in each group. An item with no number there counts as nothing."
+      }
     },
     "returns": "array",
     "cases": [
@@ -366,7 +370,11 @@
         ],
         "args": { "by": "genre", "total": "n" },
         "gives": [
-          { "key": "history", "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4.5 }], "total": 5.5 },
+          {
+            "key": "history",
+            "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4.5 }],
+            "total": 5.5
+          },
           { "key": "poetry", "items": [{ "genre": "poetry", "n": "3" }], "total": 0 },
           { "key": "", "items": [{ "n": 2 }], "total": 2 }
         ]
@@ -807,7 +815,11 @@
     "purpose": "The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. With of set to a field, the sum of that field's numbers across the items.",
     "value": "array",
     "takes": {
-      "of?": { "type": "string", "format": "field-of-value", "description": "The name of a number field of each item to add up, in place of the items themselves." }
+      "of?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The name of a number field of each item to add up, in place of the items themselves."
+      }
     },
     "returns": "number",
     "cases": [

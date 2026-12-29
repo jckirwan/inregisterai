@@ -115,7 +115,7 @@ describe('contract', () => {
 
   test('IR606 a call does not give what the block bound to it expects', () => {
     const problems = checkWith(d => {
-      const item = call(d, 'plans.list').returns.items;
+      const item = call(d, 'plans.list').returns.properties?.['items']?.items;
       if (item !== undefined) item.required = ['id', 'name'];
     });
     // The pricing page and the how-it-works page both hand the call's result to "pricing-table", and the landing page does it three times.
@@ -239,46 +239,75 @@ describe('other APIs, headers, fixed values and maps (#85, #86)', () => {
   const named = (backend: Record<string, unknown>, extra: Record<string, unknown> = {}): Call => ({ purpose: 'Posts.', backend: { api: 'cms', ...backend }, takes: { type: 'object', properties: { tag: { type: 'string' } } }, returns: { type: 'object' }, ...extra }) as unknown as Call;
 
   test('a call that names only its API may be kept and told it changed when it reads, and not when it writes', () => {
-    const changes = { changes: { by: ['tag'] } };
+    const changes = { returns: { type: 'object', properties: { version: { type: 'integer' } } }, changes: { by: ['tag'], version: 'version' } };
     expect(withCms(named({ reads: true }, changes))).toEqual([]);
     expect(withCms(named({ reads: false }))).toEqual([]);
     expect(withCms(named({ reads: false }, changes))).toEqual(['IR628']);
   });
 
-  test('IR687 the version of the data is a text or a number at the top of what a reading call returns', () => {
-    const returns = { type: 'object', properties: { rev: { type: 'string' }, at: { type: 'number' }, count: { type: 'integer' }, items: { type: 'array' }, live: { type: 'boolean' }, meta: { type: 'object', properties: { rev: { type: 'string' } } } } };
+  const FIELDS = { rev: { type: 'string' }, at: { type: 'number' }, count: { type: 'integer' }, items: { type: 'array' }, counts: { type: 'array', items: { type: 'integer' } }, names: { type: 'array', items: { type: 'string' } }, live: { type: 'boolean' }, meta: { type: 'object', properties: { count: { type: 'integer' } } } };
+
+  test('IR687 the version of the data is a number at the top of what a reading call returns', () => {
+    const returns = { type: 'object', properties: FIELDS };
     const says = (version: unknown, more: Record<string, unknown> = {}, reads = true): string[] => withCms(named({ reads }, { returns, changes: { by: ['tag'], version }, ...more }));
-    for (const field of ['rev', 'at', 'count']) expect(says(field)).toEqual([]);
-    for (const field of ['revision', 'items', 'live', 'meta', 'meta.rev', 'toString', '', 3, null]) expect(says(field)).toEqual(['IR687']);
-    expect(says('rev', { returns: {} })).toEqual(['IR687']);
+    for (const field of ['at', 'count']) expect(says(field)).toEqual([]);
+    // A text is not a version, and nor is a list: an answer has one version.
+    for (const field of ['rev', 'counts', 'revision', 'items', 'live', 'meta', 'meta.count', 'toString', '', 3, null]) expect(says(field)).toEqual(['IR687']);
+    expect(says('count', { returns: {} })).toEqual(['IR687']);
     expect(says('length', { returns: { type: 'array', items: { type: 'object' } } })).toEqual(['IR687']);
     // On a call that writes, the whole of "changes" is refused, once.
-    expect(says('rev', {}, false)).toEqual(['IR628']);
+    expect(says('count', {}, false)).toEqual(['IR628']);
   });
 
-  test('IR688 the version an action made is a text or a number its writing call returns, and a call it makes old has one to compare', () => {
+  test('IR689 a call the backend can signal says where its version is, and is told what to write', () => {
+    const problemOf = (returns: unknown): Problem | undefined => {
+      const problems = checkWith(d => {
+        (d.contract as { apis?: unknown }).apis = { cms };
+        (d.contract.calls as Record<string, unknown>)['cms.posts'] = named({ reads: true }, { returns, changes: { by: ['tag'] } });
+      });
+      expect(codes(problems)).toEqual(['IR689']);
+      return problems[0];
+    };
+    const has = problemOf({ type: 'object', properties: FIELDS });
+    expect(has?.where).toBe('contract/calls.json: cms.posts.changes');
+    expect(has?.fix).toContain('write "changes": { "by": ["tag"], "version": "at" }');
+    expect(has?.fix).toContain('POST /changed');
+    expect(problemOf({ type: 'object', properties: { items: { type: 'array' } } })?.fix).toContain('Add "version": "integer" at the top of "returns"');
+    // A list has no top to put it at.
+    expect(problemOf({ type: 'array', items: { type: 'object' } })?.fix).toContain('Have the call return an object');
+    expect(withCms(named({ reads: false }, { changes: { by: ['tag'] } }))).toEqual(['IR628']);
+  });
+
+  test('IR688 an action that makes old a call the backend signals says which versions its writing call made', () => {
     const calls = {
-      'cms.posts': named({ reads: true }, { returns: { type: 'object', properties: { rev: { type: 'string' } } }, changes: { by: ['tag'], version: 'rev' } }),
-      'cms.plain': named({ reads: true }, { changes: { by: ['tag'] } }),
-      'cms.add': named({ reads: false }, { returns: { type: 'object', properties: { rev: { type: 'string' }, at: { type: 'number' }, count: { type: 'integer' }, items: { type: 'array' }, meta: { type: 'object', properties: { rev: { type: 'string' } } } } } }),
+      'cms.posts': named({ reads: true }, { returns: { type: 'object', properties: { count: { type: 'integer' } } }, changes: { by: ['tag'], version: 'count' } }),
+      'cms.plain': named({ reads: true }),
+      'cms.add': named({ reads: false }, { returns: { type: 'object', properties: FIELDS } }),
+      'cms.drop': named({ reads: false }),
     };
     const found = (more: Record<string, unknown>): Problem[] =>
       checkWith(d => {
         (d.contract as { apis?: unknown }).apis = { cms };
         Object.assign(d.contract.calls, structuredClone(calls));
         // An action is held by its owner and in the contract's one list, as when a definition is read.
-        for (const held of [d.owners['team']?.actions, d.contract.actions]) (held as Record<string, unknown>)['team.post'] = { purpose: 'Adds a post.', call: 'cms.add', invalidates: ['cms.posts'], version: 'rev', ...more };
+        for (const held of [d.owners['team']?.actions, d.contract.actions]) (held as Record<string, unknown>)['team.post'] = { purpose: 'Adds a post.', call: 'cms.add', invalidates: ['cms.posts'], version: 'count', ...more };
       });
     const says = (more: Record<string, unknown>): string[] => codes(found(more));
-    for (const version of ['rev', 'at', 'count', undefined]) expect(says({ version })).toEqual([]);
-    for (const version of ['revision', 'items', 'meta', 'meta.rev', 'toString', '', 3, null]) expect(says({ version })).toEqual(['IR688']);
-    // One call with a version is enough. The others are asked again, as before.
+    // One number, or a list of them.
+    for (const version of ['at', 'count', 'counts']) expect(says({ version })).toEqual([]);
+    for (const version of [undefined, 'rev', 'names', 'revision', 'items', 'meta', 'meta.count', 'toString', '', 3, null]) expect(says({ version })).toEqual(['IR688']);
     expect(says({ invalidates: ['cms.plain', 'cms.posts'] })).toEqual([]);
+    expect(says({ invalidates: ['cms.plain', 'cms.posts'], version: undefined })).toEqual(['IR688']);
     for (const more of [{ invalidates: ['cms.plain'] }, { invalidates: [] }, { invalidates: undefined }, { call: undefined }, { call: 'cms.posts' }]) expect(says(more)).toEqual(['IR688']);
+    // None is asked of an action that makes no version, or of one that makes old only what is never signalled.
+    for (const more of [{ invalidates: ['cms.plain'] }, { invalidates: undefined }, { call: undefined }, { call: 'cms.posts' }]) expect(says({ ...more, version: undefined })).toEqual([]);
     // A call that is not there is said once, by its own rule.
-    expect(says({ call: 'cms.gone' })).toEqual(['IR605']);
+    for (const version of ['count', undefined]) expect(says({ call: 'cms.gone', version })).toEqual(['IR605']);
+    const [missing] = found({ call: 'cms.drop', version: undefined });
+    expect([missing?.message, missing?.where]).toEqual(['The action "team.post" makes "cms.posts" out of date, which the backend also signals, but does not say which version its change made. A page would ask twice for one change.', 'state/team.json: team.post.version']);
+    expect(missing?.fix).toContain('Add "version": "integer" (or ["integer"] for several entries) at the top of what "cms.drop" returns');
     const [problem] = found({ invalidates: ['cms.plain'] });
-    expect([problem?.message, problem?.where]).toEqual(['The action "team.post" says which version its change made, but no call in its "invalidates" says where its own version is, so there is nothing to compare it with.', 'state/team.json: team.post.version']);
+    expect(problem?.message).toBe('The action "team.post" says which version its change made, but the backend signals no call in its "invalidates", so there is nothing to compare it with.');
     expect(problem?.fix).toContain('"cms.plain"');
   });
 

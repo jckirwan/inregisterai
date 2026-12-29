@@ -86,6 +86,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
+  'region-that-is-not-one.json': ['IR228'],
+  'default-region-not-listed.json': ['IR229'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
   'state-in-a-composite.json': ['IR303'],
@@ -196,6 +198,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-changes-by-unknown-field.json': ['IR628'],
   'call-version-not-in-the-answer.json': ['IR687'],
   'action-version-not-in-the-answer.json': ['IR688'],
+  'action-with-no-version.json': ['IR688'],
+  'call-changes-with-no-version.json': ['IR689'],
   'owner-code-leaves-its-folder.json': ['IR630'],
   'owner-code-imports-a-file.json': ['IR631'],
   // Once for the file on an absolute path, once for the import whose name is worked out when it runs.
@@ -268,6 +272,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'code-in-too-many-boxes.json': ['IR136'],
   'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
+  'row-height-between-steps.json': ['IR548'],
   'site-hsl-as-hex.json': ['IR531'],
   'resting-toggle-fill-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR545'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).

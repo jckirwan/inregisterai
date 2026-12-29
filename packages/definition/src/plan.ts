@@ -58,27 +58,25 @@ export async function entryHash(call: string, by: readonly string[], input: Read
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('');
 }
 
-/** The most a version given with a change signal may be, in characters. */
-export const MAX_VERSION = 128;
-
 /**
  * What a change signal says of the version the data now has, without saying the version: SHA-256 of the registry's salt,
- * the live key the signal travels on, and the version, cut to 32 hex characters. The registry works it out from what the
- * backend sent, and a site from the answer it holds. The same tag means the site has that version already, so it does not
- * ask again (0148). The registry sends the tag and not the version. That does not hide a version that can be guessed: the
- * salt is public, so someone who holds the entry's key can try counts or times until one fits. A version is not a secret.
+ * the live key the signal is about, and the version, cut to 32 hex characters. A version is a whole number that only grows.
+ * The registry works the tag out from what the backend sent, and a site from the answer it holds. The same tag means the
+ * site has that version already, so it does not ask again (0148). The registry sends the tag and not the version. That does
+ * not hide a version that can be guessed: the salt is public, so someone who holds the entry's key can try counts or times
+ * until one fits. A version is not a secret.
  */
-export async function versionTag(key: string, version: string | number, salt?: string): Promise<string> {
+export async function versionTag(key: string, version: number, salt?: string): Promise<string> {
   const bytes = new TextEncoder().encode([...(salt === undefined ? [] : [`salt=${salt}`]), key, `version=${String(version)}`].join('\n'));
   const digest = await globalThis.crypto.subtle.digest('SHA-256', bytes);
   return [...new Uint8Array(digest)].map(byte => byte.toString(16).padStart(2, '0')).join('').slice(0, 32);
 }
 
-/** The value of an entry's live key: how many signals it has had, and the tag of the version the last one gave, if it gave one. */
+/** The value of a `changed:` key: how many signals it has had, and the tag of the greatest version they gave. Before the first signal it is the count alone. */
 export const signalValue = (count: number, tag?: string): string => (tag === undefined ? String(count) : `${count}:${tag}`);
 
-/** The tag in the value of an entry's live key, if its last signal gave a version. */
+/** The tag in the value of a `changed:` key. A value with none is from a registry that is older than versions. */
 export const tagOf = (value: string | undefined): string | undefined => /^\d+:([0-9a-f]{32})$/.exec(value ?? '')?.[1];
 
-/** The live key a signal for a call travels on: with a hash, one entry; without, every entry of the call. */
+/** The live key a signal for a call travels on: with a hash, one entry; without, every entry of the call; with `any`, that something did, never which entry. */
 export const changedKey = (call: string, hash?: string): string => (hash === undefined ? `changed:${call}` : `changed:${call}:${hash}`);

@@ -8,7 +8,7 @@ The definition is the design system written down once, as plain files. Everythin
 
 ```text
 definition/
-  inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
+  inregister.json          brands, languages, regions, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
@@ -84,6 +84,8 @@ Each scale in `brands/scales.json` says its `kind`, with the same words as an op
 A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)).
 
 ### The settings every brand sets
+
+A length that names no scale may say a `step` too, such as `"step": "2px"`, in a fixed unit. A length typed for it is a whole number of steps, or the check warns (IR548). `em`, `ch` and shares of the screen are not held. A `step` on another kind, or beside a `scale`, is refused (IR537).
 
 A setting every brand must set, that no scale's step reads, gets its kind from the base's `brands/kinds.json`, with the same words: `"--card-shadow": { "kind": "shadow" }`. A release ships the file. A setting of your own that the product never reads takes any safe text, unless your own `brands/kinds.json` gives it a kind. That file cannot change a kind the product gives (IR100) or repeat one a scale or `optional.json` says (IR537). `--palette-*` values are free, and are held where a setting uses them.
 
@@ -701,6 +703,20 @@ Every language must have every key. A word with number forms must give every for
 
 The product has words of its own, in English, Spanish and French: `format.missing`, `format.ordinal`, and `constraint.<rule>` for every rule. They are under every definition ([0139](decisions/0139-the-base-of-words-is-the-products.md)), so a site need not write them. Give your own under the same key, or under `constraint.<name>` for one constraint, to say it your way. In a language the product does not ship, write them yourself.
 
+### Regions
+
+Dates, money and numbers are written for the reader's region as well as the language: 3 February in New Zealand, February 3 in the United States. Say in `inregister.json` which regions you write for, and which one a page is for when nobody gives it one ([0164](decisions/0164-regions-register-through-the-door.md)):
+
+```json
+{ "regions": ["NZ", "AU", "US"], "defaultRegion": "NZ" }
+```
+
+- Both may be left out. Then the language alone decides.
+- A region is two capital letters (`GB`, not `UK`), or the three digits of a wider area, such as `419` for Latin America. A code that is not one, or one listed twice, is refused (IR228). So is a default that is not listed (IR229).
+- The reader's own region wins: `<ir-page region="AU">`, or `region` in `renderPage` and on a server. A region you did not list is still written for.
+- A region changes how a value is written, never which words are shown. For other words, add a language such as `pt-BR`.
+- A region is the reader's or the page's, never a brand's ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)).
+
 ### Words the app's own code reads
 
 The check warns about a word nothing uses (IR214). It knows the words pages, composites and images ask for. It cannot see the words an app's own code reads, such as the label of a menu the app draws itself. List those in `app-words.json`, at the top of the definition:
@@ -764,7 +780,7 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest. A path starts with one `/` and has no backslash, space, `#` or `.` and `..` step (IR685). It is added to the client's `baseUrl`, or to the API's address, and the call is sent only under it.
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.
-- `changes` says the backend may tell that a reading call's data changed. `by` lists the fields of what it takes that pick out an entry, and `[]` means there is one entry. `version`, which may be left out, names the field at the top of `returns` that holds the version of the data, a text or a whole number (IR687): `"changes": { "by": ["teamId"], "version": "version" }`. A page that holds the version a signal is about does not ask again ([how](using-in-a-site.md#the-backend-contract-client)).
+- `changes` says the backend may tell that a reading call's data changed. `by` lists the fields of what it takes that pick out an entry, and `[]` means there is one entry. `version` names the field at the top of `returns` that holds the version of the data, a whole number that grows with every change (IR687, IR689): `"changes": { "by": ["teamId"], "version": "version" }`. A page that holds the version a signal is about does not ask again ([how](using-in-a-site.md#the-backend-contract-client)).
 - `headers` names the headers a call sends. Each is filled from what the site gives when it makes the client, never typed into the definition: `{ "$secret": "cms.token", "prefix": "Bearer " }` for a token, `{ "$setting": "cms.locale" }` for anything anyone may see. A header typed in is refused (IR632).
 - `fixed` names values a call always sends, such as a content type or an order: `"fixed": { "content_type": "post", "order": "-sys.createdAt" }`. A fixed value is plain, or a setting (`{ "$setting": "cms.space" }`). It may fill a `{blank}` in the path. A secret is never a fixed value, because it would go in the address or the body, and a field is either fixed or taken, not both (IR634).
 
@@ -831,7 +847,7 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 
 - **Every name starts with the owner's name.** A slice is the owner (`cart`) or `<owner>.<name>` (`cart.draft`); an action is `<owner>.<name>` (`cart.add`). One name has one owner (IR614, IR626). Names are plain, with at most one dot in a slice name (IR612).
 - **An action changes only its own owner's state** (IR620). When it has done its own `sets` and `call`, the layer runs each action in `runs`, activating that owner first if it is cold. `with` binds what the run action takes the way `sets` binds values (`args.<name>` or `result.<path>`). To affect another owner it runs that owner's action with `runs`: `"runs": [{ "action": "cart.empty", "with": {} }]`. A run action may not itself have `runs`, and an owner may not run its own actions (IR627).
-- An action's `version`, which may be left out, stands beside its `invalidates` and names the field at the top of its call's `returns` that holds the version its change made, a text or a whole number (IR688): `"team.add": { "call": "team.add", "invalidates": ["team.list"], "version": "version" }`. At least one call in `invalidates` must name a `changes.version` to compare it with.
+- An action's `version` stands beside its `invalidates` and names the field at the top of its call's `returns` that holds the version its change made: a whole number, or a list of them when it changes several entries (IR688): `"team.add": { "call": "team.add", "invalidates": ["team.list"], "version": "version" }`. An action whose call writes needs it when `invalidates` names a call with `changes`, and takes none otherwise.
 - `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file. It stands alone, so it imports nothing relative (IR631).
 - **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
 - A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615). `activates` makes the owners active when the page is reached. `warms` only downloads their code at idle and runs nothing.

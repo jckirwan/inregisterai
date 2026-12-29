@@ -6,10 +6,10 @@ import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
 import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
-import { layerAsks } from './one-layer.ts';
+import { layerAsks, signalsAreBare } from './one-layer.ts';
 import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
-import { createCache, versionIn } from './cache.ts';
+import { createCache, versionsIn } from './cache.ts';
 import type { Cache, Made, Question, QueryHandle } from './cache.ts';
 import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
@@ -46,7 +46,7 @@ const isEmptyAnswer = (value: unknown): boolean => typeof value === 'object' && 
 /** Does this call only read? A GET does, and so does a call with no method that says it `reads` (0096). Any other may write, also one that says nothing. */
 const isRead = ({ backend }: { readonly backend?: Call['backend'] }): boolean => backend?.method === 'GET' || (backend?.method === undefined && backend?.reads === true);
 
-/** When an action's change was made, as the count of requests begun by then, the question it just had answered, if it read, and the version it made, if it wrote and says. */
+/** When an action's change was made, as the count of requests begun by then, the question it just had answered, if it read, and the versions it made, if it wrote and says. */
 interface Changed {
   readonly begun: number;
   readonly answered?: Question;
@@ -105,7 +105,8 @@ export interface ContractLayerOptions {
   readonly plan?: Plan;
   /**
    * Follows a live key, so the backend can say a call's data changed. Runs `onSignal` with the key's value each time it
-   * changes after the first. Returns the way to stop. See `followRegistry`.
+   * changes after the first. Returns the way to stop. See `followRegistry`. The value says which version the data has: with
+   * no value handed on, every signal asks, also for a change the page has, and the console says so once.
    */
   readonly follow?: (key: string, onSignal: (value?: string) => void) => () => void;
   /**
@@ -328,7 +329,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   let basis = plan;
   /** Goes up for an action each time it, or a slice it sets, is declared another way. */
   const declared = new Map<string, number>();
-  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => !shutCalls.has(call) && (visitor?.mayHold(call) ?? true), closed: call => (shutCalls.has(call) ? `The call "${call}" is the visitor's in the registry, so it is not made until a build.` : undefined), ...(options.follow === undefined ? {} : { follow: options.follow }), ...(options.live === undefined ? {} : { live: options.live }) });
+  const cache: Cache = createCache({ calls: () => calls, client, salt: () => plan.salt, mayHold: call => !shutCalls.has(call) && (visitor?.mayHold(call) ?? true), closed: call => (shutCalls.has(call) ? `The call "${call}" is the visitor's in the registry, so it is not made until a build.` : undefined), ...(options.follow === undefined ? {} : { follow: options.follow, bare: () => signalsAreBare(reason => said?.(reason)) }), ...(options.live === undefined ? {} : { live: options.live }) });
   // Days an `open-day` takes from a call are read from the cache as it is judged (0125).
   const constraints = withCalledDays(heldConstraints, cache);
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
@@ -603,8 +604,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       // time, and never through the cache: two presses may be two orders (0148).
       const result = reads ? await cache.ask(known.call, input, signal) : await (client as AnyCall).call(known.call, input, signal === undefined ? undefined : { signal });
       // The change is made by now, so what is asked from here on has it.
-      const version = reads ? undefined : versionIn(result, known.version);
-      const asOf: Changed = { begun: cache.fetches(), ...(reads ? { answered: { call: known.call, input } } : {}), ...(version === undefined ? {} : { made: { version, sent } }) };
+      const versions = reads ? undefined : versionsIn(result, known.version);
+      const asOf: Changed = { begun: cache.fetches(), ...(reads ? { answered: { call: known.call, input } } : {}), ...(versions === undefined ? {} : { made: { versions, sent } }) };
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
@@ -642,7 +643,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
-  /** The answers this action made old. What was asked after its change, what it just read, and what has the version it made, are new already (0148). */
+  /** The answers this action made old. What was asked after its change, what it just read, and what has the versions it made, are new already (0148). */
   function markOld(known: Action, asOf: Changed): void {
     cache.invalidate(known.invalidates ?? [], undefined, asOf.begun, asOf.answered, asOf.made);
   }
