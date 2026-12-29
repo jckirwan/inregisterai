@@ -118,7 +118,7 @@ describe('what the servers know', () => {
 
   test('the stand-in backend still answers its own paths, and only those', () => {
     const routes = mockRoutes();
-    expect(JSON.parse(mockAnswer(routes, 'GET', '/v2/pricing/plans') ?? 'null')).toBeArray();
+    expect(JSON.parse(mockAnswer(routes, 'GET', '/v2/pricing/plans') ?? 'null').items).toBeArray();
     expect(JSON.parse(mockAnswer(routes, 'get', '/v2/team/members') ?? 'null')).toBeArray();
     for (const route of pageRoutes()) expect(mockAnswer(routes, 'GET', route)).toBeUndefined();
   });

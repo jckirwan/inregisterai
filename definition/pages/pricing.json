@@ -19,7 +19,7 @@
       "demo-shell": [
         {
           "pricing-table": {
-            "plans": "@data.plans",
+            "plans": "@data.plans.items",
             "chosenPlan": "@state.session.chosenPlan",
             "rank": 1,
             "title": "@content.title",

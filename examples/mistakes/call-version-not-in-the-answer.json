@@ -1,12 +1,12 @@
 {
-  "story": "An AI tool said a call's answer holds a version, but the answer is a list with none.",
+  "story": "An AI tool said a call's answer holds a version, but the answer has no field by that name.",
   "contract": {
     "calls": {
       "plans.list": {
         "purpose": "The plans someone can choose from.",
         "backend": { "method": "GET", "path": "/v2/pricing/plans" },
-        "returns": [{ "id": "string", "name": "string", "features": ["string"] }],
-        "changes": { "by": [], "version": "version" }
+        "returns": { "items": [{ "id": "string", "name": "string", "features": ["string"] }], "version": "integer" },
+        "changes": { "by": [], "version": "revision" }
       }
     }
   }

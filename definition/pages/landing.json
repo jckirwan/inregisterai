@@ -525,7 +525,7 @@
                                             { "badge": { "label": "@content.live.a" } },
                                             {
                                               "pricing-table": {
-                                                "plans": "@data.plans",
+                                                "plans": "@data.plans.items",
                                                 "chosenPlan": "@state.session.chosenPlan",
                                                 "rank": 3,
                                                 "title": "@content.live.tableTitle",
@@ -550,7 +550,7 @@
                                             { "badge": { "label": "@content.live.b" } },
                                             {
                                               "pricing-table": {
-                                                "plans": "@data.plans",
+                                                "plans": "@data.plans.items",
                                                 "chosenPlan": "@state.session.chosenPlan",
                                                 "rank": 3,
                                                 "title": "@content.live.tableTitle",
@@ -575,7 +575,7 @@
                                             { "badge": { "label": "@content.live.c" } },
                                             {
                                               "pricing-table": {
-                                                "plans": "@data.plans",
+                                                "plans": "@data.plans.items",
                                                 "chosenPlan": "@state.session.chosenPlan",
                                                 "rank": 3,
                                                 "title": "@content.live.tableTitle",

@@ -157,7 +157,7 @@ describe('shared list and structure', () => {
 
   test('IR111 each must bind to a list and needs as', () => {
     const data = { data: { plans: { call: 'plans.list' } } };
-    expect(codes(checkPage([{ ...heading, each: { $bind: 'data.plans' } }], data))).toEqual(['IR111']);
+    expect(codes(checkPage([{ ...heading, each: { $bind: 'data.plans.items' } }], data))).toEqual(['IR111']);
     expect(codes(checkPage([raw({ ...heading, each: 'plans', as: 'plan' })], data))).toEqual(['IR111']);
     const notList = checkWith(d => {
       nodeAt(entry(d, 'plan-card'), 'body', 0, 'items', 1).each = { $bind: 'props.plan.name' };
@@ -167,10 +167,10 @@ describe('shared list and structure', () => {
 
   test('IR144 a repeated list needs a key, read in the item scope', () => {
     const data = { data: { plans: { call: 'plans.list' } } };
-    const plan = { use: 'plan-card', each: { $bind: 'data.plans' }, as: 'plan', props: { plan: { $bind: 'plan' } }, text: { chooseLabel: word } } as const;
+    const plan = { use: 'plan-card', each: { $bind: 'data.plans.items' }, as: 'plan', props: { plan: { $bind: 'plan' } }, text: { chooseLabel: word } } as const;
     const none = checkPage([plan], data);
     expect(codes(none)).toEqual(['IR144']);
-    expect(none[0]?.message).toBe('"test-page" repeats "plan-card" over "data.plans" with no key, so an item cannot keep its place when the list changes.');
+    expect(none[0]?.message).toBe('"test-page" repeats "plan-card" over "data.plans.items" with no key, so an item cannot keep its place when the list changes.');
     expect(none[0]?.fix).toBe('Add "key" with what tells one item from another, such as { "$bind": "plan.id" }.');
     expect(codes(checkPage([raw({ ...plan, key: 'plan.id' })], data))).toEqual(['IR144']);
     expect(codes(checkPage([{ ...plan, key: { $bind: 'plan.nothing' } }], data))).toEqual(['IR302']);

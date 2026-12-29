@@ -48,11 +48,13 @@ function refused({ actions = {}, nodes = [], cards = [], asked, marked = false }
     const returns = object({ x: words });
     const call = (name: string, method: string, path: string, more: Loose = {}): void => {
       d['contract'].calls[name] = { purpose: 'Test.', backend: { method, path }, returns, ...more };
-      d['contract'].backend.paths[path] = { [method.toLowerCase()]: { returns } };
+      d['contract'].backend.paths[path] = { [method.toLowerCase()]: { returns: more['returns'] ?? returns } };
     };
-    call('me.mine', 'GET', '/mine', { visitor: true, changes: { by: [] } });
+    /** Followed live, so its answer says its version (IR689). */
+    const live = { returns: { ...returns, properties: { ...returns['properties'], version: { type: 'integer' } } }, changes: { by: [], version: 'version' } };
+    call('me.mine', 'GET', '/mine', { visitor: true, ...live });
     call('public.find', 'POST', '/find', { takes: object({ word: words }) });
-    call('public.list', 'GET', '/public', { changes: { by: [] }, ...(asked === undefined ? {} : { takes: object({ x: words }) }) });
+    call('public.list', 'GET', '/public', { ...live, ...(asked === undefined ? {} : { takes: object({ x: words }) }) });
     for (const card of cards) d['entries'][card['name']] = card;
     d['entries']['list-page'] = {
       name: 'list-page', level: 'page', kind: 'composition', route: '/list-test', purpose: 'Test.', file: 'pages/list.json',

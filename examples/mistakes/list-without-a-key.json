@@ -15,7 +15,7 @@
             "main": [
               {
                 "use": "plan-card",
-                "each": { "$bind": "data.plans" },
+                "each": { "$bind": "data.plans.items" },
                 "as": "plan",
                 "props": { "plan": { "$bind": "plan" } },
                 "text": { "chooseLabel": { "$word": "plans.choose" } }

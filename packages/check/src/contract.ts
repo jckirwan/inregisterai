@@ -48,8 +48,9 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  * IR686 a canned answer in contract/mock/ does not fit what its call returns, or is for a call there is not
- * IR687 a call's `changes.version` is not a text or a number at the top of what the call returns (record 0148)
- * IR688 an action's `version` is not a text or a number at the top of what its writing call returns, or no call it `invalidates` gives a version to compare it with (record 0148)
+ * IR687 a call's `changes.version` is not a number at the top of what the call returns (record 0148)
+ * IR688 an action whose call writes, and that `invalidates` a call with `changes`, gives no `version`, or an action's `version` is not a number, or a list of numbers, at the top of what its writing call returns, or has no call to compare it with (record 0148)
+ * IR689 a call has `changes` and does not say where its version is (record 0148)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out = problemList();
@@ -96,45 +97,78 @@ function checkMocks(definition: Definition, out: Problem[]): void {
   }
 }
 
-/** Why a field cannot be the one an answer says its version in, and what to name instead. A version is compared, so it is one plain value at the top. */
-function versionFault(version: unknown, returns: Schema): { readonly why: string; readonly fix: string } | undefined {
+const isNumber = (field: Schema | undefined): boolean => field?.type === 'integer' || field?.type === 'number';
+const isNumbers = (field: Schema | undefined): boolean => field?.type === 'array' && isNumber(field.items);
+
+/** The fields at the top of an answer that can say a version. An answer that is a list has no fields, so it has none. */
+function versionFields(returns: Schema, fits: (field: Schema | undefined) => boolean): string[] {
   const fields = returns.type === 'object' ? (returns.properties ?? {}) : {};
-  const plain = (field: Schema | undefined): boolean => field?.type === 'string' || field?.type === 'number' || field?.type === 'integer';
-  const fits = Object.keys(fields).filter(field => plain(ownValue(fields, field)));
-  if (typeof version === 'string' && fits.includes(version)) return undefined;
-  const found = typeof version === 'string' ? ownValue(fields, version) : undefined;
-  return {
-    why: typeof version !== 'string' ? 'which is not the name of a field' : found === undefined ? 'but what it returns has no such field at the top' : 'but that field is not a text or a number',
-    fix: fits.length === 0 ? 'Have the backend send the version as a text or a number at the top of the answer, add that field to "returns", and name it.' : `Name the field at the top of the answer that holds the version of the data, a text or a number: ${quoteList(fits)}.`,
-  };
+  return Object.keys(fields).filter(name => fits(ownValue(fields, name)));
 }
 
-/** The field a reading call says its version in. A page compares it with the version the backend signals. */
+/** Why a field cannot be the one an answer says its version in. Undefined when it can. */
+function versionFault(version: unknown, returns: Schema, fits: (field: Schema | undefined) => boolean, kind: string): string | undefined {
+  if (typeof version !== 'string') return 'which is not the name of a field';
+  if (versionFields(returns, fits).includes(version)) return undefined;
+  if (returns.type !== 'object') return 'but what it returns is not an object with fields, so it has no place for one';
+  return ownValue(returns.properties, version) === undefined ? 'but what it returns has no such field at the top' : `but that field is not ${kind}`;
+}
+
+/** What a writer does to give a reading call a version: in the contract, and in the backend. */
+function versionFix(name: string, call: Call): string {
+  const fits = versionFields(call.returns, isNumber);
+  const by = Array.isArray(call.changes?.by) ? JSON.stringify(call.changes.by) : '[]';
+  const field = fits[0] ?? 'version';
+  const named = `write "changes": { "by": ${by}, "version": "${field}" }`;
+  const sends = 'The backend must give a whole number, 0 or more, that grows with every change to that answer, and send the same number as "version" with POST /changed.';
+  if (fits.length > 0) return `If ${quoteList(fits)} holds the version of the data, ${named}. ${sends}`;
+  const wrap = call.returns.type === 'object' ? 'Add "version": "integer" at the top of "returns"' : 'Have the call return an object, such as { "items": [...], "version": "integer" } in place of the list, and bind pages to the list inside it';
+  return `${wrap}, and ${named} on "${name}". ${sends} If the backend cannot, take "changes" out: the answer is then asked for again when its "fresh" time has passed.`;
+}
+
+/** The field a reading call says its version in. A page compares it with the version the backend signals, so a call followed live has one. */
 function checkVersion(name: string, call: Call, where: string, out: Problem[]): void {
-  const version: unknown = call.changes?.version;
   // A call that does not say what it returns is told so on its own (IR674).
-  if (version === undefined || call.returns === undefined) return;
-  const fault = versionFault(version, call.returns);
-  if (fault === undefined) return;
-  out.push(error('IR687', `The call "${name}" says the version of its data is in ${JSON.stringify(version)}, ${fault.why}.`, `${where}.changes.version`, `${fault.fix} Or take "version" out: a page then asks again at each signal.`));
+  if (call.returns === undefined) return;
+  const version: unknown = call.changes?.version;
+  if (version === undefined) {
+    out.push(error('IR689', `The call "${name}" says the backend can tell it changed, but not where its answer says which version it is, so a page cannot know which change it has.`, `${where}.changes`, versionFix(name, call)));
+    return;
+  }
+  const fault = versionFault(version, call.returns, isNumber, 'a number');
+  if (fault !== undefined) out.push(error('IR687', `The call "${name}" says the version of its data is in ${JSON.stringify(version)}, ${fault}.`, `${where}.changes.version`, versionFix(name, call)));
 }
 
-/** The field an action's answer says the version of its change in. It is compared with the answers of the calls it makes old, so it needs both. */
+/** The field an action's answer says the versions of its change in. They are compared with the answers of the calls it makes old. */
 function checkActionVersion(name: string, action: Action, calls: Readonly<Record<string, Call>>, where: string, out: Problem[]): void {
   const version: unknown = action.version;
-  if (version === undefined) return;
-  const say = (message: string, fix: string): void => void out.push(error('IR688', message, `${where}.version`, `${fix} Or take "version" out: the calls in "invalidates" are then asked again each time.`));
-  if (action.call === undefined) return say(`The action "${name}" says which version its change made, but it makes no call, so there is no answer to read it from.`, 'Name the "call" that makes the change.');
-  const call = ownValue(calls, action.call);
+  const say = (message: string, fix: string): void => void out.push(error('IR688', message, `${where}.version`, fix));
+  const takeOut = 'Or take "version" out.';
+  const followed = (action.invalidates ?? []).filter(one => ownValue(calls, one)?.changes !== undefined);
+  const call = action.call === undefined ? undefined : ownValue(calls, action.call);
+  const fits = (field: Schema | undefined): boolean => isNumber(field) || isNumbers(field);
+  const sends = 'The backend must answer with the version its own change made, or a list with the version of every entry it changed: the same numbers it sends with POST /changed.';
+  if (version === undefined) {
+    // An action that changes only what the page holds, or only reads, makes no version.
+    if (call === undefined || call.returns === undefined || isRead(call) || followed.length === 0) return;
+    const [field] = versionFields(call.returns, fits);
+    const add = field === undefined ? `Add "version": "integer" (or ["integer"] for several entries) at the top of what "${action.call ?? ''}" returns, and write "version": "version" on the action.` : `If "${field}" holds it, write "version": "${field}" on the action.`;
+    return say(`The action "${name}" makes ${quoteList(followed)} out of date, which the backend also signals, but does not say which version its change made. A page would ask twice for one change.`, `${add} ${sends}`);
+  }
+  if (action.call === undefined) return say(`The action "${name}" says which version its change made, but it makes no call, so there is no answer to read it from.`, `Name the "call" that makes the change. ${takeOut}`);
   // A call that is not there, or does not say what it returns, is told so on its own (IR605, IR674).
   if (call === undefined || call.returns === undefined) return;
-  if (isRead(call)) return say(`The action "${name}" says which version its change made, but its call "${action.call}" only reads, so it changes nothing.`, 'Put "version" on an action whose call writes.');
-  const fault = versionFault(version, call.returns);
-  if (fault !== undefined) return say(`The action "${name}" says the version its change made is in ${JSON.stringify(version)} of what "${action.call}" returns, ${fault.why}.`, fault.fix);
+  if (isRead(call)) return say(`The action "${name}" says which version its change made, but its call "${action.call}" only reads, so it changes nothing.`, `Put "version" on an action whose call writes. ${takeOut}`);
+  const fault = versionFault(version, call.returns, fits, 'a number or a list of numbers');
+  if (fault !== undefined) {
+    const named = versionFields(call.returns, fits);
+    const fix = named.length === 0 ? `Add "version": "integer" (or ["integer"] for several entries) at the top of what "${action.call}" returns, and name it.` : `Name the field at the top of the answer that holds it: ${quoteList(named)}.`;
+    return say(`The action "${name}" says the version its change made is in ${JSON.stringify(version)} of what "${action.call}" returns, ${fault}.`, `${fix} ${sends}`);
+  }
   const old = action.invalidates ?? [];
-  if (old.length === 0) return say(`The action "${name}" says which version its change made, but it makes no call out of date, so there is nothing to compare it with.`, 'Name the reading calls it changes in "invalidates".');
-  if (old.some(one => ownValue(calls, one)?.changes?.version !== undefined)) return;
-  say(`The action "${name}" says which version its change made, but no call in its "invalidates" says where its own version is, so there is nothing to compare it with.`, `Give ${quoteList(old)} a "version" in "changes", such as "changes": { "by": [], "version": "version" }.`);
+  if (old.length === 0) return say(`The action "${name}" says which version its change made, but it makes no call out of date, so there is nothing to compare it with.`, `Name the reading calls it changes in "invalidates". ${takeOut}`);
+  if (followed.length > 0) return;
+  say(`The action "${name}" says which version its change made, but the backend signals no call in its "invalidates", so there is nothing to compare it with.`, `Give ${quoteList(old)} a "changes" with a "version", such as "changes": { "by": [], "version": "version" }. ${takeOut}`);
 }
 
 /** The cache: what a call may say about itself, and which actions may touch it. */
@@ -147,7 +181,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
       if (!isRead(call)) {
         out.push(error('IR628', `The call "${name}" says the backend can tell it changed, but it does not read, so nothing is cached for it.`, `${where}.changes`, 'Put "changes" only on a call that reads (GET, or "reads": true).'));
       } else if (!Array.isArray(by) || by.some(field => typeof field !== 'string')) {
-        out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"] }, or an empty list for "all of it".'));
+        out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"], "version": "version" }, or an empty list for "all of it".'));
       } else {
         for (const field of by) {
           if (ownValue(call.takes?.properties, field) === undefined) {

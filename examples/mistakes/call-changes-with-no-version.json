@@ -1,0 +1,13 @@
+{
+  "story": "An AI tool said the backend can tell a call changed, but not which version of the data an answer has, so a page would ask again for a change it has already.",
+  "contract": {
+    "calls": {
+      "plans.list": {
+        "purpose": "The plans someone can choose from.",
+        "backend": { "method": "GET", "path": "/v2/pricing/plans" },
+        "returns": { "items": [{ "id": "string", "name": "string", "features": ["string"] }], "version": "integer" },
+        "changes": { "by": [] }
+      }
+    }
+  }
+}
