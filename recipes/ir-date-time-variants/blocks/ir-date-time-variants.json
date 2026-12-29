@@ -1,0 +1,26 @@
+{
+  "name": "ir-date-time-variants",
+  "kind": "variants",
+  "block": "date-time",
+  "as": "ir",
+  "purpose": "Looks for a date or a time: the small stamp under a title, and a date that leads its line.",
+  "aliases": [
+    "date variants",
+    "timestamp look"
+  ],
+  "variants": {
+    "stamp": {
+      "purpose": "A small, muted date under a title or beside a name, such as when a note was written.",
+      "settings": {
+        "size": "small",
+        "tone": "muted"
+      }
+    },
+    "strong": {
+      "purpose": "A date that leads its line, such as the day of an event.",
+      "settings": {
+        "weight": "semibold"
+      }
+    }
+  }
+}

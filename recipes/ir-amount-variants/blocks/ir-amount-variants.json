@@ -1,0 +1,34 @@
+{
+  "name": "ir-amount-variants",
+  "kind": "variants",
+  "block": "amount",
+  "as": "ir",
+  "purpose": "Looks for a number or a sum of money: the one large figure of a tile, a total, and a figure that only adds to another.",
+  "aliases": [
+    "amount variants",
+    "stat number",
+    "total look"
+  ],
+  "variants": {
+    "stat": {
+      "purpose": "The one figure of a tile, large and bold.",
+      "settings": {
+        "size": "figure",
+        "weight": "bold"
+      }
+    },
+    "total": {
+      "purpose": "The sum at the end of a list of amounts, in bold.",
+      "settings": {
+        "weight": "bold"
+      }
+    },
+    "quiet": {
+      "purpose": "A small, muted figure beside a larger one, such as last month beside this month.",
+      "settings": {
+        "size": "small",
+        "tone": "muted"
+      }
+    }
+  }
+}

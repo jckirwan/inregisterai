@@ -1,0 +1,28 @@
+{
+  "name": "ir-rich-text-variants",
+  "kind": "variants",
+  "block": "rich-text",
+  "as": "ir",
+  "purpose": "Looks for a document: an article made to be read at length, and the small print.",
+  "aliases": [
+    "rich text variants",
+    "article text",
+    "fine print"
+  ],
+  "variants": {
+    "article": {
+      "purpose": "Larger words on open lines, for a long read.",
+      "settings": {
+        "size": "lede",
+        "leading": "loose"
+      }
+    },
+    "fine-print": {
+      "purpose": "Small, muted words, such as terms under a form. Links in it keep their line.",
+      "settings": {
+        "size": "small",
+        "tone": "muted"
+      }
+    }
+  }
+}

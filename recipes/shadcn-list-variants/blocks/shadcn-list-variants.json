@@ -1,0 +1,19 @@
+{
+  "name": "shadcn-list-variants",
+  "kind": "variants",
+  "block": "list",
+  "as": "shadcn",
+  "purpose": "The list of the shadcn/ui typography page as a named look of the list atom.",
+  "aliases": [
+    "list variants",
+    "shadcn list"
+  ],
+  "variants": {
+    "list": {
+      "purpose": "A step more room between the items than the atom gives.",
+      "settings": {
+        "gap": 2
+      }
+    }
+  }
+}
