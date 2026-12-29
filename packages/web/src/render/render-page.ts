@@ -170,13 +170,19 @@ export interface Typed {
   readonly focused: string | undefined;
 }
 
-/** A field is known by its name and its place among the fields with that name. */
+/** A field is known by its name and its place among the fields with that name, in the order of the page. */
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** The named controls under `root`, in the page's order. Those in a part's own shadow root (0051) come where the part is (issue 440). */
+function controlsIn(root: ParentNode): Control[] {
+  const found = root.querySelectorAll<HTMLElement>('input[name], select[name], textarea[name], [data-ir-part]');
+  return [...found].flatMap(one => (one.hasAttribute('data-ir-part') ? (one.shadowRoot === null ? [] : controlsIn(one.shadowRoot)) : [one as Control]));
+}
 
 function fieldKeys(target: HTMLElement): Map<string, Control> {
   const seen = new Map<string, number>();
   const keyed = new Map<string, Control>();
-  for (const input of target.querySelectorAll<Control>('input[name], select[name], textarea[name]')) {
+  for (const input of controlsIn(target)) {
     const nth = seen.get(input.name) ?? 0;
     seen.set(input.name, nth + 1);
     keyed.set(`${input.name}#${nth}`, input);
@@ -228,7 +234,7 @@ export function keepTyped(target: HTMLElement, served = false): Typed {
     if (input instanceof HTMLInputElement && input.type === 'file') continue;
     // A password, a hidden value or a one-time code is never kept: the visitor types it again (security review 1).
     if (isSecretField(input)) continue;
-    if (input === focusedIn(target)) focused = key;
+    if (input === focusedIn(input)) focused = key;
     if (served && !changedSince(input)) continue;
     values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
   }
