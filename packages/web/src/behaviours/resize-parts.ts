@@ -30,7 +30,9 @@ export const behaviour: Behaviour = {
     const hold = (value: number): number => Math.min(most, Math.max(least, Math.round(value)));
     const place = (value: number): void => {
       if (part === null) return;
-      part.style.flex = narrow ? '' : `0 0 ${value}%`;
+      // Said as important, since the row's own width for its parts is.
+      if (narrow) part.style.removeProperty('flex');
+      else part.style.setProperty('flex', `0 0 ${value}%`, 'important');
       if (controls !== null) controls.hidden = narrow;
     };
     const ask = (to: number): void => {
@@ -114,7 +116,7 @@ export const behaviour: Behaviour = {
         element.removeEventListener('pointermove', onMove);
         element.removeEventListener('pointerup', onUp);
         element.removeEventListener('pointercancel', onUp);
-        if (part !== null) part.style.flex = '';
+        part?.style.removeProperty('flex');
       },
     };
   },

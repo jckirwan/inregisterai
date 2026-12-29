@@ -24,10 +24,10 @@ export const behaviour: Behaviour = {
     let marked: Field[] = [];
     /** Set from the send that failed until the page has drawn the list, so focus goes there once. */
     let waiting = false;
-    let gathering = false;
+    let gathering: ReturnType<typeof setTimeout> | undefined;
 
     const finish = (): void => {
-      gathering = false;
+      gathering = undefined;
       const fields = found;
       found = [];
       if (fields.length === 0) return;
@@ -39,14 +39,13 @@ export const behaviour: Behaviour = {
       queueMicrotask(show);
     };
     // The browser tells each field that is not right, one after another, before it goes to the first. Held back, it goes nowhere.
+    // They are gathered in a task of their own: after a press the browser runs what is waiting between one field and the next.
     const onInvalid = (event: Event): void => {
       const field = event.target;
       if (!(field instanceof HTMLInputElement || field instanceof HTMLSelectElement || field instanceof HTMLTextAreaElement)) return;
       event.preventDefault();
       if (!found.includes(field)) found.push(field);
-      if (gathering) return;
-      gathering = true;
-      queueMicrotask(finish);
+      gathering ??= setTimeout(finish, 0);
     };
     const show = (): void => {
       if (!waiting) return;
@@ -87,6 +86,7 @@ export const behaviour: Behaviour = {
         queueMicrotask(show);
       },
       detach() {
+        clearTimeout(gathering);
         element.removeEventListener('invalid', onInvalid, true);
         element.removeEventListener('press', onPress);
         element.removeEventListener('input', onInput);

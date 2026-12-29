@@ -461,7 +461,11 @@ await part(async () => {
   const fields = [...host.querySelectorAll('input')];
   const list = (): string[] => [...host.querySelectorAll('ir-list button')].map(one => one.textContent?.trim() ?? '');
   const fail = async (): Promise<void> => {
-    for (const one of fields) if (!one.validity.valid) one.dispatchEvent(new window.Event('invalid', { cancelable: true }) as never);
+    // After a person's press the browser runs what is waiting between one field and the next, so it does here.
+    for (const one of fields) {
+      if (!one.validity.valid) one.dispatchEvent(new window.Event('invalid', { cancelable: true }) as never);
+      await Promise.resolve();
+    }
     await wait();
   };
   await fail();
