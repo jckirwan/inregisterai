@@ -457,6 +457,18 @@ A page is drawn at once. Each call it lists under `data` answers on its own, and
 
 A failed call never leaves a part busy: its status becomes `error`, and the parts that read its data stay empty. A call gives up after its `wait`.
 
+#### What a person is told about a call
+
+What is said while a call waits, when it fails and when it found nothing are words of the page, like any other. They have no names of their own, as a constraint's words have ([0140](decisions/0140-messages-apart-from-constraints.md)): "no orders yet" and "no one matches that name" are both an empty list, and only the page knows which it means.
+
+| What happened | Drawn when | Say it with |
+|---|---|---|
+| Waiting | `{ "@status.people": "equals", "to": "pending" }` | `busy`, with a `label` |
+| Failed | `{ "@status.people": "equals", "to": "error" }` | `alert`, with a way to try again when there is one |
+| Found nothing | `{ "@data.people": "equals", "to": [] }` | `text` or a block of your own. It reads the data, so it is not drawn before the answer is there |
+
+They follow the registry as every word does: change one there and each open page changes, in each language. A composition used on many pages takes them as text slots, such as `loading` and `failed` on the `paged-list` recipe.
+
 ### Shared state is read by pages only
 
 Library blocks and composites take what they need as props. They never read shared state themselves. A page reads it and passes it down:
