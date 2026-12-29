@@ -65,7 +65,8 @@ export const MAX_VERSION = 128;
  * What a change signal says of the version the data now has, without saying the version: SHA-256 of the registry's salt,
  * the live key the signal travels on, and the version, cut to 32 hex characters. The registry works it out from what the
  * backend sent, and a site from the answer it holds. The same tag means the site has that version already, so it does not
- * ask again (0148). The version itself never leaves the registry.
+ * ask again (0148). The registry sends the tag and not the version. That does not hide a version that can be guessed: the
+ * salt is public, so someone who holds the entry's key can try counts or times until one fits. A version is not a secret.
  */
 export async function versionTag(key: string, version: string | number, salt?: string): Promise<string> {
   const bytes = new TextEncoder().encode([...(salt === undefined ? [] : [`salt=${salt}`]), key, `version=${String(version)}`].join('\n'));
