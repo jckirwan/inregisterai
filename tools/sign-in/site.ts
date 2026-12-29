@@ -1,5 +1,5 @@
 /** A small site for one run: one of the sign-in recipes and the real gateway, over https on this machine. */
-import type { Api, Call } from '@inregister/definition';
+import type { Api, Call } from '../../packages/definition/src/index.ts';
 import { createGateway } from '../../packages/gateway/src/index.ts';
 import type { SessionAdapter } from '../../packages/gateway/src/index.ts';
 import type { Keys } from './keys.ts';
