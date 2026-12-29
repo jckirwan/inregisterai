@@ -86,8 +86,8 @@ const ON_SCREEN = ['position', 'top', 'left', 'right', 'bottom', 'margin'];
 
 /** A style's value with each number as `#`, the step at the end of a setting's name as `@`, the name of a container as `~`, and the words it carries as `"*"`. */
 const shapeOf = (property: string, value: string): string =>
-  property === 'container-name'
-    ? '~'
+  property === 'container-name' || property === 'container'
+    ? value.replace(/^[a-z][a-z0-9-]*/, '~')
     : MOVES.test(property)
     ? value
     : value
