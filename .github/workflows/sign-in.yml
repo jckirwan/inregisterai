@@ -1,0 +1,88 @@
+# The sign-in recipes against real identity providers (docs/sign-in-providers.md).
+#
+# `keycloak` runs a real provider in a container, with keys made for the run. It needs no secret, so it runs on any pull
+# request that changes what it tries.
+#
+# `accounts` tries a provider someone has an account with. It reads secrets, so it never runs on a pull request: only by hand,
+# and once a week, from main. With no secrets set it says that each recipe was skipped, and passes.
+name: Sign-in providers
+
+on:
+  pull_request:
+    paths:
+      - 'recipes/sign-in-oidc/**'
+      - 'recipes/sign-in-saml/**'
+      - 'packages/gateway/**'
+      - 'tools/sign-in/**'
+      - '.github/workflows/sign-in.yml'
+  schedule:
+    - cron: '20 4 * * 1'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sign-in-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  keycloak:
+    name: keycloak
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32 # The work, plus up to 18 minutes for installs that are slow but moving (#316)
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: chromium
+
+      - name: Both recipes with Keycloak
+        timeout-minutes: 10
+        run: bun run sign-in --keycloak
+
+  accounts:
+    name: accounts
+    if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && github.repository == 'jckirwan/inregisterai'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 32
+    # The secrets belong to this environment alone, so no other workflow can read them.
+    environment: sign-in-providers
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: chromium
+
+      - name: Both recipes with the providers the secrets name
+        timeout-minutes: 10
+        env:
+          SIGN_IN_OIDC_ISSUER: ${{ secrets.SIGN_IN_OIDC_ISSUER }}
+          SIGN_IN_OIDC_CLIENT_ID: ${{ secrets.SIGN_IN_OIDC_CLIENT_ID }}
+          SIGN_IN_OIDC_CLIENT_SECRET: ${{ secrets.SIGN_IN_OIDC_CLIENT_SECRET }}
+          SIGN_IN_OIDC_SECRET_AS: ${{ secrets.SIGN_IN_OIDC_SECRET_AS }}
+          SIGN_IN_OIDC_SCOPE: ${{ secrets.SIGN_IN_OIDC_SCOPE }}
+          SIGN_IN_OIDC_PARAMETERS: ${{ secrets.SIGN_IN_OIDC_PARAMETERS }}
+          SIGN_IN_OIDC_REVOKE: ${{ secrets.SIGN_IN_OIDC_REVOKE }}
+          SIGN_IN_OIDC_USER: ${{ secrets.SIGN_IN_OIDC_USER }}
+          SIGN_IN_OIDC_PASSWORD: ${{ secrets.SIGN_IN_OIDC_PASSWORD }}
+          SIGN_IN_SAML_ENTITY_ID: ${{ secrets.SIGN_IN_SAML_ENTITY_ID }}
+          SIGN_IN_SAML_SIGN_IN_URL: ${{ secrets.SIGN_IN_SAML_SIGN_IN_URL }}
+          SIGN_IN_SAML_CERTIFICATE: ${{ secrets.SIGN_IN_SAML_CERTIFICATE }}
+          SIGN_IN_SAML_LOGOUT_URL: ${{ secrets.SIGN_IN_SAML_LOGOUT_URL }}
+          SIGN_IN_SAML_SITE_KEY: ${{ secrets.SIGN_IN_SAML_SITE_KEY }}
+          SIGN_IN_SAML_SITE_CERTIFICATE: ${{ secrets.SIGN_IN_SAML_SITE_CERTIFICATE }}
+          SIGN_IN_SAML_ID_ATTRIBUTE: ${{ secrets.SIGN_IN_SAML_ID_ATTRIBUTE }}
+          SIGN_IN_SAML_USER: ${{ secrets.SIGN_IN_SAML_USER }}
+          SIGN_IN_SAML_PASSWORD: ${{ secrets.SIGN_IN_SAML_PASSWORD }}
+        run: bun run sign-in

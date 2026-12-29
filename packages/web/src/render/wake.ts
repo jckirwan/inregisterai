@@ -9,7 +9,8 @@
  * the browser follows by itself.
  *
  * What a person may have changed is not woken early either: a field, and a window. A field draws its control again as it wakes, so it
- * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too.
+ * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too. A name wakes
+ * in the whole document at once, so that goes for the fields and windows of every page a server drew on it (0149).
  */
 import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register.ts';
 import { drawingWith } from '../defaults.ts';
@@ -36,8 +37,9 @@ function sleeping(page: ParentNode, entries: WebDefinition['entries']): string[]
     return PRESSED.has(name) || (card !== undefined && Object.keys(card.events ?? {}).length === 0);
   };
   const held = new Set([...registeredBlocks().keys()].filter(name => !quiet(name)).map(blockTag));
-  for (const root of rootsOf(page)) {
-    for (const element of root.querySelectorAll('*')) if (waiting.has(element.localName)) found.add(element.localName);
+  const mine = rootsOf(page);
+  for (const root of mine) for (const element of root.querySelectorAll('*')) if (waiting.has(element.localName)) found.add(element.localName);
+  for (const root of new Set([...mine, ...rootsOf(document)])) {
     // The atom a control is in is the nearest one round it.
     for (const control of root.querySelectorAll(HELD)) {
       for (let at: Element | null = control; at !== null; at = at.parentElement) {

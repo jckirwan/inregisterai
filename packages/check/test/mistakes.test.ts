@@ -198,6 +198,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-changes-by-unknown-field.json': ['IR628'],
   'call-version-not-in-the-answer.json': ['IR687'],
   'action-version-not-in-the-answer.json': ['IR688'],
+  'file-kept-in-state.json': ['IR690'],
   'action-with-no-version.json': ['IR688'],
   'call-changes-with-no-version.json': ['IR689'],
   'owner-code-leaves-its-folder.json': ['IR630'],

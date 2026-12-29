@@ -92,9 +92,9 @@ The site keeps the HTML it saved, and a post saved meanwhile goes out with empty
 
 A brand change is CSS and touches no saved HTML. A change to a composition, an atom, a shared word, an asset or a formatter may.
 
-- A composition is drawn from these pieces of 0124's index: `atoms`, `library`, `assets`, `words:<language>`, and `block:<name>` for it and every composition it reaches. `app` and `content:` are not among them, since a composition reads neither. One function lists them, `piecesOfBlock`.
-- The answer to an ask gives those pieces with their hashes, and the release that drew. The site keeps them beside the HTML.
-- On a schedule the site reads the registry's `index`, and draws again what has a hash that differs. It compares text and hashes nothing itself.
+- A composition is drawn from these pieces of 0124's index: `atoms`, `library`, `assets`, `words:<language>` with the languages it falls back to, and `block:<name>` for it and every composition it reaches. `app` and `content:` are not among them, since a composition reads neither. One function lists them, `piecesOfBlock`.
+- The answer to a batch gives those pieces with their hashes for each block, and the release that drew. The site keeps them beside the HTML.
+- On a schedule the site asks the service for every hash as it is now, and draws again what has one that differs, or everything when the release does. It compares text and hashes nothing itself. The hashes are the ones in the registry's `index`. The service gives them because a project's index needs the project's key, which a site must not hold.
 - `words:<language>`, `atoms`, `library` and `assets` are shared, so a change to one marks every block that uses it. A block drawn again to the same HTML is not saved again, so no page cache is cleared for it. Cutting those pieces finer would make the index longer for every site that follows it. It can be done later if posts are drawn again too often.
 
 ### 8. Running your own

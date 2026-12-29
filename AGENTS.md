@@ -68,6 +68,7 @@ bun run a11y                # WCAG 2.2 AA gate, for any change a person can see;
 bun run keys                # keyboard and ARIA of switch, popover, menu and pagination in Chromium
 bun run sheet-cost          # the atoms' stylesheet stays cheap on a very large page, in Chromium
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
+bun run sign-in --keycloak  # both sign-in recipes with a real provider, Keycloak in a container, in Chromium. Needs Docker
 bun run state-cost          # a state change touches only the parts that read it, within tools/state-cost/budgets.json, in Chromium
 bun run idle-cost           # a page left alone comes to rest, within tools/idle-cost/budgets.json, in Chromium
 bun run wake-cost           # waking a page a server drew, on a slow phone, within tools/wake-cost/budgets.json, in Chromium

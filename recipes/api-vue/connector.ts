@@ -12,6 +12,10 @@ export interface Request {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
+  /** And the files alone, by field. A function of yours is given them with the rest of the input. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -20,7 +24,7 @@ export interface Request {
 export type Ask = (input: Readonly<Record<string, unknown>>, options: { readonly signal: AbortSignal | undefined; readonly request: Request }) => Promise<unknown>;
 
 /** The part of an ofetch instance that is used. */
-export type Fetcher = (url: string, options: { method: string; headers: Record<string, string>; body?: string; signal?: AbortSignal; retry: 0; baseURL: '' }) => Promise<unknown>;
+export type Fetcher = (url: string, options: { method: string; headers: Record<string, string>; body?: string | FormData; signal?: AbortSignal; retry: 0; baseURL: '' }) => Promise<unknown>;
 
 export interface VueConnectorOptions {
   /** By call name, such as `books.list`. These come first. */
@@ -37,7 +41,7 @@ export function vueConnector({ calls = {}, fetcher, api }: VueConnectorOptions):
     signal?.throwIfAborted();
     const own = Object.hasOwn(calls, request.name) ? calls[request.name] : undefined;
     let send: () => Promise<unknown>;
-    if (own !== undefined) send = () => own(request.input, { signal, request });
+    if (own !== undefined) send = () => own({ ...request.input, ...request.files }, { signal, request });
     else if (fetcher !== undefined) {
       // An instance may add your token to everything it sends, so it is never used for an API it was not given for.
       if (request.api !== api) throw new Error(`The call "${request.name}" was not sent: it goes to ${request.api === undefined ? 'your own backend' : `the API "${request.api}"`}, and this "fetcher" is for ${api === undefined ? 'your own backend' : `"${api}"`}.`);
@@ -45,7 +49,7 @@ export function vueConnector({ calls = {}, fetcher, api }: VueConnectorOptions):
         fetcher(request.url, {
           method: request.method,
           headers: { ...request.headers },
-          ...(request.body === undefined ? {} : { body: request.body }),
+          ...(request.form !== undefined ? { body: request.form } : request.body === undefined ? {} : { body: request.body }),
           ...(signal === undefined ? {} : { signal }),
           // ofetch tries a failed read again by itself. The contract's cache already decides when to ask again.
           retry: 0,

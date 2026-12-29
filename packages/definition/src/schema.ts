@@ -2,7 +2,17 @@ import { ownValue } from './own.ts';
 import { parseScreenSteps } from './responsive.ts';
 import type { Schema } from './types.ts';
 
+/** Is this shape a file, or a list of files (0158)? */
+export const isFileShape = (schema: Schema | undefined): boolean => schema?.type === 'file' || (schema?.type === 'array' && schema.items?.type === 'file');
+
+/** The fields of a call's `takes` that are files. They are sent beside the rest of its input, never in its JSON (0158). */
+export const fileFields = (takes: Schema | undefined): string[] => Object.entries(takes?.properties ?? {}).flatMap(([field, schema]) => (isFileShape(schema) ? [field] : []));
+
+/** Is this a file? A `File` is a `Blob`, and so is what a page makes itself, such as a cropped picture. */
+export const isFile = (value: unknown): value is Blob => typeof Blob === 'function' && value instanceof Blob;
+
 function typeOf(value: unknown): string {
+  if (isFile(value)) return 'file';
   if (Array.isArray(value)) return 'array';
   if (value === null) return 'null';
   if (typeof value === 'number') return Number.isInteger(value) ? 'integer' : 'number';
@@ -141,6 +151,8 @@ export function toTypeScript(schema: Schema | undefined, indent = ''): string {
       return 'number';
     case 'boolean':
       return 'boolean';
+    case 'file':
+      return 'Blob';
     case 'array':
       return `readonly (${toTypeScript(schema.items, indent)})[]`;
     case 'object': {

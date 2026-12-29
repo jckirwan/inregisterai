@@ -12,6 +12,10 @@ export interface ContractRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
+  /** And the files alone, by field. A function of yours is given them with the rest of the input. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -32,7 +36,7 @@ async function plain(request: ContractRequest): Promise<unknown> {
   const response = await fetch(request.url, {
     method: request.method,
     headers: { ...request.headers },
-    ...(request.body === undefined ? {} : { body: request.body }),
+    ...(request.form !== undefined ? { body: request.form } : request.body === undefined ? {} : { body: request.body }),
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw refused(response.status);
@@ -66,7 +70,7 @@ export function functionsConnector(functions: Readonly<Record<string, SiteFuncti
     const { signal } = request;
     signal?.throwIfAborted();
     try {
-      return await untilAborted((async () => own({ ...request.input }, { signal }))(), signal);
+      return await untilAborted((async () => own({ ...request.input, ...request.files }, { signal }))(), signal);
     } catch (error) {
       if (signal?.aborted === true) throw error;
       const status = options.statusOf?.(error) ?? usualStatus(error);

@@ -10,6 +10,8 @@ export interface WordPressRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
   readonly signal?: AbortSignal;
 }
 
@@ -87,7 +89,7 @@ export function wordpressConnector(options: WordPressOptions = {}): (request: Wo
       cache: 'no-store',
       // A redirect would carry the nonce wherever it points.
       ...(nonce ? { redirect: 'error' as const } : {}),
-      ...(request.body === undefined ? {} : { body: request.body }),
+      ...(request.form !== undefined ? { body: request.form } : request.body === undefined ? {} : { body: request.body }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
     });
     // Done, and nothing to say. A 200 with no body is left to fail below: that is a PHP that stopped.

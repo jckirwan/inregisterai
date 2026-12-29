@@ -40,7 +40,7 @@ async function serve(args: readonly string[]): Promise<number> {
 /** Loaded only when asked for, as the service is. */
 async function draw(args: readonly string[]): Promise<number> {
   const { runDraw } = await import('../../service/src/draw-service.ts');
-  return runDraw(args, { drawerFile: join(HERE, 'web', 'draw-worker.js') });
+  return runDraw(args, { drawerFile: join(HERE, 'web', 'draw-worker.js'), release: RELEASE.version });
 }
 
 function run(args: readonly string[]): number | Promise<number> {

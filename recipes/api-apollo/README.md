@@ -44,6 +44,10 @@ const layer = createContractLayer({ client, ...contract, live });
 
 Say what a message holds: `pick` for the whole new answer, `change` for one change to the last one, neither for "something changed", which asks the call again. The stream is open while a page shows the answer. After a lost connection the call is asked again, since messages were missed. It is not for a call about the signed-in visitor, or an API whose token the gateway adds: use `changes` on the call.
 
+## A call that sends files
+
+A call whose `takes` has a `file` is refused until you say `sendsFiles: true`. Apollo's own HTTP link writes an empty object for a file, so first give the client a link that sends them, such as an upload link. The files are then in the variables, by the names in `takes`.
+
 ## What is refused
 
 HTTP failures keep their status (`ServerError`). GraphQL errors (`CombinedGraphQLErrors`) with a success status take it from `extensions.code` (400, 401, 403, 404), else 502. Partial data is refused unless the call says `partial: true`. The thrown error never holds the server's error text; your error link can still log it.

@@ -12,6 +12,8 @@ export interface LaravelRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -160,7 +162,7 @@ export function laravelConnector(options: LaravelOptions = {}): (request: Larave
         credentials,
         // A redirect would take the token, and on a 307 the body, to wherever it points.
         redirect: 'error',
-        ...(request.body === undefined ? {} : { body: request.body }),
+        ...(request.form !== undefined ? { body: request.form } : request.body === undefined ? {} : { body: request.body }),
         ...(request.signal === undefined ? {} : { signal: request.signal }),
       });
     };

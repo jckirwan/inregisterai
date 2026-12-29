@@ -18,13 +18,15 @@ The rest is built as [0156](0156-when-a-step-acts-copy-share-and-focus-after-a-m
 
 The contract sends no files at all, over REST or GraphQL ([0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)). So the first choice is not about GraphQL.
 
-Proposed: a call may `take` a field of the shape `file`. The client sends the call's input with the files apart. The product builds no upload protocol: a connector is handed the files, and the GraphQL tool sends them as it already does ([0096](0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md)). A REST call with a file is sent as `multipart/form-data`. A gateway holds a size limit, and a file is never kept in state, in storage or in the API cache.
+Built as [0158](0158-a-call-may-send-files.md): a call may take a field of the shape `file`.
 
 ## A live stream for a call whose token the gateway adds
 
 [0098](0098-a-call-may-stay-live.md) refuses it, and says it needs its own record and a need. Such a call stays live by `changes` today.
 
-A design would have to show all of this: the gateway holds the stream to the backend, so the token stays on the server; the stream ends on sign-out, on a renewed session and on an expired token, also on another instance of the gateway; one visitor's stream can never be read by another; and streams per visitor are limited. A gateway that runs as a short-lived function cannot hold one. **Not proposed until a site needs it.**
+A design would have to show all of this: the gateway holds the stream to the backend, so the token stays on the server; the stream ends on sign-out, on a renewed session and on an expired token, also on another instance of the gateway; one visitor's stream can never be read by another; and streams per visitor are limited. A gateway that runs as a short-lived function cannot hold one.
+
+Built as [0159](0159-the-gateway-may-hold-a-calls-stream.md), which shows each of these.
 
 ## `date-range` and the `open-day` constraint
 
@@ -37,5 +39,5 @@ The helper is kept, and the `open-day` rule now judges for it: see [0157](0157-o
 
 1. Are the shapes for debounce and its kind, copy and share, and focus right?
 2. Should the contract send files, as above?
-3. Does any site need a stream through the gateway?
+3. May the gateway hold a stream, as in 0159?
 4. Is `day-refusal` to stay?

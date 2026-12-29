@@ -15,8 +15,12 @@ export interface ConnectorRequest {
   /** The whole address, with the query string. */
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
-  /** The JSON body, already written out. */
+  /** The JSON body, already written out. Left out for a call that sends files. */
   readonly body?: string;
+  /** For a call that sends files (0158): the whole body as a form, for a tool that sends it as it is. No `content-type` is in `headers`: the tool sets it from the form. */
+  readonly form?: FormData;
+  /** For a call that sends files: the files alone, by field, for a tool with its own way to send them. They are not in `input`. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   /** What the caller gave, with the call's fixed values added, before any of it went into the address or the body. */
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
