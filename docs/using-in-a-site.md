@@ -22,6 +22,7 @@ What `dist/release/` holds:
 | `web/blocks/<name>.js` | One file per block. Importing one registers that block (and any block it is made from) |
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
+| `web/editor.js`, `web/draw-block-worker.js` | Draws a block to HTML in a browser, for an editor that saves it with a post ([guide](wordpress.md), [0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md)). The same HTML as `web/server.js`. The second file is the worker the first one starts |
 | `web/draw-worker.js` | The drawing process the registry starts |
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
 | `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/react.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed. They resolve under `moduleResolution` `bundler`, `node16`, `nodenext` and `node10` |

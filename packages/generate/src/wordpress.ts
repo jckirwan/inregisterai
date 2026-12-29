@@ -7,11 +7,17 @@
  *   wordpress/blocks/<name>/block.json  the block type
  *   wordpress/blocks/<name>/form.json   its fields and its slots
  *   wordpress/blocks/slot/block.json    one slot of a block that has several
+ *   wordpress/saved-html.json          what a block's saved HTML may have in it (0170)
+ *   wordpress/words/<language>.json    the words such HTML may have that are the definition's own
+ *   wordpress/*.tests.json              cases a plugin tries its own check of saved HTML and its own hash with
  *   wordpress/themes/<brand>.json       the brand's settings, for WordPress's own blocks
  */
 import { childLists, isPage, ownValue } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition, Schema } from '@inregister/definition';
 import { GENERATED_NOTE, type OutputFile } from './index.ts';
+import savedHtmlCases from './saved-html-cases.json';
+import { savedHtmlRules, savedHtmlWords } from './saved-html.ts';
+import hashCases from './values-hash-cases.json';
 import { resolvedTokens, webBundle } from './web.ts';
 
 /** What every block's name starts with in WordPress. */
@@ -299,6 +305,10 @@ export function wordpressFiles(definition: Definition): OutputFile[] {
     }),
     ...offered.flatMap(one => [json(`blocks/${one.card.name}/block.json`, blockType(one, names)), json(`blocks/${one.card.name}/form.json`, one.form)]),
     ...(parents.length === 0 ? [] : [json(`blocks/${SLOT}/block.json`, slotType(parents))]),
+    json('saved-html.json', { note: GENERATED_NOTE, ...savedHtmlRules(definition, offered.map(({ card }) => card)) }),
+    ...manifest.languages.map(language => json(`words/${language}.json`, savedHtmlWords(definition, offered.map(({ card }) => card), language))),
+    json('saved-html.tests.json', savedHtmlCases),
+    json('values-hash.tests.json', hashCases),
     ...Object.entries(resolvedTokens(definition)).map(([id, brand]) => json(`themes/${id}.json`, themeData(brand, manifest.brandNames[id] ?? title(id)))),
   ];
 }

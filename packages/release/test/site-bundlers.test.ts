@@ -125,6 +125,7 @@ beforeAll(() => {
     index: drawing(['index.js']),
     react: `import * as adapter from '../release/web/react.js';\nglobalThis.done(['ContractProvider', 'useQuery', 'useName'].every(name => typeof adapter[name] === 'function') ? 'drawn' : 'no adapter');\n`,
     mui: "import { followMuiBrand } from '../release/web/mui.js';\nglobalThis.done(typeof followMuiBrand === 'function' ? 'drawn' : 'no brand');\n",
+    editor: "import { createBlockDrawer, valuesHash } from '../release/web/editor.js';\nglobalThis.done(typeof createBlockDrawer === 'function' && valuesHash({ id: 'a', block: 'b', language: 'en' }).length === 64 ? 'drawn' : 'no drawer');\n",
     ...Object.fromEntries(blocks.map(name => [`block-${name}`, drawing([`blocks/${name}.js`], [name])])),
   };
   names = Object.keys(sources);
@@ -149,8 +150,8 @@ describe("a site's own bundler over the release (issue 436)", () => {
 
   test('every browser entry the package names is tried here', () => {
     const { exports } = JSON.parse(readFileSync(join(release, 'package.json'), 'utf8')) as { exports: Record<string, unknown> };
-    const code = Object.keys(exports).filter(key => !/\.(css|json)$|^\.\/(server|gateway|draw-worker|library|recipes|package)/.test(key)).sort();
-    expect(code).toEqual(['.', './blocks/*', './core', './mui', './react']);
+    const code = Object.keys(exports).filter(key => !/\.(css|json)$|^\.\/(server|gateway|draw-worker|draw-block-worker|library|recipes|package)/.test(key)).sort();
+    expect(code).toEqual(['.', './blocks/*', './core', './editor', './mui', './react']);
   });
 
   test('Bun, not minified', async () => expect(await withBun('bun-plain', false)).toEqual({}), 60_000);

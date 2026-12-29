@@ -1,0 +1,132 @@
+# 0170. An editor draws the blocks it saves
+
+**Status:** Proposed, 2026-12-30. Issues #520, #521 and #522. Adds to [0149](0149-public-blocks-may-be-drawn-by-a-hosted-service.md), and answers again one of the ways it turned down: HTML from the editor's browser. Keeps [0085](0085-a-site-in-any-language-asks-the-one-renderer-beside-it.md)'s one renderer and [0126](0126-nothing-is-sent-that-fails-the-check.md). Uses the takeover of [0147](0147-a-served-page-wakes-a-few-atoms-at-a-time.md).
+**Waits for:** the maintainer to accept that a site may show HTML made in the browser of someone who may already put any HTML on it, and from nobody else.
+**Box:** Components: block registry, the page drawer
+
+## Context
+
+A post on a content system written in PHP needs the HTML of its blocks before a reader comes. 0149 gives it a drawing service on another machine. Someone has to run that, and most people who write a post will not.
+
+The writer already has a browser open, and our drawer is JavaScript. WordPress's own static blocks get their HTML the same way: the editor's page makes it, and it is saved with the post.
+
+## The ways weighed
+
+| | A drawer in PHP | The hosted service only | **The editor's browser, with the service behind it** |
+|---|---|---|---|
+| Who runs something | Nobody | Each site's owner | Nobody |
+| How many drawers | Two. Every atom, behaviour, bind and formatter written again, and again at each change | One | One |
+| Same HTML as the browser makes | Not for long. PHP writes numbers and dates by its own tables, where it has them at all | Yes | Yes, byte for byte, in the same version |
+| A post made with no editor open | Yes | Yes | **No** |
+| Drawn again after a design change | Yes | Yes | **Only when a post is saved again** |
+| What a site must trust | Its own code | A service and the way to it | The browser of someone it trusts with any HTML already |
+
+- **A drawer in PHP** was sized and turned down. It is large, and it is a second renderer that drifts, which is 0085's reason too.
+- **The service alone** works, and asks too much of a small site. It stays for what the editor cannot do.
+- **The editor** costs nobody anything to run. 0149 turned it down because the site would trust markup from anyone who may write a post. It was right, and that stays: section 4 says whose HTML is shown.
+
+## Decision
+
+### 1. The order
+
+1. The browser of a person the site trusts with any HTML draws each block: when they save a post in the editor, or for others' posts while they work in the admin pages.
+2. The hosted service, where a site has one, draws posts made without the editor, and draws again after a design change.
+3. With neither, the site sends an empty element and the reader's browser draws the block.
+
+Third is always right, only later. So everything below that finds something wrong ends there, and nothing is ever mended.
+
+### 2. The same drawer, out of the page's reach
+
+`createBlockDrawer` in `web/editor.js` starts a worker. In it is the drawer of `web/server.js` with the same server document. The editor's page, its styles, its width, its language and its address do not reach the worker, so the HTML is the one Node makes. The address of the page the block is **for** is an argument, so a link to that page is marked as current.
+
+The worker asks nothing of the network. It gets the definition from the page. A block that does not fit its card is refused, as at the service.
+
+### 3. Values and HTML are two things
+
+The post keeps the **values**: a composition's name, settings, words and slots. The HTML is a copy of what they draw, kept beside them. The values are the block. A site can throw every copy away and lose nothing.
+
+- **A hash of the values is kept with the HTML.** When it is not the hash of the values the post has now, the HTML is old and is not shown. The hash is SHA-256 of the values written one way, so PHP gets the same one. It says that HTML is **old**. It says nothing of who made it: whoever can send HTML can send its hash.
+- **The site shows HTML only from someone it trusts, and checks it against the values.** Sections 4 and 5.
+
+### 4. Whose HTML is shown
+
+**Only HTML sent by someone who may put any HTML on the site already.** In WordPress that is the right `unfiltered_html`: administrators and editors, and on a network of sites only its own administrators. Such a person gains nothing by sending us bad HTML, since they can write a script into any post.
+
+HTML from anyone else is not kept. Their posts lose little. The values are saved, and values are only data. The browser of the next trusted person draws them: when that person saves the post, or in the background while they have any admin page open. A drawing service does the same where there is one. Until then readers' browsers draw.
+
+This is the line that holds. It asks who made the HTML, not whether the HTML looks right.
+
+### 5. The check behind it
+
+The HTML is also held to a list, each time before it is shown. That stops what is broken, old or changed on the way, HTML that an import or another plugin put there, and a mistake of our own in how the drawer writes a value.
+
+`generate` writes the list, `wordpress/saved-html.json`, from what the drawer wrote in more than 30,000 drawings (`bun run saved-html`). Nobody types it, and a test fails when an atom writes something new. HTML is refused unless all of this is so:
+
+| | |
+|---|---|
+| Written one way | Only as the drawer writes: small letters, double quotes, four character references and a hard space, every element closed in turn. What is not understood is refused, never passed over: a comment, `<!`, CDATA |
+| Read as a browser reads it | A stylesheet and a text area are read whole, since a browser sees no tag in either. No `title`, `noscript`, `template`, `math` or anything else with rules of its own. Nothing stands where a browser would move it, as in a table, a list to choose from, a drawing, a paragraph or a link in a link |
+| Elements, attributes, classes and styles | Each held to the atom **and** the element that wrote it. Only the atoms the composition is made of |
+| Classes that move an element or put it over others | Only in the whole sets they were written in |
+| Its own element | One, with the block's id, its composition and its language, and neither mark anywhere inside. The id is held to its shape first |
+| Addresses | Each is one of the values, or the definition's own. `https`, `http`, `mailto`, `tel`, a path or a place on the page. A file only from this site or a host in `pictureHosts` |
+| Texts, seen or only read aloud | A whole value, whole values after one another, a whole text of the definition with values in its places, or a number or a date. No character that is not seen, unless it is in the value |
+| Ids | Start with the block's own or with `ir-`, or are a value |
+| Places | Only those in the block's slots, once each, and empty |
+
+It is a filter for these blocks and no other HTML. **It is never added to the list a site keeps for its posts**, or a writer could put our elements in a post by hand.
+
+`savedHtmlProblem` in `web/editor.js` is the pattern in JavaScript. `saved-html.tests.json` has the cases a site's own code must agree with. A test changes good HTML at random 60,000 times, and holds what passes to the tree Chromium reads.
+
+### 6. Why the check is not enough by itself
+
+The first version of this record trusted it alone, for anyone who may write a post. Two scripts got through in one day, by the same way: a tag hidden in a text area, then in a stylesheet. Both are closed. But the check has to be written again in PHP by each plugin, and a list of what is allowed cannot say what a thing **looks** like. **It does not prove:**
+
+- **that the HTML is what the drawer makes of these values.** Parts may be left out, said twice or put in another order.
+- **that numbers and dates are right.** They are written in too many ways to look up. A price can say another price.
+- **that nothing is misleading.** Allowed parts can be put together to look like something else, within the atoms of the composition. A link whose press area is its whole box covers more when what is round it is left out.
+- **that the values are good.** An address in a value may lead anywhere.
+- **that the next thing to touch the HTML leaves it alone.** WordPress changes text after a block is written.
+- **who made it.** Nor does the hash.
+
+The strongest test is another: HTML is right when it is, byte for byte, what a trusted drawer makes of the values. Whoever has such a drawer needs no other HTML to compare it with. They keep its own. So that is the design here, and the trusted drawer is a trusted person's browser or the service. HTML from anyone else is not even a hint worth keeping.
+
+### 7. A reader's browser has the last word
+
+Waking a block draws it from its values and puts right what differs.
+
+## Someone who may write but not publish
+
+They may send any values, any HTML and any hash.
+
+| They try | What happens |
+|---|---|
+| To send HTML of their own | It is not kept. They have no `unfiltered_html` |
+| To write it into the post's meta another way | The key is protected, and the sender is kept beside the HTML. The check runs when it goes out |
+| To put a script or markup in a value | It is drawn as text, in a worker with no network and no page, and the check looks at what came out |
+| To put a bad address in a value | The atoms draw no address that is code. An ordinary one may still lead somewhere bad. Whoever reviews the post sees it |
+| To have an editor's browser send their HTML | The REST nonce stops another site. A script already running in the admin pages can do anything, here as everywhere |
+| To use what the site does to HTML afterwards | The guide puts the HTML in last, after shortcodes have run |
+
+## What the editor way cannot do
+
+- **A post made with no editor open**: an import, the REST API, WP-CLI, an app or another plugin. It waits for a trusted person's browser or the service.
+- **A site where nobody has `unfiltered_html`**, as with `DISALLOW_UNFILTERED_HTML`. It needs the service, or its readers' browsers draw.
+- **A design change.** Saved HTML stays as it was until the post is saved again or the service draws it. The pieces and the release kept with it say which are old (0149). A brand change is CSS and needs nothing.
+- **A moment with a time** is written in the time zone of the writer's machine, and words such as "today" by its clock. The reader's browser puts them right.
+- **Number and date text may differ** between the writer's browser and the reader's, where their versions of the language tables do.
+- **A site's own coded atoms** are not in the release, so neither is their HTML. `unchecked` in the list names each composition that has one. They get the empty element.
+- **A page whose address changes** has a wrong "current page" until its block wakes or is drawn again.
+- **A strict content security policy** must allow a worker from the site itself (`worker-src 'self'`).
+- **1.4 MB** of code is loaded, once, in the editor only. A reader never gets it.
+
+## Inline styles
+
+The drawer writes a few `style` attributes, and the list says exactly which. Most are one of a small set: a wash, the order of an item, how many lines are kept. Each could be a class, as the rest of the look is. What cannot be is measured or is a word: how full a slider is, the separator of a list, the share of a split view. Moving the small sets to classes would shorten the list. It changes how atoms draw, so it is a piece of work of its own.
+
+## Consequences
+
+- An atom that writes a new element, attribute or class makes `bun run saved-html` stale, and the suite fails until it is run.
+- A site has to put in the new files with a new design. With the old list, new HTML is refused and readers' browsers draw.
+- A plugin has more to do than keep a string: who sent it, and a check in its own language with the cases to prove it. A plugin that leaves the check out still has the line of section 4.
+- 0149 stays as it is. Its service is asked for less.

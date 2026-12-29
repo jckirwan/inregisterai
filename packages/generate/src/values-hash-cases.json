@@ -1,0 +1,154 @@
+{
+ "note": "Written by `bun run saved-html` (0170). Do not edit.",
+ "cases": [
+  {
+   "values": {
+    "id": "post-1",
+    "block": "plan-card",
+    "props": {
+     "plan": {
+      "id": "solo",
+      "name": "Solo & \"more\" <b>",
+      "features": [
+       "One seat",
+       "Zwei Plätze"
+      ]
+     }
+    },
+    "text": {
+     "chooseLabel": "Choose Solo"
+    },
+    "language": "en"
+   },
+   "text": "{\"block\":\"plan-card\",\"id\":\"post-1\",\"language\":\"en\",\"props\":{\"plan\":{\"features\":[\"One seat\",\"Zwei Plätze\"],\"id\":\"solo\",\"name\":\"Solo & \\\"more\\\" <b>\"}},\"region\":\"\",\"slots\":[],\"text\":{\"chooseLabel\":\"Choose Solo\"}}",
+   "hash": "5871f759c0d4add3979c452e9849a2c3b388fab20edb50d22ec27e05431e4df9"
+  },
+  {
+   "values": {
+    "id": "post-1",
+    "block": "plan-card",
+    "props": {
+     "plan": {
+      "id": "solo",
+      "name": "Solo & \"more\" <b>",
+      "features": [
+       "One seat",
+       "Zwei Plätze"
+      ]
+     }
+    },
+    "text": {
+     "chooseLabel": "Choose Solo"
+    },
+    "language": "en",
+    "region": "NZ"
+   },
+   "text": "{\"block\":\"plan-card\",\"id\":\"post-1\",\"language\":\"en\",\"props\":{\"plan\":{\"features\":[\"One seat\",\"Zwei Plätze\"],\"id\":\"solo\",\"name\":\"Solo & \\\"more\\\" <b>\"}},\"region\":\"NZ\",\"slots\":[],\"text\":{\"chooseLabel\":\"Choose Solo\"}}",
+   "hash": "bdd76ad6a4d534ccd74c719293f9fe9091e1bd9fe783eaa827c10a2513d7724a"
+  },
+  {
+   "values": {
+    "id": "post-2",
+    "block": "case-form",
+    "text": {
+     "nameLabel": "Name",
+     "companyLabel": "Company",
+     "emailLabel": "Email",
+     "submitLabel": "Start"
+    },
+    "language": "fr"
+   },
+   "text": "{\"block\":\"case-form\",\"id\":\"post-2\",\"language\":\"fr\",\"props\":[],\"region\":\"\",\"slots\":[],\"text\":{\"companyLabel\":\"Company\",\"emailLabel\":\"Email\",\"nameLabel\":\"Name\",\"submitLabel\":\"Start\"}}",
+   "hash": "966d65d851ecca41e75558bca59b9d825c9f702a3fb5eeb7924d8fd92a8b7f2c"
+  },
+  {
+   "values": {
+    "id": "post-4",
+    "block": "case-wall",
+    "props": {
+     "separator": "of"
+    },
+    "slots": {
+     "items": [
+      {
+       "place": "words-1"
+      }
+     ]
+    },
+    "language": "en"
+   },
+   "text": "{\"block\":\"case-wall\",\"id\":\"post-4\",\"language\":\"en\",\"props\":{\"separator\":\"of\"},\"region\":\"\",\"slots\":{\"items\":[{\"place\":\"words-1\"}]},\"text\":[]}",
+   "hash": "5244d6ff103b707e0a6e9f3776ebacb24745512b96a183537c90457475856681"
+  },
+  {
+   "values": {
+    "id": "a",
+    "block": "b",
+    "language": "en"
+   },
+   "text": "{\"block\":\"b\",\"id\":\"a\",\"language\":\"en\",\"props\":[],\"region\":\"\",\"slots\":[],\"text\":[]}",
+   "hash": "add00ab1c02669df4a719acdff3b5cc49f4644dd300cecfc9fb608ec7856e32e"
+  },
+  {
+   "values": {
+    "id": "a",
+    "block": "b",
+    "language": "en",
+    "props": {
+     "list": [],
+     "object": {},
+     "rows": [
+      {
+       "b": 1,
+       "a": [
+        true,
+        false,
+        null
+       ]
+      }
+     ],
+     "number": 0.1,
+     "large": 1234567.25,
+     "less": -3
+    }
+   },
+   "text": "{\"block\":\"b\",\"id\":\"a\",\"language\":\"en\",\"props\":{\"large\":1234567.25,\"less\":-3,\"list\":[],\"number\":0.1,\"object\":[],\"rows\":[{\"a\":[true,false,null],\"b\":1}]},\"region\":\"\",\"slots\":[],\"text\":[]}",
+   "hash": "411aaf01bbcef20e39c614a5988a67bdd5b5d40788565daa86db5a075f0b03b4"
+  },
+  {
+   "values": {
+    "id": "a",
+    "block": "b",
+    "language": "en",
+    "text": {
+     "slash": "a/b\\c",
+     "quotes": "\"'",
+     "lines": "one\ntwo\ttab",
+     "markup": "<b>&amp;</b>",
+     "far": "Zwölf 日本 😀  ",
+     "control": "\u0001\u001f"
+    }
+   },
+   "text": "{\"block\":\"b\",\"id\":\"a\",\"language\":\"en\",\"props\":[],\"region\":\"\",\"slots\":[],\"text\":{\"control\":\"\\u0001\\u001f\",\"far\":\"Zwölf 日本 😀  \",\"lines\":\"one\\ntwo\\ttab\",\"markup\":\"<b>&amp;</b>\",\"quotes\":\"\\\"'\",\"slash\":\"a/b\\\\c\"}}",
+   "hash": "c1d5aadce3626ee172f118018c1dfb2ae177a31f1fcef60cbbd9d1789629b493"
+  },
+  {
+   "values": {
+    "id": "a",
+    "block": "b",
+    "language": "en",
+    "props": {
+     "Zed": 1,
+     "a": 1,
+     "a-b": 1,
+     "aB": 1,
+     "a1": 1,
+     "￮": 1,
+     "😀": 1
+    }
+   },
+   "text": "{\"block\":\"b\",\"id\":\"a\",\"language\":\"en\",\"props\":{\"Zed\":1,\"a\":1,\"a-b\":1,\"a1\":1,\"aB\":1,\"￮\":1,\"😀\":1},\"region\":\"\",\"slots\":[],\"text\":[]}",
+   "hash": "c398a445e779044ad46ae323b7a5b8039bf2c806ae85a3af02b9f05e13c5e7cd"
+  }
+ ]
+}

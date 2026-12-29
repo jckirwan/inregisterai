@@ -7,11 +7,12 @@ import { wordpressFiles } from '../src/wordpress.ts';
 import { webBundle } from '../src/web.ts';
 import { blockProblems } from '../../web/src/render/block-page.ts';
 import type { WebDefinition } from '../../web/src/definition.ts';
+import { filled } from './form-values.ts';
+import type { Field } from './form-values.ts';
 
 /** What a WordPress site gets from the definition: block types, their forms, and each brand as `theme.json` data (0149). */
 const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
 
-interface Field { name: string; label: string; required: boolean; control: string; options?: unknown[]; from?: string; fields?: Field[]; item?: Field; size?: boolean }
 interface Form { block: string; props: Field[]; text: Field[]; slots: { name: string; words: boolean; each?: { list: string; key: string } }[]; skipped: { name: string; why: string }[] }
 interface Index { blocks: string[]; leftOut: { name: string; why: string }[]; images: string[]; icons: string[]; routes: string[]; brands: string[]; requires: object }
 
@@ -130,25 +131,11 @@ describe('the form of a block', () => {
     expect(index.routes).toContain('/demo/pricing');
   });
 
-  /** A value a form could make: every required field filled in, and the optional ones too when `all`. */
-  const filled = (fields: readonly Field[], all: boolean): Record<string, unknown> => Object.fromEntries(fields.filter(field => all || field.required).map(field => [field.name, valueOf(field, all)]));
-  const valueOf = (field: Field, all: boolean): unknown => {
-    switch (field.control) {
-      case 'number': return 1;
-      case 'switch': return true;
-      case 'choice': return field.options?.[0] ?? (index as unknown as Record<string, string[]>)[field.from ?? '']?.[0] ?? '';
-      case 'picture': return { src: 'https://pictures.example.com/a.png', alt: 'A', ...(field.size === true ? { width: 1, height: 1 } : {}) };
-      case 'group': return filled(field.fields ?? [], all);
-      case 'rows': return [filled(field.fields ?? [], all)];
-      case 'list': return [valueOf(field.item as Field, all)];
-      default: return 'a';
-    }
-  };
   test('what a form makes fits the card, for each block offered, filled in full or as little as may be', () => {
     const web = webBundle(SAMPLE) as unknown as WebDefinition;
     for (const name of index.blocks) {
       const form = sample<Form>(`blocks/${name}/form.json`);
-      for (const all of [false, true]) expect([name, all, blockProblems(web, { block: name, props: filled(form.props, all), text: filled(form.text, all) })]).toEqual([name, all, []]);
+      for (const all of [false, true]) expect([name, all, blockProblems(web, { block: name, props: filled(index, form.props, all), text: filled(index, form.text, all) })]).toEqual([name, all, []]);
     }
   });
 });
