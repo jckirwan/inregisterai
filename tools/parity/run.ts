@@ -164,8 +164,15 @@ async function look(browser: Browser, address: string, name: string, pair: Pair,
 }
 
 /** One side of a page, once two looks in a row saw the same: every pixel, and every role after every key. */
-const side = (browser: Browser, address: string, name: string, pair: Pair, which: Side): Promise<Side1> =>
-  settled(`${name}, ${which}`, () => look(browser, address, name, pair, which), seen => JSON.stringify([hashOf(seen.closed), seen.open === undefined ? null : hashOf(seen.open), seen.steps]));
+async function side(browser: Browser, address: string, name: string, pair: Pair, which: Side): Promise<Side1> {
+  let looks = 0;
+  const seen = await settled(`${name}, ${which}`, () => {
+    looks += 1;
+    return look(browser, address, name, pair, which);
+  }, one => JSON.stringify([hashOf(one.closed), one.open === undefined ? null : hashOf(one.open), one.steps]));
+  if (looks > 2) console.log(`${name}, ${which}: held still after ${looks} looks`);
+  return seen;
+}
 
 /** A small picture for a recipe: what is drawn with a little room round it, at most 480 wide. The browser writes the WebP. */
 async function small(browser: Browser, png: Uint8Array): Promise<Uint8Array> {
