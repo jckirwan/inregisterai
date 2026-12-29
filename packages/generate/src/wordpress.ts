@@ -147,7 +147,8 @@ function slotsOf(card: BlockCard): { readonly slots: FormSlot[]; readonly skippe
 function notByItself(card: BlockCard): string | undefined {
   if (!/^[a-z][a-z0-9-]*$/.test(card.name) || card.name === SLOT) return 'its name is not one a WordPress block can have';
   // One with something beside its overlay, such as a picture that opens it, works alone.
-  if (card.composition?.every(node => node.use === 'overlay')) return 'a page opens it, and nothing in a post does';
+  const nodes = card.composition ?? [];
+  if (nodes.length > 0 && nodes.every(node => node.use === 'overlay')) return 'a page opens it, and nothing in a post does';
   if ([...nodesOf(card.composition)].some(({ node }) => node.use === 'skip-link' || (node.use === 'region' && node.props?.['kind'] === 'main'))) return 'it is the frame of a whole page';
   const events = Object.keys(card.events ?? {});
   // A block that holds a value of its own works alone, and says what happened to a page that listens.
