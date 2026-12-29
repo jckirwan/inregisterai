@@ -139,7 +139,7 @@ try {
       for (const { from, ms } of tasks.filter(task => task.ms > 20)) console.log(`task at ${((from - (wake?.ts ?? 0)) / 1000).toFixed(0)} ms from the wake: ${ms.toFixed(0)} ms, of it script ${named(['FunctionCall', 'EvaluateScript', 'RunMicrotasks'], from, from + ms * 1000)}, style ${named(['UpdateLayoutTree'], from, from + ms * 1000)}, layout ${named(['Layout'], from, from + ms * 1000)}, before paint ${named(['PrePaint', 'Paint', 'Layerize', 'Commit'], from, from + ms * 1000)}`);
     }
     const total = (names: readonly string[]): number => main.filter(event => names.includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0);
-    const { define = 0, layer = 0, draw = 0, live = 0, records = 0 } = seen.spent ?? {};
+    const { define = 0, layer = 0, draw = 0, live = 0, records = 0, asked = 0 } = seen.spent ?? {};
     const runs = seenRuns.get(way) ?? [];
     seenRuns.set(way, runs);
     runs.push({
@@ -149,6 +149,8 @@ try {
       'the atoms defined and woken': define,
       // Only `ir-page` draws inside the layer's `whileDrawing`, which is what says how long it took.
       ...(way === 'ir-page' ? { 'the first draw over what is there': draw } : {}),
+      // Its answers were primed, then marked old once: one request each. Only `ir-page` follows its calls here.
+      ...(way === 'ir-page' ? { 'the most times one call was asked': asked } : {}),
       'live, after the wake began': live,
       'style and layout before the wake': events.filter(event => event.tid === wake?.tid && event.pid === wake.pid && event.ts < wake.ts && ['UpdateLayoutTree', 'Layout'].includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0),
       'style, from the wake on': total(['UpdateLayoutTree']),
@@ -186,7 +188,7 @@ for (const way of wanted) {
     const seen = middle(values as number[]);
     if (seen <= most) continue;
     over += 1;
-    console.log(`FAIL ${way}, ${name}: ${seen.toFixed(0)} ms is over its budget of ${most} ms. ${why}`);
+    console.log(`FAIL ${way}, ${name}: ${seen.toFixed(0)} is over its budget of ${most}. ${why}`);
   }
 }
 if (largest !== '') console.log(`\nlargest paint, last run: ${largest}`);

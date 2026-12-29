@@ -82,8 +82,11 @@ export interface Cache {
   /**
    * Marks every entry of these calls old, and fetches again those someone is listening to. This is what a person's action
    * asks for, so a failed entry is tried again at once and not after its wait.
+   *
+   * A request on its way may have been read before the change, so one more follows it, never beside it (0148). Whoever
+   * knows when the change was gives `since`, what `fetches()` said then: a request begun after it has the change already.
    */
-  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>): void;
+  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>, since?: number): void;
   /**
    * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
    * away when it comes, and nothing is fetched again until someone asks. With `asked`, a visitor has left or changed:
@@ -122,6 +125,19 @@ export function stableText(value: unknown): string {
   return JSON.stringify(value) ?? 'null';
 }
 
+/** The input as it is sent: a field that is not set is not there. */
+function sent(value: unknown): unknown {
+  if (Array.isArray(value)) return value.map(sent);
+  if (typeof value !== 'object' || value === null || !isPlain(value)) return value;
+  return Object.fromEntries(Object.entries(value).flatMap(([name, inner]) => (inner === undefined ? [] : [[name, sent(inner)]])));
+}
+
+/** The words of a question. No input, an empty one and one with no field set are sent alike, so they are one question (0148). */
+function questionOf(input: unknown): string {
+  const text = stableText(sent(input ?? null));
+  return text === '{}' ? 'null' : text;
+}
+
 /** The same answer: the same plain data, whatever order its fields came in. */
 function sameAnswer(one: unknown, two: unknown): boolean {
   if (Object.is(one, two)) return true;
@@ -152,12 +168,18 @@ interface Entry {
   endLive: (() => void) | undefined;
   /** Tries a failed entry again when its back-off is over, while someone listens. */
   retryTimer: ReturnType<typeof setTimeout> | undefined;
+  /** Which fetch, counted over the whole cache, was the last begun for this entry. */
+  began: number;
+  /** It has no live key of its own, and hears of changes on its call's `any` key (`FOLLOW_SHARE`). */
+  past: boolean;
   /** Goes up each time the entry is forgotten, so an answer to an older fetch is not kept. */
   turn: number;
 }
 
 interface Group {
   entries: number;
+  /** How many of them are past the share. The `any` key is followed while there is one. */
+  past: number;
   readonly stops: (() => void)[];
   any: (() => void) | undefined;
 }
@@ -174,7 +196,7 @@ export function createCache(options: CacheOptions): Cache {
   let settling: ReturnType<typeof setTimeout> | undefined;
   const groups = new Map<string, Group>();
 
-  const keyOf = (call: string, input: unknown): string => `${call}\u0000${stableText(input ?? null)}`;
+  const keyOf = (call: string, input: unknown): string => `${call}\u0000${questionOf(input)}`;
   const callOf = (name: string): Call | undefined => (Object.hasOwn(options.calls(), name) ? options.calls()[name] : undefined);
   const freshMs = (call: string): number => (callOf(call)?.fresh ?? DEFAULT_FRESH) * 1000;
 
@@ -205,8 +227,12 @@ export function createCache(options: CacheOptions): Cache {
     else if (entry.listeners.size > 0) void fetchEntry(entry);
   };
 
-  const markCall = (call: string): void => {
-    for (const entry of entries.values()) if (entry.call === call) markOld(entry);
+  /**
+   * A signal for a call. The registry sends each one on the call's `any` key as well, so an entry goes by one or the other,
+   * and one change does not ask it twice (0148).
+   */
+  const markCall = (call: string, past: boolean): void => {
+    for (const entry of entries.values()) if (entry.call === call && entry.past === past) markOld(entry);
   };
 
   /** Follows the live keys that tell this entry its data changed. Only for a call that declares `changes`. */
@@ -216,15 +242,18 @@ export function createCache(options: CacheOptions): Cache {
     if (follow === undefined || by === undefined) return;
     let group = groups.get(entry.call);
     if (group === undefined) {
-      group = { entries: 0, stops: [follow(changedKey(entry.call), () => markCall(entry.call))], any: undefined };
+      group = { entries: 0, past: 0, stops: [follow(changedKey(entry.call), () => markCall(entry.call, false))], any: undefined };
       groups.set(entry.call, group);
     }
     const mine = group;
     mine.entries += 1;
     let stopped = false;
     let stopHash: (() => void) | undefined;
-    if (mine.entries > FOLLOW_SHARE) mine.any ??= follow(changedKey(entry.call, 'any'), () => markCall(entry.call));
-    else {
+    entry.past = mine.entries > FOLLOW_SHARE;
+    if (entry.past) {
+      mine.past += 1;
+      mine.any ??= follow(changedKey(entry.call, 'any'), () => markCall(entry.call, true));
+    } else {
       void entryHash(entry.call, by, entry.input as Record<string, unknown> | undefined, options.salt?.()).then(hash => {
         if (!stopped) stopHash = follow(changedKey(entry.call, hash), () => markOld(entry));
       });
@@ -233,7 +262,8 @@ export function createCache(options: CacheOptions): Cache {
       stopped = true;
       stopHash?.();
       mine.entries -= 1;
-      if (mine.entries <= FOLLOW_SHARE && mine.any !== undefined) {
+      if (entry.past) mine.past -= 1;
+      if (mine.past === 0 && mine.any !== undefined) {
         mine.any();
         mine.any = undefined;
       }
@@ -336,7 +366,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, dropTimer: undefined, unwatch: undefined, endLive: undefined, retryTimer: undefined, turn: 0 };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, dropTimer: undefined, unwatch: undefined, endLive: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -388,6 +418,7 @@ export function createCache(options: CacheOptions): Cache {
     // A visitor's call while no one is signed in is not made. It is fetched when someone signs in.
     if (options.mayHold?.(entry.call) === false) return Promise.resolve();
     started += 1;
+    entry.began = started;
     publish(entry, { fetching: true });
     const turn = entry.turn;
     const stop = new AbortController();
@@ -492,9 +523,10 @@ export function createCache(options: CacheOptions): Cache {
       if (after.status === 'ready') return after.value;
       throw new Error(after.error ?? `The call "${call}" failed.`);
     },
-    invalidate(calls, where) {
+    invalidate(calls, where, since) {
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call)) continue;
+        if (since !== undefined && entry.began > since) continue;
         if (where !== undefined && !Object.entries(where).every(([field, wanted]) => ownValue(entry.input as Record<string, unknown> | undefined, field) === wanted)) continue;
         if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
         entry.retryTimer = undefined;

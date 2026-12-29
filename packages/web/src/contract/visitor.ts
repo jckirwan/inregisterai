@@ -361,6 +361,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
     subject = who;
     writeOwner(who);
     const arrived = status() !== 'signed-in';
+    // Whoever asks as the status changes asks as this visitor already, so it is not asked again below (0148).
+    const asOf = options.cache().fetches();
     if (arrived) {
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. A slice that joins later reads its own.
@@ -373,7 +375,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (arrived) channel?.postMessage({ kind: 'signed-in', subject });
     } else if (!told.relayed && told.who !== who) channel?.postMessage({ kind: 'signed-in', subject, relayed: true });
     // What waited for a visitor, or was the last one's, is fetched now.
-    if (arrived) options.cache().invalidate(visitorCalls);
+    if (arrived) options.cache().invalidate(visitorCalls, undefined, asOf);
   };
 
   /** The gateway says no one is signed in. */
