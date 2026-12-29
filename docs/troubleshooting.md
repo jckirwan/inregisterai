@@ -529,6 +529,19 @@ An action that was asked for and not done is always said on the console, and `on
 | `429 slow_down` | More than 40 sign-in requests a minute from one address | Wait a minute |
 | Signed in but cannot write | The login is not in `INREGISTER_WRITERS`, or the `login:id` number differs | Add it and restart |
 
+## `POST /changed` answers an error
+
+| Message | Cause | Fix |
+|---|---|---|
+| `404: This registry has no backend key, so it takes no change signals.` | `INREGISTER_BACKEND_KEY` is not set | Set it on the registry, and give the backend the same key |
+| `401: Send the backend key as "Authorization: Bearer <key>".` | No key, or another one, such as the write key | Send the backend key |
+| `403: A page cannot send change signals.` | The request has an `Origin`, so it came from a page | Send it from the backend |
+| `400: changes[0] has no "version".` | The backend does not say which version the data now has. Before 0.23.0 it could leave it out | Send the number the call's answer gives in its version field, such as `"version": 18` |
+| `400: changes[0].version must be a whole number from 0 to 9007199254740991, sent as a number and not as text.` | Text such as `"18"`, a fraction, a number below 0, or one too large to be exact | Send a whole number that grows with every change |
+| `400: changes[0].call must name a call whose "changes" is set in contract/calls.json.` | The call is not in the contract, or has no `changes` | Add `changes` to the call, or correct the name |
+
+It answers `202` and pages do not ask again? The log says `not sent on: each gave a version lower than one already heard`. The version went down, as when a count started again. Go on from a greater number, or start the registry again. [More on versions](registry.md#the-backends-change-signals).
+
 ## Accessibility gate
 
 | You see | Fix |
