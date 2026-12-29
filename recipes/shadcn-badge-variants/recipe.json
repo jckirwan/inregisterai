@@ -13,7 +13,7 @@
         "variant=outline": "badge variant: shadcn.outline"
       },
       "parity": {
-        "visual": 4.24,
+        "visual": 4.83,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -41,7 +41,7 @@
     }
   ],
   "parity": {
-    "visual": 4.24,
+    "visual": 4.83,
     "behaviourDiffs": 0
   },
   "notes": "A variant set, not a composition: register it with the badge and use it as \"variant\": \"secondary\". Needs the brand to set --wash-muted, --wash-danger, --wash-clear and the edge steps, or take the defaults."

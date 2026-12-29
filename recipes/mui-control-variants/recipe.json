@@ -10,7 +10,7 @@
         "label (FormControlLabel)": "checkbox variant: mui.standard"
       },
       "parity": {
-        "visual": 3.48,
+        "visual": 9.18,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -27,8 +27,8 @@
         "label (FormControlLabel)": "radio variant: mui.standard"
       },
       "parity": {
-        "visual": 7.88,
-        "behaviourDiffs": 1
+        "visual": 77.71,
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/mui-radio-group-reference.webp",
@@ -44,8 +44,8 @@
         "label (FormControlLabel)": "switch variant: mui.standard"
       },
       "parity": {
-        "visual": 0,
-        "behaviourDiffs": 1
+        "visual": 86.94,
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/mui-switch-reference.webp",
@@ -64,8 +64,8 @@
     }
   ],
   "parity": {
-    "visual": 7.88,
-    "behaviourDiffs": 1
+    "visual": 86.94,
+    "behaviourDiffs": 0
   },
   "notes": "Three variant sets, one for each atom. Register the folder and write \"variant\": \"standard\" on the use."
 }

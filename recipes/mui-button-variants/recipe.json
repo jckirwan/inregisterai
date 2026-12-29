@@ -12,7 +12,7 @@
         "variant=contained": "button variant: mui.contained"
       },
       "parity": {
-        "visual": 4.67,
+        "visual": 19.1,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -63,7 +63,7 @@
     }
   ],
   "parity": {
-    "visual": 4.67,
+    "visual": 19.1,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the button atom. The emphasis steps are the brand's, so a brand restyles all three."

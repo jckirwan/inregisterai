@@ -6,7 +6,10 @@
       "component": "Avatar",
       "importFrom": "@mui/material/Avatar",
       "page": "mui-avatar",
-      "parity": null,
+      "parity": {
+        "visual": 95,
+        "behaviourDiffs": 1
+      },
       "screenshots": {
         "reference": "shots/mui-avatar-reference.webp",
         "inregisterai": "shots/mui-avatar-inregisterai.webp"
@@ -16,6 +19,9 @@
       }
     }
   ],
-  "parity": null,
+  "parity": {
+    "visual": 95,
+    "behaviourDiffs": 1
+  },
   "notes": "A variant set for the avatar atom: the three shapes of the MUI Avatar. Each is a step of the brand's corner scale."
 }

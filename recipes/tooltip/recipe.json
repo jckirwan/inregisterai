@@ -12,9 +12,9 @@
       },
       "events": {},
       "parity": {
-        "visual": 31.99,
-        "visualOpen": 2.83,
-        "behaviourDiffs": 0
+        "visual": 36.66,
+        "visualOpen": 91.97,
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/shadcn-tooltip-reference.webp",
@@ -32,8 +32,8 @@
       },
       "events": {},
       "parity": {
-        "visual": 0,
-        "visualOpen": 19.65,
+        "visual": 60,
+        "visualOpen": 61.55,
         "behaviourDiffs": 1
       },
       "screenshots": {
@@ -43,7 +43,7 @@
     }
   ],
   "parity": {
-    "visual": 31.99,
+    "visual": 60,
     "behaviourDiffs": 1
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."

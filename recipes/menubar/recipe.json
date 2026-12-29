@@ -15,7 +15,8 @@
         "MenubarItem onSelect": "on press on the item"
       },
       "parity": {
-        "visual": 8.03,
+        "visual": 89.74,
+        "visualOpen": 54.93,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -25,7 +26,7 @@
     }
   ],
   "parity": {
-    "visual": 8.03,
+    "visual": 89.74,
     "behaviourDiffs": 0
   },
   "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."

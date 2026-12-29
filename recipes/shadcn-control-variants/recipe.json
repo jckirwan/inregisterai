@@ -10,7 +10,7 @@
         "label (font-medium leading-none)": "checkbox variant: shadcn.labelled"
       },
       "parity": {
-        "visual": 7.69,
+        "visual": 8.23,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -27,7 +27,7 @@
         "label": "radio variant: shadcn.labelled"
       },
       "parity": {
-        "visual": 3.16,
+        "visual": 12.98,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -44,7 +44,7 @@
         "label": "switch variant: shadcn.labelled"
       },
       "parity": {
-        "visual": 26.26,
+        "visual": 34.83,
         "behaviourDiffs": 0
       },
       "screenshots": {
@@ -54,7 +54,7 @@
     }
   ],
   "parity": {
-    "visual": 26.26,
+    "visual": 34.83,
     "behaviourDiffs": 0
   },
   "notes": "Three variant sets, one for each atom. Register the folder and write \"variant\": \"labelled\" on the use."
