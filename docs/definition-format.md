@@ -258,7 +258,7 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. In the sa
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
-`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
+`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. `wordpress/`, for [a WordPress site](wordpress.md), is written only when `wordpress` is named. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry
 
@@ -1089,6 +1089,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form (Laravel: words and scales only). Swift and MAUI carry a brand's [dark side](brands.md#the-dark-side-outside-the-web) and its [more contrast sides](brands.md#more-contrast-outside-the-web). Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `wordpress/` | Only when `targets` names `wordpress`: a block type and a form for each composition an editor can use, and each brand as `theme.json` data ([guide](wordpress.md)) |
 | `contract/names.ts`, `client.ts` | Typed names (with `HelperName`), and a plain client with `ApiError` |
 | `contract/rtk.ts` | The same contract on Redux Toolkit. Written only when `inregister.json` has `"rtk": true`, because it needs `@reduxjs/toolkit` |
 

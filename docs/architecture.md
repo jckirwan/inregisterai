@@ -210,7 +210,7 @@ The subscribers are held inside the registry process. A second copy would not te
 | Question | Where |
 |---|---|
 | What counts as a problem? | `packages/check/src/*.ts`. Codes are grouped by area in `problem.ts` |
-| What is written for each platform? | `packages/generate/src/web.ts`, `phones.ts`, `contract.ts`, `card-schema.ts` |
+| What is written for each platform? | `packages/generate/src/web.ts`, `phones.ts`, `contract.ts`, `card-schema.ts`, `wordpress.ts` |
 | How is a page drawn? | `packages/web/src/render/render-page.ts` |
 | How does a change get in? | `packages/service/src/registry.ts` |
 | How is it served? | `packages/service/src/live.ts` |
