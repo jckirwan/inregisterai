@@ -21,7 +21,6 @@ import DialogTitle from '@mui/material/DialogTitle';
 import Drawer from '@mui/material/Drawer';
 import FormControl from '@mui/material/FormControl';
 import FormControlLabel from '@mui/material/FormControlLabel';
-import FormLabel from '@mui/material/FormLabel';
 import InputLabel from '@mui/material/InputLabel';
 import Link from '@mui/material/Link';
 import List from '@mui/material/List';
@@ -98,8 +97,8 @@ export const pages: Readonly<Record<string, Page>> = {
   'mui-pagination': w => <Pagination aria-label={w.label} count={3} defaultPage={2} />,
   'mui-popover': w => <Opens words={w} variant="contained" show={(open, from, close) => <Popover open={open} anchorEl={from} onClose={close} anchorOrigin={{ vertical: 'bottom', horizontal: 'left' }}><Typography sx={{ p: 2 }}>{w.note}</Typography></Popover>} />,
   'mui-radio-group': w => (
-    <FormControl><FormLabel id="size">{w.label}</FormLabel>
-      <RadioGroup aria-labelledby="size" defaultValue="small" name="size">{['small', 'medium', 'large'].map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={w[value]} />)}</RadioGroup>
+    <FormControl>
+      <RadioGroup aria-label={w.label} defaultValue="small" name="size">{['small', 'medium', 'large'].map(value => <FormControlLabel key={value} value={value} control={<Radio />} label={w[value]} />)}</RadioGroup>
     </FormControl>
   ),
   'mui-select': w => (

@@ -6,6 +6,7 @@
  *   bun run parity --only mui-chip    one page
  *   bun run parity --write            writes the figures and the pictures into the recipes
  *   bun run parity --pin             takes shadcn/ui as it is now, and writes its hashes
+ *   bun run parity --serve           opens both sides of every page, to look at
  *   bun run parity --again            uses the libraries and the release an earlier run left in tools/parity/out/
  *
  * Both sides are drawn in Chromium, in a page of their own, with the same words. The figures are the ones CI's machine gives:
@@ -95,7 +96,7 @@ function serve(kit: Kit): { readonly address: string; stop(): Promise<void> } {
       if (first === 'inregisterai' && pair !== undefined) return html(oursHtml(rest[0] ?? '', pair));
       if (first === 'reference' && pair !== undefined) {
         const sheet = pair.library === 'shadcn' ? '<link rel="stylesheet" href="/reference.css">' : '';
-        return html(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${rest[0]}</title><link rel="stylesheet" href="/fonts.css">${sheet}</head><body style="margin:0"><main style="padding:24px;font-family:${pair.library === 'shadcn' ? "'Geist Variable'" : 'Roboto'},sans-serif"><div id="pane"></div></main><script type="module" src="/script/${pair.library}-entry.js"></script></body></html>`);
+        return html(`<!doctype html><html lang="en"><head><meta charset="utf-8"><title>${rest[0]}</title><link rel="stylesheet" href="/fonts.css">${sheet}</head><body style="margin:0"><main style="padding:24px;font-family:${pair.library === 'shadcn' ? "'Geist Variable'" : 'Roboto'},sans-serif"><div id="pane"></div></main><script type="module" src="/script/${pair.library === 'shadcn' ? 'shadcn' : 'mui'}-entry.js"></script></body></html>`);
       }
       const folder = folders[first];
       const file = folder === undefined || rest.includes('..') ? undefined : Bun.file(join(folder, ...rest));
@@ -269,6 +270,11 @@ const names = Object.keys(PAIRS).filter(name => only === undefined || name === o
 if (names.length === 0) throw new Error(`There is no page called "${only}". The pages are in tools/parity/pairs.ts.`);
 mkdirSync(OUT, { recursive: true });
 const kit = await prepare(process.argv.includes('--again'), process.argv.includes('--pin'));
+if (process.argv.includes('--serve')) {
+  const { address } = serve(kit);
+  console.log(`Each page is at ${address}/reference/<page> and ${address}/inregisterai/<page>, until this is stopped.`);
+  await new Promise(() => {});
+}
 const { report, failed } = await measure(names, kit);
 if (process.argv.includes('--write')) write(report, MEASURED);
 
