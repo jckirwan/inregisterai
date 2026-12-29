@@ -55,6 +55,7 @@ import type { GivenBlock } from '../../web/src/render/block-page.ts';
 import type { WebDefinition } from '../../web/src/definition.ts';
 import { piecesOf } from '@inregister/definition';
 import { readLimited } from './body.ts';
+import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MOST_NESTED, nestsPast } from '@inregister/definition/depth';
 import { logLine, plainLog } from './log-line.ts';
 import { DrawFailed, DrawTooLong, PageDrawer } from './drawer.ts';
@@ -81,8 +82,8 @@ const BODY_WAIT = 10_000;
 export const MAX_BLOCKS = 50;
 /** How long an ask for many blocks may go on starting new ones, in milliseconds. The rest say they were not drawn. */
 export const BLOCKS_WAIT = 20_000;
-/** The smaller limits of a hosted service (0149): the HTML of one block, the asks waiting, and the blocks drawn in a minute. */
-export const HOSTED_LIMITS = { html: 1024 * 1024, waiting: 8, perMinute: 600 } as const;
+/** The smaller limits of a hosted service (0149): the HTML of one block, the asks waiting, the blocks drawn in a minute, and the refusals one address is told in a minute before its key is known. */
+export const HOSTED_LIMITS = { html: 1024 * 1024, waiting: 8, perMinute: 600, strangers: 60 } as const;
 const MINUTE = 60_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -133,7 +134,10 @@ export interface DrawServiceOptions {
   readonly definition: Readonly<Record<string, unknown>>;
   /** The registry to follow, such as `https://registry.example.com`. Left out, pages are drawn from `definition` alone. */
   readonly follow?: string;
-  /** The key of the project `follow` names (0123). With it, a one-time code is asked for before every connect. */
+  /**
+   * The project's key (0123). With `follow`, a one-time code is asked for with it before every connect. Give it without `follow` too:
+   * a hosted service refuses to start when it is the same as `key`.
+   */
   readonly followKey?: string;
   /** The key a request shows. At least LEAST_DRAW_KEY characters. */
   readonly key: string;
@@ -151,7 +155,7 @@ export interface DrawServiceOptions {
    */
   readonly hosted?: { readonly host: string; readonly listen?: string };
   /** For tests: smaller limits. */
-  readonly limits?: { readonly body?: number; readonly html?: number; readonly wait?: number; readonly waiting?: number; readonly bodyWait?: number; readonly blocksWait?: number; readonly perMinute?: number };
+  readonly limits?: { readonly body?: number; readonly html?: number; readonly wait?: number; readonly waiting?: number; readonly bodyWait?: number; readonly blocksWait?: number; readonly perMinute?: number; readonly strangers?: number };
 }
 
 export interface DrawService {
@@ -161,7 +165,7 @@ export interface DrawService {
 }
 
 /** How an ask went, and what it was for, as the log says it: a page's or a composition's name, or a count. */
-type Outcome = { readonly status: number; readonly page?: string };
+type Outcome = { readonly status: number; readonly page?: string; /** Not logged. */ readonly quiet?: true };
 type Refuse = (status: number, error: string, extra?: Readonly<Record<string, string>>) => Outcome;
 
 /** Compared by their hashes, so neither the time taken nor the length tells anything of the key. */
@@ -187,7 +191,7 @@ function hostedAt({ host, listen = '127.0.0.1' }: { readonly host: string; reado
   if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(host)) throw new Error('A hosted service needs the host name it is asked by, such as: --hosted draw.example.com');
   if (isIP(listen) === 0) throw new Error('The address to listen on must be an IP address, such as: --listen 0.0.0.0');
   // The project's key changes the design. A site that only needs blocks drawn must never hold it.
-  if (key === followKey) throw new Error("The draw key must not be the project's key. Make another with: openssl rand -hex 32");
+  if (followKey !== undefined && sameKey(key, followKey)) throw new Error("The draw key must not be the project's key. Make another with: openssl rand -hex 32");
   return { host: host.toLowerCase(), listen };
 }
 
@@ -222,9 +226,10 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   // The browser of such a site follows nothing, so a page drawn here from the registry's definition would not be the one it has.
   if (options.follow !== undefined && options.definition['fixed'] === true) throw new Error('This site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so its pages follow no registry. Take "fixedAtBuild" out and build again to follow one, which is the normal way, or start without --follow.');
   let definition = options.definition as unknown as DrawnDefinition;
-  const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = hosted === undefined ? MAX_DRAW_HTML : HOSTED_LIMITS.html, wait = DRAW_WAIT, waiting: mostWaiting = hosted === undefined ? MAX_DRAW_WAITING : HOSTED_LIMITS.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute } = options.limits ?? {};
+  const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = hosted === undefined ? MAX_DRAW_HTML : HOSTED_LIMITS.html, wait = DRAW_WAIT, waiting: mostWaiting = hosted === undefined ? MAX_DRAW_WAITING : HOSTED_LIMITS.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute, strangers = HOSTED_LIMITS.strangers } = options.limits ?? {};
   const released = options.release === undefined ? {} : { release: options.release };
   const allowance = hosted === undefined ? undefined : new Allowance(perMinute);
+  const knocks = hosted === undefined ? undefined : new RateWindow(strangers, MINUTE);
   const beside = hosted === undefined ? BESIDE : BESIDE_HOSTED;
   const log = plainLog(options.log ?? ((): void => undefined));
   const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: DRAW_MEMORY, held });
@@ -344,17 +349,20 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     // For the host's own check that it runs. It says nothing else, and is asked by whatever name and way the host likes.
     if (hosted !== undefined && request.url === '/health' && request.method === 'GET') {
       answer(response, 200, '{"ok":true}', 'application/json; charset=utf-8');
-      return { status: 200 };
+      return { status: 200, quiet: true };
     }
+    /** Refuses an ask that has not shown the key. One address that goes on is told only that, and is not logged, so it cannot fill the log. It never holds back an ask with the key. */
+    const turnAway: Refuse = (status, error, extra) =>
+      knocks?.over(addressGroup(clientAddress(request, true))) === true ? { ...refuse(429, 'Too many asks without the key.', { 'retry-after': '60' }), quiet: true } : refuse(status, error, extra);
     const named = (request.headers.host ?? '').toLowerCase();
-    if (hosted === undefined && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(named)) return refuse(403, 'This answers only its own machine.');
-    if (hosted !== undefined && named !== hosted.host && named !== `${hosted.host}:443`) return refuse(403, 'This does not answer to that name.');
+    if (hosted === undefined && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(named)) return turnAway(403, 'This answers only its own machine.');
+    if (hosted !== undefined && named !== hosted.host && named !== `${hosted.host}:443`) return turnAway(403, 'This does not answer to that name.');
     // The last entry is the one the proxy in front wrote. Any before it are the caller's.
-    if (hosted !== undefined && String(request.headers['x-forwarded-proto'] ?? '').split(',').at(-1)?.trim().toLowerCase() !== 'https') return refuse(403, 'This answers over https only.');
+    if (hosted !== undefined && String(request.headers['x-forwarded-proto'] ?? '').split(',').at(-1)?.trim().toLowerCase() !== 'https') return turnAway(403, 'This answers over https only.');
     // A browser says where a request came from, and a page's script cannot leave that out. No browser has a reason to ask here.
-    if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined) return refuse(403, 'This answers a server, never a browser.');
+    if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined) return turnAway(403, 'This answers a server, never a browser.');
     const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
-    if (shown === undefined || !sameKey(shown, options.key)) return refuse(401, 'Send the key as "Authorization: Bearer <key>".', { 'www-authenticate': 'Bearer' });
+    if (shown === undefined || !sameKey(shown, options.key)) return turnAway(401, 'Send the key as "Authorization: Bearer <key>".', { 'www-authenticate': 'Bearer' });
     if (hosted !== undefined && request.headers.cookie !== undefined) return refuse(400, "Send no cookie. A visitor's request must never be passed on.");
     if (request.url === '/pieces') {
       if (request.method !== 'GET') return refuse(405, 'Use GET.', { allow: 'GET' });
@@ -506,7 +514,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   const server = createServer(hosted === undefined ? {} : { headersTimeout: bodyWait, requestTimeout: 2 * bodyWait, connectionsCheckingInterval: 5_000 }, (request, response) => {
     const start = Date.now();
     handle(request, response).then(
-      ({ status, page }) => log(`draw: ${page ?? '-'} ${status} ${Date.now() - start}ms`),
+      ({ status, page, quiet }) => (quiet === true ? undefined : log(`draw: ${page ?? '-'} ${status} ${Date.now() - start}ms`)),
       () => {
         log(`draw: - 400 ${Date.now() - start}ms`);
         response.destroy();
@@ -567,12 +575,12 @@ export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOp
   if (file === undefined || rest.length > 1 || file.startsWith('--') || !Number.isInteger(port) || port < 0 || port > 65535 || (listen !== undefined && host === undefined)) throw new Error(`Use: ${DRAW_USAGE}`);
   const key = process.env['INREGISTER_DRAW_KEY'] ?? '';
   if (key === '') throw new Error('Set INREGISTER_DRAW_KEY to a key of your own, and give your server the same one. Make one with: openssl rand -hex 32');
-  // The drawing process inherits the environment, and has no use for the key.
+  // Taken out of the environment once read, so nothing started from here is given it.
   delete process.env['INREGISTER_DRAW_KEY'];
-  // For a project on a hosted registry. A shared registry asks for none.
+  // For a project on a hosted registry. A shared registry asks for none. Handed over with or without --follow, so it is always held against the draw key.
   const followKey = process.env['INREGISTER_PROJECT_KEY'] ?? '';
   delete process.env['INREGISTER_PROJECT_KEY'];
-  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(host === undefined ? {} : { hosted: { host, ...(listen === undefined ? {} : { listen }) } }), ...(follow === undefined ? {} : { follow }), ...(follow === undefined || followKey === '' ? {} : { followKey }), log: line => console.error(line) });
+  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(host === undefined ? {} : { hosted: { host, ...(listen === undefined ? {} : { listen }) } }), ...(follow === undefined ? {} : { follow }), ...(followKey === '' ? {} : { followKey }), log: line => console.error(line) });
   const drawnAt = host === undefined ? `Pages are drawn at ${service.url}/draw, for this machine only.` : `Public blocks are drawn at https://${host}/draw and https://${host}/draw-blocks. It listens at ${service.url}, for a proxy in front of it that ends TLS.`;
   console.error(`${drawnAt}${follow === undefined ? ' No registry is followed (--follow), so a change needs a new build and a restart.' : ''}`);
   return new Promise(resolve => {

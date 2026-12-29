@@ -23,7 +23,7 @@ inregister draw web/definition.json --port 4180 \
 | `--listen <address>` | The IP address it listens on. Left out, it is `127.0.0.1`, for a proxy on the same machine. A container host often needs `0.0.0.0` |
 | `--follow <address>` | The registry it follows, so an accepted change is in the next block it draws |
 | `INREGISTER_DRAW_KEY` | The key your site shows. At least 32 characters. It can only draw |
-| `INREGISTER_PROJECT_KEY` | For a project on a hosted registry, to follow it. The service does not start when the two keys are the same |
+| `INREGISTER_PROJECT_KEY` | For a project on a hosted registry, to follow it. The service does not start when the two keys are the same, whether or not it follows a registry |
 
 The proxy must:
 
@@ -97,8 +97,8 @@ The service cannot tell a draft from a published post. These are yours to keep:
 | `400` | A cookie, no `"public": true`, a field it does not take, a block that does not fit its card, a list of more than 50, an id given twice |
 | `404` | A name that is not a composition of the definition |
 | `408`, `413` | A body that takes over 10 seconds, or is over 1 MB |
-| `429` | Over 600 blocks in a minute |
+| `429` | Over 600 blocks in a minute. Also an address refused over 60 times in a minute without the key. That is not logged, and never holds back an ask with the key |
 | `500`, `504` | A block that cannot be drawn, comes to over 1 MB, or takes over 5 seconds. An ask starts no new block after 20 seconds |
 | `503` | Too many asks are waiting. Ask again |
 
-It keeps nothing it is sent, says `no-store` on every answer, and logs a count, a status and a time. What is still a risk is listed in [the record](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md#what-is-still-a-risk). Read it before you run one: above all, whoever takes over the service can write HTML into every site that saves its answers.
+It keeps nothing it is sent, says `no-store` on every answer, and logs a count, a status and a time. The process that draws is given a short list of environment variables, such as `PATH` and `TZ`, so nothing else set on the host reaches it. What is still a risk is listed in [the record](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md#what-is-still-a-risk). Read it before you run one: above all, whoever takes over the service can write HTML into every site that saves its answers.
