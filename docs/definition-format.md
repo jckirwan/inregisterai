@@ -277,10 +277,11 @@ Only atoms are coded ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-
 | IR719 | A site's atom for a control one of the product's atoms already makes. The message names the atom to compose |
 | IR720 | A coded card above atom level |
 | IR721 | An atom's code makes an `ir-` element, so another atom or another of itself. Write a composition that places both ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
+| IR723 | A site's own atom that draws what the product's atoms already are, whatever its `alsoMakes` says: a whole atom (`h3`, `img`, `video`, `form`, `nav`...), parts of two atoms (`p` and `li`), or a plain element given a role such as `button` or `heading`. A chart may list the parts of one, such as `ul` and `li` for its figures. Write a composition that places both ([0137](decisions/0137-a-sites-atom-and-also-makes.md)) |
 
 IR703, IR704, IR705, IR710 and IR711 read what a coded block was made from. They are gone, and their numbers are not used again.
 
-The check reads the code as text, with patterns. It does not run it, and it does not follow what the file imports.
+The check reads the code as text, with patterns. It does not run it. It reads the files the code imports from its own folder too.
 
 ### Other names
 

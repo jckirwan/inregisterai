@@ -13,6 +13,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - IR687: `changes.version` must name a text or a number at the top of what the call returns.
 - An action may name the `version` field of its call's answer, beside `invalidates`: the version its change made. When the backend's signal reaches the page before the action's own answer, the page has asked already, and it does not ask again if what it got has that version. So an action and its signal are one request in either order ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
+- IR723: a site's own atom draws one new thing. It may give a reason in `alsoMakes` for the parts of one of the product's atoms, such as a chart's own list of figures. A whole atom, such as a heading or a picture, or parts of two atoms, is a block, and is refused, as is a plain element given a role such as `button`. Write it as a composition ([0137](docs/decisions/0137-a-sites-atom-and-also-makes.md), #464).
 
 ### Changed
 

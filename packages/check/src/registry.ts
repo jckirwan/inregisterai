@@ -34,6 +34,7 @@ import type { Card } from './walk.ts';
  * IR720 a coded card above atom level: only atoms are coded (0053, 0128)
  * IR721 an atom's code makes an element of the shared list, an `ir-` element: what joins atoms is a composition (0128)
  * IR722 an atom's code is built on the class of another card, so it draws that atom too (0128)
+ * IR723 a site's own atom draws what one of the product's atoms is, or parts of two of them, whatever its `alsoMakes` says (0137)
  *
  * The rules of an atom's code also read the files it imports from its card's own folder (`codeBeside`).
  *
@@ -322,6 +323,8 @@ export interface Made {
   readonly unreadable: readonly string[];
   /** The `ir-` elements whose class the code extends, once each. */
   readonly builtOn: readonly string[];
+  /** The roles typed into the code, once each. */
+  readonly roles: readonly string[];
 }
 
 const MAKER_NAMES = 'createElement|inner|wrap';
@@ -441,7 +444,13 @@ function readMadeBy(source: string, names: readonly string[]): Made {
   if (PARSES_TEXT.test(code) || /\b(?:cloneNode|importNode)\b/.test(code)) {
     unreadable.add(MARKUP);
   }
-  return { elements: [...elements], atoms, builtOn, unreadable: [...unreadable] };
+  return { elements: [...elements], atoms, builtOn, unreadable: [...unreadable], roles: rolesIn(code) };
+}
+
+/** The roles code types onto an element: `setAttribute('role', ...)` and `role = ...`, both sides of a choice included. */
+function rolesIn(code: string): string[] {
+  const given = [...code.matchAll(/\bsetAttribute\(\s*(['"`])role\1\s*,([^;\n]*)|\.role\s*=(?!=)([^;\n]*)/g)].map(match => match[2] ?? match[3] ?? '');
+  return [...new Set(given.flatMap(stringsIn).flatMap(text => text.toLowerCase().split(/\s+/)))].filter(role => role !== '');
 }
 
 /** The ways code sets a look as a piece of text, where no rule can read what it says (0128). */
@@ -734,11 +743,88 @@ const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea
  */
 const DOCUMENT_LINKS: readonly string[] = ['rich-text'];
 
+/**
+ * Elements that hold the parts of something, such as the rows of a chart's own table of figures. A site's atom may list
+ * these. Every other element an atom covers is a whole atom by itself, such as a heading or a picture (0137).
+ */
+const PARTS: readonly string[] = [
+  ...['p', 'ul', 'ol', 'li', 'dl', 'dt', 'dd', 'code', 'pre', 'figure', 'figcaption', 'option', 'label', 'legend'],
+  ...['table', 'caption', 'thead', 'tbody', 'tfoot', 'tr', 'th', 'td'],
+];
+
+/** The roles that make a plain element one of the product's atoms, and that atom. */
+const ROLE_ATOMS: Readonly<Record<string, string>> = {
+  button: 'button',
+  link: 'link',
+  heading: 'heading',
+  checkbox: 'checkbox',
+  radio: 'radio',
+  switch: 'switch',
+  textbox: 'text-field',
+  dialog: 'overlay',
+  alertdialog: 'overlay',
+};
+
+/** Whether a site's own atom may give a reason for an element in `alsoMakes`: a part, a plain wrapper or a drawing. */
+const mayList = (tag: string): boolean => PARTS.includes(tag) || NO_CONTROL.includes(tag);
+
+/**
+ * IR723: what a site's own atom draws is one new thing (0137). It may give a reason for the parts one of the product's
+ * atoms is made of, as a chart does for its own list of figures. It may not draw a whole atom, such as a heading or a
+ * picture, nor parts of two atoms: those are a block, and a block is a composition. A reason does not change that.
+ */
+function checkOneThing(definition: Definition, card: Card, elements: readonly string[], roles: readonly string[], out: Problem[]): void {
+  if (isProduct(definition, card)) return;
+  const at = `${card.file}.alsoMakes`;
+  const parts = new Map<string, string>();
+  for (const tag of Object.keys(card.alsoMakes ?? {})) {
+    if (!elements.includes(tag) || CONTROLS.includes(tag) || NO_CONTROL.includes(tag)) continue;
+    const [name] = coveredBy(definition, tag);
+    if (name === undefined || name === card.name) continue;
+    if (mayList(tag)) {
+      if (!parts.has(name)) parts.set(name, tag);
+      continue;
+    }
+    out.push(
+      error(
+        'IR723',
+        `"${card.name}" lists <${tag}> in "alsoMakes", but a <${tag}> is what "${name}" already is, and a reason does not make it part of another atom.`,
+        at,
+        `Take the <${tag}> out of the code, and register a composition that places "${name}" and "${card.name}".`,
+      ),
+    );
+  }
+  if (parts.size > 1) {
+    const names = [...parts.keys()];
+    out.push(
+      error(
+        'IR723',
+        `"${card.name}" draws parts of ${quoteList(names)} (${[...parts.values()].map(tag => `<${tag}>`).join(', ')}), so it is a block written in code. Only atoms are coded.`,
+        at,
+        `Register a composition that places ${quoteList(names)}, and keep in "${card.name}" only what no atom draws.`,
+      ),
+    );
+  }
+  for (const role of roles) {
+    const name = ownValue(ROLE_ATOMS, role);
+    if (name === undefined || ownValue(definition.entries, name)?.kind !== 'coded') continue;
+    out.push(
+      error(
+        'IR723',
+        `The web code for atom "${card.name}" gives an element the role "${role}", which makes it what "${name}" already is.`,
+        `${card.file}: targets.web`,
+        `Take the role out of the code, and register a composition that places "${name}" and "${card.name}".`,
+      ),
+    );
+  }
+}
+
 function checkAtomElements(definition: Definition, card: Card, out: Problem[]): void {
   const files = atomCode(definition, card);
   if (files.length === 0) return;
   const at = `${card.file}: targets.web`;
   const made = { elements: [...new Set(files.flatMap(code => madeBy(code).elements))] };
+  checkOneThing(definition, card, made.elements, [...new Set(files.flatMap(code => madeBy(code).roles))], out);
   const own = new Set<string>([card.control ?? '', ...Object.keys(card.alsoMakes ?? {})]);
   for (const tag of made.elements) {
     if (own.has(tag) || PLAIN_WRAPPERS.includes(tag)) continue;
@@ -751,7 +837,9 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
         at,
         CONTROLS.includes(tag)
           ? `Make it from that block instead: a composition that holds this atom and that block. No atom draws a control it does not keep (0068).`
-          : `Make it from that block instead. If this atom must draw a <${tag}> itself, add "alsoMakes": { "${tag}": "why" } to its card, with the reason.`,
+          : !isProduct(definition, card) && !mayList(tag)
+            ? `Make it from that block instead: a composition that holds this atom and that block. A site's atom draws no whole atom of the product's (0137).`
+            : `Make it from that block instead. If this atom must draw a <${tag}> itself, add "alsoMakes": { "${tag}": "why" } to its card, with the reason.`,
       ),
     );
   }

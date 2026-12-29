@@ -203,6 +203,59 @@ describe('the registry: an atom and its control', () => {
   });
 });
 
+describe('a block relabelled as an atom is refused, whatever alsoMakes says (IR723, 0137)', () => {
+  const lists = (...tags: string[]): Record<string, unknown> => ({ alsoMakes: Object.fromEntries(tags.map(tag => [tag, 'A part of this atom.'])) });
+  const makes = (...tags: string[]): string => tags.map(make).join('\n');
+
+  test('a whole card, with a reason for each of its elements', () => {
+    const problems = atom(makes('h3', 'p', 'img', 'ul', 'li'), lists('h3', 'p', 'img', 'ul', 'li'));
+    expect(codes(problems)).toEqual(['IR723', 'IR723', 'IR723']);
+    const said = problems.map(problem => problem.message).join('\n');
+    expect(said).toContain('a <h3> is what "heading" already is');
+    expect(said).toContain('a <img> is what "image" already is');
+    expect(said).toContain('draws parts of "text" and "list"');
+    expect(problems.every(problem => problem.fix.includes('composition'))).toBe(true);
+  });
+
+  for (const [tag, name] of [['h2', 'heading'], ['img', 'image'], ['video', 'video'], ['form', 'form'], ['nav', 'region'], ['progress', 'progress']] as const) {
+    test(`a <${tag}> alone is a whole atom, "${name}"`, () => {
+      const problems = atom(make(tag), lists(tag));
+      expect(codes(problems)).toEqual(['IR723']);
+      expect(problems[0]?.message).toContain(`"${name}"`);
+      // Without the reason, the fix does not say to give one.
+      expect(atom(make(tag))[0]?.fix).not.toContain('alsoMakes');
+    });
+  }
+
+  test('parts of two atoms are a block', () => {
+    expect(codes(atom(makes('p', 'code'), lists('p', 'code')))).toEqual(['IR723']);
+  });
+
+  test('a chart with its own list or table of figures is one new thing', () => {
+    expect(atom(makes('svg', 'ul', 'li'), lists('svg', 'ul', 'li'))).toEqual([]);
+    const table = ['table', 'caption', 'thead', 'tbody', 'tr', 'th', 'td'];
+    expect(atom(makes(...table), { ...OWN, ...lists(...table) })).toEqual([]);
+  });
+
+  test('a role typed onto a plain element is read as what it makes', () => {
+    for (const body of [
+      `this.setAttribute('role', 'button');`,
+      `this.inner('span').role = "button";`,
+      `this.setAttribute('role', this.on ? 'img' : 'button');`,
+    ]) {
+      const problems = atom(`    ${body}`);
+      expect({ body, codes: codes(problems) }).toEqual({ body, codes: ['IR723'] });
+      expect(problems[0]?.message).toContain('the role "button"');
+    }
+    for (const role of ['img', 'group', 'application']) expect({ role, problems: atom(`    this.setAttribute('role', '${role}');`) }).toEqual({ role, problems: [] });
+    expect(atom(`    if (this.role === 'button') this.hidden = true;`)).toEqual([]);
+  });
+
+  test("the product's own atoms are held by their records and tests, not by this", () => {
+    expect(codes(atom(makes('p', 'code'), { ...lists('p', 'code'), file: 'atoms/notice.json' }))).toEqual([]);
+  });
+});
+
 describe('a site may not code a second copy of an atom (IR719, 0128)', () => {
   const taken: readonly (readonly [string, string])[] = [
     ['button', 'button'],

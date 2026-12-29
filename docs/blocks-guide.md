@@ -266,7 +266,7 @@ A site that changes brand settings another way says so with `document.dispatchEv
 
 ### What the check reads
 
-Only atoms are coded, so the check reads a coded atom's card and its code, with patterns. It does not run the code. It reads that one file, not what the file imports.
+Only atoms are coded, so the check reads a coded atom's card and its code, with patterns. It does not run the code. It reads the files the code imports from its own folder too.
 
 | Code | It refuses |
 |---|---|
@@ -286,6 +286,7 @@ Only atoms are coded, so the check reads a coded atom's card and its code, with 
 | IR719 | A site's own atom names a control that a product atom already makes, such as `button`, `a`, `input` or `h3`. The fix names the atom: register a composition that holds it. `div`, `span`, `self`, `svg` and an element no product atom makes, such as `canvas`, are welcome ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
 | IR720 | A coded card above atom level. Only atoms are coded: write it as a composition ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | IR721 | An atom's code makes an `ir-` element: with `createElement`, `new IrButton()` or markup. An atom makes no other atom, and no other of itself. Write a composition that places both. A selector or `closest` that only reads one is fine |
+| IR723 | A site's own atom that draws what the product's atoms already are, whatever its `alsoMakes` says: a whole atom (`h3`, `img`, `video`, `form`, `nav`...), parts of two atoms (`p` and `li`), or a plain element given a role such as `button` or `heading`. A chart may list the parts of one, such as `ul` and `li` for its figures. Write a composition that places both ([0137](decisions/0137-a-sites-atom-and-also-makes.md)) |
 
 So a site's own atom is one the product does not have. It makes its control and plain wrappers (`div`, `span`), and no `ir-` element. Write each element name out in full so it can be read.
 
