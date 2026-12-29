@@ -76,13 +76,16 @@ The service has a key of its own, at least 32 characters, that can do one thing:
 | To ask by another name, or over plain HTTP | 403 for a `Host` that is not the one it was started with, and for an ask the host's proxy did not get over TLS |
 | To pass a visitor's request on | 400 for a cookie |
 | To draw a page, or hand in data, state or a definition | 404 or 400. The fields are not there |
-| To put markup or a script in a word | It stays text. An address that is not a safe one is not drawn as a link, by the atom's own rule |
+| To put markup or a script in a word | It stays text. An address that is not a safe one is not drawn, as a link, a picture, a video or a recording, by the atom's own rule |
 | To make it fetch something | Nothing in a request is fetched. It connects only to the registry it follows |
-| To wear it out | Limits on the body, how long it may take, the blocks in an ask, the time of each block and of the ask, the HTML, the memory, the asks that wait, and the blocks drawn in a minute. A block that never ends has its process ended, and the next gets a new one |
-| To learn from what it says | A refusal names a setting of the card at most, never a value. The log has a count, a status and a time |
+| To wear it out | Limits on the body, how long it may take, the blocks in an ask, a text, a list and all the values in a block, the time of each block and of the ask, the HTML, the memory, the asks that wait, the connections, and both the blocks drawn in a minute and the time spent on them. The HTML is measured in the process that drew it, before it is sent on. A block that never ends has its process ended, and the next gets a new one |
+| To put a broken design in its place | The compositions drawn lately must draw from a new definition before it is used. This finds what fails with no values. One that fails only with a post's own values is found when it is asked for |
+| To learn from what it says | `GET /pieces` names only what a block can be drawn from, and no page or content. A refusal names a setting of the card at most, never a value. The log has a count, a status and a time |
 | To find content later | Nothing is written. Every answer says `no-store` |
 
 `GET /health` answers without a key, for the host's own check, and says only that it runs.
+
+**A site that saves an answer checks it first.** This holds for any site, in any language. It refuses an answer with a `script` element, with an attribute whose name starts with `on`, or with an address on another site where the block it sent gave none. It keeps the HTML it had. The renderer writes neither of the first two, so this costs a good answer nothing, and it is what stands between a service that was taken over and every reader.
 
 ### 6. When it is down
 
@@ -112,11 +115,12 @@ Without `--listen` it answers on `127.0.0.1` alone, for a proxy on the same mach
 
 - **A site can send what is not public.** A bug or a bad setting in the site's code is enough. The service then sees it for the time of one drawing.
 - **Whoever runs the service can read what it is sent**, by changing the program or reading its memory. This is why the content is public content only.
-- **Whoever takes over the service, or the way to it, writes HTML into every site that saves its answers.** This is the largest one. TLS, a key for each project and one program for each project make it smaller, and nothing here makes it nothing. A site can refuse an answer that holds a script element or an `on` attribute, since the renderer writes neither, and should.
+- **Whoever takes over the service, or the way to it, writes HTML into every site that saves its answers.** This is the largest one. TLS, a key for each project and one program for each project make it smaller, and nothing here makes it nothing. A site that checks each answer, as it must, stops what would run. It does not stop words that lie.
 - **The registry has the same reach.** Whoever may change a composition changes what is drawn, as on every site that follows it. That is 0005's door and the project's key.
 - **An address in a setting is the writer's.** An `https` link or a picture from a listed host may still lead somewhere bad. The atoms refuse other kinds, and the site decides who may write posts.
 - **A key that leaks** lets someone draw public blocks of one project until its limit, and slow that project's own asks. A new key needs a restart, and both sides told.
 - **The definition can be read through it.** Whoever has the key sees the shared words and shapes a drawing shows. They are on the public site already.
+- **Someone with no key can fill its connections**, and keep the site out until they end. It holds 100. Only the proxy in front can limit one address, so the guide asks for that.
 - **The host's own logs** hold an address, a time and a size for each ask. That says when a site publishes.
 - **Memory is not wiped.** What was drawn last may stay in the program's memory until it is used again, and a crash dump written by the host would hold it. A host should write none.
 - **A picture's or a link's address may be personal**, such as one with a token in it. It is public once the post is, but a site should not put one there.

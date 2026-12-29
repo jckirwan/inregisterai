@@ -58,7 +58,7 @@ import { readLimited } from './body.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MOST_NESTED, nestsPast } from '@inregister/definition/depth';
 import { logLine, plainLog } from './log-line.ts';
-import { DrawFailed, DrawTooLong, PageDrawer } from './drawer.ts';
+import { DrawFailed, DrawTooLarge, DrawTooLong, PageDrawer } from './drawer.ts';
 import { DRAW_USAGE } from './usage.ts';
 
 /** The most a request's body may be, in bytes. */
@@ -77,13 +77,34 @@ export const DRAW_MEMORY = 512;
 const TRIED_PAGES = 8;
 /** What a trial gives when its process died or ran out of time twice, so nothing is known of the definition. */
 const NOT_JUDGED = Symbol('not judged');
+/** What a drawing gives when the minute's drawing time is spent. */
+const SPENT = Symbol('spent');
 const BODY_WAIT = 10_000;
 /** The most blocks one ask may name. */
 export const MAX_BLOCKS = 50;
 /** How long an ask for many blocks may go on starting new ones, in milliseconds. The rest say they were not drawn. */
 export const BLOCKS_WAIT = 20_000;
-/** The smaller limits of a hosted service (0149): the HTML of one block, the asks waiting, the blocks drawn in a minute, and the refusals one address is told in a minute before its key is known. */
-export const HOSTED_LIMITS = { html: 1024 * 1024, waiting: 8, perMinute: 600, strangers: 60 } as const;
+/** The limits of a hosted service (0149). The first five are smaller than beside the site. The others are its own. */
+export const HOSTED_LIMITS = {
+  /** The body of an ask, and the HTML of one block, in bytes. */
+  body: 256 * 1024,
+  html: 1024 * 1024,
+  /** How long one block may take to draw, in milliseconds. */
+  wait: 2_000,
+  waiting: 8,
+  /** Past this much HTML, the blocks of an ask that are left are not drawn. In bytes. */
+  answer: 2 * 1024 * 1024,
+  /** The blocks drawn in a minute, and the time spent drawing them, in milliseconds. */
+  perMinute: 600,
+  drawing: 20_000,
+  /** The refusals one address is told in a minute before its key is known. */
+  strangers: 60,
+  connections: 100,
+} as const;
+/** What one block may be handed in a hosted service: the letters of one text, the length of one list, and the values in all. */
+const HOSTED_VALUES = { text: 10_000, list: 200, all: 5_000 } as const;
+/** The compositions a hosted service tries a new definition with. */
+const TRIED_BLOCKS = 32;
 const MINUTE = 60_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -119,6 +140,8 @@ const BESIDE: Fields = { public: ['true, and only for content anyone may read', 
 /** A hosted service names no stylesheet for a caller: it takes values for a card and nothing else. */
 const BESIDE_HOSTED: Fields = Object.fromEntries(Object.entries(BESIDE).filter(([name]) => name !== 'partStylesheets'));
 const LISTED: Fields = { blocks: ['a list of blocks', value => Array.isArray(value) && value.length > 0 && value.every(isObject)] };
+/** The pieces of the index a block may be drawn from (`piecesOfBlock`). The names of a site's pages and content are not among them. */
+const OF_A_BLOCK = /^(?:atoms|library|assets|words:.+|block:.+)$/;
 /** The most settings one refusal names. */
 const NAMED_PROBLEMS = 5;
 
@@ -155,7 +178,7 @@ export interface DrawServiceOptions {
    */
   readonly hosted?: { readonly host: string; readonly listen?: string };
   /** For tests: smaller limits. */
-  readonly limits?: { readonly body?: number; readonly html?: number; readonly wait?: number; readonly waiting?: number; readonly bodyWait?: number; readonly blocksWait?: number; readonly perMinute?: number; readonly strangers?: number };
+  readonly limits?: { readonly body?: number; readonly html?: number; readonly wait?: number; readonly waiting?: number; readonly bodyWait?: number; readonly blocksWait?: number; readonly perMinute?: number; readonly drawing?: number; readonly strangers?: number; readonly connections?: number };
 }
 
 export interface DrawService {
@@ -195,17 +218,48 @@ function hostedAt({ host, listen = '127.0.0.1' }: { readonly host: string; reado
   return { host: host.toLowerCase(), listen };
 }
 
-/** Counts what was drawn in the last minute, for one key. */
+/** Why a block's values are more than a hosted service takes, or nothing. It says no value back. Nesting has its own limit, held before this. */
+function tooMuch(block: unknown): string | undefined {
+  let count = 0;
+  const visit = (value: unknown): string | undefined => {
+    if ((count += 1) > HOSTED_VALUES.all) return `A block may hold at most ${HOSTED_VALUES.all} values.`;
+    if (typeof value === 'string') return value.length > HOSTED_VALUES.text ? `A text may be at most ${HOSTED_VALUES.text} characters.` : undefined;
+    if (typeof value !== 'object' || value === null) return undefined;
+    if (Array.isArray(value) && value.length > HOSTED_VALUES.list) return `A list may be at most ${HOSTED_VALUES.list} long.`;
+    for (const inner of Object.values(value)) {
+      const why = visit(inner);
+      if (why !== undefined) return why;
+    }
+    return undefined;
+  };
+  return visit(block);
+}
+
+/** Counts what was drawn in the last minute, for one key: the blocks, or the milliseconds they took. */
 class Allowance {
   #taken: { readonly at: number; readonly count: number }[] = [];
   constructor(readonly most: number) {}
 
   /** Takes `count` from what is left, or takes nothing and says so. */
   take(count: number, now = Date.now()): boolean {
-    this.#taken = this.#taken.filter(({ at }) => at > now - MINUTE);
-    if (this.#taken.reduce((sum, one) => sum + one.count, count) > this.most) return false;
-    this.#taken.push({ at: now, count });
+    if (this.#sum(now) + count > this.most) return false;
+    this.add(count, now);
     return true;
+  }
+
+  /** Counts what was spent already, which is known only after it is. */
+  add(count: number, now = Date.now()): void {
+    this.#taken.push({ at: now, count });
+  }
+
+  /** Whether all of it is spent. */
+  spent(now = Date.now()): boolean {
+    return this.#sum(now) >= this.most;
+  }
+
+  #sum(now: number): number {
+    this.#taken = this.#taken.filter(({ at }) => at > now - MINUTE);
+    return this.#taken.reduce((sum, { count }) => sum + count, 0);
   }
 }
 
@@ -226,36 +280,48 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   // The browser of such a site follows nothing, so a page drawn here from the registry's definition would not be the one it has.
   if (options.follow !== undefined && options.definition['fixed'] === true) throw new Error('This site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so its pages follow no registry. Take "fixedAtBuild" out and build again to follow one, which is the normal way, or start without --follow.');
   let definition = options.definition as unknown as DrawnDefinition;
-  const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = hosted === undefined ? MAX_DRAW_HTML : HOSTED_LIMITS.html, wait = DRAW_WAIT, waiting: mostWaiting = hosted === undefined ? MAX_DRAW_WAITING : HOSTED_LIMITS.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute, strangers = HOSTED_LIMITS.strangers } = options.limits ?? {};
+  const usual = hosted === undefined ? { body: MAX_DRAW_BODY, html: MAX_DRAW_HTML, wait: DRAW_WAIT, waiting: MAX_DRAW_WAITING, answer: MAX_DRAW_HTML } : HOSTED_LIMITS;
+  const { body: mostBody = usual.body, html: mostHtml = usual.html, wait = usual.wait, waiting: mostWaiting = usual.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute, drawing = HOSTED_LIMITS.drawing, strangers = HOSTED_LIMITS.strangers, connections = HOSTED_LIMITS.connections } = options.limits ?? {};
   const released = options.release === undefined ? {} : { release: options.release };
   const allowance = hosted === undefined ? undefined : new Allowance(perMinute);
+  const drawingTime = hosted === undefined ? undefined : new Allowance(drawing);
   const knocks = hosted === undefined ? undefined : new RateWindow(strangers, MINUTE);
   const beside = hosted === undefined ? BESIDE : BESIDE_HOSTED;
   const log = plainLog(options.log ?? ((): void => undefined));
-  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: DRAW_MEMORY, held });
+  const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: DRAW_MEMORY, most: mostHtml, held });
   const drawer = drawerFor({ definition: options.definition });
-  /** The names of the pages last drawn, newest last. Names only: nothing a page was drawn with is kept. */
+  /** The names of the pages last drawn, or of the compositions when hosted, newest last. Names only: nothing one was drawn with is kept. */
   const drawnLately = new Set<string>();
+  const mostTried = hosted === undefined ? TRIED_PAGES : TRIED_BLOCKS;
+  const drewLately = (name: string): void => {
+    drawnLately.delete(name);
+    drawnLately.add(name);
+    for (const oldest of drawnLately) if (drawnLately.size > mostTried) drawnLately.delete(oldest);
+  };
 
   const isPageOf = (source: DrawnDefinition, name: string): boolean => Object.hasOwn(source.entries, name) && source.entries[name]?.level === 'page';
   let trial: PageDrawer | undefined;
   /**
    * Draws pages from a new definition in a process of its own, so one that cannot be drawn never takes the place of one that can.
    * Each page lately drawn, that the new definition still has, must draw; with none, one page of it must. A definition with no page,
-   * for a site whose pages are its own (0149), must draw one of its compositions. They are drawn with no
+   * for a site whose pages are its own (0149), must draw one of its compositions. A hosted service draws compositions alone, so it tries
+   * those, and one the definition in use cannot draw this way either says nothing of the new one. They are drawn with no
    * data, as a page is before its calls answer (0046). Gives why it is not taken, or nothing. A process that dies or runs out of
    * time says nothing about the definition, so the page is tried once more; the second time, `NOT_JUDGED` is given.
    */
   const whyNotDrawn = async (next: DrawnDefinition): Promise<string | typeof NOT_JUDGED | undefined> => {
-    const asked = [...drawnLately].filter(name => isPageOf(next, name));
-    const pages = Object.keys(next.entries).filter(name => isPageOf(next, name));
-    const names = (asked.length > 0 ? asked : pages.length > 0 ? pages : blocksOf(next)).slice(0, TRIED_PAGES);
+    const pages = hosted === undefined ? Object.keys(next.entries).filter(name => isPageOf(next, name)) : [];
+    const drawable = new Set(pages.length > 0 ? pages : blocksOf(next));
+    const asked = [...drawnLately].filter(name => drawable.has(name));
+    const names = asked.length > 0 ? asked : [...drawable].slice(0, TRIED_PAGES);
+    const trialOf = (name: string): Record<string, unknown> => (pages.length > 0 ? { page: name } : { block: name, id: 'trial' });
+    const drawsNow = (name: string): Promise<boolean> => inTurn(() => drawer.draw(trialOf(name))).then(() => true, () => false);
     trial = drawerFor({ definition: next }, wait * 2);
     const apart = trial;
     let again = true;
     const drawn = async (page: string): Promise<boolean | typeof NOT_JUDGED> => {
       try {
-        await apart.draw(isPageOf(next, page) ? { page } : { block: page, id: 'trial' });
+        await apart.draw(trialOf(page));
         return true;
       } catch (problem) {
         if (problem instanceof DrawFailed) return false;
@@ -271,7 +337,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
         if (drew === NOT_JUDGED) return NOT_JUDGED;
         if (drew && asked.length === 0) return undefined;
         if (!drew) failed = `the ${pages.length > 0 ? 'page' : 'composition'} "${name}" could not be drawn from it`;
-        if (!drew && asked.length > 0) return failed;
+        if (!drew && asked.length > 0 && (hosted === undefined || (await drawsNow(name)))) return failed;
       }
       return asked.length > 0 ? undefined : failed;
     } finally {
@@ -366,7 +432,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     if (hosted !== undefined && request.headers.cookie !== undefined) return refuse(400, "Send no cookie. A visitor's request must never be passed on.");
     if (request.url === '/pieces') {
       if (request.method !== 'GET') return refuse(405, 'Use GET.', { allow: 'GET' });
-      answer(response, 200, JSON.stringify({ ...released, pieces: Object.fromEntries(hashesOf(definition)) }), 'application/json; charset=utf-8');
+      answer(response, 200, JSON.stringify({ ...released, pieces: Object.fromEntries([...hashesOf(definition)].filter(([name]) => OF_A_BLOCK.test(name))) }), 'application/json; charset=utf-8');
       return { status: 200 };
     }
     if (request.url !== '/draw' && request.url !== '/draw-blocks') return refuse(404, 'Drawing is at /draw, and at /draw-blocks for many blocks.');
@@ -419,6 +485,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   /** Why one block is not drawn, held to its card. An atom, a page and a name that is not there are told apart by nobody. */
   const misfit = ({ block, props, text: words, slots }: Record<string, unknown>): { readonly status: number; readonly error: string } | undefined => {
     if (blockCard(definition as unknown as WebDefinition, block) === undefined) return { status: 404, error: 'The definition has no such composition.' };
+    const more = hosted === undefined ? undefined : tooMuch([props, words, slots]);
+    if (more !== undefined) return { status: 400, error: more };
     const problems = blockProblems(definition as unknown as WebDefinition, { block, ...(props === undefined ? {} : { props }), ...(words === undefined ? {} : { text: words }), ...(slots === undefined ? {} : { slots }) });
     if (problems.length === 0) return undefined;
     // Each says where on the card, and never what was sent.
@@ -433,15 +501,22 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       let source = definition;
       const html = await inTurn(async () => {
         source = definition;
-        return response.destroyed ? undefined : drawer.draw(options);
+        if (response.destroyed) return undefined;
+        if (drawingTime?.spent() === true) return SPENT;
+        const start = performance.now();
+        return drawer.draw(options).finally(() => drawingTime?.add(performance.now() - start));
       });
       if (html === undefined) return { status: 499, error: '' };
-      return Buffer.byteLength(html) > mostHtml ? { status: 500, error: `The ${what} came to more than ${mostHtml} bytes.` } : { html, source };
+      if (html === SPENT) return { status: 429, error: `At most ${drawing / 1000} seconds are spent drawing in a minute.` };
+      if (hosted !== undefined) drewLately(asked['block'] as string);
+      return { html, source };
     } catch (problem) {
+      if (problem instanceof DrawTooLarge) return { status: 500, error: `The ${what} came to more than ${mostHtml} bytes.` };
       return problem instanceof DrawTooLong ? { status: 504, error: `The ${what} took too long to draw.` } : { status: 500, error: `The ${what} could not be drawn.` };
     }
   };
-  const tooMany = (refuse: Refuse): Outcome => refuse(429, `At most ${perMinute} blocks are drawn in a minute.`, { 'retry-after': '60' });
+  const AGAIN_IN_A_MINUTE = { 'retry-after': '60' };
+  const tooMany = (refuse: Refuse): Outcome => refuse(429, `At most ${perMinute} blocks are drawn in a minute.`, AGAIN_IN_A_MINUTE);
 
   const drawAsked = async (asked: Record<string, unknown>, response: ServerResponse, refuse: Refuse): Promise<Outcome> => {
     // A hosted service has no way to ask for a page, so it says what a block takes.
@@ -459,14 +534,10 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     if (allowance?.take(1) === false) return said(tooMany(refuse));
 
     const drawn = await drawOne(asked, response, forBlock ? 'block' : 'page');
-    if (!('html' in drawn)) return said(drawn.status === 499 ? { status: 499 } : refuse(drawn.status, drawn.error));
+    if (!('html' in drawn)) return said(drawn.status === 499 ? { status: 499 } : refuse(drawn.status, drawn.error, drawn.status === 429 ? AGAIN_IN_A_MINUTE : {}));
     answer(response, 200, drawn.html, 'text/html; charset=utf-8');
-    // A block that a new definition can no longer draw is refused when it is next asked for. The site has its saved HTML.
-    if (!forBlock) {
-      drawnLately.delete(name as string);
-      drawnLately.add(name as string);
-      for (const oldest of drawnLately) if (drawnLately.size > TRIED_PAGES) drawnLately.delete(oldest);
-    }
+    // Beside the site, a block that a new definition can no longer draw is refused when it is next asked for. The site has its saved HTML.
+    if (!forBlock) drewLately(name as string);
     return said({ status: 200 });
   };
 
@@ -497,7 +568,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
         misfit(one) ??
         (Date.now() > until
           ? { status: 504, error: 'The ask ran out of time before this block. Ask for it again.' }
-          : bytes > MAX_DRAW_HTML
+          : bytes > usual.answer
             ? { status: 507, error: 'The answer is full. Ask for this block again.' }
             : await drawOne({ ...shared, ...one }, response, 'block'));
       if ('html' in drawn) {
@@ -521,6 +592,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       },
     );
   });
+  // Someone with no key can hold a connection open for as long as its headers may take. Past this many, a new one is let go at once.
+  if (hosted !== undefined) server.maxConnections = connections;
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
     server.listen(options.port ?? 0, hosted?.listen ?? '127.0.0.1', resolve);
