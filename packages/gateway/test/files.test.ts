@@ -49,7 +49,7 @@ function form(parts: readonly (readonly [string, string | File])[]): FormData {
 const fine = (): FormData => form([['input', '{"title":"Me"}'], ['files.photo', photo], ['files.more', photo]]);
 const send = (body: BodyInit, { session = 'good', headers = { [FILES_HEADER]: '1' }, name = 'account.photo' }: { session?: string | undefined; headers?: Record<string, string>; name?: string } = {}): Request =>
   new Request(`${SITE}/ir-gateway/call/${name}`, { method: 'POST', headers: { ...headers, ...(session === '' ? {} : { cookie: `__Host-ir-session=${session}` }) }, body });
-const partsOf = (body: unknown): unknown[] => [...(body as FormData).entries()].map(([name, value]) => [name, typeof value === 'string' ? value : `${value.name} ${value.type} ${value.size}`]);
+const partsOf = (body: unknown): unknown[] => [...(body as FormData).entries()].map(([name, value]) => [name, typeof value === 'string' ? value : `${(value as File).name} ${(value as File).type} ${(value as File).size}`]);
 
 describe('files through the gateway', () => {
   test('go to the API as a form, with the token added here', async () => {

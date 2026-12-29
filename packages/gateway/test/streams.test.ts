@@ -44,7 +44,7 @@ function backend() {
 }
 
 const orders: GatewayStream = async function* (send, { url, signal }): AsyncGenerator<GatewaySaid> {
-  for await (const event of eventsOf(await send(`${url}/live`, { signal }))) yield { next: JSON.parse(event.data) };
+  for await (const event of eventsOf(await send(`${url}/live`, signal === undefined ? {} : { signal }))) yield { next: JSON.parse(event.data) };
 };
 
 function gateway(extra: Partial<GatewayOptions> = {}) {

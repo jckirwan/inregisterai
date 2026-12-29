@@ -530,7 +530,7 @@ describe('many blocks in one ask (0149)', () => {
     const index = piecesOf(definition);
     const from = Object.fromEntries(['assets', 'atoms', 'block:plan-card', 'library', 'words:en', 'words:fr'].map(name => [name, index[name]?.hash]));
     const alone = async (one: object): Promise<string> => (await ask({ ...one, language: 'fr' })).text();
-    expect(blocks).toEqual([
+    expect(blocks as unknown[]).toEqual([
       { id: 'post-1-1', html: await alone(card('post-1-1')), pieces: from },
       { id: 'post-1-2', status: 400, error: 'The block does not fit its card: props.plan does not fit the shape on its card.' },
       { id: 'post-1-3', status: 404, error: 'The definition has no such composition.' },
