@@ -96,25 +96,26 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
  * - Any other press is remembered, the last one only. So is an open while a window is open, which the overlay stack would judge.
  *   A button that sends a form is left to the browser.
  * - What takes focus after a finger or a mouse is marked, and gets no focus ring, as `../quiet-focus.ts` does from then on (issue
- *   409). `q` holds whether the last press was one. A key press takes the mark away.
+ *   409). It is looked for in the tree the window is in, since the document sees only the host of a part (0051). `q` holds whether
+ *   the last press was one, `m` what is marked. A key press takes the mark away.
  */
 export const EARLY_PRESS =
-  "(()=>{let r=document.documentElement,f=v=>{let t=v.composedPath(),q=s=>t.find(x=>x.matches&&x.matches(s)),b=q('button,ir-image[presses=true]'),m=q('[data-ir-made]'),g=q('[data-ir-page]'),k,d,a,x,l;" +
+  "(()=>{let r=document.documentElement,f=v=>{let t=v.composedPath(),q=s=>t.find(x=>x.matches?.(s)),b=q('button,ir-image[presses=true]'),m=q('[data-ir-made]'),g=q('[data-ir-page]'),k,d,a,x,l;" +
   "e.q=v.detail>0;if(!b||!m||m.localName=='div'||!g||e.l.includes(g)||b.matches('[aria-disabled=true],:disabled'))return;" +
   'if(e.d&&!e.d.open)e.u();' +
   'if(k=m.dataset.irEarlyClose){if(e.d&&e.k==k)e.d.close();return}' +
   "k=m.dataset.irEarlyOpen;d=k&&!e.d&&m.getRootNode().querySelector('[data-ir-early=\"'+k+'\"]>dialog');" +
   "if(l=q('[data-ir-early-tab]'))return w(l,b);" +
   "if(!d)return b.type=='submit'||(e.p=b);" +
-  "b.focus({preventScroll:!0});e.d=d;e.c=b;e.k=k;e.o=r.style.overflow;r.style.overflow='hidden';d.onclose=()=>{d.open||(e.u(),h())};" +
+  "b.focus({preventScroll:!0});e.d=d;e.c=b;e.k=k;e.o=r.style.overflow;r.style.overflow='hidden';d.onclose=()=>{d.open||(e.u(),h(d))};" +
   "d.querySelectorAll('[resettabs=true] [data-ir-early-tab]').forEach(l=>w(l,l.querySelector('[role=tab]')));" +
   'd.showModal();i(d);' +
   "a=d.parentNode.getAttribute('firstfocus');" +
   "if(a=='window'){d.tabIndex=-1;d.focus()}" +
-  "else if((a=='body'||a=='footer')&&(x=d.querySelector('[data-ir-part='+a+']')))[...x.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].some(y=>y.tabIndex>=0&&(y.focus(),y.matches(':focus')));h()" +
-  "},n=()=>r.querySelectorAll('[data-ir-focus-quiet]').forEach(x=>x.removeAttribute('data-ir-focus-quiet'))," +
-  "h=()=>{n();let x=document.activeElement;e.q&&x&&x!=document.body&&!x.matches('input,select,textarea,[contenteditable]')&&x.setAttribute('data-ir-focus-quiet','')}," +
-  "i=o=>o.querySelectorAll('img[data-ir-src]').forEach(x=>{x.checkVisibility&&!x.checkVisibility()||(x.src=x.dataset.irSrc)})," +
+  "else if((a=='body'||a=='footer')&&(x=d.querySelector('[data-ir-part='+a+']')))[...x.querySelectorAll('button,a[href],input,select,textarea,summary,[tabindex]')].some(y=>y.tabIndex>=0&&(y.focus(),y.matches(':focus')));h(d)" +
+  "},n=()=>e.m?.removeAttribute('data-ir-focus-quiet')," +
+  "h=d=>{n();let x=d.getRootNode().activeElement;e.q&&x?.matches('body,input,select,textarea,[contenteditable]')==!1&&(e.m=x).setAttribute('data-ir-focus-quiet','')}," +
+  "i=o=>o.querySelectorAll('img[data-ir-src]').forEach(x=>{x.checkVisibility?.()==!1||(x.src=x.dataset.irSrc)})," +
   "w=(l,b)=>l.querySelectorAll('[role=tab]').forEach(x=>{let p=l.getRootNode().getElementById(x.getAttribute('aria-controls'));x.setAttribute('aria-selected',x==b);if(p)p.hidden=x!=b,i(p)})," +
   "y=()=>{e.q=!1;n()}," +
   "e=window.irEarly={l:[],u(){if(e.d){e.d.onclose=null;r.style.overflow=e.o;e.d=void 0}},s(){removeEventListener('click',f,!0);removeEventListener('keydown',y,!0)}};" +

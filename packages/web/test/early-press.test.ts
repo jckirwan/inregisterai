@@ -320,6 +320,28 @@ describe('a press before the runtime', () => {
     }, 30_000);
   }
 
+  for (const engine of ['chromium', 'webkit'] as const) {
+    test.skipIf(engine === 'webkit' && !webkitInstalled())(`in a part, no focus ring shows after a tap, until a key is pressed: ${engine}`, async () => {
+      const own = await (engine === 'webkit' ? webkit : chromium).launch();
+      const page = await own.newPage();
+      await page.goto(`http://localhost:${server.port}/t`);
+      /** What has focus in the part, whether it shows a ring, and how many marks there are in the page and in the part. */
+      const state = `(() => {
+        const root = document.querySelector('[data-ir-part=""]').shadowRoot;
+        const at = root.activeElement;
+        const marks = tree => tree.querySelectorAll('[data-ir-focus-quiet]').length;
+        return [at.getAttribute('aria-label') ?? at.textContent.trim(), at.matches(':focus-visible') && getComputedStyle(at).outlineStyle !== 'none', marks(document), marks(root)];
+      })()`;
+      await press(page, 'Open apart');
+      expect(await run<unknown[]>(page, state)).toEqual(['Close apart', false, 0, 1]);
+      await letIn(page);
+      expect(await run<unknown[]>(page, state)).toEqual(['Close apart', false, 0, 1]);
+      await page.keyboard.press('Shift');
+      expect((await run<unknown[]>(page, state)).slice(2)).toEqual([0, 0]);
+      await own.close();
+    }, 60_000);
+  }
+
   test('a page that is drawn afresh, since the server had an older one, still shows the window', async () => {
     const page = await served();
     await press(page, 'Open edit');

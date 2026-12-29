@@ -1,3 +1,4 @@
+import { madeIn, rootOf } from '../blocks/root.ts';
 import { partAt, text, truth, type Behaviour } from './behaviour.ts';
 
 /** The atoms in each document that are open and listening, oldest first, so a key meant for the page reaches only the newest. */
@@ -28,6 +29,7 @@ export const behaviour: Behaviour = {
     let outside = true;
     let besides: HTMLElement | null = null;
     let beside = false;
+    const inside = (event: Event): boolean => madeIn(event, element) || madeIn(event, besides);
     const dialog = (): HTMLDialogElement | null => {
       const control = context.control();
       return control instanceof HTMLDialogElement ? control : null;
@@ -67,34 +69,46 @@ export const behaviour: Behaviour = {
     const onPointer = (event: PointerEvent): void => {
       if (!active || !outside) return;
       const modal = dialog();
-      const target = event.target instanceof Node ? event.target : null;
+      // The path starts at what was pressed, where the target the document sees is the host of the part it is in (0051).
+      const [target] = event.composedPath();
       let isOutside: boolean;
       if (modal !== null) {
         // Over the browser's own modal window, a press on its backdrop lands on the window itself, outside its box.
         const box = modal.getBoundingClientRect();
         const within = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
         isOutside = target === modal && !within;
-      } else isOutside = target !== null && !element.contains(target);
-      if (target !== null && besides?.contains(target) === true) isOutside = false;
+      } else isOutside = !inside(event);
       // A press on the label that names the button is a press on the button: the browser hands it on. Put away here, it would open again.
       const labelled = target instanceof Element ? target.closest('label')?.control : undefined;
       if (labelled !== undefined && labelled !== null && besides?.contains(labelled) === true) isOutside = false;
       if (isOutside) context.raise('dismiss', { reason: 'outside' });
     };
-    const inside = (node: EventTarget | null): boolean => node instanceof Node && (element.contains(node) || besides?.contains(node) === true);
+    /** Whether the focus now moving was in the atom or its button. It is noted as focus goes, since from outside a part only the part's host is seen to lose it. */
+    let left = false;
+    const onLeave = (event: FocusEvent): void => void (left = event.relatedTarget !== null && inside(event));
     // Focus in, not out: by now focus has landed, so what puts focus back sees where it went.
     const onFocus = (event: FocusEvent): void => {
+      const from = left;
+      left = false;
       if (!active || !outside || besides === null || dialog() !== null) return;
-      if (inside(event.relatedTarget) && !inside(event.target)) context.raise('dismiss', { reason: 'outside' });
+      if (from && !inside(event)) context.raise('dismiss', { reason: 'outside' });
     };
     const doc = element.ownerDocument;
-    doc.addEventListener('focusin', onFocus, true);
+    const hearFocus = (tree: Document | ShadowRoot): void => {
+      tree.addEventListener('focusout', onLeave as EventListener, true);
+      tree.addEventListener('focusin', onFocus as EventListener, true);
+    };
+    hearFocus(doc);
+    /** The atom's own part, once it is in one: the document is not told of focus that moves inside a part. */
+    let part: ShadowRoot | undefined;
     doc.addEventListener('pointerdown', onPointer, true);
     doc.addEventListener('keydown', onPageKey);
     element.addEventListener('keydown', onKey);
     element.addEventListener('cancel', onCancel, true);
     return {
       update(reads) {
+        const root = rootOf(element);
+        if (part === undefined && 'host' in root) hearFocus((part = root));
         const was = active;
         active = truth(reads['active']);
         if (active !== was) {
@@ -104,17 +118,20 @@ export const behaviour: Behaviour = {
         }
         outside = reads['outside'] !== false;
         beside = text(reads['side']) === 'end';
-        const part = partAt(element, reads['besides']);
-        if (part !== besides) {
+        const button = partAt(element, reads['besides']);
+        if (button !== besides) {
           besides?.removeEventListener('keydown', onKey);
-          part?.addEventListener('keydown', onKey);
-          besides = part;
+          button?.addEventListener('keydown', onKey);
+          besides = button;
         }
       },
       detach() {
         OPEN.set(doc, (OPEN.get(doc) ?? []).filter(one => one !== element));
         besides?.removeEventListener('keydown', onKey);
-        doc.removeEventListener('focusin', onFocus, true);
+        for (const tree of [doc, part]) {
+          tree?.removeEventListener('focusout', onLeave as EventListener, true);
+          tree?.removeEventListener('focusin', onFocus as EventListener, true);
+        }
         doc.removeEventListener('pointerdown', onPointer, true);
         doc.removeEventListener('keydown', onPageKey);
         element.removeEventListener('keydown', onKey);
