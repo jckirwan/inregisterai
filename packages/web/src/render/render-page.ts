@@ -496,13 +496,14 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
   }
   waking.delete(target);
   // A visitor who was shown left while it woke: what the server drew for them goes, with what was typed on it, as in `renew`.
-  if (before !== undefined && visitorsLeft(before.options) !== visitorsLeft(options)) {
+  const left = before !== undefined && visitorsLeft(before.options) !== visitorsLeft(options);
+  if (left) {
     target.replaceChildren();
     delete target.dataset.irPage;
   }
   const drawn = drawNow(target, options, drew);
-  // A handle from while it was waking follows the page now drawn.
-  if (before !== undefined && before.page === drawn.page.name) before.drawn = drawn;
+  // A handle from while it was waking follows the page now drawn. Not past a visitor who left: data handed to it late may be theirs.
+  if (before !== undefined && !left && before.page === drawn.page.name) before.drawn = drawn;
   return drawn;
 }
 
