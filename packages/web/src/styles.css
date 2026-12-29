@@ -878,66 +878,38 @@
     border-radius: 50%;
     background: var(--button-text);
   }
-  /* The halo round the box on hover and focus: a circle in the brand's halo size and tint, none by default. */
-  isolation: isolate;
-  &::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: calc(var(--halo-size) * -1);
-    border-radius: 50%;
-    background: var(--halo-tint);
-    opacity: 0;
-  }
-  &:hover:not(:disabled)::before,
-  &:focus-visible::before {
-    opacity: 1;
-  }
   &:disabled {
     opacity: 0.5;
     cursor: not-allowed;
   }
-  @media (prefers-reduced-motion: no-preference) {
-    &::before {
-      transition: opacity var(--motion-quick) var(--motion-ease);
-    }
-  }
 }
 
 /*
- * The same halo round a box the browser draws. Not every browser draws a part of a native box, so the circle hangs on the label,
- * behind the box: the box is at the label's start, or at its end when the control is put there. A radio in a row of segments
- * shows no box, and gets none.
+ * The halo round a checkbox or a radio on hover and focus: a circle in the brand's halo size and tint, none by default. Not
+ * every browser draws a part of a native box, so it hangs on the label, behind the box, for one the browser draws and one drawn
+ * from settings alike. The box is at the label's start, or at its end when the control is put there. A segment shows no box.
  */
-:is(ir-checkbox, :not(.ir-segments, .ir\:ir-segments) > ir-radio) > label:has(> input:not(.ir-tick-drawn, .ir\:ir-tick-drawn, .ir\:sr-only, :disabled, [aria-disabled='true']):is(:hover, :focus-visible)) {
+.ir\:min-h-ir-tap:not(.ir\:ir-segments *):has(> :is(.ir\:size-ir-tick, .ir\:size-ir-radio):not(:disabled, [aria-disabled="true"]):is(:hover, :focus-visible)) {
   position: relative;
   isolation: isolate;
   &::before {
     content: "";
     position: absolute;
     z-index: -1;
-    inset-block-start: 50%;
-    inset-inline-start: calc(var(--halo-size) * -1);
-    inline-size: calc(var(--ir-box) + var(--halo-size) * 2);
+    inset-block: 0;
+    margin-block: auto;
+    inset-inline: var(--ir-halo-at, calc(var(--halo-size) * -1) auto);
+    inline-size: calc(var(--ir-box, var(--tick-size)) + var(--halo-size) * 2);
     aspect-ratio: 1;
-    translate: 0 -50%;
     border-radius: 50%;
     background: var(--halo-tint);
   }
-  &:has(> .ir\:order-last)::before {
-    inset-inline: auto calc(var(--halo-size) * -1);
-  }
-  @media (prefers-reduced-motion: no-preference) {
-    &::before {
-      animation: ir-fade-in var(--motion-quick) var(--motion-ease);
-    }
-  }
 }
-ir-checkbox {
-  --ir-box: var(--tick-size);
-}
-ir-radio {
+.ir\:min-h-ir-tap:has(> .ir\:size-ir-radio) {
   --ir-box: var(--radio-size);
+}
+ir-checkbox > .ir\:justify-between {
+  --ir-halo-at: auto calc(var(--halo-size) * -1);
 }
 
 /* A radio drawn as a card to pick (#375). Chosen is a thicker edge and heavier words, so it never rests on colour, and the card does not change size. */
@@ -1500,38 +1472,40 @@ ir-card.ir\:bg-ir-chosen-surface {
   outline: none !important;
 }
 
+/* The words between two steps of a trail: the tone the use names, as an inline list's separator takes it, or muted. */
+@utility ir-between {
+  color: var(--ir-separator-tone, var(--color-muted));
+}
+
 /*
  * A press that spreads from the point that was pressed (`press-point.ts`), in the brand's share of the button's own words'
  * colour. It lies under the words and inside the edge, and its circle is cut from a fill as large as the button, so nothing is
- * laid out again as it grows. The floors hold the words on it at its strongest. Forced colours draw none.
+ * laid out again as it grows. The floors hold the words on it at its strongest. The script marks no button for a reader who
+ * asked for less motion or has forced colours, so no rule here says it again.
  */
 @keyframes ir-press {
   from {
-    clip-path: circle(0 at var(--ir-press-x) var(--ir-press-y));
-    opacity: 1;
+    clip-path: circle(0 at var(--ir-press-at));
+    opacity: var(--press-wash);
   }
   60% {
-    clip-path: circle(142% at var(--ir-press-x) var(--ir-press-y));
-    opacity: 1;
+    clip-path: circle(142% at var(--ir-press-at));
+    opacity: var(--press-wash);
   }
   to {
-    clip-path: circle(142% at var(--ir-press-x) var(--ir-press-y));
     opacity: 0;
   }
 }
-@media (prefers-reduced-motion: no-preference) and (forced-colors: none) {
-  [data-ir-press-point] {
-    isolation: isolate;
-    &::before {
-      content: "";
-      position: absolute;
-      inset: 0;
-      z-index: -1;
-      border-radius: inherit;
-      background: color-mix(in srgb, currentColor var(--press-wash), transparent);
-      pointer-events: none;
-      animation: ir-press calc(var(--motion-steady) * 2) var(--motion-ease) both;
-    }
+[data-ir-press-point] {
+  isolation: isolate;
+  &::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    border-radius: inherit;
+    background: currentColor;
+    animation: ir-press calc(var(--motion-steady) * 2) var(--motion-ease) both;
   }
 }
 

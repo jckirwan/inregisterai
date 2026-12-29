@@ -5,18 +5,25 @@
       "/v2/pricing/plans": {
         "get": {
           "returns": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "id": { "type": "string" },
-                "name": { "type": "string" },
-                "perks": { "type": "array", "items": { "type": "string" } },
-                "priceCents": { "type": "integer" },
-                "archived": { "type": "boolean" }
+            "type": "object",
+            "properties": {
+              "items": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "id": { "type": "string" },
+                    "name": { "type": "string" },
+                    "perks": { "type": "array", "items": { "type": "string" } },
+                    "priceCents": { "type": "integer" },
+                    "archived": { "type": "boolean" }
+                  },
+                  "required": ["id", "name", "perks", "priceCents", "archived"]
+                }
               },
-              "required": ["id", "name", "perks", "priceCents", "archived"]
-            }
+              "version": { "type": "integer" }
+            },
+            "required": ["items", "version"]
           }
         }
       }

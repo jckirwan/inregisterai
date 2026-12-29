@@ -7,9 +7,12 @@
  * A mouse or a pen is answered as it goes down. A finger is answered as it lifts, since a finger that goes down may be
  * scrolling. A press from a keyboard has no point, so it spreads from the middle.
  *
- * Nothing is drawn for a person who asked for less motion, or in a brand with no wash.
+ * Nothing is drawn for a person who asked for less motion or has forced colours, or in a brand with no wash.
  */
 export const PRESS_POINT = 'data-ir-press-point';
+
+/** Where the press was, inside the button's edge, as the stylesheet reads it. */
+const POINT = '--ir-press-at';
 
 /** Looks an atom gives the buttons placed in it, such as tabs and segments. Their fill is that look's, so no press is drawn on it. */
 const RESTYLED = ':is(ir-row, ir-list)[look]:not([look="none"], [look="brand"])';
@@ -27,15 +30,13 @@ function pressedButton(event: Event): HTMLButtonElement | undefined {
 /** Marks the button with where it was pressed, until the wash has gone. `at` is a point of the window, or nothing for the middle. */
 function spread(button: HTMLButtonElement, at?: { readonly x: number; readonly y: number }): void {
   const view = button.ownerDocument.defaultView;
-  if (view === null || !view.matchMedia('(prefers-reduced-motion: no-preference)').matches) return;
+  if (view === null || !view.matchMedia('(prefers-reduced-motion: no-preference) and (forced-colors: none)').matches) return;
   const style = view.getComputedStyle(button);
   // A button that covers its card is no box of its own for the wash to lie in.
   if (style.position === 'static' || !(Number.parseFloat(style.getPropertyValue('--press-wash')) > 0)) return;
   const box = button.getBoundingClientRect();
   // From the inside of the edge, where the wash starts.
-  const [x, y] = at === undefined ? ['50%', '50%'] : [`${at.x - box.left - button.clientLeft}px`, `${at.y - box.top - button.clientTop}px`];
-  button.style.setProperty('--ir-press-x', x);
-  button.style.setProperty('--ir-press-y', y);
+  button.style.setProperty(POINT, at === undefined ? '50% 50%' : `${at.x - box.left - button.clientLeft}px ${at.y - box.top - button.clientTop}px`);
   // Pressed again before the last wash has gone, it starts again.
   if (button.hasAttribute(PRESS_POINT)) {
     for (const one of button.getAnimations({ subtree: true })) if ((one as CSSAnimation).animationName === 'ir-press') one.currentTime = 0;
@@ -47,7 +48,7 @@ function spread(button: HTMLButtonElement, at?: { readonly x: number; readonly y
     button.removeEventListener('animationend', done);
     button.removeEventListener('animationcancel', done);
     button.removeAttribute(PRESS_POINT);
-    for (const name of ['--ir-press-x', '--ir-press-y']) button.style.removeProperty(name);
+    button.style.removeProperty(POINT);
     if (button.getAttribute('style') === '') button.removeAttribute('style');
   };
   button.addEventListener('animationend', done);

@@ -14,8 +14,8 @@ const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'inregister-fixed-'));
 const release = join(out, 'release');
 
-/** What the sample site may weigh, gzipped, once it is fixed at build time. Raise one on purpose, in review. */
-const BUDGET = { definition: 6 * 1024, stylesheet: 19.6 * 1024, whole: 14 * 1024 };
+/** What the sample site may weigh, gzipped, once it is fixed at build time. Raise one on purpose, in review. The stylesheet's went from 19.6 for a press that spreads and one halo (#478): 293 bytes, where 49 were left. */
+const BUDGET = { definition: 6 * 1024, stylesheet: 19.9 * 1024, whole: 14 * 1024 };
 
 const run = (args: readonly string[], env: Record<string, string> = {}) =>
   Bun.spawnSync(['node', join(release, 'cli.mjs'), ...args], { cwd: out, stdout: 'pipe', stderr: 'pipe', env: { ...process.env, INREGISTER_URL: '', ...env } });

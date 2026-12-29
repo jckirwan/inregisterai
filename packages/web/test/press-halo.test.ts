@@ -67,7 +67,7 @@ async function open(sheet = 'looks', options: BrowserContextOptions = {}): Promi
 const press = (page: Page, id: string) =>
   page.locator(`#${id} button`).evaluate(button => {
     const wash = getComputedStyle(button, '::before');
-    return { marked: button.hasAttribute('data-ir-press-point'), x: button.style.getPropertyValue('--ir-press-x'), y: button.style.getPropertyValue('--ir-press-y'), animation: wash.animationName, fill: wash.backgroundColor, under: wash.zIndex };
+    return { marked: button.hasAttribute('data-ir-press-point'), x: button.style.getPropertyValue('--ir-press-at').split(' ')[0] ?? '', y: button.style.getPropertyValue('--ir-press-at').split(' ')[1] ?? '', animation: wash.animationName, strength: Number(wash.opacity), fill: wash.backgroundColor, words: getComputedStyle(button).color, under: wash.zIndex };
   });
 
 /** Puts the mouse down at a point of a button, counted from its corner. */
@@ -89,7 +89,8 @@ describe('a press spreads from the point that was pressed', () => {
     expect([seen.marked, seen.animation, seen.under]).toEqual([true, 'ir-press', '-1']);
     expect(Number.parseFloat(seen.x)).toBeCloseTo(30 - edge, 0);
     expect(Number.parseFloat(seen.y)).toBeCloseTo(12 - edge, 0);
-    expect(seen.fill).toContain('0.08');
+    expect(seen.strength).toBeCloseTo(0.08, 3);
+    expect(seen.fill).toBe(seen.words);
     await page.mouse.up();
     await page.waitForFunction(() => !document.querySelector('#filled button')!.hasAttribute('data-ir-press-point'));
     expect(await page.locator('#filled button').getAttribute('style')).toBeNull();
@@ -135,7 +136,7 @@ describe('a press spreads from the point that was pressed', () => {
     await page.context().close();
   });
 
-  test('nothing on a disabled button, on a segment, for less motion, or in a brand with no wash', async () => {
+  test('nothing on a disabled button, on a segment, for less motion, in forced colours, or in a brand with no wash', async () => {
     const page = await open();
     for (const id of ['off', 'segment']) {
       await down(page, id, 12, 12);
@@ -143,7 +144,7 @@ describe('a press spreads from the point that was pressed', () => {
       await page.mouse.up();
     }
     await page.context().close();
-    for (const still of [await open('looks', { reducedMotion: 'reduce' }), await open('plain')]) {
+    for (const still of [await open('looks', { reducedMotion: 'reduce' }), await open('looks', { forcedColors: 'active' }), await open('plain')]) {
       await down(still, 'filled', 30, 12);
       expect(await press(still, 'filled')).toMatchObject(NONE);
       await still.context().close();
@@ -158,21 +159,24 @@ const halo = (page: Page, id: string) =>
     const box = (label.querySelector('input') as HTMLElement).getBoundingClientRect();
     const around = label.getBoundingClientRect();
     const drawn = circle.content === '""';
+    const middle = around.top + (Number.parseFloat(circle.top) || 0) + (Number.parseFloat(circle.marginTop) || 0) + Number.parseFloat(circle.height) / 2;
     const wide = Number.parseFloat(circle.width);
     const start = around.left + (Number.parseFloat(circle.left) || 0);
-    return { drawn, wide: drawn ? wide : 0, off: drawn ? Math.abs(start + wide / 2 - (box.left + box.width / 2)) : 0, fill: circle.backgroundColor, box: box.width };
+    return { drawn, wide: drawn ? wide : 0, off: drawn ? Math.abs(start + wide / 2 - (box.left + box.width / 2)) : 0, low: drawn ? Math.abs(middle - (box.top + box.height / 2)) : 0, round: drawn && circle.width === circle.height, onBox: getComputedStyle(label.querySelector('input') as HTMLElement, '::before').content, fill: circle.backgroundColor, box: box.width };
   });
 
-describe('a halo round a box the browser draws', () => {
+describe('one halo, round a box the browser draws and one drawn from settings', () => {
   test('a checkbox and a radio have it under a pointer, in the middle of the box, at either end of its line', async () => {
     const page = await open();
-    for (const id of ['box', 'radio', 'end']) {
+    for (const id of ['box', 'radio', 'end', 'drawn']) {
       await page.mouse.move(0, 0);
       expect([id, (await halo(page, id)).drawn]).toEqual([id, false]);
       await page.locator(`#${id} input`).hover();
       const seen = await halo(page, id);
       expect([id, seen.drawn, seen.wide - seen.box, seen.fill]).toEqual([id, true, 16, 'rgb(255, 224, 224)']);
       expect(seen.off).toBeLessThanOrEqual(1);
+      expect(seen.low).toBeLessThanOrEqual(1);
+      expect([id, seen.round, seen.onBox]).toEqual([id, true, 'none']);
     }
     await page.context().close();
   });
@@ -186,9 +190,9 @@ describe('a halo round a box the browser draws', () => {
     await page.context().close();
   });
 
-  test('not twice on a drawn box, not on a disabled one, and not on a radio drawn as a segment', async () => {
+  test('not on a disabled box, and not on a radio drawn as a segment', async () => {
     const page = await open();
-    for (const id of ['drawn', 'disabled', 'day']) {
+    for (const id of ['disabled', 'day']) {
       await page.locator(`#${id} label`).hover();
       expect([id, (await halo(page, id)).drawn]).toEqual([id, false]);
     }

@@ -115,7 +115,7 @@ export class IrList extends IrBlock {
         mark.textContent = words;
       }
       // Words between two steps take the tone the use names, as an inline list's separator does. A symbol stays muted.
-      mark.classList.add(words === '' ? 'ir:text-ir-muted' : 'ir:text-[color:var(--ir-separator-tone,var(--color-muted))]');
+      mark.classList.add(words === '' ? 'ir:text-ir-muted' : 'ir:ir-between');
       if (words === '') mark.classList.add('ir:size-(--trail-mark-size)!');
       mark.dataset[SEPARATOR] = words;
       item.after(mark);
