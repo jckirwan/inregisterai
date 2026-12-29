@@ -34,7 +34,7 @@ A design would have to show all of this: the gateway holds the stream to the bac
 
 [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md) already lets a page bind `@constraint.<name>.days` to the recipe's `unavailable`, so the closed days are written once. It also says `day-refusal` stays. The recipe shows why a typed day is refused as it is typed. A constraint is judged when an action is asked for, and a composition cannot name one for its own fields. Taking the helper out would lose those words until the form is sent, or need a new way for a field to be judged while typing.
 
-Proposed: keep the helper.
+The helper is kept, and the `open-day` rule now judges for it: see [0157](0157-one-judge-for-a-closed-day.md).
 
 ## Questions
 
