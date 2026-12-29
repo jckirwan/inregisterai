@@ -21,10 +21,7 @@
       "parity": {
         "visual": 27.34,
         "visualOpen": 3.08,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G062"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-dialog-reference.webp",
@@ -53,10 +50,7 @@
       "parity": {
         "visual": 27.22,
         "visualOpen": 2.05,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G063"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-alert-dialog-reference.webp",
@@ -86,10 +80,7 @@
       "parity": {
         "visual": 54.68,
         "visualOpen": 3.97,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G076"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/mui-dialog-reference.webp",
@@ -104,5 +95,5 @@
     "visual": 54.68,
     "behaviourDiffs": 0
   },
-  "notes": "To open it from a button, give the dialog a handle where it is used, in the same card as the button. A page holds no local values, so a form in the window goes in a composition that declares them under local. Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+  "notes": "To open it from a button, give the dialog a handle where it is used, in the same card as the button. A page holds no local values, so a form in the window goes in a composition that declares them under local. Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."
 }

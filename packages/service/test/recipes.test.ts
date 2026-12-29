@@ -22,7 +22,7 @@ describe('the recipes (0062)', () => {
     for (const recipe of recipes) expect(['composition', 'variants']).toContain(String(recipe.card['kind']));
   });
 
-  test('each recipe names what it matches, with figures from the harness, and two small pictures a match', () => {
+  test('each recipe names what it matches, with measured figures, and two small pictures a match', () => {
     for (const recipe of recipes) {
       expect(typeof recipe.notes).toBe('string');
       for (const match of recipe.matches) {

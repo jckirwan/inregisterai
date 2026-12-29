@@ -6,7 +6,7 @@
       "component": "Typography",
       "importFrom": "@mui/material/Typography",
       "parity": null,
-      "reason": "There is no harness page for it yet.",
+      "reason": "No page compares it yet.",
       "props": {
         "variant=body1, body2, caption, subtitle1, subtitle2, overline": "variant: mui.body1 and so on, on the text atom",
         "variant=h1 to h6": "the heading atom, which takes a rank and a size"
@@ -14,6 +14,6 @@
     }
   ],
   "parity": null,
-  "reason": "There is no harness page for it yet.",
+  "reason": "No page compares it yet.",
   "notes": "A variant set for the text atom: the Typography variants that are words, not headings. Each is brand steps only, so the brand still says every size and weight."
 }

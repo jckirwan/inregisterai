@@ -9,9 +9,9 @@ import { behaviourDifferences, moved, rolesOf, trimmed, visualDifference } from 
 import type { Figures, Picture } from './compare.ts';
 import { PAIRS } from './pairs.ts';
 import { declarations, hashOf, verified } from './pinned.ts';
-import pinned from './kit/shadcn.json';
 
 const RECIPES = join(import.meta.dir, '..', '..', 'recipes');
+const pinned = JSON.parse(readFileSync(join(import.meta.dir, 'kit', 'shadcn.json'), 'utf8')) as { readonly style: string; readonly base: string; readonly components: readonly string[]; readonly hashes: Readonly<Record<string, string>> };
 
 interface Match { readonly library: string; readonly component?: string; readonly page?: string; readonly parity: Figures | null; readonly reason?: string; readonly screenshots?: Readonly<Record<string, string>> }
 interface Recipe { readonly name: string; readonly kind?: string; readonly matches: readonly Match[]; readonly parity: { readonly visual: number; readonly behaviourDiffs: number } | null; readonly reason?: string }

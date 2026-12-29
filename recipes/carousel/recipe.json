@@ -2,6 +2,6 @@
   "name": "carousel",
   "matches": [],
   "parity": null,
-  "reason": "The parity harness has no page for a carousel",
+  "reason": "No page compares a carousel",
   "notes": "Not measured against another library."
 }

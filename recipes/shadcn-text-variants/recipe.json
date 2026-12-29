@@ -2,6 +2,6 @@
   "name": "shadcn-text-variants",
   "matches": [],
   "parity": null,
-  "reason": "There is no harness page for it yet.",
+  "reason": "No page compares it yet.",
   "notes": "A variant set for the text atom: the text styles of the shadcn/ui typography page. shadcn/ui has no component for them, so there is nothing to match."
 }

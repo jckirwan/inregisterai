@@ -20,7 +20,9 @@ Each lives in `recipes/<name>/`:
 | `recipe.json` | The shadcn/ui, MUI or MUI X components it matches (`library`, `component`, `importFrom`), how close it measured, and notes. `uses` lists each card of another recipe that it is made with. |
 | `shots/` | Two small pictures for each measured match: the library's own on the left, InRegisterAi's on the right. |
 
-`recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the ink difference at 1280 wide in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences in the harness's press script. Each match also carries its own figures, the settings it maps and the harness gaps still open. A match also carries `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing to measure, and its `reason` says why: the harness has no page for it, or the libraries have no such component. A recipe with no matches has no library component to measure against. The figures are the harness's: they move with the brand, so read them beside the readability floors a brand keeps (a pale border the library draws may be drawn darker here).
+`recipe.json` says `parity` as the worst figures over its measured matches: `visual` is the share of what either picture draws at 1280 wide that the other draws otherwise, in percent (lower is closer), and `behaviourDiffs` is the number of keyboard and ARIA differences over one walk of keys. Each match also carries its own figures and the settings it maps, and `visualOpen`, the same figure with the overlay open, where the component opens. A match or a recipe with `parity: null` has nothing measured, and its `reason` says why: no page compares it yet, or the libraries have no such component. A recipe with no matches has no library component to measure against.
+
+`bun run parity` measures the figures again, and CI fails when one is not what a recipe says ([0166](decisions/0166-parity-is-measured-in-the-repository.md)). Each library has one brand, in `tools/parity/brands.ts`, made from its default light theme. The figures move with the brand, so read them beside the readability floors a brand keeps: a pale border the library draws may be drawn darker here. Words one pixel to the side count as different, so a high figure can look very close. The two pictures show it.
 
 ## API and sign-in recipes
 
@@ -117,9 +119,9 @@ Some recipes are made with another recipe: `date-range` holds the `calendar`. Re
 ## Adding or changing one
 
 1. Write the composition card in `recipes/<name>/blocks/<name>.json` and run `bun run format definition` after registering it in the sample.
-2. Write `recipe.json`. Take the matches and the figures from the parity harness (`mappings.json` and `results/`).
+2. Write `recipe.json`. For a match to measure, add a page to `tools/parity/pairs.ts` and the library's side to `tools/parity/reference/`, and name the page in the match. `bun run parity --only <page>` measures it, and `--serve` opens both sides to look at. The figures to commit are CI's: take the artifact "parity" of the pull request's run, and `bun run parity --from <folder>` writes them and the pictures. For a match with nothing to measure, write `parity: null` and a `reason`.
    Name each card of another recipe it holds in `uses`. A test sends every recipe to an empty registry as `get` gives it, and fails if one is left out.
-3. Add two pictures for each measured match, about 480 wide, under 60 KB each.
+3. Name the two pictures of each measured match in `screenshots`. The same command writes them.
 4. If the sample site uses it, name its folder in `definition/inregister.json`. Recipes are not shown on the public site; MCP and this folder are where they are found.
 5. `bun run check`, `bun test packages/service` and `bun run live-site`.
 

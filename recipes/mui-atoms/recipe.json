@@ -6,7 +6,7 @@
       "component": "Typography",
       "importFrom": "@mui/material/Typography",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "props": {
         "variant": "body1 and none: the text atom; body2: text at the small size; h1 to h4: the heading atom at that rank",
         "color": "tone",
@@ -213,7 +213,7 @@
       "component": "Divider",
       "importFrom": "@mui/material/Divider",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "props": {
         "orientation=horizontal": "line: solid",
         "variant=fullWidth": "line: solid"
@@ -242,7 +242,7 @@
       "component": "Avatar",
       "importFrom": "@mui/material/Avatar",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-avatar",
         "text": "initials",
@@ -266,7 +266,7 @@
       "component": "LinearProgress",
       "importFrom": "@mui/material/LinearProgress",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-progress",
         "attributes": {},
@@ -314,7 +314,7 @@
       "component": "CircularProgress",
       "importFrom": "@mui/material/CircularProgress",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "leave": "The busy atom draws nothing without a label, and a recipe rule cannot carry the name of a CircularProgress yet, so it stays."
       }
@@ -324,7 +324,7 @@
       "component": "Link",
       "importFrom": "@mui/material/Link",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "leave": "The link atom takes its address in the to setting, and a recipe rule cannot carry an href yet, so it stays."
       }
@@ -334,7 +334,7 @@
       "component": "Paper",
       "importFrom": "@mui/material/Paper",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "leave": "A Paper is a surface with a shadow and no room or layout of its own, and the card atom lays out its children with a gap, so it stays."
       }
@@ -344,7 +344,7 @@
       "component": "TextField",
       "importFrom": "@mui/material/TextField",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-text-field",
         "requires": [
@@ -450,7 +450,7 @@
       "component": "Checkbox",
       "importFrom": "@mui/material/Checkbox",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-checkbox",
         "requires": [
@@ -508,7 +508,7 @@
       "component": "Switch",
       "importFrom": "@mui/material/Switch",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-switch",
         "requires": [
