@@ -98,3 +98,52 @@ describe('any of the tests, a search over several fields, and groups at the door
     expect(codes(problems({ '@local.records': 'grouped', by: 'genre', direction: 'ascending' }))).toEqual(['IR311']);
   });
 });
+
+describe('a total of one field, of a list and of each group, at the door (0155)', () => {
+  const grouped = { '@local.records': 'grouped', by: 'genre', total: 'pages' };
+
+  test('total takes a field of the items, and grouped takes one to add up', () => {
+    expect(codes(problems({ '@local.records': 'total', of: 'pages' }))).toEqual([]);
+    expect(codes(problems(grouped))).toEqual([]);
+  });
+
+  test('IR320 a field to add up that the items do not have', () => {
+    expect(codes(problems({ '@local.records': 'total', of: 'pags' }))).toEqual(['IR320']);
+    expect(codes(problems({ '@local.records': 'grouped', by: 'genre', total: 'pags' }))).toEqual(['IR320']);
+  });
+
+  /** One button for each group, shown when a number the group holds is above nothing. */
+  const drawn = (groups: unknown) => {
+    const button = { use: 'button', text: { label: words }, each: expandValue(groups), as: 'group', key: { $bind: 'group.key' }, when: expandValue({ '@group.total': 'compare', is: 'above', than: 0 }) };
+    return checkWith(d => addComposite(d, { ...list(true), composition: [{ use: 'stack', slots: { items: [button] } }] } as unknown as Omit<BlockCard, 'file' | 'kind' | 'purpose'>));
+  };
+
+  test('a group has a total only when one is asked for', () => {
+    expect(codes(drawn(grouped))).toEqual([]);
+    expect(codes(drawn({ '@local.records': 'grouped', by: 'genre' }))).toEqual(['IR302']);
+  });
+
+  test("a site's own helper sorts the groups by their totals, and its cases are proved", () => {
+    const own = (by: string) =>
+      checkWith(d => {
+        (d.helpers as Record<string, unknown>)['records.by-genre'] = {
+          purpose: 'The genres with the most pages first.',
+          value: { type: 'array', items: record },
+          returns: { type: 'array' },
+          steps: { groups: expandValue({ '@value': 'grouped', by: 'genre', total: 'pages' }), order: expandValue({ '@steps.groups': 'sorted', by, direction: 'descending' }) },
+          gives: { $bind: 'steps.order' },
+          cases: [
+            {
+              value: [{ key: 'a', genre: 'history', pages: 2 }, { key: 'b', genre: 'poetry', pages: 5 }],
+              gives: [
+                { key: 'poetry', items: [{ key: 'b', genre: 'poetry', pages: 5 }], total: 5 },
+                { key: 'history', items: [{ key: 'a', genre: 'history', pages: 2 }], total: 2 },
+              ],
+            },
+          ],
+        };
+      });
+    expect(codes(own('total'))).toEqual([]);
+    expect(codes(own('totl'))).toEqual(['IR320']);
+  });
+});

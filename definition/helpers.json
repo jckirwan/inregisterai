@@ -335,10 +335,11 @@
     ]
   },
   "grouped": {
-    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value.",
+    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. With total set to a field, each group also has the sum of that field's numbers as its total, so the groups can be sorted by it.",
     "value": "array",
     "takes": {
-      "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." }
+      "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." },
+      "total?": { "type": "string", "format": "field-of-value", "description": "The name of a number field to add up in each group. An item with no number there counts as nothing." }
     },
     "returns": "array",
     "cases": [
@@ -354,6 +355,20 @@
           { "key": "history", "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4 }] },
           { "key": "poetry", "items": [{ "genre": "poetry", "n": 3 }] },
           { "key": "", "items": [{ "n": 2 }] }
+        ]
+      },
+      {
+        "value": [
+          { "genre": "history", "n": 1 },
+          { "n": 2 },
+          { "genre": "poetry", "n": "3" },
+          { "genre": "history", "n": 4.5 }
+        ],
+        "args": { "by": "genre", "total": "n" },
+        "gives": [
+          { "key": "history", "items": [{ "genre": "history", "n": 1 }, { "genre": "history", "n": 4.5 }], "total": 5.5 },
+          { "key": "poetry", "items": [{ "genre": "poetry", "n": "3" }], "total": 0 },
+          { "key": "", "items": [{ "n": 2 }], "total": 2 }
         ]
       },
       { "value": null, "args": { "by": "genre" }, "gives": [] }
@@ -784,10 +799,14 @@
     ]
   },
   "total": {
-    "purpose": "The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0.",
+    "purpose": "The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. With of set to a field, the sum of that field's numbers across the items.",
     "value": "array",
+    "takes": {
+      "of?": { "type": "string", "format": "field-of-value", "description": "The name of a number field of each item to add up, in place of the items themselves." }
+    },
     "returns": "number",
     "cases": [
+      { "value": [{ "genre": "history", "n": 1 }, { "n": 2.5 }, { "n": "4" }, 8], "args": { "of": "n" }, "gives": 3.5 },
       { "value": [1, 2, 3.5], "gives": 6.5 },
       { "value": [4, "x", null, -1], "gives": 3 },
       { "value": [], "gives": 0 },

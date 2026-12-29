@@ -13,6 +13,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - IR687: `changes.version` must name a text or a number at the top of what the call returns.
 - An action may name the `version` field of its call's answer, beside `invalidates`: the version its change made. When the backend's signal reaches the page before the action's own answer, the page has asked already, and it does not ask again if what it got has that version. So an action and its signal are one request in either order ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
+- `grouped` takes `total`, a field to add up in each group, and `total` takes `of`, a field to add up over a list ([0155](docs/decisions/0155-a-total-of-one-field-for-each-group.md), #399).
 
 ### Changed
 
