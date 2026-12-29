@@ -2,6 +2,6 @@
   "name": "time-limit",
   "matches": [],
   "parity": null,
-  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "reason": "no page compares it with this yet, so it is not measured",
   "notes": "No shadcn/ui or MUI component does this. WCAG 2.2.1 asks that a person can have at least ten times the time, unless the limit is real, such as a sale that ends."
 }

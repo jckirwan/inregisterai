@@ -6,7 +6,7 @@
       "component": "Stack",
       "importFrom": "@mui/material/Stack",
       "parity": null,
-      "reason": "A layout has no page of its own in the harness. It is measured through the pages it lays out.",
+      "reason": "A layout has no page of its own. It is measured through the pages it lays out.",
       "props": {
         "direction": "row: the row atom; column or none: the stack atom",
         "spacing": "gap: the brand space step that measures the same as the site's own theme spacing times the number",

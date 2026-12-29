@@ -12,11 +12,7 @@
       },
       "parity": {
         "visual": 2.3,
-        "behaviourDiffs": 1,
-        "gaps": [
-          "G136",
-          "G137"
-        ]
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/shadcn-card-reference.webp",
@@ -72,7 +68,7 @@
       "component": "Card",
       "importFrom": "@mui/material",
       "parity": null,
-      "reason": "There is no harness page for it yet. The match is here for the swap rule.",
+      "reason": "No page compares it yet. The match is here for the swap rule.",
       "swap": {
         "tag": "ir-card",
         "keep": true,

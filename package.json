@@ -24,6 +24,7 @@
     "a11y": "bun tools/a11y/run.ts",
     "frameworks": "bun tools/frameworks/run.ts",
     "keys": "bun tools/keys/run.ts",
+    "parity": "bun tools/parity/run.ts",
     "live-site": "bun tools/live-site/run.ts",
     "sign-in": "bun tools/sign-in/run.ts",
     "state-cost": "bun tools/state-cost/run.ts",

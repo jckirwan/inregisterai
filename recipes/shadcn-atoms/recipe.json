@@ -6,7 +6,7 @@
       "component": "Textarea",
       "importFrom": "@/components/ui/textarea",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "props": {
         "disabled": "disabled",
         "required": "required"
@@ -54,7 +54,7 @@
       "component": "Separator",
       "importFrom": "@/components/ui/separator",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "props": {
         "orientation=horizontal": "line: solid"
       },
@@ -85,7 +85,7 @@
       "component": "Label",
       "importFrom": "@/components/ui/label",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-field-label",
         "text": "text",
@@ -105,7 +105,7 @@
       "component": "Skeleton",
       "importFrom": "@/components/ui/skeleton",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "leave": "A Skeleton takes its size and shape from classes, and the placeholder atom takes a named shape, so it stays."
       }
@@ -115,7 +115,7 @@
       "component": "Avatar",
       "importFrom": "@/components/ui/avatar",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-avatar",
         "requires": [
@@ -156,7 +156,7 @@
       "component": "Progress",
       "importFrom": "@/components/ui/progress",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-progress",
         "requires": [
@@ -182,7 +182,7 @@
       "component": "Input",
       "importFrom": "@/components/ui/input",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-text-field",
         "requires": [
@@ -274,7 +274,7 @@
       "component": "Checkbox",
       "importFrom": "@/components/ui/checkbox",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-checkbox",
         "requires": [
@@ -336,7 +336,7 @@
       "component": "Switch",
       "importFrom": "@/components/ui/switch",
       "parity": null,
-      "reason": "Only a rule for migrate swap. It was not measured in the harness.",
+      "reason": "Only a rule for migrate swap. No page compares it.",
       "swap": {
         "tag": "ir-switch",
         "requires": [

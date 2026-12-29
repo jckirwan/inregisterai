@@ -6,13 +6,13 @@
       "component": "FormLabel",
       "importFrom": "@mui/material/FormLabel",
       "parity": null,
-      "reason": "There is no harness page for it yet.",
+      "reason": "No page compares it yet.",
       "props": {
         "FormLabel": "field-label variant: mui.form-label"
       }
     }
   ],
   "parity": null,
-  "reason": "There is no harness page for it yet.",
+  "reason": "No page compares it yet.",
   "notes": "A variant set for the field-label atom."
 }
