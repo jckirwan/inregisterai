@@ -3,7 +3,7 @@ import { IrBlock } from './base.ts';
 import { stepIcon } from './icons.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 import { contentPicture, followBrand, holdOtherBrands, registeredPictures } from './pictures.ts';
-import { onceWhole } from './once-whole.ts';
+import { onceLaidOut, onceWhole } from './once-whole.ts';
 import type { ContentPicture } from './pictures.ts';
 
 /**
@@ -130,6 +130,8 @@ export class IrRichText extends IrBlock {
   #value: unknown;
   /** Whether the block has been given a value, and drawn it, at least once. */
   #given = false;
+  /** Whether it woke over text a server drew. */
+  #served = false;
 
   get value(): unknown {
     if (this.#value !== undefined) return this.#value;
@@ -150,7 +152,10 @@ export class IrRichText extends IrBlock {
 
   protected override update(): void {
     // Over HTML a server drew, the text is there before the page hands the block its value: it is kept until then (issue 184).
-    if (this.value === undefined && !this.#given && this.childNodes.length > 0) return;
+    if (this.value === undefined && !this.#given && this.childNodes.length > 0) {
+      this.#served = true;
+      return;
+    }
     this.#given = this.value !== undefined || this.#given;
     const size = this.scaleStep('size', '');
     this.paint(`ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${this.#tone() || 'ir:text-ir-ink'} ${this.space(['leading'])}`);
@@ -190,7 +195,8 @@ export class IrRichText extends IrBlock {
   #holdOtherBrands(): void {
     const branded = this.querySelector('img[class*="ir-img-"]') !== null;
     const again = (): void => holdOtherBrands(this, false);
-    if (branded && this.isConnected) onceWhole(this, again);
+    // A server's picture that the brand hides asks for no file before the page is laid out (issue 445).
+    if (branded && this.isConnected) (this.#served ? onceLaidOut : onceWhole)(this, again);
     followBrand(this, branded ? again : undefined);
   }
 

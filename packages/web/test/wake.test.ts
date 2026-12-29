@@ -97,7 +97,7 @@ async function open(waitUntil: 'load' | 'commit' = 'load'): Promise<Page> {
 const live = (page: Page): Promise<unknown> => page.waitForFunction(() => customElements.get('ir-text-field') !== undefined && !document.querySelector('ir-page')?.hasAttribute('data-ir-drawing'));
 
 describe('a page a server drew', () => {
-  test('wakes over several turns, top first and fields last, and keeps every node but a field\'s and a picture\'s own', async () => {
+  test('wakes over several turns, top first and fields last, and keeps every node but a field\'s own, pictures too', async () => {
     const page = await open();
     await live(page);
     await page.waitForTimeout(400);
@@ -114,10 +114,39 @@ describe('a page a server drew', () => {
     expect(atoms[at('ir-heading')]?.turn).toBeLessThan(atoms.at(-1)?.turn ?? 0);
     expect(atoms.filter(one => one.name === 'ir-heading' || one.name === 'ir-tag').every(one => one.waking)).toBe(true);
     // The mark for a page still to come is all that is written on the page itself. `data-ir-atom` would style all of it anew.
-    expect([...new Set(changed)].filter(one => !/^ir-(?:text-field|image) /.test(one))).toEqual(['IR-PAGE data-ir-drawing']);
+    expect([...new Set(changed)].filter(one => !/^ir-text-field /.test(one))).toEqual(['IR-PAGE data-ir-drawing']);
     // Each call answered from the server's words, and then again when it was asked again.
     expect(answered).toHaveLength(12);
     expect(new Set(answered).size).toBe(6);
+    await page.close();
+  }, 30_000);
+
+  test('asks for no picture twice, and tells the page of one that came before it woke (issue 443)', async () => {
+    let letIn = (): void => undefined;
+    held = new Promise(resolve => (letIn = resolve));
+    const asked: string[] = [];
+    const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+    page.on('request', request => void (request.resourceType() === 'image' && asked.push(new URL(request.url()).pathname)));
+    await page.goto(`http://localhost:${server.port}/`, { waitUntil: 'commit' });
+    // Drawn, asked for and failed, since this server has no pictures, before any script of the page has run.
+    await page.waitForFunction(() => [...document.querySelectorAll('ir-image img')].some(one => (one as HTMLImageElement).complete && one.getClientRects().length > 0));
+    await page.evaluate(() => {
+      Reflect.set(window, 'pictures', [...document.querySelectorAll('ir-image img')]);
+      Reflect.set(window, 'told', 0);
+      document.querySelector('ir-image')?.addEventListener('error', event => void (event instanceof CustomEvent && Reflect.set(window, 'told', (Reflect.get(window, 'told') as number) + 1)));
+    });
+    letIn();
+    await live(page);
+    await page.waitForTimeout(400);
+    held = undefined;
+    expect(asked).toHaveLength(1);
+    const now = await page.evaluate(() => ({
+      same: [...document.querySelectorAll('ir-image img')].every((one, at) => one === (Reflect.get(window, 'pictures') as Element[])[at]),
+      told: Reflect.get(window, 'told') as number,
+      // The brands not in force hold their pictures back, as in a page drawn in the browser (issue 134).
+      waiting: [...document.querySelectorAll('ir-image img')].filter(one => one.hasAttribute('src')).length,
+    }));
+    expect(now).toEqual({ same: true, told: 1, waiting: 1 });
     await page.close();
   }, 30_000);
 

@@ -2,7 +2,7 @@ import { definition as built, followDefinition, useDefinition } from '@inregiste
 import type { LiveApp, WebDefinition } from '@inregister/web';
 import { useSyncExternalStore } from 'react';
 import { whatItIs } from './live-message.ts';
-import { carriedByTheSite, withPictures } from './own-address.ts';
+import { carriedByTheSite, nameOfBrands, withPictures } from './own-address.ts';
 
 /**
  * The address of this site's registry service, set when the site is built. Left empty, the site is drawn from the files
@@ -68,8 +68,12 @@ const following =
             return;
           }
           if (kind !== 'brands') return;
+          const css = own(value);
           let sheet = document.getElementById('ir-live-brands');
           if (sheet === null) {
+            // The brands the page was built with, sent again as the connection opens. Put on the page they change nothing, and the
+            // browser styles and lays out all of it anew, about 170 ms for a long page on a slow phone (issue 445).
+            if (nameOfBrands(css) === process.env['BUILT_BRANDS']) return;
             sheet = Object.assign(document.createElement('style'), { id: 'ir-live-brands' });
             // The registry's newer copy of the brand stylesheet the page was built with, not a second one (0051).
             sheet.setAttribute('data-ir-live', '');
@@ -77,7 +81,7 @@ const following =
           }
           // `followDefinition` raises `ir-brand` once this is done, for what reads the brand in script, such as the theme
           // picker. Raising it here too would make each of them read, and the browser work out every style, twice (#418).
-          sheet.textContent = own(value);
+          sheet.textContent = css;
         },
       });
 

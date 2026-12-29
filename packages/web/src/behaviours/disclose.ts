@@ -62,9 +62,12 @@ export const behaviour: Behaviour = {
         }
         if (panel === null) return;
         panel.hidden = !open;
-        const duration = context.motion('motion-steady');
-        if (open && !was && !first && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
+        const opens = open && !was && !first;
         first = false;
+        if (!opens || typeof panel.animate !== 'function') return;
+        // Read only when the panel opens: reading a brand timing has the browser style the page.
+        const duration = context.motion('motion-steady');
+        if (duration > 0) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
       },
       detach() {
         element.removeEventListener('press', onPress);

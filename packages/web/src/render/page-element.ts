@@ -314,7 +314,8 @@ export class IrPage extends ElementBase {
     this.#loaded?.followed.stop();
   }
 
-  #refresh(): void {
+  /** `woke` when the page's atoms have just woken a few at a time, so what the first draw sets off may take a turn of its own. */
+  #refresh(woke = false): void {
     if (!this.isConnected) return;
     const page = this.#page();
     if (page === undefined) return;
@@ -329,7 +330,7 @@ export class IrPage extends ElementBase {
     }
     this.#notBusy();
     if (this.#wake(page)) return;
-    this.#drawPage(page);
+    this.#drawPage(page, woke);
     this.#giveBackTyped(page.name, Object.values(this.#loaded?.followed.status ?? {}).includes('pending'));
   }
 
@@ -353,13 +354,13 @@ export class IrPage extends ElementBase {
       // Once is enough: what did not wake then, wakes as the page is drawn.
       if (this.isConnected) this.#woke = page.name;
       // Taken off the page meanwhile, it wakes the rest when it comes back.
-      this.#refresh();
+      this.#refresh(true);
     });
     return true;
   }
 
   /** Draws one page into this element: now, with what has come so far. The rest fills in as each call answers. */
-  #drawPage(page: WebPageCard): void {
+  #drawPage(page: WebPageCard, woke = false): void {
     const language = this.getAttribute('lang');
     // Entering a page is an effect, not drawing: the owners the page lists activate now, so an owner with no code of its
     // own is already in the state when the page is drawn. One with code is pending, and fills in when it is ready.
@@ -383,7 +384,7 @@ export class IrPage extends ElementBase {
           onAction: request => this.#ask(request),
           // What was typed goes back into the page as soon as it is drawn, so then every field is there at once.
           inSteps: this.#typed === undefined,
-        });
+        }, undefined, woke);
       // While drawing, nothing may activate: reading is all a page does until an event or an effect asks.
       this.#drawn = this.#contract === undefined ? draw() : this.#contract.whileDrawing(draw);
     } finally {

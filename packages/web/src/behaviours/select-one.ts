@@ -137,8 +137,12 @@ export const behaviour: Behaviour = {
       const panels = partsOf(reads['panels']);
       const at = pick(items);
       if (items[at] !== undefined && items[at].key !== revealed) {
+        const first = revealed === undefined;
         revealed = items[at].key;
-        reveal(items[at].control);
+        // As the page is first drawn, this waits until the page is laid out for its next frame, still before that is painted.
+        // Asking now would have the browser lay out the page in the turn that draws it (issue 445).
+        if (first && typeof requestAnimationFrame === 'function') requestAnimationFrame(() => element.isConnected && reveal(context.items().find(item => item.key === revealed)?.control));
+        else reveal(items[at].control);
       }
       setAttr(element, 'role', 'tablist');
       setAttr(element, 'aria-labelledby', partAt(element, reads['labelledby'])?.id);

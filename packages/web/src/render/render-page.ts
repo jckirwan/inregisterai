@@ -4,7 +4,7 @@ import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
 import { defineRegistered } from '../blocks/register.ts';
-import { wakeInTurns } from './wake.ts';
+import { nextTurn, wakeInTurns } from './wake.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
@@ -310,6 +310,8 @@ function refresh(target: HTMLElement, held: Mounted): void {
     held.again = true;
     return;
   }
+  // This walk is the one that was asked for, if one was waiting.
+  if (held.drawing.walks === 'asked') held.drawing.walks = 'held';
   const refocus = keepFocus(target, (held.drawing.ways ??= []));
   held.walking = true;
   try {
@@ -343,16 +345,22 @@ const following = new WeakMap<Drawing, () => void>();
  * walked, as for shared state, and only what now reads differently changes.
  */
 function follow(target: HTMLElement, drawing: Drawing): void {
-  drawing.refresh = () => {
+  const walkNow = (): void => {
     const current = mounted.get(target);
     if (current?.drawing === drawing) refresh(target, current);
+  };
+  drawing.catchUp = walkNow;
+  drawing.refresh = () => {
+    if (drawing.walks === undefined) walkNow();
+    else drawing.walks = 'asked';
   };
   const stack = drawing.overlays;
   if (stack === undefined) return;
   const stop = stack.subscribe(() => {
     // A page whose element has left the document stops following, so a stack outlives no page.
     if (!target.isConnected) stop();
-    else drawing.refresh?.();
+    // A window opens and closes at once, whatever else waits.
+    else walkNow();
   });
   following.set(drawing, stop);
 }
@@ -401,7 +409,7 @@ const visitorsLeft = (options: RenderPageOptions): number => departuresIn(option
 function endWaking(target: HTMLElement, held: Waking): void {
   if (waking.get(target) !== held) return;
   waking.delete(target);
-  held.drawn = drawNow(target, held.options);
+  held.drawn = drawNow(target, held.options, undefined, true);
 }
 
 /**
@@ -445,6 +453,13 @@ function wakingHandle(target: HTMLElement, held: Waking, page: WebPageCard): Dra
   };
 }
 
+/** Makes the walk that what a first draw set off asked for, if it asked, and has each later change walk the page at once again. */
+function endHold(drawing: Drawing): void {
+  const asked = drawing.walks === 'asked';
+  drawing.walks = undefined;
+  if (asked) drawing.refresh?.();
+}
+
 /**
  * Draws a page from the definition into `target`, and gives a handle to keep it up to date.
  *
@@ -486,8 +501,11 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
   return drawn;
 }
 
-/** `drawPage` in this turn. `ir-page` uses it, since it wakes a server's page itself, before it asks for the page's data. */
-export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: Drew): DrawnPage {
+/**
+ * `drawPage` in this turn. `ir-page` uses it, since it wakes a server's page itself, before it asks for the page's data. With
+ * `woke`, the page's atoms have just woken a few at a time (0147), and the walk that the draw sets off has the next turn to itself.
+ */
+export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: Drew, woke = false): DrawnPage {
   const source = options.definition ?? defaultDefinition();
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
@@ -575,7 +593,18 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     if (foreign !== undefined) restoreTyped(target, foreign);
     const drawing = held.drawing;
     markWaiting(target, live.status);
-    settleBehaviours(drawing.behaving);
+    // Each behaviour says where it stands as it is first settled, and a walk for each one was most of a long page's first draw
+    // (issue 445). So they are made as one: here, or in the next turn for a page a server drew, which shows it all already.
+    drawing.walks = 'held';
+    const later = woke && foreign !== undefined;
+    try {
+      settleBehaviours(drawing.behaving);
+    } catch (error) {
+      // Nothing would end the wait, and no local value would reach the page again.
+      drawing.walks = undefined;
+      throw error;
+    }
+    if (!later) endHold(drawing);
     pruneOverlays(drawing);
     // A window the reader opened before now becomes the stack's, and a press that was remembered is made (issue 410).
     const taken = (page: Element): boolean => mounted.has(page as HTMLElement);
@@ -595,7 +624,13 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       });
     } else {
       drawing.steps = undefined;
-      setMark(target, 'data-ir-drawing', undefined);
+      if (later) {
+        setMark(target, 'data-ir-drawing', '');
+        void nextTurn()
+          .then(() => endHold(drawing))
+          .finally(() => void (mounted.get(target)?.drawing === drawing && setMark(target, 'data-ir-drawing', undefined)))
+          .catch((error: unknown) => reportError(error));
+      } else setMark(target, 'data-ir-drawing', undefined);
     }
   }
 

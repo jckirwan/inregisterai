@@ -81,6 +81,9 @@ export const behaviour: Behaviour = {
       const anchor = beside();
       if (!active || anchor === null || view === null) {
         layer(false);
+        // Never placed, as a menu that starts closed: there is nothing to let go of. Asking for its animations has the browser
+        // style and lay out the page, once for each menu, in the turn that first draws it (issue 445).
+        if (element.style.getPropertyValue('position') === '') return;
         const letGo = (): void => {
           if (active && anchor !== null) return;
           for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width', 'max-height', 'overflow-y', 'overscroll-behavior', '--ir-arrow-at']) element.style.removeProperty(name);

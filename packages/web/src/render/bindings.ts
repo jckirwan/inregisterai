@@ -17,7 +17,7 @@ export interface Live {
 const LIVE_STARTS = ['state.', 'data.', 'status.'] as const;
 
 /** Every path a value reads at any depth, in a bind, in a helper's args, or in the blanks of a word, whose start passes `keep`. */
-function pathsIn(value: unknown, keep: (path: string) => boolean): string[] {
+export function pathsIn(value: unknown, keep: (path: string) => boolean): string[] {
   const found = new Set<string>();
   const visit = (at: unknown): void => {
     if (Array.isArray(at)) {

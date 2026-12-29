@@ -33,7 +33,7 @@ import { trackRun } from '../blocks/runs.ts';
 import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
-import { livePaths } from './bindings.ts';
+import { livePaths, pathsIn } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
@@ -79,6 +79,13 @@ export interface Drawing {
   gone?: boolean;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
+  /**
+   * While the page is first drawn, its behaviours and fields each say where they stand, and each may set a local value. The walks
+   * they ask for wait and are made as one (issue 445): `held` while they wait, `asked` once one has been asked for.
+   */
+  walks?: 'held' | 'asked' | undefined;
+  /** Makes a walk that waits, now. */
+  catchUp?: () => void;
   /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
   made: number;
   /** While the page is first made over HTML a server drew: the server's elements, taken in the order they were made (issue 184). */
@@ -348,6 +355,8 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         if (names.has(eventName)) continue;
         names.add(eventName);
         element.addEventListener(eventName, event => {
+          // What the page last handed this node may be out of date while a walk waits, so what reads it has the walk made first.
+          if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName))) drawing.catchUp?.();
           const { node, scope } = current();
           const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
@@ -381,6 +390,9 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
     }
   };
 }
+
+/** Whether the steps of an event read anything but the event itself and the composition's own values, which are always as they are now. */
+const readsHanded = (written: OnSteps | undefined): boolean => written !== undefined && pathsIn(written, path => !path.startsWith('event.') && !path.startsWith('local.')).length > 0;
 
 /** Does an event carry a list, such as everything ticked in a group? */
 const carriesMany = (event: unknown): boolean => typeof event === 'object' && event !== null && Object.values(event).some(Array.isArray);

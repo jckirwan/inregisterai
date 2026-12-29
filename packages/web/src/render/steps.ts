@@ -65,7 +65,7 @@ export function startsAtTop(): boolean {
 let moved = false;
 
 /** Runs a step once the browser has painted, or soon after in a tab that is not shown, where nothing is painted. */
-function afterPaint(run: () => void): void {
+export function afterPaint(run: () => void): void {
   let ran = false;
   const once = (): void => {
     if (ran) return;
