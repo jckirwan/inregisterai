@@ -1,3 +1,4 @@
+import { madeIn } from '../blocks/root.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
 /** The product's fixed screen steps (the same ones a setting per screen names), not a size typed into a page. */
@@ -27,8 +28,7 @@ export const behaviour: Behaviour = {
     };
     const onKey = (event: KeyboardEvent): void => {
       if (!escape || !open || event.key !== 'Escape' || event.defaultPrevented) return;
-      const target = event.target instanceof Node ? event.target : null;
-      if (target === null || !(element.contains(target) || panel?.contains(target) === true)) return;
+      if (!madeIn(event, element) && !madeIn(event, panel)) return;
       event.preventDefault();
       context.raise('expand', { open: false });
       context.control().focus();

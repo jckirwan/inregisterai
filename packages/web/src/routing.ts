@@ -43,8 +43,10 @@ export function inSiteRoute(source: Pages, href: string, base: string): string |
  */
 export function clickedRoute(source: Pages, event: MouseEvent): string | undefined {
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return undefined;
-  if (!(event.target instanceof Element)) return undefined;
-  const link = event.target.closest('a[href]');
+  // The path starts at what was pressed, where the target the document sees is the host of the part it is in (0051).
+  const [from = event.target] = event.composedPath();
+  if (!(from instanceof Element)) return undefined;
+  const link = from.closest('a[href]');
   if (!(link instanceof HTMLAnchorElement) || link.hasAttribute('download')) return undefined;
   if (link.target !== '' && link.target !== '_self') return undefined;
   return inSiteRoute(source, link.getAttribute('href') ?? '', link.ownerDocument.location.href);

@@ -28,6 +28,12 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
   - `trap-focus` lets Tab go through a window. Each press went back to its first control.
   - `focus-restore` gives focus back, `reorder` keeps it on the item's move buttons, and `timed-dismiss` waits while focus is inside.
   - A combobox with `autoselect` has its first choice ready, a label inside a field lifts on focus, and a reason shown on request stays while its control has focus.
+- A press or a key in a part with a shadow root of its own does what it does in the page (#457). The document hears it as made on the part's host, so it read as a press outside. In such a part:
+  - A press inside an open popover or menu keeps it open, so an item of a menu acts on a click. A press on its button closes it, where it closed and opened again, and so does Tab past its end. A press on the backdrop closes a window.
+  - Escape folds what `disclose` and `fold-when-narrow` showed, and the button of `fold-when-narrow` works.
+  - A press on a disabled control keeps its reason shown, and one on a cell with cut words keeps their note.
+  - `clickedRoute` gives the route of a link, so a site changes page without a full reload.
+  - A window opened by a tap before the runtime arrived shows no focus ring in Safari.
 - A page a server drew for a signed-in visitor, asked for again without `inSteps` while it is still waking and after that visitor has left, is drawn from nothing. What was typed on it was kept. With `inSteps` it already went.
 
 ### Upgrading from 0.22.1
