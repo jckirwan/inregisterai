@@ -635,7 +635,31 @@ A brand may also say what differs for a reader who asks for more contrast (`pref
 - A dark more contrast side needs a dark side to lie over (IR546). Taking a dark side away takes this one with it, in the same change.
 - It follows `data-color-scheme` as the dark side does. It applies on a screen, never in print. Forced colours still replace every colour.
 - Through the door it is `register { "more-contrast": { "a": { "--rule-width": "2px" } } }`, or `"dark.more-contrast"`.
+- The Swift and MAUI outputs carry both sides too. See [more contrast outside the web](#more-contrast-outside-the-web).
 - A change to the brand itself is checked against its sides too. A colour made stronger than the side's own is refused until the side is changed with it. The message names the side's file.
+
+### More contrast outside the web
+
+A brand with no more contrast side is written as it always was.
+
+- **Swift.** A solid colour follows the reader's Increase Contrast setting, in light and in dark. You read it as before. A watch gives no way to follow it, so a watch shows the dark side.
+- **Swift, everything else.** A line width or a mixed colour cannot follow by itself. `BrandA.MoreContrast.ruleWidth` is the one to read when `@Environment(\.colorSchemeContrast)` is `.increased`, and `BrandA.DarkMoreContrast.ruleWidth` when `colorScheme` is `.dark` too. Each holds only what differs.
+- **MAUI.** It has no binding for more contrast, so the side is a dictionary of its own, `Brand.a.MoreContrast.xaml`, under the same keys. Lay it over the brand as the app starts, before the first page is made, and every binding you wrote stays as it is:
+
+```xml
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="MyApp.MoreContrast">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Brand.a.MoreContrast.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>
+```
+
+```csharp
+if (readerWantsMoreContrast) Resources.MergedDictionaries.Add(new MoreContrast());
+```
+
+  MAUI does not say what the reader asked for, so ask the device: `UIKit.UIAccessibility.DarkerSystemColorsEnabled` on iPhone, and `UiModeManager.Contrast` above 0 on Android 14 and later.
+- **Laravel.** The web stylesheet has the side already, as for the dark side.
 
 ## A finger needs more room
 
