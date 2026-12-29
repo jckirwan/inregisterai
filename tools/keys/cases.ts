@@ -1525,4 +1525,220 @@ export const CASES: readonly Case[] = [
       return narrow > 0 && wide > narrow ? [] : [`the padding is ${narrow}px narrow and ${wide}px wide`];
     },
   },
+  // The behaviours that finish the closed list of 0053 (0165), where only a real browser has the widths, the pointer or the messages.
+  {
+    name: 'tree: one stop for Tab, and the arrows open, enter, leave and fold a branch',
+    page: laid('k-tree', [{ use: 'tree', text: { label: 'Files' }, slots: { items: [{ use: 'tree-branch', text: { label: 'Docs' }, slots: { items: [{ use: 'tree-leaf', props: { value: 'guide' }, text: { label: 'Guide' } }] } }, { use: 'tree-leaf', props: { value: 'readme' }, text: { label: 'Readme' } }] } }]),
+    run: async page => {
+      const said: string[] = [];
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab', /treeitem\|Docs/, said);
+      for (const [key, want] of [['ArrowRight', /Docs/], ['ArrowRight', /Guide/], ['ArrowDown', /Readme/], ['ArrowUp', /Guide/], ['ArrowLeft', /Docs/], ['ArrowLeft', /Docs/], ['ArrowDown', /Readme/]] as const) {
+        await page.keyboard.press(key);
+        await settle(page);
+        await expectFocus(page, key, want, said);
+      }
+      if (await page.getByText('Guide').isVisible()) said.push('a folded branch still shows what is in it');
+      await page.keyboard.press('Tab');
+      if (/treeitem/.test(await focus(page))) said.push('the tree is more than one stop for Tab');
+      return said;
+    },
+  },
+  {
+    name: 'action row: what does not fit is in the menu, and comes back when there is room',
+    page: laid('k-action-row', [{ use: 'action-row', props: { entries: ['Reply', 'Forward', 'Archive', 'Move', 'Print', 'Delete'].map(label => ({ key: label, label })) }, text: { morelabel: 'More' } }]),
+    run: async page => {
+      const said: string[] = [];
+      const more = page.getByRole('button', { name: 'More' });
+      const state = async (): Promise<{ top: number; row: number }> => page.locator('ir-row ir-row').first().evaluate(row => {
+        const shown = [...row.children].filter(one => !(one as HTMLElement).hidden) as HTMLElement[];
+        return { row: shown.length, top: new Set(shown.map(one => one.offsetTop)).size };
+      });
+      await settle(page);
+      const wide = await state();
+      if (wide.row !== 6 || (await more.isVisible())) said.push(`on a wide screen ${wide.row} of 6 show, with the menu ${(await more.isVisible()) ? 'shown' : 'hidden'}`);
+      await page.setViewportSize({ width: 360, height: 700 });
+      await settle(page);
+      const narrow = await state();
+      if (narrow.row >= 6 || narrow.row < 1 || narrow.top !== 1) said.push(`on a phone ${narrow.row} of 6 show, on ${narrow.top} lines`);
+      if (await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth)) said.push('the page scrolls sideways on a phone');
+      await more.focus();
+      await page.keyboard.press('Enter');
+      await settle(page);
+      const listed = await page.getByRole('menuitem').count();
+      if (listed !== 6 - narrow.row) said.push(`the menu lists ${listed}, not the ${6 - narrow.row} that are folded`);
+      await page.keyboard.press('End');
+      await expectFocus(page, 'End in the menu', /Delete/, said);
+      await page.keyboard.press('Escape');
+      await page.setViewportSize({ width: 1000, height: 700 });
+      await settle(page);
+      if ((await state()).row !== 6 || (await more.isVisible())) said.push('the actions did not come back with the room');
+      return said;
+    },
+  },
+  {
+    name: 'split view: keys, a drag and buttons share the width, and a phone stacks the two',
+    page: laid('k-split', [{ use: 'split-view', text: { label: 'Width of the list', narrowerlabel: 'Narrower', widerlabel: 'Wider' }, slots: { start: [{ use: 'text', text: { text: 'List' } }], end: [{ use: 'text', text: { text: 'Thing' } }] } }]),
+    run: async page => {
+      const said: string[] = [];
+      const handle = page.getByRole('separator', { name: 'Width of the list' });
+      const share = (): Promise<number> => page.locator('ir-row').first().evaluate(row => Math.round(((row.firstElementChild as HTMLElement).getBoundingClientRect().width / row.getBoundingClientRect().width) * 100));
+      const expectShare = async (step: string, want: number, off = 1): Promise<void> => {
+        await settle(page);
+        const got = await share();
+        if (Math.abs(got - want) > off) said.push(`${step}: the first part takes ${got}, not ${want}`);
+      };
+      await expectShare('at first', 50);
+      await handle.focus();
+      await page.keyboard.press('ArrowRight');
+      await expectShare('ArrowRight', 55);
+      await page.keyboard.press('Home');
+      await expectShare('Home', 20);
+      await page.getByRole('button', { name: 'Wider' }).click();
+      await expectShare('the wider button', 30);
+      const box = await handle.boundingBox();
+      const row = await page.locator('ir-row').first().boundingBox();
+      if (box === null || row === null) return [...said, 'the handle is not drawn'];
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + row.width * 0.2, box.y + box.height / 2, { steps: 4 });
+      await page.mouse.up();
+      await expectShare('a drag', 50, 2);
+      await page.setViewportSize({ width: 340, height: 700 });
+      await expectShare('on a phone', 100);
+      if (await handle.isVisible()) said.push('the handle still shows on a phone');
+      return said;
+    },
+  },
+  {
+    name: 'zoom picture: keys and buttons size it, and a drag or a press moves it',
+    page: laid('k-zoom', [{ use: 'zoom-picture', props: { name: 'landscape' }, text: { label: 'Plan', inlabel: 'Larger', outlabel: 'Smaller', resetlabel: 'Whole' } }]),
+    run: async page => {
+      const said: string[] = [];
+      const frame = page.getByRole('group', { name: 'Plan' });
+      const box = await frame.boundingBox();
+      if (box === null) return ['the frame is not drawn'];
+      const drawn = async (): Promise<{ wide: number; left: number }> => {
+        await settle(page);
+        await page.waitForTimeout(300);
+        return page.locator('ir-ratio-box ir-image').evaluate(one => ({ wide: one.getBoundingClientRect().width, left: one.getBoundingClientRect().left }));
+      };
+      await frame.focus();
+      await page.keyboard.press('+');
+      await page.keyboard.press('+');
+      const two = await drawn();
+      if (Math.abs(two.wide - 2 * box.width) > 2) said.push(`plus twice draws it ${two.wide}px wide in ${box.width}px`);
+      await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(box.x + box.width / 2 + 60, box.y + box.height / 2, { steps: 5 });
+      await page.mouse.up();
+      const dragged = await drawn();
+      if (Math.abs(dragged.left - two.left - 60) > 2) said.push(`a drag of 60px moved it ${dragged.left - two.left}px`);
+      await page.mouse.click(box.x + box.width / 2 + 50, box.y + box.height / 2);
+      const pressed = await drawn();
+      if (Math.abs(dragged.left - pressed.left - 50) > 2) said.push(`a press 50px from the middle moved it ${dragged.left - pressed.left}px`);
+      for (let one = 0; one < 20; one += 1) await page.keyboard.press('ArrowRight');
+      const edge = await drawn();
+      if (Math.abs(edge.left + edge.wide - (box.x + box.width)) > 2) said.push('it moved past its own edge');
+      await page.getByRole('button', { name: 'Whole' }).click();
+      if (Math.abs((await drawn()).wide - box.width) > 1) said.push('it did not go back to its own size');
+      return said;
+    },
+  },
+  {
+    name: 'context menu: a second press, Shift with F10 and the button open one menu, and a link keeps the browser\'s',
+    page: laid('k-context', [{ use: 'context-menu', text: { label: 'Actions' }, slots: { body: [{ use: 'text', text: { text: 'report.pdf' } }], items: [{ use: 'button', props: { emphasis: 'text' }, text: { label: 'Rename' } }, { use: 'button', props: { emphasis: 'text' }, text: { label: 'Delete' } }] } }]),
+    run: async page => {
+      const said: string[] = [];
+      const menu = page.getByRole('menu');
+      await page.getByText('report.pdf').click({ button: 'right' });
+      await settle(page);
+      if (!(await menu.isVisible())) said.push('a second press did not open the menu');
+      await expectFocus(page, 'a second press', /menuitem\|Rename/, said);
+      await page.keyboard.press('Escape');
+      await settle(page);
+      if (await menu.isVisible()) said.push('Escape did not close it');
+      await page.getByRole('button', { name: 'Actions' }).focus();
+      await page.keyboard.press('Shift+F10');
+      await settle(page);
+      if (!(await menu.isVisible())) said.push('Shift+F10 did not open the menu');
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'ArrowDown', /Delete/, said);
+      await page.keyboard.press('Escape');
+      await settle(page);
+      await expectFocus(page, 'Escape', /Actions/, said);
+      return said;
+    },
+  },
+  {
+    name: 'board: a drag, Alt with an arrow and a button send a card on, and focus goes with it',
+    page: laid('k-board', [{ use: 'board', props: { lanes: ['Todo', 'Doing', 'Done'].map(label => ({ key: label, label })), entries: [{ key: 'a', label: 'Paint', lane: 'Todo' }, { key: 'b', label: 'Sand', lane: 'Todo' }] }, text: { backlabel: 'Back', onlabel: 'On', movedlabel: 'Moved to' } }]),
+    run: async page => {
+      const said: string[] = [];
+      const where = (): Promise<string> => page.locator('ir-list').evaluateAll(all => all.map(list => [...list.querySelectorAll('p')].map(one => one.textContent).join('+')).join('|'));
+      const expectIn = async (step: string, want: string): Promise<void> => {
+        await settle(page);
+        const got = await where();
+        if (got !== want) said.push(`${step}: the cards are ${got}, wanted ${want}`);
+      };
+      await page.getByRole('button', { name: 'On Paint' }).focus();
+      await page.keyboard.press('Alt+ArrowRight');
+      await expectIn('Alt+ArrowRight', 'Sand|Paint|');
+      await expectFocus(page, 'Alt+ArrowRight', /Paint/, said);
+      await page.keyboard.press('Enter');
+      await expectIn('Enter', 'Sand||Paint');
+      const card = await page.locator('ir-list p', { hasText: 'Sand' }).boundingBox();
+      const last = await page.locator('ir-list').nth(1).boundingBox();
+      if (card === null || last === null) return [...said, 'the board is not drawn'];
+      await page.mouse.move(card.x + 4, card.y + 4);
+      await page.mouse.down();
+      await page.mouse.move(last.x + last.width / 2, card.y + 4, { steps: 5 });
+      await page.mouse.up();
+      await expectIn('a drag', '|Sand|Paint');
+      return said;
+    },
+  },
+  {
+    name: 'checked form: every field that is not right is listed, focus goes to the list, and a press goes to the field',
+    page: laid('k-checked', [{ use: 'checked-form', text: { wrongtitle: 'Look again', sendlabel: 'Send' }, slots: { body: ['Name', 'Town'].map(label => ({ use: 'text-field', props: { name: label, required: true }, text: { label, invalid: `Give the ${label.toLowerCase()}` } })) } }]),
+    run: async page => {
+      const said: string[] = [];
+      await page.getByRole('button', { name: 'Send' }).click();
+      await settle(page);
+      const list = (await page.locator('ir-list button').allTextContents()).map(one => one.trim()).join('|');
+      if (list !== 'Name Give the name|Town Give the town') said.push(`the list says ${list}`);
+      if (!(await page.evaluate(() => document.activeElement?.localName === 'ir-card'))) said.push(`focus is ${await focus(page)}, not the list`);
+      await page.getByRole('button', { name: 'Town Give the town' }).click();
+      if (!(await page.getByRole('textbox', { name: 'Town' }).evaluate(one => one === document.activeElement))) said.push('a press on Town did not go to its field');
+      await page.keyboard.type('Leeds');
+      if ((await page.getByRole('textbox', { name: 'Town' }).getAttribute('aria-invalid')) !== null) said.push('Town is still said to be wrong');
+      await page.getByRole('textbox', { name: 'Name' }).fill('Ada');
+      await page.getByRole('button', { name: 'Send' }).click();
+      await settle(page);
+      if ((await page.locator('ir-list button').count()) !== 0) said.push('the list stayed after a form that is right was sent');
+      return said;
+    },
+  },
+  {
+    name: 'data grid: Shift with a press or Space ticks the rows between',
+    page: laid('k-range', [{ use: 'data-grid', props: { selectable: true, columns: [{ key: 'name', label: 'Name' }], rows: ['a', 'b', 'c', 'd', 'e'].map(one => ({ key: one, name: one })) }, text: { caption: 'Rows', selectalllabel: 'All', selectlabel: 'Pick', pagesword: 'of', previouslabel: 'Previous', nextlabel: 'Next', previousreason: 'First page', nextreason: 'Last page' } }]),
+    run: async page => {
+      const said: string[] = [];
+      const boxes = page.locator('tbody input[type=checkbox]');
+      const ticked = (): Promise<string> => boxes.evaluateAll(all => all.map(one => ((one as HTMLInputElement).checked ? 1 : 0)).join(''));
+      const expectTicked = async (step: string, want: string): Promise<void> => {
+        await settle(page);
+        const got = await ticked();
+        if (got !== want) said.push(`${step}: ${got}, wanted ${want}`);
+      };
+      await boxes.nth(0).click();
+      await expectTicked('a press', '10000');
+      await boxes.nth(2).click({ modifiers: ['Shift'] });
+      await expectTicked('Shift with a press', '11100');
+      await boxes.nth(4).focus();
+      await page.keyboard.press('Shift+Space');
+      await expectTicked('Shift with Space', '11111');
+      return said;
+    },
+  },
 ];

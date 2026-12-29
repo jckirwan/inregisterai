@@ -1,0 +1,8 @@
+{
+  "name": "action-row",
+  "matches": [],
+  "parity": null,
+  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "notes": "Send the menu card with it (get gives both): the actions that do not fit are in one.",
+  "uses": ["menu"]
+}

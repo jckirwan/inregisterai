@@ -1,0 +1,78 @@
+{
+  "name": "share-bar",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A link a person can copy or share. It shows the address, a button that copies it, and a button that opens the device's own way to share. What came of it is shown and read out.",
+  "aliases": ["copy-link", "share-link-row", "copy-button"],
+  "props": {
+    "name": { "type": "string", "description": "The name of the field that shows the address." },
+    "to": { "type": "string", "description": "The whole address, starting https://." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the address, such as \"Link to this list\"." },
+    "title": { "shape": "plain", "required": true, "purpose": "What the link is called where it is shared." },
+    "copylabel": { "shape": "plain", "required": true, "purpose": "What the copy button says, such as \"Copy\"." },
+    "sharelabel": { "shape": "plain", "required": true, "purpose": "What the share button says, such as \"Share\"." },
+    "copied": { "shape": "plain", "required": true, "purpose": "Said once it is copied, such as \"Link copied\"." },
+    "failed": { "shape": "plain", "required": true, "purpose": "Said when it is not, such as \"Not copied. Select the link and copy it.\"." }
+  },
+  "print": "hidden",
+  "local": { "said": { "shape": "string", "start": "", "purpose": "What came of the last press: copied, failed or nothing yet." } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "row": {
+              "grow": "first",
+              "align": "end",
+              "gap": 2,
+              "children": [
+                { "text-field": { "name": "@props.name", "readonly": true, "value": "@props.to", "label": "@text.label" } },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "icon": "copy",
+                    "label": "@text.copylabel",
+                    "behaviours": [{ "copy-text": { "text": "@props.to" } }],
+                    "on copied": { "set": { "local.said": "copied" } },
+                    "on failed": { "set": { "local.said": "failed" } }
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "icon": "share",
+                    "label": "@text.sharelabel",
+                    "behaviours": [{ "share-link": { "to": "@props.to", "title": "@text.title" } }],
+                    "on copied": { "set": { "local.said": "copied" } },
+                    "on failed": { "set": { "local.said": "failed" } }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "text": {
+              "size": "small",
+              "text": { "@local.said": "match", "to": "copied", "then": "@text.copied", "else": "@text.failed" },
+              "when": "@local.said",
+              "handle": "said"
+            }
+          },
+          {
+            "announce": {
+              "text": {
+                "@local.said": "match",
+                "to": "copied",
+                "then": "@text.copied",
+                "else": { "@local.said": "match", "to": "failed", "then": "@text.failed", "else": "" }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

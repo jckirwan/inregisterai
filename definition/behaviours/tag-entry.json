@@ -1,0 +1,32 @@
+{
+  "name": "tag-entry",
+  "kind": "behaviour",
+  "purpose": "Makes a one-line field gather several short entries, such as tags or addresses. Enter or a comma takes what is typed, and a paste of several takes each: add is raised with a list of them, and the field is emptied. Enter in an empty field still sends the form. Backspace in an empty field goes to the last entry in the part \"before\" points at, and takes nothing away by itself.",
+  "aliases": ["tags-input", "chips-input", "token-field"],
+  "targets": { "web": "../../packages/web/src/behaviours/tag-entry.ts" },
+  "attachesTo": ["input"],
+  "reads": {
+    "before": { "type": "handle", "description": "The part that holds the entries taken so far, which Backspace in an empty field goes to." }
+  },
+  "raises": { "add": { "entries": ["string"] } },
+  "focus": "Stays in the field as entries are added. Backspace in an empty field goes to the last entry.",
+  "keys": ["Enter", ",", "Backspace"],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "An entry is added with Enter, and the entries are reached with Backspace or Shift with Tab."
+    },
+    {
+      "criterion": "3.2.2",
+      "name": "On Input",
+      "how": "Typing changes nothing. An entry is taken only at Enter, a comma or a paste of several."
+    },
+    {
+      "criterion": "3.3.2",
+      "name": "Labels or Instructions",
+      "how": "The field says nothing of its keys itself.",
+      "alternative": "A field-hint that says how to add an entry, such as \"Press Enter after each one\"."
+    }
+  ]
+}

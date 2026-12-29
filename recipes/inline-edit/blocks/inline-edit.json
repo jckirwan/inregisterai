@@ -1,0 +1,80 @@
+{
+  "name": "inline-edit",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Words a person can change where they stand, such as a title. A press on the button puts a field in their place with the words chosen. Enter or the save button saves, Escape or the other button gives up, and focus goes back to the button. The page owns the words: it hears save and gives the new ones.",
+  "aliases": ["click-to-edit", "editable-text", "rename-in-place"],
+  "props": {
+    "name": { "type": "string", "description": "The name of the field." },
+    "value": { "type": "string", "description": "The words shown now. The page gives the new ones after save." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Title\"." },
+    "editlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that starts says, such as \"Change\". The words themselves are added after it."
+    },
+    "savelabel": { "shape": "plain", "required": true, "purpose": "What the button that saves says, such as \"Save\"." },
+    "cancellabel": { "shape": "plain", "required": true, "purpose": "What the button that gives up says, such as \"Cancel\"." }
+  },
+  "print": "hidden",
+  "events": { "save": { "value": "string" } },
+  "local": {
+    "editing": { "shape": "boolean", "start": false, "purpose": "Whether the field is shown." },
+    "typed": { "shape": "string", "start": "", "purpose": "The words in the field, as they are typed." }
+  },
+  "composition": [
+    {
+      "row": {
+        "narrow": "wrap",
+        "align": "center",
+        "gap": 2,
+        "when": "@local.editing",
+        "children": [
+          {
+            "text-field": {
+              "name": "@props.name",
+              "labelunseen": true,
+              "required": true,
+              "value": "@props.value",
+              "label": "@text.label",
+              "behaviours": ["live-value", "edit-keys"],
+              "on value": { "set": { "local.typed": "@event.value" } },
+              "on save": [{ "set": { "local.editing": false } }, { "raise": { "save": { "value": "@event.value" } } }],
+              "on giveup": { "set": { "local.editing": false } }
+            }
+          },
+          {
+            "button": {
+              "label": "@text.savelabel",
+              "on press": [{ "set": { "local.editing": false } }, { "raise": { "save": { "value": "@local.typed" } } }]
+            }
+          },
+          { "button": { "emphasis": "text", "label": "@text.cancellabel", "on press": { "set": { "local.editing": false } } } }
+        ],
+        "otherwise": [
+          {
+            "row": {
+              "narrow": "keep",
+              "align": "center",
+              "gap": 2,
+              "children": [
+                { "text": { "text": "@props.value" } },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "pencil",
+                    "emphasis": "text",
+                    "label": { "@text.editlabel": "join", "with": "@props.value" },
+                    "on press": { "set": { "local.typed": "@props.value", "local.editing": true } }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

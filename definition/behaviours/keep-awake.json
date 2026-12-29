@@ -1,0 +1,23 @@
+{
+  "name": "keep-awake",
+  "kind": "behaviour",
+  "purpose": "While active, the device does not dim or lock its screen for want of a touch, as when a person follows a recipe or shows a ticket at a door. It asks again when the page comes back from the background. It raises awake with true once the screen is held, and with false when the browser cannot, will not, or lets go of it by itself, so a button never says what is not so.",
+  "aliases": ["wake-lock", "screen-on", "no-sleep"],
+  "targets": { "web": "../../packages/web/src/behaviours/keep-awake.ts" },
+  "reads": {
+    "active": {
+      "type": "boolean",
+      "required": true,
+      "description": "Whether to hold the screen on. Start it from a press: it uses the battery."
+    }
+  },
+  "raises": { "awake": { "awake": "boolean" } },
+  "wcag": [
+    {
+      "criterion": "2.2.1",
+      "name": "Timing Adjustable",
+      "how": "The time before the screen goes dark is set aside when the person asks.",
+      "alternative": "A button that turns it on and off, off at the start."
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "name": "hold-unsaved",
+  "kind": "behaviour",
+  "purpose": "Keeps a form a person has changed and not sent from being lost by a slip. It raises unsaved with true at the first change, and with false once a send has worked. In between, closing the tab has the browser ask, in its own words, and a press on a link that would leave the page is held: leave is raised with the link's address, so the page asks in its own window. A press on a link inside the part \"asking\" points at goes through.",
+  "aliases": ["unsaved-changes", "leave-guard", "dirty-form"],
+  "targets": { "web": "../../packages/web/src/behaviours/hold-unsaved.ts" },
+  "attachesTo": ["form"],
+  "reads": {
+    "asking": { "type": "handle", "required": true, "description": "The window that asks whether to leave. A link in it is let through." }
+  },
+  "raises": { "unsaved": { "unsaved": "boolean" }, "leave": { "to": "string" } },
+  "wcag": [
+    {
+      "criterion": "3.3.4",
+      "name": "Error Prevention (Legal, Financial, Data)",
+      "how": "A slip does not lose what a person has written: they are asked first."
+    },
+    { "criterion": "3.2.5", "name": "Change on Request", "how": "The page is left only when the person says so." }
+  ]
+}

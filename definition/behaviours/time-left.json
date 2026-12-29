@@ -1,0 +1,31 @@
+{
+  "name": "time-left",
+  "kind": "behaviour",
+  "purpose": "Runs a clock down while active. It raises tick each second with the seconds left, warn once when few are left, and done when none are. It begins again from the top when \"round\" changes, which is how a person is given more time. A tab in the background, or a computer that slept, comes back to the time that is really left.",
+  "aliases": ["countdown", "session-timer", "time-limit-clock"],
+  "targets": { "web": "../../packages/web/src/behaviours/time-left.ts" },
+  "reads": {
+    "active": { "type": "boolean", "required": true, "description": "Whether the clock runs." },
+    "seconds": { "type": "number", "required": true, "description": "How many seconds it runs for." },
+    "warn": { "type": "number", "description": "How many seconds before the end warn is raised. Left out, 60." },
+    "round": {
+      "type": "number",
+      "description": "Changed to begin again, such as a number that goes up by one each time more time is asked for."
+    }
+  },
+  "raises": { "tick": { "left": "number" }, "warn": { "left": "number" }, "done": {} },
+  "wcag": [
+    {
+      "criterion": "2.2.1",
+      "name": "Timing Adjustable",
+      "how": "The page is told in time to ask.",
+      "alternative": "A button shown at warn, at least 20 seconds before the end, that gives more time with one press by changing \"round\"."
+    },
+    {
+      "criterion": "4.1.3",
+      "name": "Status Messages",
+      "how": "A number that changes each second is not read aloud.",
+      "alternative": "An announce whose words are set once, at warn."
+    }
+  ]
+}

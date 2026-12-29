@@ -1,0 +1,34 @@
+{
+  "name": "page-contents",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The parts of a long page as a list of links, such as beside an article or a guide. The link of the part being read is marked as the page scrolls. Give each entry the anchor of its region, written as \"#name\", and its words.",
+  "aliases": ["table-of-contents", "on-this-page", "scroll-spy", "toc"],
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "to": { "type": "string" }, "label": { "type": "string" } }, "required": ["to", "label"] },
+      "description": "The parts, in page order: the anchor of each region as \"#name\", and its words."
+    }
+  },
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the list, such as \"On this page\"." } },
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "navigation",
+        "look": "side",
+        "label": "@text.label",
+        "children": [
+          {
+            "stack": {
+              "gap": 0,
+              "behaviours": ["mark-in-view"],
+              "children": [{ "link": { "to": "@one.to", "label": "@one.label", "each": "@props.entries as one", "key": "@one.to" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

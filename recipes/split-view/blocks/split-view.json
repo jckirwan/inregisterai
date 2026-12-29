@@ -1,0 +1,91 @@
+{
+  "name": "split-view",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Two parts side by side with a handle between them that shares the width, such as a list and the thing picked in it. The handle is dragged, or moved with the arrow keys, Home and End, and a button on each side of it does the same with a press. On a narrow place the two stand one under the other and the handle is gone. It raises resize with the share of the first part, out of 100.",
+  "aliases": ["splitter", "resizable-panels", "split-pane", "two-panes"],
+  "drag": { "does": "share the width between the two parts", "instead": "button" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the handle, such as \"Width of the list\"." },
+    "narrowerlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes the first part narrower says, such as \"Narrower list\"."
+    },
+    "widerlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes the first part wider says, such as \"Wider list\"."
+    }
+  },
+  "slots": ["start", "end"],
+  "events": { "resize": { "size": "number" } },
+  "local": { "size": { "shape": "number", "start": 50, "purpose": "The share of the width the first part takes, out of 100." } },
+  "composition": [
+    {
+      "row": {
+        "grow": "third",
+        "narrow": "stack",
+        "align": "stretch",
+        "gap": 2,
+        "children": [
+          { "stack": { "handle": "start", "children": [{ "outlet": "start" }] } },
+          {
+            "stack": {
+              "gap": 1,
+              "align": "center",
+              "handle": "bar",
+              "children": [
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-left",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "on press": [
+                      { "set": { "local.size": { "@local.size": "plus", "by": -10, "least": 20 } } },
+                      { "raise": { "resize": { "size": "@local.size" } } }
+                    ],
+                    "label": "@text.narrowerlabel"
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "ellipsis-vertical",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "behaviours": [
+                      {
+                        "resize-parts": { "part": "@handle.start", "size": "@local.size", "controls": "@handle.bar" }
+                      }
+                    ],
+                    "on resize": [
+                      { "set": { "local.size": "@event.size" } },
+                      { "raise": { "resize": { "size": "@event.size" } } }
+                    ],
+                    "label": "@text.label"
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-right",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "on press": [
+                      { "set": { "local.size": { "@local.size": "plus", "by": 10, "most": 80 } } },
+                      { "raise": { "resize": { "size": "@local.size" } } }
+                    ],
+                    "label": "@text.widerlabel"
+                  }
+                }
+              ]
+            }
+          },
+          { "stack": { "children": [{ "outlet": "end" }] } }
+        ]
+      }
+    }
+  ]
+}

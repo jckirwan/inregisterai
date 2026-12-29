@@ -1,0 +1,138 @@
+{
+  "name": "board",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Cards in columns, such as work to do, in hand and done, that a person sends from one column to another. Each card has a button for the column before and one for the column after, Alt with the Left or Right key does the same, and a drag is a third way, never the only one. Give it its lanes, each with a key and its words, and its entries, each with the lane it starts in. A card goes to the end of its new column, focus goes with it, and a spoken update says where it went. It raises move with the card's key, the lane it was in and the one it goes to, and shows the move at once.",
+  "aliases": ["kanban", "kanban-board", "task-board", "columns-of-cards"],
+  "drag": { "does": "send a card to another column", "instead": "board-card" },
+  "props": {
+    "lanes": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] },
+      "description": "The columns, in order, each with a key and its words."
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" }, "lane": { "type": "string" } },
+        "required": ["key", "label", "lane"]
+      },
+      "description": "The cards, each with a key, its words and the key of the lane it starts in."
+    }
+  },
+  "text": {
+    "backlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button for the column before says, such as \"Move back\". The card's own words are added after it."
+    },
+    "onlabel": { "shape": "plain", "required": true, "purpose": "What the button for the column after says, such as \"Move on\"." },
+    "movedlabel": { "shape": "plain", "required": true, "purpose": "Said when a card has moved, before the column's words, such as \"Moved to\"." }
+  },
+  "print": "hidden",
+  "events": { "move": { "key": "string", "from": "string", "to": "string" } },
+  "local": {
+    "moved": {
+      "shape": [{ "key": "string", "lane": "string" }],
+      "start": [],
+      "purpose": "Each card a person has moved, with the lane it is in now."
+    },
+    "last": { "shape": "string", "start": "", "purpose": "The lane the last card went to." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 3,
+        "children": [
+          {
+            "columns": {
+              "min": "regular",
+              "gap": 4,
+              "children": [
+                {
+                  "stack": {
+                    "gap": 2,
+                    "each": "@props.lanes as lane",
+                    "key": "@lane.key",
+                    "children": [
+                      { "heading": { "rank": 3, "size": "small", "text": "@lane.label", "handle": "title" } },
+                      {
+                        "list": {
+                          "kind": "bare",
+                          "gap": 2,
+                          "labelledby": "@handle.title",
+                          "handle": "lane",
+                          "behaviours": [{ "move-between": { "lane": "@lane.key", "lanes": "@handle.lane" } }],
+                          "on move": [
+                            { "set": { "local.moved": { "@local.moved": "dropped", "keys": ["@event.key"] } } },
+                            { "set": { "local.moved": { "@local.moved": "added", "with": "@event.moved" } } },
+                            { "set": { "local.last": "@event.to" } },
+                            {
+                              "raise": { "move": { "key": "@event.key", "from": "@event.from", "to": "@event.to" } }
+                            }
+                          ],
+                          "children": [
+                            {
+                              "board-card": {
+                                "card": "@one",
+                                "place": { "@lane.key": "place-of", "in": "@props.lanes" },
+                                "count": "@props.lanes.length",
+                                "backlabel": "@text.backlabel",
+                                "onlabel": "@text.onlabel",
+                                "each": {
+                                  "@props.entries": "where",
+                                  "tests": [
+                                    { "field": "lane", "is": "equals", "to": "@lane.key" },
+                                    {
+                                      "field": "key",
+                                      "is": "not-one-of",
+                                      "to": { "@local.moved": "keys" }
+                                    }
+                                  ]
+                                },
+                                "as": "one",
+                                "key": "@one.key"
+                              }
+                            },
+                            {
+                              "board-card": {
+                                "card": { "@props.entries": "at", "key": "@one.key" },
+                                "place": { "@lane.key": "place-of", "in": "@props.lanes" },
+                                "count": "@props.lanes.length",
+                                "backlabel": "@text.backlabel",
+                                "onlabel": "@text.onlabel",
+                                "each": {
+                                  "@local.moved": "where",
+                                  "tests": [{ "field": "lane", "is": "equals", "to": "@lane.key" }]
+                                },
+                                "as": "one",
+                                "key": "@one.key"
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "announce": {
+              "each": "@props.lanes as lane",
+              "key": "@lane.key",
+              "text": {
+                "@local.last": "match",
+                "to": "@lane.key",
+                "then": { "@text.movedlabel": "join", "with": "@lane.label" },
+                "else": ""
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
