@@ -39,6 +39,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - Variant sets for 22 more atoms, as recipes made only of steps: amount, date-time, quote, rich-text, field-label, list, link, outside-link, divider, icon, image, video, ratio-box, stack, bar, overlay, table and the five other fields. Looks of the product's own say `ir`, such as `ir.stat`. [The guide](docs/variants.md#the-sets-that-ship) lists every set, and says why 35 atoms have none (#473).
 - A variant may give a field its `look`: `outlined`, `filled` or `underlined`. So `mui.filled` and `mui.standard` are there for every field but the file, colour and slider ones. The floors for a field, and IR535, read the look and size a variant gives ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), #473).
 - Regions register through the door, as languages do ([0164](docs/decisions/0164-regions-register-through-the-door.md), #485). `regions` and `defaultRegion` in `inregister.json`, both optional, say which regions a site writes for and which one a page is for when nobody gives it one. `ir-page` takes a `region`, the registry serves `/pages/<name>?region=NZ`, and `find` and `get` show the regions. A code that is not a region is refused (IR228), and so is a default that is not listed (IR229).
+- `bun run sign-in --keycloak` runs both sign-in recipes against Keycloak, a real identity provider, in a container and with no account. `bun run sign-in` does the same with a provider you have an account with ([guide](docs/sign-in-providers.md), #499).
 
 ### Changed
 

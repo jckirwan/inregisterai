@@ -189,7 +189,7 @@ A site keeps its own sign-in provider. Two [recipes](recipes.md#api-and-sign-in-
 | [`sign-in-oidc`](../recipes/sign-in-oidc/README.md) | OpenID Connect: Microsoft 365 (Entra ID), Google, Okta, Auth0, Keycloak |
 | [`sign-in-saml`](../recipes/sign-in-saml/README.md) | SAML 2.0, such as Shibboleth |
 
-Both are tested against stand-in providers, not real ones. Try yours before you rely on it. Give each sign-in route a limit with `limitCallers`, which the gateway exports.
+Both are tested against stand-in providers and against Keycloak, a real one ([how](sign-in-providers.md)). No one has run them against Entra ID, Google, Okta, Auth0 or Shibboleth here, so try yours before you rely on it: `bun run sign-in` does that too. Give each sign-in route a limit with `limitCallers`, which the gateway exports.
 
 ## No server: the registry's gateway
 
