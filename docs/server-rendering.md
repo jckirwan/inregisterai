@@ -47,7 +47,7 @@ Run it as you run your server, under the same supervisor, so it starts again if 
 | Field | What it is |
 |---|---|
 | `page` | The page's name. The only one needed |
-| `language`, `region` | Such as `fr` and `NZ` |
+| `language`, `region` | Such as `fr` and `NZ`. With no `region`, the definition's [default one](definition-format.md#regions). Give the page in the browser the same one, as `<ir-page region="NZ">` |
 | `data` | An object: each call's answer, by the names on the page's card |
 | `content` | For a page whose content is handed in |
 | `state`, `status`, `address`, `partStylesheets` | As in [using it in a site](using-in-a-site.md#drawing-on-a-server) |

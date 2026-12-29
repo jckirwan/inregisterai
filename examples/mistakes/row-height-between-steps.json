@@ -1,0 +1,4 @@
+{
+  "story": "An AI tool nudged the rows of a menu by eye, to a height between two steps.",
+  "brands": { "a": { "--row-height": "2.3rem" } }
+}

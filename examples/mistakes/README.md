@@ -39,6 +39,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `space-per-screen-typed-in.json` | A container's padding per screen typed in as pixels, not steps | IR125 |
 | `children-not-said.json` | A block with a slot that does not say what a framework may do to its children | IR134 |
 | `misspelled-manifest-key.json` | `inregister.json` has a misspelled key, which would otherwise be ignored in silence | IR135 |
+| `region-that-is-not-one.json` | `regions` in `inregister.json` has `UK`, and the code for that region is `GB` | IR228 |
+| `default-region-not-listed.json` | The default region is not one of the regions | IR229 |
 | `state-in-a-composite.json` | A composite reads shared state itself | IR303 |
 | `list-without-a-key.json` | A page repeats a plan card over a list with no key | IR144 |
 | `unknown-helper.json` | A bind is passed through a helper that was made up | IR310 |
@@ -100,6 +102,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `call-changes-by-unknown-field.json` | A call picks out entries by a field it does not take | IR628 |
 | `call-version-not-in-the-answer.json` | A call names a version its answer does not have | IR687 |
 | `action-version-not-in-the-answer.json` | An action names a version its answer does not have | IR688 |
+| `action-with-no-version.json` | An action makes a call old that the backend signals, and does not say which version it made | IR688 |
+| `call-changes-with-no-version.json` | A call the backend can signal does not say where its version is | IR689 |
 | `owner-code-leaves-its-folder.json` | An owner's code path climbs out of the definition | IR630 |
 | `owner-code-imports-a-file.json` | An owner's code imports a file beside it, which is not served | IR631 |
 | `owner-code-imports-by-name-at-run.json` | An owner's code imports a file by an absolute path, and another by a name worked out when it runs | IR631 |

@@ -80,12 +80,14 @@ function refused({ actions = {}, nodes = [], cards = [], code = false, change, a
     }
     const call = (name: string, method: string, path: string, more: Loose = {}): void => {
       d['contract'].calls[name] = { purpose: 'Test.', backend: { method, path }, returns, ...more };
-      d['contract'].backend.paths[path] = { [method.toLowerCase()]: { returns } };
+      d['contract'].backend.paths[path] = { [method.toLowerCase()]: { returns: more['returns'] ?? returns } };
     };
     d['contract'].apis = { ...d['contract'].apis, account: { purpose: 'Accounts.', base: { $setting: 'account.url' }, session: { source: 'visitor-session' } } };
     call('me.save', 'POST', '/me');
-    call('me.mine', 'GET', '/mine', { visitor: true, changes: { by: [] } });
-    call('public.list', 'GET', '/public', { changes: { by: [] } });
+    /** Followed live, so its answer says its version (IR689). */
+    const live = { returns: { ...returns, properties: { ...returns['properties'], version: { type: 'integer' } } }, changes: { by: [], version: 'version' } };
+    call('me.mine', 'GET', '/mine', { visitor: true, ...live });
+    call('public.list', 'GET', '/public', { ...live });
     for (const card of cards) d['entries'][card['name']] = card;
     d['entries']['list-page'] = {
       name: 'list-page', level: 'page', kind: 'composition', route: '/list-test', purpose: 'Test.', file: 'pages/list.json', address: ['list'],

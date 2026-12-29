@@ -55,7 +55,7 @@ const byVariant = (variant: unknown, props: Record<string, unknown> = {}) =>
     };
     const first = find(form);
     if (first === undefined) throw new Error('the signup form has no text field');
-    first.props = { ...first.props, variant, ...props } as typeof first.props;
+    first.props = { ...first.props, variant, ...props } as NonNullable<typeof first.props>;
   });
 
 describe('a look that a variant gives (0063)', () => {
