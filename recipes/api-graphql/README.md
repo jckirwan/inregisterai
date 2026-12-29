@@ -62,6 +62,10 @@ const layer = createContractLayer({ client, ...contract, live });
 
 Say what a message holds: `pick` for the whole new answer, `change` for one change to the last one, neither for "something changed", which asks the call again. The stream is open while a page shows the answer. After a lost connection the call is asked again, since messages were missed. It is not for a call about the signed-in visitor, or an API whose token the gateway adds: use `changes` on the call.
 
+## A call that sends files
+
+Give the field the shape `file` in `takes`, or `["file"]`, and the type your server has for one in the document, often `Upload`. The connector then sends the operation, a map and the files as the GraphQL multipart request convention has it. Your server must take that. Many refuse such a request unless it has a header that makes a browser ask first: add the one yours names in your own `fetch`. It is never sent with `useGet`.
+
 ## What is refused
 
 An HTTP failure keeps its status. `errors` with a success status take it from the first known `extensions.code` (400, 401, 403, 404), else 502, and so does partial data unless the call says `partial: true`. A reply that is not GraphQL, or a `pick` that throws, is 502. A network failure and an abort reject as `fetch` does. The error never holds the server's text. To log it, pass `onRefusal(call, status, errors)`, and do not draw it.

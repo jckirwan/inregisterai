@@ -12,6 +12,10 @@ export interface SiteRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
+  /** And the files alone, by field. A function of yours is given them with the rest of the input. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -48,7 +52,7 @@ const sendAsWritten: SiteConnector = async request => {
   const response = await fetch(request.url, {
     method: request.method,
     headers: { ...request.headers },
-    ...(request.body === undefined ? {} : { body: request.body }),
+    ...(request.form !== undefined ? { body: request.form } : request.body === undefined ? {} : { body: request.body }),
     ...(request.signal === undefined ? {} : { signal: request.signal }),
   });
   if (!response.ok) throw Object.assign(new Error(`The call "${request.name}" failed with status ${response.status}.`), { status: response.status });
@@ -108,7 +112,8 @@ export function rtkQueryConnector<Api extends RtkApi>(
     const endpointName: string = 'query' in route ? route.query : route.mutation;
     const endpoint = used.endpoints[endpointName];
     if (endpoint === undefined) throw new Error(`The call "${name}" is routed to the endpoint "${endpointName}", which the api does not have.`);
-    const arg = route.arg === undefined ? request.input : route.arg(request.input);
+    const input = { ...request.input, ...request.files };
+    const arg = route.arg === undefined ? input : route.arg(input);
 
     // `track: false`: the mutation's result is not put in the store.
     if ('mutation' in route) return answer(name, run(endpoint.initiate(arg, { track: false })) as Started, signal);

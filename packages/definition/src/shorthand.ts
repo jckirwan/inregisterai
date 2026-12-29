@@ -52,7 +52,7 @@ type JsonObject = Record<string, Json>;
 /** The cards a placed block is read against, by name. Only the names of settings, words and slots are used. */
 export type CardIndex = Readonly<Record<string, Pick<BlockCard, 'props' | 'text' | 'slots'> | undefined>>;
 
-const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array'] as const;
+const TYPES = ['string', 'number', 'integer', 'boolean', 'object', 'array', 'file'] as const;
 type TypeName = (typeof TYPES)[number];
 /** A bare key with one of these names marks an object as a long-form shape. */
 const STRUCTURAL = ['type', 'enum', 'properties', 'items', 'required'] as const;
@@ -205,7 +205,7 @@ export function expandSchema(shape: Json, problems: string[] = [], where = 'shap
       const responsive = shape.endsWith(PER_SCREEN);
       return { enum: (responsive ? shape.slice(0, -PER_SCREEN.length) : shape).split(' | ').map(enumValue), ...(responsive ? { responsive: true } : {}) };
     }
-    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, a named shape (${Object.keys(NAMED_SHAPES).join(', ')}), or a list of values such as "small | large"`);
+    problems.push(`${where}: "${shape}" is not a shape. Use string, number, integer, boolean, object, array, file, a named shape (${Object.keys(NAMED_SHAPES).join(', ')}), or a list of values such as "small | large"`);
     return {};
   }
   if (Array.isArray(shape)) {

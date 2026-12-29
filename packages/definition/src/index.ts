@@ -26,7 +26,7 @@ export type { FontInstance, FontMetrics } from './font-metrics.ts';
 export { ASSET_EXTENSIONS, ASSET_FILE, IMAGE_TYPES, SVG_ELEMENTS, assetMime, imageUses, sniffImage, unsafeSvg } from './images.ts';
 export type { ImageType } from './images.ts';
 export { MOST_NESTED, MOST_NESTED_WHOLE, nestsPast } from './depth.ts';
-export { provides, schemaAt, toTypeScript, validate } from './schema.ts';
+export { fileFields, isFile, isFileShape, provides, schemaAt, toTypeScript, validate } from './schema.ts';
 export { NAMED_SHAPES, namedShape } from './shapes.ts';
 export { contrast, parseHex } from './color.ts';
 export { composite, contrastOfColours, measureContrast, parseColour } from './measure.ts';

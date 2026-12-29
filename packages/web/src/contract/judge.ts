@@ -5,7 +5,7 @@
 import { closedReason, ruleHolds } from '@inregister/definition/constraints';
 import type { Constraint, StateSlice } from '@inregister/definition';
 import { ownValue } from '../own.ts';
-import { collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
+import { argsToJudge, collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
 import type { Control } from './fields.ts';
 import { markInputs, report } from './marks.ts';
 import { stateAt } from './store.ts';
@@ -114,7 +114,7 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
           needed,
           (field, reason) => (refused = { field, reason }),
           (scope, inputs) => {
-            refusals = judge(must, constraints, { ...valuesOf(inputs), ...filesOf(inputs, must), ...args });
+            refusals = judge(must, constraints, { ...valuesOf(inputs), ...filesOf(inputs, must), ...argsToJudge(args) });
             const marks = refusals.flatMap(refusal => {
               const input = inputs.find(one => one.name === refusal.field);
               const given = ownValue(args, refusal.field);
@@ -131,7 +131,7 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
           },
         );
   if (fields === undefined) return refused;
-  if (origin === undefined) refusals = judge(must, constraints, args);
+  if (origin === undefined) refusals = judge(must, constraints, argsToJudge(args));
   const first = refusals[0];
   if (first === undefined) return { fields };
   // The browser does not judge this field, or there are no words for it, so it is at least given the focus.

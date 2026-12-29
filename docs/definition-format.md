@@ -762,6 +762,7 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it. A path with `"returns": {}` is known to exist and says nothing about its answer yet, so nothing is compared with it, and the check warns (IR675). A migration draft writes it so. Every call in `calls.json` says what it `returns`, or `{}` while that is not known (IR674).
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest. A path starts with one `/` and has no backslash, space, `#` or `.` and `..` step (IR685). It is added to the client's `baseUrl`, or to the API's address, and the call is sent only under it.
+- A call that writes may take files: see [sending files](#sending-files).
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.
 - `changes` says the backend may tell that a reading call's data changed. `by` lists the fields of what it takes that pick out an entry, and `[]` means there is one entry. `version`, which may be left out, names the field at the top of `returns` that holds the version of the data, a text or a whole number (IR687): `"changes": { "by": ["teamId"], "version": "version" }`. A page that holds the version a signal is about does not ask again ([how](using-in-a-site.md#the-backend-contract-client)).
@@ -900,7 +901,7 @@ A field is matched by its `name`, so the page says nothing new.
 
 #### Files
 
-A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. A file is never part of a call's JSON, so the call need not take that name. `required` and the two lengths may stand beside it, and count the files.
+A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. To send the file, the action's call takes that name as a [`file`](#sending-files). `required` and the two lengths may stand beside it, and count the files.
 
 A file's kind is the type the browser gives it, which it reads from the file's name. A file with no type is refused. This is for the person's sake only: **the backend must check the kind and the size again.**
 
@@ -911,6 +912,21 @@ A slice says it the same way, on its own fields: `"must": { "day": ["booking.fro
 - A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
 
 A site that makes its own layer gives it `constraints: definition.contract.constraints`.
+
+### Sending files
+
+A call that writes may take a file, or a list of files ([0158](decisions/0158-a-call-may-send-files.md)):
+
+```json
+{ "jobs.apply": { "purpose": "Applies for a job.", "backend": { "method": "POST", "path": "/jobs/{job}/applications" }, "takes": { "job": "string", "note?": "string", "cv": "file", "more?": ["file"] }, "returns": { "id": "string" } } }
+```
+
+- Put a `file-field` with that `name` in the form. The file chosen goes with the call as the action is run. Nothing else is written on the page.
+- It is sent as `multipart/form-data`: each field is a part, and each file is one. A connector gets the files in `files` and the form in `form`, and no `body`.
+- `file` goes only at the top of what a writing call takes (IR689). A file is never kept in state, in storage or in the API cache. To show it later, have the backend store it and answer with its address.
+- A site's own code may give a file too, such as one dropped on the page: `layer.run({ action, args: { cv: file } })`. The action's `must` judges it as it does a chosen one.
+- For a call whose token the gateway adds, see [files through the gateway](sign-in.md#files-through-the-gateway).
+- The backend checks the kind and the size again, looks at what is in the file, and never uses the name it came with as a path.
 
 ### Keeping fields in the page's address
 

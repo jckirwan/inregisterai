@@ -1,0 +1,15 @@
+{
+  "story": "An AI tool kept the photo a person chose in shared state, to show it on the next page. A file goes only to the call that sends it.",
+  "owners": {
+    "profile": {
+      "purpose": "The person's own page.",
+      "slices": {
+        "profile.draft": {
+          "purpose": "What is being changed.",
+          "shape": { "name": "string", "photo?": "file" },
+          "initial": { "name": "" }
+        }
+      }
+    }
+  }
+}

@@ -5,6 +5,7 @@ import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
+import { chosenFiles } from './fields.ts';
 import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
 import { layerAsks } from './one-layer.ts';
 import type { Constraints } from './judge.ts';
@@ -571,6 +572,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor, until: visitor?.signal() });
     if ('reason' in judged) return tell({ action, status: 'invalid', field: judged.field, reason: judged.reason }, judged.byConstraint);
     const { fields } = judged;
+    // Read now, with the fields. The call is all that is ever handed them (0158).
+    const files = sends === undefined || origin === undefined ? {} : chosenFiles(origin, ownValue(calls, sends)?.takes);
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
@@ -595,7 +598,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     const asDeclared = declared.get(action);
     try {
-      const input = { ...fields, ...args };
+      const input = { ...fields, ...files, ...args };
       const asks = ownValue(calls, known.call);
       const reads = asks !== undefined && isRead(asks);
       const sent = cache.fetches();

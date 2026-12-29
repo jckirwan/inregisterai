@@ -1,4 +1,4 @@
-import { ALLOWED_HEADERS, isAllowedHeader, isBind, isRead, isPage, isShaped, provides, schemaAt, sentAs, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
+import { ALLOWED_HEADERS, fileFields, isAllowedHeader, isBind, isRead, isPage, isShaped, provides, schemaAt, sentAs, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -50,10 +50,12 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR686 a canned answer in contract/mock/ does not fit what its call returns, or is for a call there is not
  * IR687 a call's `changes.version` is not a text or a number at the top of what the call returns (record 0148)
  * IR688 an action's `version` is not a text or a number at the top of what its writing call returns, or no call it `invalidates` gives a version to compare it with (record 0148)
+ * IR689 a file is somewhere other than the top of what a writing call takes, so it would be kept, drawn or lost (record 0158)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out = problemList();
   checkCalls(definition, out);
+  checkFiles(definition, out);
   checkApis(definition, out);
   checkReferences(definition, out);
   checkMaps(definition, out);
@@ -135,6 +137,56 @@ function checkActionVersion(name: string, action: Action, calls: Readonly<Record
   if (old.length === 0) return say(`The action "${name}" says which version its change made, but it makes no call out of date, so there is nothing to compare it with.`, 'Name the reading calls it changes in "invalidates".');
   if (old.some(one => ownValue(calls, one)?.changes?.version !== undefined)) return;
   say(`The action "${name}" says which version its change made, but no call in its "invalidates" says where its own version is, so there is nothing to compare it with.`, `Give ${quoteList(old)} a "version" in "changes", such as "changes": { "by": [], "version": "version" }.`);
+}
+
+/** Where in a shape a file is, as a dotted path, or nothing. */
+function fileIn(shape: unknown, at = ''): string | undefined {
+  if (typeof shape !== 'object' || shape === null) return undefined;
+  const { type, properties, items, values } = shape as Schema;
+  if (type === 'file') return at;
+  const inner: (readonly [string, unknown])[] = [...Object.entries(properties ?? {}), ['[]', items], ['[key]', values]];
+  for (const [name, one] of inner) {
+    const found = fileIn(one, at === '' ? name : `${at}.${name}`);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** A file goes from a form to a call that writes, and nowhere else: not into state, a setting, an answer or an address. */
+function checkFiles(definition: Definition, out: Problem[]): void {
+  const { calls, actions, state, maps, backend } = definition.contract;
+  const fix = 'Give the file to a call that writes, at the top of its "takes", such as "takes": { "cv": "file" }. The page needs no more than a "file-field" with that "name": the call is handed the file as it is sent. To show it later, have the backend store it and answer with its address.';
+  const refuse = (what: string, shape: unknown, where: string): void => {
+    const found = fileIn(shape);
+    if (found !== undefined) out.push(error('IR689', `${what} has a file${found === '' ? '' : ` in "${found}"`}, and only a call that writes can take one.`, where, fix));
+  };
+  for (const [name, call] of Object.entries(calls)) {
+    const where = `contract/calls.json: ${name}`;
+    refuse(`What the call "${name}" returns`, call.returns, `${where}.returns`);
+    const fields = fileFields(call.takes);
+    const rest = Object.fromEntries(Object.entries(call.takes?.properties ?? {}).filter(([field]) => !fields.includes(field)));
+    refuse(`Inside a group or a list, what the call "${name}" takes`, { ...call.takes, properties: rest }, `${where}.takes`);
+    if (fields.length === 0) continue;
+    const { method, path } = sentAs(call);
+    if (isRead(call) || ['GET', 'HEAD', 'DELETE'].includes(method)) {
+      out.push(error('IR689', `The call "${name}" takes the file "${fields[0] ?? ''}", but it ${isRead(call) ? 'only reads' : `is a ${method}, which carries what it takes in its address`}.`, `${where}.takes.${fields[0] ?? ''}`, 'Send a file with a call that writes, by POST, PUT or PATCH, or with "reads": false.'));
+    }
+    const blank = fields.find(field => path.includes(`{${field}}`));
+    if (blank !== undefined) out.push(error('IR689', `The call "${name}" puts the file "${blank}" in its path.`, `${where}.takes.${blank}`, 'Take the file out of the path. It is sent beside the rest of the input.'));
+  }
+  for (const [path, operations] of Object.entries(backend.paths)) {
+    for (const [method, operation] of Object.entries(operations)) refuse(`What ${method.toUpperCase()} ${path} returns`, operation.returns, `contract/backend.json: ${path}.${method}.returns`);
+  }
+  for (const [name, action] of Object.entries(actions)) refuse(`What the action "${name}" takes`, action.takes, `${fileOf(definition, 'actions', name)}: actions.${name}.takes`);
+  for (const [name, slice] of Object.entries(state)) refuse(`The shared state "${name}"`, slice.shape, `${fileOf(definition, 'slices', name)}: slices.${name}.shape`);
+  for (const [name, map] of Object.entries(maps ?? {})) refuse(`What the map "${name}" gives`, map.shape, `contract/maps.json: ${name}.shape`);
+  for (const [name, helper] of Object.entries(definition.helpers)) for (const part of ['value', 'takes', 'returns'] as const) refuse(`The helper "${name}"`, helper[part], `helpers.json: ${name}.${part}`);
+  for (const card of allCards(definition)) {
+    if (isPage(card)) continue;
+    refuse(`A setting of "${card.name}"`, card.props, `${card.file}: props`);
+    for (const [event, shape] of Object.entries(card.events ?? {})) refuse(`The event "${event}" of "${card.name}"`, shape, `${card.file}: events.${event}`);
+    for (const [local, value] of Object.entries(card.local ?? {})) refuse(`The local value "${local}" of "${card.name}"`, value.shape, `${card.file}: local.${local}`);
+  }
 }
 
 /** The cache: what a call may say about itself, and which actions may touch it. */

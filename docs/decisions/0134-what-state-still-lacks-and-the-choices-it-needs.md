@@ -18,7 +18,7 @@ The rest is built as [0156](0156-when-a-step-acts-copy-share-and-focus-after-a-m
 
 The contract sends no files at all, over REST or GraphQL ([0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)). So the first choice is not about GraphQL.
 
-Proposed: a call may `take` a field of the shape `file`. The client sends the call's input with the files apart. The product builds no upload protocol: a connector is handed the files, and the GraphQL tool sends them as it already does ([0096](0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md)). A REST call with a file is sent as `multipart/form-data`. A gateway holds a size limit, and a file is never kept in state, in storage or in the API cache.
+Built as [0158](0158-a-call-may-send-files.md): a call may take a field of the shape `file`.
 
 ## A live stream for a call whose token the gateway adds
 
