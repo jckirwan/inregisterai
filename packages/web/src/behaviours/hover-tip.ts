@@ -30,6 +30,8 @@ export const behaviour: Behaviour = {
     const { element } = context;
     const doc = element.ownerDocument;
     let open = false;
+    /** Whether it was shown the last time. Undefined before the first. */
+    let was: boolean | undefined;
     let trigger: HTMLElement | null = null;
     let described: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
@@ -85,6 +87,10 @@ export const behaviour: Behaviour = {
         }
         setAttr(context.control(), 'role', 'tooltip');
         element.hidden = !open;
+        // As it opens and as it closes, the browser takes in `hidden` before `anchor-position` lifts the note or lets it go, or its
+        // fade starts from a box in the wrong place (#276). Not as the page is first drawn, when it would lay out the page (issue 445).
+        if (was !== undefined && was !== open) element.getClientRects?.();
+        was = open;
         tie();
         // What the trigger holds draws after this atom, so it is tied again a moment later.
         queueMicrotask(tie);

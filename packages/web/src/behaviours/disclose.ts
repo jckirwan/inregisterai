@@ -62,12 +62,14 @@ export const behaviour: Behaviour = {
         }
         if (panel === null) return;
         panel.hidden = !open;
-        const opens = open && !was && !first;
+        const changed = open !== was && !first;
         first = false;
-        if (!opens || typeof panel.animate !== 'function') return;
-        // Read only when the panel opens: reading a brand timing has the browser style the page.
+        // Nothing is read as the page is first drawn: a brand timing has the browser style the page (issue 445).
+        if (!changed) return;
+        // As it opens and as it closes, that is what is wanted: the browser takes in `hidden` before `anchor-position` lifts the
+        // panel or lets it go, or its fade starts from a box in the wrong place, and a closed one is still drawn (#276).
         const duration = context.motion('motion-steady');
-        if (duration > 0) panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
+        if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
       },
       detach() {
         element.removeEventListener('press', onPress);
