@@ -176,6 +176,14 @@ export function markOf(kind: Kind, text: string): string | undefined {
   return KINDS[kind].mark.exec(text)?.[1];
 }
 
+type Marks = Partial<Record<Kind, string>>;
+
+/**
+ * What a linked sheet was seen to carry, with how many rules it had then. A site's whole stylesheet has thousands of rules, and
+ * looking at each held a slow phone for about 20 ms (issue 441), so one sheet is looked through once.
+ */
+const seenMarks = new WeakMap<CSSStyleSheet, { readonly rules: number; readonly marks: Marks }>();
+
 /** The mark a sheet on the page carries. A sheet from another origin cannot be read, and has none. */
 function sheetMark(kind: Kind, sheet: CSSStyleSheet): string | undefined {
   const owner = sheet.ownerNode;
@@ -186,21 +194,29 @@ function sheetMark(kind: Kind, sheet: CSSStyleSheet): string | undefined {
   } catch {
     return undefined;
   }
-  return ruleMark(kind, rules, 0);
+  // A sheet made in script can be given new rules and stay the same object, so only a linked one is remembered.
+  const linked = owner?.nodeName === 'LINK';
+  const before = linked ? seenMarks.get(sheet) : undefined;
+  if (before !== undefined && before.rules === rules.length) return before.marks[kind];
+  const marks: Marks = {};
+  readMarks(rules, 0, marks);
+  if (linked) seenMarks.set(sheet, { rules: rules.length, marks });
+  return marks[kind];
 }
 
-function ruleMark(kind: Kind, rules: CSSRuleList, depth: number): string | undefined {
-  for (const rule of Array.from(rules)) {
-    const style = (rule as Partial<CSSStyleRule>).style;
-    const value = style?.getPropertyValue(KINDS[kind].property).trim();
-    if (value !== undefined && value !== '') return value.replace(/^"|"$/g, '');
-    const inner = (rule as Partial<CSSGroupingRule>).cssRules;
-    if (inner !== undefined && depth < 4) {
-      const found = ruleMark(kind, inner, depth + 1);
-      if (found !== undefined) return found;
-    }
+/** Reads the first mark of each kind in one walk, and stops once both are found. A mark is on a rule of its own, in a layer or not. */
+function readMarks(rules: CSSRuleList, depth: number, marks: Marks): void {
+  for (let at = 0; at < rules.length; at += 1) {
+    const rule = rules[at] as Partial<CSSStyleRule & CSSGroupingRule>;
+    if (rule.style !== undefined) {
+      for (const kind of ['blocks', 'brands'] as const) {
+        if (marks[kind] !== undefined) continue;
+        const value = rule.style.getPropertyValue(KINDS[kind].property).trim();
+        if (value !== '') marks[kind] = value.replace(/^"|"$/g, '');
+      }
+    } else if (rule.cssRules !== undefined && depth < 4) readMarks(rule.cssRules, depth + 1, marks);
+    if (marks.blocks !== undefined && marks.brands !== undefined) return;
   }
-  return undefined;
 }
 
 /** The text of a sheet the page links itself, read rule by rule. */

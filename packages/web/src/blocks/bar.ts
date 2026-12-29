@@ -35,13 +35,16 @@ export class IrBar extends IrBlock {
 
   declare stick: string;
 
-  #watch: ResizeObserver | undefined;
+  /**
+   * One watcher for every bar. Each is measured before any of them writes its room: a write styles the whole page anew, and a bar
+   * measured after another one's write had the browser do so twice, about 80 ms each on a slow phone (issue 441).
+   */
+  static #watch: ResizeObserver | undefined;
   #edge: (typeof STICKS)[number] = 'top';
 
   protected override update(): void {
     const edge = this.choice('stick', STICKS, 'top');
     if (edge !== this.#edge) this.#release();
-    this.#watch?.disconnect();
     this.#edge = edge;
     const step = this.scaleStep('surface', '');
     const hug = this.flag('hug');
@@ -58,21 +61,31 @@ export class IrBar extends IrBlock {
     const stick = this.choice('edge', EDGES, hug ? 'none' : 'line') === 'none' ? STICK_CLASSES[this.#edge].split(' ')[0] : STICK_CLASSES[this.#edge];
     this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
-      this.#watch = new ResizeObserver(() => this.#tell());
+      IrBar.#watch ??= new ResizeObserver(entries => {
+        const bars = entries.map(one => one.target as IrBar).filter(bar => bar.isConnected);
+        const rooms = bars.map(bar => bar.#room());
+        bars.forEach((bar, at) => bar.#tell(rooms[at] as string));
+      });
       // It calls once as it starts, when the page is laid out and before it is painted. Measuring here instead would have the
       // browser style the whole page while the page is still being put together (issue 375).
-      this.#watch.observe(this);
-    } else this.#tell();
+      // Let go first, so it calls again when only the edge or the way it stands off it has changed.
+      IrBar.#watch.unobserve(this);
+      IrBar.#watch.observe(this);
+    } else this.#tell(this.#room());
   }
 
   disconnectedCallback(): void {
     this.#release();
   }
 
-  /** Tells the page how much room the bar takes on its edge, with the room it stands off that edge. */
-  #tell(): void {
+  /** How much room the bar takes on its edge, with the room it stands off that edge. */
+  #room(): string {
     const off = this.flag('hug') && this.#edge === 'bottom' ? Number.parseFloat(getComputedStyle(this).bottom) || 0 : 0;
-    const room = `${Math.ceil(this.getBoundingClientRect().height + off)}px`;
+    return `${Math.ceil(this.getBoundingClientRect().height + off)}px`;
+  }
+
+  /** Tells the page that room. */
+  #tell(room: string): void {
     const page = document.documentElement.style;
     // Every element inherits this, so it is written only when it changes.
     if (page.getPropertyValue(`--ir-bar-${this.#edge}`) !== room) page.setProperty(`--ir-bar-${this.#edge}`, room);
@@ -80,8 +93,7 @@ export class IrBar extends IrBlock {
 
   /** Gives the room back when the bar leaves or moves to the other edge. */
   #release(): void {
-    this.#watch?.disconnect();
-    this.#watch = undefined;
+    IrBar.#watch?.unobserve(this);
     document.documentElement.style.removeProperty(`--ir-bar-${this.#edge}`);
   }
 }

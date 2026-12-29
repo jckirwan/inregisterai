@@ -1,0 +1,244 @@
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/**
+ * A page a server drew, taken over with `drawPage` as a site with a framework of its own does (issue 441), in Chromium: its atoms
+ * wake a few at a time with `inSteps`, and what it is told meanwhile is what it is drawn with. Then what a wake no longer pays for.
+ */
+setDefaultTimeout(60_000);
+const ROOT = join(import.meta.dir, '..', '..', '..');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+
+beforeAll(async () => {
+  const out = mkdtempSync(join(tmpdir(), 'ir-wake-draw-'));
+  const run = (...command: string[]): void => {
+    const done = Bun.spawnSync(['bun', ...command], { stdout: 'pipe', stderr: 'pipe' });
+    if (done.exitCode !== 0) throw new Error(done.stderr.toString());
+  };
+  run(join(ROOT, 'tools', 'wake-cost', 'server-draw.ts'), join(out, 'page.html'), join(out, 'definition.json'));
+  run('build', join(import.meta.dir, 'dom', 'wake-draw-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="production"');
+  const [html, app, bundle] = ['page.html', 'app.js', 'definition.json'].map(name => readFileSync(join(out, name), 'utf8')) as [string, string, string];
+  rmSync(out, { recursive: true, force: true });
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const files: Record<string, readonly [string, string]> = {
+    '/': [`<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Wake</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"></head><body>${html}<script type="module" src="/app.js"></script></body></html>`, 'text/html'],
+    '/app.js': [app, 'text/javascript'],
+    '/definition.json': [bundle, 'application/json'],
+    '/atoms.css': [await blocksStylesheet(join(ROOT, 'packages', 'web', 'src'), blockElementNames(definition), []), 'text/css'],
+    '/brands.css': [brandStylesheet(definition), 'text/css'],
+  };
+  server = Bun.serve({
+    port: 0,
+    fetch(request) {
+      const file = files[new URL(request.url).pathname];
+      return file === undefined ? new Response('', { status: 404 }) : new Response(file[0], { headers: { 'content-type': file[1] } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+});
+
+interface Drawn {
+  update(state: object): void;
+  loaded(data: object, status: object, state?: object): void;
+}
+/** What the entry puts on the window. */
+interface Given {
+  readonly target: HTMLElement;
+  readonly definition: { words: Record<string, Record<string, string>> };
+  readonly status: object;
+  readonly PAGE: string;
+  data(word?: string): object;
+  drawPage(target: HTMLElement, options: object): Drawn;
+  forgetPage(target: HTMLElement): void;
+  checkStylesheets(): void;
+}
+declare const window: Window & typeof globalThis & Given;
+
+async function open(): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width: 390, height: 800 } });
+  page.on('pageerror', error => {
+    throw error;
+  });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+  return page;
+}
+const awake = (page: Page): Promise<unknown> => page.waitForFunction(() => customElements.get('ir-text-field') !== undefined && !window.target.hasAttribute('data-ir-drawing'));
+
+describe('a page a server drew, drawn with drawPage', () => {
+  test('wakes its atoms over several turns with inSteps, and is drawn once they are awake', async () => {
+    const page = await open();
+    const now = await page.evaluate(() => {
+      const defined: { name: string; turn: number }[] = [];
+      let turn = 0;
+      // Each time the page lets the browser in.
+      const { scheduler } = globalThis as unknown as { scheduler: { yield(): Promise<void> } };
+      const letIn = scheduler.yield.bind(scheduler);
+      scheduler.yield = () => ((turn += 1), letIn());
+      const define = customElements.define.bind(customElements);
+      customElements.define = (name, element, options) => {
+        // As long as a slow phone takes over a few of them, so no machine is too quick to need a second turn.
+        for (const from = performance.now(); performance.now() - from < 3; );
+        defined.push({ name, turn });
+        define(name, element, options);
+      };
+      Reflect.set(window, 'defined', defined);
+      Reflect.set(window, 'heading', window.target.querySelector('ir-heading'));
+      window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      return { defined: defined.length, drawing: window.target.hasAttribute('data-ir-drawing') };
+    });
+    // Nothing woke in the turn that asked, and the page says it is still to come.
+    expect(now).toEqual({ defined: 0, drawing: true });
+    await awake(page);
+    const seen = await page.evaluate(() => ({ defined: Reflect.get(window, 'defined') as { name: string; turn: number }[], kept: Reflect.get(window, 'heading') === window.target.querySelector('ir-heading') }));
+    expect(seen.kept).toBe(true);
+    const at = (name: string): number => seen.defined.find(one => one.name === name)?.turn ?? -1;
+    expect(new Set(seen.defined.map(one => one.turn)).size).toBeGreaterThan(3);
+    expect(at('ir-stack')).toBeLessThan(at('ir-text-field'));
+    expect(at('ir-text-field')).toBe(seen.defined.at(-1)?.turn as number);
+    await page.close();
+  });
+
+  test('is drawn at once without inSteps, as record 0121 says', async () => {
+    const page = await open();
+    expect(
+      await page.evaluate(() => {
+        window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status });
+        return [customElements.get('ir-text-field') !== undefined, window.target.hasAttribute('data-ir-drawing')];
+      }),
+    ).toEqual([true, false]);
+    await page.close();
+  });
+
+  test('is drawn with what its handle was told while it woke, and with what was typed', async () => {
+    const page = await open();
+    await page.locator('input[name=find]').fill('maps');
+    await page.evaluate(() => {
+      const drawn = window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      Reflect.set(window, 'drawn', drawn);
+      drawn.loaded(window.data('New '), window.status);
+      drawn.update({});
+    });
+    await awake(page);
+    const title = (): Promise<string | undefined> => page.evaluate(() => window.target.querySelector('ir-card ir-heading')?.textContent ?? undefined);
+    expect(await title()).toBe('New Quiet books 1');
+    expect(await page.locator('input[name=find]').inputValue()).toBe('maps');
+    // The same handle goes on working once the page is drawn.
+    await page.evaluate(() => (Reflect.get(window, 'drawn') as Drawn).loaded(window.data('Newer '), window.status));
+    expect(await title()).toBe('Newer Quiet books 1');
+    await page.close();
+  });
+
+  test('is drawn once, with the newest options, when it is asked for again while it wakes', async () => {
+    const page = await open();
+    await page.evaluate(() => {
+      const options = { page: window.PAGE, data: window.data(), status: window.status, inSteps: true };
+      const first = window.drawPage(window.target, options);
+      const again = { ...window.definition, words: { ...window.definition.words, en: { ...window.definition.words['en'], 'wake.title': 'Said again' } } };
+      window.drawPage(window.target, { ...options, definition: again });
+      first.loaded(window.data('First '), window.status);
+    });
+    await awake(page);
+    expect(await page.evaluate(() => [window.target.querySelector('h1')?.textContent, window.target.querySelector('ir-card ir-heading')?.textContent])).toEqual(['Said again', 'First Quiet books 1']);
+    await page.close();
+  });
+
+  test('is not drawn when it is forgotten while it wakes', async () => {
+    const page = await open();
+    const left = await page.evaluate(async () => {
+      const drawn = window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      window.forgetPage(window.target);
+      drawn.loaded(window.data(), window.status);
+      await new Promise(done => setTimeout(done, 300));
+      return [window.target.childElementCount, window.target.hasAttribute('data-ir-drawing')];
+    });
+    expect(left).toEqual([0, false]);
+    await page.close();
+  });
+});
+
+describe('what a wake does not pay for', () => {
+  test('the way back to the top is out of sight before the first frame, and no scroll place is read in the turn that draws', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      let reads = 0;
+      const scroll = Object.getOwnPropertyDescriptor(window, 'scrollY') as PropertyDescriptor;
+      Object.defineProperty(window, 'scrollY', { configurable: true, get: () => ((reads += 1), scroll.get?.call(window) as number) });
+      window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status });
+      const inTurn = reads;
+      // Asked for after the page asked, so it runs later in the same frame, and before that frame is painted.
+      await new Promise(done => requestAnimationFrame(done));
+      const marked = document.querySelector('ir-bar[hug]')?.hasAttribute('data-ir-at-top');
+      scrollTo({ top: 2000, behavior: 'instant' });
+      await new Promise(done => setTimeout(done, 200));
+      return { inTurn, reads: reads > 0, marked, later: document.querySelector('ir-bar[hug]')?.hasAttribute('data-ir-at-top') };
+    });
+    expect(seen).toEqual({ inTurn: 0, reads: true, marked: true, later: false });
+    await page.close();
+  });
+
+  test('two bars are both measured before either writes its room', async () => {
+    const page = await open();
+    const order = await page.evaluate(async () => {
+      const seen: string[] = [];
+      const root = document.documentElement.style;
+      const set = CSSStyleDeclaration.prototype.setProperty;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (this === root) seen.push(`write ${name}`);
+        set.call(this, name, value, priority);
+      };
+      const box = Element.prototype.getBoundingClientRect;
+      Element.prototype.getBoundingClientRect = function () {
+        if (this.localName === 'ir-bar') seen.push('measure');
+        return box.call(this);
+      };
+      window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status });
+      await new Promise(done => setTimeout(done, 300));
+      return seen;
+    });
+    // The one at the top is measured again when what it holds has grown, such as by a font.
+    expect(order.slice(0, 4)).toEqual(['measure', 'measure', 'write --ir-bar-top', 'write --ir-bar-bottom']);
+    await page.close();
+  });
+
+  test('a linked stylesheet is looked through once, and a second copy that comes later is still said', async () => {
+    const page = await open();
+    const said: string[] = [];
+    page.on('console', message => void (message.type() === 'warning' && said.push(message.text())));
+    const reads = await page.evaluate(async () => {
+      let count = 0;
+      const style = Object.getOwnPropertyDescriptor(CSSStyleRule.prototype, 'style') as PropertyDescriptor;
+      Object.defineProperty(CSSStyleRule.prototype, 'style', { ...style, get(this: CSSStyleRule) {
+        count += 1;
+        return style.get?.call(this) as unknown;
+      } });
+      window.checkStylesheets();
+      const first = count;
+      document.head.append(document.createElement('style'));
+      window.checkStylesheets();
+      const second = count - first;
+      const link = Object.assign(document.createElement('link'), { rel: 'stylesheet', href: '/brands.css?again' });
+      await new Promise(done => ((link.onload = done), document.head.append(link)));
+      window.checkStylesheets();
+      return { first, second };
+    });
+    expect(reads.first).toBeGreaterThan(500);
+    expect(reads.second).toBe(0);
+    expect(said.filter(one => one.includes('a second brand stylesheet is on the page'))).toHaveLength(1);
+    await page.close();
+  });
+});

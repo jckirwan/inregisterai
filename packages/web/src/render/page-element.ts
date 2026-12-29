@@ -3,7 +3,7 @@ import { defaultDefinition } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage } from '../lookup.ts';
 import type { ContractState } from '../contract/store.ts';
-import { drawPage, forgetPage, keepTyped, restoreTyped } from './render-page.ts';
+import { drawNow, forgetPage, keepTyped, restoreTyped } from './render-page.ts';
 import { pagePlace } from './places.ts';
 import { wakeInTurns } from './wake.ts';
 import { pageFingerprint } from './uses.ts';
@@ -372,7 +372,7 @@ export class IrPage extends ElementBase {
     this.#drawing = true;
     try {
       const draw = (): DrawnPage =>
-        drawPage(this, {
+        drawNow(this, {
           page: page.name,
           definition: this.definition,
           data,
