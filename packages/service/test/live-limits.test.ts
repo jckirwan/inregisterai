@@ -131,16 +131,16 @@ describe('changed keys are held only while a socket follows them', () => {
 
   test('a signal for a key nobody follows is counted but not held, and a later follower sees the count', async () => {
     const { live } = await start();
-    const reply = await send(live, '/changed', { method: 'POST', headers: { authorization: `Bearer ${BACKEND}`, 'content-type': 'application/json' }, body: JSON.stringify({ changes: [{ call: 'plans.list' }] }) });
+    const reply = await send(live, '/changed', { method: 'POST', headers: { authorization: `Bearer ${BACKEND}`, 'content-type': 'application/json' }, body: JSON.stringify({ changes: [{ call: 'plans.list', version: 1 }] }) });
     expect(reply.status).toBe(202);
     await Bun.sleep(400);
     expect(live.heldChanged()).toBe(0);
     const key = changedKey('plans.list');
-    expect(JSON.parse((await send(live, `/state/${encodeURIComponent(key)}`)).body)).toMatchObject({ value: '1', version: 2 });
+    expect(JSON.parse((await send(live, `/state/${encodeURIComponent(key)}`)).body)).toMatchObject({ value: expect.stringMatching(/^1:[0-9a-f]{32}$/), version: 2 });
     const { socket, seen } = await connect(live);
     socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [key] }));
     await until(() => seen.some(message => message.key === key));
-    expect(seen.find(message => message.key === key)).toMatchObject({ value: '1', version: 2 });
+    expect(seen.find(message => message.key === key)).toMatchObject({ value: expect.stringMatching(/^1:[0-9a-f]{32}$/), version: 2 });
     socket.close();
     await until(() => live.heldChanged() === 0);
   });
@@ -164,10 +164,10 @@ describe('changed keys are held only while a socket follows them', () => {
     const key = changedKey('plans.list');
     other.socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [key] }));
     await until(() => other.seen.some(message => message.key === key));
-    const signal = await send(live, '/changed', { method: 'POST', headers: { authorization: `Bearer ${BACKEND}`, 'content-type': 'application/json' }, body: JSON.stringify({ changes: [{ call: 'plans.list' }] }) });
+    const signal = await send(live, '/changed', { method: 'POST', headers: { authorization: `Bearer ${BACKEND}`, 'content-type': 'application/json' }, body: JSON.stringify({ changes: [{ call: 'plans.list', version: 1 }] }) });
     expect(signal.status).toBe(202);
     await until(() => other.seen.filter(message => message.key === key).length >= 2);
-    expect(other.seen.filter(message => message.key === key)[1]?.value).toBe('1');
+    expect(other.seen.filter(message => message.key === key)[1]?.value).toMatch(/^1:[0-9a-f]{32}$/);
     // Leaving gives the share back.
     greedy.socket.close();
     again.socket.close();
@@ -254,6 +254,16 @@ describe('changed keys are held only while a socket follows them', () => {
     const { live } = await start();
     for (let index = 0; index < 20; index += 1) expect((await send(live, `/state/${encodeURIComponent(changedKey('plans.list', hash(7000 + index)))}`)).status).toBe(200);
     expect(live.heldChanged()).toBe(0);
+  });
+
+  test('reading guessed change keys over GET is held to the same rate as following them, and other keys are not', async () => {
+    const { live } = await start();
+    const from = { 'x-forwarded-for': '198.51.100.77' };
+    const ask = (key: string, headers: Record<string, string>) => send(live, `/state/${encodeURIComponent(key)}`, { headers });
+    for (let index = 0; index < 600; index += 1) expect((await ask(changedKey('plans.list', hash(index)), from)).status).toBe(200);
+    expect((await ask(changedKey('plans.list', hash(600)), from)).status).toBe(429);
+    expect((await ask('plan', from)).status).toBe(200);
+    expect((await ask(changedKey('plans.list', hash(600)), { 'x-forwarded-for': '198.51.100.78' })).status).toBe(200);
   });
 });
 

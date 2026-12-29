@@ -9,7 +9,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 ### Added
 
 - The Swift and MAUI outputs carry a brand's more contrast sides. A solid Swift colour follows the reader's contrast setting, and MAUI gets a second dictionary, `Brand.<id>.MoreContrast.xaml`, under the same keys ([guide](docs/brands.md#more-contrast-outside-the-web), #466).
-- A backend may give the `version` the data now has with a change signal: `POST /changed` takes it beside `call` and `where`. The registry sends a tag made from it on that entry's live key, and never the version itself, so a page can tell that its answer has that change already. Without a version nothing changes, and a site on an older release asks each time, as before ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
+- A backend's change signal says which version the data now has: `POST /changed` takes `version`, a whole number that only grows, beside `call` and `where`. The registry sends a tag made from it on `/live`, and never the version itself, so a page can tell that its answer has that change already. That holds for a signal about one entry and for one about a whole call. Signals close together are sent as one with the greatest version, and a late one with a lower version is not sent on ([guide](docs/registry.md#the-backends-change-signals), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - A call's `changes` may name the `version` field of its answer. When the backend signals a change with its version, a page whose answer has that version already does not ask again. So an action's `invalidates` and the signal for the same change are one request, not two. `follow` now gives `onSignal` the key's value: a site with a `followKey` of its own hands it on, and asks each time, as before, until it does ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - IR687: `changes.version` must name a text or a number at the top of what the call returns.
 - An action may name the `version` field of its call's answer, beside `invalidates`: the version its change made. When the backend's signal reaches the page before the action's own answer, the page has asked already, and it does not ask again if what it got has that version. So an action and its signal are one request in either order ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
@@ -29,6 +29,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- `GET /state/<key>` for a `changed:` key counts toward the 600 an address may ask for in a minute, as a follow on `/live` does. It had no limit, so anyone could try guessed entries there as fast as they liked (#459).
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
 - Text typed into a field before a page a server drew has woken is kept in a part with a shadow root of its own too, and so is focus. A password or a one-time code is still never kept (#440).
 - `slides`, `disclose`, `anchor-position`, `hover-tip`, `select-one`, `overlay`, `image` and `rich-text` no longer make the browser style and lay out the whole page in the turn that draws it (#445).
@@ -58,6 +59,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Upgrading from 0.22.1
 
+- **A backend that sends `POST /changed` must give `version` with every item.** The registry refuses one without it, with `400`. Send a whole number that grows with every change, the same one the call's answer gives. Change the backend first: a registry on 0.22.1 takes the field and pays it no heed.
 - A site that bundles the stylesheet should name its browsers to the bundler: Chrome and Edge 111, Firefox 128 and Safari 16.4, or later. Some bundlers write for much older ones when nothing is said.
 - A site that puts the brands `followDefinition` hands it on the page can leave out a sheet equal to the one it was built with, as `apps/react-demo/src/live.ts` does.
 
