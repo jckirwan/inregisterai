@@ -82,6 +82,13 @@ export interface Question {
   readonly input?: unknown;
 }
 
+/** The version an action's change made, from the answer to its call (0148). */
+export interface Made {
+  readonly version: string;
+  /** What `fetches()` said as the write was sent. An answer asked for before it is not from this change, whatever version it has. */
+  readonly sent: number;
+}
+
 export interface Cache {
   query(call: string, input?: unknown): QueryHandle;
   /** The answer, from the cache when it is new enough, fetched once when it is not. An old one is returned and fetched again in the background. */
@@ -94,9 +101,10 @@ export interface Cache {
    *
    * A request on its way may have been read before the change, so one more follows it, never beside it (0148). Whoever
    * knows when the change was gives `since`, what `fetches()` said then: a request begun after it has the change already.
-   * `but` is a question just answered by `ask`, which is as new as it can be, and is left as it is.
+   * `but` is a question just answered by `ask`, which is as new as it can be, and is left as it is. `made` is the version
+   * the change made: an entry that has it already, in an answer asked for after the write was sent, is left as it is too.
    */
-  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>, since?: number, but?: Question): void;
+  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>, since?: number, but?: Question, made?: Made): void;
   /**
    * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
    * away when it comes, and nothing is fetched again until someone asks. With `asked`, a visitor has left or changed:
@@ -182,7 +190,7 @@ interface Entry {
   again: boolean;
   /** Something said the data changed, and no answer asked for since has come. What a stream sends may be from before it. */
   owed: boolean;
-  /** Signals that gave a version not yet compared with the answer. Any other mark puts an end to them, since it asks. */
+  /** Signals and actions that gave a version not yet compared with the answer. Any other mark puts an end to them, since it asks. */
   heard: Heard | undefined;
   dropTimer: ReturnType<typeof setTimeout> | undefined;
   /** Stops following this entry's live key, once one is followed. */
@@ -205,13 +213,12 @@ interface Entry {
   turn: number;
 }
 
-/** Signals on an entry's own key that named a version, waiting to be compared with the answer it holds (0148). */
+/** Changes that named a version, waiting to be compared with the answer the entry holds (0148). */
 interface Heard {
-  readonly key: string;
-  /** The salt the key was made with. */
-  readonly salt: string;
-  /** Every tag heard. Two that differ do not say which is the later one. */
-  readonly tags: Set<string>;
+  /** Signals on the entry's own key: the key, the salt it was made with, and every tag heard. Two that differ do not say which is the later one. */
+  signals: { readonly key: string; readonly salt: string; readonly tags: Set<string> } | undefined;
+  /** The versions actions made, as texts. The same holds for two that differ. */
+  readonly made: Set<string>;
   /** Ends when they were compared, or are of no use any more. */
   done: Promise<void>;
 }
@@ -220,11 +227,12 @@ interface Heard {
  * The version an answer says it has, if the registry would take it with a signal. One that is empty, too long, or a number
  * that is not whole or too large to be told from the next one says nothing.
  */
-function versionIn(answer: unknown, field: string | undefined): string | number | undefined {
+export function versionIn(answer: unknown, field: string | undefined): string | undefined {
   if (field === undefined || typeof answer !== 'object' || answer === null || Array.isArray(answer)) return undefined;
   const version = ownValue(answer as Record<string, unknown>, field);
   if (typeof version === 'string') return version === '' || version.length > MAX_VERSION ? undefined : version;
-  return Number.isSafeInteger(version) ? (version as number) : undefined;
+  // As a text, so 7 and "7" are one version, as they are in a tag.
+  return Number.isSafeInteger(version) ? String(version) : undefined;
 }
 
 interface Group {
@@ -281,8 +289,8 @@ export function createCache(options: CacheOptions): Cache {
   };
 
   /**
-   * Compares the version a signal gave with the answer the entry holds, once no request for it is on its way. The same
-   * version, in an answer nothing else marked old, asks nothing. Everything else asks, as a signal with no version does.
+   * Compares the version a signal or an action gave with the answer the entry holds, once no request for it is on its way.
+   * The same version, in an answer nothing else marked old, asks nothing. Everything else asks, as a change with no version does.
    */
   const compare = async (entry: Entry, heard: Heard): Promise<void> => {
     for (;;) {
@@ -291,12 +299,14 @@ export function createCache(options: CacheOptions): Cache {
       if (entry.heard !== heard) return;
       const answer = entry.snapshot.value;
       const version = versionIn(answer, callOf(entry.call)?.changes?.version);
-      const tag = version === undefined ? undefined : await versionTag(heard.key, version, heard.salt);
+      const { signals } = heard;
+      const tag = version === undefined || signals === undefined ? undefined : await versionTag(signals.key, version, signals.salt);
       if (entry.heard !== heard) return;
       // Asked or answered while the tag was worked out: that answer is the one to look at.
       if (entry.inflight !== undefined || entry.snapshot.value !== answer) continue;
-      const same = tag !== undefined && heard.tags.size === 1 && heard.tags.has(tag) && options.salt?.() === heard.salt;
-      if (same && entry.snapshot.status === 'ready' && !entry.owed && !isOld(entry)) entry.heard = undefined;
+      const signalled = signals === undefined || (tag !== undefined && signals.tags.size === 1 && signals.tags.has(tag) && options.salt?.() === signals.salt);
+      const fits = heard.made.size === 0 || (version !== undefined && heard.made.size === 1 && heard.made.has(version));
+      if (signalled && fits && entry.snapshot.status === 'ready' && !entry.owed && !isOld(entry)) entry.heard = undefined;
       else markOld(entry);
       return;
     }
@@ -306,12 +316,28 @@ export function createCache(options: CacheOptions): Cache {
   const hear = (entry: Entry, key: string, salt: string | undefined, value: string | undefined): void => {
     const tag = tagOf(value);
     if (tag === undefined || salt === undefined || callOf(entry.call)?.changes?.version === undefined) return markOld(entry);
-    if (entry.heard !== undefined) return void entry.heard.tags.add(tag);
-    const heard: Heard = { key, salt, tags: new Set([tag]), done: Promise.resolve() };
+    if (entry.heard?.signals !== undefined) return void entry.heard.signals.tags.add(tag);
+    const signals = { key, salt, tags: new Set([tag]) };
+    if (entry.heard !== undefined) entry.heard.signals = signals;
+    else weigh(entry, { signals, made: new Set(), done: Promise.resolve() });
+  };
+
+  /** Starts the comparing of a change that named a version. Others that come meanwhile join it. */
+  const weigh = (entry: Entry, heard: Heard): void => {
     entry.heard = heard;
     heard.done = compare(entry, heard).catch(() => {
       if (entry.heard === heard) markOld(entry);
     });
+  };
+
+  /**
+   * An action's change to an entry. The answer may have it already, when the backend's signal for it came first and had the
+   * entry asked. Only an answer asked for after the write was sent can: an older one with that version is about something else.
+   */
+  const acted = (entry: Entry, made: Made | undefined): void => {
+    if (made === undefined || entry.began <= made.sent) return markOld(entry);
+    if (entry.heard !== undefined) entry.heard.made.add(made.version);
+    else weigh(entry, { signals: undefined, made: new Set([made.version]), done: Promise.resolve() });
   };
 
   /**
@@ -696,14 +722,14 @@ export function createCache(options: CacheOptions): Cache {
       if (entry.snapshot.status === 'ready') return entry.snapshot.value;
       throw entry.snapshot.status === 'failed' ? entry.problem : new Error(`The call "${call}" was let go before its answer came.`);
     },
-    invalidate(calls, where, since, but) {
+    invalidate(calls, where, since, but, made) {
       const answered = but === undefined ? undefined : entries.get(keyOf(but.call, but.input));
       for (const [, entry] of entries) {
         if (!calls.includes(entry.call) || entry === answered) continue;
         if (since !== undefined && entry.began > since) continue;
         if (where !== undefined && !Object.entries(where).every(([field, wanted]) => ownValue(entry.input as Record<string, unknown> | undefined, field) === wanted)) continue;
         endWait(entry);
-        markOld(entry);
+        acted(entry, made);
       }
     },
     prime(call, input, value) {

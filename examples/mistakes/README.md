@@ -99,6 +99,7 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `call-changes-on-a-write.json` | A call that writes says the backend can signal its data changed | IR628 |
 | `call-changes-by-unknown-field.json` | A call picks out entries by a field it does not take | IR628 |
 | `call-version-not-in-the-answer.json` | A call names a version its answer does not have | IR687 |
+| `action-version-not-in-the-answer.json` | An action names a version its answer does not have | IR688 |
 | `owner-code-leaves-its-folder.json` | An owner's code path climbs out of the definition | IR630 |
 | `owner-code-imports-a-file.json` | An owner's code imports a file beside it, which is not served | IR631 |
 | `owner-code-imports-by-name-at-run.json` | An owner's code imports a file by an absolute path, and another by a name worked out when it runs | IR631 |
