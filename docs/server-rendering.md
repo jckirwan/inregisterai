@@ -62,6 +62,10 @@ For a page of your own with a few blocks in it, such as a post, ask for one comp
 | `slots` | For each slot, a list of more blocks (`block`, `props`, `text`, `slots`, `key`) or places for your own content (`{ "place": "words" }`) |
 | `language`, `region`, `partStylesheets` | As for a page |
 
+To draw many at once, send `{ "language": "en", "blocks": [ ... ] }` to `/draw-blocks`, up to 50, each with an id of its own. The answer is JSON, `{ "blocks": [{ "id", "html" }] }`, in the same order. One that cannot be drawn has a `status` and an `error` in its place, and the others are drawn.
+
+A site whose own machine cannot run this can have public blocks drawn on another one: see [drawing public blocks on another machine](hosted-drawing.md).
+
 A block takes no other field. One that does not fit its card is refused with `400`, which names the setting and never says what was in it.
 
 | Answer | When |

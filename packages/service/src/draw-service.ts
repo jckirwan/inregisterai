@@ -12,8 +12,12 @@
  *
  *   { "block": "plan-card", "id": "post-7-1", "props": { ... }, "text": { ... }, "slots": { ... } }
  *
- * It is given a visitor's data, so it is closed by default, and nothing opens it:
- * - It listens on the loopback address only. There is no option for another.
+ * and many at once at `/draw-blocks`, with a JSON answer that has each one's HTML, or why it has none, in the order they were asked for:
+ *
+ *   { "language": "en", "blocks": [{ "block": "plan-card", "id": "post-7-1", ... }, ...] }
+ *
+ * It is given a visitor's data, so it is closed by default:
+ * - It listens on the loopback address only, unless it is started as a hosted service (below).
  * - It does not start without a key, and every request must show it.
  * - It turns away a request a browser made, whatever key it shows, and one that names another host.
  * - It keeps nothing: no page is cached, and every answer says `no-store`.
@@ -24,11 +28,19 @@
  * It starts from the definition the site was built with and then follows the registry, as a site's pages do (0004, 0006). So an
  * accepted change is in the next page it draws, with no new build and no restart. A definition that cannot be drawn is not
  * taken, and the last good one stays, as does the one it has while the registry is down.
+ *
+ * Started with `hosted`, it is on another machine than the site, for a site that cannot run it (0149, proposed). It is then given public
+ * content only, and is closed in these ways too:
+ * - It draws compositions and no page, so there is no field a visitor's data could come in. Each ask must say `"public": true`.
+ * - It answers to one host name, over TLS only, and turns away an ask with a cookie: a visitor's request that was passed on.
+ * - Its key can only draw. It does not start with the project's key.
+ * - Its limits are smaller, and the blocks drawn in a minute have one. Its log has a count, a status and a time.
  */
 import { createHash, timingSafeEqual } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { createServer } from 'node:http';
 import type { IncomingMessage, ServerResponse } from 'node:http';
+import { isIP } from 'node:net';
 import type { AddressInfo } from 'node:net';
 import { WebSocket } from 'ws';
 import { followRegistry } from '../../web/src/follow.ts';
@@ -60,6 +72,13 @@ const TRIED_PAGES = 8;
 /** What a trial gives when its process died or ran out of time twice, so nothing is known of the definition. */
 const NOT_JUDGED = Symbol('not judged');
 const BODY_WAIT = 10_000;
+/** The most blocks one ask may name. */
+export const MAX_BLOCKS = 50;
+/** How long an ask for many blocks may go on starting new ones, in milliseconds. The rest say they were not drawn. */
+export const BLOCKS_WAIT = 20_000;
+/** The smaller limits of a hosted service (0149): the HTML of one block, the asks waiting, and the blocks drawn in a minute. */
+export const HOSTED_LIMITS = { html: 1024 * 1024, waiting: 8, perMinute: 600 } as const;
+const MINUTE = 60_000;
 
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): boolean => typeof value === 'string';
@@ -88,8 +107,12 @@ const BLOCK_OPTIONS: Fields = {
   props: ['an object', isObject],
   text: ['an object', isObject],
   slots: ['an object', isObject],
-  ...SHARED,
 };
+/** What stands beside a block, or beside a list of them. `public` says that anyone may read what is sent. A hosted service asks for it. */
+const BESIDE: Fields = { public: ['true, and only for content anyone may read', value => value === true], ...SHARED };
+/** A hosted service names no stylesheet for a caller: it takes values for a card and nothing else. */
+const BESIDE_HOSTED: Fields = Object.fromEntries(Object.entries(BESIDE).filter(([name]) => name !== 'partStylesheets'));
+const LISTED: Fields = { blocks: ['a list of blocks', value => Array.isArray(value) && value.length > 0 && value.every(isObject)] };
 /** The most settings one refusal names. */
 const NAMED_PROBLEMS = 5;
 
@@ -115,8 +138,13 @@ export interface DrawServiceOptions {
   /** 0, the default, takes any free port. */
   readonly port?: number;
   readonly log?: (line: string) => void;
+  /**
+   * Draw public blocks for a site on another machine (0149). `host` is the name it is asked by, such as `draw.example.com`. `listen` is
+   * the address it listens on, for the proxy in front of it that ends TLS. Default 127.0.0.1. Left out, nothing but this machine is answered.
+   */
+  readonly hosted?: { readonly host: string; readonly listen?: string };
   /** For tests: smaller limits. */
-  readonly limits?: { readonly body?: number; readonly html?: number; readonly wait?: number; readonly waiting?: number; readonly bodyWait?: number };
+  readonly limits?: { readonly body?: number; readonly html?: number; readonly wait?: number; readonly waiting?: number; readonly bodyWait?: number; readonly blocksWait?: number; readonly perMinute?: number };
 }
 
 export interface DrawService {
@@ -125,6 +153,7 @@ export interface DrawService {
   close(): Promise<void>;
 }
 
+/** How an ask went, and what it was for, as the log says it: a page's or a composition's name, or a count. */
 type Outcome = { readonly status: number; readonly page?: string };
 type Refuse = (status: number, error: string, extra?: Readonly<Record<string, string>>) => Outcome;
 
@@ -146,6 +175,29 @@ function checkRegistry(address: string): void {
   if (url?.protocol !== 'https:' && !(url?.protocol === 'http:' && here)) throw new Error('The registry to follow needs an https:// address, or http:// on this machine.');
 }
 
+/** The host name a hosted service answers to, and the address it listens on. Said wrong, it does not start: it never falls back to another. */
+function hostedAt({ host, listen = '127.0.0.1' }: { readonly host: string; readonly listen?: string }, key: string, followKey: string | undefined): { host: string; listen: string } {
+  if (!/^[a-z0-9]([a-z0-9.-]*[a-z0-9])?(:\d+)?$/i.test(host)) throw new Error('A hosted service needs the host name it is asked by, such as: --hosted draw.example.com');
+  if (isIP(listen) === 0) throw new Error('The address to listen on must be an IP address, such as: --listen 0.0.0.0');
+  // The project's key changes the design. A site that only needs blocks drawn must never hold it.
+  if (key === followKey) throw new Error("The draw key must not be the project's key. Make another with: openssl rand -hex 32");
+  return { host: host.toLowerCase(), listen };
+}
+
+/** Counts what was drawn in the last minute, for one key. */
+class Allowance {
+  #taken: { readonly at: number; readonly count: number }[] = [];
+  constructor(readonly most: number) {}
+
+  /** Takes `count` from what is left, or takes nothing and says so. */
+  take(count: number, now = Date.now()): boolean {
+    this.#taken = this.#taken.filter(({ at }) => at > now - MINUTE);
+    if (this.#taken.reduce((sum, one) => sum + one.count, count) > this.most) return false;
+    this.#taken.push({ at: now, count });
+    return true;
+  }
+}
+
 /** For Node 20, which has no WebSocket of its own. As a browser's does, one that cannot connect only closes: it never ends the process. */
 class QuietSocket extends WebSocket {
   constructor(address: string) {
@@ -159,10 +211,13 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   const cause = whyNotDrawable(options.definition);
   if (cause !== undefined) throw new Error(`This definition cannot be drawn: ${logLine(cause)}. Give the web/definition.json that generate writes.`);
   if (options.follow !== undefined) checkRegistry(options.follow);
+  const hosted = options.hosted === undefined ? undefined : hostedAt(options.hosted, options.key, options.followKey);
   // The browser of such a site follows nothing, so a page drawn here from the registry's definition would not be the one it has.
   if (options.follow !== undefined && options.definition['fixed'] === true) throw new Error('This site is fixed at build time ("fixedAtBuild" in inregister.json, which is experimental), so its pages follow no registry. Take "fixedAtBuild" out and build again to follow one, which is the normal way, or start without --follow.');
   let definition = options.definition as unknown as DrawnDefinition;
-  const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = MAX_DRAW_HTML, wait = DRAW_WAIT, waiting: mostWaiting = MAX_DRAW_WAITING, bodyWait = BODY_WAIT } = options.limits ?? {};
+  const { body: mostBody = MAX_DRAW_BODY, html: mostHtml = hosted === undefined ? MAX_DRAW_HTML : HOSTED_LIMITS.html, wait = DRAW_WAIT, waiting: mostWaiting = hosted === undefined ? MAX_DRAW_WAITING : HOSTED_LIMITS.waiting, bodyWait = BODY_WAIT, blocksWait = BLOCKS_WAIT, perMinute = HOSTED_LIMITS.perMinute } = options.limits ?? {};
+  const allowance = hosted === undefined ? undefined : new Allowance(perMinute);
+  const beside = hosted === undefined ? BESIDE : BESIDE_HOSTED;
   const log = plainLog(options.log ?? ((): void => undefined));
   const drawerFor = (held: Readonly<Record<string, unknown>>, timeout = wait): PageDrawer => new PageDrawer(options.drawerFile, options.drawerArgs ?? [], { timeout, silent: true, memory: DRAW_MEMORY, held });
   const drawer = drawerFor({ definition: options.definition });
@@ -267,76 +322,156 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       answer(response, status, JSON.stringify({ error }), 'application/json; charset=utf-8', { connection: 'close', ...extra });
       return { status };
     };
-    if (!/^(127\.0\.0\.1|localhost)(:\d+)?$/i.test(request.headers.host ?? '')) return refuse(403, 'This answers only its own machine.');
+    // For the host's own check that it runs. It says nothing else, and is asked by whatever name and way the host likes.
+    if (hosted !== undefined && request.url === '/health' && request.method === 'GET') {
+      answer(response, 200, '{"ok":true}', 'application/json; charset=utf-8');
+      return { status: 200 };
+    }
+    const named = (request.headers.host ?? '').toLowerCase();
+    if (hosted === undefined && !/^(127\.0\.0\.1|localhost)(:\d+)?$/.test(named)) return refuse(403, 'This answers only its own machine.');
+    if (hosted !== undefined && named !== hosted.host && named !== `${hosted.host}:443`) return refuse(403, 'This does not answer to that name.');
+    // The last entry is the one the proxy in front wrote. Any before it are the caller's.
+    if (hosted !== undefined && String(request.headers['x-forwarded-proto'] ?? '').split(',').at(-1)?.trim().toLowerCase() !== 'https') return refuse(403, 'This answers over https only.');
     // A browser says where a request came from, and a page's script cannot leave that out. No browser has a reason to ask here.
     if (request.headers.origin !== undefined || request.headers['sec-fetch-site'] !== undefined) return refuse(403, 'This answers a server, never a browser.');
     const shown = /^Bearer (.+)$/.exec(request.headers.authorization ?? '')?.[1];
     if (shown === undefined || !sameKey(shown, options.key)) return refuse(401, 'Send the key as "Authorization: Bearer <key>".', { 'www-authenticate': 'Bearer' });
-    if (request.url !== '/draw') return refuse(404, 'Pages are drawn at /draw.');
+    if (hosted !== undefined && request.headers.cookie !== undefined) return refuse(400, "Send no cookie. A visitor's request must never be passed on.");
+    if (request.url !== '/draw' && request.url !== '/draw-blocks') return refuse(404, 'Drawing is at /draw, and at /draw-blocks for many blocks.');
     if (request.method !== 'POST') return refuse(405, 'Use POST.', { allow: 'POST' });
     if (!/^application\/json\s*(;|$)/i.test(request.headers['content-type'] ?? '')) return refuse(415, 'Send JSON, as application/json.');
     if (held > mostWaiting) return refuse(503, 'Too many pages are waiting.', { 'retry-after': '1' });
     held += 1;
     try {
-      return await drawAsked(request, response, refuse);
+      const asked = await readAsk(request, refuse);
+      if ('refused' in asked) return asked.refused;
+      if (request.url === '/draw-blocks') return await drawBlocks(asked.body, response, refuse);
+      return await drawAsked(asked.body, response, refuse);
     } finally {
       held -= 1;
     }
   };
 
-  const drawAsked = async (request: IncomingMessage, response: ServerResponse, refuse: Refuse): Promise<Outcome> => {
+  /** The JSON object in the body, or how it was refused. */
+  const readAsk = async (request: IncomingMessage, refuse: Refuse): Promise<{ readonly body: Record<string, unknown> } | { readonly refused: Outcome }> => {
+    const refused = (status: number, error: string): { refused: Outcome } => ({ refused: refuse(status, error) });
     let timer: ReturnType<typeof setTimeout> | undefined;
     const late = new Promise<'too-slow'>(done => {
       timer = setTimeout(() => done('too-slow'), bodyWait);
     });
     const text = await Promise.race([readLimited(request, mostBody), late]).finally(() => clearTimeout(timer));
-    if (text === 'too-large') return refuse(413, `The body may be at most ${mostBody} bytes.`);
-    if (text === 'too-slow') return refuse(408, 'The body took too long to arrive.');
+    if (text === 'too-large') return refused(413, `The body may be at most ${mostBody} bytes.`);
+    if (text === 'too-slow') return refused(408, 'The body took too long to arrive.');
 
     let asked: unknown;
     try {
       asked = JSON.parse(text.toString('utf8'));
     } catch {
-      return refuse(400, 'The body is not JSON.');
+      return refused(400, 'The body is not JSON.');
     }
-    if (nestsPast(asked, MOST_NESTED)) return refuse(400, `The body nests more than ${MOST_NESTED} deep.`);
-    if (!isObject(asked)) return refuse(400, 'The body must be a JSON object.');
-    const forBlock = Object.hasOwn(asked, 'block');
-    const fields = forBlock ? BLOCK_OPTIONS : OPTIONS;
-    if (Object.keys(asked).some(name => !Object.hasOwn(fields, name))) return refuse(400, `Only these may be given for a ${forBlock ? 'block' : 'page'}: ${Object.keys(fields).join(', ')}.`);
-    for (const [name, [says, fits]] of Object.entries(fields)) if (Object.hasOwn(asked, name) && !fits(asked[name])) return refuse(400, `"${name}" must be ${says}.`);
-    // Its name, once it is known to be one of the definition's. Nothing else of a request is ever logged.
-    const page = asked[forBlock ? 'block' : 'page'];
-    if (typeof page !== 'string' || !(forBlock ? blockCard(definition as unknown as WebDefinition, page) !== undefined : isPageOf(definition, page))) return refuse(404, `The definition has no such ${forBlock ? 'composition' : 'page'}.`);
-    if (forBlock) {
-      if (!Object.hasOwn(asked, 'id')) return refuse(400, 'A block needs an "id" of its own on its page.');
-      const { block, props, text: words, slots } = asked;
-      const problems = blockProblems(definition as unknown as WebDefinition, { block, ...(props === undefined ? {} : { props }), ...(words === undefined ? {} : { text: words }), ...(slots === undefined ? {} : { slots }) });
-      // Each says where on the card, and never what was sent.
-      if (problems.length > 0) return { ...refuse(400, `The block does not fit its card: ${problems.slice(0, NAMED_PROBLEMS).map(({ at, problem }) => `${at === '' ? 'the block' : at} ${problem}`).join('; ')}.`), page };
-    }
-    const language = asked['language'];
-    if (typeof language === 'string' && !Object.hasOwn(definition.words, language)) return refuse(400, 'The definition has no such language.');
-
-    try {
-      // A caller that has gone away is not drawn for.
-      const html = await inTurn(async () => (response.destroyed ? undefined : drawer.draw(asked as Record<string, unknown>)));
-      if (html === undefined) return { status: 499, page };
-      if (Buffer.byteLength(html) > mostHtml) return { ...refuse(500, `The page came to more than ${mostHtml} bytes.`), page };
-      answer(response, 200, html, 'text/html; charset=utf-8');
-      drawnLately.delete(page);
-      // A block that a new definition can no longer draw is refused when it is next asked for. The site has its saved HTML.
-      if (!forBlock) drawnLately.add(page);
-      for (const oldest of drawnLately) if (drawnLately.size > TRIED_PAGES) drawnLately.delete(oldest);
-      return { status: 200, page };
-    } catch (problem) {
-      // Why a drawing failed can quote what it was given, so it is said nowhere.
-      if (problem instanceof DrawTooLong) return { ...refuse(504, 'The page took too long to draw.'), page };
-      return { ...refuse(500, 'The page could not be drawn.'), page };
-    }
+    if (nestsPast(asked, MOST_NESTED)) return refused(400, `The body nests more than ${MOST_NESTED} deep.`);
+    if (!isObject(asked)) return refused(400, 'The body must be a JSON object.');
+    return { body: asked };
   };
 
-  const server = createServer((request, response) => {
+  /** Why what was given does not fit `fields`, in words that say nothing of it back. */
+  const unfit = (given: Record<string, unknown>, fields: Fields, what: string): string | undefined => {
+    if (Object.keys(given).some(name => !Object.hasOwn(fields, name))) return `Only these may be given for ${what}: ${Object.keys(fields).join(', ')}.`;
+    for (const [name, [says, fits]] of Object.entries(fields)) if (Object.hasOwn(given, name) && !fits(given[name])) return `"${name}" must be ${says}.`;
+    const language = given['language'];
+    if (typeof language === 'string' && !Object.hasOwn(definition.words, language)) return 'The definition has no such language.';
+    if (hosted !== undefined && Object.hasOwn(fields, 'public') && !Object.hasOwn(given, 'public')) return 'Say "public": true, and only for content anyone may read.';
+    return undefined;
+  };
+
+  /** Why one block is not drawn, held to its card. An atom, a page and a name that is not there are told apart by nobody. */
+  const misfit = ({ block, props, text: words, slots }: Record<string, unknown>): { readonly status: number; readonly error: string } | undefined => {
+    if (blockCard(definition as unknown as WebDefinition, block) === undefined) return { status: 404, error: 'The definition has no such composition.' };
+    const problems = blockProblems(definition as unknown as WebDefinition, { block, ...(props === undefined ? {} : { props }), ...(words === undefined ? {} : { text: words }), ...(slots === undefined ? {} : { slots }) });
+    if (problems.length === 0) return undefined;
+    // Each says where on the card, and never what was sent.
+    return { status: 400, error: `The block does not fit its card: ${problems.slice(0, NAMED_PROBLEMS).map(({ at, problem }) => `${at === '' ? 'the block' : at} ${problem}`).join('; ')}.` };
+  };
+
+  /** Draws one page or block, in its turn. Why a drawing failed can quote what it was given, so it is said nowhere. A caller that has gone away is not drawn for. */
+  const drawOne = async (asked: Record<string, unknown>, response: ServerResponse, what: 'page' | 'block'): Promise<{ readonly html: string } | { readonly status: number; readonly error: string }> => {
+    try {
+      const { public: _said, ...options } = asked;
+      const html = await inTurn(async () => (response.destroyed ? undefined : drawer.draw(options)));
+      if (html === undefined) return { status: 499, error: '' };
+      return Buffer.byteLength(html) > mostHtml ? { status: 500, error: `The ${what} came to more than ${mostHtml} bytes.` } : { html };
+    } catch (problem) {
+      return problem instanceof DrawTooLong ? { status: 504, error: `The ${what} took too long to draw.` } : { status: 500, error: `The ${what} could not be drawn.` };
+    }
+  };
+  const tooMany = (refuse: Refuse): Outcome => refuse(429, `At most ${perMinute} blocks are drawn in a minute.`, { 'retry-after': '60' });
+
+  const drawAsked = async (asked: Record<string, unknown>, response: ServerResponse, refuse: Refuse): Promise<Outcome> => {
+    // A hosted service has no way to ask for a page, so it says what a block takes.
+    const forBlock = hosted !== undefined || Object.hasOwn(asked, 'block');
+    const wrong = unfit(asked, forBlock ? { ...BLOCK_OPTIONS, ...beside } : OPTIONS, forBlock ? 'a block' : 'a page');
+    if (wrong !== undefined) return refuse(400, wrong);
+    const name = asked[forBlock ? 'block' : 'page'];
+    if (!forBlock && (typeof name !== 'string' || !isPageOf(definition, name))) return refuse(404, 'The definition has no such page.');
+    if (forBlock && !Object.hasOwn(asked, 'id')) return refuse(400, 'A block needs an "id" of its own on its page.');
+    const bad = forBlock ? misfit(asked) : undefined;
+    // Its name is logged once it is known to be one of the definition's, and only on the site's own machine. Nothing else of a request ever is.
+    const page = hosted !== undefined ? '1 block' : bad?.status === 404 ? undefined : (name as string);
+    const said = (outcome: Outcome): Outcome => (page === undefined ? outcome : { ...outcome, page });
+    if (bad !== undefined) return said(refuse(bad.status, bad.error));
+    if (allowance?.take(1) === false) return said(tooMany(refuse));
+
+    const drawn = await drawOne(asked, response, forBlock ? 'block' : 'page');
+    if (!('html' in drawn)) return said(drawn.status === 499 ? { status: 499 } : refuse(drawn.status, drawn.error));
+    answer(response, 200, drawn.html, 'text/html; charset=utf-8');
+    // A block that a new definition can no longer draw is refused when it is next asked for. The site has its saved HTML.
+    if (!forBlock) {
+      drawnLately.delete(name as string);
+      drawnLately.add(name as string);
+      for (const oldest of drawnLately) if (drawnLately.size > TRIED_PAGES) drawnLately.delete(oldest);
+    }
+    return said({ status: 200 });
+  };
+
+  /** Draws many blocks, such as those of one post or of many. One that cannot be drawn says so in its own place, and the others are drawn. */
+  const drawBlocks = async (asked: Record<string, unknown>, response: ServerResponse, refuse: Refuse): Promise<Outcome> => {
+    const wrong = unfit(asked, { ...LISTED, ...beside }, 'many blocks');
+    if (wrong !== undefined) return refuse(400, wrong);
+    const { blocks, ...shared } = asked as { blocks?: Record<string, unknown>[] };
+    if (blocks === undefined) return refuse(400, 'Give "blocks", a list of blocks.');
+    if (blocks.length > MAX_BLOCKS) return refuse(400, `At most ${MAX_BLOCKS} blocks are drawn for one ask.`);
+    for (const [index, one] of blocks.entries()) {
+      const why = unfit(one, BLOCK_OPTIONS, 'a block in the list') ?? (Object.hasOwn(one, 'id') ? undefined : 'A block needs an "id" of its own on its page.');
+      if (why !== undefined) return refuse(400, `blocks[${index}]: ${why}`);
+    }
+    // Two of one id would share every id inside them, whichever posts they are for.
+    if (new Set(blocks.map(one => one['id'])).size < blocks.length) return refuse(400, 'Each block needs an "id" of its own in the ask.');
+    const page = `${blocks.length} ${blocks.length === 1 ? 'block' : 'blocks'}`;
+    if (allowance?.take(blocks.length) === false) return { ...tooMany(refuse), page };
+
+    const until = Date.now() + blocksWait;
+    let bytes = 0;
+    const answers: ({ readonly id: unknown; readonly html: string } | { readonly id: unknown; readonly status: number; readonly error: string })[] = [];
+    for (const one of blocks) {
+      const { id } = one;
+      if (response.destroyed) return { status: 499, page };
+      const drawn =
+        misfit(one) ??
+        (Date.now() > until
+          ? { status: 504, error: 'The ask ran out of time before this block. Ask for it again.' }
+          : bytes > MAX_DRAW_HTML
+            ? { status: 507, error: 'The answer is full. Ask for this block again.' }
+            : await drawOne({ ...shared, ...one }, response, 'block'));
+      if ('html' in drawn) bytes += Buffer.byteLength(drawn.html);
+      answers.push({ id, ...drawn });
+    }
+    if (response.destroyed) return { status: 499, page };
+    answer(response, 200, JSON.stringify({ blocks: answers }), 'application/json; charset=utf-8');
+    return { status: 200, page };
+  };
+
+  // From another machine, headers that never end are let go of sooner than Node does by itself.
+  const server = createServer(hosted === undefined ? {} : { headersTimeout: bodyWait, requestTimeout: 2 * bodyWait, connectionsCheckingInterval: 5_000 }, (request, response) => {
     const start = Date.now();
     handle(request, response).then(
       ({ status, page }) => log(`draw: ${page ?? '-'} ${status} ${Date.now() - start}ms`),
@@ -348,7 +483,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   });
   await new Promise<void>((resolve, reject) => {
     server.once('error', reject);
-    server.listen(options.port ?? 0, '127.0.0.1', resolve);
+    server.listen(options.port ?? 0, hosted?.listen ?? '127.0.0.1', resolve);
   });
   const { port } = server.address() as AddressInfo;
   if (options.follow !== undefined && !('WebSocket' in globalThis)) Reflect.set(globalThis, 'WebSocket', QuietSocket);
@@ -372,7 +507,7 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
         });
   return {
     port,
-    url: `http://127.0.0.1:${port}`,
+    url: `http://${hosted === undefined ? '127.0.0.1' : isIP(hosted.listen) === 6 ? `[${hosted.listen}]` : hosted.listen}:${port}`,
     close: () =>
       new Promise(resolve => {
         closed = true;
@@ -391,13 +526,13 @@ export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOp
   const rest: string[] = [];
   for (let index = 0; index < args.length; index += 1) {
     const arg = args[index] ?? '';
-    if (arg === '--port' || arg === '--follow') given[arg] = args[(index += 1)] ?? '';
+    if (['--port', '--follow', '--hosted', '--listen'].includes(arg)) given[arg] = args[(index += 1)] ?? '';
     else rest.push(arg);
   }
   const [file] = rest;
   const port = Number(given['--port'] || Number.NaN);
-  const follow = given['--follow'];
-  if (file === undefined || rest.length > 1 || file.startsWith('--') || !Number.isInteger(port) || port < 0 || port > 65535) throw new Error(`Use: ${DRAW_USAGE}`);
+  const { '--follow': follow, '--hosted': host, '--listen': listen } = given;
+  if (file === undefined || rest.length > 1 || file.startsWith('--') || !Number.isInteger(port) || port < 0 || port > 65535 || (listen !== undefined && host === undefined)) throw new Error(`Use: ${DRAW_USAGE}`);
   const key = process.env['INREGISTER_DRAW_KEY'] ?? '';
   if (key === '') throw new Error('Set INREGISTER_DRAW_KEY to a key of your own, and give your server the same one. Make one with: openssl rand -hex 32');
   // The drawing process inherits the environment, and has no use for the key.
@@ -405,8 +540,9 @@ export async function runDraw(args: readonly string[], parts: Pick<DrawServiceOp
   // For a project on a hosted registry. A shared registry asks for none.
   const followKey = process.env['INREGISTER_PROJECT_KEY'] ?? '';
   delete process.env['INREGISTER_PROJECT_KEY'];
-  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(follow === undefined ? {} : { follow }), ...(follow === undefined || followKey === '' ? {} : { followKey }), log: line => console.error(line) });
-  console.error(`Pages are drawn at ${service.url}/draw, for this machine only.${follow === undefined ? ' No registry is followed (--follow), so a change needs a new build and a restart.' : ''}`);
+  const service = await startDrawService({ ...parts, definition: JSON.parse(readFileSync(file, 'utf8')) as Record<string, unknown>, key, port, ...(host === undefined ? {} : { hosted: { host, ...(listen === undefined ? {} : { listen }) } }), ...(follow === undefined ? {} : { follow }), ...(follow === undefined || followKey === '' ? {} : { followKey }), log: line => console.error(line) });
+  const drawnAt = host === undefined ? `Pages are drawn at ${service.url}/draw, for this machine only.` : `Public blocks are drawn at https://${host}/draw and https://${host}/draw-blocks. It listens at ${service.url}, for a proxy in front of it that ends TLS.`;
+  console.error(`${drawnAt}${follow === undefined ? ' No registry is followed (--follow), so a change needs a new build and a restart.' : ''}`);
   return new Promise(resolve => {
     const stop = (): void => void service.close().then(() => resolve(0));
     process.once('SIGINT', stop);
