@@ -57,7 +57,7 @@ An action's `invalidates` and the backend's signal for the same change still ask
 - **More than 16 entries of one call on a site.** Those past the 16 follow the call's `any` key. It speaks of every entry, so it never has a tag.
 - **A signal about a whole call.** It names no entry, so it has no version.
 - **The signal comes before the action's own answer.** The page asks because of the signal, and once more when the action ends, since the action does not say which version it made.
-- **Two versions close together.** When the registry joins signals that gave different versions into one, it passes on no tag.
+- **Signals close together that do not agree.** The registry joins those within 250 milliseconds into one. When they gave different versions, or one gave none, it passes on no tag.
 
 These stay, and each is right to:
 
