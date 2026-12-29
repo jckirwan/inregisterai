@@ -579,9 +579,10 @@ A picture that lives in a content system, such as a photo for an article, need n
 The page binds the image block's `picture` to content, never types it in: `{ "use": "image", "props": { "picture": { "$bind": "content.photo" } } }`. In content a picture is `{ "src": "https://pictures.example.com/team.jpg", "alt": "The team at their desks", "width": 1200, "height": 800 }`. The alt text is required, in every language. `width` and `height` are optional, and keep the room while the picture loads.
 
 - The address must be a path on this site (one `/` first, never `//`, no scheme), or `https:` on a listed host exactly, with no port, name or password. Anything else is refused: by the check for content in files (IR826 to IR828), and by the block for content handed in while the app runs, which then draws nothing and says why on the console.
+- `avatar`, `video` and `audio` hold their `src`, `poster` and `captions` to the same rule, and leave out an address that breaks it. An avatar then shows the initials. They also take a `data:` address of their own kind, since it is the file itself.
 - A content picture has no picture per brand and no stored file, so the registry cannot vouch for what is at the address. Register a logo or anything a brand changes.
 - `fromContentfulAsset` turns a Contentful asset into this shape: the file's address made `https:`, the description (or title) as alt text, and the size.
-- List the same hosts in your site's Content Security Policy (`img-src`).
+- List the same hosts in your site's Content Security Policy (`img-src`, and `media-src` for a video or a recording).
 
 ## Colour scheme
 

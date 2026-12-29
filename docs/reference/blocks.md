@@ -152,7 +152,7 @@ A sound recording.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string (address) |  | yes | The address of the recording. |
+| `src` | string (address) |  | yes | The address of the recording. A path on this site, or an https: address on a host in pictureHosts in inregister.json. |
 
 **Words**
 
@@ -175,7 +175,7 @@ A person's picture, or their initials. It takes no press of its own. For an avat
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string (address) |  | no | The address of the picture. Without it the initials are shown. |
+| `src` | string (address) |  | no | The address of the picture. A path on this site, or an https: address on a host in pictureHosts in inregister.json. Without it the initials are shown. |
 | `fill` | any | `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8` | no |  |
 | `round` | any | `none`, `control`, `card`, `round` | no |  |
 | `width` | any | `icon`, `avatar`, `thumb`, `card`, `full` | no |  |
@@ -2745,9 +2745,9 @@ A video, with captions.
 
 | Name | Type | Choices | Needed | What it does |
 |---|---|---|---|---|
-| `src` | string (address) |  | yes | The address of the video. |
-| `poster` | string (address) |  | no | The address of a picture to show before it plays. |
-| `captions` | string (address) |  | no | The address of a captions file. |
+| `src` | string (address) |  | yes | The address of the video. A path on this site, or an https: address on a host in pictureHosts in inregister.json. |
+| `poster` | string (address) |  | no | The address of a picture to show before it plays, by the same rule. |
+| `captions` | string (address) |  | no | The address of a captions file, by the same rule. |
 | `cap` | any | `none`, `screen` | no |  |
 | `fit` | any | `cover`, `contain` | no |  |
 | `ratio` | any | `square`, `wide`, `classic`, `tall`, `portrait` | no |  |

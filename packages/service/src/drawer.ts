@@ -28,6 +28,9 @@ export class DrawTooLong extends Error {
 /** The drawing itself failed: the process answered, and would answer the same again. Any other failure is the process's own. */
 export class DrawFailed extends Error {}
 
+/** The page came to more HTML than `most` allows. It was measured where it was drawn, and never sent. */
+export class DrawTooLarge extends DrawFailed {}
+
 export interface PageDrawerSettings {
   /** The most one page may take to draw, in milliseconds. Its process is then ended, and the next page starts a new one. Default 15 seconds. */
   readonly timeout?: number;
@@ -39,6 +42,8 @@ export interface PageDrawerSettings {
   readonly held?: Readonly<Record<string, unknown>>;
   /** The most memory a drawing process may fill, in megabytes. Past it Node ends the process, and the next page starts a new one. */
   readonly memory?: number;
+  /** The most bytes of HTML one page may come to. Left out, there is no limit. */
+  readonly most?: number;
 }
 
 /** A page asked for. */
@@ -111,7 +116,7 @@ export class PageDrawer {
       this.#ended = 0;
       this.#drawing = undefined;
       clearTimeout(drawn.timer);
-      if ('error' in reply) drawn.reject(new DrawFailed(reply.error));
+      if ('error' in reply) drawn.reject(reply.tooLarge === true ? new DrawTooLarge(reply.error) : new DrawFailed(reply.error));
       else drawn.resolve(reply.html);
       this.#turn();
     });
@@ -181,7 +186,8 @@ export class PageDrawer {
   }
 
   #hand(child: ChildProcess | undefined): void {
-    if (this.#held !== undefined) child?.send({ id: 0, options: this.#held } satisfies DrawRequest);
+    const { most } = this.#settings;
+    if (this.#held !== undefined || most !== undefined) child?.send({ id: 0, options: this.#held ?? {}, ...(most === undefined ? {} : { most }) } satisfies DrawRequest);
   }
 
   /** The drawing process's id, while one runs. */
