@@ -1,0 +1,33 @@
+{
+  "name": "ir-ratio-box-variants",
+  "kind": "variants",
+  "block": "ratio-box",
+  "as": "ir",
+  "purpose": "Looks for a box of a fixed shape: rounded, a square tile and an upright one.",
+  "aliases": [
+    "ratio box variants",
+    "aspect ratio variants"
+  ],
+  "variants": {
+    "rounded": {
+      "purpose": "Wide, with the corners of a card, such as a map or a chart.",
+      "settings": {
+        "round": "card"
+      }
+    },
+    "tile": {
+      "purpose": "A square with the corners of a control, such as one of a grid of pictures.",
+      "settings": {
+        "ratio": "square",
+        "round": "control"
+      }
+    },
+    "upright": {
+      "purpose": "An upright box with the corners of a card, such as a poster.",
+      "settings": {
+        "ratio": "portrait",
+        "round": "card"
+      }
+    }
+  }
+}
