@@ -9,7 +9,7 @@ import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
 import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
 import { createCache } from './cache.ts';
-import type { Cache, QueryHandle } from './cache.ts';
+import type { Cache, Question, QueryHandle } from './cache.ts';
 import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
 import { withCalledDays } from './days.ts';
@@ -41,6 +41,15 @@ interface AnyCall extends SessionClient {
 }
 
 const isEmptyAnswer = (value: unknown): boolean => typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).length === 0;
+
+/** Does this call only read? A GET does, and so does a call with no method that says it `reads` (0096). Any other may write, also one that says nothing. */
+const isRead = ({ backend }: { readonly backend?: Call['backend'] }): boolean => backend?.method === 'GET' || (backend?.method === undefined && backend?.reads === true);
+
+/** When an action's change was made, as the count of requests begun by then, and the question it just had answered, if it read. */
+interface Changed {
+  readonly begun: number;
+  readonly answered?: Question;
+}
 
 /** What became of an action that was asked for. */
 export type ActionOutcome =
@@ -127,7 +136,10 @@ export type Mapper = (answer: unknown) => unknown;
 /** What `run` is given. `origin` is left out when the action is run by code and not by a person at a page. */
 export type RunRequest = Omit<ActionRequest, 'origin'> & {
   readonly origin?: Element;
-  /** Abort it to withdraw the call. Before the call is sent it is never sent; once sent, the signal goes to the client's fetch. */
+  /**
+   * Abort it to withdraw the call. Before the call is sent it is never sent; once sent, the signal goes to the client's
+   * fetch. A request that others share goes on for them.
+   */
   readonly signal?: AbortSignal;
   /**
    * Works `args` out again from the page as it is now, with what the event carried as it was. Asked when the run waited
@@ -220,7 +232,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   for (const name of Object.keys(options.live ?? {})) {
     const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
     if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
-    if (call.backend.reads !== true && call.backend.method !== 'GET') throw new Error(`"live" names the call "${name}", which does not read. Only an answer that is shown can stay live.`);
+    if (!isRead(call)) throw new Error(`"live" names the call "${name}", which does not read. Only an answer that is shown can stay live.`);
     const named = call.backend.api;
     const api = named !== undefined && options.apis !== undefined && Object.hasOwn(options.apis, named) ? options.apis[named] : undefined;
     if (named !== undefined && api === undefined) throw new Error(`"live" names the call "${name}", whose API "${named}" the layer was not given. Give it "apis" from the contract, so it can see whose token the API takes.`);
@@ -358,7 +370,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   };
   const signIn = visitor;
   // Who is signed in is asked once, as the layer starts: an effect, never while drawing. A public site asks nothing.
-  if (signIn.used) queueMicrotask(() => void signIn.check());
+  if (signIn.used) queueMicrotask(signIn.start);
   if (options.plan === undefined) {
     const reason = 'The layer was given no plan, so every owner of state is active from the start.';
     activation.report({ kind: 'fallback', reason });
@@ -444,9 +456,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
 
   /**
    * As `attempt`, and whatever it throws is an outcome too, so a caller and the console both hear of it.
-   * `after` is given for an action another one runs: how many fetches had begun when that one's change was made (0148).
+   * `after` is given for an action another one runs: when that one's change was made (0148).
    */
-  async function run(request: RunRequest, since = visitor?.left() ?? 0, after?: number): Promise<ActionOutcome> {
+  async function run(request: RunRequest, since = visitor?.left() ?? 0, after?: Changed): Promise<ActionOutcome> {
     try {
       return await attempt(request, since, after);
     } catch (error) {
@@ -488,7 +500,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
-  async function attempt(request: RunRequest, since: number, after: number | undefined): Promise<ActionOutcome> {
+  async function attempt(request: RunRequest, since: number, after: Changed | undefined): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
     let known = ownValue(actions, action);
@@ -561,9 +573,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) }, true);
       }
       // What a page asks because of the new state is asked after the change, so it is not asked again for it (0148).
-      const asOf = after ?? cache.fetches();
+      const asOf = after ?? { begun: cache.fetches() };
       state.set(next);
-      cache.invalidate(known.invalidates ?? [], undefined, asOf);
+      markOld(known, asOf);
       if (after === undefined) void runAfter(known, args, undefined, signal, since, asOf);
       return tell({ action, status: 'done', result: undefined });
     }
@@ -574,9 +586,14 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     const asDeclared = declared.get(action);
     try {
-      const result = await (client as AnyCall).call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
+      const input = { ...fields, ...args };
+      const asks = ownValue(calls, known.call);
+      const reads = asks !== undefined && isRead(asks);
+      // A read is one question however it is asked, so it goes through the cache and shares a request. A write is sent each
+      // time, and never through the cache: two presses may be two orders (0148).
+      const result = reads ? await cache.ask(known.call, input, signal) : await (client as AnyCall).call(known.call, input, signal === undefined ? undefined : { signal });
       // The change is made by now, so what is asked from here on has it.
-      const asOf = cache.fetches();
+      const asOf: Changed = { begun: cache.fetches(), ...(reads ? { answered: { call: known.call, input } } : {}) };
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
@@ -588,7 +605,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       // Its action or a slice it sets was declared anew while it was on its way: the call was made, and sets nothing.
       if (declared.get(action) !== asDeclared) {
-        cache.invalidate(known.invalidates ?? [], undefined, asOf);
+        markOld(known, asOf);
         return tell({ action, status: 'done', result });
       }
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
@@ -597,13 +614,13 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         const unfit = judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0];
         if (unfit !== undefined) {
           // The call was made, so what it changed is marked old, and none of what it gave is set.
-          cache.invalidate(known.invalidates ?? [], undefined, asOf);
+          markOld(known, asOf);
           return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" does not meet "${unfit.name}" on "${unfit.field}", so nothing was set.`) });
         }
         state.set(next);
       }
       // The answers this action made old are marked so, and fetched again where someone is listening.
-      cache.invalidate(known.invalidates ?? [], undefined, asOf);
+      markOld(known, asOf);
       if (after === undefined) void runAfter(known, args, result, signal, since, asOf);
       return tell({ action, status: 'done', result });
     } catch (error) {
@@ -612,6 +629,11 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       if (changed()) return stopped();
       return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
     }
+  }
+
+  /** The answers this action made old. What was asked after its change, and what it just read, are new already (0148). */
+  function markOld(known: Action, asOf: Changed): void {
+    cache.invalidate(known.invalidates ?? [], undefined, asOf.begun, asOf.answered);
   }
 
   function superseded(action: string): ActionOutcome {
@@ -625,7 +647,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome, and runs nothing further (IR627). */
-  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number, asOf: number): Promise<void> {
+  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number, asOf: Changed): Promise<void> {
     for (const next of known.runs ?? []) {
       await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since, asOf);
     }

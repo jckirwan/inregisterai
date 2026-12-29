@@ -55,13 +55,15 @@ export interface CacheOptions {
   readonly now?: () => number;
   /** How long an entry with no listener is kept, in milliseconds. Default five minutes. */
   readonly keepIdle?: number;
+  /** How long a stream stays open once no one listens, in milliseconds. Default `LIVE_LINGER`. */
+  readonly linger?: number;
   readonly warn?: (message: string) => void;
   /**
    * Follows a live key: `onSignal` runs each time the key's value changes after the first value. Returns the way to stop.
    * Given, the cache follows the keys of calls that declare `changes`, so the backend can mark entries old.
    */
   readonly follow?: (key: string, onSignal: () => void) => () => void;
-  /** The site's streams, by call name (0098). An entry's is open while someone listens to it. */
+  /** The site's streams, by call name (0098). An entry's is open while someone listens to it, and for `linger` after. */
   readonly live?: Readonly<Record<string, LiveCall>>;
   /** The registry's salt for entry hashes, from the plan `/live` gives. Read each time an entry starts following. */
   readonly salt?: () => string | undefined;
@@ -71,6 +73,12 @@ export interface CacheOptions {
   readonly closed?: (call: string) => string | undefined;
   /** How long a failed call waits before it is asked again, in milliseconds: the first wait, doubled each failure up to the most. Default 1 second to 1 minute. */
   readonly backoff?: { readonly first: number; readonly most: number };
+}
+
+/** A call and what it is asked with. */
+export interface Question {
+  readonly call: string;
+  readonly input?: unknown;
 }
 
 export interface Cache {
@@ -85,8 +93,9 @@ export interface Cache {
    *
    * A request on its way may have been read before the change, so one more follows it, never beside it (0148). Whoever
    * knows when the change was gives `since`, what `fetches()` said then: a request begun after it has the change already.
+   * `but` is a question just answered by `ask`, which is as new as it can be, and is left as it is.
    */
-  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>, since?: number): void;
+  invalidate(calls: readonly string[], where?: Readonly<Record<string, unknown>>, since?: number, but?: Question): void;
   /**
    * Forgets every answer of these calls, at once (0060: sign-out). No value is kept, an answer still on its way is thrown
    * away when it comes, and nothing is fetched again until someone asks. With `asked`, a visitor has left or changed:
@@ -98,6 +107,12 @@ export interface Cache {
   catchUp(): void;
   /** The registry's salt changed (it started again): every entry follows its key again under the new salt. A reconnect's `catchUp` covers any signal missed meanwhile. */
   rewatch(): void;
+  /**
+   * The answer to a question a person's action asks: never one held from before, and never one from before the call was
+   * marked old. It joins the request on its way, or begins one that others join, and the answer is kept for all (0148).
+   * Only for a call that reads. `signal` ends the wait, and the request too when nobody else wants it.
+   */
+  ask(call: string, input?: unknown, signal?: AbortSignal): Promise<unknown>;
   /** How many fetches have been started. For tests and reports. */
   fetches(): number;
   close(): void;
@@ -108,6 +123,11 @@ export const DEFAULT_FRESH = 30;
 /** The default most a call may take, in milliseconds. */
 export const DEFAULT_CALL_WAIT = 10_000;
 const FIVE_MINUTES = 5 * 60_000;
+/**
+ * How long a stream stays open after its last listener leaves, in milliseconds (0148). A part that is taken out and put
+ * back at once, as a framework does while developing, finds it still open.
+ */
+export const LIVE_LINGER = 250;
 /** The first wait after a failed call, and the most it grows to, in milliseconds. */
 export const DEFAULT_BACKOFF = { first: 1000, most: 60_000 } as const;
 /** How many entries of one call are followed each by its own key. Past this, the call's `any` key stands for all of them. */
@@ -166,6 +186,12 @@ interface Entry {
   unwatch: (() => void) | undefined;
   /** Ends this entry's stream, while one is open. */
   endLive: (() => void) | undefined;
+  /** Ends the stream when no one has come back to it. */
+  lingerTimer: ReturnType<typeof setTimeout> | undefined;
+  /** How many wait for the answer without listening: reads and actions. */
+  waiters: number;
+  /** What the last failed fetch threw. */
+  problem: unknown;
   /** Tries a failed entry again when its back-off is over, while someone listens. */
   retryTimer: ReturnType<typeof setTimeout> | undefined;
   /** Which fetch, counted over the whole cache, was the last begun for this entry. */
@@ -187,6 +213,7 @@ interface Group {
 export function createCache(options: CacheOptions): Cache {
   const now = options.now ?? Date.now;
   const keepIdle = options.keepIdle ?? FIVE_MINUTES;
+  const linger = options.linger ?? LIVE_LINGER;
   const backoff = options.backoff ?? DEFAULT_BACKOFF;
   const warn = options.warn ?? ((message: string): void => console.warn(`InRegisterAi: ${message}`));
   const entries = new Map<string, Entry>();
@@ -316,6 +343,25 @@ export function createCache(options: CacheOptions): Cache {
     for (const listener of [...entry.listeners]) listener();
   };
 
+  /** Someone listens again, or there is no stream any more: it is not ended later. */
+  const stayLive = (entry: Entry): void => {
+    if (entry.lingerTimer !== undefined) clearTimeout(entry.lingerTimer);
+    entry.lingerTimer = undefined;
+  };
+
+  /** The last listener left. The stream ends in a moment, unless one comes back. Until then nothing it says is missed. */
+  const leaveLive = (entry: Entry): void => {
+    if (entry.endLive === undefined) return;
+    stayLive(entry);
+    entry.lingerTimer = setTimeout(() => {
+      entry.endLive?.();
+      // No one hears a change from here on, so the next one to show it asks again.
+      if (entry.inflight !== undefined) entry.again = true;
+      publish(entry, { stale: true });
+    }, linger);
+    (entry.lingerTimer as { unref?: () => void }).unref?.();
+  };
+
   /** Opens the entry's stream, when the site gave one for its call and none is open. */
   const goLive = (entry: Entry): void => {
     const open = options.live === undefined ? undefined : ownValue(options.live, entry.call);
@@ -324,7 +370,10 @@ export function createCache(options: CacheOptions): Cache {
     let stop: (() => void) | undefined;
     const end = (): void => {
       on = false;
-      if (entry.endLive === end) entry.endLive = undefined;
+      if (entry.endLive === end) {
+        entry.endLive = undefined;
+        stayLive(entry);
+      }
       try {
         stop?.();
       } catch (problem) {
@@ -355,7 +404,8 @@ export function createCache(options: CacheOptions): Cache {
     if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
     entry.unwatch?.();
     entry.unwatch = undefined;
-    entries.delete(key);
+    // Another may have its place by now.
+    if (entries.get(key) === entry) entries.delete(key);
     // A handle may still hold it. It has no answer from here on: what forgets later would not find it (0092).
     entry.turn += 1;
     abort(entry);
@@ -366,7 +416,7 @@ export function createCache(options: CacheOptions): Cache {
     const key = keyOf(call, input);
     let entry = entries.get(key);
     if (entry === undefined) {
-      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, dropTimer: undefined, unwatch: undefined, endLive: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
+      entry = { call, input, snapshot: { status: 'pending', stale: false, fetching: false }, listeners: new Set(), inflight: undefined, stop: undefined, again: false, owed: false, dropTimer: undefined, unwatch: undefined, endLive: undefined, lingerTimer: undefined, waiters: 0, problem: undefined, retryTimer: undefined, began: 0, past: false, turn: 0 };
       entries.set(key, entry);
       watch(entry);
       scheduleDrop(key, entry);
@@ -390,11 +440,21 @@ export function createCache(options: CacheOptions): Cache {
   };
 
   /** A failed fetch: the reason, and when it may be asked again. Each failure in a row doubles the wait, up to the most. */
-  const fail = (entry: Entry, error: string): void => {
+  const fail = (entry: Entry, error: string, problem: unknown = new Error(error)): void => {
+    entry.problem = problem;
     const failures = (entry.snapshot.failures ?? 0) + 1;
     const wait = Math.min(backoff.most, backoff.first * 2 ** (failures - 1));
     publish(entry, { status: 'failed', error, fetching: false, failures, retryAt: now() + wait });
     scheduleRetry(entry);
+  };
+
+  /** A person asked, so a failed entry is tried again at once and not after its wait. */
+  const endWait = (entry: Entry): void => {
+    if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
+    entry.retryTimer = undefined;
+    if (entry.snapshot.retryAt === undefined) return;
+    const { retryAt: _wait, ...rest } = entry.snapshot;
+    entry.snapshot = rest;
   };
 
   /** Starts one fetch for an entry. Two askers share it. A change that comes while it runs gives one more after it, never more. A failure waits out its back-off first. */
@@ -402,7 +462,10 @@ export function createCache(options: CacheOptions): Cache {
     if (entry.inflight !== undefined) return entry.inflight;
     const shut = options.closed?.(entry.call);
     if (shut !== undefined) {
-      if (entry.snapshot.status !== 'failed' || entry.snapshot.error !== shut) publish(entry, { status: 'failed', error: shut, fetching: false });
+      if (entry.snapshot.status !== 'failed' || entry.snapshot.error !== shut) {
+        entry.problem = new Error(shut);
+        publish(entry, { status: 'failed', error: shut, fetching: false });
+      }
       return Promise.resolve();
     }
     if (waiting(entry)) {
@@ -456,7 +519,7 @@ export function createCache(options: CacheOptions): Cache {
           for (const listener of [...entry.listeners]) listener();
         }
       } catch (problem) {
-        if (entry.turn === turn) fail(entry, problem instanceof Error ? problem.message : String(problem));
+        if (entry.turn === turn) fail(entry, problem instanceof Error ? problem.message : String(problem), problem);
       } finally {
         if (timer !== undefined) clearTimeout(timer);
         // A forgotten entry may already have a newer fetch on its way, which this one must not unset.
@@ -488,19 +551,15 @@ export function createCache(options: CacheOptions): Cache {
             watch(entry);
           }
           entry.listeners.add(listener);
+          stayLive(entry);
           // Before the fetch, so no change falls between the two.
           goLive(entry);
           if (entry.dropTimer !== undefined) clearTimeout(entry.dropTimer);
           // A failed entry is not asked again by each new listener: it waits out its back-off, then is tried once for all of them.
           if (settling === undefined && (entry.snapshot.status !== 'ready' || isOld(entry))) void fetchEntry(entry);
           return () => {
-            entry.listeners.delete(listener);
-            if (entry.listeners.size === 0 && entry.endLive !== undefined) {
-              entry.endLive();
-              // No one hears a change from here on, so the next one to show it asks again.
-              if (entry.inflight !== undefined) entry.again = true;
-              publish(entry, { stale: true });
-            }
+            if (!entry.listeners.delete(listener)) return;
+            if (entry.listeners.size === 0) leaveLive(entry);
             if (entry.listeners.size === 0 && entry.retryTimer !== undefined) {
               clearTimeout(entry.retryTimer);
               entry.retryTimer = undefined;
@@ -518,22 +577,59 @@ export function createCache(options: CacheOptions): Cache {
         if (isOld(entry)) void fetchEntry(entry);
         return entry.snapshot.value;
       }
-      await fetchEntry(entry);
+      entry.waiters += 1;
+      try {
+        await fetchEntry(entry);
+      } finally {
+        entry.waiters -= 1;
+      }
       const after: QuerySnapshot = entry.snapshot;
       if (after.status === 'ready') return after.value;
       throw new Error(after.error ?? `The call "${call}" failed.`);
     },
-    invalidate(calls, where, since) {
+    async ask(call, input, signal) {
+      const entry = entryFor(call, input);
+      const begins = entry.inflight === undefined;
+      // Marked old on its way: that answer may be from before the change, so the one after it is waited for.
+      const late = !begins && entry.again;
+      if (begins) endWait(entry);
+      let withdraw = (): void => undefined;
+      const withdrawn = new Promise<void>(done => (withdraw = done));
+      signal?.addEventListener('abort', withdraw, { once: true });
+      const answered = async (): Promise<void> => {
+        await fetchEntry(entry);
+        if (late && entry.snapshot.stale && signal?.aborted !== true) await fetchEntry(entry);
+      };
+      entry.waiters += 1;
+      const work = answered();
+      const { began } = entry;
+      try {
+        await Promise.race([work, withdrawn]);
+      } finally {
+        entry.waiters -= 1;
+        signal?.removeEventListener('abort', withdraw);
+      }
+      if (signal?.aborted === true) {
+        // It began this request and no one else wants it, so it is stopped.
+        if (begins && entry.began === began && entry.inflight !== undefined && entry.waiters === 0 && entry.listeners.size === 0) {
+          entry.turn += 1;
+          abort(entry);
+          entry.inflight = undefined;
+          entry.again = false;
+          publish(entry, { fetching: false });
+        }
+        throw new Error(`The call "${call}" was withdrawn.`);
+      }
+      if (entry.snapshot.status === 'ready') return entry.snapshot.value;
+      throw entry.snapshot.status === 'failed' ? entry.problem : new Error(`The call "${call}" was let go before its answer came.`);
+    },
+    invalidate(calls, where, since, but) {
+      const answered = but === undefined ? undefined : entries.get(keyOf(but.call, but.input));
       for (const [, entry] of entries) {
-        if (!calls.includes(entry.call)) continue;
+        if (!calls.includes(entry.call) || entry === answered) continue;
         if (since !== undefined && entry.began > since) continue;
         if (where !== undefined && !Object.entries(where).every(([field, wanted]) => ownValue(entry.input as Record<string, unknown> | undefined, field) === wanted)) continue;
-        if (entry.retryTimer !== undefined) clearTimeout(entry.retryTimer);
-        entry.retryTimer = undefined;
-        if (entry.snapshot.retryAt !== undefined) {
-          const { retryAt: _wait, ...rest } = entry.snapshot;
-          entry.snapshot = rest;
-        }
+        endWait(entry);
         markOld(entry);
       }
     },

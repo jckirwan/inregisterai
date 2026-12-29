@@ -23,6 +23,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
   - An action that changes what a call is asked with and names that call in `invalidates`, such as a search. So did an action whose `runs` names another that marks the same call old.
   - A change the backend signals, on a site showing more than 16 entries of one call. An entry with a live key of its own is also left alone when only another entry changed.
   - A visitor's call that a site's own code asks as the sign-in arrives.
+  - A stream (`live`) whose last listener leaves and comes back at once, as when a framework mounts a part twice while developing. It stays open a quarter of a second after the last one leaves, and ends then if no one is back (#451).
+  - An action whose call only reads, run while the same question was on its way. It shares that request, and its answer is kept for the page. It is now held to the call's `wait` and `returns`, as a page's data is. An action that writes is sent each time, as before (#451).
+  - Who is signed in, when a site calls `layer.visitor.check()` as it makes the layer. The layer's own first ask is left out then (#451).
 
 ### Upgrading from 0.22.1
 

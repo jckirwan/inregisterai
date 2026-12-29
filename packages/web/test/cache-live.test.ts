@@ -25,6 +25,8 @@ function start(more: Partial<CacheOptions> = {}) {
     calls: () => CALLS,
     client: { call: () => new Promise(resolve => waiting.push(resolve)) },
     warn: message => warned.push(message),
+    // Ended in the next task, so a test that waits sees it. one-request.test.ts holds the real moment and what it is for.
+    linger: 0,
     live: {
       list: (input, sink) => {
         sinks.push(sink);
@@ -42,7 +44,7 @@ function start(more: Partial<CacheOptions> = {}) {
 }
 
 describe('when a stream is open', () => {
-  test('one stream for every listener of one question, from the first to the last', () => {
+  test('one stream for every listener of one question, from the first to the last', async () => {
     const { cache, log } = start();
     const query = cache.query('list', { of: 'a' });
     expect(log).toEqual([]);
@@ -51,6 +53,7 @@ describe('when a stream is open', () => {
     stops[0]?.();
     expect(log).toHaveLength(1);
     stops[1]?.();
+    await after();
     expect(log.at(-1)).toBe('end');
     cache.close();
   });
@@ -70,6 +73,7 @@ describe('when a stream is open', () => {
     const stop = query.subscribe(() => {});
     await answer(['a']);
     stop();
+    await after();
     query.subscribe(() => {});
     expect(cache.fetches()).toBe(2);
     expect(query.get().value).toEqual(['a']);
