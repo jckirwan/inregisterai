@@ -312,7 +312,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const constraints = withCalledDays(heldConstraints, cache);
   // Made before any owner activates, so its guard holds for the first write too: a kept visitor slice is never put in the
   // store, nor written over in storage, before the gateway says who is signed in.
-  visitor = createVisitor({ apis: options.apis, calls, slices, store: state, clearing, cache: () => cache, client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
+  visitor = createVisitor({ apis: options.apis, calls, slices, store: state, clearing, cache: () => cache, begun: () => cache.fetches(), client, keepAs, ...(options.sessionWait === undefined ? {} : { wait: options.sessionWait }) });
   // The overlay stack is made first, so it hears each pop before the address does and can say which were its own.
   const overlays = options.overlays ?? (typeof document === 'undefined' ? undefined : overlayStack());
   let said: ((reason: string) => void) | undefined;

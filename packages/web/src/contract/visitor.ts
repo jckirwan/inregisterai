@@ -46,6 +46,8 @@ export interface VisitorOptions {
   /** Writes what is being forgotten. No rule of a slice may refuse it (0125). */
   readonly clearing?: Store<ContractState>;
   readonly cache: () => Cache;
+  /** How many fetches the cache has begun. Left out, every call of a visitor who arrives is marked old, also one asked just then. */
+  readonly begun?: () => number;
   readonly client: SessionClient | undefined;
   readonly keepAs: string;
   readonly wait?: number;
@@ -362,7 +364,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
     writeOwner(who);
     const arrived = status() !== 'signed-in';
     // Whoever asks as the status changes asks as this visitor already, so it is not asked again below (0148).
-    const asOf = options.cache().fetches();
+    const asOf = options.begun?.();
     if (arrived) {
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. A slice that joins later reads its own.
