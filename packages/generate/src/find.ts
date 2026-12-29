@@ -122,7 +122,9 @@ function scoreEntry(wanted: readonly string[], entry: SharedListEntry): { score:
   const byName = scoreName(wanted, joined, entry.name);
   const byAlias = Math.max(0, ...entry.aliases.filter(alias => typeof alias === 'string').map(alias => scoreName(wanted, joined, alias))) * 0.95;
   const purpose = words(entry.purpose);
-  const byPurpose = (20 * wanted.filter(word => word.length >= 3 && purpose.some(part => part === word || part === `${word}s`)).length) / wanted.length;
+  const told = wanted.filter(word => word.length >= 3 && purpose.some(part => part === word || part === `${word}s`)).length;
+  // Three words or more, and the purpose has each: that says more than a name that shares one of them.
+  const byPurpose = told >= 3 && told === wanted.length ? 55 : (20 * told) / wanted.length;
   if (byName >= byAlias && byName >= byPurpose) return { score: byName, matched: 'name' };
   return byAlias >= byPurpose ? { score: byAlias, matched: 'alias' } : { score: byPurpose, matched: 'purpose' };
 }
