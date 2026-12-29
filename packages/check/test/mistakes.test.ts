@@ -257,6 +257,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
+  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528'],
   'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],

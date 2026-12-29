@@ -8,6 +8,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `--press-wash`, a brand setting: a press on a button spreads from the point that was pressed, in a share of the button's own words' colour. The default is none, so nothing changes until a brand sets it. The words are held readable on it (IR505, IR528) (#478).
+- The halo a brand sets with `--halo-size` and `--halo-tint` is drawn round a checkbox or radio the browser draws too, not only a `drawn` one (#478).
 - A backend may give the `version` the data now has with a change signal: `POST /changed` takes it beside `call` and `where`. The registry sends a tag made from it on that entry's live key, and never the version itself, so a page can tell that its answer has that change already. Without a version nothing changes, and a site on an older release asks each time, as before ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - A call's `changes` may name the `version` field of its answer. When the backend signals a change with its version, a page whose answer has that version already does not ask again. So an action's `invalidates` and the signal for the same change are one request, not two. `follow` now gives `onSignal` the key's value: a site with a `followKey` of its own hands it on, and asks each time, as before, until it does ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - IR687: `changes.version` must name a text or a number at the top of what the call returns.
@@ -23,6 +25,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- `separatortone` colours the words between the steps of a trail, such as a breadcrumb's. It passed the check and did nothing (#478).
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
 - Text typed into a field before a page a server drew has woken is kept in a part with a shadow root of its own too, and so is focus. A password or a one-time code is still never kept (#440).
 - `slides`, `disclose`, `anchor-position`, `hover-tip`, `select-one`, `overlay`, `image` and `rich-text` no longer make the browser style and lay out the whole page in the turn that draws it (#445).
