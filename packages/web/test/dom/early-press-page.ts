@@ -64,12 +64,35 @@ const written = {
   ],
 };
 
+/** The same presses inside atoms whose behaviour works over what they hold, which may act on a press too (issue 524). */
+const held = (name: string) => [
+  button(`${name} item`, { open: 'window' }),
+  { stack: { children: [{ stack: { children: [button(`${name} deeper`, { open: 'window' })] } }] } },
+  { stack: { part: true, children: [button(`${name} part`, { open: 'window' }), { stack: { part: true, children: [button(`${name} nested part`, { open: 'window' }), tabs(`${name} tabs`)] } }] } },
+];
+const items = {
+  name: 't-items',
+  level: 'page',
+  kind: 'composition',
+  route: '/t-items',
+  purpose: 'Test page.',
+  composition: [
+    { heading: { rank: 1, text: 'Items' } },
+    { dialog: { handle: 'window', title: 'Window', closelabel: 'Close window', body: [{ text: { text: 'Words' } }] } },
+    { stack: { label: 'Menu', behaviours: ['menu-role'], children: held('Menu') } },
+    { stack: { part: true, children: [{ stack: { label: 'Apart', behaviours: ['menu-role'], children: held('Apart') } }] } },
+    // One that works on its own atom alone answers no press inside it.
+    { stack: { behaviours: ['skip-offscreen'], children: held('Quiet') } },
+  ],
+};
+
 /** With `newer`, the page has one more line at its end than the one the server drew, so the server's page cannot be adopted. */
 export function withTestPage(bundle: WebDefinition, newer = false): WebDefinition {
   const problems: string[] = [];
   const cards = { ...bundle.entries } as Record<string, never>;
   const block = expandCardComposition(wrapped as never, cards as never, problems);
   const page = expandCardComposition((newer ? { ...written, composition: [...written.composition, ...lines(1)] } : written) as never, { ...cards, 't-wrapped': block } as never, problems);
+  const inItems = expandCardComposition(items as never, cards as never, problems);
   if (problems.length > 0) throw new Error(problems.join('\n'));
-  return { ...bundle, entries: { ...bundle.entries, 't-wrapped': block, 't-page': page } } as unknown as WebDefinition;
+  return { ...bundle, entries: { ...bundle.entries, 't-wrapped': block, 't-page': page, 't-items': inItems } } as unknown as WebDefinition;
 }

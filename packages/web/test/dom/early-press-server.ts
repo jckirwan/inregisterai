@@ -17,4 +17,4 @@ document.body.append(drawn);
 drawPage(drawn, { definition: site, page: 't-page' });
 const inBrowser = drawn.innerHTML;
 drawn.remove();
-console.log(JSON.stringify({ html: renderPageToHtml({ definition: site, page: 't-page', partStylesheets: ['/atoms.css', '/brands.css'] }), script: earlyPress({ nonce: 'n1' }), inBrowser }));
+console.log(JSON.stringify({ html: renderPageToHtml({ definition: site, page: 't-page', partStylesheets: ['/atoms.css', '/brands.css'] }), items: renderPageToHtml({ definition: site, page: 't-items', partStylesheets: ['/atoms.css'] }), script: earlyPress({ nonce: 'n1' }), inBrowser }));
