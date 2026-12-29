@@ -1367,6 +1367,8 @@ describe('a site whose own code leaves out the value of a live key', () => {
   /** Two signals to each of two layers on one page, what the console heard of `onSignal`, and how often the backend was asked. */
   async function hear(page: boolean, value: string | undefined): Promise<{ lines: string[]; asked: number }> {
     delete (globalThis as Record<symbol, unknown>)[LAYERS];
+    // A server has none, also when a page was tried before it in the same test.
+    delete held.document;
     if (page) held.document = {};
     const warn = spyOn(console, 'warn').mockImplementation(() => undefined);
     const api = backend();
