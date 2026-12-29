@@ -338,38 +338,87 @@ describe('a signal that gives the version of the data (#459)', () => {
     page.socket.close();
   });
 
-  test('of signals joined into one send, the last one says the version', async () => {
+  test('signals joined into one send carry a tag only when every one gave the same version', async () => {
     const page = await following('team-a');
-    await page.signal({ where, version: 'v-1' });
-    await page.signal({ where, version: 'v-2' });
-    await page.times(page.key, 2);
-    expect(page.heard(page.key)[1]?.value).toBe(`2:${await versionTag(page.key, 'v-2', page.salt)}`);
-    // The last gives none: no tag, though the one before gave one.
-    await page.signal({ where, version: 'v-3' });
-    await page.signal({ where });
-    await page.times(page.key, 3);
-    expect(page.heard(page.key)[2]?.value).toBe('4');
+    let count = 0;
+    let sends = 1;
+    const tagged = async (version: string): Promise<string> => `${count}:${await versionTag(page.key, version, page.salt)}`;
+    const next = async (): Promise<string | undefined> => {
+      sends += 1;
+      await page.times(page.key, sends);
+      return page.heard(page.key)[sends - 1]?.value;
+    };
+    const joined = async (...versions: (string | undefined)[]): Promise<string | undefined> => {
+      for (const version of versions) await page.signal({ where, ...(version === undefined ? {} : { version }) });
+      count += versions.length;
+      return next();
+    };
+    expect(await joined('v-1', 'v-1')).toBe(await tagged('v-1'));
+    // Two versions: which one is newer cannot be told, whichever came last, and a third signal does not settle it.
+    expect(await joined('v-2', 'v-1')).toBe(String(count));
+    expect(await joined('v-1', 'v-2', 'v-2')).toBe(String(count));
+    // One without a version, first or last.
+    expect(await joined('v-3', undefined)).toBe(String(count));
+    expect(await joined(undefined, 'v-3')).toBe(String(count));
+    // What was sent before does not count: the next send speaks for its own signals.
+    expect(await joined('v-4')).toBe(await tagged('v-4'));
+    expect(await joined('v-5')).toBe(await tagged('v-5'));
     // The same inside one message, which counts once for the entry.
-    await page.signal({ where, version: 'v-4' }, { where, version: 'v-5' });
-    await page.times(page.key, 4);
-    expect(page.heard(page.key)[3]?.value).toBe(`5:${await versionTag(page.key, 'v-5', page.salt)}`);
-    await page.signal({ where, version: 'v-6' }, { where });
-    await page.times(page.key, 5);
-    expect(page.heard(page.key)[4]?.value).toBe('6');
+    const message = async (...versions: (string | undefined)[]): Promise<string | undefined> => {
+      await page.signal(...versions.map(version => ({ where, ...(version === undefined ? {} : { version }) })));
+      count += 1;
+      return next();
+    };
+    expect(await message('v-6', 'v-6')).toBe(await tagged('v-6'));
+    expect(await message('v-6', 'v-7')).toBe(String(count));
+    expect(await message('v-6', 'v-7', 'v-7')).toBe(String(count));
+    expect(await message('v-7', undefined)).toBe(String(count));
     page.socket.close();
   });
 
-  test('a long message and a short one after it are taken in the order they came', async () => {
-    const page = await following('team-a');
-    const others = Array.from({ length: 49 }, (_, index) => ({ where: { teamId: `other-${index}` }, version: index }));
+  test('signals nobody was sent count as one span, which ends when a page follows the key', async () => {
+    const live = await start(BACKEND, true);
+    const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    const key = changedKey('team.list', await entryHash('team.list', ['teamId'], where, salt));
+    const signal = (version: string) => post(live, { changes: [{ call: 'team.list', where, version }] }, bearer(BACKEND));
+    await signal('v-2');
+    // Longer than signals are joined for.
+    await Bun.sleep(400);
+    await signal('v-1');
+    await Bun.sleep(400);
+    const socket = new WebSocket(`ws://127.0.0.1:${live.port}/live`, { headers: { host: 'demo.example' } });
+    const values: string[] = [];
+    socket.on('message', data => {
+      const message = JSON.parse(data.toString()) as { key?: string; value?: string };
+      if (message.key === key && message.value !== undefined) values.push(message.value);
+    });
+    await new Promise<void>(resolve => socket.once('open', () => resolve()));
+    socket.send(JSON.stringify({ v: 1, type: 'subscribe', keys: [key] }));
+    const until = async (count: number): Promise<void> => {
+      const end = Date.now() + 10_000;
+      while (values.length < count) {
+        if (Date.now() > end) throw new Error('timed out');
+        await Bun.sleep(10);
+      }
+    };
+    await until(1);
+    expect(values[0]).toBe('2');
+    await signal('v-3');
+    await until(2);
+    expect(values[1]).toBe(`3:${await versionTag(key, 'v-3', salt)}`);
+    socket.close();
+  });
+
+  test('a long message and a short one after it are counted in the order they came', async () => {
+    // Room for 5 counts, the oldest let go first. Counted in order, the short one's entry is among the newest.
+    const live = await start(BACKEND, true, 5);
+    const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
+    const long = Array.from({ length: 50 }, (_, index) => ({ call: 'team.list', where: { teamId: `other-${index}` }, version: index }));
     for (let round = 1; round <= 10; round += 1) {
-      // The long one names the entry last, so its work ends well after the short one's would.
-      await Promise.all([page.signal(...others, { where, version: `old-${round}` }), page.signal({ where, version: `new-${round}` })]);
-      await page.times(page.key, round + 1);
-      const value = page.heard(page.key)[round]?.value;
-      expect(value).toBe(`${round * 2}:${await versionTag(page.key, `new-${round}`, page.salt)}`);
+      const short = { teamId: `team-${round}` };
+      await Promise.all([post(live, { changes: long }, bearer(BACKEND)), post(live, { changes: [{ call: 'team.list', where: short }] }, bearer(BACKEND))]);
+      expect((await live.state(changedKey('team.list', await entryHash('team.list', ['teamId'], short, salt))))?.value).toBe('1');
     }
-    page.socket.close();
   });
 
   test('a site on an older release, which only looks for another value, hears every signal, the same version or not', async () => {
@@ -386,11 +435,19 @@ describe('a signal that gives the version of the data (#459)', () => {
 
   test('a version that does not fit is 400 with what is wrong, and nothing is counted', async () => {
     const page = await following('team-a');
-    for (const version of ['x'.repeat(MAX_VERSION + 1), null, true, {}, ['v-1']]) {
+    for (const version of ['x'.repeat(MAX_VERSION + 1), '', null, true, {}, ['v-1']]) {
       const reply = await page.signal({ where }, { where, version });
       expect(reply.status).toBe(400);
       expect(reply.body).toContain('changes[1].version');
       expect(reply.body).toContain(String(MAX_VERSION));
+    }
+    // As text, since 1e400 is a number only in JSON. A number past the safe ones has lost digits, so two versions could look the same.
+    for (const version of ['1.5', '9007199254740992', '-9007199254740992', '1e400', '-1e400']) {
+      const reply = await post(page.live, `{ "changes": [ { "call": "team.list", "where": { "teamId": "team-a" }, "version": ${version} } ] }`, bearer(BACKEND));
+      expect(reply.status).toBe(400);
+      expect(reply.body).toContain('changes[0].version');
+      expect(reply.body).toContain('whole number');
+      expect(reply.body).not.toContain(version);
     }
     const alone = await page.signal({ version: 'v-1' });
     expect(alone.status).toBe(400);
@@ -398,7 +455,7 @@ describe('a signal that gives the version of the data (#459)', () => {
     expect((await page.live.state(page.key))?.value).toBe('0');
     expect((await page.live.state(page.any))?.value).toBe('0');
     expect((await page.signal({ where, version: 'x'.repeat(MAX_VERSION) })).status).toBe(202);
-    expect((await page.signal({ where, version: 42 })).status).toBe(202);
+    for (const version of [0, 42, Number.MAX_SAFE_INTEGER, '1.5', '9007199254740993', 'v']) expect((await page.signal({ where, version })).status).toBe(202);
     page.socket.close();
   });
 

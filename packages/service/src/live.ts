@@ -14,7 +14,7 @@
  *   def:<piece>                one piece of the definition with its hash (see pieces.ts in packages/definition)
  *   page:<name>:<language>     one page, drawn to HTML
  *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data).
- *                              On one entry's key, `<count>:<tag>` when the last signal gave a version of the data (0148)
+ *                              On one entry's key, `<count>:<tag>` when its signals since the last send all gave one version (0148)
  *
  * It also stands in for the backend. A definition may keep a canned answer for each of its calls, in
  * `contract/mock/<call name>.json`. Those are served at `/backend/<the call's own path>`, so a site's demo pages have
@@ -363,10 +363,14 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   /**
    * How many signals each `changed:` key has had. Joined signals count once. A key nobody follows is counted too, so a
    * later follower sees it, but the counts are bounded: past `maxSignalCounts`, the oldest count of a key no socket holds
-   * is let go first. A key that is held is never let go from under its socket. Beside the count is the tag of the version
-   * the last signal gave, if it gave one: a signal without one takes the tag away, since it would speak of older data.
+   * is let go first. A key that is held is never let go from under its socket.
+   *
+   * Beside the count is the tag of the version the data now has. It is there only when every signal for the key since the
+   * key was last sent (`open` until then) gave that one version. Of two versions, the last to arrive may be the older one,
+   * and its tag would tell a page holding it that nothing changed. A signal for the whole call, with no `where`, leaves the
+   * tags of its entries as they are: it goes on the call's own key and on `any`, and a page asks on every signal there.
    */
-  const signalCounts = new Map<string, { readonly count: number; readonly tag: string | undefined }>();
+  const signalCounts = new Map<string, { readonly count: number; readonly tag: string | undefined; readonly open: boolean }>();
   const maxSignalCounts = options.maxSignalCounts ?? MAX_SIGNAL_COUNTS;
   const countSignal = (key: string, tag: string | undefined): void => {
     const before = signalCounts.get(key);
@@ -379,12 +383,18 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
         break;
       }
     }
-    signalCounts.set(key, { count: (before?.count ?? 0) + 1, tag });
+    signalCounts.set(key, { count: (before?.count ?? 0) + 1, tag: before?.open === true && before.tag !== tag ? undefined : tag, open: true });
+  };
+  /** A key's value was sent, so its next signal speaks for itself. One counted since that value was worked out is not in it, and keeps the span open. */
+  const signalSent = (key: string, count: number): void => {
+    const signalled = signalCounts.get(key);
+    // Set in place, so the order last signalled is kept.
+    if (signalled?.count === count) signalCounts.set(key, { ...signalled, open: false });
   };
   /** This registry's salt for entry hashes, so a hash means nothing on any other registry. */
   const signalSalt = options.signalSalt ?? randomBytes(16).toString('hex');
   const signalJoin = new Map<string, ReturnType<typeof setTimeout>>();
-  /** Messages are hashed and counted one at a time, in the order they came, so the last signal for a key is the one whose version it says. */
+  /** Messages are hashed and counted one at a time, in the order they came, so a long one is not counted after a newer short one. */
   let signalTurn: Promise<unknown> = Promise.resolve();
   const backendRate = new RateWindow(CHANGED_RATE, 60_000);
 
@@ -483,8 +493,10 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     // A `changed:` key's version follows its count, so nothing is kept about it once it is let go.
     const changed = key.startsWith('changed:');
     const version = changed ? changedVersion(worked.value) : Math.max(before?.version ?? 0, versions.get(key) ?? 0) + 1;
-    if (changed) heldChanged.add(key);
-    else versions.set(key, version);
+    if (changed) {
+      heldChanged.add(key);
+      signalSent(key, version - 1);
+    } else versions.set(key, version);
     const next: StateValue = { key, version, value: worked.value };
     states.set(key, next);
     for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'state', ...next });
@@ -795,7 +807,10 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       const card = typeof call === 'string' && Object.hasOwn(registry.definition.contract.calls, call) ? registry.definition.contract.calls[call] : undefined;
       if (typeof call !== 'string' || card?.changes === undefined) return say(400, { error: `${at}.call must name a call whose "changes" is set in contract/calls.json.` });
       // The version itself is never said back, here or in the log.
-      if (version !== undefined && ((typeof version !== 'string' && typeof version !== 'number') || String(version).length > MAX_VERSION)) return say(400, { error: `${at}.version must be a string or number of at most ${MAX_VERSION} characters.` });
+      if (version !== undefined && typeof version !== 'string' && typeof version !== 'number') return say(400, { error: `${at}.version must be a string of 1 to ${MAX_VERSION} characters, or a whole number.` });
+      if (typeof version === 'string' && (version === '' || version.length > MAX_VERSION)) return say(400, { error: `${at}.version must be 1 to ${MAX_VERSION} characters long. With no version to give, leave it out.` });
+      // Past the safe whole numbers JSON loses digits, so two versions could look the same.
+      if (typeof version === 'number' && !Number.isSafeInteger(version)) return say(400, { error: `${at}.version must be a whole number that is not too large to be exact. Send any other as a string.` });
       if (where === undefined) {
         if (version !== undefined) return say(400, { error: `${at}.version needs a "where": it is the version of one entry's data, and a signal without "where" is about every entry of the call.` });
         signals.push({ call, by: card.changes.by });
@@ -812,11 +827,12 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
     // Only the call and the count are logged, never the values.
     log(`live: change signal for ${new Set(list.map(item => String((item as { call?: unknown }).call))).size} call(s), ${list.length} item(s)`);
     const counted = signalTurn.then(async () => {
-      // Each key once for the message, with the tag its last item gave.
+      // Each key once for the message, with a tag only when its items all gave the same version.
       const tags = new Map<string, string | undefined>();
       for (const { call, by, fields, version } of signals) {
         const signalKey = changedKey(call, fields === undefined ? undefined : await entryHash(call, by, fields, signalSalt));
-        tags.set(signalKey, version === undefined ? undefined : await versionTag(signalKey, version, signalSalt));
+        const tag = version === undefined ? undefined : await versionTag(signalKey, version, signalSalt);
+        tags.set(signalKey, tags.has(signalKey) && tags.get(signalKey) !== tag ? undefined : tag);
       }
       // Every signal also goes on the call's `any` key, for a site that holds too many entries of one call to follow each by its hash. It speaks of every entry, so it never has a tag.
       for (const { call } of signals) tags.set(changedKey(call, 'any'), undefined);
