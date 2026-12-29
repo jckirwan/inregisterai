@@ -2,9 +2,9 @@
  * One question has at most one request on its way, and a primed answer is an answer (record 0148).
  * Each way a second request could start is held here.
  */
-import { afterEach, describe, expect, spyOn, test } from 'bun:test';
+import { afterEach, beforeEach, describe, expect, spyOn, test } from 'bun:test';
 import type { Action, Api, Call, StateSlice } from '@inregister/definition';
-import { changedKey, entryHash } from '@inregister/definition/plan';
+import { changedKey, entryHash, MAX_VERSION, signalValue, versionTag } from '@inregister/definition/plan';
 import { createCache, FOLLOW_SHARE, LIVE_LINGER, stableText } from '../src/contract/cache.ts';
 import { followData } from '../src/contract/follow-data.ts';
 import type { FollowedItem } from '../src/contract/follow-data.ts';
@@ -267,6 +267,378 @@ describe('an action marks a call old, and the backend signals', () => {
     expect(followed.data).toEqual({ team: { items: [2] } });
     expect(together()).toBe(1);
     layer.close();
+  });
+});
+
+describe('a signal that says which version the data has', () => {
+  const SALT = 'registry-salt';
+  const versioned = { type: 'object', properties: { items: { type: 'array' }, version: {} }, required: ['items'] };
+  const callWith = (changes: object): Record<string, Call> => ({ ...CALLS, 'team.list': { ...CALLS['team.list'], returns: versioned, changes } }) as unknown as Record<string, Call>;
+  const NAMED = callWith({ by: ['teamId'], version: 'version' });
+  const actions = { 'team.add': { purpose: 'x', call: 'books.add', invalidates: ['team.list'] }, 'team.look': { purpose: 'x', call: 'team.list' } } as unknown as Record<string, Action>;
+  const unsalted = { owners: { team: { provides: ['team.add', 'team.look'], slices: [], hasCode: false, wait: 5000 } }, names: { 'team.add': 'team', 'team.look': 'team' }, always: ['team'], pages: {} };
+  const plan = { ...unsalted, salt: SALT };
+  let warn: ReturnType<typeof spyOn>;
+  let error: ReturnType<typeof spyOn>;
+  const open: ContractLayer[] = [];
+  beforeEach(() => {
+    warn = spyOn(console, 'warn').mockImplementation(() => undefined);
+    error = spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+  afterEach(() => {
+    for (const layer of open.splice(0)) layer.close();
+    warn.mockRestore();
+    error.mockRestore();
+  });
+
+  /** A page showing one team, a backend that counts its changes, and the registry's signals for that team. */
+  async function showing(more: { calls?: Record<string, Call>; version?: (changes: number) => unknown; layer?: Partial<ContractLayerOptions>; shown?: boolean; by?: readonly string[] } = {}) {
+    let changes = 0;
+    let count = 0;
+    let failing = false;
+    const answers: number[] = [];
+    const heard = new Map<string, Set<(value?: string) => void>>();
+    const version = more.version ?? ((seen: number) => seen);
+    const layer = layerOf(
+      {
+        call: async (name: string) => {
+          if (name === 'books.add') return { done: (changes += 1) };
+          const seen = changes;
+          answers.push(seen);
+          await wait(5);
+          if (failing) throw new Error('down');
+          const given = version(seen);
+          return { items: [seen], ...(given === undefined ? {} : { version: given }) };
+        },
+      },
+      {
+        actions,
+        plan,
+        calls: more.calls ?? NAMED,
+        follow: (key, onSignal) => {
+          const set = heard.get(key) ?? new Set();
+          heard.set(key, set.add(onSignal));
+          return () => void set.delete(onSignal);
+        },
+        ...more.layer,
+      },
+    );
+    open.push(layer);
+    const input = { teamId: 't-1' };
+    const page = more.shown === false ? undefined : show(layer, { team: { call: 'team.list', input } });
+    if (page === undefined) await layer.query('team.list', input).refetch();
+    await wait(20);
+    const key = changedKey('team.list', await entryHash('team.list', more.by ?? ['teamId'], input, SALT));
+    const send = (to: string, value?: string): void => {
+      for (const listener of [...(heard.get(to) ?? [])]) listener(value);
+    };
+    return {
+      layer,
+      input,
+      key,
+      answers,
+      send,
+      shown: () => layer.query('team.list', input).get(),
+      elsewhere: () => void (changes += 1),
+      fails: (is: boolean) => void (failing = is),
+      add: () => layer.run({ action: 'team.add', args: {} }),
+      /** One signal on the entry's own key, with the tag of a version, or none. */
+      signal: async (of?: string | number, salt = SALT) => send(key, signalValue((count += 1), of === undefined ? undefined : await versionTag(key, of, salt))),
+    };
+  }
+
+  test('the action asked for already asks nothing more, and says nothing', async () => {
+    const page = await showing();
+    await page.add();
+    await wait(20);
+    await page.signal(1);
+    await wait(30);
+    expect(page.answers).toEqual([0, 1]);
+    expect(page.shown()).toMatchObject({ status: 'ready', value: { items: [1] }, stale: false, fetching: false });
+    expect([warn.mock.calls, error.mock.calls]).toEqual([[], []]);
+  });
+
+  test('that is later is asked for, and the newer answer is shown', async () => {
+    const page = await showing();
+    await page.add();
+    await wait(20);
+    page.elsewhere();
+    await page.signal(2);
+    await wait(30);
+    expect(page.answers).toEqual([0, 1, 2]);
+    expect(page.shown()).toMatchObject({ value: { items: [2] }, stale: false });
+  });
+
+  test('while the answer is on its way waits for it, and asks no more when it has that version', async () => {
+    const page = await showing();
+    const tagged = signalValue(1, await versionTag(page.key, 1, SALT));
+    await page.add();
+    expect(page.shown().fetching).toBe(true);
+    page.send(page.key, tagged);
+    await wait(30);
+    expect(page.answers).toEqual([0, 1]);
+    expect(page.shown()).toMatchObject({ value: { items: [1] }, stale: false, fetching: false });
+  });
+
+  test('while an answer from before the change is on its way asks once more after it', async () => {
+    const page = await showing();
+    const tagged = signalValue(1, await versionTag(page.key, 1, SALT));
+    page.layer.query('team.list', page.input).refetch();
+    page.elsewhere();
+    page.send(page.key, tagged);
+    await wait(30);
+    expect(page.answers).toEqual([0, 0, 1]);
+    expect(page.shown()).toMatchObject({ value: { items: [1] }, stale: false });
+  });
+
+  test('twice, of two versions, while the answer is on its way asks once more: which is the later one is not known', async () => {
+    const page = await showing();
+    const [one, two] = [await versionTag(page.key, 2, SALT), await versionTag(page.key, 1, SALT)];
+    await page.add();
+    page.elsewhere();
+    page.send(page.key, signalValue(1, one));
+    page.send(page.key, signalValue(2, two));
+    await wait(40);
+    expect(page.answers).toEqual([0, 1, 2]);
+    expect(page.shown()).toMatchObject({ value: { items: [2] } });
+  });
+
+  for (const [what, more, tag] of [
+    ['a call that names no version', { calls: callWith({ by: ['teamId'] }) }, 0],
+    ['a signal with no tag', {}, undefined],
+    ['an answer without the field', { version: () => undefined }, 0],
+    ['an answer whose field is empty', { version: () => '' }, ''],
+    ['an answer whose field is neither text nor a number', { version: () => ({ at: 0 }) }, '[object Object]'],
+    ['a number too large to be told from the next one', { version: () => 2 ** 53 }, 2 ** 53],
+    ['a number that is not whole', { version: () => 1.5 }, 1.5],
+    ['a text longer than a version may be', { version: () => 'v'.repeat(MAX_VERSION + 1) }, 'v'.repeat(MAX_VERSION + 1)],
+    ['a registry whose salt is not known', { layer: { plan: unsalted } }, 0],
+  ] as const)
+    test(`${what} is asked for as before`, async () => {
+      const page = await showing(more as never);
+      const own = what.startsWith('a registry') ? changedKey('team.list', await entryHash('team.list', ['teamId'], page.input)) : page.key;
+      page.send(own, signalValue(1, tag === undefined ? undefined : await versionTag(own, tag, SALT)));
+      await wait(30);
+      expect(page.answers).toEqual([0, 0]);
+    });
+
+  test('from a site that does not hand the value on is asked for as before', async () => {
+    const page = await showing();
+    page.send(page.key);
+    await wait(30);
+    expect(page.answers).toEqual([0, 0]);
+  });
+
+  test('made with another salt is asked for, and so is one the salt changed under', async () => {
+    const page = await showing();
+    await page.signal(0, 'another');
+    await wait(30);
+    expect(page.answers).toEqual([0, 0]);
+    // The registry starts again while the signal waits for the answer on its way.
+    const tagged = signalValue(9, await versionTag(page.key, 0, SALT));
+    page.layer.query('team.list', page.input).refetch();
+    page.send(page.key, tagged);
+    page.layer.setPlan({ ...plan, salt: 'second' });
+    await wait(40);
+    expect(page.answers).toEqual([0, 0, 0, 0]);
+  });
+
+  test('is known by a text as well, the longest too', async () => {
+    const longest = 'v'.repeat(MAX_VERSION);
+    const page = await showing({ version: () => longest });
+    await page.signal(longest);
+    await wait(30);
+    expect(page.answers).toEqual([0]);
+  });
+
+  test('for the whole call is asked for, whatever its value says or the entry\'s own key said last', async () => {
+    const page = await showing();
+    await page.signal(0);
+    await wait(20);
+    expect(page.answers).toEqual([0]);
+    const key = changedKey('team.list');
+    page.send(key, signalValue(1, await versionTag(key, 0, SALT)));
+    await wait(30);
+    expect(page.answers).toEqual([0, 0]);
+    // Also one that comes while a signal of the entry's own is still being compared.
+    const tagged = signalValue(2, await versionTag(page.key, 0, SALT));
+    page.send(page.key, tagged);
+    page.send(key, signalValue(2));
+    await wait(30);
+    expect(page.answers).toEqual([0, 0, 0]);
+  });
+
+  test('works for a call whose "by" is empty, which has one entry for all', async () => {
+    const page = await showing({ calls: callWith({ by: [], version: 'version' }), by: [] });
+    await page.signal(0);
+    await wait(30);
+    expect(page.answers).toEqual([0]);
+    page.elsewhere();
+    await page.signal(1);
+    await wait(30);
+    expect(page.answers).toEqual([0, 1]);
+  });
+
+  test('on the key for any is asked for by the entries past the share', async () => {
+    const asked: string[] = [];
+    const heard = new Map<string, (value?: string) => void>();
+    const client = { call: async (_name: string, input?: unknown) => (asked.push(stableText(input)), { items: [], version: 0 }) };
+    const cache = createCache({ calls: () => NAMED, client, salt: () => SALT, follow: (key, onSignal) => (heard.set(key, onSignal), () => void heard.delete(key)) });
+    for (let index = 0; index <= FOLLOW_SHARE; index += 1) cache.query('team.list', { teamId: `t-${index}` }).subscribe(() => undefined);
+    await wait(30);
+    asked.length = 0;
+    const any = changedKey('team.list', 'any');
+    heard.get(any)?.(signalValue(1, await versionTag(any, 0, SALT)));
+    await wait(20);
+    expect(asked).toEqual([`{"teamId":"t-${FOLLOW_SHARE}"}`]);
+    cache.close();
+  });
+
+  describe('it holds, but marked old for another reason, is still asked for:', () => {
+    test('an action marked it old while no one listened', async () => {
+      const page = await showing({ shown: false });
+      page.layer.invalidate(['team.list']);
+      await page.signal(0);
+      await wait(20);
+      expect(page.shown().stale).toBe(true);
+      show(page.layer, { team: { call: 'team.list', input: page.input } });
+      await wait(20);
+      expect(page.answers).toEqual([0, 0]);
+    });
+
+    test('an action marks it old as the versions are compared', async () => {
+      const page = await showing();
+      const tagged = signalValue(1, await versionTag(page.key, 0, SALT));
+      page.send(page.key, tagged);
+      page.layer.invalidate(['team.list']);
+      await wait(30);
+      expect(page.answers).toEqual([0, 0]);
+      expect(page.shown().stale).toBe(false);
+    });
+
+    test('its fresh time has passed', async () => {
+      const calls = structuredClone(NAMED) as Record<string, Call>;
+      (calls['team.list'] as { fresh?: number }).fresh = 0;
+      const page = await showing({ calls });
+      await page.signal(0);
+      await wait(30);
+      expect(page.answers).toEqual([0, 0]);
+    });
+
+    test('its last request failed', async () => {
+      const page = await showing();
+      page.fails(true);
+      page.layer.invalidate(['team.list']);
+      await wait(20);
+      expect(page.shown().status).toBe('failed');
+      page.fails(false);
+      await page.signal(0);
+      await wait(20);
+      expect(page.shown().stale).toBe(true);
+      page.layer.invalidate(['team.list']);
+      await wait(20);
+      expect(page.answers).toEqual([0, 0, 0]);
+      expect(page.shown()).toMatchObject({ status: 'ready', stale: false });
+    });
+
+    test('its last request failed and nothing else marked it old', async () => {
+      const page = await showing();
+      page.fails(true);
+      page.layer.query('team.list', page.input).refetch();
+      await wait(20);
+      expect(page.shown()).toMatchObject({ status: 'failed', stale: false });
+      await page.signal(0);
+      await wait(20);
+      expect(page.shown().stale).toBe(true);
+    });
+
+    test('another answer took its place as the versions were compared', async () => {
+      const page = await showing();
+      const tagged = signalValue(1, await versionTag(page.key, 0, SALT));
+      page.send(page.key, tagged);
+      page.layer.prime('team.list', page.input, { items: ['primed'], version: 9 });
+      await wait(30);
+      expect(page.answers).toEqual([0, 0]);
+    });
+
+    test('the request it waited for was withdrawn', async () => {
+      const page = await showing({ shown: false });
+      const tagged = signalValue(1, await versionTag(page.key, 1, SALT));
+      const leaving = new AbortController();
+      const looked = page.layer.run({ action: 'team.look', args: page.input, signal: leaving.signal });
+      page.send(page.key, tagged);
+      leaving.abort();
+      expect((await looked).status).toBe('withdrawn');
+      expect(page.shown()).toMatchObject({ status: 'ready', stale: true, fetching: false });
+    });
+
+    test('the connection was lost and came back', async () => {
+      const page = await showing();
+      page.layer.catchUp();
+      await page.signal(0);
+      await wait(30);
+      expect(page.answers).toEqual([0, 0]);
+    });
+  });
+
+  test('is not taken from one visitor to the next: an answer forgotten meanwhile is asked for by the next to show it', async () => {
+    const asked: number[] = [];
+    const heard = new Map<string, (value?: string) => void>();
+    const client = { call: async () => (asked.push(1), await wait(5), { items: [], version: 0 }) };
+    const cache = createCache({ calls: () => NAMED, client, salt: () => SALT, follow: (key, onSignal) => (heard.set(key, onSignal), () => void heard.delete(key)) });
+    const query = cache.query('team.list', { teamId: 't-1' });
+    query.subscribe(() => undefined);
+    await wait(20);
+    const key = changedKey('team.list', await entryHash('team.list', ['teamId'], { teamId: 't-1' }, SALT));
+    const tagged = signalValue(1, await versionTag(key, 0, SALT));
+    heard.get(key)?.(tagged);
+    cache.forget(['team.list'], true);
+    expect(query.get()).toEqual({ status: 'pending', stale: false, fetching: false });
+    await wait(30);
+    expect(asked).toHaveLength(2);
+    expect(query.get().status).toBe('ready');
+    cache.close();
+  });
+
+  test('is waited for by an action that reads and joined a request from before it', async () => {
+    for (const [later, expected] of [[false, [0, 0]], [true, [0, 0, 1]]] as const) {
+      const page = await showing();
+      const tagged = signalValue(1, await versionTag(page.key, later ? 1 : 0, SALT));
+      page.layer.query('team.list', page.input).refetch();
+      if (later) page.elsewhere();
+      page.send(page.key, tagged);
+      const outcome = await page.layer.run({ action: 'team.look', args: page.input });
+      expect(outcome).toMatchObject({ status: 'done', result: { items: [later ? 1 : 0] } });
+      expect(page.answers).toEqual([...expected]);
+    }
+  });
+
+  test('is waited for by a page that loads with a request from before it', async () => {
+    const page = await showing({ calls: callWith({ by: ['teamId'], version: 'version' }) });
+    const input = { teamId: 't-2' };
+    const key = changedKey('team.list', await entryHash('team.list', ['teamId'], input, SALT));
+    const tagged = signalValue(1, await versionTag(key, 1, SALT));
+    page.layer.query('team.list', input).subscribe(() => undefined);
+    const loaded = page.layer.load({ name: 'other', data: { team: { call: 'team.list', input } } } as never);
+    // The entry's key is followed by now, and its first request is still on its way.
+    await wait(1);
+    page.elsewhere();
+    page.send(key, tagged);
+    expect(await loaded).toEqual({ team: { items: [1], version: 1 } });
+    expect(page.answers).toEqual([0, 0, 1]);
+  });
+
+  test('does not make a stream\'s answer pass for the one the signal is about', async () => {
+    const sinks: LiveSink[] = [];
+    const page = await showing({ layer: { live: { 'team.list': (_input, sink) => (sinks.push(sink), () => undefined) } } });
+    const tagged = signalValue(1, await versionTag(page.key, 1, SALT));
+    page.layer.query('team.list', page.input).refetch();
+    page.elsewhere();
+    page.send(page.key, tagged);
+    sinks[0]?.next({ items: ['streamed'], version: 0 });
+    expect(page.shown()).toMatchObject({ value: { items: ['streamed'] }, stale: true });
+    await wait(40);
+    expect(page.shown()).toMatchObject({ value: { items: [1] }, stale: false });
   });
 });
 

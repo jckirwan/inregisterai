@@ -29,7 +29,7 @@ let app: LiveApp | undefined;
 let lost = false;
 
 /** The keys followed one by one, such as `changed:team.list:<hash>`, and what to do when each one's value changes. */
-const signals = new Map<string, { last: string | undefined; listeners: Set<() => void> }>();
+const signals = new Map<string, { last: string | undefined; listeners: Set<(value: string) => void> }>();
 const reconnects = new Set<() => void>();
 
 const following =
@@ -64,7 +64,7 @@ const following =
             // The first value is where the count stands now. Only a change after it is news.
             const news = signal.last !== undefined && signal.last !== value;
             signal.last = value;
-            if (news) for (const listener of signal.listeners) listener();
+            if (news) for (const listener of signal.listeners) listener(value);
             return;
           }
           if (kind !== 'brands') return;
@@ -106,8 +106,8 @@ export const liveDefinition = (): WebDefinition => current;
 /** The definition as it stands now. A component that uses it is drawn again when the registry accepts a change. */
 export const useLiveDefinition = (): WebDefinition => useSyncExternalStore(subscribe, liveDefinition, liveDefinition);
 
-/** Follows a live key of the registry, such as a `changed:` key. Runs `onSignal` each time its value changes after the first. Returns the way to stop. */
-export const followKey = (key: string, onSignal: () => void): (() => void) => {
+/** Follows a live key of the registry, such as a `changed:` key. Runs `onSignal` with its value each time it changes after the first. Returns the way to stop. */
+export const followKey = (key: string, onSignal: (value: string) => void): (() => void) => {
   if (following === undefined) return () => undefined;
   let signal = signals.get(key);
   if (signal === undefined) {
