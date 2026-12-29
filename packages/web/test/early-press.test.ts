@@ -20,7 +20,7 @@ const SOURCE = join(import.meta.dir, '..', 'src');
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
 let out: string;
-let drawn: { html: string; script: string; inBrowser: string };
+let drawn: { html: string; items: string; script: string; inBrowser: string };
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'ir-early-press-'));
@@ -113,7 +113,11 @@ describe('the script', () => {
 
 describe('the marks', () => {
   /** What a button's own element says. */
-  const marks = (label: string): string[] => (new RegExp(`<ir-button[^>]* label="${label}"[^>]*>`).exec(drawn.html)?.[0].match(/data-ir-early-\w+/g) ?? []) as string[];
+  const marks = (label: string, html = drawn.html): string[] => {
+    const tag = new RegExp(`<ir-button[^>]* label="${label}"[^>]*>`).exec(html)?.[0];
+    if (tag === undefined) throw new Error(`No button "${label}" was drawn.`);
+    return tag.match(/data-ir-early-\w+/g) ?? [];
+  };
 
   test('are on a press that only opens or closes a window of the page', () => {
     for (const label of ['Open edit', 'Open as list', 'Open keys', 'Sure', 'Open last']) expect([label, marks(label)]).toEqual([label, ['data-ir-early-open']]);
@@ -127,6 +131,17 @@ describe('the marks', () => {
   test('are on a set of tabs whose tabs do nothing else', () => {
     const sets = drawn.html.match(/<ir-row[^>]*role="tablist"[^>]*>/g) ?? [];
     expect(sets.map(one => one.includes('data-ir-early-tab'))).toEqual([true, true, false]);
+  });
+
+  // Drawn from the definition `generate` writes, which is all a site or a drawing service has to know a behaviour by.
+  test('are not on a press or a tab inside an atom whose behaviour works over what it holds, in a part of a part too', () => {
+    const places = ['item', 'deeper', 'part', 'nested part'];
+    const seen = (name: string): object => Object.fromEntries(places.map(place => [place, marks(`${name} ${place}`, drawn.items)]));
+    const none = Object.fromEntries(places.map(place => [place, []]));
+    expect({ menu: seen('Menu'), apart: seen('Apart') }).toEqual({ menu: none, apart: none });
+    expect(seen('Quiet')).toEqual(Object.fromEntries(places.map(place => [place, ['data-ir-early-open']])));
+    const sets = drawn.items.match(/<ir-row[^>]*role="tablist"[^>]*>/g) ?? [];
+    expect(sets.map(one => one.includes('data-ir-early-tab'))).toEqual([false, false, true]);
   });
 
   test('are only in HTML a server drew', () => {

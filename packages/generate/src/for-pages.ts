@@ -51,8 +51,16 @@ export const cardForPages = (card: object): Plain =>
       .map(([key, value]) => [key, Object.hasOwn(CARD_PARTS, key) ? CARD_PARTS[key]!(value) : value]),
   );
 
-/** What a behaviour is, and what it reads. */
-export const behaviourForPages = (name: string, card: { readonly kind: unknown; readonly reads?: unknown }): Plain => ({ name, kind: card.kind, reads: undescribed(card.reads ?? {}) });
+/**
+ * What a behaviour is, what it reads, and whether it works over what its atom holds: a server leaves a press inside such an atom
+ * to the runtime (issue 524).
+ */
+export const behaviourForPages = (name: string, card: { readonly kind: unknown; readonly reads?: unknown; readonly items?: unknown }): Plain => ({
+  name,
+  kind: card.kind,
+  reads: undescribed(card.reads ?? {}),
+  ...(card.items === true ? { items: true } : {}),
+});
 
 /** A formatter's kind and settings. Its worked cases are for the check too. */
 export const formatterForPages = ({ purpose: _purpose, cases: _cases, ...rest }: { readonly purpose?: unknown; readonly cases?: unknown }): Plain => rest;
