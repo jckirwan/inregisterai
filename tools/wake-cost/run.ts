@@ -6,9 +6,10 @@
  * when the largest paint came, and what it was.
  *
  * It wakes the page both ways a site can: as an `ir-page`, and with `drawPage`, as a site with a framework of its own does. Then
- * it loads the built demo site's landing page (`site.ts`), a real site, and times its tasks. Each has its budgets (issue 441).
+ * it loads two pages of the built demo site (`site.ts`), a real site, and times their tasks: the landing page, and the atoms page,
+ * which has every atom (issue 445). Each has its budgets (issue 441).
  *
- * Options: `--only <ir-page|drawPage|site>` measures one of the three; `--built` takes the demo site as it was last built; `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
+ * Options: `--only <ir-page|drawPage|site|atoms>` measures one of the four; `--built` takes the demo site as it was last built; `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
  * `--no-wake` each take one thing away, to see what the largest paint waits for; `--late` wakes the page after the stylesheets
  * have been applied; `--whole` links the whole stylesheets.
  */
@@ -28,7 +29,9 @@ import { slowedLike, workTakes } from '../browser/speed.ts';
 const args = process.argv.slice(2);
 const has = (name: string): boolean => args.includes(`--${name}`);
 const RUNS = has('runs') ? Number(args[args.indexOf('--runs') + 1]) : 5;
-const WAYS = ['ir-page', 'drawPage', 'site'] as const;
+const WAYS = ['ir-page', 'drawPage', 'site', 'atoms'] as const;
+/** The demo site's pages, by the way that measures each. */
+const ROUTES = { site: '/', atoms: '/atoms' } as const;
 const only = has('only') ? args[args.indexOf('--only') + 1] : undefined;
 if (only !== undefined && !(WAYS as readonly string[]).includes(only)) throw new Error(`--only takes ${WAYS.join(', ')}, not "${only}".`);
 const wanted = WAYS.filter(way => only === undefined || way === only);
@@ -85,7 +88,7 @@ let largest = '';
 let shown = 0;
 const inside = new Map<string, number>();
 try {
-  for (const way of wanted.filter(one => one !== 'site')) for (let run = 0; run < RUNS; run += 1) {
+  for (const way of wanted.filter(one => !(one in ROUTES))) for (let run = 0; run < RUNS; run += 1) {
     const context = await browser.newContext({ ...pixel });
     const page = await context.newPage();
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
@@ -166,11 +169,17 @@ try {
   rmSync(out, { recursive: true, force: true });
 }
 
-if (wanted.includes('site')) seenRuns.set('site', await siteRuns(RUNS, has('built'), slower));
+// The site is built once, for the first of its pages.
+let siteBuilt = has('built');
+for (const [way, route] of Object.entries(ROUTES)) {
+  if (!(wanted as readonly string[]).includes(way)) continue;
+  seenRuns.set(way, await siteRuns(route, RUNS, siteBuilt, slower));
+  siteBuilt = true;
+}
 
 // The middle of the runs is held to a budget, so the cost that issues 422 and 441 took out cannot come back unseen.
 const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as Record<(typeof WAYS)[number], Record<string, [number, string]>>;
-const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page" } as const;
+const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page", atoms: "The built demo site's atoms page" } as const;
 let over = 0;
 console.log(`Processor slowed ${slower} times: a fixed piece of work takes ${took.toFixed(1)} ms here, and this is as slow as 4 times on the machine the budgets were set on. 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most${shown === 0 ? '' : `. The page has ${shown} elements`}.`);
 for (const way of wanted) {

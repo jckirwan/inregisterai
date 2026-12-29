@@ -15,6 +15,7 @@ import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register
 import { drawingWith } from '../defaults.ts';
 import type { WebDefinition } from '../definition.ts';
 import { ownValue } from '../own.ts';
+import { afterPaint } from './steps.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 
 /** How long one turn defines atoms before it lets the browser in, in milliseconds. One name more may run past it. */
@@ -52,7 +53,7 @@ function sleeping(page: ParentNode, entries: WebDefinition['entries']): string[]
 }
 
 /** Lets the browser paint, and answer a press, before what comes next. */
-const nextTurn = (): Promise<void> => {
+export const nextTurn = (): Promise<void> => {
   const { scheduler } = globalThis as { scheduler?: { yield?: () => Promise<void> } };
   return scheduler?.yield === undefined ? new Promise(resolve => setTimeout(resolve)) : scheduler.yield();
 };
@@ -77,6 +78,8 @@ export function wakeInTurns(page: ParentNode, definition: WebDefinition, still: 
       // They look up their icons as they wake, in this page's definition (issue 421).
       drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
     }
+    // The page is styled for what has woken, a bar's room among it, before it is drawn over, and not in one go with that (issue 445).
+    await new Promise<void>(resolve => afterPaint(resolve));
     await nextTurn();
   })();
 }

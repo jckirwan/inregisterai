@@ -304,7 +304,8 @@ export class IrOverlay extends IrBlock {
     const dialog = this.#heard;
     if (parts === undefined || dialog === undefined) return;
     const scroller = this.choice('scrolling', SCROLLS, 'dialog') === 'body' ? parts.body : dialog;
-    const end = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+    // A closed window has no size, so it is at its end. Asking the browser would have it lay the page out to say so.
+    const end = !dialog.open || scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
     parts.footer.toggleAttribute('data-ir-end', end);
   };
 

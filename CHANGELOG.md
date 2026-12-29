@@ -4,6 +4,26 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Changed
+
+- The first draw of a page walks it once for all that its behaviours and fields say as they settle. Each one that set a local value walked the whole page, 7 to 9 times on a page with every atom. Over a page a server drew, that walk has a turn of its own, and `data-ir-drawing` stays until it is made (#445).
+- A served page is styled for its woken atoms, the room its bars take among it, before the turn that draws it (#445).
+- On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
+- `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
+
+### Fixed
+
+- An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
+- `slides`, `disclose`, `anchor-position`, `hover-tip`, `select-one`, `overlay`, `image` and `rich-text` no longer make the browser style and lay out the whole page in the turn that draws it (#445).
+- The demo site is built for the browsers its stylesheet needs. It was written for older ones, which doubled the stylesheet and the time to style a page. It no longer puts the brands on the page again when the registry sends the ones it was built with (#445).
+
+### Upgrading from 0.22.1
+
+- A site that bundles the stylesheet should name its browsers to the bundler: Chrome and Edge 111, Firefox 128 and Safari 16.4, or later. Some bundlers write for much older ones when nothing is said.
+- A site that puts the brands `followDefinition` hands it on the page can leave out a sheet equal to the one it was built with, as `apps/react-demo/src/live.ts` does.
+
 ## 0.22.1 - 2026-12-29
 
 ### Changed

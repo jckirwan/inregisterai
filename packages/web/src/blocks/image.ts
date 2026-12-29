@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
-import { onceWhole } from './once-whole.ts';
+import { onceLaidOut, onceWhole } from './once-whole.ts';
 
 export type { ContentPicture } from './pictures.ts';
 
@@ -124,6 +124,7 @@ export class IrImage extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
+    this.#adopt(drawn.pictures.length, raise);
     const shown = this.#keep(drawn.pictures);
     // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).
     if (shown.length !== this.childNodes.length || shown.some((one, index) => this.childNodes[index] !== one)) this.replaceChildren(...shown);
@@ -155,7 +156,8 @@ export class IrImage extends IrBlock {
   #holdOtherBrands(): void {
     const branded = this.#pictures.length > 1;
     const again = (): void => holdOtherBrands(this, this.hasAttribute('loads') && !this.flag('loads'));
-    if (branded && this.isConnected) onceWhole(this, again);
+    // A server's picture that the brand hides asks for no file before the page is laid out (issue 445).
+    if (branded && this.isConnected) (this.#served ? onceLaidOut : onceWhole)(this, again);
     followBrand(this, branded ? again : undefined);
   }
 
@@ -166,6 +168,35 @@ export class IrImage extends IrBlock {
 
   /** The pictures drawn last time, kept so a redraw changes them and never replaces them (0053). */
   #pictures: HTMLImageElement[] = [];
+
+  /** Whether its pictures are the ones a server drew. */
+  #served = false;
+  #drew = false;
+
+  /**
+   * As it wakes over HTML a server drew, takes the server's pictures as its own, so none is made again and none is asked for twice
+   * (issue 443). A picture that came, or failed, before anything could hear it is told of now, once the page hears it.
+   */
+  #adopt(count: number, raise: (event: 'load' | 'error') => void): void {
+    if (this.#drew) return;
+    this.#drew = true;
+    const there = [...this.childNodes];
+    if (there.length !== count || !there.every((one): one is HTMLImageElement => one instanceof HTMLImageElement)) return;
+    this.#served = true;
+    this.#pictures = there;
+    for (const picture of there) {
+      let told = false;
+      for (const event of ['load', 'error'] as const) {
+        picture.addEventListener(event, () => {
+          told = true;
+          raise(event);
+        });
+      }
+      queueMicrotask(() => {
+        if (!told && picture.complete && (picture.getAttribute('src') ?? '') !== '') raise(picture.naturalWidth > 0 ? 'load' : 'error');
+      });
+    }
+  }
 
   /**
    * Gives each kept picture what the fresh one in its place has, and hands back the kept ones. When there are more fresh ones

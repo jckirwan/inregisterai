@@ -135,8 +135,10 @@ export const behaviour: Behaviour = {
       if (item === undefined || item.key === shown) return;
       const first = shown === undefined;
       shown = item.key;
+      // The first is there already. Reading a brand timing has the browser style the page, so it is read only for a slide that moves.
+      if (first || typeof item.element.animate !== 'function') return;
       const duration = context.motion('motion-steady');
-      if (first || duration === 0 || typeof item.element.animate !== 'function') return;
+      if (duration === 0) return;
       const side = way * (context.rightToLeft() ? -1 : 1);
       item.element.animate([{ translate: `${side * 100}% 0` }, { translate: '0 0' }], { duration, easing: 'ease-out' });
     };

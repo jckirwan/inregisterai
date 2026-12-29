@@ -1,7 +1,10 @@
 import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { loadDefinition } from '../../../packages/definition/src/index.ts';
+import { brandStylesheet, brandStylesheetParts } from '../../../packages/generate/src/web.ts';
 import { htmlFileFor, pageRoutes } from '../../../packages/web/mock/routes.ts';
-import { carriedByTheSite, withPictures } from '../src/own-address.ts';
+import { carriedByTheSite, nameOfBrands, withPictures } from '../src/own-address.ts';
 
 const REGISTRY = 'https://registry.example';
 const HERE = `${'a'.repeat(64)}.woff2`;
@@ -29,6 +32,24 @@ describe('the address of a font or picture file (issue 420)', () => {
     const moved = withPictures(definition, text => carriedByTheSite(text, REGISTRY, [HERE]));
     expect(moved.images?.items['logo']?.variants['default']?.url).toBe(`/assets/files/${HERE}`);
     expect(moved.index).toBe(definition.index);
+  });
+});
+
+describe('the name of a brand stylesheet (issue 445)', () => {
+  const sheet = (colour: string, mark: string): string => `:root {\n  --color-surface: ${colour};\n}\n:where(:root, :host) {\n  --ir-brands: "Sample ${mark}";\n}\n`;
+
+  test('is the same for the same looks, whatever the mark, and another for one changed character', () => {
+    expect(nameOfBrands(sheet('#fff', 'aaaa'))).toBe(nameOfBrands(sheet('#fff', 'bbbbbb')));
+    expect(nameOfBrands(sheet('#fff', 'aaaa'))).not.toBe(nameOfBrands(sheet('#ffe', 'aaaa')));
+  });
+
+  test('is the same for the sheet of the build and the parts a registry sends of the same brands', () => {
+    const sample = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+    const built = brandStylesheet(sample);
+    const files = [...built.matchAll(/\/assets\/files\/([0-9a-f]{64}\.\w+)/g)].map(found => found[1] as string);
+    expect(files.length).toBeGreaterThan(0);
+    const sent = brandStylesheetParts(sample, { fontBase: REGISTRY }).map(part => part.text).join('\n');
+    expect(nameOfBrands(carriedByTheSite(sent, REGISTRY, files))).toBe(nameOfBrands(built));
   });
 });
 
