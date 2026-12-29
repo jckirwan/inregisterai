@@ -25,6 +25,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
 - IR723: a site's own atom draws one new thing. It may give a reason in `alsoMakes` for the parts of one of the product's atoms, such as a chart's own list of figures. A whole atom, such as a heading or a picture, or parts of two atoms, is a block, and is refused, as is a plain element given a role such as `button`. Write it as a composition ([0137](docs/decisions/0137-a-sites-atom-and-also-makes.md), #464).
 - `grouped` takes `total`, a field to add up in each group, and `total` takes `of`, a field to add up over a list ([0155](docs/decisions/0155-a-total-of-one-field-for-each-group.md), #399).
+- Variant sets for 22 more atoms, as recipes made only of steps: amount, date-time, quote, rich-text, field-label, list, link, outside-link, divider, icon, image, video, ratio-box, stack, bar, overlay, table and the five other fields. Looks of the product's own say `ir`, such as `ir.stat`. [The guide](docs/variants.md#the-sets-that-ship) lists every set, and says why 35 atoms have none (#473).
+- A variant may give a field its `look`: `outlined`, `filled` or `underlined`. So `mui.filled` and `mui.standard` are there for every field but the file, colour and slider ones. The floors for a field, and IR535, read the look and size a variant gives ([0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md), #473).
 
 ### Changed
 
@@ -32,6 +34,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - A served page is styled for its woken atoms, the room its bars take among it, before the turn that draws it (#445).
 - On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
+- `find` lists a set of looks after a recipe that does a job, where both fit a search as well (#473).
 
 ### Fixed
 

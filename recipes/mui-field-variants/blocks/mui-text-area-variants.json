@@ -1,0 +1,30 @@
+{
+  "name": "mui-text-area-variants",
+  "kind": "variants",
+  "block": "text-area",
+  "as": "mui",
+  "purpose": "The MUI field looks for several lines of words, as named looks of the text-area atom: outlined, filled and standard.",
+  "aliases": [
+    "text-area variants"
+  ],
+  "variants": {
+    "outlined": {
+      "purpose": "A line all round the field.",
+      "settings": {
+        "look": "outlined"
+      }
+    },
+    "filled": {
+      "purpose": "The brand's fill, with a line under it.",
+      "settings": {
+        "look": "filled"
+      }
+    },
+    "standard": {
+      "purpose": "Only a line under the field.",
+      "settings": {
+        "look": "underlined"
+      }
+    }
+  }
+}

@@ -1,4 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { withVariantSettings } from '@inregister/definition';
 import type { CompositionNode, Definition } from '@inregister/definition';
 import { checkPage, checkWith, codes, entry, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
@@ -31,6 +32,44 @@ describe('a field with a look of its own', () => {
     const found = set('filled', dark);
     expect(found.map(one => one.code)).toContain('IR505');
     expect(found.map(one => one.where)).toContain('brands/a.css: --color-text on --field-filled-surface');
+  });
+});
+
+/** A page's field that picks a look by a variant, in a brand whose filled fields are too dark to read. */
+const byVariant = (variant: unknown, props: Record<string, unknown> = {}) =>
+  checkWith((d: Mutable<Definition>) => {
+    Object.assign(d.brands['a'] ?? {}, { '--field-filled-surface': '#333333' });
+    const card = { name: 'test-variants', kind: 'variants' as const, block: 'text-field', as: 'test', purpose: 'A test set.', file: 'variants/test-variants.json', variants: { filled: { settings: { look: 'filled' } }, tiny: { settings: { size: 'small' } }, plain: { settings: { tracking: 'normal' } } } };
+    d.variants = { ...(d.variants ?? {}), [card.name]: card };
+    withVariantSettings(d.entries as never, d.variants as never);
+    const form = entry(d, 'signup-form').composition ?? [];
+    const find = (nodes: typeof form): (typeof form)[number] | undefined => {
+      for (const node of nodes) {
+        if (node.use === 'text-field') return node;
+        for (const children of Object.values(node.slots ?? {})) {
+          const found = find(children);
+          if (found !== undefined) return found;
+        }
+      }
+      return undefined;
+    };
+    const first = find(form);
+    if (first === undefined) throw new Error('the signup form has no text field');
+    first.props = { ...first.props, variant, ...props } as typeof first.props;
+  });
+
+describe('a look that a variant gives (0063)', () => {
+  test('is held to the floors where a use picks it, and only there', () => {
+    expect(byVariant('test.filled').map(one => one.where)).toContain('brands/a.css: --color-text on --field-filled-surface');
+    expect(codes(byVariant('test.plain'))).toEqual([]);
+  });
+
+  test("the use's own look wins, as it does when drawn", () => {
+    expect(codes(byVariant('test.filled', { look: 'outlined' }))).toEqual([]);
+  });
+
+  test('IR535 sees a small size a variant gives', () => {
+    expect(codes(byVariant('test.tiny'))).toEqual(['IR535']);
   });
 });
 

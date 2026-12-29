@@ -3,7 +3,7 @@
   "kind": "variants",
   "block": "text-field",
   "as": "mui",
-  "purpose": "The MUI outlined text field as a named look of the text-field atom: the words take the brand's own tracking. A page adds labelplace: inside for the label that rests in the field and lifts onto its edge.",
+  "purpose": "The MUI text field looks as named looks of the text-field atom: outlined, filled, standard and small. A page adds labelplace: inside for the label that rests in the field and lifts onto its edge.",
   "aliases": [
     "mui text field",
     "outlined text field",
@@ -14,6 +14,26 @@
       "purpose": "Words in the brand's own tracking. A page that wants the label resting inside the field adds labelplace: inside.",
       "settings": {
         "tracking": "normal"
+      }
+    },
+    "filled": {
+      "purpose": "The brand's fill, with a line under it.",
+      "settings": {
+        "look": "filled",
+        "tracking": "normal"
+      }
+    },
+    "standard": {
+      "purpose": "Only a line under the field.",
+      "settings": {
+        "look": "underlined",
+        "tracking": "normal"
+      }
+    },
+    "small": {
+      "purpose": "A low field, at the brand's compact height.",
+      "settings": {
+        "density": "compact"
       }
     }
   }
