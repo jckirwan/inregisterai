@@ -1,4 +1,6 @@
 import { describe, expect, test } from 'bun:test';
+import { judge } from '../src/contract/judge.ts';
+import { runHelper } from '../src/helpers.ts';
 import { addDays, addMonths, dayNumber, firstRefused, firstWeekday, fullDay, held, monthAndYear, readDay, readMonth, readUnavailable, weekdays } from '../src/blocks/dates.ts';
 
 describe('calendar days, with every name from Intl (0086)', () => {
@@ -30,4 +32,16 @@ describe('calendar days, with every name from Intl (0086)', () => {
     expect([firstRefused('2026-12-20', '2026-12-28', list)?.day, firstRefused('2026-12-25', '2026-12-28', list), firstRefused('2026-12-27', '2026-12-28', list)]).toEqual(['2026-12-24', { day: '2026-12-25', reason: 'Closed' }, undefined]);
     expect([held('2026-01-01', '2026-02-01', ''), held('2026-03-01', '2026-02-01', '2026-02-10'), held('2026-02-05', '', '')]).toEqual(['2026-02-01', '2026-02-10', '2026-02-05']);
   });
+});
+
+describe('a day refused as it is typed is one the constraint refuses (0157)', () => {
+  const days = [{ date: '2026-12-24', to: '2026-12-26', reason: 'Closed' }, { date: '2026-12-22', reason: 'Full' }];
+  for (const [from, day] of [['', '2026-12-25'], ['', '2026-12-27'], ['2026-12-20', '2026-12-28'], ['2026-12-23', '2026-12-28'], ['2026-12-27', '2026-12-28'], ['2026-12-28', '2026-12-25'], ['', '2026-12'], ['', '']] as const) {
+    test(`${from === '' ? '' : `${from} to `}${day === '' ? 'nothing' : day}`, () => {
+      const constraint = { rule: 'open-day', days, from: 'arrive' };
+      const [refusal] = judge({ leave: ['stay.open'] }, { 'stay.open': constraint }, { arrive: from, leave: day });
+      // A half typed day has no reason of its own: it is no day, and the browser says so.
+      expect(runHelper('day-refusal', day, { in: days, from })).toBe(refusal?.said ?? '');
+    });
+  }
 });

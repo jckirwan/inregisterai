@@ -35,6 +35,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
 - `find` lists a set of looks after a recipe that does a job, where both fit a search as well (#473).
+- `day-refusal` asks the `open-day` rule, so a closed day typed in a `date-range` is refused for the reason the constraint gives when the form is sent. An end on a closed day before its start now says so ([0157](docs/decisions/0157-one-judge-for-a-closed-day.md), #399).
 
 ### Fixed
 

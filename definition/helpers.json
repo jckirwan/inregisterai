@@ -577,7 +577,7 @@
     ]
   },
   "day-refusal": {
-    "purpose": "Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. On a new page an open-day constraint does this.",
+    "purpose": "Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. The open-day rule judges it, so this says as a day is typed what an open-day constraint on the action says when the form is sent.",
     "takes": {
       "type": "object",
       "properties": {
@@ -592,6 +592,11 @@
     },
     "returns": "string",
     "cases": [
+      {
+        "value": "2026-12-25",
+        "args": { "in": [{ "date": "2026-12-25", "reason": "Closed" }], "from": "2026-12-28" },
+        "gives": "Closed"
+      },
       {
         "value": "2026-12-25",
         "args": { "in": [{ "date": "2026-12-24", "to": "2026-12-26", "reason": "Closed" }] },
