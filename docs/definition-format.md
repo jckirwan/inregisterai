@@ -258,7 +258,7 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. In the sa
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
-`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
+`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. `wordpress/`, for [a WordPress site](wordpress.md), is written only when `wordpress` is named. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry
 
@@ -457,6 +457,18 @@ A page is drawn at once. Each call it lists under `data` answers on its own, and
 
 A failed call never leaves a part busy: its status becomes `error`, and the parts that read its data stay empty. A call gives up after its `wait`.
 
+#### What a person is told about a call
+
+What is said while a call waits, when it fails and when it found nothing are words of the page, like any other. They have no names of their own, as a constraint's words have ([0140](decisions/0140-messages-apart-from-constraints.md)): "no orders yet" and "no one matches that name" are both an empty list, and only the page knows which it means.
+
+| What happened | Drawn when | Say it with |
+|---|---|---|
+| Waiting | `{ "@status.people": "equals", "to": "pending" }` | `busy`, with a `label` |
+| Failed | `{ "@status.people": "equals", "to": "error" }` | `alert`, with a way to try again when there is one |
+| Found nothing | `{ "@data.people": "equals", "to": [] }` | `text` or a block of your own. It reads the data, so it is not drawn before the answer is there |
+
+They follow the registry as every word does: change one there and each open page changes, in each language. A composition used on many pages takes them as text slots, such as `loading` and `failed` on the `paged-list` recipe.
+
 ### Shared state is read by pages only
 
 Library blocks and composites take what they need as props. They never read shared state themselves. A page reads it and passes it down:
@@ -535,6 +547,33 @@ Two behaviours for a button. `copy-text` copies the words it reads. `share-link`
 { "button": { "label": "@text.copy", "behaviours": [{ "copy-text": { "text": "@props.code" } }],
   "on copied": { "set": { "local.said": "copied" } }, "on failed": { "set": { "local.said": "failed" } } } }
 ```
+
+### Which behaviour does what
+
+The whole list, with the behaviour, the atom or the browser that does each thing, is in record [0165](decisions/0165-the-whole-list-of-behaviours.md). Each behaviour's reads, events and keys are in [the behaviours reference](reference/behaviours.md). To see one at work, start from its recipe:
+
+| To do this | Behaviour | Recipe |
+|---|---|---|
+| Arrows through a tree | `tree-keys` | `tree` |
+| Tick a range of rows with Shift | `tick-range` | `data-grid` |
+| Turn typed words into tags, and take one away by a key | `tag-entry`, `remove-item` | `tag-field` |
+| Open a menu by a second press or a held finger | `open-context` | `context-menu` |
+| Move the buttons that do not fit into a menu | `fold-overflow` | `action-row` |
+| Make a picture larger and move it | `pan-zoom` | `zoom-picture` |
+| Send a card from one list to another | `move-between` | `board` |
+| Change how two parts share their width | `resize-parts` | `split-view` |
+| Say how many letters are left | `count-left` | `counted-text-area` |
+| Ask before unsaved work is lost | `hold-unsaved` | `edit-form` |
+| List what is wrong in a form | `gather-errors` | `checked-form` |
+| Mark the link to the section in view | `mark-in-view` | `page-contents` |
+| Add more to a list by a button | `show-added` | `load-more-list` |
+| Warn before time runs out, and give more | `time-left` | `time-limit` |
+| Fill the screen, and keep it on | `full-screen`, `keep-awake` | `stage` |
+| Two ends of a range that cannot cross | `keep-apart` | `range-slider` |
+| Change words in place | `edit-keys` | `inline-edit` |
+| Drop or paste a file | `drop-files` | `drop-zone` |
+
+A drag, a swipe or a held finger is never the only way. Each of these has a button or a key that does the same.
 
 ### Buttons that share one save
 
@@ -778,6 +817,7 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it. A path with `"returns": {}` is known to exist and says nothing about its answer yet, so nothing is compared with it, and the check warns (IR675). A migration draft writes it so. Every call in `calls.json` says what it `returns`, or `{}` while that is not known (IR674).
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest. A path starts with one `/` and has no backslash, space, `#` or `.` and `..` step (IR685). It is added to the client's `baseUrl`, or to the API's address, and the call is sent only under it.
+- A call that writes may take files: see [sending files](#sending-files).
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.
 - `changes` says the backend may tell that a reading call's data changed. `by` lists the fields of what it takes that pick out an entry, and `[]` means there is one entry. `version` names the field at the top of `returns` that holds the version of the data, a whole number that grows with every change (IR687, IR689): `"changes": { "by": ["teamId"], "version": "version" }`. A page that holds the version a signal is about does not ask again ([how](using-in-a-site.md#the-backend-contract-client)).
@@ -916,7 +956,7 @@ A field is matched by its `name`, so the page says nothing new.
 
 #### Files
 
-A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. A file is never part of a call's JSON, so the call need not take that name. `required` and the two lengths may stand beside it, and count the files.
+A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. To send the file, the action's call takes that name as a [`file`](#sending-files). `required` and the two lengths may stand beside it, and count the files.
 
 A file's kind is the type the browser gives it, which it reads from the file's name. A file with no type is refused. This is for the person's sake only: **the backend must check the kind and the size again.**
 
@@ -927,6 +967,21 @@ A slice says it the same way, on its own fields: `"must": { "day": ["booking.fro
 - A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
 
 A site that makes its own layer gives it `constraints: definition.contract.constraints`.
+
+### Sending files
+
+A call that writes may take a file, or a list of files ([0158](decisions/0158-a-call-may-send-files.md)):
+
+```json
+{ "jobs.apply": { "purpose": "Applies for a job.", "backend": { "method": "POST", "path": "/jobs/{job}/applications" }, "takes": { "job": "string", "note?": "string", "cv": "file", "more?": ["file"] }, "returns": { "id": "string" } } }
+```
+
+- Put a `file-field` with that `name` in the form. The file chosen goes with the call as the action is run. Nothing else is written on the page.
+- It is sent as `multipart/form-data`: each field is a part, and each file is one. A connector gets the files in `files` and the form in `form`, and no `body`.
+- `file` goes only at the top of what a writing call takes (IR690). A file is never kept in state, in storage or in the API cache. To show it later, have the backend store it and answer with its address.
+- A site's own code may give a file too, such as one dropped on the page: `layer.run({ action, args: { cv: file } })`. The action's `must` judges it as it does a chosen one.
+- For a call whose token the gateway adds, see [files through the gateway](sign-in.md#files-through-the-gateway).
+- The backend checks the kind and the size again, looks at what is in the file, and never uses the name it came with as a path.
 
 ### Keeping fields in the page's address
 
@@ -1061,6 +1116,7 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
 | `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form (Laravel: words and scales only). Swift and MAUI carry a brand's [dark side](brands.md#the-dark-side-outside-the-web) and its [more contrast sides](brands.md#more-contrast-outside-the-web). Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `wordpress/` | Only when `targets` names `wordpress`: a block type and a form for each composition an editor can use, and each brand as `theme.json` data ([guide](wordpress.md)) |
 | `contract/names.ts`, `client.ts` | Typed names (with `HelperName`), and a plain client with `ApiError` |
 | `contract/rtk.ts` | The same contract on Redux Toolkit. Written only when `inregister.json` has `"rtk": true`, because it needs `@reduxjs/toolkit` |
 

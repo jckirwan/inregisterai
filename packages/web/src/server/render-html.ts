@@ -2,6 +2,8 @@ import type { Responsive } from '@inregister/definition';
 import { withIds } from '../blocks/ids.ts';
 import { atRoute, withServerDom } from './scope.ts';
 import { drawPage, isSecretField } from '../render/render-page.ts';
+import { BLOCK, pageOptions } from '../render/draw-block.ts';
+import type { DrawBlockOptions } from '../render/draw-block.ts';
 import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
 import { defaultDefinition } from '../defaults.ts';
@@ -27,6 +29,9 @@ export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
   readonly colorScheme?: 'light' | 'dark';
 };
 
+/** What a block drawn on the server needs (0149). The same as `drawBlock` in the browser, without actions. */
+export type ServerBlockOptions = Omit<DrawBlockOptions, 'onAction' | 'overlays' | 'inSteps'> & Pick<ServerPageOptions, 'partStylesheets' | 'colorScheme'>;
+
 /** The query a responsive step sits under: a screen width, or a container's width. */
 function query(value: Responsive, rem: number): string {
   if (value.on.kind === 'screen') return `@media (min-width: ${rem}rem)`;
@@ -43,9 +48,9 @@ function columnRules(selector: string, count: number, inTurn: boolean): string {
 /**
  * Columns a block can only work out in the browser, written as CSS so they are right before any script runs.
  * Each such block is given an id on the server, and a rule per size it changes at. The browser's own drawing replaces
- * all of this when it takes over.
+ * all of this when it takes over. `start` begins each id, for a block that shares its page with others.
  */
-function layoutCss(root: Element): string {
+function layoutCss(root: Element, start: string): string {
   const css: string[] = [];
   let next = 0;
   for (const block of root.querySelectorAll('ir-masonry, ir-columns')) {
@@ -53,7 +58,7 @@ function layoutCss(root: Element): string {
     const value = text === null ? undefined : readColumns(text);
     // A column count that follows the screen on a plain columns block is already drawn with Tailwind's classes.
     if (value === undefined || (block.localName === 'ir-columns' && value.on.kind === 'screen')) continue;
-    const id = `s${(next += 1)}`;
+    const id = `${start}s${(next += 1)}`;
     block.setAttribute('data-ir-server', id);
     const selector = `[data-ir-server="${id}"]`;
     // The block wrote the count it measured on itself, which is its smallest where nothing is laid out. An element's own style
@@ -158,6 +163,24 @@ export function renderPageToHtml(options: ServerPageOptions): string {
   return withServerDom(() => withIds(() => atRoute(route, () => draw(options))));
 }
 
+/** What the ids of a block start with. No block's id has a `_`, so no two blocks share a start. */
+const startOf = (id: string): string => `${id}_`;
+
+/**
+ * Draws one composition on the server and gives its HTML (0149), for a page that is the site's own, such as a post. `drawBlock` takes it
+ * over in the browser. Drawn apart, at any time and in any order, blocks with ids of their own share no id and no layout rule.
+ */
+export function renderBlockToHtml({ partStylesheets, colorScheme, ...options }: ServerBlockOptions): string {
+  const page = pageOptions(options.definition ?? defaultDefinition(), options);
+  const whole: ServerPageOptions = { ...page, ...(partStylesheets === undefined ? {} : { partStylesheets }), ...(colorScheme === undefined ? {} : { colorScheme }) };
+  return withServerDom(() => withIds(() => atRoute('/ir-block', () => draw(whole)), startOf(options.id)));
+}
+
+/** A page, or a block when `block` is given: what a drawing process answers with. */
+export function renderToHtml(options: Readonly<Record<string, unknown>>): string {
+  return 'block' in options ? renderBlockToHtml(options as unknown as ServerBlockOptions) : renderPageToHtml(options as ServerPageOptions);
+}
+
 function draw(options: ServerPageOptions): string {
   const host = document.createElement('div');
   document.body.append(host);
@@ -173,7 +196,8 @@ function draw(options: ServerPageOptions): string {
     // these elements as they are and watches none of them, so one left waiting would stay unseen for good.
     for (const waiting of host.querySelectorAll('[data-ir-enter-wait]')) waiting.removeAttribute('data-ir-enter-wait');
     sayControls(host);
-    const css = layoutCss(host);
+    if (options.at !== undefined) host.setAttribute(BLOCK, options.at);
+    const css = layoutCss(host, options.at === undefined ? '' : startOf(options.at));
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));

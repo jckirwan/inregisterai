@@ -5,6 +5,7 @@ import { contractFiles } from './contract.ts';
 import { phoneFiles } from './phones.ts';
 import { schemaFiles } from './card-schema.ts';
 import { webFiles } from './web.ts';
+import { wordpressFiles } from './wordpress.ts';
 import { wordsAccessor } from './words-accessor.ts';
 
 /** A file to write: where it goes, relative to the output folder, and what is in it. */
@@ -34,22 +35,23 @@ const SERVED_FILES = 'web/assets/files/';
 /** The target a generated file belongs to, or undefined for a file every target shares (tokens, the shared list, the contract). */
 function targetOf(path: string): string | undefined {
   const folder = path.split('/')[0] ?? '';
-  if (folder === 'web' || folder === 'swift' || folder === 'maui' || folder === 'laravel') return folder;
+  if (folder === 'web' || folder === 'swift' || folder === 'maui' || folder === 'laravel' || folder === 'wordpress') return folder;
   // The note names the three phone outputs, so it is written when any of them is.
   return path === 'PHONES-NOTE.txt' ? 'phones' : undefined;
 }
 
-/** True when the manifest names no `targets` (everything is written), or names the one this file belongs to. */
+/** True when the manifest names no `targets` (every platform's files are written), or names the one this file belongs to. A WordPress site's are written only when it is named. */
 function wanted(definition: Definition, path: string): boolean {
   const named = definition.manifest.targets;
   const target = targetOf(path);
-  if (named === undefined || target === undefined) return true;
+  if (target === undefined) return true;
+  if (named === undefined) return target !== 'wordpress';
   return target === 'phones' ? ['swift', 'maui', 'laravel'].some(phone => named.includes(phone)) : named.includes(target);
 }
 
 /** Every file for every target, whether or not the manifest names it. */
 function everything(definition: Definition, outDir: string, options: GenerateOptions): OutputFile[] {
-  return [...webFiles(definition, outDir, options), wordsAccessor(definition), ...schemaFiles(definition), ...phoneFiles(definition), ...contractFiles(definition)];
+  return [...webFiles(definition, outDir, options), wordsAccessor(definition), ...schemaFiles(definition), ...phoneFiles(definition), ...wordpressFiles(definition), ...contractFiles(definition)];
 }
 
 /** Only the targets the manifest names are drawn. */

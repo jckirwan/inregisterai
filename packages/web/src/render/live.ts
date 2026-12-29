@@ -67,6 +67,8 @@ export interface Drawing {
   readonly root: HTMLElement;
   /** The name of the page drawn. */
   readonly page: string;
+  /** Where the place of every part starts: the id of a block that shares its page with others (0149), or nothing. */
+  readonly at: string;
   /** The id each named part of this page holds (0053), with the element that holds it. */
   readonly claims: Map<string, Node>;
   source: WebDefinition;

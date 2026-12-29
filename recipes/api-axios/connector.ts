@@ -13,6 +13,8 @@ export interface ContractRequest {
   readonly url: string;
   readonly headers: Readonly<Record<string, string>>;
   readonly body?: string;
+  /** For a call that sends files: the whole body, as a form. */
+  readonly form?: FormData;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -72,7 +74,7 @@ export function axiosConnector(api: AxiosInstance, options: AxiosConnectorOption
       method: request.method,
       headers: { ...request.headers },
       // Given as a value, so the instance's interceptors and transforms see what they are used to seeing.
-      ...(request.body === undefined ? {} : { data: JSON.parse(request.body) as unknown }),
+      ...(request.form !== undefined ? { data: request.form } : request.body === undefined ? {} : { data: JSON.parse(request.body) as unknown }),
       ...(request.signal === undefined ? {} : { signal: request.signal }),
       responseType: 'json',
       validateStatus: status => {

@@ -207,6 +207,8 @@ interface Entry {
   dropTimer: ReturnType<typeof setTimeout> | undefined;
   /** Stops following this entry's live key, once one is followed. */
   unwatch: (() => void) | undefined;
+  /** Its stream waits for a visitor to sign in. */
+  liveOwed?: boolean;
   /** Ends this entry's stream, while one is open. */
   endLive: (() => void) | undefined;
   /** Ends the stream when no one has come back to it. */
@@ -592,6 +594,9 @@ export function createCache(options: CacheOptions): Cache {
   const goLive = (entry: Entry): void => {
     const open = options.live === undefined ? undefined : ownValue(options.live, entry.call);
     if (open === undefined || entry.endLive !== undefined || closed || settling !== undefined) return;
+    // A visitor's stream opens once they are signed in, with the fetch that waits for them (0159).
+    entry.liveOwed = options.mayHold?.(entry.call) === false;
+    if (entry.liveOwed) return;
     let on = true;
     let stop: (() => void) | undefined;
     const end = (): void => {
@@ -707,6 +712,7 @@ export function createCache(options: CacheOptions): Cache {
     }
     // A visitor's call while no one is signed in is not made. It is fetched when someone signs in.
     if (options.mayHold?.(entry.call) === false) return Promise.resolve();
+    if (entry.liveOwed === true && entry.listeners.size > 0) goLive(entry);
     started += 1;
     const mine = started;
     entry.began = mine;

@@ -1,10 +1,14 @@
 import { validate } from '@inregister/definition/schema';
-import { isAllowedHeader, isRead, sentAs } from '@inregister/definition';
+import { fileFields, isAllowedHeader, isFile, isRead, sentAs } from '@inregister/definition';
 import type { Api, Call, SessionSource } from '@inregister/definition';
 import type { Connector, ConnectorRequest } from '../../web/src/contract/connector.ts';
 import { TICKET_WAIT, askLiveTicket, ticketAddress } from '../../web/src/server/live-ticket.ts';
+import { STREAMS_AT_ONCE, STREAMS_EACH, STREAM_LIFE, STREAM_RECHECK, holdStream } from './streams.ts';
+import type { GatewaySaid, HeldStream, StreamOptions } from './streams.ts';
 
 export type { Connector, ConnectorRequest };
+export { eventsOf } from './streams.ts';
+export type { GatewaySaid, StreamEvent, StreamOptions } from './streams.ts';
 
 /**
  * The gateway (record 0060): the one place a token is added to a call.
@@ -15,11 +19,14 @@ export type { Connector, ConnectorRequest };
  * the API's answer. The browser never holds a token, and page code never sees one.
  *
  * It answers three paths under its prefix (`/ir-gateway` by default):
- * - `POST <prefix>/call/<name>` with `{ "input": { ... } }`: makes the named call.
+ * - `POST <prefix>/call/<name>` with `{ "input": { ... } }`: makes the named call. A call that takes files is sent as a form:
+ *   the part `input` with that JSON object, and a part `files.<field>` for each file (0158).
  * - `GET <prefix>/session`: `{ "signedIn": true | false }`, and nothing else about the visitor.
  * - `POST <prefix>/sign-out`: ends the session at the provider and clears the cookie.
  *
- * With `live`, a fourth: `POST <prefix>/live-ticket` answers `{ "ticket": "..." }`, a one-time code that opens a hosted
+ * With `streams`, `POST <prefix>/stream/<name>` with the call's input holds a live answer open (0159, `streams.ts`).
+ *
+ * With `live`, another: `POST <prefix>/live-ticket` answers `{ "ticket": "..." }`, a one-time code that opens a hosted
  * project's live socket (0025, 0123). The project's key stays here.
  */
 
@@ -67,6 +74,12 @@ export type GatewaySend = (input: string | URL | Request, init?: RequestInit) =>
  */
 export type GatewayConnector = (send: GatewaySend) => Connector;
 
+/**
+ * Opens the backend's own stream for one question of one visitor (0159), and gives what it says as it comes. It must ask with
+ * `send`, which adds the token and goes only to the API's own address. `eventsOf` reads server-sent events.
+ */
+export type GatewayStream = (send: GatewaySend, request: ConnectorRequest) => AsyncIterable<GatewaySaid>;
+
 export interface GatewayOptions {
   readonly contract: GatewayContract;
   /** Values anyone may see, such as each API's address, by the names the definition gives. */
@@ -106,6 +119,12 @@ export interface GatewayOptions {
   /** The most a caller's body may take to arrive, in milliseconds. Default 10 seconds. */
   readonly bodyWait?: number;
   /**
+   * For calls that take files (0158): the most one call's files and input may be together, in bytes (`most`, default
+   * `MAX_FILES`), how long they may take to arrive, in milliseconds (`wait`, default a minute), and how many such calls
+   * may be arriving or on their way at once, since each is held in memory (`atOnce`, default 16).
+   */
+  readonly files?: { readonly most?: number; readonly wait?: number; readonly atOnce?: number };
+  /**
    * The site runs one copy of its server. Without it, a gateway whose adapters have no `subject()` warns at start: the id
    * it makes for each session lives in one process, so with several copies the page cannot tell one visitor from the
    * next, and forgets their kept work (it fails safe). Give the adapter a `subject()` when the site runs several copies.
@@ -119,6 +138,13 @@ export interface GatewayOptions {
    * backend, for example. The registry's own gateway takes none.
    */
   readonly connectors?: Readonly<Record<string, GatewayConnector>>;
+  /**
+   * The calls whose answer stays live by a stream this gateway holds, by the call's name (0159). Each reads, and goes through
+   * the gateway. For a server that stays up: one that runs only for each request cannot hold a stream.
+   */
+  readonly streams?: Readonly<Record<string, GatewayStream>>;
+  /** How long a stream is held, how often its session is asked about, and how many there may be. */
+  readonly streaming?: StreamOptions;
   /**
    * For a site that follows a project on a hosted registry (0123): the project's address, such as
    * `https://registry.example.com/p/shop`, and its key. The gateway asks for one-time codes with the key and hands the
@@ -146,6 +172,12 @@ export interface Gateway {
 
 /** The most a call's input may be, in bytes. */
 export const MAX_INPUT = 64 * 1024;
+/** The most a call's files and input may be together, in bytes, when the site does not say (0158). */
+export const MAX_FILES = 10 * 1024 * 1024;
+const DEFAULT_FILES_WAIT = 60_000;
+const DEFAULT_FILES_AT_ONCE = 16;
+/** Sent with a call's files. A browser asks first before another site may send it, as it does for a JSON body. */
+export const FILES_HEADER = 'ir-files';
 const DEFAULT_WAIT = 10_000;
 const VISITOR_SOURCES: readonly string[] = ['visitor-session', 'provider'];
 const IN_THE_ADDRESS = new Set(['GET', 'HEAD', 'DELETE']);
@@ -242,8 +274,14 @@ function readCookie(header: string | null, name: string): string | undefined {
  * 'too-large' is answered, whatever length the caller said. Past `wait` milliseconds, 'too-slow' is answered the same way.
  */
 export async function readLimited(request: Request, most: number, wait = DEFAULT_BODY_WAIT): Promise<string | 'too-large' | 'too-slow'> {
+  const whole = await readBytes(request, most, wait);
+  return typeof whole === 'string' ? whole : new TextDecoder('utf-8', { fatal: false }).decode(whole);
+}
+
+/** The same, as the bytes themselves. */
+async function readBytes(request: Request, most: number, wait: number): Promise<Uint8Array<ArrayBuffer> | 'too-large' | 'too-slow'> {
   const reader = request.body?.getReader();
-  if (reader === undefined) return '';
+  if (reader === undefined) return new Uint8Array(0);
   const parts: Uint8Array[] = [];
   let size = 0;
   let timer: ReturnType<typeof setTimeout> | undefined;
@@ -273,7 +311,7 @@ export async function readLimited(request: Request, most: number, wait = DEFAULT
     whole.set(part, at);
     at += part.byteLength;
   }
-  return new TextDecoder('utf-8', { fatal: false }).decode(whole);
+  return whole;
 }
 
 function isAdapter(value: unknown): value is SessionAdapter {
@@ -401,6 +439,19 @@ export function createGateway(options: GatewayOptions): Gateway {
     for (const [name, one] of Object.entries(contract.calls)) {
       if (one.backend.method === undefined && sourceOf(contract, one) !== 'none' && !connectors.has(one.backend.api)) throw new Error(`The call "${name}" has no method and path, so it needs a connector for the API "${one.backend.api}". Give it in "connectors".`);
     }
+  }
+
+  const streams = new Map(Object.entries(options.streams ?? {}));
+  if (registry && streams.size > 0) throw new Error('The registry\'s gateway holds no streams: it runs no code of a site.');
+  for (const name of streams.keys()) {
+    const known = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
+    if (known === undefined) throw new Error(`"streams" names the call "${name}", which the gateway's contract does not have.`);
+    if (!isRead(known)) throw new Error(`"streams" names the call "${name}", which does not read. Only an answer that is shown can stay live.`);
+    const source = sourceOf(contract, known);
+    if (source === 'none') throw new Error(`"streams" names the call "${name}", which does not go through the gateway. Give its stream to the page's layer, as "live".`);
+    // Nothing could say that such a session ended, so the stream would outlive it.
+    if (source === 'visitor-session' && options.visitor === undefined) throw new Error(`"streams" names the call "${name}", whose session is passed through as it is, so the gateway cannot tell when it ends. Give "visitor", an adapter whose token() answers undefined for a session that is not real.`);
+    if (source === 'site-token' && options.clientOf === undefined) throw new Error(`"streams" names the call "${name}", which anyone may ask. Give "clientOf", so the gateway can count how many streams each caller has.`);
   }
 
   /** The adapter that reads a visitor's session for this API. */
@@ -553,6 +604,8 @@ export function createGateway(options: GatewayOptions): Gateway {
   interface Underway {
     gone: boolean;
     readonly keys: Set<string>;
+    /** Ends a stream at once. A call on its way looks at `gone` in place of this. */
+    readonly end?: (why: 'signed-out' | 'later') => void;
   }
   const underway = new Map<string, Set<Underway>>();
   const follow = (one: Underway, key: string): void => {
@@ -569,7 +622,10 @@ export function createGateway(options: GatewayOptions): Gateway {
     }
   };
   const endUnderway = (key: string): void => {
-    for (const one of underway.get(key) ?? []) one.gone = true;
+    for (const one of [...(underway.get(key) ?? [])]) {
+      one.gone = true;
+      one.end?.('signed-out');
+    }
   };
   /**
    * Sessions signed out here, which this copy never honours again: a new sign-in gives a new session. At most MOST_KEPT,
@@ -618,6 +674,8 @@ export function createGateway(options: GatewayOptions): Gateway {
       // Signed out while it was being made: it is ended too, however late this is.
       if (ended.has(key)) return { session: renewed, ...(renewed === session ? {} : { ending: endOnce(adapter, renewed) }) };
       markRotated(key, renewed);
+      // A stream was opened with the token before this one: the page opens another, with the cookie it is given now.
+      for (const one of [...(underway.get(key) ?? [])]) one.end?.('later');
       return { session: renewed };
     });
   };
@@ -752,8 +810,9 @@ export function createGateway(options: GatewayOptions): Gateway {
     readonly init: RequestInit & { readonly method: string; readonly headers: Readonly<Record<string, string>> };
     /** The API's address, which every request of the call stays under. */
     readonly base: URL;
-    /** What the page gave that the call takes, and the call's fixed values. */
+    /** What the page gave that the call takes, and the call's fixed values. Its files are apart. */
     readonly input: Readonly<Record<string, unknown>>;
+    readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   }
   /** The request to the API, as the generated client builds it, with the token added here. */
   const build = (name: string, call: Call, input: Readonly<Record<string, unknown>>, token: string | undefined): Built => {
@@ -787,6 +846,12 @@ export function createGateway(options: GatewayOptions): Gateway {
         log(`gateway: ${name} sent without the header "${header}", which a call may not send`);
       }
     }
+    let files: Record<string, Blob | readonly Blob[]> | undefined;
+    for (const field of fileFields(call.takes)) {
+      files ??= {};
+      if (rest[field] !== undefined) files[field] = rest[field] as Blob | readonly Blob[];
+      delete rest[field];
+    }
     const whole = { ...rest };
     const { method, path: template } = sentAs(call);
     const path = template.replace(/\{([^}]*)\}/g, (_blank: string, field: string) => {
@@ -799,8 +864,13 @@ export function createGateway(options: GatewayOptions): Gateway {
     });
     const left = Object.entries(rest).filter(([, item]) => item !== undefined);
     let url = `${base}${path}`;
-    let body: string | undefined;
-    if (left.length > 0 && !IN_THE_ADDRESS.has(method)) {
+    let body: string | FormData | undefined;
+    if (files !== undefined) {
+      // As the generated client sends it: each field is a part, and each file is one. `fetch` writes the type, with its boundary.
+      body = new FormData();
+      for (const [field, item] of left) if (item !== null) for (const one of Array.isArray(item) ? item : [item]) body.append(field, typeof one === 'object' && one !== null ? JSON.stringify(one) : String(one));
+      for (const [field, item] of Object.entries(files)) for (const file of isFile(item) ? [item] : item) body.append(field, file);
+    } else if (left.length > 0 && !IN_THE_ADDRESS.has(method)) {
       headers['content-type'] = 'application/json';
       body = JSON.stringify(Object.fromEntries(left));
     } else if (left.length > 0) {
@@ -819,22 +889,18 @@ export function createGateway(options: GatewayOptions): Gateway {
     const under = origin.pathname.replace(/\/+$/, '');
     const plain = template === '' || /^\/(?!\/)[^\\\u0000-\u001f\u007f]*$/.test(template);
     if (!plain || to.origin !== origin.origin || (to.pathname !== origin.pathname && to.pathname !== under && !to.pathname.startsWith(`${under}/`))) throw new GatewayProblem(400, `The call "${name}" would leave its API's address.`);
-    return { url, init: { method, headers, redirect: 'manual', ...(body === undefined ? {} : { body }) }, base: origin, input: whole };
+    return { url, init: { method, headers, redirect: 'manual', ...(body === undefined ? {} : { body }) }, base: origin, input: whole, ...(files === undefined ? {} : { files }) };
   };
 
   /**
-   * Sends a call with the connector the site gave for its API (0096), and gives back a plain answer, so everything after it
-   * (one refresh, sign-out, what the page is told) is the same as for any call. The connector is code of the site's, so what
-   * the gateway promises is held here and not left to it: the token is added in `held`, which goes only under
-   * the API's own address, with allowed headers, the card's own method, and only while the call and its session last.
+   * `fetch` for one call, as a site's own code is given it (0096): it adds the token, and goes only under the API's own
+   * address, with allowed headers, the card's own method, and only until `over` aborts or the session is gone.
    */
-  const connect = async (make: GatewayConnector, name: string, call: Call, { url, init, base, input }: Built, gone: () => boolean): Promise<Response> => {
-    const wait = call.wait ?? DEFAULT_WAIT;
-    const over = new AbortController();
+  const heldSend = (name: string, call: Call, { init, base }: Pick<Built, 'init' | 'base'>, gone: () => boolean, over: AbortSignal): GatewaySend => {
     const under = base.pathname.replace(/\/+$/, '');
     // A site's own token only ever reads (0060). GET is the one method that says so on the wire, GraphQL's reads included.
     const methods = sourceOf(contract, call) === 'site-token' ? ['GET'] : call.backend.method === undefined ? ['GET', 'POST'] : [call.backend.method];
-    const held: GatewaySend = async (to, given) => {
+    return async (to, given) => {
       const request = new Request(to, given);
       const address = new URL(request.url);
       const wrong = address.origin !== base.origin || hasDotStep(address.pathname) || (address.pathname !== under && !address.pathname.startsWith(`${under}/`)) ? 'an address that is not its API\'s' : !methods.includes(request.method) ? `${request.method}, and it may send only ${methods.join(' or ')}` : undefined;
@@ -847,9 +913,21 @@ export function createGateway(options: GatewayOptions): Gateway {
       const body = request.body === null ? undefined : await request.arrayBuffer();
       // Asked last, with nothing awaited between this and the sending.
       if (gone()) throw new Error(`The visitor of "${name}" signed out, so nothing more is sent for it.`);
-      if (over.signal.aborted) throw new Error(`The call "${name}" is over, so nothing more is sent for it.`);
-      return send(address.href, { method: request.method, headers, redirect: 'manual', signal: AbortSignal.any([over.signal, request.signal]), ...(body === undefined ? {} : { body }) });
+      if (over.aborted) throw new Error(`The call "${name}" is over, so nothing more is sent for it.`);
+      return send(address.href, { method: request.method, headers, redirect: 'manual', signal: AbortSignal.any([over, request.signal]), ...(body === undefined ? {} : { body }) });
     };
+  };
+
+  /**
+   * Sends a call with the connector the site gave for its API (0096), and gives back a plain answer, so everything after it
+   * (one refresh, sign-out, what the page is told) is the same as for any call. The connector is code of the site's, so what
+   * the gateway promises is held here and not left to it: the token is added in `held`, which goes only under
+   * the API's own address, with allowed headers, the card's own method, and only while the call and its session last.
+   */
+  const connect = async (make: GatewayConnector, name: string, call: Call, { url, init, base, input, files }: Built, gone: () => boolean): Promise<Response> => {
+    const wait = call.wait ?? DEFAULT_WAIT;
+    const over = new AbortController();
+    const held = heldSend(name, call, { init, base }, gone, over.signal);
     const type = init.headers['content-type'];
     const asked: ConnectorRequest = {
       name,
@@ -858,6 +936,7 @@ export function createGateway(options: GatewayOptions): Gateway {
       url,
       headers: type === undefined ? {} : { 'content-type': type },
       ...(typeof init.body === 'string' ? { body: init.body } : {}),
+      ...(init.body instanceof FormData && files !== undefined ? { form: init.body, files } : {}),
       input,
       signal: over.signal,
     };
@@ -916,10 +995,83 @@ export function createGateway(options: GatewayOptions): Gateway {
     return json(401, { error }, headers);
   };
 
+  const filesWait = options.files?.wait ?? DEFAULT_FILES_WAIT;
+  const mostFiles = options.files?.most ?? MAX_FILES;
+  const filesAtOnce = options.files?.atOnce ?? DEFAULT_FILES_AT_ONCE;
+  /** The calls with files that are arriving or on their way now, whose files are in memory. */
+  let holding = 0;
+
+  /**
+   * Is it worth taking this visitor's files? Asked before any of them is read, so no one without a session can fill the
+   * gateway's memory. The session is checked again, as for any call, once they have arrived.
+   */
+  const mayBring = async (request: Request, known: Call): Promise<boolean> => {
+    const held = sessionOf(request);
+    const adapter = held === undefined ? undefined : issuerOf(held);
+    if (held === undefined || adapter === undefined || adapter !== adapterFor(contract.apis?.[known.backend.api ?? ''])) return false;
+    return (await tokenOf(adapter, held.text)) !== undefined || (await renewedLately(adapter, held));
+  };
+
+  /** A call's input with its files, from the form the page sent, or why it is refused. */
+  const readForm = async (request: Request, known: Call, name: string): Promise<{ readonly input: Record<string, unknown> } | { readonly status: number; readonly error: string }> => {
+    const bytes = await readBytes(request, mostFiles, filesWait);
+    if (bytes === 'too-large') return { status: 413, error: `The files are too large. The most is ${mostFiles} bytes in one call.` };
+    if (bytes === 'too-slow') return { status: 408, error: 'The files took too long to arrive.' };
+    let form: FormData;
+    let input: unknown;
+    try {
+      form = await new Response(bytes, { headers: { 'content-type': request.headers.get('content-type') ?? '' } }).formData();
+      const written = form.get('input');
+      input = written === null ? {} : JSON.parse(String(written));
+    } catch {
+      return { status: 400, error: 'The body must be a form with the part "input", in JSON, and a part "files.<field>" for each file.' };
+    }
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return { status: 400, error: 'The input must be an object of fields.' };
+    const out: Record<string, unknown> = { ...input };
+    const wanted = fileFields(known.takes);
+    for (const part of new Set(form.keys())) {
+      if (part === 'input') continue;
+      const field = part.startsWith('files.') ? part.slice('files.'.length) : '';
+      if (!wanted.includes(field)) return { status: 400, error: `The call "${name}" takes no file in the part ${JSON.stringify(part.slice(0, 80))}.` };
+      const given = form.getAll(part);
+      out[field] = known.takes?.properties?.[field]?.type === 'array' || given.length > 1 ? given : given[0];
+    }
+    return { input: out };
+  };
+
   const call = async (request: Request, name: string): Promise<Response> => {
     const json = replyTo(request);
     if (request.method !== 'POST') return json(405, { error: 'Calls are made with POST.' }, { allow: 'POST' });
-    if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'Send the input as JSON.' });
+    const known = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
+    if (known === undefined || fileFields(known.takes).length === 0) return carry(request, name);
+    // Another site could send a form with no question asked first, so one is taken only with a header it could not add.
+    const type = (request.headers.get('content-type') ?? '').toLowerCase();
+    if (!type.startsWith('multipart/form-data') || request.headers.get(FILES_HEADER) !== '1') return json(415, { error: `Send this call as a form, with the header "${FILES_HEADER}: 1".` });
+    if (holding >= filesAtOnce) return json(503, { error: 'Too many files are on their way. Try again in a moment.' }, { 'retry-after': '5' });
+    holding += 1;
+    try {
+      return await carry(request, name);
+    } finally {
+      holding -= 1;
+    }
+  };
+
+  /** Why this input is not one the call takes, or undefined when it is. */
+  const inputFault = (name: string, known: Call, input: unknown): string | undefined => {
+    if (typeof input !== 'object' || input === null || Array.isArray(input)) return 'The input must be an object of fields.';
+    if (known.takes === undefined) return Object.keys(input).length > 0 ? `The call "${name}" takes nothing.` : undefined;
+    const named = known.takes.properties ?? {};
+    const unknown = Object.keys(input).filter(field => !Object.hasOwn(named, field));
+    if (unknown.length > 0) return `The call "${name}" does not take ${unknown.map(field => JSON.stringify(field)).join(', ')}.`;
+    const issues = validate(input, known.takes, name);
+    return issues.length > 0 ? `The input of "${name}" does not fit what it takes: ${issues.slice(0, 3).join('; ')}.` : undefined;
+  };
+
+  /** Carries out one call: reads its input, adds the token, and answers with what the API said. */
+  const carry = async (request: Request, name: string): Promise<Response> => {
+    const json = replyTo(request);
+    const withFiles = Object.hasOwn(contract.calls, name) && fileFields(contract.calls[name]?.takes).length > 0;
+    if (!withFiles && !(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'Send the input as JSON.' });
     const known = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
     if (known === undefined) return json(404, { error: `There is no call named "${name}".` });
     const source = sourceOf(contract, known);
@@ -932,26 +1084,33 @@ export function createGateway(options: GatewayOptions): Gateway {
     if (source === 'site-token' && !isRead(known)) return json(403, { error: `The call "${name}" does more than read, and its API takes the site's own token. Only calls that read go with a site token.` });
     // A page that needs a signed-in visitor is held here as well as in the page: its calls need a session (0060).
     if (registry && needSession.has(name)) return refused(json, name, 'the registry has no visitor');
-    // The length a caller says is not trusted: the body is counted as it arrives, and cut off once it passes the most or takes too long.
-    const text = await readLimited(request, MAX_INPUT, options.bodyWait ?? DEFAULT_BODY_WAIT);
-    if (text === 'too-large') return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` }, { connection: 'close' });
-    if (text === 'too-slow') return json(408, { error: 'The input took too long to arrive.' }, { connection: 'close' });
-    let parsed: unknown;
-    try {
-      parsed = text === '' ? {} : JSON.parse(text);
-    } catch {
-      return json(400, { error: 'The body must be JSON such as { "input": { } }.' });
+    let input: unknown;
+    if (withFiles) {
+      try {
+        if (!(await mayBring(request, known))) return refused(json, name, 'no session to take files from');
+      } catch (problem) {
+        if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
+        throw problem;
+      }
+      const read = await readForm(request, known, name);
+      if ('error' in read) return json(read.status, { error: read.error }, read.status === 400 ? {} : { connection: 'close' });
+      input = read.input;
+    } else {
+      // The length a caller says is not trusted: the body is counted as it arrives, and cut off once it passes the most or takes too long.
+      const text = await readLimited(request, MAX_INPUT, options.bodyWait ?? DEFAULT_BODY_WAIT);
+      if (text === 'too-large') return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` }, { connection: 'close' });
+      if (text === 'too-slow') return json(408, { error: 'The input took too long to arrive.' }, { connection: 'close' });
+      let parsed: unknown;
+      try {
+        parsed = text === '' ? {} : JSON.parse(text);
+      } catch {
+        return json(400, { error: 'The body must be JSON such as { "input": { } }.' });
+      }
+      const given = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as { input?: unknown }).input : undefined;
+      input = given === undefined || given === null ? {} : given;
     }
-    const given = typeof parsed === 'object' && parsed !== null && !Array.isArray(parsed) ? (parsed as { input?: unknown }).input : undefined;
-    const input = given === undefined || given === null ? {} : given;
-    if (typeof input !== 'object' || Array.isArray(input)) return json(400, { error: 'The input must be an object of fields.' });
-    if (known.takes !== undefined) {
-      const named = known.takes.properties ?? {};
-      const unknown = Object.keys(input).filter(field => !Object.hasOwn(named, field));
-      if (unknown.length > 0) return json(400, { error: `The call "${name}" does not take ${unknown.map(field => JSON.stringify(field)).join(', ')}.` });
-      const issues = validate(input, known.takes, name);
-      if (issues.length > 0) return json(400, { error: `The input of "${name}" does not fit what it takes: ${issues.slice(0, 3).join('; ')}.` });
-    } else if (Object.keys(input).length > 0) return json(400, { error: `The call "${name}" takes nothing.` });
+    const fault = inputFault(name, known, input);
+    if (fault !== undefined) return json(400, { error: fault });
     const fields = input as Readonly<Record<string, unknown>>;
     const api = known.backend.api === undefined ? undefined : contract.apis?.[known.backend.api];
     const held = sessionOf(request);
@@ -1066,6 +1225,104 @@ export function createGateway(options: GatewayOptions): Gateway {
     }
   };
 
+  /** How many streams each visitor, or each caller of a public one, has open, and how many there are. */
+  const streaming = new Map<string, number>();
+  let streamsOpen = 0;
+
+  /**
+   * Holds one call's answer live for one page (0159). The session is checked as for a call, and again while it is open. It is
+   * never renewed here: a stream that meets a refused token ends, and the page asks the call, which renews it.
+   */
+  const stream = async (request: Request, name: string): Promise<Response> => {
+    const json = replyTo(request);
+    if (request.method !== 'POST') return json(405, { error: 'Streams are opened with POST.' }, { allow: 'POST' });
+    if (!(request.headers.get('content-type') ?? '').toLowerCase().startsWith('application/json')) return json(415, { error: 'Send the input as JSON.' });
+    const open = streams.get(name);
+    const known = Object.hasOwn(contract.calls, name) ? contract.calls[name] : undefined;
+    if (open === undefined || known === undefined) return json(404, { error: `The gateway holds no stream for "${name}".` });
+    const text = await readLimited(request, MAX_INPUT, options.bodyWait ?? DEFAULT_BODY_WAIT);
+    if (text === 'too-large') return json(413, { error: `The input is too large. The most is ${MAX_INPUT} bytes.` }, { connection: 'close' });
+    if (text === 'too-slow') return json(408, { error: 'The input took too long to arrive.' }, { connection: 'close' });
+    let input: unknown;
+    try {
+      input = (JSON.parse(text === '' ? '{}' : text) as { input?: unknown } | null)?.input ?? {};
+    } catch {
+      return json(400, { error: 'The body must be JSON such as { "input": { } }.' });
+    }
+    const fault = inputFault(name, known, input);
+    if (fault !== undefined) return json(400, { error: fault });
+
+    const api = known.backend.api === undefined ? undefined : contract.apis?.[known.backend.api];
+    const own = sourceOf(contract, known) === 'site-token';
+    const shown = own && !needSession.has(name) ? undefined : sessionOf(request);
+    const adapter = shown === undefined ? undefined : issuerOf(shown);
+    try {
+      let token = own && api?.session?.token !== undefined ? value(api.session.token, `the token of "${known.backend.api ?? ''}"`) : undefined;
+      let who = `caller\u0000${addressGroup(clientOf?.(request) ?? '')}`;
+      if (!own || needSession.has(name)) {
+        // The pass-through proves nothing, and a session goes only to the adapter that issued it.
+        if (shown === undefined || adapter === undefined || adapter === passThrough || (!own && adapter !== adapterFor(api))) return refused(json, name, 'no session for a stream');
+        const found = await tokenOf(adapter, shown.text);
+        if (found === undefined) {
+          if (await renewedLately(adapter, shown)) return json(RETRY_STATUS, { error: 'retry' }, { 'ir-retry': 'once' });
+          return refused(json, name, 'not signed in');
+        }
+        if (!own) token = found;
+        who = `visitor\u0000${(await subjectOf(adapter, shown.text)) ?? ''}`;
+        // Signed out, or renewed, while it was asked about. Nothing is awaited from here to the stream.
+        if (isEnded(adapter, shown.text)) return refused(json, name, 'signed out while a stream was opening');
+      }
+      const built = build(name, known, input as Readonly<Record<string, unknown>>, token);
+      const mine = streaming.get(who) ?? 0;
+      if (streamsOpen >= (options.streaming?.atOnce ?? STREAMS_AT_ONCE)) return json(503, { error: 'Too many streams are open. Try again in a while.' }, { 'retry-after': '30' });
+      if (mine >= (options.streaming?.each ?? STREAMS_EACH)) return json(429, { error: 'Too many streams are open for this visitor.' }, { 'retry-after': '30' });
+      streamsOpen += 1;
+      streaming.set(who, mine + 1);
+
+      let refusedToken = false;
+      const underWay: Underway = { gone: false, keys: new Set(), end: why => opened.end(why) };
+      const gone = (): boolean => underWay.gone;
+      /** Nothing waits for ever: the backend has the call's own `wait` to answer. */
+      const late = setTimeout(() => opened.end('failed'), known.wait ?? DEFAULT_WAIT);
+      const opened: HeldStream = holdStream({
+        open: signal => {
+          const ask = heldSend(name, known, built, gone, signal);
+          const asking: GatewaySend = async (to, init) => {
+            const answer = await ask(to, init);
+            clearTimeout(late);
+            if (answer.status === 401 || answer.status === 403) {
+              refusedToken = true;
+              if (!own && adapter !== undefined && shown !== undefined) forgetChecks(adapter, shown.text);
+            }
+            return answer;
+          };
+          return open(asking, { name, ...(known.backend.api === undefined ? {} : { api: known.backend.api }), method: built.init.method, url: built.url, headers: {}, ...(typeof built.init.body === 'string' ? { body: built.init.body } : {}), input: built.input, signal });
+        },
+        ...(adapter === undefined || shown === undefined ? {} : { good: async () => (await tokenOf(adapter, shown.text)) !== undefined }),
+        gone,
+        refused: () => refusedToken,
+        recheck: options.streaming?.recheck ?? STREAM_RECHECK,
+        life: options.streaming?.life ?? STREAM_LIFE,
+        done: why => {
+          clearTimeout(late);
+          unfollow(underWay);
+          streamsOpen -= 1;
+          const left = (streaming.get(who) ?? 1) - 1;
+          if (left > 0) streaming.set(who, left);
+          else streaming.delete(who);
+          log(`gateway: ${name} stream ended (${why})`);
+        },
+      });
+      if (adapter !== undefined && shown !== undefined) follow(underWay, keyOf(adapter, shown.text));
+      log(`gateway: ${name} stream open`);
+      return new Response(opened.body, { status: 200, headers: { 'content-type': 'application/x-ndjson; charset=utf-8', 'cache-control': 'no-store, no-transform', 'x-accel-buffering': 'no', 'x-content-type-options': 'nosniff', ...corsFor(request) } });
+    } catch (problem) {
+      if (problem instanceof GatewayProblem) return json(problem.status, { error: problem.message });
+      log(`gateway: ${name} stream failed`);
+      return json(502, { error: `The stream of "${name}" failed at the gateway.` });
+    }
+  };
+
   /** A browser always says where a call comes from. A gateway that reads cookies answers its own site, and the origins it was given, only. */
   const sameSite = (request: Request): boolean => {
     const origin = request.headers.get('origin');
@@ -1100,17 +1357,17 @@ export function createGateway(options: GatewayOptions): Gateway {
       }
       // Every route counts against the caller, before anything is read, checked or sent.
       if (over(request)) return json(429, { error: 'Too many calls. Wait a little and try again.' }, { 'retry-after': '30' });
-      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...corsFor(request), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': 'content-type', 'access-control-max-age': '600' } });
+      if (request.method === 'OPTIONS') return new Response(null, { status: 204, headers: { ...corsFor(request), 'access-control-allow-methods': 'GET, POST, OPTIONS', 'access-control-allow-headers': `content-type, ${FILES_HEADER}`, 'access-control-max-age': '600' } });
       const rest = path.slice(prefix.length);
-      const named = /^\/call\/([^/]+)$/.exec(rest);
-      if (named?.[1] !== undefined) {
+      const named = /^\/(call|stream)\/([^/]+)$/.exec(rest);
+      if (named?.[2] !== undefined && (named[1] === 'call' || streams.size > 0)) {
         let name: string;
         try {
-          name = decodeURIComponent(named[1]);
+          name = decodeURIComponent(named[2]);
         } catch {
           return json(404, { error: 'There is no such call.' });
         }
-        return call(request, name);
+        return named[1] === 'call' ? call(request, name) : stream(request, name);
       }
       if (registry) return json(404, { error: 'Nothing is served at this address.' });
       if (rest === '/session') {

@@ -1,0 +1,74 @@
+{
+  "name": "board-card",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One card of a board, with a button for the column before and one for the column after. At an end there is no button for that side. The board draws it.",
+  "aliases": ["kanban-card"],
+  "props": {
+    "card": {
+      "type": "object",
+      "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+      "required": ["key", "label"],
+      "description": "The card's key and words."
+    },
+    "place": { "type": "number", "description": "Which column it is in, counted from 1." },
+    "count": { "type": "number", "description": "How many columns there are." }
+  },
+  "text": {
+    "backlabel": { "shape": "plain", "required": true, "purpose": "What the button for the column before says." },
+    "onlabel": { "shape": "plain", "required": true, "purpose": "What the button for the column after says." }
+  },
+  "print": "hidden",
+  "events": { "send": { "by": "number" } },
+  "composition": [
+    {
+      "card": {
+        "padding": 3,
+        "children": [
+          {
+            "row": {
+              "grow": "first",
+              "narrow": "keep",
+              "align": "center",
+              "gap": 2,
+              "children": [
+                { "text": { "text": "@props.card.label" } },
+                {
+                  "row": {
+                    "fit": true,
+                    "narrow": "keep",
+                    "gap": 1,
+                    "children": [
+                      {
+                        "button": {
+                          "iconframe": "padded",
+                          "icon": "chevron-left",
+                          "emphasis": "text",
+                          "tap": "compact",
+                          "label": { "@text.backlabel": "join", "with": "@props.card.label" },
+                          "when": { "@props.place": "compare", "is": "above", "than": 1 },
+                          "on press": { "raise": { "send": { "by": -1 } } }
+                        }
+                      },
+                      {
+                        "button": {
+                          "iconframe": "padded",
+                          "icon": "chevron-right",
+                          "emphasis": "text",
+                          "tap": "compact",
+                          "label": { "@text.onlabel": "join", "with": "@props.card.label" },
+                          "when": { "@props.place": "compare", "is": "below", "than": "@props.count" },
+                          "on press": { "raise": { "send": { "by": 1 } } }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

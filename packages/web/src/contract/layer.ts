@@ -5,12 +5,14 @@ import { ownerOfName, sliceOfPath } from '@inregister/definition/plan';
 import type { Plan } from '@inregister/definition/plan';
 import type { WebPageCard } from '../definition.ts';
 import type { ActionRequest } from '../render/render-page.ts';
+import { chosenFiles } from './fields.ts';
 import { judgeInputs, judgeSlices, reasonOf, showRefusal } from './judge.ts';
 import { layerAsks, signalsAreBare } from './one-layer.ts';
 import type { Constraints } from './judge.ts';
 import { inputOf } from './input.ts';
 import { createCache, versionsIn } from './cache.ts';
 import type { Cache, Made, Question, QueryHandle } from './cache.ts';
+import { isGatewayStream } from './gateway-live.ts';
 import type { LiveCall } from './live.ts';
 import { createAddressKeeper } from './address-bar.ts';
 import { withCalledDays } from './days.ts';
@@ -111,7 +113,8 @@ export interface ContractLayerOptions {
   readonly follow?: (key: string, onSignal: (value?: string) => void) => () => void;
   /**
    * A site's own streams, by call name, such as a GraphQL subscription (0098). Each says when there is a newer answer to
-   * its call. For a call that reads, and not one about the visitor or one whose token the gateway adds.
+   * its call. For a call that reads. One about the visitor, or whose
+   * token the gateway adds, takes only a stream the gateway holds: `gatewayStreams` (0159).
    */
   readonly live?: Readonly<Record<string, LiveCall>>;
   /** Each owner's code, loaded when the owner activates. From the generated `owners.ts`. */
@@ -235,15 +238,17 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   const actions: Record<string, Action> = { ...options.actions };
   const slices: Record<string, StateSlice> = { ...options.state };
   const heldConstraints: Record<string, Constraints[string]> = { ...options.constraints };
-  for (const name of Object.keys(options.live ?? {})) {
+  for (const [name, live] of Object.entries(options.live ?? {})) {
     const call = Object.hasOwn(calls, name) ? calls[name] : undefined;
     if (call === undefined) throw new Error(`"live" names the call "${name}", which the contract does not have.`);
     if (!isRead(call)) throw new Error(`"live" names the call "${name}", which does not read. Only an answer that is shown can stay live.`);
     const named = call.backend.api;
     const api = named !== undefined && options.apis !== undefined && Object.hasOwn(options.apis, named) ? options.apis[named] : undefined;
     if (named !== undefined && api === undefined) throw new Error(`"live" names the call "${name}", whose API "${named}" the layer was not given. Give it "apis" from the contract, so it can see whose token the API takes.`);
+    const byGateway = isGatewayStream(live);
+    if (byGateway && api?.session === undefined) throw new Error(`"live" names the call "${name}" with a stream from the gateway, but the call does not go through the gateway. Open its stream from the page.`);
     if (call.visitor === true && api?.session === undefined) throw new Error(`"live" names the call "${name}", which is about the visitor. A stream could outlive them. Leave it out, and let the backend say the data changed with "changes" on the call.`);
-    if (api?.session !== undefined) throw new Error(`"live" names the call "${name}", whose token only the gateway holds, so the page cannot open its stream. Leave it out, and let the backend say the data changed with "changes" on the call.`);
+    if (api?.session !== undefined && !byGateway) throw new Error(`"live" names the call "${name}", whose token only the gateway holds, so the page cannot open its stream. Have the gateway hold it, with "gatewayStreams", or let the backend say the data changed with "changes" on the call.`);
   }
   // The names were typed when the client was generated. Here each is checked against the contract's list before it is used.
   const given = options.client as AnyCall | undefined;
@@ -572,6 +577,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     const judged = judgeInputs({ must: known.must, constraints, origin: sends === undefined && known.must === undefined ? undefined : origin, needed, args, messageFor: request.messageFor, until: visitor?.signal() });
     if ('reason' in judged) return tell({ action, status: 'invalid', field: judged.field, reason: judged.reason }, judged.byConstraint);
     const { fields } = judged;
+    // Read now, with the fields. The call is all that is ever handed them (0158).
+    const files = sends === undefined || origin === undefined ? {} : chosenFiles(origin, ownValue(calls, sends)?.takes);
 
     // Which state an action changes is written in the definition, as `sets`. Nothing about any one action is written here.
     if (known.call === undefined) {
@@ -596,7 +603,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     const asDeclared = declared.get(action);
     try {
-      const input = { ...fields, ...args };
+      const input = { ...fields, ...files, ...args };
       const asks = ownValue(calls, known.call);
       const reads = asks !== undefined && isRead(asks);
       const sent = cache.fetches();

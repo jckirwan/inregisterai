@@ -494,7 +494,7 @@ createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
 - Pages and the definition stay as they are. The answer goes into the one cache, so everything that shows the call changes together.
 - `sink.next(answer)` takes the whole answer, checked against what the call `returns`. `sink.next(last => answer)` makes the next from the last, for a message that holds one change. `sink.changed()` asks the call again.
 - The stream is open while a page shows the answer, one for each input. It ends a quarter of a second after the last part of a page showing it goes, and stays open if one shows it again by then. So a framework that mounts a part twice while developing opens one stream and asks once.
-- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
+- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, takes only [a stream your gateway holds](sign-in.md#a-live-answer-through-the-gateway), or `changes` on the call.
 - For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
 
 ## Rules on a field
@@ -723,6 +723,38 @@ A server in another language, such as PHP or .NET, asks the release's drawing se
 A page with parts (`"part": true`) draws them in the light DOM by default, which works on any host. Pass `partStylesheets: ['/vendor/inregister/web/ir-atoms.css', '/src/inregister/web/brands.css']` and each part is written as declarative shadow DOM instead: a `<template shadowrootmode="open">` with a `<link>` to each sheet inside it, so the browser shares the fetched files. `mountPart` on such a host takes the shadow root over and swaps the links for the shared adopted sheet. Leave it out where the host's stack strips `<template>`. `server.js` also exports `fromContentfulRichText` and `contentProblems`.
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
+
+### Blocks in a page of your own
+
+A post in a content system is your own words with a few blocks in it. `renderBlockToHtml` draws one composition by itself, by its registered name:
+
+```js
+const html = server.renderBlockToHtml({
+  definition,
+  id: 'post-7-1', // the block's own id, once on the page
+  block: 'plan-card',
+  language: 'en',
+  props: { plan: { id: 'solo', name: 'Solo', features: ['One seat'] } },
+  text: { chooseLabel: 'Choose Solo' },
+});
+```
+
+In the browser, `drawBlocks` takes every one of them over, each in the element whose `data-ir-block` is its id. Give it the same values, and one contract layer for the whole page:
+
+```js
+ir.drawBlocks(blocks, { definition, language: 'en', inSteps: true, onAction: request => layer.run(request) });
+```
+
+`drawBlock(element, { id, block, props, text, ... })` draws one. Call either again with a new definition or new values, and only what changed is drawn. For a block that no server drew, write an empty `<div data-ir-block="post-7-1"></div>` and it is drawn there.
+
+- **Give each block an id of its own:** a lower-case letter, then letters, digits and `-`, at most 64. Every id the block needs is made from it, so the same composition twice in a post shares none.
+- **What you hand in is only a value.** A setting or a word that looks like a bind, a `#word` or markup is shown as it is. `blockProblems(definition, { block, props, text, slots })` says what does not fit the card, and drawing says it on the console.
+- **A slot takes more blocks,** `slots: { panels: [{ block: 'plan-card', key: 'a', props, text }] }`, with a `key` where the composition picks by one.
+- **A slot takes your own content too,** as a place: `slots: { action: [{ place: 'words' }] }`. It is drawn as one empty element, `<div data-ir-place="words">`, and you fill it, on the server before you send it or in the browser. The runtime leaves what is in it alone. A place is refused in a slot the composition draws once for each item.
+- **A composition reads no page data and no shared state,** so a block draws only from what it is handed. Its actions run as usual. An event that only a page answers, such as `expand`, is heard by no one here.
+- **`earlyPress` and `firstStyles` work on a post** as on a page.
+
+The reasons are in [record 0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md).
 
 ### The first paint
 

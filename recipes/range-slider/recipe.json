@@ -1,0 +1,7 @@
+{
+  "name": "range-slider",
+  "matches": [],
+  "parity": null,
+  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "notes": "MUI's Slider with two values and shadcn/ui's Slider with two thumbs are the nearest matches. This is two sliders, one under the other, so each is the browser's own control with a label a person can see."
+}

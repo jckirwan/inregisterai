@@ -1,0 +1,87 @@
+{
+  "name": "action-row",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A row of actions that stays on one line. Those that do not fit go into a menu at its end, and come back when there is room. Give it the actions, each with a key and its words, the most used first. A press raises pick with the key, from the row or from the menu.",
+  "aliases": ["toolbar", "overflow-toolbar", "priority-actions", "responsive-actions"],
+  "props": {
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The actions, the most used first."
+    },
+    "emphasis?": "scale:emphasis"
+  },
+  "text": {
+    "morelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button of the menu says, such as \"More\"."
+    }
+  },
+  "print": "hidden",
+  "events": { "pick": { "key": "string" } },
+  "local": { "folded": { "shape": ["string"], "start": [], "purpose": "The keys of the actions that do not fit." } },
+  "composition": [
+    {
+      "row": {
+        "grow": "first",
+        "narrow": "keep",
+        "align": "center",
+        "gap": 2,
+        "children": [
+          {
+            "row": {
+              "narrow": "wrap",
+              "gap": 2,
+              "behaviours": [{ "fold-overflow": { "more": "@handle.more" } }],
+              "on fold": { "set": { "local.folded": "@event.keys" } },
+              "children": [
+                {
+                  "button": {
+                    "emphasis": { "@props.emphasis": "or", "else": "secondary" },
+                    "nowrap": true,
+                    "label": "@one.label",
+                    "each": "@props.entries as one",
+                    "key": "@one.key",
+                    "on press": { "raise": { "pick": { "key": "@one.key" } } }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "fit": true,
+              "handle": "more",
+              "children": [
+                {
+                  "menu": {
+                    "align": "end",
+                    "label": "@text.morelabel",
+                    "children": [
+                      {
+                        "button": {
+                          "emphasis": "text",
+                          "label": "@one.label",
+                          "each": { "@props.entries": "kept", "keys": "@local.folded" },
+                          "as": "one",
+                          "key": "@one.key",
+                          "on press": { "raise": { "pick": { "key": "@one.key" } } }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

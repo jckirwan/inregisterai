@@ -1,0 +1,30 @@
+{
+  "name": "keep-apart",
+  "kind": "behaviour",
+  "purpose": "Two number controls inside the atom never pass each other, such as the two ends of a range. The one a person moves stops at the other, or \"gap\" short of it. The other never moves by itself. It raises pair with both numbers when the page is first drawn and as either moves.",
+  "aliases": ["range-slider", "min-max", "two-thumbs"],
+  "targets": { "web": "../../packages/web/src/behaviours/keep-apart.ts" },
+  "reads": {
+    "low": { "type": "handle", "required": true, "description": "The control of the lower number, such as a slider or a number-field." },
+    "high": { "type": "handle", "required": true, "description": "The control of the higher number." },
+    "gap": { "type": "number", "description": "How far apart they stay. Left out, 0." }
+  },
+  "raises": { "pair": { "low": "number", "high": "number" } },
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Each is the browser's own control, moved with its own keys, and held the same way."
+    },
+    {
+      "criterion": "3.3.1",
+      "name": "Error Identification",
+      "how": "A range that ends before it begins cannot be given, so there is no error to explain."
+    },
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "Each control says its own value. The value a screen reader reads is the one held."
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "name": "resize-parts",
+  "kind": "behaviour",
+  "purpose": "Makes a button between two parts of a row share the width between them. A drag follows the pointer, the arrow keys move it by a step, and Home and End go to the ends. Each raises resize with the size asked for, out of 100, and the page keeps it. In a place too narrow for two parts side by side they stand one under the other, and the part \"controls\" points at is hidden.",
+  "aliases": ["splitter", "resizable-panels", "split-pane"],
+  "targets": { "web": "../../packages/web/src/behaviours/resize-parts.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "part": { "type": "handle", "required": true, "description": "The part before the button, whose share of the row this sets." },
+    "size": { "type": "number", "required": true, "description": "The share of the row that part takes, out of 100." },
+    "least": { "type": "number", "description": "The smallest share. Left out, 20." },
+    "most": { "type": "number", "description": "The largest share. Left out, 80." },
+    "step": { "type": "number", "description": "How much an arrow key changes it. Left out, 5." },
+    "controls": {
+      "type": "handle",
+      "description": "The part that holds this button and any others that resize, hidden while the two parts stand one under the other."
+    }
+  },
+  "raises": { "resize": { "size": "number" } },
+  "aria": { "control": ["role", "aria-orientation", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-controls"], "controls": ["hidden"] },
+  "keys": ["ArrowLeft", "ArrowRight", "Home", "End"],
+  "gestures": ["drag"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The arrow keys, Home and End size the parts." },
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A drag is never the only way.",
+      "alternative": "A button for narrower and a button for wider beside it, which set the same size with one press each."
+    },
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "It is a separator that says its size, its least and its most, and which part it sizes. The button's own words name it."
+    },
+    { "criterion": "1.4.10", "name": "Reflow", "how": "In a narrow place the parts stand one under the other, each as wide as the row." }
+  ]
+}

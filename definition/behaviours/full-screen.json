@@ -1,0 +1,26 @@
+{
+  "name": "full-screen",
+  "kind": "behaviour",
+  "purpose": "A press on the button shows the part \"part\" points at over the whole screen, and a press again puts it back, as Escape does. It raises full with the state each time it changes, however it changed, so the page can change the button's words. A browser that cannot do it does not show the button.",
+  "aliases": ["fullscreen", "expand-to-screen", "theatre"],
+  "targets": { "web": "../../packages/web/src/behaviours/full-screen.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "part": {
+      "type": "handle",
+      "required": true,
+      "description": "The part shown over the whole screen. The button must be inside it, so it can be put back."
+    }
+  },
+  "raises": { "full": { "full": "boolean" } },
+  "aria": { "element": ["hidden"] },
+  "focus": "Stays on the button, which is inside the part.",
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "It is a button, so Enter and Space press it, and Escape puts the part back, which is the browser's own."
+    },
+    { "criterion": "2.1.2", "name": "No Keyboard Trap", "how": "Escape always leaves, and the button is inside the part." }
+  ]
+}

@@ -1,0 +1,23 @@
+{
+  "name": "drop-files",
+  "kind": "behaviour",
+  "purpose": "Files let go over the atom, or pasted while focus is in it, are given to the file field \"field\" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves. A file let go beside it does not open in place of the page.",
+  "aliases": ["dropzone", "file-drop", "drag-and-drop-upload", "paste-image"],
+  "targets": { "web": "../../packages/web/src/behaviours/drop-files.ts" },
+  "reads": { "field": { "type": "handle", "required": true, "description": "The file-field that takes the files." } },
+  "raises": { "over": { "over": "boolean" }, "refused": { "count": "number" } },
+  "gestures": ["drag"],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The file field opens the browser's own chooser with Enter or Space, and files can be pasted."
+    },
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A drag is never the only way.",
+      "alternative": "The file-field it reads, seen inside the atom."
+    }
+  ]
+}
