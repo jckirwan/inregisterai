@@ -22,13 +22,12 @@ const SLOT = 'slot';
 const LEAST_WORDPRESS = '6.6';
 
 /** One field of a form. `control` says what edits it. The value it makes is the one the composition's card takes. */
-interface Field {
+type Field = {
   readonly name: string;
   readonly label: string;
   readonly help?: string;
   readonly required: boolean;
-  readonly control: Control['control'];
-}
+} & Control;
 /**
  * - `text`, `number`, `switch`: one value.
  * - `choice`: one of `options`. `from` names a list in `blocks.json` instead.
