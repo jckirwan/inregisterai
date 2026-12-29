@@ -1,0 +1,18 @@
+# Caddy puts HTTPS in front of the drawing service. It gets a certificate for DOMAIN by itself, so ports 80 and 443 must
+# reach this machine. It writes X-Forwarded-Proto itself, and what a caller sent in that header is dropped.
+{
+	servers {
+		timeouts {
+			read_header 10s
+			read_body 15s
+			idle 1m
+		}
+	}
+}
+
+{$DOMAIN} {
+	request_body {
+		max_size 300KB
+	}
+	reverse_proxy draw:8080
+}

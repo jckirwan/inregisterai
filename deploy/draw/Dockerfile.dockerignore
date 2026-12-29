@@ -1,0 +1,14 @@
+**/node_modules
+.git
+.claude
+dist
+generated
+.env
+.env.*
+deploy/.env
+experiments
+# The image takes each recipe's card, notes and code. Its pictures and tests stay behind.
+recipes/**/shots
+recipes/**/test
+recipes/**/tests
+recipes/**/*.test.ts

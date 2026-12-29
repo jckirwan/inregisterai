@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- The hosted drawing service is easy to set up. `deploy/draw` has an image with that service alone, a Render blueprint, a Fly.io file and a Compose file with HTTPS. The draw key is made for you. `inregister draw --hosted <name> --check` says whether the settings are safe to go live, and ends with 1 when they are not. With `--follow`, `inregister draw` needs no definition file ([guide](docs/hosted-drawing.md#set-one-up), #482).
 - `bun run parity` measures how close each recipe is to the shadcn/ui or MUI component it matches, and CI fails when a figure in a recipe is not what is measured. The figures and pictures are new ([0166](docs/decisions/0166-parity-is-measured-in-the-repository.md), #510).
 - `generate` can write what a WordPress site needs, for a manifest whose `targets` name `wordpress`: a block type for each composition an editor can use by itself, a form for its settings and words, and each brand's settings as `theme.json` data. It writes files only, and there is no plugin yet ([guide](docs/wordpress.md), #484).
 - A site that saves drawn blocks can tell which to draw again. `POST /draw-blocks` says the pieces each block was drawn from, with the hashes of the registry's index, and `GET /pieces` gives every hash as it is now. `piecesOfBlock` lists them for a server in JavaScript ([guide](docs/hosted-drawing.md#know-what-to-draw-again), #483).

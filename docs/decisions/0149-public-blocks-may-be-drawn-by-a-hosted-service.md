@@ -109,6 +109,10 @@ INREGISTER_DRAW_KEY=... INREGISTER_PROJECT_KEY=... \
   inregister draw web/definition.json --port 4180 --follow https://registry.example.com/p/shop --hosted draw.example.com --listen 0.0.0.0
 ```
 
+`deploy/draw` has an image that holds this program and nothing else, with files for Render, for Fly.io and for any machine with Docker. Each makes the draw key itself or has the host make it, and asks only where the design comes from. Before it starts, `--check` looks at the settings, and a service with a weak key, the project's key or no host name does not start.
+
+A project on a hosted registry has no key that can only read (0058 left it for later). So following one from here puts a key on this machine that can change the design. A definition file in place of the registry avoids that.
+
 Without `--listen` it answers on `127.0.0.1` alone, for a proxy on the same machine. A site whose own machine has Node needs none of this: 0085's service takes the same request.
 
 ## What is still a risk

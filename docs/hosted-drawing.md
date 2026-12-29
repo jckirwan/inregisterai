@@ -6,9 +6,96 @@ A site whose host has no Node cannot run [the drawing service](server-rendering.
 
 **If your site's machine has Node, you do not need this.** Run `inregister draw` beside the site. It takes the same requests and nothing leaves the machine.
 
-## Start it
+## Set one up
 
-One service is for one project. Run it apart from the registry, behind a proxy that ends TLS:
+You run one service for your one project. You need the address of your registry. A host makes the key, or a script does, so nobody types one. Pick one of three:
+
+| | Good for | What you run |
+|---|---|---|
+| [Render](#on-render) | No machine and no command line | A form in the browser |
+| [Fly.io](#on-flyio) | A command line and no machine | Three commands |
+| [Docker](#on-a-machine-with-docker) | A machine of your own | Two commands |
+
+**If your registry is a project on a hosted one**, its address has `/p/` and the project's name in it, and the service needs the project's key too, as `INREGISTER_PROJECT_KEY`. There is no key that can only read a project, and this one can also change the design. If you do not want it on another host, give the service [a definition file](#a-definition-file-in-place-of-a-registry).
+
+### On Render
+
+1. Make your own copy (a fork) of this repository on GitHub.
+2. In Render choose **New**, then **Blueprint**, and connect the copy.
+3. Set **Blueprint Path** to `deploy/draw/render.yaml`.
+4. Give `INREGISTER_URL`, your registry's address. Leave the other two empty unless they are yours. Deploy.
+5. Your address is the service's `onrender.com` name. Copy `INREGISTER_DRAW_KEY` from its **Environment** tab into your site's settings.
+
+The blueprint uses the free plan, which sleeps when nobody asks. The first ask after that can run out of time. Your site keeps the HTML it has and asks again.
+
+### On Fly.io
+
+In a clone of this repository, signed in with `fly auth login`. The name is yours to choose, and is part of the address:
+
+```sh
+NAME=my-shop-draw; KEY=$(openssl rand -hex 32)
+fly apps create "$NAME"
+fly secrets set --app "$NAME" INREGISTER_URL=https://registry.example.com INREGISTER_DRAW_KEY="$KEY"
+fly deploy . --app "$NAME" --config deploy/draw/fly.toml --dockerfile deploy/draw/Dockerfile \
+  --ignorefile deploy/draw/Dockerfile.dockerignore --ha=false
+echo "https://$NAME.fly.dev  $KEY"
+```
+
+The last line prints the address and the key for your site. Fly.io does not show a secret again.
+
+### On a machine with Docker
+
+Point a name at the machine, and let ports 80 and 443 reach it. In a clone of this repository:
+
+```sh
+cd deploy/draw
+./setup.sh draw.example.com https://registry.example.com   # makes the key, in .env
+docker compose up -d
+```
+
+The key for your site is `INREGISTER_DRAW_KEY` in `deploy/draw/.env`. Caddy gets the certificate. The service runs as a user that is not root, on a file system it cannot write to.
+
+### Test it
+
+```sh
+curl https://draw.example.com/draw \
+  -H "Authorization: Bearer $INREGISTER_DRAW_KEY" -H "Content-Type: application/json" \
+  -d '{ "public": true, "id": "test-1", "block": "<one of your compositions>" }'
+```
+
+HTML means it works. An answer that a setting is missing means so too: the key was right, and it read your design.
+
+### Is it safe to go live?
+
+Each setup above asks this first, and does not start when the answer is no. The reason is in the host's log. To ask it yourself, with the settings you would start with:
+
+```sh
+inregister draw --follow https://registry.example.com --hosted draw.example.com --check
+```
+
+It says a line for each thing it looked at, and ends with `0` when all is well and `1` when something is `wrong`: the host name, the key and whether it is the project's, the registry's address, whether there is something to draw, and the limits. A `note` stops nothing. It reads the settings. It cannot see whether the proxy does its part.
+
+There is no route for it yet. When a site's setup screen needs the answer, it will be `GET /check`, with the draw key.
+
+### Change the key
+
+1. Make a new one: `openssl rand -hex 32`.
+2. Set it as `INREGISTER_DRAW_KEY` on the host. The service starts again: on Docker with `docker compose up -d`, on Fly.io with `fly secrets set`.
+3. Set the same one in your site.
+
+Between 2 and 3 the site is told `401`, and keeps the HTML it has. The old key stops working at once, so do it in this order when one has leaked.
+
+### Update it
+
+A change to your design needs nothing: the service follows the registry. For a new release, take the newer code and build again: on Render bring your copy up to date and press **Manual Deploy**, on Fly.io `git pull` and the `fly deploy` line, on Docker `git pull` and `docker compose up -d --build`. The release is in every answer to many blocks, so your site knows to [draw them all again](#know-what-to-draw-again).
+
+### A definition file in place of a registry
+
+Give the container the `web/definition.json` that `generate` writes, at any path, and name the path in `INREGISTER_DEFINITION`. Leave `INREGISTER_URL` empty. In `docker-compose.yml` the lines are there to uncomment. A change to the design then needs a new file and a restart.
+
+## Start it without a container
+
+Run it apart from the registry, behind a proxy that ends TLS:
 
 ```sh
 export INREGISTER_DRAW_KEY=$(openssl rand -hex 32)
@@ -21,7 +108,8 @@ inregister draw web/definition.json --port 4180 \
 |---|---|
 | `--hosted <name>` | The host name the service is asked by. It answers to no other |
 | `--listen <address>` | The IP address it listens on. Left out, it is `127.0.0.1`, for a proxy on the same machine. A container host often needs `0.0.0.0` |
-| `--follow <address>` | The registry it follows, so an accepted change is in the next block it draws |
+| `--follow <address>` | The registry it follows, so an accepted change is in the next block it draws. With it, the definition file may be left out: the registry is asked for the definition at start |
+| `--check` | Says whether these settings are [safe to go live](#is-it-safe-to-go-live), and ends |
 | `INREGISTER_DRAW_KEY` | The key your site shows. At least 32 characters. It can only draw |
 | `INREGISTER_PROJECT_KEY` | For a project on a hosted registry, to follow it. The service does not start when the two keys are the same, whether or not it follows a registry |
 

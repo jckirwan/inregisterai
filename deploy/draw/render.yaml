@@ -1,0 +1,27 @@
+# The drawing service on Render, for one project. The steps are in docs/hosted-drawing.md.
+# In Render: New, Blueprint, connect your copy of this repository, and set "Blueprint Path" to deploy/draw/render.yaml.
+# Render makes the draw key, ends TLS, and gives the service its host name.
+services:
+  - type: web
+    name: inregister-draw
+    runtime: docker
+    dockerfilePath: ./deploy/draw/Dockerfile
+    dockerContext: .
+    # A free instance sleeps, and an ask that wakes it can run out of time. The site keeps the HTML it has and asks again.
+    plan: free
+    healthCheckPath: /health
+    # A new version is yours to take: press "Manual Deploy" once you have brought your copy up to date.
+    autoDeployTrigger: "off"
+    envVars:
+      # Give your site the same key. Read it under the service's Environment tab.
+      - key: INREGISTER_DRAW_KEY
+        generateValue: true
+      # Your registry's address, such as https://registry.example.com, or https://registry.example.com/p/shop for a project.
+      - key: INREGISTER_URL
+        sync: false
+      # Only for a project on a hosted registry. Leave it empty for any other. It can change the design, so read the guide first.
+      - key: INREGISTER_PROJECT_KEY
+        sync: false
+      # Only when you give the service a domain of your own. Leave it empty to use Render's name for it.
+      - key: INREGISTER_DRAW_HOST
+        sync: false

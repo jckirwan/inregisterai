@@ -1,0 +1,46 @@
+# The drawing service behind HTTPS, on any machine with Docker. The steps are in docs/hosted-drawing.md.
+#   ./setup.sh draw.example.com https://registry.example.com
+#   docker compose up -d
+# Run it from this folder. Only Caddy is reachable from outside.
+
+services:
+  draw:
+    build:
+      context: ../..
+      dockerfile: deploy/draw/Dockerfile
+    restart: unless-stopped
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ["no-new-privileges:true"]
+    mem_limit: 512m
+    pids_limit: 100
+    environment:
+      INREGISTER_DRAW_HOST: ${DOMAIN:?Run ./setup.sh first}
+      INREGISTER_DRAW_KEY: ${INREGISTER_DRAW_KEY:?Run ./setup.sh first}
+      INREGISTER_URL: ${INREGISTER_URL:-}
+      INREGISTER_PROJECT_KEY: ${INREGISTER_PROJECT_KEY:-}
+      # To use a definition file in place of a registry, set this to /definition.json, leave INREGISTER_URL empty, and
+      # uncomment the volume.
+      INREGISTER_DEFINITION: ${INREGISTER_DEFINITION:-}
+    # volumes:
+    #   - ./definition.json:/definition.json:ro
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports:
+      - "80:80"
+      - "443:443"
+    environment:
+      DOMAIN: ${DOMAIN:?Run ./setup.sh first}
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      draw:
+        condition: service_healthy
+
+volumes:
+  caddy_data:
+  caddy_config:
