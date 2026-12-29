@@ -587,7 +587,7 @@ A small closed set of helpers works on lists, numbers, groups and yes or no ([00
 
 | Kind | Helpers |
 |---|---|
-| Lists | `kept` and `dropped` (the items whose key is, or is not, among `keys`), `added` (the items of `with` put at the end, none twice), `keys`, `count`, `taken` (part of a list, `from` a place for a `count`), `total`, `at`; and `holds`, `holds-all`, `holds-part`, `toggled`, `moved`, `ordered`, `place-of` |
+| Lists | `kept` and `dropped` (the items whose key is, or is not, among `keys`), `added` (the items of `with` put at the end, none twice), `keys`, `count`, `taken` (part of a list, `from` a place for a `count`), `total` (of the numbers in a list, or of one field of its items with `of`), `grouped` (`by` a field, with a `total` of another in each group), `at`; and `holds`, `holds-all`, `holds-part`, `toggled`, `moved`, `ordered`, `place-of` |
 | Numbers | `plus` (`by`, then held between `least` and `most`), `compare` (`is` one of below, at-most, above, at-least, `than` another) |
 | Groups | `at` (a field by its `key`), `with-field` (one field set `to` a value) |
 | Yes or no | `not`, `equals`, `match` |

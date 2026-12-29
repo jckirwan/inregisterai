@@ -20,7 +20,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [equals](#equals) | any | boolean | True when two values are the same. |
 | [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
 | [grid-rows](#grid-rows) | any | list of any | Slice or paginate a list: one page of its rows from a page number and a page size, put in order by one column first, as a data grid shows them. Each row has a key and its cells in the order of the columns. Numbers are put in order as numbers and words by their letters, the same in every language. With direction descending the order is turned round; a column not in the list, or no direction, keeps the rows as they were, and rows that are the same in that column keep their own order. Pages count from 1; with no size every row is on page 1, and a page past the end is the last page. Ask for one part: rows, the rows on the page, or keys, their keys. grid-pages says how many pages there are. |
-| [grouped](#grouped) | list of any | list of any | A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. |
+| [grouped](#grouped) | list of any | list of any | A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. With total set to a field, each group also has the sum of that field's numbers as its total, so the groups can be sorted by it. |
 | [holds](#holds) | any | boolean | True when a list holds a value, such as whether a row's key is among the chosen ones. |
 | [holds-all](#holds-all) | any | boolean | True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is. |
 | [holds-part](#holds-part) | any | boolean | True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked. |
@@ -43,7 +43,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. For one page from a page number and a page size, use grid-rows, since no helper multiplies. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
 | [toggled](#toggled) | list of any | the shape of its value | A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row. |
 | [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
-| [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. |
+| [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. With of set to a field, the sum of that field's numbers across the items. |
 | [values](#values) | list of any | list of any | What a field holds across a list, each once, in order: numbers by size and words in the order of the page's language, such as the choices a filter offers. A field that is a list gives each of its names. An item with no value gives none. |
 | [where](#where) | list of any | the shape of its value | The items of a list that pass every test, or with pass set to any at least one, in the list's own order. Each test names a field of the items, with more in also to search several at once, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number. |
 | [with-field](#with-field) | map of any | the shape of its value | A group with one field set to a value, the other fields as they were. Anything that is not a group starts empty. |
@@ -203,15 +203,17 @@ Slice or paginate a list: one page of its rows from a page number and a page siz
 
 ## grouped
 
-A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value.
+A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. With total set to a field, each group also has the sum of that field's numbers as its total, so the groups can be sorted by it.
 
 - **Passed:** list of any
 - **Gives:** list of any
 - **`by`**: string (field-of-value). The name of the field to group by.
+- **`total`** (may be left out): string (field-of-value). The name of a number field to add up in each group. An item with no number there counts as nothing.
 
 | Value | Handed | Gives |
 |---|---|---|
 | `[{"genre":"history","n":1},{"n":2},{"genre":"poetry","n":3},{"genre":"history","n":4}]` | `{"by":"genre"}` | `[{"key":"history","items":[{"genre":"history","n":1},{"genre":"history","n":4}]},{"key":"poetry","items":[{"genre":"poetry","n":3}]},{"key":"","items":[{"n":2}]}]` |
+| `[{"genre":"history","n":1},{"n":2},{"genre":"poetry","n":"3"},{"genre":"history","n":4.5}]` | `{"by":"genre","total":"n"}` | `[{"key":"history","items":[{"genre":"history","n":1},{"genre":"history","n":4.5}],"total":5.5},{"key":"poetry","items":[{"genre":"poetry","n":"3"}],"total":0},{"key":"","items":[{"n":2}],"total":2}]` |
 | `null` | `{"by":"genre"}` | `[]` |
 
 ## holds
@@ -666,13 +668,15 @@ Turns a stable id (a person, a team, a topic) into one of the eight data colours
 
 ## total
 
-The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0.
+The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. With of set to a field, the sum of that field's numbers across the items.
 
 - **Passed:** list of any
 - **Gives:** number
+- **`of`** (may be left out): string (field-of-value). The name of a number field of each item to add up, in place of the items themselves.
 
 | Value | Handed | Gives |
 |---|---|---|
+| `[{"genre":"history","n":1},{"n":2.5},{"n":"4"},8]` | `{"of":"n"}` | `3.5` |
 | `[1,2,3.5]` |  | `6.5` |
 | `[4,"x",null,-1]` |  | `3` |
 | `[]` |  | `0` |

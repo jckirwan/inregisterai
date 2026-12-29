@@ -113,6 +113,12 @@ const missing = (value: unknown): boolean => value === undefined || value === nu
 /** A field of an item, by its name: only the item's own, never `constructor` or what every object has. */
 const fieldOf = (item: unknown, name: string): unknown => (typeof item === 'object' && item !== null && Object.hasOwn(item, name) ? (item as Record<string, unknown>)[name] : undefined);
 
+/** The numbers of a list added up, or of one field of its items when a field is named. What is not a number counts as nothing. */
+function sumOf(list: readonly unknown[], field: string): number {
+  if (field !== '') spend(list.length);
+  return list.reduce<number>((sum, item) => sum + (numberOf(field === '' ? item : fieldOf(item, field)) ?? 0), 0);
+}
+
 /** One name or a list of names, as a list. */
 const namesOf = (value: unknown): readonly unknown[] => (Array.isArray(value) ? listOf(value) : [value]);
 
@@ -501,7 +507,8 @@ export const HELPERS = {
     const rest = groups.get('');
     groups.delete('');
     if (rest !== undefined) groups.set('', rest);
-    return [...groups].map(([key, items]) => ({ key, items }));
+    const total = nameOf(args['total'] ?? '');
+    return [...groups].map(([key, items]) => (total === '' ? { key, items } : { key, items, total: sumOf(items, total) }));
   },
   sorted: (value, args, language) => {
     const list = listOf(value);
@@ -536,7 +543,7 @@ export const HELPERS = {
     if (!Number.isFinite(from) || !Number.isFinite(count) || from < 1 || count < 1) return [];
     return list.slice(from - 1, from - 1 + count);
   },
-  total: value => listOf(value).reduce<number>((sum, item) => sum + (numberOf(item) ?? 0), 0),
+  total: (value, args) => sumOf(listOf(value), nameOf(args['of'] ?? '')),
   at: (value, args) => {
     const key = args['key'];
     if (Array.isArray(value)) return listOf(value).find(item => keyOf(item) !== undefined && same(identity(item), identity(key))) ?? null;
