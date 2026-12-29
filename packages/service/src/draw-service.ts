@@ -7,7 +7,10 @@
  *   Authorization: Bearer <INREGISTER_DRAW_KEY>
  *   { "page": "pricing-page", "language": "en", "data": { ... } }
  *
- * The answer's body is what `renderPageToHtml` gives for the same options, so the browser's runtime adopts it.
+ * The answer's body is what `renderPageToHtml` gives for the same options, so the browser's runtime adopts it. One composition is
+ * drawn too, for a page that is the site's own, such as a post (0149), and then the body is what `renderBlockToHtml` gives:
+ *
+ *   { "block": "plan-card", "id": "post-7-1", "props": { ... }, "text": { ... }, "slots": { ... } }
  *
  * It is given a visitor's data, so it is closed by default, and nothing opens it:
  * - It listens on the loopback address only. There is no option for another.
@@ -32,6 +35,8 @@ import { followRegistry } from '../../web/src/follow.ts';
 import { askLiveTicket } from '../../web/src/server/live-ticket.ts';
 import { take } from '../../web/src/last-good.ts';
 import { whyNotDrawable } from '../../web/src/render/drawable.ts';
+import { blockCard, blockProblems, isBlockId } from '../../web/src/render/block-page.ts';
+import type { WebDefinition } from '../../web/src/definition.ts';
 import { readLimited } from './body.ts';
 import { MOST_NESTED, nestsPast } from '@inregister/definition/depth';
 import { logLine, plainLog } from './log-line.ts';
@@ -59,23 +64,41 @@ const BODY_WAIT = 10_000;
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isText = (value: unknown): boolean => typeof value === 'string';
 
-/** What a request may give, and how each must look. The same options as `renderPageToHtml`, but for the definition and the route. */
-const OPTIONS: Readonly<Record<string, readonly [says: string, fits: (value: unknown) => boolean]>> = {
-  page: ['text', isText],
+type Fields = Readonly<Record<string, readonly [says: string, fits: (value: unknown) => boolean]>>;
+/** What a request for a page and one for a block may both give, and how each must look. */
+const SHARED: Fields = {
   language: ['text', isText],
   region: ['text', isText],
+  partStylesheets: ['a list of text', value => Array.isArray(value) && value.every(isText)],
+};
+/** What a request for a page may give: the same options as `renderPageToHtml`, but for the definition and the route. */
+const OPTIONS: Fields = {
+  page: ['text', isText],
+  ...SHARED,
   address: ['text', isText],
   content: ['any JSON', () => true],
   data: ['an object', isObject],
   status: ['an object', isObject],
   state: ['an object', isObject],
-  partStylesheets: ['a list of text', value => Array.isArray(value) && value.every(isText)],
 };
+/** What a request for one composition may give (0149). It has no field for a visitor's data, state or a call's answer: a composition reads none. */
+const BLOCK_OPTIONS: Fields = {
+  block: ['text', isText],
+  id: ['a lower-case letter, then letters, digits and "-", at most 64', isBlockId],
+  props: ['an object', isObject],
+  text: ['an object', isObject],
+  slots: ['an object', isObject],
+  ...SHARED,
+};
+/** The most settings one refusal names. */
+const NAMED_PROBLEMS = 5;
 
 interface DrawnDefinition {
   readonly entries: Readonly<Record<string, { readonly level?: string }>>;
   readonly words: Readonly<Record<string, unknown>>;
 }
+/** The names of what a definition has that can be drawn: its pages, or its compositions. */
+const blocksOf = (source: DrawnDefinition): string[] => Object.keys(source.entries).filter(name => blockCard(source as unknown as WebDefinition, name) !== undefined);
 
 export interface DrawServiceOptions {
   /** What `generate` wrote to `web/definition.json`. */
@@ -150,19 +173,21 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
   let trial: PageDrawer | undefined;
   /**
    * Draws pages from a new definition in a process of its own, so one that cannot be drawn never takes the place of one that can.
-   * Each page lately drawn, that the new definition still has, must draw; with none, one page of it must. They are drawn with no
+   * Each page lately drawn, that the new definition still has, must draw; with none, one page of it must. A definition with no page,
+   * for a site whose pages are its own (0149), must draw one of its compositions. They are drawn with no
    * data, as a page is before its calls answer (0046). Gives why it is not taken, or nothing. A process that dies or runs out of
    * time says nothing about the definition, so the page is tried once more; the second time, `NOT_JUDGED` is given.
    */
   const whyNotDrawn = async (next: DrawnDefinition): Promise<string | typeof NOT_JUDGED | undefined> => {
     const asked = [...drawnLately].filter(name => isPageOf(next, name));
-    const names = asked.length > 0 ? asked : Object.keys(next.entries).filter(name => isPageOf(next, name)).slice(0, TRIED_PAGES);
+    const pages = Object.keys(next.entries).filter(name => isPageOf(next, name));
+    const names = (asked.length > 0 ? asked : pages.length > 0 ? pages : blocksOf(next)).slice(0, TRIED_PAGES);
     trial = drawerFor({ definition: next }, wait * 2);
     const apart = trial;
     let again = true;
     const drawn = async (page: string): Promise<boolean | typeof NOT_JUDGED> => {
       try {
-        await apart.draw({ page });
+        await apart.draw(isPageOf(next, page) ? { page } : { block: page, id: 'trial' });
         return true;
       } catch (problem) {
         if (problem instanceof DrawFailed) return false;
@@ -172,12 +197,12 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       }
     };
     try {
-      let failed = 'it has no page';
+      let failed = 'it has no page and no composition';
       for (const name of names) {
         const drew = await drawn(name);
         if (drew === NOT_JUDGED) return NOT_JUDGED;
         if (drew && asked.length === 0) return undefined;
-        if (!drew) failed = `the page "${name}" could not be drawn from it`;
+        if (!drew) failed = `the ${pages.length > 0 ? 'page' : 'composition'} "${name}" could not be drawn from it`;
         if (!drew && asked.length > 0) return failed;
       }
       return asked.length > 0 ? undefined : failed;
@@ -276,10 +301,20 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
     }
     if (nestsPast(asked, MOST_NESTED)) return refuse(400, `The body nests more than ${MOST_NESTED} deep.`);
     if (!isObject(asked)) return refuse(400, 'The body must be a JSON object.');
-    if (Object.keys(asked).some(name => !Object.hasOwn(OPTIONS, name))) return refuse(400, `Only these may be given: ${Object.keys(OPTIONS).join(', ')}.`);
-    for (const [name, [says, fits]] of Object.entries(OPTIONS)) if (Object.hasOwn(asked, name) && !fits(asked[name])) return refuse(400, `"${name}" must be ${says}.`);
-    const page = asked['page'];
-    if (typeof page !== 'string' || !isPageOf(definition, page)) return refuse(404, 'The definition has no such page.');
+    const forBlock = Object.hasOwn(asked, 'block');
+    const fields = forBlock ? BLOCK_OPTIONS : OPTIONS;
+    if (Object.keys(asked).some(name => !Object.hasOwn(fields, name))) return refuse(400, `Only these may be given for a ${forBlock ? 'block' : 'page'}: ${Object.keys(fields).join(', ')}.`);
+    for (const [name, [says, fits]] of Object.entries(fields)) if (Object.hasOwn(asked, name) && !fits(asked[name])) return refuse(400, `"${name}" must be ${says}.`);
+    // Its name, once it is known to be one of the definition's. Nothing else of a request is ever logged.
+    const page = asked[forBlock ? 'block' : 'page'];
+    if (typeof page !== 'string' || !(forBlock ? blockCard(definition as unknown as WebDefinition, page) !== undefined : isPageOf(definition, page))) return refuse(404, `The definition has no such ${forBlock ? 'composition' : 'page'}.`);
+    if (forBlock) {
+      if (!Object.hasOwn(asked, 'id')) return refuse(400, 'A block needs an "id" of its own on its page.');
+      const { block, props, text: words, slots } = asked;
+      const problems = blockProblems(definition as unknown as WebDefinition, { block, ...(props === undefined ? {} : { props }), ...(words === undefined ? {} : { text: words }), ...(slots === undefined ? {} : { slots }) });
+      // Each says where on the card, and never what was sent.
+      if (problems.length > 0) return { ...refuse(400, `The block does not fit its card: ${problems.slice(0, NAMED_PROBLEMS).map(({ at, problem }) => `${at === '' ? 'the block' : at} ${problem}`).join('; ')}.`), page };
+    }
     const language = asked['language'];
     if (typeof language === 'string' && !Object.hasOwn(definition.words, language)) return refuse(400, 'The definition has no such language.');
 
@@ -290,7 +325,8 @@ export async function startDrawService(options: DrawServiceOptions): Promise<Dra
       if (Buffer.byteLength(html) > mostHtml) return { ...refuse(500, `The page came to more than ${mostHtml} bytes.`), page };
       answer(response, 200, html, 'text/html; charset=utf-8');
       drawnLately.delete(page);
-      drawnLately.add(page);
+      // A block that a new definition can no longer draw is refused when it is next asked for. The site has its saved HTML.
+      if (!forBlock) drawnLately.add(page);
       for (const oldest of drawnLately) if (drawnLately.size > TRIED_PAGES) drawnLately.delete(oldest);
       return { status: 200, page };
     } catch (problem) {

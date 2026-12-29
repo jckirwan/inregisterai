@@ -52,10 +52,22 @@ Run it as you run your server, under the same supervisor, so it starts again if 
 | `content` | For a page whose content is handed in |
 | `state`, `status`, `address`, `partStylesheets` | As in [using it in a site](using-in-a-site.md#drawing-on-a-server) |
 
+For a page of your own with a few blocks in it, such as a post, ask for one composition instead. The answer is what `renderBlockToHtml` gives, and the browser takes it over with `drawBlocks`: see [blocks in a page of your own](using-in-a-site.md#blocks-in-a-page-of-your-own).
+
+| Field | What it is |
+|---|---|
+| `block` | The composition's registered name |
+| `id` | The block's own id, once on the page, such as `post-7-1` |
+| `props`, `text` | Its settings and its words, by the names on its card. They are only values: nothing in them is read as a bind or as markup |
+| `slots` | For each slot, a list of more blocks (`block`, `props`, `text`, `slots`, `key`) or places for your own content (`{ "place": "words" }`) |
+| `language`, `region`, `partStylesheets` | As for a page |
+
+A block takes no other field. One that does not fit its card is refused with `400`, which names the setting and never says what was in it.
+
 | Answer | When |
 |---|---|
 | `200` | The body is the page's HTML |
-| `400`, `404`, `405`, `415` | A field it does not take, data that nests over 100 deep, a page or language the definition does not have, another method, not JSON |
+| `400`, `404`, `405`, `415` | A field it does not take, a block that does not fit its card, data that nests over 100 deep, a page, composition or language the definition does not have, another method, not JSON |
 | `401`, `403` | No key or a wrong one; a browser, or another host name |
 | `408`, `413` | The body took over 10 seconds, or is over 1 MB |
 | `500`, `504` | The page could not be drawn or came to over 8 MB; it took over 5 seconds |
@@ -239,5 +251,5 @@ Your part: keep the key out of the repository, do not put the service behind a p
 
 ## What it does not do
 
-- It draws the release's atoms, the compositions and the pages. A site's own coded atoms are not in a release's drawing process, just as they are not in `web/server.js`.
+- It draws the release's atoms, the compositions and the pages, a composition by itself among them. A site's own coded atoms are not in a release's drawing process, just as they are not in `web/server.js`.
 - One page is drawn at a time. A usual page takes well under a tenth of a second. A very large one, such as a showcase of every atom, takes one to two seconds.

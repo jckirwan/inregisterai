@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- One composition can be drawn by itself, for a page of the site's own such as a post. `renderBlockToHtml` draws it on a server, `inregister draw` answers for a `block` as for a `page`, and `drawBlock` and `drawBlocks` take it over in the browser with every atom's element kept. Many blocks on one page share no id, and use one contract layer. What is handed in is only a value, and `blockProblems` says what does not fit the card ([guide](docs/using-in-a-site.md#blocks-in-a-page-of-your-own), [0149](docs/decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md), #481).
 - The Swift and MAUI outputs carry a brand's more contrast sides. A solid Swift colour follows the reader's contrast setting, and MAUI gets a second dictionary, `Brand.<id>.MoreContrast.xaml`, under the same keys ([guide](docs/brands.md#more-contrast-outside-the-web), #466).
 - A backend's change signal says which version the data now has: `POST /changed` takes `version`, a whole number that only grows, beside `call` and `where`. The registry sends a tag made from it on `/live`, and never the version itself, so a page can tell that its answer has that change already. That holds for a signal about one entry and for one about a whole call. Signals close together are sent as one with the greatest version, and a late one with a lower version is not sent on ([guide](docs/registry.md#the-backends-change-signals), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - `--press-wash`, a brand setting: a press on a button spreads from the point that was pressed, in a share of the button's own words' colour. The default is none, so nothing changes until a brand sets it. The words are held readable on it (IR505, IR528) (#478).
@@ -44,6 +45,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- Text typed into a page a server drew is kept when another page on the same document wakes first. A browser defines an atom for the whole document, so the first page woke the fields of every other one (#481).
 - `GET /state/<key>` for a `changed:` key counts toward the 600 an address may ask for in a minute, as a follow on `/live` does. It had no limit, so anyone could try guessed entries there as fast as they liked (#459).
 - `separatortone` colours the words between the steps of a trail, such as a breadcrumb's. It passed the check and did nothing (#478).
 - `amount`, `date-time`, the days of a calendar and the count on a button or a link are written for the page's region. They read the language alone. They also follow when the language of an open page changes (#485).

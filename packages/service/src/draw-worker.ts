@@ -7,5 +7,5 @@ import { serveDrawing } from './draw-loop.ts';
 
 const registrations = process.argv[2];
 if (registrations !== undefined && registrations !== '') ((await import(registrations)) as { registerOwnBlocks?: () => void }).registerOwnBlocks?.();
-const { renderPageToHtml } = await import('../../web/src/server/render-html.ts');
-serveDrawing(options => renderPageToHtml(options));
+const { renderToHtml } = await import('../../web/src/server/render-html.ts');
+serveDrawing(renderToHtml);
