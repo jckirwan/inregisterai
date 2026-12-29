@@ -423,6 +423,44 @@ describe('an action whose call only reads', () => {
     layer.close();
   });
 
+  test('one whose answer is too slow fails, tells the backend to stop, and the next press asks at once', async () => {
+    let asked = 0;
+    const stopped: boolean[] = [];
+    const slow = { 'books.list': { ...CALLS['books.list'], wait: 0.03 } } as unknown as Record<string, Call>;
+    const client = {
+      call: (_name: string, _input: unknown, options?: { signal?: AbortSignal }) => {
+        asked += 1;
+        return new Promise((_done, fail) => options?.signal?.addEventListener('abort', () => (stopped.push(true), fail(new Error('stopped')))));
+      },
+    };
+    const layer = layerOf(client, { actions, calls: slow });
+    for (const turn of [1, 2]) {
+      const outcome = await run(layer, 'books.look');
+      expect(outcome.status).toBe('failed');
+      expect(asked).toBe(turn);
+      expect(stopped).toHaveLength(turn);
+    }
+    layer.close();
+  });
+
+  test('one whose answer does not fit what the call returns fails, the answer is not kept or shown, and the next press asks at once', async () => {
+    let asked = 0;
+    const secret = 'not for the page';
+    const layer = layerOf({ call: async () => ((asked += 1), { wrong: secret }) }, { actions });
+    const shown = show(layer, { books: { call: 'books.list' } });
+    await wait(10);
+    const before = asked;
+    const outcome = await run(layer, 'books.look');
+    expect(outcome.status).toBe('failed');
+    expect(outcome.status === 'failed' && outcome.error.message).not.toContain(secret);
+    expect(asked).toBe(before + 1);
+    expect(JSON.stringify(layer.query('books.list').get())).not.toContain(secret);
+    await run(layer, 'books.look');
+    expect(asked).toBe(before + 2);
+    shown.stop();
+    layer.close();
+  });
+
   test('one that writes joins nothing and is not joined: two writes are two writes', async () => {
     const api = backend();
     const layer = layerOf(api, { actions: { ...actions, 'books.drop': { purpose: 'x', call: 'books.drop' } }, calls });
