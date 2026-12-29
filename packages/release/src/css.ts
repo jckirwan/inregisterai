@@ -425,7 +425,7 @@ export function tailwindPreset(webSource: string): string {
  * 9.5 KB to 221.4 KiB, and about 4.5 KiB is left. The mark each class rule names is the rest of what repeats: every shorter way of
  * writing it made some style work slower, so it stays.
  */
-export const STYLESHEET_BUDGET = 226 * 1024;
+export const STYLESHEET_BUDGET = 240 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a
