@@ -167,7 +167,7 @@ end
 
 ## The browser takes the page over
 
-Give the runtime the same options and the same definition, and it adopts every atom's own element and draws none of them again. Some atoms, such as links, buttons and text fields, still draw their own inside once more as they wake, as they do over any page a server drew. The definition is the registry's, as it is for the drawing service. The built one is for when the registry does not answer:
+Give the runtime the same options and the same definition, and it adopts every atom's own element and draws none of them again. With `inSteps` the atoms wake over a few short turns first, and the element has `data-ir-drawing` until the page is taken over. Some atoms, such as links, buttons and text fields, still draw their own inside once more as they wake, as they do over any page a server drew. The definition is the registry's, as it is for the drawing service. The built one is for when the registry does not answer:
 
 ```js
 // page.js
@@ -192,7 +192,7 @@ layer.enter(options.page);
 let definition = built;
 let drawn;
 const draw = () => {
-  drawn = ir.drawPage(target, { ...options, definition, state: layer.state.get(), onAction: request => layer.run(request) });
+  drawn = ir.drawPage(target, { ...options, inSteps: true, definition, state: layer.state.get(), onAction: request => layer.run(request) });
 };
 layer.state.subscribe(state => drawn?.update(state));
 

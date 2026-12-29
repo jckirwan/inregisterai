@@ -1,10 +1,13 @@
 /**
  * Wakes a server's page as a site does (issue 422), in the order of the guide in docs/using-in-a-site.md, with a mark at each
  * part: the contract layer and its answers, defining the atoms, and the first draw over the server's elements.
+ *
+ * It wakes the page in whichever of the two ways the page is written for: an `ir-page`, or an element a site with a framework of
+ * its own draws into with `drawPage` (issue 441).
  */
-import { createContractLayer, definePage, stylesReady, useDefinition } from '../../packages/web/src/public.ts';
+import { createContractLayer, definePage, drawPage, stylesReady, useDefinition } from '../../packages/web/src/public.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
-import { answers } from './page.ts';
+import { answers, PAGE } from './page.ts';
 
 registerOwnBlocks();
 
@@ -44,9 +47,22 @@ setTimeout(() => {
   };
   for (const [call, answer] of Object.entries(given)) layer.prime(call, undefined, answer);
   spent.layer = performance.now() - from;
-  const page = document.querySelector('ir-page') as HTMLElement & { contract: unknown };
+  const page = document.querySelector('[data-ir-page]') as HTMLElement & { contract: unknown };
   const seen = new MutationObserver(records => (spent.records += records.length));
-  definePage();
-  page.contract = layer;
+  if (page.localName === 'ir-page') {
+    definePage();
+    page.contract = layer;
+  } else {
+    // As a framework does: the page is drawn in one effect, and its data is handed over again in the next.
+    const names = Object.keys(given).map(call => call.split('.')[0] as string);
+    const status = Object.fromEntries(names.map(name => [name, 'ready' as const]));
+    const data = (): Record<string, unknown> => Object.fromEntries(names.map(name => [name, given[`${name}.list`]]));
+    layer.enter(PAGE);
+    const drawn = made.whileDrawing(() => drawPage(page, { page: PAGE, language: 'en', data: data(), status, state: layer.state.get(), inSteps: true, onAction: request => layer.run(request) }));
+    drawn.loaded(data(), { ...status }, layer.state.get());
+    const live = (): void => void (spent.live = performance.now() - from);
+    if (page.hasAttribute('data-ir-drawing')) new MutationObserver((_, watch) => (watch.disconnect(), live())).observe(page, { attributeFilter: ['data-ir-drawing'] });
+    else live();
+  }
   setTimeout(() => layer.invalidate(Object.keys(given)));
 }, location.search === '?late' ? 700 : 0);

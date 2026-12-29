@@ -12,6 +12,7 @@
  * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too.
  */
 import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register.ts';
+import { drawingWith } from '../defaults.ts';
 import type { WebDefinition } from '../definition.ts';
 import { ownValue } from '../own.ts';
 import { checkStylesheets } from '../stylesheet.ts';
@@ -60,8 +61,8 @@ const nextTurn = (): Promise<void> => {
  * Defines the atoms on `page` over several turns, and settles when the page can be drawn. Nothing when there are none to wake,
  * so a page drawn in the browser, or a second one a server drew, is drawn at once. `still` says whether it is still wanted.
  */
-export function wakeInTurns(page: ParentNode, { entries }: WebDefinition, still: () => boolean): Promise<void> | undefined {
-  const tags = sleeping(page, entries);
+export function wakeInTurns(page: ParentNode, definition: WebDefinition, still: () => boolean): Promise<void> | undefined {
+  const tags = sleeping(page, definition.entries);
   if (tags.length === 0) return undefined;
   return (async () => {
     await nextTurn();
@@ -73,7 +74,8 @@ export function wakeInTurns(page: ParentNode, { entries }: WebDefinition, still:
         if (!still()) return;
         from = performance.now();
       }
-      defineRegistered(customElements, tags.shift());
+      // They look up their icons as they wake, in this page's definition (issue 421).
+      drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
     }
     await nextTurn();
   })();

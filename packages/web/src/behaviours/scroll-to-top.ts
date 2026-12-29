@@ -25,6 +25,19 @@ export const behaviour: Behaviour = {
       marked = box;
       setAttr(marked, 'data-ir-at-top', window.scrollY > window.innerHeight / 2 ? undefined : '');
     };
+    /**
+     * Looks once the page has been laid out for its next frame. Asking in the turn that draws the page would have the browser style
+     * and lay out all of it at once, about 40 ms on a slow phone, and then again (issue 441). It is still before that frame is painted.
+     */
+    let asked: number | undefined;
+    const soon = (): void => {
+      if (typeof requestAnimationFrame !== 'function') place();
+      else
+        asked ??= requestAnimationFrame(() => {
+          asked = undefined;
+          place();
+        });
+    };
     const go = (): void => {
       if (context.control().hasAttribute('data-ir-disabled')) return;
       const page = element.closest<HTMLElement>('[data-ir-page]') ?? document.body;
@@ -44,11 +57,13 @@ export const behaviour: Behaviour = {
           window.addEventListener('resize', tell, { passive: true });
         }
         told.add(place);
-        place();
+        soon();
       },
       detach() {
         element.removeEventListener('click', go);
         told.delete(place);
+        if (asked !== undefined) cancelAnimationFrame(asked);
+        asked = undefined;
         marked.removeAttribute('data-ir-at-top');
         if (told.size > 0) return;
         window.removeEventListener('scroll', tell);

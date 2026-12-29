@@ -1,6 +1,16 @@
 {
-  "middle": {
-    "longest task from the wake on": [120, "Atoms wake a few at a time, so no turn holds a slow phone for long: 48 to 72 ms seen. Waking the whole page at once took 165 to 177 ms."],
-    "blocking from the wake on": [100, "The time past 50 ms in each task, added up: 0 to 8 ms seen. Waking the whole page at once blocked for 179 to 202 ms."]
+  "ir-page": {
+    "longest task from the wake on": [150, "87 to 99 ms seen. One pass over the whole page is left in it, 80 to 90 ms: a bar says what room it takes on the page's root, and all of the page inherits that. With two bars measured one after the other there were two passes, and 176 to 197 ms."],
+    "blocking from the wake on": [110, "The time past 50 ms in each task, added up: 38 to 50 ms seen. It was 126 to 147 ms with two passes."],
+    "style, from the wake on": [150, "81 to 92 ms seen, which is that one pass. It was 170 to 189 ms with two passes."]
+  },
+  "drawPage": {
+    "longest task from the wake on": [150, "85 to 104 ms seen. One pass over the whole page is left in it, 80 to 90 ms: a bar says what room it takes on the page's root, and all of the page inherits that. It was 176 to 191 ms when `drawPage` woke every atom in one turn and there were two passes."],
+    "blocking from the wake on": [110, "The time past 50 ms in each task, added up: 35 to 54 ms seen. It was 234 to 250 ms when `drawPage` woke every atom in one turn."],
+    "style, from the wake on": [150, "82 to 96 ms seen, which is that one pass. It was 168 to 183 ms with two passes."]
+  },
+  "site": {
+    "longest task": [150, "80 to 98 ms seen: evaluating the site's own script. It was 261 to 314 ms, in the task that drew the page over what was there."],
+    "blocking": [150, "The time past 50 ms in each task from the start of the load, added up: 56 to 102 ms seen. It was 243 to 324 ms."]
   }
 }

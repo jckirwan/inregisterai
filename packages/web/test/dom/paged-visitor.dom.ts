@@ -172,6 +172,26 @@ his.loaded(data, { books: 'ready' }, hers);
 his.update(hers);
 await settle();
 report['olderState'] = /ana row 9/.test(host.textContent ?? '');
+// A page a server drew for the first visitor, still waking when they leave: what the server drew goes at once, with what was
+// typed on it, and nothing handed over for them is drawn (0147).
+const { register } = await import('../../src/blocks/register.ts');
+who = 'ana';
+await third.visitor.check();
+register({ name: 'late-atom', element: class extends HTMLElement {} } as never);
+const later = { ...built, entries: { ...(built as never as { entries: object }).entries, 'late-atom': { name: 'late-atom', level: 'atom', kind: 'coded' } } };
+const served = document.createElement('div');
+served.dataset['irPage'] = 'books-page';
+served.innerHTML = '<ir-late-atom>ana row 9</ir-late-atom><input name="q">';
+document.body.append(served);
+(served.querySelector('input') as HTMLInputElement).value = 'ana private words';
+const waking = drawPage(served, { ...given, definition: later as never, state: third.state.get(), inSteps: true });
+report['waking'] = served.hasAttribute('data-ir-drawing') && /ana row 9/.test(served.textContent ?? '');
+await third.visitor.signOut();
+waking.update(third.state.get());
+report['leftWaking'] = { hers: /ana row 9/.test(served.textContent ?? ''), typed: [...served.querySelectorAll('input')].some(one => one.value === 'ana private words'), drawing: served.hasAttribute('data-ir-drawing'), drawn: served.childElementCount > 0 };
+waking.loaded(data, { books: 'ready' }, hers);
+await settle();
+report['lateWaking'] = /ana row 9/.test(served.textContent ?? '');
 report['errors'] = [...new Set(errors)];
 console.log(JSON.stringify(report));
 process.exit(0);
