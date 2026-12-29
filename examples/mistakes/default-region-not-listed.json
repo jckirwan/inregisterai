@@ -1,0 +1,7 @@
+{
+  "story": "An AI tool changed the default region to Australia, but did not add Australia to the regions the site writes for.",
+  "manifest": {
+    "regions": ["NZ"],
+    "defaultRegion": "AU"
+  }
+}

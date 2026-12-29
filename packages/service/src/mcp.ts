@@ -113,11 +113,14 @@ const changeShape = {
       files: z.array(z.string()).optional().describe('Stored files to remove, by sha256. One a font or an image still names is refused. The check names unused ones (IR831)'),
       brands: z.array(z.string()).optional().describe('Brands to take out. Only the maintainer may (IR907), never the default brand, and not while anything uses it (IR909)'),
       steps: z.record(z.string(), z.array(z.union([z.string(), z.number()]))).optional().describe('steps[scale] = [steps to take out]. Only the maintainer may, and not while anything uses one'),
+      regions: z.array(z.string()).optional().describe('Regions to take out. Only the maintainer may, and never the default one'),
     })
     .optional()
     .describe('Things to take out'),
   cleanUp: z.union([z.literal('list'), z.array(z.string())]).optional().describe('The clean-up of unused files, sent alone: "list" gives the stored files nothing has named since they were uploaded and writes nothing; then send their hashes to take those out'),
   languages: z.array(z.string()).optional().describe('Languages to add, such as ["es"]. Give every word in the new language in the same change'),
+  regions: z.array(z.string()).optional().describe('Regions to add, such as ["NZ", "AU"]: two capital letters, or the three digits of a wider area such as "419". Dates, money and numbers are written for the region a page is given'),
+  defaultRegion: z.union([z.string(), z.null()]).optional().describe('The region a page is written for when nobody gives it one: one of the regions. null for none'),
   content: z.record(z.string(), z.record(z.string(), z.unknown())).optional().describe('content[content key][language] = what a page says, for a page whose content is kept in the definition'),
   brands: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('brands[brand]["--setting"] = value. null removes a setting. The brand "shared" is the shared file. A new name, such as "draft-dark", adds a brand when it is sent with every setting the default brand sets (its --palette- values may be its own)'),
   dark: z.record(z.string(), z.record(z.string(), z.union([z.string(), z.null()]))).optional().describe('dark[brand]["--setting"] = value: a brand\'s dark side, only what differs when the reader wants dark. Colours, gradients, shadows and images, with "--color-scheme": "dark". null removes a setting'),
@@ -157,7 +160,7 @@ export function mcpServer(registry: Registry, version: string, liveUrl?: string,
   server.registerTool(
     'find',
     {
-      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", icon names, for a word such as "trash" or "more", and the brands, scale steps, APIs and maps, for a search that names one or its kind. Use this before building anything: the block may already exist, or a recipe may cover it.',
+      description: 'Search the shared list of blocks, composites and pages by what you need, such as "download link", and the recipes (ready compositions a site registers, each matching a shadcn/ui or MUI component, such as "dialog" or "Autocomplete"), the api and sign-in recipes (code a site adds to use its own tool or sign-in, such as "GraphQL", "Redux", "Laravel" or "sign in with Microsoft"), and the helpers, which work a value out, such as "tone" or "sort", icon names, for a word such as "trash" or "more", and the brands, scale steps, regions, APIs and maps, for a search that names one or its kind. Use this before building anything: the block may already exist, or a recipe may cover it.',
       // A search is a few words. A long one costs work for every name searched, so it is refused.
       inputSchema: z.object({ query: z.string().max(MAX_QUERY, { error: `A search is at most ${MAX_QUERY} characters. Say what you need in a few words.` }) }),
       annotations: { readOnlyHint: true },

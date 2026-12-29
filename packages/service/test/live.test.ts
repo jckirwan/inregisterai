@@ -230,6 +230,28 @@ describe('HTTP', () => {
     expect(reply.body).not.toContain('Your name');
   });
 
+  test('?region= serves a listed region, a page with none is written for the default one, and both follow a change (0156)', async () => {
+    const { registry, live: own } = await start();
+    const day = { name: 'day-page', level: 'page', kind: 'composition', route: '/demo/day', purpose: 'A day.', composition: [{ heading: { rank: 1, text: '#nav.home' } }, { 'date-time': { value: '2026-02-03' } }] };
+    const first = registry.register({ regions: ['NZ', 'US'], cards: [day] } as unknown as Change);
+    expect(first.problems.filter(problem => problem.severity === 'error')).toEqual([]);
+    expect((await get(own, '/pages/day-page')).body).toContain('February 3, 2026');
+    const reply = await get(own, '/pages/day-page?region=NZ');
+    expect(reply.body).toContain('3 February 2026');
+    expect(reply.body).toContain('page:day-page:en:NZ');
+    expect((await get(own, '/pages/day-page?region=GB')).status).toBe(404);
+    expect((await get(own, '/state/page:day-page:en:GB')).status).toBe(404);
+    expect((await get(own, '/state/page:day-page:en:NZ:more')).status).toBe(404);
+    const client = new Client(own.url);
+    await client.open();
+    client.subscribe('page:day-page:en');
+    await client.settle('page:day-page:en');
+    expect(registry.register({ defaultRegion: 'NZ' }).accepted).toBe(true);
+    await client.until(() => client.states('page:day-page:en').at(-1)?.value?.includes('3 February 2026') === true, 'the page for the default region');
+    expect((await get(own, '/pages/day-page?region=US')).body).toContain('February 3, 2026');
+    await client.close();
+  });
+
   test('a served page preloads its brand\'s fonts before the stylesheet', async () => {
     const state = JSON.parse((await get(live, '/state/definition')).body) as { value: string };
     const preload = (JSON.parse(state.value) as { fonts: { preload: Record<string, string[]> } }).fonts.preload;

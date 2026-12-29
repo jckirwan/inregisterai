@@ -15,6 +15,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - An action may name the `version` field of its call's answer, beside `invalidates`: the version its change made. When the backend's signal reaches the page before the action's own answer, the page has asked already, and it does not ask again if what it got has that version. So an action and its signal are one request in either order ([guide](docs/using-in-a-site.md), [0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #459).
 - IR688: an action's `version` must name a text or a number at the top of what its writing call returns, and a call in its `invalidates` must name a `changes.version`.
 - IR723: a site's own atom draws one new thing. It may give a reason in `alsoMakes` for the parts of one of the product's atoms, such as a chart's own list of figures. A whole atom, such as a heading or a picture, or parts of two atoms, is a block, and is refused, as is a plain element given a role such as `button`. Write it as a composition ([0137](docs/decisions/0137-a-sites-atom-and-also-makes.md), #464).
+- Regions register through the door, as languages do ([0156](docs/decisions/0156-regions-register-through-the-door.md), #485). `regions` and `defaultRegion` in `inregister.json`, both optional, say which regions a site writes for and which one a page is for when nobody gives it one. `ir-page` takes a `region`, the registry serves `/pages/<name>?region=NZ`, and `find` and `get` show the regions. A code that is not a region is refused (IR228), and so is a default that is not listed (IR229).
 
 ### Changed
 
@@ -25,6 +26,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- `amount`, `date-time`, the days of a calendar and the count on a button or a link are written for the page's region. They read the language alone. They also follow when the language of an open page changes (#485).
 - An image a server drew keeps its `<img>` when the page wakes, so its file is not asked for twice. `load` and `error` are still said when the file came, or failed, before the page woke (#443).
 - Text typed into a field before a page a server drew has woken is kept in a part with a shadow root of its own too, and so is focus. A password or a one-time code is still never kept (#440).
 - `slides`, `disclose`, `anchor-position`, `hover-tip`, `select-one`, `overlay`, `image` and `rich-text` no longer make the browser style and lay out the whole page in the turn that draws it (#445).

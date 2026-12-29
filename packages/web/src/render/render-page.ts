@@ -4,6 +4,7 @@ import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
 import { defineRegistered } from '../blocks/register.ts';
+import { redrawMoved } from '../blocks/early.ts';
 import { nextTurn, wakeInTurns } from './wake.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
@@ -529,7 +530,9 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
   drawingWith(source, defineRegistered, page.name);
 
   const id = options.language ?? source.manifest.defaultLanguage;
-  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };
+  // The reader's region, or else the one the definition writes for when a page is given none (0156).
+  const locale = localeOf(id, options.region || source.manifest.defaultRegion);
+  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale, formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), id);
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const given = options.state ?? initialState(source.contract.state);
@@ -549,7 +552,11 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
   // A page drawn into this element by someone else, such as a server, is known by its name, so what was typed on it is kept.
   const foreign = !ours && target.dataset.irPage === page.name ? (typed ?? keepTyped(target)) : undefined;
 
+  const spoke = { language: target.getAttribute('lang'), locale: target.getAttribute('data-ir-locale') };
   setMark(target, 'lang', id);
+  // The atoms that write a value on their own read it here, beside the language.
+  setMark(target, 'data-ir-locale', locale === id ? undefined : locale);
+  const regionMoved = spoke.locale !== target.getAttribute('data-ir-locale');
   setMark(target, 'dir', isRightToLeft(source, id) ? 'rtl' : 'ltr');
   setMark(target, 'data-ir-page', page.name);
   for (const name of PAGE_CLASSES) if (!target.classList.contains(name)) target.classList.add(name);
@@ -566,6 +573,8 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     held.card = page;
     held.search = options.address;
     refresh(target, held);
+    // No setting of an amount or a date changes with the language or the region, so the atoms that wrote one are asked.
+    if (regionMoved || spoke.language !== id) redrawMoved(target);
   } else {
     // The behaviours of a page drawn here before let go of the page they were on.
     if (held !== undefined) {
@@ -591,6 +600,8 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
       for (const block of target.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
       arrange(target, held.root.nodes());
+      // Drawn by a server that wrote for another region than this page is given.
+      if (regionMoved) redrawMoved(target);
     } else {
       if (adopt !== undefined) {
         // The server drew something else, such as an older definition: the page is drawn fresh, as before.

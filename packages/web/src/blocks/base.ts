@@ -2,7 +2,7 @@ import { nextId } from './ids.ts';
 import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
-import { EARLY } from './early.ts';
+import { EARLY, MOVED } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
@@ -144,12 +144,13 @@ export abstract class IrBlock extends ElementBase {
    * off the page, in the language the drawer names. Going on the page then changes nothing, and no node is taken out and put back
    * as the page first appears.
    */
-  [EARLY](language: string | undefined): void {
+  [EARLY](language: string | undefined, locale?: string): void {
     if (this.#ready || this.isConnected) return;
     this.#upgrade();
     // Marked off the page, so the browser has no style to work out again for the mark when the block goes on.
     markAtom(this);
     this.#given = language;
+    this.#givenLocale = locale;
     this.#ready = true;
     this.#early = true;
     this.update();
@@ -159,7 +160,7 @@ export abstract class IrBlock extends ElementBase {
     for (const inner of this.querySelectorAll('*')) {
       if (!(inner instanceof IrBlock)) continue;
       this.#madeBlocks = true;
-      inner[EARLY](language);
+      inner[EARLY](language, locale);
     }
   }
 
@@ -168,6 +169,8 @@ export abstract class IrBlock extends ElementBase {
 
   /** The language the page drawer said the block is drawn in, for a block drawn before it is on the page. */
   #given: string | undefined;
+  /** The same with the page's region (0156), such as `en-NZ`. */
+  #givenLocale: string | undefined;
 
   /** Drawn off the page, and not on the page yet. */
   #early = false;
@@ -180,14 +183,27 @@ export abstract class IrBlock extends ElementBase {
 
   /** The language the block last drew in, when it read one (`language()`). */
   #language: string | undefined;
+  /** The locale the block last wrote a value for, when it wrote one (`locale()`). */
+  #locale: string | undefined;
 
-  /** Whether the language around the block is not the one it last drew in, as when it was drawn off the page. */
+  /** Whether the language or region around the block is not the one it last drew in, as when it was drawn off the page. */
   #languageMoved(): boolean {
-    return this.#language !== undefined && this.#language !== this.#languageHere();
+    return (this.#language !== undefined && this.#language !== this.#languageHere()) || (this.#locale !== undefined && this.#locale !== this.#localeHere());
+  }
+
+  /** The page calls it when its language or region has changed. A block that read neither, or drew in them already, is left as it is. */
+  [MOVED](): void {
+    if (this.#languageMoved()) this[REDRAW]();
   }
 
   #languageHere(): string {
     return this.closest('[lang]')?.getAttribute('lang') || (this.isConnected ? undefined : this.#given) || navigator.language;
+  }
+
+  /** The page says its locale beside its `lang`, as `data-ir-locale`, when it has a region. A part with a `lang` of its own has none. */
+  #localeHere(): string {
+    const around = this.closest('[lang]');
+    return around?.getAttribute('data-ir-locale') || (around === null && !this.isConnected ? this.#givenLocale : undefined) || this.#languageHere();
   }
 
   attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
@@ -528,10 +544,16 @@ export abstract class IrBlock extends ElementBase {
     return Number.isFinite(value) ? value : undefined;
   }
 
-  /** The language of the page around the block, for the browser's own `Intl` formatting. */
+  /** The language of the page around the block, such as `en`: which words and pictures are its own. To write a value, use `locale()`. */
   protected language(): string {
     this.#language = this.#languageHere();
     return this.#language;
+  }
+
+  /** The language of the page around the block with the page's region, such as `en-NZ`, for the browser's own `Intl` formatting. */
+  protected locale(): string {
+    this.#locale = this.#localeHere();
+    return this.#locale;
   }
 
   /** Sets an attribute when there is a value for it, and takes it away when there is not. */

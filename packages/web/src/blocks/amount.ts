@@ -43,7 +43,7 @@ export class IrAmount extends IrBlock {
   #format(value: number): string {
     const kind = this.choice('kind', KINDS, 'number');
     const currency = this.getAttribute('currency') ?? '';
-    return formatWith({ kind: kind === 'money' && currency === '' ? 'number' : kind, ...(currency === '' ? {} : { currency }) }, value, {}, { locale: this.language(), words: {} });
+    return formatWith({ kind: kind === 'money' && currency === '' ? 'number' : kind, ...(currency === '' ? {} : { currency }) }, value, {}, { locale: this.locale(), words: {} });
   }
 }
 

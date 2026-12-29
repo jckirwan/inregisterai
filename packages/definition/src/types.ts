@@ -730,6 +730,13 @@ export interface Manifest {
   readonly languages: readonly string[];
   readonly defaultLanguage: string;
   readonly rightToLeft: readonly string[];
+  /**
+   * The regions this company writes for (0156), such as `NZ` and `AU`: two capital letters, or the three digits of a wider
+   * area such as `419`. A region is the reader's or the page's, never a brand's. Left out, the language alone decides.
+   */
+  readonly regions?: readonly string[];
+  /** The region a page is written for when nobody gives it one. One of `regions`. */
+  readonly defaultRegion?: string;
   /** The targets this company ships to, such as `web`. The check warns when a page uses something one of them cannot draw. */
   readonly targets?: readonly string[];
   /** Folders outside the definition that hold more registrations, relative to the definition folder. */
@@ -773,7 +780,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */

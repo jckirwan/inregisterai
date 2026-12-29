@@ -85,7 +85,7 @@ export class IrLink extends IrBlock {
     const tone = this.scaleStep('badgetone', '');
     badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ${atEnd ? 'ir:ms-auto' : ''} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     badge.dataset.irCount = '';
-    badge.textContent = new Intl.NumberFormat(this.language()).format(count);
+    badge.textContent = new Intl.NumberFormat(this.locale()).format(count);
     const heard = document.createElement('span');
     heard.className = 'ir:sr-only';
     heard.textContent = said;

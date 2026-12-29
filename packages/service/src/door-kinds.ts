@@ -133,7 +133,17 @@ export function apiMapProblems(apis: unknown, maps: unknown): Problem[] {
 
 const firstSentence = (text: unknown): string => (typeof text === 'string' ? (text.split(/(?<=\.)\s/)[0] ?? '') : '');
 
-/** The brands, scales, APIs and maps with exactly this name, as `get` gives them. */
+/** What a region is called in English, for the reader of an answer. */
+const regionName = (id: string): string => {
+  try {
+    return new Intl.DisplayNames(['en'], { type: 'region' }).of(id) ?? id;
+  } catch {
+    // A file changed by hand may hold a code the platform cannot read. The check says so (IR228).
+    return id;
+  }
+};
+
+/** The brands, regions, scales, APIs and maps with exactly this name, as `get` gives them. */
 export function kindsNamed(definition: Definition, name: string): Got[] {
   const out: Got[] = [];
   const locked = false;
@@ -145,6 +155,10 @@ export function kindsNamed(definition: Definition, name: string): Got[] {
       const differs = sideOf(definition, name, side);
       if (differs !== undefined) out.push({ name, file: sideFile(name, side), locked, note: `The ${SIDE_WORDS[side]} of brand "${name}": only what differs when the reader ${SIDE_READERS[side]}. Change it with register { "${side}": { "${name}": { "--setting": "value" } } }, and null takes a setting out.`, card: differs });
     }
+  }
+  if (definition.manifest.regions?.includes(name) === true) {
+    const standard = name === definition.manifest.defaultRegion;
+    out.push({ name, file: 'inregister.json: regions', locked, note: `A region${standard ? ', the default one: a page given no region is written for it' : ''}. Dates, money and numbers are written for the region a page is given. Give it to a page with <ir-page region="${name}">. It is the reader's or the page's, never a brand's.${standard ? '' : ` Make it the default with register { "defaultRegion": "${name}" }.`}`, card: { region: name, name: regionName(name) } });
   }
   const scale = ownValue(definition.scales, name);
   if (scale !== undefined) {
@@ -174,7 +188,7 @@ const MOST_MORE = 40;
 const ANY_RULE = ['validate field', 'validate input', 'field validation', 'form validation'];
 
 /**
- * The brands, scales, APIs and maps a search asks for, as the lines `find` adds. Every word of the search must fit, and one
+ * The brands, regions, scales, APIs and maps a search asks for, as the lines `find` adds. Every word of the search must fit, and one
  * of them must be its name or its kind, so a search for a block is not filled with them.
  */
 export function findKinds(definition: Definition, query: string): string {
@@ -201,6 +215,7 @@ export function findKinds(definition: Definition, query: string): string {
     lines('Constraints this site named', ['constraint', 'constraints', 'validation'], Object.entries(contract.constraints ?? {}).map(([name, constraint]) => ({ name, words: constraint.rule, line: `${name}: ${constraint.rule}` }))),
     lines('Brands', ['brand', 'brands', 'theme'], manifest.brands.map(id => ({ name: id, words: manifest.brandNames[id] ?? '', line: `${id}: ${manifest.brandNames[id] ?? id}${id === manifest.defaultBrand ? ' (default)' : ''}${SIDE_NAMES.filter(side => sideOf(definition, id, side) !== undefined).map(side => `, has a ${SIDE_WORDS[side]}`).join('')}` }))),
     lines('Scales of named steps', ['scale', 'scales', 'step', 'steps'], Object.entries(scales).map(([name, scale]) => ({ name, words: (scale as { purpose?: string }).purpose ?? '', line: `${name}: ${scale.steps.join(', ')}. ${firstSentence((scale as { purpose?: string }).purpose)}` }))),
+    lines('Regions', ['region', 'regions', 'locale', 'country'], (manifest.regions ?? []).map(id => ({ name: id, words: regionName(id), line: `${id}: ${regionName(id)}${id === manifest.defaultRegion ? ' (default)' : ''}` }))),
     lines('APIs', ['api', 'apis', 'backend'], Object.entries(contract.apis ?? {}).map(([name, api]) => ({ name, words: api.purpose ?? '', line: `${name}: ${firstSentence(api.purpose)}` }))),
     lines('Maps from an answer to a shape', ['map', 'maps'], Object.entries(contract.maps ?? {}).map(([name, map]) => ({ name, words: `${map.purpose ?? ''} ${map.from}`, line: `${name}: from ${map.from}. ${firstSentence(map.purpose)}` }))),
   ].join('');

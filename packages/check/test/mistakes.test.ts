@@ -86,6 +86,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
+  'region-that-is-not-one.json': ['IR228'],
+  'default-region-not-listed.json': ['IR229'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
   'state-in-a-composite.json': ['IR303'],

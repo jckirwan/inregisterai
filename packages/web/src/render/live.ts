@@ -528,7 +528,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   addresses.set(element, addressOf(scope));
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
-  if (adopted === undefined) drawEarly(element, drawing.language.id);
+  if (adopted === undefined) drawEarly(element, drawing.language.id, drawing.language.locale);
   hear([element]);
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);

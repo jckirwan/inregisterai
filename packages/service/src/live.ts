@@ -13,6 +13,7 @@
  *   index                      every piece of the definition with its hash, and the salt: what a site follows (0124)
  *   def:<piece>                one piece of the definition with its hash (see pieces.ts in packages/definition)
  *   page:<name>:<language>     one page, drawn to HTML
+ *   page:<name>:<language>:<region>   the same, written for one of the definition's regions
  *   changed:<call>[:<hash>]    a count that goes up each time the backend says a call's data changed (never the data).
  *                              On one entry's key, `<count>:<tag>` when its signals since the last send all gave one version (0148)
  *
@@ -441,10 +442,12 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       const piece = pieces().get(key.slice(PIECE_PREFIX.length));
       return piece === undefined ? undefined : JSON.stringify(piece);
     }
-    const [kind, name, language] = key.split(':');
+    const [kind, name, language, region, ...more] = key.split(':');
     if (kind !== 'page' || name === undefined || language === undefined || pageCard(name) === undefined) return undefined;
     if (!registry.definition.manifest.languages.includes(language)) return undefined;
-    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, data: cannedData(name), ...handedContent(name) });
+    // Only a region the definition lists has a page of its own, so nobody can have it draw and hold pages without end.
+    if (more.length > 0 || (region !== undefined && registry.definition.manifest.regions?.includes(region) !== true)) return undefined;
+    return options.draw({ definition: webDefinition(registry.definition, generatorOptions), page: name, language, ...(region === undefined ? {} : { region }), data: cannedData(name), ...handedContent(name) });
   };
 
   const send = (socket: WebSocket, message: Readonly<Record<string, unknown>>): void => {
@@ -633,9 +636,9 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     return made;
   };
 
-  const document = async (name: string, language: string, brand: string, live: boolean, pageOrigin?: string): Promise<string | undefined> => {
+  const document = async (name: string, language: string, region: string | undefined, brand: string, live: boolean, pageOrigin?: string): Promise<string | undefined> => {
     // The card, the page and the stylesheet are read in one turn, so they all come from the same version of the registry.
-    const pageKey = `page:${name}:${language}`;
+    const pageKey = `page:${name}:${language}${region === undefined ? '' : `:${region}`}`;
     const read = await inTurn(async () => ({
       card: pageCard(name),
       page: states.get(pageKey) ?? (await refresh(pageKey)),
@@ -661,7 +664,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
 ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}\n`}<style id="ir-stylesheet">${sheet.value.replace(/<\/style/gi, '<\\/style')}</style>
 </head>
 <body>
-<div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(`page:${name}:${language}`)}</script>` : ''}
+<div id="ir-page">${page.value}</div>${live ? `\n<script>${liveScript(pageKey)}</script>` : ''}
 </body>
 </html>
 `;
@@ -969,7 +972,9 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       const language = url.searchParams.get('lang') ?? manifest.defaultLanguage;
       const brand = url.searchParams.get('brand') ?? manifest.defaultBrand;
       if (!manifest.brands.includes(brand)) return answer(response, 404, 'text/plain', `There is no brand called "${brand}". The brands are ${manifest.brands.join(', ')}.`);
-      const html = await document(parts[1], language, brand, url.searchParams.get('live') !== '0', request.headers.host === undefined ? undefined : `${local(request.headers.host) ? 'http' : 'https'}://${request.headers.host}`);
+      const region = url.searchParams.get('region') ?? undefined;
+      if (region !== undefined && manifest.regions?.includes(region) !== true) return answer(response, 404, 'text/plain', `There is no region called "${region}". ${manifest.regions === undefined ? 'This definition has no regions.' : `The regions are ${manifest.regions.join(', ')}.`}`);
+      const html = await document(parts[1], language, region, brand, url.searchParams.get('live') !== '0', request.headers.host === undefined ? undefined : `${local(request.headers.host) ? 'http' : 'https'}://${request.headers.host}`);
       if (html === undefined) return answer(response, 404, 'text/plain', `There is no page called "${parts[1]}" in the language "${language}".`);
       return answer(response, 200, 'text/html', html);
     }
