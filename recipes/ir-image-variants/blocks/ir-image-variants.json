@@ -1,0 +1,44 @@
+{
+  "name": "ir-image-variants",
+  "kind": "variants",
+  "block": "image",
+  "as": "ir",
+  "purpose": "Looks for a picture: rounded, a circle, a small square and a framed one.",
+  "aliases": [
+    "image variants",
+    "thumbnail",
+    "framed picture"
+  ],
+  "variants": {
+    "rounded": {
+      "purpose": "The corners of a card.",
+      "settings": {
+        "round": "card"
+      }
+    },
+    "circle": {
+      "purpose": "A circle, such as a face on a team page.",
+      "settings": {
+        "ratio": "square",
+        "round": "round"
+      }
+    },
+    "thumb": {
+      "purpose": "A small square with the corners of a control, such as a product in a list.",
+      "settings": {
+        "width": "thumb",
+        "ratio": "square",
+        "round": "control"
+      }
+    },
+    "framed": {
+      "purpose": "A mount round the picture on a raised surface, with a thin ring, such as a logo or a screenshot.",
+      "settings": {
+        "backing": "raised",
+        "padding": 3,
+        "round": "card",
+        "ring": "thin"
+      }
+    }
+  }
+}

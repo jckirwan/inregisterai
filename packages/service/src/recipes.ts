@@ -171,6 +171,9 @@ const split = (text: string): string[] =>
     .split(/[^a-z0-9]+/)
     .filter(word => word !== '');
 
+/** A variant set (0063): looks for one atom, which `find` lists already. On a tie it comes after a recipe that does a job. */
+const isLooks = (recipe: Recipe): boolean => recipe.card['kind'] === 'variants';
+
 /** Recipes that fit a search, best first: by name, other name, the library component it matches, or its purpose. */
 export function findRecipes(recipes: readonly Recipe[], query: string): Recipe[] {
   const wanted = split(query);
@@ -193,7 +196,7 @@ export function findRecipes(recipes: readonly Recipe[], query: string): Recipe[]
   });
   return scored
     .filter(item => item.score > 0)
-    .sort((a, b) => b.score - a.score || a.recipe.name.localeCompare(b.recipe.name))
+    .sort((a, b) => b.score - a.score || Number(isLooks(a.recipe)) - Number(isLooks(b.recipe)) || a.recipe.name.localeCompare(b.recipe.name))
     .slice(0, 6)
     .map(item => item.recipe);
 }

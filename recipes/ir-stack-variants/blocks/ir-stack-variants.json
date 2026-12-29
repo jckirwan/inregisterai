@@ -1,0 +1,38 @@
+{
+  "name": "ir-stack-variants",
+  "kind": "variants",
+  "block": "stack",
+  "as": "ir",
+  "purpose": "Looks for a stack drawn on a surface of its own: a panel, a dark panel and one that floats.",
+  "aliases": [
+    "stack variants",
+    "panel look"
+  ],
+  "variants": {
+    "panel": {
+      "purpose": "A raised surface with the corners of a card and room inside.",
+      "settings": {
+        "surface": "raised",
+        "round": "card",
+        "padding": 5
+      }
+    },
+    "inverse": {
+      "purpose": "The inverse surface, whose words, links and buttons read on it, with the corners of a card.",
+      "settings": {
+        "surface": "inverse",
+        "round": "card",
+        "padding": 5
+      }
+    },
+    "floating": {
+      "purpose": "An overlay surface with a deep shadow, such as a box over a map.",
+      "settings": {
+        "surface": "overlay",
+        "round": "card",
+        "padding": 4,
+        "shadow": "floating"
+      }
+    }
+  }
+}
