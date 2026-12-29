@@ -25,8 +25,8 @@ export interface SiteRun {
   readonly [name: string]: number;
 }
 
-/** Builds the demo site, unless `built` says it is there, and loads its landing page `runs` times. */
-export async function siteRuns(runs: number, built: boolean): Promise<SiteRun[]> {
+/** Builds the demo site, unless `built` says it is there, and loads its landing page `runs` times, the processor `slower` times slower. */
+export async function siteRuns(runs: number, built: boolean, slower: number): Promise<SiteRun[]> {
   if (!built) {
     const env: Record<string, string | undefined> = { ...process.env };
     // The site by itself, with no registry to follow.
@@ -53,7 +53,7 @@ export async function siteRuns(runs: number, built: boolean): Promise<SiteRun[]>
     try {
       const seen: SiteRun[] = [];
       for (let run = 0; run < runs; run += 1) {
-        const { tasks, awake } = await browser.visit<{ tasks: { at: number; ms: number }[]; awake: boolean }>({ address: `http://localhost:${server.port}/`, before: BEFORE, read: READ, settle: SETTLE, slower: 4 });
+        const { tasks, awake } = await browser.visit<{ tasks: { at: number; ms: number }[]; awake: boolean }>({ address: `http://localhost:${server.port}/`, before: BEFORE, read: READ, settle: SETTLE, slower });
         // A page that never woke has no long task either, and must not pass for a quick one.
         if (!awake) throw new Error('The demo site\'s landing page was not awake when it was read.');
         seen.push({

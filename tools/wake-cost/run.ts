@@ -23,6 +23,7 @@ import { blockElementNames, blocksStylesheet } from '../../packages/release/src/
 import { firstStyles } from '../../packages/web/src/server/first-styles.ts';
 import { PAGE } from './page.ts';
 import { siteRuns } from './site.ts';
+import { slowedLike, workTakes } from '../browser/speed.ts';
 
 const args = process.argv.slice(2);
 const has = (name: string): boolean => args.includes(`--${name}`);
@@ -75,6 +76,9 @@ interface TraceEvent { readonly name: string; readonly ts: number; readonly dur?
 interface Run { readonly [name: string]: number }
 
 const middle = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+// Four times slower on the machine the budgets were set on, and as slow as that here.
+const took = await workTakes();
+const slower = slowedLike(4, took);
 const browser = await chromium.launch();
 const seenRuns = new Map<string, Run[]>();
 let largest = '';
@@ -86,7 +90,7 @@ try {
     const page = await context.newPage();
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
     const session = await context.newCDPSession(page);
-    await session.send('Emulation.setCPUThrottlingRate', { rate: 4 });
+    await session.send('Emulation.setCPUThrottlingRate', { rate: slower });
     await session.send('Network.enable');
     await session.send('Network.emulateNetworkConditions', { offline: false, latency: 150, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
     await page.addInitScript(() => {
@@ -162,13 +166,13 @@ try {
   rmSync(out, { recursive: true, force: true });
 }
 
-if (wanted.includes('site')) seenRuns.set('site', await siteRuns(RUNS, has('built')));
+if (wanted.includes('site')) seenRuns.set('site', await siteRuns(RUNS, has('built'), slower));
 
 // The middle of the runs is held to a budget, so the cost that issues 422 and 441 took out cannot come back unseen.
 const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as Record<(typeof WAYS)[number], Record<string, [number, string]>>;
 const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page" } as const;
 let over = 0;
-console.log(`Processor slowed 4 times, 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most${shown === 0 ? '' : `. The page has ${shown} elements`}.`);
+console.log(`Processor slowed ${slower} times: a fixed piece of work takes ${took.toFixed(1)} ms here, and this is as slow as 4 times on the machine the budgets were set on. 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most${shown === 0 ? '' : `. The page has ${shown} elements`}.`);
 for (const way of wanted) {
   const runs = seenRuns.get(way) ?? [];
   console.log(`\n${TITLES[way]}:`);
