@@ -16,11 +16,7 @@
       },
       "parity": {
         "visual": 16.35,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G014",
-          "G025"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-button-reference.webp",

@@ -8,17 +8,17 @@ import { ownValue } from '@inregister/definition';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 
-/** One library component a recipe stands in for, and what was measured against it in the parity harness. */
+/** One library component a recipe stands in for, and what was measured against it by `bun run parity`. */
 export interface RecipeMatch {
   readonly library: string;
   readonly component: string;
   readonly importFrom: string;
-  /** The harness page the figures come from. */
+  /** The page of `tools/parity` the figures come from. */
   readonly page?: string;
   readonly props?: Readonly<Record<string, string>>;
   readonly events?: Readonly<Record<string, string>>;
-  /** Null when the match has no harness page to measure. `reason` then says why. */
-  readonly parity: { readonly visual: number; readonly visualOpen?: number; readonly behaviourDiffs: number; readonly gaps?: readonly string[] } | null;
+  /** Null when the match has no page to measure. `reason` then says why. */
+  readonly parity: { readonly visual: number; readonly visualOpen?: number; readonly behaviourDiffs: number } | null;
   /** Why `parity` is null: what stops it being measured. */
   readonly reason?: string;
   /** Picture paths inside the recipe's folder: the library's, and InRegisterAi's. */
@@ -225,7 +225,7 @@ export function formatRecipes(found: readonly Recipe[], registered: (name: strin
 /** One recipe in full for `get`: what it matches, how close, the card to register, and the call to make. */
 export function formatRecipe(recipe: Recipe, registered: boolean): string {
   const matches = recipe.matches.map(match => {
-    const figures = match.parity === null ? (match.reason === undefined ? 'not measured yet' : `not measured: ${match.reason}`) : `${match.parity.visual}% visual difference${match.parity.visualOpen === undefined ? '' : ` (${match.parity.visualOpen}% open)`}, ${match.parity.behaviourDiffs} behaviour differences${match.parity.gaps === undefined || match.parity.gaps.length === 0 ? '' : `, open gaps ${match.parity.gaps.join(', ')}`}`;
+    const figures = match.parity === null ? (match.reason === undefined ? 'not measured yet' : `not measured: ${match.reason}`) : `${match.parity.visual}% visual difference${match.parity.visualOpen === undefined ? '' : ` (${match.parity.visualOpen}% open)`}, ${match.parity.behaviourDiffs} behaviour differences`;
     const props = match.props === undefined ? [] : Object.entries(match.props).map(([from, to]) => `    ${from} -> ${to}`);
     return [`- ${ownValue(LIBRARY_NAMES, match.library) ?? match.library} ${match.component} (import from ${match.importFrom}): ${figures}.`, ...(props.length === 0 ? [] : ['  Settings:', ...props])].join('\n');
   });

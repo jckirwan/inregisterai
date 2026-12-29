@@ -45,10 +45,7 @@
       },
       "parity": {
         "visual": 26.26,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G024"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-switch-reference.webp",

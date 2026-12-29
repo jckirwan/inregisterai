@@ -158,6 +158,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0159](0159-the-gateway-may-hold-a-calls-stream.md) | Proposed, #399, built and waits for the maintainer: the site's gateway may hold a stream for a call whose token it adds, for as long as the session lasts, within limits | State: API, the gateway |
 | [0164](0164-regions-register-through-the-door.md) | Proposed, #485, built as proposed: `regions` and `defaultRegion` register through the door as languages do, the reader's region wins, and an atom that writes a value reads the page's region | Content, language and region: the content registry |
 | [0165](0165-the-whole-list-of-behaviours.md) | Proposed, #489, built and waits for the maintainer: the closed list of 88 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
+| [0166](0166-parity-is-measured-in-the-repository.md) | Proposed, #510, built as proposed: `bun run parity` measures every recipe's figures again in CI, with the libraries fetched when it runs and each fetched file pinned by its hash | Components: recipes |
 
 ## Status
 

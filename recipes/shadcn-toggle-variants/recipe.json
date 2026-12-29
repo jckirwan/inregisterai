@@ -11,12 +11,7 @@
       },
       "parity": {
         "visual": 0,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G011",
-          "G023",
-          "G032"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-toggle-reference.webp",

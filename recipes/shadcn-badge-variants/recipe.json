@@ -14,10 +14,7 @@
       },
       "parity": {
         "visual": 4.24,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G021"
-        ]
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-badge-reference.webp",

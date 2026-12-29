@@ -2,6 +2,6 @@
   "name": "page-contents",
   "matches": [],
   "parity": null,
-  "reason": "the harness has no page for this, so there is nothing to measure against",
+  "reason": "no page compares it with this yet, so it is not measured",
   "notes": "No shadcn/ui or MUI component does this. Name each part of the page with a region's anchor."
 }

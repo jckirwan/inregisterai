@@ -8,6 +8,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Added
 
+- `bun run parity` measures how close each recipe is to the shadcn/ui or MUI component it matches, and CI fails when a figure in a recipe is not what is measured. The figures and pictures are new ([0166](docs/decisions/0166-parity-is-measured-in-the-repository.md), #510).
 - `generate` can write what a WordPress site needs, for a manifest whose `targets` name `wordpress`: a block type for each composition an editor can use by itself, a form for its settings and words, and each brand's settings as `theme.json` data. It writes files only, and there is no plugin yet ([guide](docs/wordpress.md), #484).
 - A site that saves drawn blocks can tell which to draw again. `POST /draw-blocks` says the pieces each block was drawn from, with the hashes of the registry's index, and `GET /pieces` gives every hash as it is now. `piecesOfBlock` lists them for a server in JavaScript ([guide](docs/hosted-drawing.md#know-what-to-draw-again), #483).
 - `inregister draw` can draw public blocks for a site on another machine, for hosts with no Node. It is off unless started with `--hosted <host name>`, and [0149](docs/decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md) is still proposed. It takes compositions and no page, has a key that can only draw, and keeps nothing. `POST /draw-blocks` draws up to 50 blocks in one ask, beside the site too ([guide](docs/hosted-drawing.md), #482).
@@ -57,6 +58,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- The process that draws pages, for the registry and for `inregister draw`, is given a short list of environment variables and not the service's own, so no key or database address reaches it. `inregister draw --hosted` refuses a draw key that is the project's key when it follows no registry too, and an address that keeps asking without the key cannot fill its log.
 - Text typed into a page a server drew is kept when another page on the same document wakes first. A browser defines an atom for the whole document, so the first page woke the fields of every other one (#481).
 - `GET /state/<key>` for a `changed:` key counts toward the 600 an address may ask for in a minute, as a follow on `/live` does. It had no limit, so anyone could try guessed entries there as fast as they liked (#459).
 - `separatortone` colours the words between the steps of a trail, such as a breadcrumb's. It passed the check and did nothing (#478).

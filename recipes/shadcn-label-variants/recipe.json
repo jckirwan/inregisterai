@@ -6,13 +6,13 @@
       "component": "Label",
       "importFrom": "@/components/ui/label",
       "parity": null,
-      "reason": "There is no harness page for it yet.",
+      "reason": "No page compares it yet.",
       "props": {
         "Label": "field-label variant: shadcn.label"
       }
     }
   ],
   "parity": null,
-  "reason": "There is no harness page for it yet.",
+  "reason": "No page compares it yet.",
   "notes": "A variant set for the field-label atom."
 }

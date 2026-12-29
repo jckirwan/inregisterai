@@ -10,6 +10,14 @@ const DRAW_TIMEOUT = 15_000;
 const FIRST_PAUSE = 1_000;
 const LONGEST_PAUSE = 5_000;
 
+/**
+ * The variables of the service's own environment that a drawing process is given: what a program needs to run, the time zone and
+ * language a date is written in, and the mode. Any other is left out, by not being on this list, since the service may hold keys, a
+ * database's address and whatever its host sets, and drawing needs none of them.
+ */
+const GIVEN_ENV = ['PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'TMPDIR', 'TEMP', 'TMP', 'LD_LIBRARY_PATH', 'TZ', 'LANG', 'LC_ALL', 'NODE_ENV'];
+const drawingEnv = (): Record<string, string> => Object.fromEntries(GIVEN_ENV.flatMap(name => (process.env[name] === undefined ? [] : [[name, process.env[name]]])));
+
 /** A page that took longer than its time to draw. */
 export class DrawTooLong extends Error {
   constructor() {
@@ -76,7 +84,7 @@ export class PageDrawer {
   }
 
   #start(): void {
-    const child = spawn(process.execPath, [...(this.#settings.memory === undefined || process.versions['bun'] !== undefined ? [] : [`--max-old-space-size=${this.#settings.memory}`]), this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    const child = spawn(process.execPath, [...(this.#settings.memory === undefined || process.versions['bun'] !== undefined ? [] : [`--max-old-space-size=${this.#settings.memory}`]), this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: drawingEnv() });
     this.#child = child;
     for (const stream of [child.stdout, child.stderr] as (Readable | null)[]) {
       if (this.#settings.silent === true) stream?.resume();

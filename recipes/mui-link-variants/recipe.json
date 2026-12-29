@@ -6,7 +6,7 @@
       "component": "Link",
       "importFrom": "@mui/material/Link",
       "parity": null,
-      "reason": "There is no harness page for it yet.",
+      "reason": "No page compares it yet.",
       "props": {
         "variant=body2": "variant: mui.body2",
         "color=textSecondary": "variant: mui.text-secondary",
@@ -15,6 +15,6 @@
     }
   ],
   "parity": null,
-  "reason": "There is no harness page for it yet.",
+  "reason": "No page compares it yet.",
   "notes": "Two variant sets, one for the link atom and one for the outside-link atom."
 }

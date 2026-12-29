@@ -517,6 +517,29 @@ describe('what someone could try', () => {
   }, 20_000);
 });
 
+describe('what the drawing process is given of the environment', () => {
+  test('is a short list, so no key or address the service holds is there, whatever it is called', async () => {
+    const file = join(folder, 'env.ts');
+    writeFileSync(file, `import { serveDrawing } from ${JSON.stringify(join(ROOT, 'packages', 'service', 'src', 'draw-loop.ts'))};\nserveDrawing(() => JSON.stringify(process.env));\n`);
+    const held = { DATABASE_URL: 'postgres://made-up', GITHUB_CLIENT_SECRET: 'made-up', INREGISTER_DRAW_KEY: 'made-up', HARMLESS_LOOKING: 'made-up', NODE_OPTIONS: '--no-warnings', TZ: 'Pacific/Auckland' };
+    const before = Object.keys(held).map(name => [name, process.env[name]] as const);
+    Object.assign(process.env, held);
+    try {
+      const drawer = new PageDrawer(file);
+      const env = JSON.parse(await drawer.draw({}).finally(() => drawer.close())) as Record<string, string>;
+      expect(Object.values(env).join('\n')).not.toContain('made-up');
+      expect(env['NODE_OPTIONS']).toBeUndefined();
+      // A date is still written in the zone the service was given.
+      expect([env['TZ'], env['PATH']]).toEqual(['Pacific/Auckland', process.env['PATH'] as string]);
+    } finally {
+      for (const [name, value] of before) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  });
+});
+
 describe('many blocks in one ask (0149)', () => {
   const card = (id: string, name = 'Solo'): Record<string, unknown> => ({ block: 'plan-card', id, props: { plan: { id: 'a', name, features: [] } }, text: { chooseLabel: 'Choose' } });
   const many = (body: unknown, at: DrawService = service): Promise<Response> =>
@@ -757,6 +780,44 @@ describe('hosted, for public blocks', () => {
     await expect(runDraw(['definition.json', '--port', '0', '--listen', '0.0.0.0'], { drawerFile: '' })).rejects.toThrow('Use:');
     expect(DRAW_USAGE).toContain('--hosted');
   });
+
+  test("to start it with the project's key as its own when it follows no registry: the two are still held against each other", async () => {
+    const names = ['INREGISTER_DRAW_KEY', 'INREGISTER_PROJECT_KEY'] as const;
+    const before = names.map(name => [name, process.env[name]] as const);
+    const file = join(ROOT, 'generated', 'web', 'definition.json');
+    try {
+      for (const more of [[], ['--follow', 'http://127.0.0.1:9']]) {
+        for (const name of names) process.env[name] = KEY;
+        // It runs until it is told to stop, so one that does start is told to.
+        const running = runDraw([file, '--port', '0', '--hosted', HOST, ...more], { drawerFile: '' }).then(() => 'ended', (problem: Error) => problem.message);
+        const said = await Promise.race([running, Bun.sleep(1_500).then(() => 'started')]);
+        if (said === 'started') process.emit('SIGTERM');
+        expect(said).toContain("must not be the project's key");
+        // Neither is left for anything started later.
+        expect(names.map(name => process.env[name])).toEqual([undefined, undefined]);
+      }
+    } finally {
+      for (const [name, value] of before) {
+        if (value === undefined) delete process.env[name];
+        else process.env[name] = value;
+      }
+    }
+  }, 5_000);
+
+  test('to knock without end: an address is told only that it asks too often, and is not logged, and the key still gets in', async () => {
+    const said: string[] = [];
+    const busy = await start({ ...stand('knock', "return 'x';"), hosted: { host: HOST }, log: line => said.push(line), limits: { strangers: 3 } });
+    const from = (address: string, extra: Record<string, string | undefined> = {}): ReturnType<typeof send> => send(good, { authorization: undefined, 'x-forwarded-for': address, ...extra }, { at: busy });
+    const statuses: number[] = [];
+    for (let index = 0; index < 5; index += 1) statuses.push((await from('203.0.113.7')).status);
+    // The first entry is the caller's own. The proxy wrote the last.
+    statuses.push((await from('198.51.100.1, 203.0.113.7', { host: 'evil.example' })).status);
+    expect(statuses).toEqual([401, 401, 401, 429, 429, 429]);
+    expect((await from('203.0.113.8')).status).toBe(401);
+    expect((await from('203.0.113.7', { authorization: `Bearer ${KEY}` })).status).toBe(200);
+    await until(said, '1 block 200');
+    expect(said).toHaveLength(5);
+  }, 20_000);
 
   test('beside the site nothing has changed: it has no health, and answers no other name', async () => {
     expect((await raw({ host: `127.0.0.1:${service.port}` }, 'GET', '/health')).status).toBe(401);
