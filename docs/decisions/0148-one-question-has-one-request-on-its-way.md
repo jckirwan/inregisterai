@@ -30,21 +30,31 @@ A **question** is a call and its input, as they are sent. No input, an empty inp
 8. **An action that writes never joins and is never joined.** Two presses may be two orders. The contract tells them apart: a call reads when its method is `GET`, or when it has no method and says `"reads": true` (0096). Every other call counts as a write.
 9. **A page asks once, as it starts, who is signed in.** The layer leaves it to the site when the site has asked already.
 10. **A page has one contract layer.** Two have two caches, so a question both ask is sent twice. When a second layer for the same contract reads from the backend while the first is open, the console says so, once for the page. They are not joined. Each has its own client, state and visitor, and an answer must not pass from one visitor to another. A layer that never reads, one that was closed, one on a server and one with another `keepAs` are not counted.
-11. **A signal may say which version the data has, and a page that holds that version does not ask.** A backend gives a `version` with `POST /changed`. A call's `changes.version` names the field at the top of its answer that holds the same thing. The registry sends a tag made from the version on the entry's own live key: the value is `<count>:<tag>`, not `<count>`. The page makes the tag of the answer it holds and compares the two.
-    - A request on its way is waited for first, up to the call's `wait`.
+11. **A signal says which version the data has, and a page that holds that version does not ask.** A version is a whole number, 0 or more, that only grows. A backend gives one with every `POST /changed`. A call's `changes.version` names the field at the top of its answer that holds it. The registry sends a tag made from the version and the key it goes on: the value is `<count>:<tag>`. The page makes the tag of the answer it holds and compares the two.
+    - A signal about one entry goes on that entry's key. A signal about the whole call goes on the call's own key, and on its `any` key for the entries that follow that.
+    - The `any` key has a tag only when the whole call alone was signalled. When an entry was, the value is the bare count. It never says which entry changed, because anyone may follow it.
+    - The registry joins signals within 250 milliseconds and sends the greatest version. It never sends a lower one after a greater one. So of two tags on one key, the page goes by the last.
+    - A request on its way is waited for first, up to the call's `wait`. The answer must fit what was said of its entry and what was said of the whole call.
+    - An answer also has the change when it was asked for after the signal about the whole call was heard, or when the tag is of an earlier version that an action here made.
     - The same tag takes away only the ask this signal would have caused. An answer that is old for another reason is still asked: an action marked it, its `fresh` time passed, the connection was lost, or its last request failed.
-    - Everything else asks, as before: no tag, another tag, two signals with different tags, a signal on the call's own key or its `any` key, a salt that is not known or has changed, a call that names no version, an answer without the field, or a field that is empty, longer than 128 characters or not a safe whole number.
-    - The check holds the field: text or a number at the top of what a reading call `returns` (IR687). The field is new, so no older definition is refused and `migrate upgrade` has nothing to do.
+    - Everything else asks: no tag, another tag, a salt that is not known or has changed, or an answer whose field is not such a number.
+    - The check holds it. A call with `changes` names its `version` (IR689), and that is a number at the top of what the call `returns` (IR687).
 
-    The backend has two duties. It gives every change to the answer a new version, and it signals after the change can be read. **A version must not be a secret.** The tag does not hide it. The salt is public, so someone who already holds an entry's key can try likely versions until one matches.
-12. **An action may say which version its change made, and an answer that has that version is not asked for again.** An action's `version` names the field at the top of its call's answer that holds the version the change made. It is the same version the calls in `invalidates` give in the field their `changes.version` names. When the action ends, the page compares the two as texts, so 7 and "7" are one. With rule 11, an action and the signal for its change are one request, whichever comes first.
-    - It counts only for an answer asked for after the write was sent. That is so when the signal came first. An older answer cannot have the change. If it has the same version, that is another entry's own count, which happens to stand at the same number.
-    - A request on its way is waited for first, up to the call's `wait`. When a signal with a version waits as well, the answer must fit both.
-    - An action that this one `runs`, and that only changes state, goes by the same version.
-    - Everything else asks, as before: an action that names no version, an answer without the field, a version rule 11 would not take, a call that names no version, another version, two actions with different versions, a failed request, and an answer that is old for another reason. An action that is refused marks nothing old, as before.
-    - The check holds the field (IR688): text or a number at the top of what a writing call `returns`, on an action whose `invalidates` names at least one call with a `changes.version`. It is an error, as other settings that can do nothing are (IR622, IR628). The field is new, so no older definition is refused and `migrate upgrade` has nothing to do.
+    The backend has three duties. It gives every change to an answer a greater version than any before. It signals after the change can be read. A version for the whole call is greater than any version an entry of it had before: one count shared by all entries gives that. **A version must not be a secret.** The tag does not hide it. The salt is public, so someone who already holds an entry's key can try likely versions until one matches.
+12. **An action says which versions its change made, and an answer that has them is not asked for again.** An action's `version` names the field at the top of its call's answer: one number, or a list of them. With rule 11, an action and the signals for its change are one request for each entry, whichever comes first.
+    - It counts only for an answer asked for after the write was sent. That is so when the signal came first. An older answer cannot have the change.
+    - Such an answer has the change when no version in the list is greater than its own. It also has it when its own is in the list and its entry is followed: the list may be about several entries, and if this one has more to come, its own signal says so.
+    - It has the change as well when the page had asked because of a signal about the whole call, and that signal's tag is of a version in the list.
+    - A request on its way is waited for first, up to the call's `wait`.
+    - An action that this one `runs`, and that only changes state, goes by the same versions.
+    - Everything else asks: a list that is empty or has anything else in it, a failed request, and an answer that is old for another reason. An action that is refused marks nothing old, as before.
+    - The check holds it (IR688). An action whose call writes, and whose `invalidates` names a call with `changes`, names its `version`: a number or a list of numbers at the top of what the call `returns`. On any other action it is an error, as other settings that can do nothing are (IR622, IR628).
 
-    The backend has one more duty. The answer to a write gives the version that write made, and not a later one it happens to read.
+    The backend has one more duty. The answer to a write gives the version of every entry that write changed, and not a later one it happens to read. An entry left out may stay old on the page until its own signal comes.
+
+`migrate upgrade` cannot add a version, because only the backend can send one. It lists each call and action that needs one, with what the backend must send. A call that cannot have one gives up `changes`, and is asked again when its `fresh` time has passed.
+
+A site whose `follow` hands no value on to `onSignal` asks at every signal. The console says so, once for the page.
 
 ## What changes in 0098
 
@@ -53,20 +63,23 @@ Point 3 there says a stream ends when the last one to show the answer stops. Rul
 ## What holds it
 
 - `packages/web/test/one-request.test.ts` has a test for each rule.
-- `packages/service/test/changed-page.test.ts` starts a registry and has a page follow it over `/live`: the same version asks nothing, another or none asks once, and an action with its signal is one request in both orders.
+- `packages/service/test/changed-page.test.ts` starts a registry and has a page follow it over `/live`: the same version asks nothing, another asks once, and one with none is refused. An action with its signals is one request for each entry in both orders: for one entry, several, the whole call, and signals joined into one.
 - `packages/web/test/cache-live.test.ts` holds the rest of what a stream does.
 - `bun run live-site` loads each page of the demo site and fails when a page makes the same request twice as it loads.
 - `bun run wake-cost` wakes a page primed with a server's answers, marks them old, and fails when a call is asked more than once.
 
 ## Not covered
 
-An action's `invalidates` and the backend's signal for the same change still ask twice in these cases, one after the other and never together. Each asks because the page cannot tell that it has the change:
+One case is left where an action and the signal for its change ask twice. The two are never together, and the page never keeps old data for it:
 
-- **The contract or the backend gives no version.** This is how it was for every call before rules 11 and 12. The backend must give every change a new version. A page takes the same version to mean the same data, so a change that keeps the old version may not be shown until the answer's `fresh` time has passed.
-- **More than 16 entries of one call on a site.** Those past the 16 follow the call's `any` key. It speaks of every entry, so it never has a tag, and a signal after the action's answer asks again. One before it does not (rule 12).
-- **A signal about a whole call.** It names no entry, so it has no version.
-- **An action that changes more entries than it gives a version for.** Its answer has one version. Another entry it changed has a version of its own, so when its signal comes first it is asked for twice.
-- **Signals close together that do not agree.** The registry joins those within 250 milliseconds into one. When they gave different versions, or one gave none, it passes on no tag.
+- **An entry past the first 16 of one call on a site, when the signal comes after the action's answer.** The registry lets one address follow 20 keys, so a page follows its own key for 16 entries of a call. The entries past those follow the `any` key, which does not say which entry changed. So each of them is asked once more. When the signal comes first, the entry the action changed is asked once (rule 12). A signal about the whole call asks once in either order. It is left open on purpose. A key that names entries would let anyone watch which entries change and when, with no limit, and match guessed inputs against them. The limit of 20 keys is there to stop that.
+
+The page also asks once more than it had to when it has too little to go by. That is rare, and again never leaves old data:
+
+- It remembers the last 32 actions and the last 32 signals about the whole call, for each call.
+- Two changes to the whole call by two writers, joined into one signal that is heard before the first writer's own action ends, may be two requests.
+- A registry that started again, or a page that lost its connection, has nothing to compare with.
+- A page and a registry of different releases ask as they did before versions.
 
 These stay, and each is right to:
 
@@ -76,6 +89,8 @@ These stay, and each is right to:
 
 ## Options weighed
 
+- **List each changed entry on the `any` key,** by the start of its hash and with its tag. It would close the case above. A security review refused it: anyone may follow that key, so they could watch every entry of a call at once, and match guessed inputs against the hashes offline.
+- **Let a version be a text, or be left out.** Any backend could be followed at once. But of two texts nothing says which is later, so signals close together carry no tag, and a call with none is asked twice for each change with nothing to say so.
 - **The name of the change, in place of a version.** The page sends a random name with each write, the backend gives it back with `POST /changed`, and the registry passes on every name it joined into one signal. The page does not ask when all of them are its own. Two things are against it. A page would choose a value that is then sent to every other page on a shared channel. And each write would carry a new header, which every other origin (CORS) and the gateway must let through.
 - **Leave the repeat as it is.** Never old data, and one request too many for each change a person makes.
 - **Believe the action's version whatever answer has it.** No need to know when the answer was asked for. But two entries that each count their own changes often stand at the same number, and an action that changed both would leave one of them old.
@@ -88,7 +103,8 @@ These stay, and each is right to:
 
 ## Consequences
 
-- A site hands the live key's value on to `onSignal`. One written before this hands on nothing, and asks each time, as before.
+- A site hands the live key's value on to `onSignal`. One written before this hands on nothing, and asks each time. The console says so.
+- A definition whose call has `changes` and no version is refused until its backend sends one. An answer that was a list becomes an object that holds the list and the version.
 - An action that reads is held to its call's `wait` and to what the call `returns`, as a page's data is. Before, a slow or ill-fitting answer to an action was let through.
 - An entry with a live key of its own is no longer asked again when some other entry of its call changes.
 - A browser also sends a preflight (`OPTIONS`) before a call to another origin that carries a token. It is the browser's, and is not a second request for the data. A count of requests must leave it out.

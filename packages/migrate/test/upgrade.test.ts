@@ -28,6 +28,35 @@ const text = (root: string) => (path: string): string | undefined => {
   }
 };
 
+describe('a followed call with no version (IR687, IR688, IR689)', () => {
+  const backend = (method: string) => ({ method, path: '/x' });
+  const upgrade = (calls: object, action: object) => upgradeDefinition(new Map<string, unknown>([['contract/calls.json', calls], ['state/team.json', { purpose: 'x', actions: { 'team.add': action } }]]), () => undefined);
+  const list = { purpose: 'x', backend: backend('GET'), returns: { items: ['string'], version: 'integer' } };
+  const add = { purpose: 'x', backend: backend('POST'), returns: { version: 'integer' } };
+  const press = { purpose: 'x', call: 'team.add', invalidates: ['team.list'] };
+
+  test('is listed with what the backend must send, and nothing is written', () => {
+    const { changed, left } = upgrade({ 'team.list': { ...list, changes: { by: [] } }, 'team.add': add }, press);
+    expect(changed.size).toBe(0);
+    expect(left).toHaveLength(2);
+    expect(left[0]).toContain('"team.list" has "changes", and no "version" in it');
+    expect(left[0]).toContain('POST /changed');
+    expect(left[1]).toContain('state/team.json: the action "team.add" marks "team.list" old and gives no "version"');
+  });
+
+  test('is listed when the version is a text', () => {
+    const { left } = upgrade({ 'team.list': { ...list, returns: { version: 'string' }, changes: { by: [], version: 'version' } }, 'team.add': add }, { ...press, version: 'version' });
+    expect(left).toEqual([expect.stringContaining('does not name a number')]);
+  });
+
+  test('is not listed when both give one, when no call is followed, or when the action only reads', () => {
+    const named = { ...list, changes: { by: [], version: 'version' } };
+    expect(upgrade({ 'team.list': named, 'team.add': add }, { ...press, version: 'version' }).left).toEqual([]);
+    expect(upgrade({ 'team.list': list, 'team.add': add }, press).left).toEqual([]);
+    expect(upgrade({ 'team.list': named, 'team.add': { ...add, backend: backend('GET') } }, press).left).toEqual([]);
+  });
+});
+
 describe('a list that repeats with no key (IR144)', () => {
   const defn = {
     'contract/calls.json': { 'plans.list': { purpose: 'x', backend: { method: 'GET', path: '/p' }, returns: [{ id: 'string', name: 'string', features: ['string'] }] } },

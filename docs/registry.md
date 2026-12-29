@@ -305,7 +305,7 @@ curl -X POST https://registry.example/changed \
 |---|---|
 | `call` | A call that has `changes` in `contract/calls.json` |
 | `where` | The fields in the call's `changes.by`, which pick out one entry. Leave it out when every entry of the call may have changed |
-| `version` | Always needed. The version the data now has: a whole number from 0 to 9007199254740991, sent as a number and not as text. It is the number the call's answer gives in the field `changes.version` names |
+| `version` | Always needed. The version the data now has: a whole number from 0 to 9007199254740991, sent as a number and not as text. With `where`, it is the number that entry's answer gives in the field `changes.version` names. Without it, it is greater than any version an entry of the call had before |
 
 The answer is `202` with `{"accepted": <items>}`. A message is at most 8 KB and 50 items, and 120 messages a minute are taken.
 

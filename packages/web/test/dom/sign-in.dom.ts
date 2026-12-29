@@ -108,7 +108,7 @@ class ApiError extends Error {
 }
 const client = {
   async call(name: string, input?: unknown) {
-    if (name !== 'account.people') return name === 'plans.list' ? [] : { ok: true };
+    if (name !== 'account.people') return name === 'plans.list' ? { items: [], version: 1 } : { ok: true };
     const response = await viaGateway(`/call/${name}`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ input: input ?? {} }) });
     if (!response.ok) throw new ApiError(response.status);
     return response.json();
