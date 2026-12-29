@@ -11,7 +11,7 @@ import { answers, PAGE } from './page.ts';
 
 registerOwnBlocks();
 
-const spent = { define: 0, layer: 0, draw: 0, live: 0, records: 0 };
+const spent = { define: 0, layer: 0, draw: 0, live: 0, records: 0, asked: 0 };
 Reflect.set(window, 'spent', spent);
 const define = customElements.define.bind(customElements);
 customElements.define = (name, element, options) => {
@@ -22,7 +22,14 @@ customElements.define = (name, element, options) => {
 };
 
 /** Each call answers after a round trip, with the same words in new objects. */
-const client = { call: (name: string): Promise<unknown> => new Promise(resolve => setTimeout(() => resolve(answers()[name]), 150)) };
+const asked: Record<string, number> = {};
+const client = {
+  call: (name: string): Promise<unknown> => {
+    asked[name] = (asked[name] ?? 0) + 1;
+    spent.asked = Math.max(...Object.values(asked));
+    return new Promise(resolve => setTimeout(() => resolve(answers()[name]), 150));
+  },
+};
 
 const [definition, given] = [(await (await fetch('/definition.json')).json()) as never, answers()];
 await stylesReady();

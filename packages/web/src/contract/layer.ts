@@ -442,10 +442,13 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     return out;
   }
 
-  /** As `attempt`, and whatever it throws is an outcome too, so a caller and the console both hear of it. */
-  async function run(request: RunRequest, since = visitor?.left() ?? 0, ran = false): Promise<ActionOutcome> {
+  /**
+   * As `attempt`, and whatever it throws is an outcome too, so a caller and the console both hear of it.
+   * `after` is given for an action another one runs: how many fetches had begun when that one's change was made (0148).
+   */
+  async function run(request: RunRequest, since = visitor?.left() ?? 0, after?: number): Promise<ActionOutcome> {
     try {
-      return await attempt(request, since, ran);
+      return await attempt(request, since, after);
     } catch (error) {
       return tell({ action: request.action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
     }
@@ -485,7 +488,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     }
   }
 
-  async function attempt(request: RunRequest, since: number, ran: boolean): Promise<ActionOutcome> {
+  async function attempt(request: RunRequest, since: number, after: number | undefined): Promise<ActionOutcome> {
     const { action, origin, signal } = request;
     let { args } = request;
     let known = ownValue(actions, action);
@@ -557,9 +560,11 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         if (origin !== undefined) showRefusal(origin, unfit, request.messageFor, visitor?.signal());
         return tell({ action, status: 'invalid', field: unfit.field, reason: reasonOf(unfit, request.messageFor) }, true);
       }
+      // What a page asks because of the new state is asked after the change, so it is not asked again for it (0148).
+      const asOf = after ?? cache.fetches();
       state.set(next);
-      cache.invalidate(known.invalidates ?? []);
-      if (!ran) void runAfter(known, args, undefined, signal, since);
+      cache.invalidate(known.invalidates ?? [], undefined, asOf);
+      if (after === undefined) void runAfter(known, args, undefined, signal, since, asOf);
       return tell({ action, status: 'done', result: undefined });
     }
 
@@ -570,6 +575,8 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     const asDeclared = declared.get(action);
     try {
       const result = await (client as AnyCall).call(known.call, { ...fields, ...args }, signal === undefined ? undefined : { signal });
+      // The change is made by now, so what is asked from here on has it.
+      const asOf = cache.fetches();
       // A visitor who was here and left makes this the old visitor's answer: nothing of it is set or run (0060, 0075).
       // Finding that no one was ever signed in changes no one.
       if (changed()) return tell({ action, status: 'failed', error: new Error('The visitor signed out while the call was on its way.') });
@@ -581,7 +588,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       }
       // Its action or a slice it sets was declared anew while it was on its way: the call was made, and sets nothing.
       if (declared.get(action) !== asDeclared) {
-        cache.invalidate(known.invalidates ?? []);
+        cache.invalidate(known.invalidates ?? [], undefined, asOf);
         return tell({ action, status: 'done', result });
       }
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
@@ -590,14 +597,14 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         const unfit = judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0];
         if (unfit !== undefined) {
           // The call was made, so what it changed is marked old, and none of what it gave is set.
-          cache.invalidate(known.invalidates ?? []);
+          cache.invalidate(known.invalidates ?? [], undefined, asOf);
           return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" does not meet "${unfit.name}" on "${unfit.field}", so nothing was set.`) });
         }
         state.set(next);
       }
       // The answers this action made old are marked so, and fetched again where someone is listening.
-      cache.invalidate(known.invalidates ?? []);
-      if (!ran) void runAfter(known, args, result, signal, since);
+      cache.invalidate(known.invalidates ?? [], undefined, asOf);
+      if (after === undefined) void runAfter(known, args, result, signal, since, asOf);
       return tell({ action, status: 'done', result });
     } catch (error) {
       // An abort after the call was sent is the caller's own withdrawal, not a failure.
@@ -618,9 +625,9 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
   }
 
   /** After an action's own state and call have worked, it runs the other owners' actions it names. Each one tells its own outcome, and runs nothing further (IR627). */
-  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number): Promise<void> {
+  async function runAfter(known: Action, args: Readonly<Record<string, unknown>>, result: unknown, signal: AbortSignal | undefined, since: number, asOf: number): Promise<void> {
     for (const next of known.runs ?? []) {
-      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since, true);
+      await run({ action: next.action, args: withValues(next.with, { args, ...(result === undefined ? {} : { result }) }), ...(signal === undefined ? {} : { signal }) }, since, asOf);
     }
   }
 

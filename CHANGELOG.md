@@ -4,6 +4,16 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## Unreleased
+
+### Fixed
+
+- One question to the backend has one request on its way, and one change asks it once ([0148](docs/decisions/0148-one-question-has-one-request-on-its-way.md), #446). These asked twice:
+  - A call primed or asked with no input, and shown by a page that gives it an empty one, or one with no field set. They are one question now.
+  - An action that changes what a call is asked with and names that call in `invalidates`, such as a search. So did an action whose `runs` names another that marks the same call old.
+  - A change the backend signals, on a site showing more than 16 entries of one call. An entry with a live key of its own is also left alone when only another entry changed.
+  - A visitor's call that a site's own code asks as the sign-in arrives.
+
 ## 0.22.1 - 2026-12-29
 
 ### Changed

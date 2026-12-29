@@ -11,7 +11,8 @@
  *    followed and dropped, signals a change of every call that has change signals on each page, and hands the page one
  *    last value for each `changed:` key just after the page lets go of it (see pages.ts).
  *
- * It fails on any page error, any console error, and any page whose main content goes empty after first paint.
+ * It fails on any page error, any console error, any page whose main content goes empty after first paint, and any request a
+ * page makes twice as it loads (0148).
  * For each page it also says how many nodes were taken out of the page while it loaded (issue 184). It does not fail on that
  * number, since a part that waits for a call gives way to its data; `bun run frameworks` holds every page's first draw to 0.
  *
@@ -172,7 +173,7 @@ async function buildAndWatch(): Promise<SiteResult> {
   const browser = await chromium.launch();
   let result: SiteResult;
   try {
-    result = await checkSite(browser, { base, routes, poke: true, needLive: true, stay: 1_500, onRoute: signal, log });
+    result = await checkSite(browser, { base, routes, poke: true, askedOnce: true, needLive: true, stay: 1_500, onRoute: signal, log });
     log(`Change signals sent for ${calls.join(', ') || 'no call'}: ${signals}.`);
     // 4. A registry that sends a definition the site cannot draw: the site stays drawn and says so (issue 247).
     // It uses the same browser: launching a second one while the first closes made the second drop now and then.
