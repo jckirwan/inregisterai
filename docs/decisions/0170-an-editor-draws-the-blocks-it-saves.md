@@ -54,7 +54,7 @@ The post keeps the **values**: a composition's name, settings, words and slots. 
 
 **Only HTML sent by someone who may put any HTML on the site already.** In WordPress that is the right `unfiltered_html`: administrators and editors, and on a network of sites only its own administrators. Such a person gains nothing by sending us bad HTML, since they can write a script into any post.
 
-**What is stored is signed, and the signature is checked each time it is shown.** The sender's number beside the HTML is only a number: an import file, or another plugin that writes post meta, can put an administrator's number next to its own HTML and the right hash. So the site signs what it keeps with a secret only it has: HMAC with SHA-256, over the site's number, the post's number, the block's id, the sender or the word `service`, the hash of the values and the HTML. The sender comes from the session, never from what was sent. The guide has the exact bytes, and `signature.tests.json` has cases. A signature says that this site stored this HTML, for this block, from this sender. It does not say the HTML is good.
+**What is stored is signed, and the signature is checked each time it is shown.** The sender's number beside the HTML is only a number: an import file, or another plugin that writes post meta, can put an administrator's number next to its own HTML and the right hash. So the site signs what it keeps with a secret only it has: HMAC with SHA-256, over the site's number, the post's number, the block's id, the sender or the word `service`, the hash of the values, the release, the pieces with their hashes, and the HTML. The release and the pieces say whether HTML is old, so unsigned they would let old HTML pass for new. The sender comes from the session, never from what was sent. The guide has the exact bytes, and `signature.tests.json` has cases. What is in the meta may be of any type, so each kept part is looked at for its type first: PHP ends the page with an error when a signature is a list. A signature says that this site stored this HTML, for this block, from this sender. It does not say the HTML is good.
 
 HTML from anyone else is not kept. Their posts lose little. The values are saved, and values are only data. The browser of the next trusted person draws them: when that person saves the post, or in the background while they have any admin page open. A drawing service does the same where there is one. Until then readers' browsers draw.
 
@@ -69,16 +69,17 @@ The HTML is also held to a list, each time before it is shown. That stops what i
 | | |
 |---|---|
 | Written one way | Only as the drawer writes: small letters, double quotes, four character references and a hard space, every element closed in turn. What is not understood is refused, never passed over: a comment, `<!`, CDATA |
-| Read as a browser reads it | A stylesheet and a text area are read whole, since a browser sees no tag in either. No `title`, `noscript`, `template`, `math` or anything else with rules of its own. Nothing stands where a browser would move it, as in a table, a list to choose from, a drawing, a paragraph or a link in a link |
+| Read as a browser reads it | A stylesheet and a text area are read whole, since a browser sees no tag in either. No `title`, `noscript`, `template`, `math` or anything else with rules of its own. Nothing stands where a browser would move it, as in a table, a list to choose from, a drawing, a paragraph or a link in a link. In a drawing only the drawing itself and a group hold shapes, and a shape holds nothing |
 | Elements, attributes, classes and styles | Each held to the atom **and** the element that wrote it. Only the atoms the composition is made of |
 | Classes that move an element or put it over others | Only in the whole sets they were written in |
 | Its own element | One, with the block's id, its composition and its language, and neither mark anywhere inside. The id is held to its shape first |
 | Addresses | Each is one of the values, or the definition's own. `https`, `http`, `mailto`, `tel`, a path or a place on the page. A file only from this site or a host in `pictureHosts` |
 | Texts, seen or only read aloud | A whole value, whole values after one another, a whole text of the definition with values in its places, or a number or a date. No character that is not seen, unless it is in the value |
 | What the runtime made | Every one of our elements has a number, `data-ir-made`: each once, from 0, with none left out. So nothing extra can stand there without one, and nothing be taken away from the end |
+| What tells a screen reader or the keyboard what an element is (`role`, `tabindex`, `aria-...`), inside an atom | Only for a reason, read off the drawings: a setting on the atom's own tag that the attribute goes with, or a behaviour in the composition that writes it. A name says the atom's own label, not another value |
 | `hidden` and `inert` | Only where the composition has a behaviour that puts a part away, or on an atom that does it itself |
 | Lists and depth | An item stands directly in a list. No element is more than 200 deep |
-| Size | No more values than a worker draws, so the check itself stays quick |
+| Size | No more values than a worker draws, so the check itself stays quick. Its time in PHP is not measured, so the guide has a site keep the answer |
 | Ids | Start with the block's own or with `ir-`, or are a value |
 | Places | Only those in the block's slots, once each, and empty |
 
@@ -103,10 +104,23 @@ The strongest test is another: HTML is right when it is, byte for byte, what a t
 
 Waking a block draws it from its values, over the HTML that is there. It does not put right everything that could differ, and the first version of this record said it did. What holds:
 
-- **The takeover** writes each word and setting the values ask for. It takes off an element the drawer did not put there, and a setting, class or handler it did not write on an atom's own tag (`packages/web/src/render/as-drawn.ts`). When a numbered element is missing or is of another kind, it draws the block again from nothing.
-- **The takeover leaves** what stands inside an atom, beyond what the atom itself draws again: a setting on an inner element may stay. It also leaves a mark that starts with `data-ir-`.
-- **The check** refuses what is not on the list for that atom and element, one of our elements with no number of its own, and `hidden` or `inert` where nothing could have put it there.
-- **Together** they leave this: a setting on an element inside an atom that is on the list for it, and that the atom would not have written this time, may stay after the block wakes.
+- **On an atom's own tag and beside it** the takeover writes each word and setting the values ask for. It takes off an element the drawer did not put there, and a setting, class or handler it did not write on an atom's own tag (`packages/web/src/render/as-drawn.ts`). When a numbered element is missing or is of another kind, it draws the block again from nothing.
+- **Inside an atom** the takeover takes off what the atom does not write there, before the atom's behaviours write theirs. It takes out what is there twice. Each atom writes its own settings again at every draw, or makes its inside anew.
+- **The check** refuses what is not on the list for that atom and element, one of our elements with no number of its own, `hidden` or `inert` where nothing could have put it there, and a name, a role or a place in the Tab order that the atom has no reason for.
+
+A test changes every element inside every atom in each way the list allows, puts in more of each, wakes it in Chromium and holds it to one that was not changed (`packages/web/test/stays.test.ts`). **What is left:**
+
+| Left | What it does |
+|---|---|
+| `open` on the `details` of a disclosure | It starts open. A reader may have opened it before it woke, so it is kept |
+| `tabindex="-1"` on the window of an overlay that is already open | Nothing a person meets. Tab does not stop there with it or without it |
+| A name, a role or a place in the Tab order on what a table holds, in a table that has a behaviour | Until the behaviour writes its own over it. One the behaviour never writes stays |
+| A mark that starts with `data-ir-`, and a style that starts with `--ir-` | Nothing by itself. A wrong one may make a press before the block wakes do nothing |
+| Whatever a site's own coded atom keeps inside itself | Not known here. The check refuses each composition that has one |
+
+It costs a waking page under 1 microsecond for most atoms, about 3 for a heading with an icon and about 8 for a table, on a fast laptop: 300 of each, against the takeover without it.
+
+Until a block wakes, more is possible. In a composition with a behaviour that writes `tabindex` or a role, the check lets one stand on any atom of that composition whose list has it. And `aria-hidden` may stand on the words of a button, which hides them from a screen reader.
 
 A reader with no JavaScript sees the saved HTML as it is, and so does every reader until the block wakes. So this is no reason to show HTML from someone a site does not trust.
 
@@ -118,8 +132,10 @@ They may send any values, any HTML and any hash.
 |---|---|
 | To send HTML of their own | It is not kept. They have no `unfiltered_html` |
 | To write it into the post's meta another way | The key is protected. What is there without the site's own signature is not shown, whatever it says of its sender. The check runs too |
+| To leave a list or a number in the meta where a text is kept, so that PHP ends the page with an error | Each kept part is looked at for its type first. A wrong one gives the empty element |
+| To change the release or the pieces beside signed HTML, so that old HTML looks new | Both are in what was signed |
 | To move signed HTML to another post, block, sender or set of values | Each is in what was signed, so the signature is wrong |
-| To make a trusted person's browser work without end | Values past the limits are refused before they are drawn, a drawing ends after 10 seconds, and one that failed is not tried again |
+| To make a trusted person's browser work without end | Values past the limits are refused before they are drawn, a drawing ends after 10 seconds, and one that failed is not tried again. An admin page draws at most three, and stops at the first that fails |
 | To send text that is not UTF-8, so that a PHP expression fails | `preg_match` gives `false`, which the guide says is a refusal |
 | To put a script or markup in a value | It is drawn as text, in a worker with no network and no page, and the check looks at what came out |
 | To put a bad address in a value | The atoms draw no address that is code. An ordinary one may still lead somewhere bad. Whoever reviews the post sees it |

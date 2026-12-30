@@ -318,7 +318,7 @@ export class IrTextField extends IrBlock {
       for (const child of [...this.children]) if (!child.hasAttribute('data-ir-slot') && !child.hasAttribute('data-ir-field-box')) child.remove();
       this.prepend(label, input);
       // A server's box goes too: what was in it is already held, and goes in the new one.
-      this.querySelector(':scope > [data-ir-field-box]')?.remove();
+      for (const box of this.querySelectorAll(':scope > [data-ir-field-box]')) box.remove();
       this.#framed = 'field';
       this.#label = label;
       this.#input = input;

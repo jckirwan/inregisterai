@@ -402,6 +402,9 @@ export class IrOverlay extends IrBlock {
     const dialog = this.wrap('dialog');
     if (this.#heard !== dialog) {
       this.#heard = dialog;
+      // A window the page drawer made is named and described by its settings and its behaviours, which come after this. Nothing else is
+      // believed, or the part that scrolls would take the wrong name from it (0170).
+      if (this.hasAttribute('data-ir-made')) for (const name of dialog.open ? ['aria-labelledby', 'aria-describedby'] : ['aria-labelledby', 'aria-describedby', 'tabindex']) dialog.removeAttribute(name);
       this.#parts = this.#build(dialog);
     }
 

@@ -13,6 +13,7 @@ const PIECES = /<style>[^<]*<\/style>|<\/?[a-z][a-z0-9-]*(?: [A-Za-z][A-Za-z0-9:
 const EXTRA = [
   '<style>', '</style>', '<textarea>', '</textarea>', '<svg>', '</svg>', '<table>', '</table>', '<tr>', '<td>', '</p>', '<p>', '</a>', '<!--', '-->', '<!', '>', '"', '<', '/', ' ', '&lt;', '&#60;',
   '<li>', '</li>', '<ul>', '</ul>', '<ol>', '<li>x</li>', '<ul><li>x</li></ul>', '<ir-text data-ir-made="0">', '</ir-text>', '<ir-overlay data-ir-made="0">', '</ir-overlay>', '<ir-rich-text data-ir-made="0">', '</ir-rich-text>', '<div>', '</div>', '<h4>', '<option>', '<label>', '<form>', '<legend>', '<summary>',
+  '<path>', '</path>', '<g>', '</g>', '<circle>', '</circle>', '<path>x</path>', '<path><ir-text data-ir-made="0"></ir-text></path>', '<g><path></path></g>',
   '<img src=x onerror=x()>', '"><img src=x onerror=x()>', '<button aria-label="</style><img src=x onerror=x()>">', '<button aria-label="</textarea><img src=x onerror=x()>">', '<select><option>', '</option></select>', '<br>', '\n', '\u0000', '\u200b',
 ];
 
