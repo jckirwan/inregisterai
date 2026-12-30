@@ -20,6 +20,7 @@ const wall: Block = { id: 'post-4', block: 'case-wall', props: { separator: 'of'
 
 const choice: Block = { id: 'post-6', block: 'case-choice', text: { label: 'Close' } };
 const prose: Block = { id: 'post-7', block: 'case-words', props: { words: [{ parts: [{ text: 'Close' }] }, { item: 'bullet', parts: [{ text: 'Close' }] }, { item: 'bullet', depth: 2, parts: [{ text: 'Close' }] }] }, text: { label: 'Close' } };
+const screens: Block = { id: 'post-9', block: 'case-screens', props: { gap: '3 lg:5' }, text: { label: 'Close' } };
 const notices: Block = { id: 'post-5', block: 'case-notices', text: { label: 'Close' } };
 const filled: Block = { id: 'post-8', block: 'case-filled', text: { label: 'Close' } };
 
@@ -73,7 +74,16 @@ const CASE_FILLED = {
     { use: 'text-field', props: { name: 'field', look: 'filled' }, text: { label: { $bind: 'text.label' } } },
   ] } }],
 };
-const OWN = { 'case-form': CASE_FORM, 'case-notices': CASE_NOTICES, 'case-choice': CASE_CHOICE, 'case-words': CASE_WORDS, 'case-wall': CASE_WALL, 'case-picture': CASE_PICTURE, 'case-filled': CASE_FILLED };
+/** Settings that change with the screen (0040, 0102): a step at a size is a class of its own, and a place at a size is a class and a style. */
+const CASE_SCREENS = {
+  name: 'case-screens', level: 'block', kind: 'composition', purpose: 'A case for a test.', props: { type: 'object', properties: { gap: { type: 'string' } } }, text: { label: {} },
+  composition: [{ use: 'stack', props: { gap: { $bind: 'props.gap' }, align: 'start lg:center', paddinginline: '2-5 sm:3 2xl:6' }, slots: { items: [
+    { use: 'text', props: { size: 'small md:body', align: 'center lg:start' }, text: { text: { $bind: 'text.label' } } },
+    { use: 'spacer', props: { size: '3 md:6' } },
+    { use: 'row', props: { spread: 'start md:apart', gap: 2 }, slots: { items: [{ use: 'text', text: { text: { $bind: 'text.label' } } }] } },
+  ] } }],
+};
+const OWN = { 'case-screens': CASE_SCREENS, 'case-form': CASE_FORM, 'case-notices': CASE_NOTICES, 'case-choice': CASE_CHOICE, 'case-words': CASE_WORDS, 'case-wall': CASE_WALL, 'case-picture': CASE_PICTURE, 'case-filled': CASE_FILLED };
 /** A definition with the cases' own compositions in it. */
 export const withCases = <T extends { readonly entries: object }>(definition: T): T => ({ ...definition, entries: { ...definition.entries, ...OWN } });
 
@@ -170,6 +180,19 @@ const CHANGES: readonly Change[] = [
   ['the lines kept said in a style', filled, /(<p [^>]*)>/, '$1 style="min-height: 3lh;">'],
   ['a tone said in a style', filled, /(<input [^>]*type="checkbox"[^>]*)>/, '$1 style="--color-action: var(--color-danger);">'],
   ["a field's look said in a style", filled, /(<ir-text-field [^>]*)>/, '$1 style="--field-surface: var(--color-surface);">'],
+  // A step at a screen size passes only as the atom's own setting says it.
+  ['a step at a screen size that is not the one its setting says', screens, 'ir:lg:ir-gap-5', 'ir:lg:ir-gap-6'],
+  ['a step at a screen size its setting does not name', screens, 'ir:lg:ir-gap-5', 'ir:lg:ir-gap-5 ir:md:ir-gap-5'],
+  ['a step at a screen size on an atom whose setting has one step', screens, 'ir-gap-2', 'ir-gap-2 ir:lg:ir-gap-5'],
+  ['the first step of a setting, at a screen size', { ...screens, props: { gap: '5' } }, 'ir-gap-5', 'ir-gap-5 ir:lg:ir-gap-5'],
+  ['a screen size there is none of, in the setting too', { ...screens, props: { gap: '3 huge:5' } }, /(<ir-stack class="|<ir-stack [^>]*? class=")/, '$1ir:huge:ir-gap-5 '],
+  ['a step the scale does not have, in the setting too', { ...screens, props: { gap: '3 lg:99' } }, 'data-ir-page', 'data-ir-page'],
+  ['a setting that never changes with the screen, said as if it did', screens, /(<ir-stack )([^>]*?class=")/, '$1wash="none lg:action" $2ir:lg:ir-wash-action '],
+  ['a step at a screen size in another part of the atom', screens, '<p class="', '<p class="ir:lg:ir-gap-5 '],
+  ["a step at a screen size on an atom's own tag, where only its words take it", screens, /(<ir-text [^>]*?class="ir:block)"/, '$1 ir:md:ir-size-body"'],
+  ['a class of its own at a screen size', screens, 'ir:lg:ir-gap-5', 'ir:lg:fixed'],
+  ['a place for a screen size there is none of', screens, '--ir-items-lg', '--ir-items-huge'],
+  ['a place for a screen size with another value', screens, /--ir-items-lg: [^;"]*/, '--ir-items-lg: url(https://other.example/)'],
   ['a style with another value', wall, /--ir-separator: [^;]*/, '--ir-separator: url(https://other.example/)'],
   ['words in a style that are not values', wall, /--ir-separator: &quot;[^&]*/, '--ir-separator: &quot;casino'],
   ['a stylesheet with a rule of its own', wall, '</style>', '\nbody{display:none}</style>'],
@@ -205,7 +228,7 @@ export function savedHtmlCases(definition: Definition, draw: DrawBlock): object 
   const names = ['plan-card'];
   const offered = [...names.map(name => definition.entries[name] as BlockCard), ...(Object.values(OWN) as unknown as BlockCard[])];
   const whole = withCases(definition);
-  const blocks = [card, form, picture, wall, notices, choice, prose, filled];
+  const blocks = [card, form, picture, wall, notices, choice, prose, filled, screens];
   // Only what the cases show, and no address of the sample's, so a change to its words or routes is no change here.
   const shown = blocks.map(block => draw(block, 'en')).join('\n');
   const all = savedHtmlWords(whole, offered, 'en');
@@ -223,7 +246,7 @@ export function savedHtmlCases(definition: Definition, draw: DrawBlock): object 
   for (const [name, block, from, to] of CHANGES) {
     const good = draw(block, 'en');
     const bad = good.replace(from, to);
-    if (bad === good && !name.startsWith('a control')) throw new Error(`The case "${name}" changes nothing.\n${good}`);
+    if (bad === good && !name.startsWith('a control') && !name.startsWith('a step the scale')) throw new Error(`The case "${name}" changes nothing.\n${good}`);
     // One that is only long is left for a site to make, so the file is not.
     if (bad.length > 1024 * 1024) {
       if (why(block, bad) === undefined) throw new Error(`The case "${name}" passes.`);

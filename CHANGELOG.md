@@ -68,6 +68,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- Saved HTML of a block with a setting that changes with the screen, such as `"gap": "3 lg:5"` or `"align": "center lg:start"`, passes the check, so a reader with no JavaScript and a search engine get the block (#540). A step at a screen size passes only as the atom's own setting says it, and only when the definition has the step. `wordpress/saved-html.json` has two new fields for it, `screenPattern` and `screenSteps`, and `screens` on an element. A plugin with its own check adds the rule in [the guide](docs/wordpress.md#4-check-the-html), and refuses such a block until then, as before.
 - A checkbox, radio or switch with `"tone": "action"` is filled in the action colour. It was drawn in the browser's own colour, since the setting was pointed at itself (#530).
 - A stack with both a wash and a surface no longer keeps the wash's colour for what is disabled in it (#530).
 - A page a server drew is put right inside its atoms too when it wakes. A name, a role or a `tabindex` the atom did not write is taken off its control, and what stands there twice is taken out, such as a checkbox's words. Before, a button could keep a wrong `aria-label` and stay out of the Tab order (#521).

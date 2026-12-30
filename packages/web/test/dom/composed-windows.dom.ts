@@ -124,7 +124,7 @@ seen['drawer'] = {
   title: classes(sideHeading),
   icon: sideHeading?.querySelector('[data-ir-icon]')?.getAttribute('data-ir-icon') ?? null,
   iconHidden: sideHeading?.querySelector('[data-ir-icon]')?.getAttribute('aria-hidden') ?? null,
-  surface: dialogOf(side).style.getPropertyValue('--color-overlay'),
+  style: dialogOf(side).getAttribute('style'),
   closeTap: classes(side?.querySelector('ir-button[iconframe=square]')),
   print: side?.getAttribute('data-ir-print') ?? null,
   body: part(side, 'body').textContent?.includes('Drawer words') === true,
