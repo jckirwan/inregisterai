@@ -35,6 +35,7 @@ const COMPOSITION = [
   { use: 'checkbox', props: { tone: 'danger' }, text: { label: 'danger' } },
   { use: 'checkbox', text: { label: 'plain' } },
   { use: 'columns', props: { proportions: '1:2', stick: 'first', split: 'sm' }, slots: { items: [words('kept'), words('rest')] } },
+  { use: 'columns', props: { proportions: '1:2', stick: 'last', split: 'lg' }, slots: { items: [words('rest'), words('kept from lg')] } },
   { use: 'table', props: { stickyheads: true }, text: { caption: 'rows' }, slots: { headers: [words('head')], cells: [words('cell')] } },
   { use: 'stack', props: { look: 'menu' }, slots: { items: [{ use: 'button', props: { emphasis: 'primary' }, text: { label: 'row' } }] } },
   { use: 'stack', props: { look: 'options' }, slots: { items: [{ use: 'option', props: { value: 'one' }, text: { label: 'one' } }] } },
@@ -131,6 +132,16 @@ describe('what an atom said in its style, a class says (#530)', () => {
     expect(await read('ir-table th', 'position', 'top')).toEqual(['sticky', '37px']);
     await root('0px');
     expect(await read('ir-bar', 'position', 'bottom', 'margin-right')).toEqual(['sticky', '0px', '0px']);
+  });
+
+  test('a column is kept in view from the screen size its columns split at', async () => {
+    const column = 'ir-columns[split=lg] > :last-child';
+    expect(await read(column, 'position', 'align-self', 'top')).toEqual(['sticky', await page.$eval('ir-columns[split=sm] > :first-child', one => getComputedStyle(one).alignSelf), '0px']);
+    expect(await read(column, 'align-self')).not.toEqual(['auto']);
+    await page.setViewportSize({ width: 1000, height: 720 });
+    expect(await read(column, 'position')).toEqual(['static']);
+    expect(await read('ir-columns[split=sm] > :first-child', 'position')).toEqual(['sticky']);
+    await page.setViewportSize({ width: 1280, height: 720 });
   });
 
   test('each box of a code that is off has the grey of what is off', async () => {

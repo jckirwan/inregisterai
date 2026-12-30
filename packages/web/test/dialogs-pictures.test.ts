@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { INVERSE_SETTINGS } from './dark-area-settings.ts';
 
 type Seen = Record<string, Record<string, unknown>>;
 let seen: Seen;
@@ -57,29 +58,32 @@ describe('a dialog: height, blur and the look of its title (#130)', () => {
   });
 });
 
+/** The classes that point what is inside at other colours (#530). What a browser draws of them is held in drawer-link.test.ts. */
+const SWAPS = /^ir:ir-(?:area|inverse|filled)$/;
+
 describe('a drawer on a surface of its own (#130)', () => {
   const drawers = (): Record<string, Record<string, unknown>> => seen['drawers'] as never;
 
   test('left out, the drawer keeps the overlay surface and swaps nothing', () => {
     has(drawers()['plain']?.['classes'], 'ir:bg-ir-overlay');
-    expect(drawers()['plain']?.['swaps']).toBe('');
+    lacks(drawers()['plain']?.['classes'], SWAPS);
   });
 
   test('inverse draws the brand inverse panel as the surface and its own words on it, for everything inside', () => {
     const inverse = drawers()['inverse'];
-    has(inverse?.['classes'], 'ir:bg-ir-surface', 'ir-backdropblur-strong');
+    has(inverse?.['classes'], 'ir:bg-ir-surface', 'ir-backdropblur-strong', 'ir:ir-area', 'ir:ir-inverse');
     lacks(inverse?.['classes'], /^ir:bg-ir-overlay$/);
-    expect(inverse?.['surface']).toBe('var(--inverse-panel)');
-    expect(inverse?.['text']).toBe('var(--inverse-text)');
+    expect([INVERSE_SETTINGS['--color-surface'], INVERSE_SETTINGS['--ir-area-fill']]).toEqual(['var(--ir-area-fill)', 'var(--inverse-panel)']);
+    expect([INVERSE_SETTINGS['--color-text'], INVERSE_SETTINGS['--ir-area-words']]).toEqual(['var(--ir-area-words)', 'var(--inverse-text)']);
     expect(inverse?.['titleCase']).toBe('upper');
   });
 
   test('another step is the brand surface of that name, and changing step takes the swaps away', () => {
     has(drawers()['raised'], 'ir-surface-raised');
-    const back = seen['drawerBackToPage'] as unknown as { classes: Classes; text: string };
+    const back = seen['drawerBackToPage'] as unknown as { classes: Classes };
     has(back.classes, 'ir-surface-page');
     has((seen['drawerBackToPage'] as unknown as { page: Classes }).page, 'ir-surface-page');
-    expect(back.text).toBe('');
+    lacks(back.classes, SWAPS);
   });
 });
 
