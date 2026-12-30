@@ -1,5 +1,6 @@
 /** The mixes of settings each atom is drawn with, to read off what it writes (`record.ts`) and to see what stays when it wakes (0170). */
-import { BREAKPOINT_NAMES } from '../../packages/definition/src/index.ts';
+// From the file itself: this one is also built for a browser (`stays.test.ts`), and the index reads files.
+import { BREAKPOINT_NAMES } from '../../packages/definition/src/responsive.ts';
 import type { BlockCard, Schema } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 
