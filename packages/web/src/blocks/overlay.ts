@@ -3,7 +3,7 @@ import { tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
 import { deepFocus, quietFocus } from '../quiet-focus.ts';
-import { blurClasses, paintSurface } from './panel.ts';
+import { blurClasses, surfaceClasses } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
 const CENTRED_MOTION = 'ir:ir-motion-dialog';
@@ -409,7 +409,7 @@ export class IrOverlay extends IrBlock {
     }
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
-    const fill = paintSurface(dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    const fill = surfaceClasses(this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
     dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', ''))]
       .join(' ')
       .replace(/\s+/g, ' ')

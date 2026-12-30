@@ -153,11 +153,24 @@ They may send any values, any HTML and any hash.
 - **A page whose address changes** has a wrong "current page" until its block wakes or is drawn again.
 - **A strict content security policy** must allow a worker from the site itself (`worker-src 'self'`).
 - **A text with two names side by side**, such as `{a}{b}`, or a value that holds the words between two names, is not known to the check. Such a block gets the empty element.
+- **A setting for a screen size**, such as `"gap": "3 lg:5"`, writes a class the list does not have yet. Such a block gets the empty element (#540).
 - **1.4 MB** of code is loaded, once, in the editor only. A reader never gets it.
 
 ## Inline styles
 
-The drawer writes a few `style` attributes, and the list says exactly which. Most are one of a small set: a wash, the order of an item, how many lines are kept. Each could be a class, as the rest of the look is. What cannot be is measured or is a word: how full a slider is, the separator of a list, the share of a split view. Moving the small sets to classes would shorten the list. It changes how atoms draw, so it is a piece of work of its own.
+A look is a class (#530). An inverse panel and a filled wash, a field's look, a tick's tone, the room in a card to pick, the lines kept for a clamp, a column or a head that stays in view, a bar's place and a size container with no name are all classes or a mark, so a `style` that says one of them is refused. The drawer still writes a `style` for these, and the list names each:
+
+| What | Where | Why it stays |
+|---|---|---|
+| How full a slider is, how long an item waits to come in, the place of a pair in a list of terms, the width of a code's boxes and of each digit | `--ir-fill`, `--ir-index`, `order`, `width`, `--ir-pitch` | A number for each use, with no end to them |
+| The two columns of a proportion | `--ir-split` | Worked out from the proportion and the side's width. A class for each at each of five screen sizes would be far more rules |
+| A place for a screen size, such as `center lg:start` | `--ir-items-lg` and the like | One rule for every value at a size. A class for each value would be a rule for each |
+| The mark between the items of a list | `--ir-separator` | The page's words |
+| A size container with a name | `container` | The page's own name |
+| A part's own element | `display: contents` | It stands outside the shadow root that has the atoms' stylesheet, on a page that may have none |
+| What a behaviour does with a finger, a drag or a share of a split view | `touch-action`, `overflow-x`, `flex` | It writes on whatever element it is given and takes it off again, and it changes with the press |
+
+What a browser measures as the page runs is written on `style` too, and is no part of saved HTML: a bar's height, a table's heads and columns, a masonry's rows, the place of a panel that opens.
 
 ## Consequences
 

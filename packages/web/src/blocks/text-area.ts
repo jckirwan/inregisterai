@@ -19,8 +19,7 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
   }
 
   protected override update(): void {
-    this.paint(`ir:block ir:min-w-0 ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
-    fieldLook(this);
+    this.paint(`ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const area = this.control();
     // Its least height is the brand's for a text area, not a one-line field's.
     const size = this.looks(['size']);

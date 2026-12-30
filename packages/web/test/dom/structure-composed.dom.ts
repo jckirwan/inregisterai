@@ -115,7 +115,7 @@ await tick(150);
   const state = (): unknown => ({ expanded: attr(button, 'aria-expanded'), open: panel?.hasAttribute('data-ir-open') });
   seen['navbarShape'] = {
     header: header !== null,
-    container: region?.style.containerType,
+    container: attr(region, 'data-ir-container'),
     navLabel: attr(nav, 'aria-label'),
     controls: attr(button, 'aria-controls') === panel?.id && panel?.id !== '',
     toggleLabel: attr(button, 'aria-label'),

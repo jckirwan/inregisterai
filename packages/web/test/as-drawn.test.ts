@@ -84,7 +84,9 @@ describe('the HTML a server draws', () => {
   test('a named size container is written in one way', () => {
     expect(html('post-4')).toContain('style="container: wall / inline-size;"');
     expect(html('styled')).toContain('container: inner / inline-size;');
-    expect(html('styled')).toContain('container-type: inline-size;');
+    // One with no name has only the mark: the stylesheet makes it one.
+    expect(html('styled')).toContain('data-ir-container=""');
+    expect(html('styled')).not.toContain('container-type');
   });
 
   test('no attribute holds a raw < or >, so a filter that ends a tag at the first > keeps it whole', () => {

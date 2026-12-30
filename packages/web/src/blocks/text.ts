@@ -53,9 +53,7 @@ export class IrText extends IrBlock {
     const lines = this.flag('keeplines') ? (this.getAttribute('clamp') ?? '') : '';
     const reserve = this.flag('reserve') || lines !== '';
     const words = this.getAttribute('text') ?? '';
-    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${reserve && lines === '' ? ' ir:min-h-lh' : ''} ${this.behave()}`;
-    if (lines !== '') paragraph.style.minHeight = `${lines}lh`;
-    else if (paragraph.hasAttribute('style')) paragraph.removeAttribute('style');
+    paragraph.className = `ir:font-ir-body ir-measure-${this.scaleStep('measure', 'regular')} ${own} ${looks}${lines !== '' ? ' ir:ir-keep-lines' : reserve ? ' ir:min-h-lh' : ''} ${this.behave()}`;
     const said = this.getAttribute('strucklabel') ?? '';
     // A line through words is not read out, so without words to say what it means nothing is struck (issue 355).
     if (this.flag('struck') && said !== '' && words !== '') {

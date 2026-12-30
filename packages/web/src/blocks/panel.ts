@@ -13,107 +13,41 @@ export function blurClasses(step: string): string {
 }
 
 /**
- * What an inverse panel points the settings at, for everything inside it. Its fill is the brand's inverse panel (`--inverse-panel`,
- * the page's text colour unless the brand sets its own), and its words are `--inverse-text`, the page's surface colour unless the
- * brand sets its own. Both are worked out where the brand is set, so the panel can swap the page's colours without a loop, and
- * reads the same pair inside another dark area. The floors hold that pair in every brand (4.5). Every colour a block draws on
- * the panel, or draws its own box in, is pointed at one of the two, so words, edges,
+ * The classes of an inverse panel: `ir-area` points the page's settings at the area's fill and its words, and `ir-inverse` says which
+ * two those are and what an inverse panel has of its own. The settings are in `styles.css`, so no element carries them itself.
+ *
+ * The fill is the brand's inverse panel (`--inverse-panel`, the page's text colour unless the brand sets its own), and the words are
+ * `--inverse-text`, the page's surface colour unless the brand sets its own. Both are worked out where the brand is set, so the panel
+ * can swap the page's colours without a loop, and reads the same pair inside another dark area. The floors hold that pair in every
+ * brand (4.5). Every colour a block draws on the panel, or draws its own box in, is pointed at one of the two, so words, edges,
  * fields, ticks and badges stay readable (WCAG 1.4.3 and 1.4.11). Muted, error, success and warning words take the words'
  * colour too, because a brand's own muted, red, green and amber are not held readable on its panel; error words still say they
  * are an error. A meter's and a progress bar's track, and the ring a spinner turns round, are a faint share of those words
- * (the panel names them in `--ir-area-words`), so the part that says something stands out from it.
+ * (the panel names them in `--ir-area-words`), so the part that says something stands out from it. The chosen tab and the current
+ * page number follow the area too, and give up a fill the brand held against the page's words only.
  *
  * Three colours keep a colour of the brand's own (0047): the accent is `--inverse-accent`, held to 4.5 on the panel; a card is
- * drawn on `--inverse-raised`, with the panel's words held to 4.5 on it; and the edge between parts is `--inverse-line`. A brand
- * that sets none of them draws the panel as before. Marks, avatars, tooltips and data colours keep their own colours: each is a pair
- * the floors hold, in a box of its own.
+ * drawn on `--inverse-raised`, with the panel's words held to 4.5 on it; and the edge between parts is `--inverse-line`. So do the
+ * primary and quiet buttons and the current navigation item (0110). A brand that sets none of them draws the panel as before. Marks,
+ * avatars, tooltips and data colours keep their own colours: each is a pair the floors hold, in a box of its own.
  *
  * A button that keeps its own fill keeps the page's tones for its words (the brand stylesheet does that), and every button with
  * a fill or an edge is ringed in the panel's words (`--ir-area-ring`, issue 350), so its shape is seen on the panel.
  */
-export const INVERSE_SWAPS: Readonly<Record<string, string>> = {
-  '--color-surface': 'var(--inverse-panel)',
-  '--color-text': 'var(--inverse-text)',
-  '--color-muted': 'var(--inverse-text)',
-  '--color-line': 'var(--inverse-line)',
-  '--color-action': 'var(--inverse-text)',
-  '--color-danger': 'var(--inverse-text)',
-  '--color-success': 'var(--inverse-text)',
-  '--color-warning': 'var(--inverse-text)',
-  '--color-raised': 'var(--inverse-raised)',
-  '--color-overlay': 'var(--inverse-panel)',
-  '--color-secondary': 'var(--inverse-text)',
-  '--color-accent': 'var(--inverse-accent)',
-  '--color-action-hover': 'var(--inverse-text)',
-  '--color-line-strong': 'var(--inverse-text)',
-  '--highlight-surface': 'var(--inverse-panel)',
-  '--card-top-color': 'var(--inverse-text)',
-  '--button-surface': 'var(--inverse-text)',
-  '--button-text': 'var(--inverse-panel)',
-  '--button-border-color': 'var(--inverse-text)',
-  '--field-surface': 'var(--inverse-panel)',
-  '--field-filled-surface': 'var(--inverse-panel)',
-  '--field-line': 'var(--inverse-text)',
-  '--pick-surface': 'var(--inverse-panel)',
-  '--pick-line': 'var(--inverse-text)',
-  '--badge-surface': 'var(--inverse-panel)',
-  '--badge-text': 'var(--inverse-text)',
-  '--badge-border-color': 'var(--inverse-text)',
-  // The chosen tab and the current page number take their words' and edge's colour from the page, where the brand is set. In a
-  // dark area each follows the area, and gives up a fill the brand held against the page's words only.
-  '--tab-selected-text': 'var(--inverse-text)',
-  '--tab-selected-surface': 'initial',
-  '--pages-current-edge': 'var(--inverse-text)',
-  '--pages-current-surface': 'initial',
-  '--pages-current-text': 'initial',
-  '--table-head-line': 'var(--inverse-text)',
-  // A brand's line colour is held on the page's surfaces only, so in a dark area the line follows the words.
-  '--link-line-colour': 'currentColor',
-  '--ir-area-ring': 'var(--rule-width) solid var(--inverse-text)',
-  '--ir-area-words': 'var(--inverse-text)',
-  // A card's colour round this area is not behind what is in it.
-  '--ir-under': 'initial',
-};
+const INVERSE = 'ir:ir-area ir:ir-inverse ir:bg-ir-surface';
 
 /**
- * What an inverse panel alone points at, over `INVERSE_SWAPS`: its primary and quiet buttons and its current navigation item,
- * each a brand setting of its own (0110). A brand that sets none draws them as before. A section filled with the action wash
- * takes none of these.
+ * The classes of a section filled with a wash, for everything inside it (0090). It points the same settings as an inverse panel at
+ * the wash's own fill and words, which `.ir-wash-<step>` beside it names. The floors hold the pair in every brand (4.5). A panel
+ * leaves disabled words alone; on a fill of the brand's colour they take the words' colour as well. In a scrim (0107), what draws a
+ * surface of its own takes the scrim's solid colour, never the see-through layer.
  */
-const INVERSE_OWN: Readonly<Record<string, string>> = {
-  '--button-surface': 'var(--inverse-button-surface, var(--inverse-text))',
-  '--button-border-color': 'var(--inverse-button-surface, var(--inverse-text))',
-  '--button-text': 'var(--inverse-button-text, var(--inverse-panel))',
-  '--button-quiet-surface': 'var(--inverse-quiet-surface)',
-  '--button-quiet-text': 'var(--inverse-quiet-text)',
-  '--button-quiet-hover-surface': 'var(--inverse-quiet-hover-surface)',
-  '--button-quiet-hover-text': 'var(--inverse-quiet-hover-text)',
-  '--button-quiet-press-surface': 'var(--inverse-quiet-hover-surface)',
-  '--button-quiet-press-text': 'var(--inverse-quiet-hover-text)',
-  '--nav-current-surface': 'var(--inverse-nav-current-surface)',
-  '--nav-current-text': 'initial',
-  '--nav-current-mark': 'var(--inverse-nav-current-mark)',
-  '--side-link-text': 'var(--inverse-side-link-text)',
-  '--color-muted': 'var(--inverse-muted, var(--inverse-text))',
-};
-
-const INVERSE_ALL: Readonly<Record<string, string>> = { ...INVERSE_SWAPS, ...INVERSE_OWN };
+export const FILLED = 'ir:ir-area ir:ir-filled';
 
 /**
- * Whether `panel` still has the swaps of the inverse surface to take away. It reads one that only an inverse panel sets
- * (`INVERSE_OWN`), since a stack takes the swaps it shares with a wash off first.
+ * The classes that draw a panel on a step of the surface scale. `fallback` is the class the block always drew with. Any step but
+ * inverse is the brand's surface of that name, on which the floors hold every word the brand draws.
  */
-export const isInverse = (panel: HTMLElement): boolean => panel.style.getPropertyValue('--button-quiet-surface') !== '';
-
-/**
- * Draws `panel` on a step of the surface scale and gives back the class for its fill. `fallback` is the class the block always
- * drew with. Inverse swaps the settings for everything inside, as `INVERSE_SWAPS` says; any other step is the brand's surface of
- * that name, on which the floors hold every word the brand draws.
- */
-export function paintSurface(panel: HTMLElement, step: string, fallback: string): string {
-  for (const name of Object.keys(INVERSE_ALL)) panel.style.removeProperty(name);
-  if (step === '') return fallback;
-  if (step !== 'inverse') return `ir-surface-${step}`;
-  for (const [name, value] of Object.entries(INVERSE_ALL)) panel.style.setProperty(name, value);
-  return 'ir:bg-ir-surface';
+export function surfaceClasses(step: string, fallback: string): string {
+  return step === '' ? fallback : step === 'inverse' ? INVERSE : `ir-surface-${step}`;
 }

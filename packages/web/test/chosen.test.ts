@@ -7,7 +7,7 @@ import { chromium } from '../../../tools/browser/playwright.ts';
 import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
-import { INVERSE_SWAPS } from '../src/blocks/panel.ts';
+import { INVERSE_SETTINGS } from './dark-area-settings.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
 const SOURCE = join(import.meta.dir, '..', 'src');
@@ -110,8 +110,8 @@ describe('the colours of a chosen control (#360)', () => {
     const utility = styles.slice(start, styles.indexOf('\n@utility ', start + 1));
     // These stay the brand's own: the pick box keeps its colours, and the rest are a panel's alone. A filled field takes
   // the card's own fill (--ir-chosen-fill, in field.ts) before --field-filled-surface.
-    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-under', '--field-filled-surface'];
-    for (const name of Object.keys(INVERSE_SWAPS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`)]).toEqual([name, true]);
+    const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-area-fill', '--ir-under', '--field-filled-surface', ...Object.keys(INVERSE_SETTINGS).filter(one => /^--(?:button-quiet|nav-current|side-link)-/.test(one))];
+    for (const name of Object.keys(INVERSE_SETTINGS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`)]).toEqual([name, true]);
   });
 
   test('inside an inverse panel a chosen control is drawn in the panel\'s pair, not the chosen one', async () => {

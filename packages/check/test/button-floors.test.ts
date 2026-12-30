@@ -1,7 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Definition } from '@inregister/definition';
 import { AREA_TONES, checkButtonFills } from '../src/button-floors.ts';
-import { FILLED_SWAPS } from '../../web/src/blocks/filled.ts';
+import { FILLED_SETTINGS } from '../../web/test/dark-area-settings.ts';
 import { checkWith, codes, SAMPLE, WHOLE_CHECK_LIMIT } from './helpers.ts';
 import type { Mutable } from './helpers.ts';
 
@@ -161,8 +161,8 @@ describe('a button that keeps its own fill (#350)', () => {
 
   test('the tones IR533 names are those the web points at the words colour', () => {
     expect([...AREA_TONES].sort()).toEqual(
-      Object.entries(FILLED_SWAPS)
-        .filter(([, value]) => value === 'var(--wash-action-text)')
+      Object.entries(FILLED_SETTINGS)
+        .filter(([, value]) => value === 'var(--ir-area-words)')
         .flatMap(([name]) => (name.startsWith('--color-') ? [name.slice('--color-'.length)] : []))
         .filter(step => ['muted', 'secondary', 'action', 'accent', 'danger', 'success', 'warning'].includes(step))
         .sort(),
