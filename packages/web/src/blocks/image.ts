@@ -211,12 +211,15 @@ export class IrImage extends IrBlock {
       if (next === undefined || next === picture) return;
       const held = picture.getAttribute(HELD_SRC);
       for (const name of new Set([...picture.getAttributeNames(), ...next.getAttributeNames()])) {
-        if (name === HELD_SRC || (name === 'src' && held !== null && held === next.getAttribute('src'))) continue;
+        if (name === HELD_SRC || (name === 'src' && held !== null && held === next.getAttribute('src') && !picture.hasAttribute('src'))) continue;
         const value = next.getAttribute(name);
         if (value === null) picture.removeAttribute(name);
         else if (picture.getAttribute(name) !== value) picture.setAttribute(name, value);
       }
-      if (held !== null && held !== next.getAttribute('src')) picture.removeAttribute(HELD_SRC);
+      const holds = next.getAttribute(HELD_SRC);
+      if (held === null || held === next.getAttribute('src') || held === holds) return;
+      if (holds === null) picture.removeAttribute(HELD_SRC);
+      else picture.setAttribute(HELD_SRC, holds);
     });
     return kept;
   }

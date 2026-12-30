@@ -16,6 +16,8 @@ export interface SavedPart {
   readonly classes: readonly string[];
   readonly steps?: readonly string[];
   readonly placements?: readonly string[];
+  readonly needs?: Readonly<Record<string, readonly (readonly string[])[]>>;
+  readonly from?: Readonly<Record<string, readonly string[]>>;
   readonly styles?: Readonly<Record<string, string>>;
 }
 
@@ -24,6 +26,7 @@ export interface SavedHtmlRules {
   readonly atoms: Readonly<Record<string, Readonly<Record<string, SavedPart>>>>;
   readonly blocks: Readonly<Record<string, readonly string[]>>;
   readonly hiding: { readonly blocks: readonly string[]; readonly atoms: readonly string[] };
+  readonly behaved: Readonly<Record<string, readonly string[]>>;
   readonly classPattern: string;
   readonly placementPattern: string;
   readonly plainPattern: string;
@@ -51,6 +54,9 @@ const EMPTY = new Set(['br', 'col', 'hr', 'img', 'input', 'source', 'track', 'wb
 const NEVER = new Set(['script', 'style', 'title', 'noscript', 'noembed', 'noframes', 'xmp', 'iframe', 'plaintext', 'listing', 'template', 'math', 'object', 'embed', 'applet', 'frame', 'frameset', 'base', 'link', 'meta', 'html', 'head', 'body', 'image', 'marquee', 'slot', 'portal', 'dl', 'dd', 'dt', 'ruby', 'rb', 'rt', 'rtc', 'rp', 'nobr', 'dir', 'menu', 'keygen', 'isindex', 'param', 'bgsound', 'center', 'font']);
 /** The only elements in a drawing. A browser takes any other out of it, or reads it by other rules. They stand nowhere else. */
 const SHAPES = new Set(['path', 'circle', 'ellipse', 'line', 'polyline', 'polygon', 'rect', 'g']);
+/** What holds shapes. Any other shape holds nothing: a browser would take an element out of it. */
+const DRAWS = ['svg', 'g'];
+const isShape = (tag: string): boolean => SHAPES.has(tag) && !DRAWS.includes(tag);
 /** Where a browser moves or drops what does not belong: only these may stand in it, and they stand nowhere else. */
 const HOLDS: Readonly<Record<string, readonly string[]>> = {
   table: ['caption', 'colgroup', 'thead', 'tbody', 'tfoot'], colgroup: ['col'], thead: ['tr'], tbody: ['tr'], tfoot: ['tr'], tr: ['th', 'td'],
@@ -61,6 +67,8 @@ const HELD = new Set(Object.values(HOLDS).flat());
 const LISTS = ['ul', 'ol'];
 /** A browser ends the one that is open where another starts, so the tree would not be the one read here. */
 const NOT_IN_ITSELF = ['a', 'button', 'form', 'label', 'h1', 'h2', 'h3', 'h4', 'h5', 'h6'];
+/** What tells a screen reader or the keyboard what an element is. On what an atom holds, only the atom or a behaviour writes one. */
+const TELLS = /^(?:aria-.+|role|tabindex)$/;
 /** What ends an open paragraph. */
 const ENDS_P = new Set('address article aside blockquote center dd details dialog dir div dl dt fieldset figcaption figure footer form h1 h2 h3 h4 h5 h6 header hgroup hr li main menu nav ol p pre search section summary table ul'.split(' '));
 /**
@@ -217,15 +225,24 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
   const hides = blocks.some(one => rules.hiding.blocks.includes(one.block));
   /** The runtime numbers what it makes, from 0. What has no number of its own would be left standing when the block wakes. */
   const made = new Set<number>();
-  /** The elements that are open, each with the atom it stands in. */
-  const open: { readonly tag: string; readonly atom: string }[] = [];
+  /** The elements that are open, each with the atom it stands in and what that atom's own tag says. */
+  const open: { readonly tag: string; readonly atom: string; readonly settings: ReadonlyMap<string, string> }[] = [];
   const isOpen = (tag: string): boolean => open.some(one => one.tag === tag);
   const filled = new Set<string>();
   let started = false;
   let ended = false;
   let emptied = false;
-  /** Holds an element to the list, and gives the atom it stands in. */
-  const element = (tag: string, attributes: string): string => {
+  /** Holds what an element in an atom says it is to the reason there is for it: a setting of the atom's, whose words it says, or a behaviour. */
+  const told = (part: SavedPart, settings: ReadonlyMap<string, string>, name: string, text: string): void => {
+    const from = own(part.from, name);
+    if (from !== undefined && text !== '' && !from.some(one => (settings.get(one) ?? '') !== '' && (text === settings.get(one) || text.startsWith(`${settings.get(one)}, `)))) refuse('says of an element what its atom does not say');
+    if (!TELLS.test(name)) return;
+    const needs = own(part.needs, name);
+    if (needs?.some(set => set.every(one => (settings.get(one) ?? 'false') !== 'false')) === true || blocks.some(one => own(rules.behaved, name)?.includes(one.block) === true)) return;
+    refuse('says what an element is, and nothing in it does');
+  };
+  /** Holds an element to the list, and gives the atom it stands in, with what that atom's own tag says. */
+  const element = (tag: string, attributes: string): { readonly atom: string; readonly settings: ReadonlyMap<string, string> } => {
     const isRoot = !started;
     const inside = open.at(-1);
     if (NEVER.has(tag) || (isRoot && tag !== 'div')) refuse('has an element the drawer does not write');
@@ -234,7 +251,7 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
       if ((only !== undefined && !only.includes(tag)) || (HELD.has(tag) && only === undefined)) refuse('has an element where a browser would move it');
       if (tag === 'li' && !LISTS.includes(inside.tag)) refuse('has an item that is in no list');
       if (open.length >= MOST_DEEP) refuse('is too deep');
-      if (SHAPES.has(tag) !== (inside.tag === 'svg' || inside.tag === 'g')) refuse('has an element a drawing does not hold, or a shape outside one');
+      if (isShape(inside.tag) || SHAPES.has(tag) !== DRAWS.includes(inside.tag)) refuse('has an element a drawing does not hold, or a shape outside one');
       if (NOT_IN_ITSELF.some(one => one === tag || (/^h\d$/.test(one) && /^h\d$/.test(tag))) && open.some(one => one.tag === tag || (/^h\d$/.test(one.tag) && /^h\d$/.test(tag)))) refuse('has an element in one of its own kind');
       if (ENDS_P.has(tag) && isOpen('p')) refuse('has an element a paragraph cannot hold');
     }
@@ -253,7 +270,9 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
       made.add(Number(number));
       if (!hides && !rules.hiding.atoms.includes(tag) && (said.has('hidden') || said.has('inert'))) refuse('has a part put away that nothing in it puts away');
     }
+    const settings = atom === tag || atom === '' || atom === 'place' || atom === 'part' ? said : (inside?.settings ?? said);
     for (const [name, text] of said) {
+      if (settings !== said) told(part, settings, name, text);
       const holds = own(part.attributes, name);
       if (holds === undefined) refuse('has an attribute the drawer does not write there');
       if (name === 'data-ir-place') {
@@ -265,7 +284,7 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
     }
     if (isRoot && (said.get('data-ir-block') !== block.id || said.get('data-ir-page') !== `block:${block.block}` || said.get('lang') !== language)) refuse('is of another block or language');
     started = true;
-    return atom;
+    return { atom, settings };
   };
 
   /** Where the one stylesheet may stand: first in the block's own element. */
@@ -288,13 +307,13 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
       readable(decoded(areaText));
     } else if (opens !== undefined) {
       const isRoot = !started;
-      const atom = element(opens, attributes);
+      const stands = element(opens, attributes);
       if (opens === 'textarea') refuse('has a text area that is not whole');
-      if (!EMPTY.has(opens)) open.push({ tag: opens, atom });
+      if (!EMPTY.has(opens)) open.push({ tag: opens, ...stands });
       if (isRoot) first = PIECE.lastIndex;
     } else {
       const inside = open.at(-1) ?? refuse('has text outside its own element');
-      if ((inside.tag === 'svg' || inside.tag === 'g' || (own(HOLDS, inside.tag) !== undefined && inside.tag !== 'option')) && (text as string).trim() !== '') refuse('has text where a browser would move it');
+      if ((inside.tag === 'svg' || SHAPES.has(inside.tag) || (own(HOLDS, inside.tag) !== undefined && inside.tag !== 'option')) && (text as string).trim() !== '') refuse('has text where a browser would move it');
       readable(decoded(text as string));
     }
   }

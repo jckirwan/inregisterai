@@ -377,13 +377,20 @@ export class IrTable extends IrBlock {
    * slots hold draws nothing again (`takeHeld`). Read from anywhere else, the table would find no heads (issue 434).
    */
   #adopt(): void {
-    const box = this.querySelector<HTMLDivElement>(':scope > div[role="region"]');
+    // The page drawer numbers what it makes, so its table is known by its place, and what the box says is written again below.
+    const box = this.querySelector<HTMLDivElement>(this.hasAttribute('data-ir-made') ? ':scope > div' : ':scope > div[role="region"]');
     const table = box?.querySelector<HTMLTableElement>(':scope > table');
     if (box === null || table === undefined || table === null) return;
     this.#box = box;
     this.#table = table;
     this.#title = table.caption ?? undefined;
-    this.#own = (table.caption?.id ?? '').replace(/-caption$/, '') || nextId('ir-table');
+    // Only an id a table gives itself: another would tie this table to something else on the page.
+    this.#own = /^(.*ir-table-\d+)-caption$/.exec(table.caption?.id ?? '')?.[1] ?? nextId('ir-table');
+    write(box, 'role', 'region');
+    write(box, 'aria-labelledby', `${this.#own}-caption`);
+    table.tHead?.firstElementChild?.removeAttribute('class');
+    // Which way a column is sorted is this table's to take off, though a server wrote it.
+    for (const cell of table.tHead?.querySelectorAll('[aria-sort]') ?? []) this.#marked.add(cell);
     this.#header = table.tHead ?? undefined;
     this.#body = table.tBodies[0];
     this.#group = table.querySelector<HTMLTableColElement>(':scope > colgroup') ?? undefined;

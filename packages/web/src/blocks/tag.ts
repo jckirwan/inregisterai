@@ -40,7 +40,7 @@ export class IrTag extends IrBlock {
   #given(): ChildNode[] {
     const drawn = this.querySelector(':scope > span');
     if (drawn === null) return [...this.childNodes];
-    return [...drawn.childNodes].slice(1);
+    return this.pagesOwn([...drawn.childNodes].slice(1));
   }
 
   protected override update(): void {

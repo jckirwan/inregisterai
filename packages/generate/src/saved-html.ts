@@ -24,6 +24,13 @@ export interface SavedPart {
   readonly steps?: readonly string[];
   /** The classes that take an element out of its place in the page, in the sets they were written in. Left out, it has none. */
   readonly placements?: readonly string[];
+  /**
+   * For each attribute here that tells what the element is, or whether Tab stops at it: sets of settings. Its
+   * atom writes it when its own tag has every setting of one set. One set to `false` is not there. An attribute of that kind that is not here is only ever a behaviour's (`behaved`).
+   */
+  readonly needs?: Readonly<Record<string, readonly (readonly string[])[]>>;
+  /** For each attribute here: the settings of its atom one of whose value it says, whole, alone or with a comma and more after it. */
+  readonly from?: Readonly<Record<string, readonly string[]>>;
   /** For each property of its `style`, what the value looks like. */
   readonly styles?: Readonly<Record<string, string>>;
 }
@@ -35,6 +42,8 @@ export interface SavedHtmlRules {
   readonly blocks: Readonly<Record<string, readonly string[]>>;
   /** What may put a whole part away, with `hidden` or `inert`: compositions with a behaviour that does, and atoms that do it themselves. */
   readonly hiding: { readonly blocks: readonly string[]; readonly atoms: readonly string[] };
+  /** For each attribute that tells what an element is: the compositions with a behaviour that writes it on what an atom holds. */
+  readonly behaved: Readonly<Record<string, readonly string[]>>;
   /** Expressions here are whole: each starts with `^` and ends with `$`. In PCRE give them `u` and `D`, or `$` also matches before a last line break. */
   readonly classPattern: string;
   /** A class that takes an element out of its place. */
@@ -99,7 +108,7 @@ function* textsIn(value: unknown): Generator<string> {
 }
 
 export function savedHtmlRules(definition: Definition, offered: readonly BlockCard[]): SavedHtmlRules {
-  type Written = Readonly<Record<string, { attributes: Record<string, Holds>; classes: string[]; steps?: string[]; placements?: string[]; styles?: Record<string, string[]> }>>;
+  type Written = Readonly<Record<string, { attributes: Record<string, Holds>; classes: string[]; needs?: Record<string, string[][]>; from?: Record<string, string[]>; steps?: string[]; placements?: string[]; styles?: Record<string, string[]> }>>;
   const known = written.atoms as unknown as Readonly<Record<string, Written>>;
   const blocks: Record<string, string[]> = {};
   const unchecked: Record<string, string[]> = {};
@@ -120,10 +129,13 @@ export function savedHtmlRules(definition: Definition, offered: readonly BlockCa
   for (const image of Object.values(bundle.images.items)) for (const { url } of Object.values(image.variants)) own.add(url);
   for (const card of offered) for (const name of reached(definition, card.name)) for (const text of textsIn((definition.entries[name] as BlockCard).composition)) if (/^(?:\/(?!\/)|#[\w-]|(?:https?|mailto|tel):)/.test(text)) own.add(text);
   const sorted = <T>(record: Record<string, T>): Record<string, T> => Object.fromEntries(Object.entries(record).sort(([one], [two]) => (one < two ? -1 : 1)));
+  /** The compositions offered that attach one of some behaviours, or are made of one that does. */
+  const attaching = (some: readonly string[]): string[] => Object.keys(blocks).filter(name => [...reached(definition, name)].some(one => behavioursIn(definition.entries[one] as BlockCard).some(behaviour => some.includes(behaviour)))).sort();
   return {
     atoms,
     blocks: sorted(blocks),
-    hiding: { blocks: Object.keys(blocks).filter(name => [...reached(definition, name)].some(one => behavioursIn(definition.entries[one] as BlockCard).some(behaviour => written.hiding.behaviours.includes(behaviour)))).sort(), atoms: written.hiding.atoms },
+    hiding: { blocks: attaching(written.hiding.behaviours), atoms: written.hiding.atoms },
+    behaved: Object.fromEntries(Object.entries(written.behaved as Record<string, string[]>).map(([name, some]) => [name, attaching(some)])),
     classPattern: '^ir-[A-Za-z0-9_-]{1,80}$',
     placementPattern: PLACEMENT.source,
     // No mark that could end it, and nothing that starts as an address does: what holds an address is listed as one.

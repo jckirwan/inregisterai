@@ -50,7 +50,7 @@ export class IrToggleButton extends IrBlock {
     const drawn = this.querySelector(':scope > button');
     if (drawn === null) return [...this.childNodes];
     const at = [...drawn.childNodes].findIndex(node => node instanceof Element && node.localName === 'span' && node.getAttribute('data-ir-icon') === null);
-    return at < 0 ? [] : [...drawn.childNodes].slice(at + 1);
+    return at < 0 ? [] : this.pagesOwn([...drawn.childNodes].slice(at + 1));
   }
 
   /** Drawn as its icon alone it has no room for a line of words, so a disabled one says why on request (0103). */
