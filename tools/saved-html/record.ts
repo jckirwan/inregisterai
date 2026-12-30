@@ -9,11 +9,11 @@
 import '../../packages/web/src/server/dom.ts';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { PRINT_USES, SCREENS_USES, loadDefinition } from '../../packages/definition/src/index.ts';
+import { BREAKPOINT_NAMES, PRINT_USES, SCREENS_USES, loadDefinition } from '../../packages/definition/src/index.ts';
 import type { BlockCard } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 import { placementOf } from '../../packages/web/src/saved-html.ts';
-import { ID, WORDS, mixesOf, probeOf } from './mixes.ts';
+import { ID, WORDS, mixesOf, probeOf, screenMixesOf } from './mixes.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
@@ -37,7 +37,7 @@ const READS_ADDRESS = ['href', 'src', 'srcset', 'poster', 'action', 'formaction'
 const NEVER = /^on|^srcdoc$|^formaction$|^action$|^is$|^contenteditable$/;
 
 interface Seen { address: boolean; words: boolean; own: boolean; classes: boolean; readonly values: Set<string> }
-interface Part { readonly attributes: Record<string, Seen>; readonly classes: Set<string>; readonly placements: Set<string>; readonly styles: Record<string, Set<string>> }
+interface Part { readonly attributes: Record<string, Seen>; readonly classes: Set<string>; readonly screens: Record<string, string>; readonly placements: Set<string>; readonly styles: Record<string, Set<string>> }
 type Atom = Record<string, Part>;
 
 /** What says to a screen reader or the keyboard what an element is. On what an atom holds, each is written for a reason: a setting of the atom's, or a behaviour. */
@@ -91,6 +91,23 @@ function noteReasons(atom: Element, element: Element): void {
   }
 }
 
+const SIZED = new RegExp(`^ir:(${BREAKPOINT_NAMES.join('|')}):(ir-[a-z]+)-([a-z0-9-]+)$`);
+/** The settings of an atom that may have another step from a screen size up, such as `gap` of `ir-stack`. */
+const perScreen = (atom: string): string[] => Object.entries((definition.entries as unknown as Record<string, BlockCard>)[atom.replace(/^ir-/, '')]?.props?.properties ?? {}).flatMap(([name, shape]) => (shape.responsive === true && shape.scale !== undefined ? [name] : []));
+
+/** Notes the classes of an element. A step at a screen size that its atom's setting says is noted by its first word and that setting, since the steps are the definition's (#540). */
+function noteClasses(value: string, owner: Element | null, part: Part): void {
+  for (const one of value.split(/\s+/)) {
+    if (one === '') continue;
+    const [, size, word = '', step] = SIZED.exec(one) ?? [];
+    const may = size === undefined || owner === null ? [] : perScreen(owner.localName);
+    // The class has the setting's own name, but where an atom's one setting of the kind has another word, as a spacer's size has `box`.
+    const setting = may.find(name => word === `ir-${name}`) ?? (may.length === 1 ? may[0] : undefined);
+    if (setting !== undefined && owner?.getAttribute(setting)?.trim().split(/\s+/).slice(1).includes(`${size}:${step}`) === true) part.screens[word] = setting;
+    else part.classes.add(one);
+  }
+}
+
 function noteElement(element: Element, id: string): void {
   let owner: Element | null = element;
   while (owner !== null && !owner.localName.startsWith('ir-')) owner = owner.parentElement;
@@ -98,12 +115,12 @@ function noteElement(element: Element, id: string): void {
   const name = element.hasAttribute('data-ir-place') ? 'place' : element.getAttribute('data-ir-part') === '' ? 'part' : (owner?.localName ?? '');
   if (name.startsWith('ir-') && !product.has(name.slice(3))) return;
   if (owner !== null && owner !== element && name === owner.localName) noteReasons(owner, element);
-  const part = ((atoms[name] ??= {})[element.localName] ??= { attributes: {}, classes: new Set(), placements: new Set(), styles: {} });
+  const part = ((atoms[name] ??= {})[element.localName] ??= { attributes: {}, classes: new Set(), screens: {}, placements: new Set(), styles: {} });
   part.placements.add(placementOf(element.getAttribute('class') ?? ''));
   for (const { name: attribute, value } of element.attributes) {
     if (NEVER.test(attribute)) throw new Error(`<${element.localName}> was drawn with "${attribute}", which no saved HTML may have.`);
     const seen = (part.attributes[attribute] ??= { address: false, words: false, own: false, classes: false, values: new Set() });
-    if (attribute === 'class') for (const one of value.split(/\s+/)) one !== '' && part.classes.add(one);
+    if (attribute === 'class') noteClasses(value, owner, part);
     else if (attribute === 'style') {
       for (const rule of value.split(';')) {
         const at = rule.indexOf(':');
@@ -114,7 +131,7 @@ function noteElement(element: Element, id: string): void {
     // Classes an atom keeps to put back later.
     else if (/^\s*ir:\S/.test(value)) {
       seen.classes = true;
-      for (const one of value.split(/\s+/)) one !== '' && part.classes.add(one);
+      noteClasses(value, owner, part);
     } else if (value.startsWith(`${id}_`)) seen.own = true;
     else if (value.includes(WORDS)) seen.words = true;
     else if (seen.values.size < 40) seen.values.add(value);
@@ -183,7 +200,7 @@ const cards = Object.values(definition.entries) as unknown as (BlockCard & { rou
 for (const card of cards.filter(one => one.kind === 'coded')) {
   const holding = (more: object): WebDefinition => probeOf(definition, card, more);
   const source = holding({});
-  for (const { props, text } of mixes(card)) {
+  for (const { props, text } of [...mixes(card), ...screenMixesOf(definition)(card)]) {
     mix = { card, props, text };
     draw(source, 'zq-probe', props, { ...text, inside: WORDS }, {});
   }
@@ -232,7 +249,7 @@ const schemes = tried.filter(scheme => {
 console.error = quiet;
 
 const sorted = <T>(record: Record<string, T>): [string, T][] => Object.entries(record).sort(([one], [two]) => (one < two ? -1 : 1));
-const partOf = (atom: string, tag: string, { attributes, classes, placements, styles }: Part): object => {
+const partOf = (atom: string, tag: string, { attributes, classes, screens, placements, styles }: Part): object => {
   const placed = [...placements].filter(one => one !== '').sort();
   // A step's own name is the definition's, such as `ir-gap-4`, so its first word stands for it.
   const steps = [...new Set([...classes].flatMap(one => /^ir-[a-z]+(?=-|$)/.exec(one) ?? []))].sort();
@@ -246,6 +263,7 @@ const partOf = (atom: string, tag: string, { attributes, classes, placements, st
     attributes: Object.fromEntries(sorted(attributes).map(([attribute, seen]) => [attribute, holds(tag, attribute, seen)])),
     classes: [...classes].filter(one => one.startsWith('ir:')).sort(),
     ...(steps.length === 0 ? {} : { steps }),
+    ...(Object.keys(screens).length === 0 ? {} : { screens: Object.fromEntries(sorted(screens)) }),
     ...(placed.length === 0 ? {} : { placements: placed }),
     ...(Object.keys(reached).length === 0 ? {} : { needs: reached }),
     ...(Object.keys(from).length === 0 ? {} : { from }),

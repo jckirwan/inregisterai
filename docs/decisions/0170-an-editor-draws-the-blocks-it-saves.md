@@ -153,7 +153,6 @@ They may send any values, any HTML and any hash.
 - **A page whose address changes** has a wrong "current page" until its block wakes or is drawn again.
 - **A strict content security policy** must allow a worker from the site itself (`worker-src 'self'`).
 - **A text with two names side by side**, such as `{a}{b}`, or a value that holds the words between two names, is not known to the check. Such a block gets the empty element.
-- **A setting for a screen size**, such as `"gap": "3 lg:5"`, writes a class the list does not have yet. Such a block gets the empty element (#540).
 - **1.4 MB** of code is loaded, once, in the editor only. A reader never gets it.
 
 ## Inline styles

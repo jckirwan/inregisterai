@@ -205,6 +205,7 @@ This is the second line. The first is who sent it. It stops what is broken, old 
 | `atoms` | For each atom, the elements it writes. `""` is the block's own element, a `div`, `place` is a place, and `part` is an element with `data-ir-part=""` |
 | `atoms[..][..].attributes` | What each attribute of that element holds |
 | `.classes`, `.steps` | Its classes, and the first word of those that name a step, such as `ir-gap` for `ir-gap-4`. A step also matches `classPattern` |
+| `.screens` | The first word of a class that names a step from a screen size up, such as `ir-gap` for `ir:lg:ir-gap-5`, and the setting of its atom that says it, such as `gap`. See `screenPattern` |
 | `.placements` | The classes that move it or put it over others, in the whole sets they are written in |
 | `.styles` | For each property of its `style`, what the value looks like |
 | `.needs` | Why the element may have a `role`, a `tabindex` or a name that starts with `aria-`: sets of settings of its atom. See rule 7 |
@@ -212,6 +213,8 @@ This is the second line. The first is who sent it. It stops what is broken, old 
 | `blocks` | For each composition, the atoms it is made of |
 | `hiding` | The compositions (`blocks`) and the atoms (`atoms`) that may write `hidden` and `inert` |
 | `behaved` | For a `role`, a `tabindex` or a name that starts with `aria-`: the compositions with a behaviour that writes it |
+| `screenPattern` | What a step from a screen size up looks like. It gives the size, the first word and the step |
+| `screenSteps` | For each of those first words, the steps there are, your own too |
 | `placementPattern` | Which classes count as a placement |
 | `plainPattern` | What an attribute that holds `plain` looks like |
 | `layoutPattern` | The text of the one `<style>` a block may start with. Put the block's id where `{id}` is |
@@ -222,12 +225,19 @@ What an attribute holds is one of these, or a list of the few values it may have
 
 | `holds` | Accept |
 |---|---|
-| `classes` | Classes of that element. Its placement classes, in the order of their bytes with a space between, are one of `placements`, or there are none |
+| `classes` | Classes of that element: one of `classes`, a step, or a step from a screen size up, as below. Its placement classes, in the order of their bytes with a space between, are one of `placements`, or there are none |
 | `style` | Properties of that element, each with a value that matches |
 | `id` | Names that start with the block's id and `_`, or with `ir-`, or are a value of the block, or are a value with `-` and more after it |
 | `address` | An address that is one of the block's values or in `own`, and of a kind that is allowed |
 | `words` | A text that is known, as below, or a name the drawer made, `^ir-[a-z]+-[0-9a-z]{11}$` |
 | `plain` | What matches `plainPattern` |
+
+A class such as `ir:lg:ir-gap-5` is a step from a screen size up. Accept it only when all of this is so:
+
+- it matches `screenPattern`, which gives `lg`, `ir-gap` and `5`,
+- `ir-gap` is in the element's `screens`, which gives the setting `gap`,
+- `5` is in `screenSteps` for `ir-gap`. Compare texts and not numbers: in PHP, `in_array( $step, $steps, true )`, with the step as a string,
+- the atom's own tag has `gap`, and `lg:5` is one of its words after the first, as in `gap="3 lg:5"`. Split it on white space.
 
 Read the HTML from start to end, one piece at a time. **Do not use an HTML parser that forgives. Refuse what you do not understand, and never step over it.** Do not take out what is wrong and keep the rest. Refuse the whole block unless:
 
