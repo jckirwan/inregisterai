@@ -21,7 +21,9 @@ class Lamp extends (globalThis.HTMLElement ?? class {}) {
   }
 }
 register({ name: 'test-lamp', element: Lamp as unknown as CustomElementConstructor });
-export const breakLamp = (): void => void (Lamp.fails = true);
+export const breakLamp = (fails = true): void => void (Lamp.fails = fails);
+/** The presses the block with the lamp heard. */
+export const presses: string[] = [];
 
 const block = (name: string, props: object, composition: readonly object[]): object => ({ name, level: 'block', kind: 'composition', purpose: 'Test block.', props: { type: 'object', properties: props }, composition });
 const text = (words: unknown): object => ({ use: 'text', text: { text: words } });
@@ -50,7 +52,7 @@ const parted = block('test-parted', { said: { type: 'string' } }, [
 ]);
 
 const lamp = { name: 'test-lamp', level: 'atom', kind: 'coded', purpose: 'Test atom.', props: { type: 'object', properties: { mood: { type: 'string' } } } };
-const lit = block('test-lit', { said: { type: 'string' } }, [{ use: 'stack', slots: { items: [{ use: 'test-lamp' }, text({ $bind: 'props.said' }), { use: 'stack', part: true, slots: { items: [text({ $bind: 'props.said' })] } }] } }]);
+const lit = block('test-lit', { said: { type: 'string' } }, [{ use: 'stack', slots: { items: [{ use: 'test-lamp' }, { use: 'button', text: { label: { $bind: 'props.said' } }, on: { press: { action: 'test.press' } } }, text({ $bind: 'props.said' }), { use: 'stack', part: true, slots: { items: [text({ $bind: 'props.said' })] } }] } }]);
 
 const base = withPostBlocks(sample);
 export const definition = { ...base, entries: { ...base.entries, 'test-styled': styled, 'test-parted': parted, 'test-lamp': lamp, 'test-lit': lit } } as unknown as WebDefinition;
@@ -73,5 +75,5 @@ export const drawAll = (): Record<string, string> => ({ ...Object.fromEntries(BL
 export function take(target: HTMLElement, id: string, inSteps: boolean): void {
   const one = BLOCKS.find(each => each.id === id);
   if (one === undefined) drawPage(target, { definition, page: id, inSteps });
-  else drawBlock(target, { definition, ...one, inSteps });
+  else drawBlock(target, { definition, ...one, inSteps, onAction: ({ action }) => void presses.push(action) });
 }

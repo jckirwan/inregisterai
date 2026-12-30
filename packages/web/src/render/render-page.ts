@@ -406,6 +406,13 @@ function follow(target: HTMLElement, drawing: Drawing): void {
   following.set(drawing, stop);
 }
 
+/** Lets go of a drawing that failed before its page was there, so the next one on the same elements is the only one that answers. */
+function giveUp(drawing: Drawing): void {
+  drawing.failed = true;
+  following.get(drawing)?.();
+  detachBehaviours(drawing.behaving);
+}
+
 /**
  * Takes a drawn page off its element, with all it held: local values, typed words, open overlays and what was waiting to
  * happen. The next drawing there starts from nothing.
@@ -629,9 +636,14 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       const drawing: Drawing = { root: target, page: page.name, at: options.at ?? '', claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
-      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
-      drawing.adoption = undefined;
-      return made;
+      try {
+        return { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
+      } catch (error) {
+        giveUp(drawing);
+        throw error;
+      } finally {
+        drawing.adoption = undefined;
+      }
     };
     // A page a server drew is adopted: each piece takes the element the server made for it, so nothing is drawn again (issue 184).
     const adopt = foreign === undefined ? undefined : adoption(target);
@@ -643,10 +655,15 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
       for (const block of target.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
       // Saved HTML can be old, or changed on its way: what the drawer would not have put there goes.
-      asDrawn(target, first.taken);
-      arrange(target, held.root.nodes());
-      // Drawn by a server that wrote for another region than this page is given.
-      if (regionMoved) redrawMoved(target);
+      try {
+        asDrawn(target, first.taken);
+        arrange(target, held.root.nodes());
+        // Drawn by a server that wrote for another region than this page is given.
+        if (regionMoved) redrawMoved(target);
+      } catch (error) {
+        giveUp(held.drawing);
+        throw error;
+      }
     } else {
       look?.changes.end();
       if (adopt !== undefined) {

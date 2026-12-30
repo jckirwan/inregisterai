@@ -81,6 +81,8 @@ export interface Drawing {
   overlays?: OverlayStack;
   /** The page was taken off: nothing more of an event begun on it is carried out. */
   gone?: boolean;
+  /** The drawing failed before its page was there. The next one may take over the same elements, so this one answers nothing on them. */
+  failed?: boolean;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
   /**
@@ -362,6 +364,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         if (names.has(eventName)) continue;
         names.add(eventName);
         element.addEventListener(eventName, event => {
+          if (drawing.failed === true) return;
           // What the page last handed this node may be out of date while a walk waits, so what reads it has the walk made first.
           if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName))) drawing.catchUp?.();
           const { node, scope } = current();

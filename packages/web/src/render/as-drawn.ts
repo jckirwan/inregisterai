@@ -401,19 +401,26 @@ function clearHandlers(root: Node, page: Taken, handlers: readonly Handler[]): v
 
 /**
  * The handlers a browser runs with no property of that name on an element, such as `onfocusin`. Found by asking Chromium 136 and 159,
- * WebKit 27 and Firefox 159 for every word in them. They cannot be asked here: a page's own policy may refuse a handler, and report it.
+ * WebKit 27 and Firefox 159 for every word in them. They cannot be asked here: a page's own policy may refuse a handler, and report it. The names of a
+ * browser's maker, such as `onmoz…`, are not listed: all of them count as run, those to come too.
  */
 const RUN_UNSAID: ReadonlySet<string> = new Set(
-  'autocomplete autocompleteerror beforefilter dismiss focusin focusout gesturechange gestureend gesturestart loadend location mouselongtap mozorientationchange overscroll pointerlockchange pointerlockerror pointerrawupdate promptaction promptdismiss resolve stream touchcancel touchend touchforcechange touchmove touchstart validationstatuschange webkitbeginfullscreen webkitendfullscreen webkitkeyadded webkitkeyerror webkitkeymessage'.split(' ').map(name => `on${name}`),
+  'autocomplete autocompleteerror beforefilter dismiss focusin focusout gesturechange gestureend gesturestart loadend location mouselongtap overscroll pointerlockchange pointerlockerror pointerrawupdate promptaction promptdismiss resolve stream touchcancel touchend touchforcechange touchmove touchstart validationstatuschange'.split(' ').map(name => `on${name}`),
 );
 
 /** Whether a browser runs what an attribute of this name says. */
-const isRun = (name: string): boolean => name in HTMLElement.prototype || RUN_UNSAID.has(name);
+const isRun = (name: string): boolean => name in HTMLElement.prototype || /^on(?:moz|ms|webkit)/.test(name) || RUN_UNSAID.has(name);
 
 /** Whether a name that starts as a handler does is a setting: the element's own code is there and reads it, and no browser runs it. */
 function isSetting(element: Element, name: string): boolean {
   const made = element.localName.includes('-') ? customElements.get(element.localName) : undefined;
-  return made !== undefined && element instanceof made && !isRun(name) && reads(made, name);
+  if (made === undefined || isRun(name)) return false;
+  try {
+    return element instanceof made && reads(made, name);
+  } catch {
+    // A class that cannot be read has no settings, and must not stop the page.
+    return false;
+  }
 }
 
 /** What was read of a page while it woke. Each entry goes when what it was read from changes. */
