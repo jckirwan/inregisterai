@@ -261,6 +261,31 @@ describe('what a wake does not pay for', () => {
     expect(order.filter(one => one.startsWith('sheet out'))).toEqual(['sheet out as it is drawn']);
   });
 
+  test('and the marks its rules are for stay until then on HTML put there while the page wakes', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      const { target } = window;
+      const sheet = '<style>[data-ir-server="s1"]{grid-template-columns:none}</style>';
+      const block = target.querySelector('ir-text') as HTMLElement;
+      block.setAttribute('data-ir-server', 's1');
+      block.style.gridTemplateColumns = '1fr';
+      target.insertAdjacentHTML('afterbegin', sheet);
+      const html = target.innerHTML;
+      const when: string[] = [];
+      const { removeAttribute } = Element.prototype;
+      Element.prototype.removeAttribute = function (name) {
+        if (name === 'data-ir-server') when.push(customElements.get('ir-text-field') === undefined ? 'as it wakes' : 'as it is drawn');
+        removeAttribute.call(this, name);
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      target.innerHTML = html;
+      await new Promise(done => setTimeout(done, 1500));
+      return { when, left: target.querySelectorAll('style,[data-ir-server]').length };
+    });
+    await page.close();
+    expect(seen).toEqual({ when: ['as it is drawn'], left: 0 });
+  });
+
   test('a handler put on the page at the last moment before it is drawn goes, whatever became of the wake', async () => {
     const page = await open();
     const found = await page.evaluate(async () => {
