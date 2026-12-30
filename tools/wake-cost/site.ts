@@ -8,6 +8,8 @@
  */
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
+import { measured, siteTasks } from './measure.ts';
+import type { SiteSaid } from './measure.ts';
 import { launchBare } from '../browser/bare.ts';
 import { mockAnswer, mockRoutes } from '../../packages/web/mock/routes.ts';
 
@@ -20,7 +22,7 @@ const BEFORE = `
   window.tasks = [];
   new PerformanceObserver(list => { for (const one of list.getEntries()) window.tasks.push({ at: one.startTime, ms: one.duration }); }).observe({ type: 'longtask', buffered: true });
 `;
-const READ = `{ tasks: window.tasks, awake: document.querySelector('[data-ir-page]:not([data-ir-drawing])') !== null && customElements.get('ir-button') !== undefined }`;
+const READ = `{ tasks: window.tasks, awake: document.querySelector('[data-ir-page]:not([data-ir-drawing])') !== null && customElements.get('ir-button') !== undefined, watched: PerformanceObserver.supportedEntryTypes.includes('longtask') }`;
 
 export interface SiteRun {
   readonly [name: string]: number;
@@ -54,9 +56,7 @@ export async function siteRuns(route: string, runs: number, built: boolean, slow
     try {
       const seen: SiteRun[] = [];
       for (let run = 0; run < runs; run += 1) {
-        const { tasks, awake } = await browser.visit<{ tasks: { at: number; ms: number }[]; awake: boolean }>({ address: `http://localhost:${server.port}${route}`, before: BEFORE, read: READ, settle: SETTLE, slower });
-        // A page that never woke has no long task either, and must not pass for a quick one.
-        if (!awake) throw new Error(`The demo site's page at ${route} was not awake when it was read.`);
+        const tasks = await measured(`the demo site's page at ${route}`, async () => siteTasks(await browser.visit<SiteSaid>({ address: `http://localhost:${server.port}${route}`, before: BEFORE, read: READ, settle: SETTLE, slower })));
         seen.push({
           'longest task': Math.max(0, ...tasks.map(task => task.ms)),
           'blocking': tasks.reduce((sum, task) => sum + task.ms - 50, 0),

@@ -11,6 +11,7 @@
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { chromium } from '../browser/playwright.ts';
+import { metric } from '../browser/metrics.ts';
 import type { Browser } from 'playwright';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { blocksStylesheet } from '../../packages/release/src/css.ts';
@@ -37,7 +38,7 @@ async function open(browser: Browser, html: string, css: string): Promise<{ reca
   await page.setContent(`<!doctype html><html lang="en"><head><style>${css}</style></head><body>${html}</body></html>`);
   const session = await page.context().newCDPSession(page);
   await session.send('Performance.enable');
-  const spent = async (): Promise<number> => ((await session.send('Performance.getMetrics')).metrics.find(metric => metric.name === 'RecalcStyleDuration')?.value ?? 0) * 1000;
+  const spent = async (): Promise<number> => metric((await session.send('Performance.getMetrics')).metrics, 'RecalcStyleDuration') * 1000;
   let turn = 0;
   return {
     // The root's font size is inherited by everything, so changing it recalculates the style of every element.
@@ -74,7 +75,7 @@ try {
     const with_ = median(times.styled);
     const ratio = with_ / without;
     console.log(`${name.padEnd(5)} without the sheet ${without.toFixed(0)} ms, with it ${with_.toFixed(0)} ms: ${ratio.toFixed(1)} times (limit ${LIMITS[name]})`);
-    if (ratio > LIMITS[name]) {
+    if (!(ratio <= LIMITS[name])) {
       failed = true;
       console.error(`FAIL ${name}: the atoms stylesheet makes this page's style recalculation ${ratio.toFixed(1)} times slower, over ${LIMITS[name]}. A rule's rightmost part must be something only the elements it styles carry (see scopedToBlocks in packages/release/src/css.ts, record 0076).`);
     }

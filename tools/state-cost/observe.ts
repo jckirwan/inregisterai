@@ -50,14 +50,11 @@ export function watch(host: HTMLElement, readers: readonly string[], hostMarks: 
       taskMs += entry.duration;
     }
   });
-  const kinds: string[] = [];
+  // A browser that does not report a kind counts nothing, which is not the same as none: the judging says so.
+  const unreported: string[] = [];
   for (const [type, observer] of [['layout-shift', shifts], ['longtask', longs]] as const) {
-    try {
-      observer.observe({ type, buffered: false });
-      kinds.push(type);
-    } catch {
-      // A browser that does not report this kind has nothing to count: the gate says so in its report.
-    }
+    if (PerformanceObserver.supportedEntryTypes.includes(type)) observer.observe({ type, buffered: false });
+    else unreported.push(type);
   }
   return {
     async end() {
@@ -122,6 +119,7 @@ export function watch(host: HTMLElement, readers: readonly string[], hostMarks: 
         layoutShift: shift,
         longTasks: tasks,
         longTaskMs: taskMs,
+        unreported,
         moved: [],
         drawnTwice,
       };
