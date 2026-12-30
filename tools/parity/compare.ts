@@ -143,3 +143,18 @@ export function moved(written: Figures, measured: Figures): string[] {
   if (written.behaviourDiffs !== measured.behaviourDiffs) out.push(`behaviourDiffs: the recipe says ${written.behaviourDiffs}, measured ${measured.behaviourDiffs}`);
   return out;
 }
+
+/** How many looks a page gets before it is said to be unsteady. */
+const LOOKS = 6;
+
+/** What `look` gives once two in a row are the same by `mark`. One that never is, is not measured: a figure from it would be chance. */
+export async function settled<T>(what: string, look: () => Promise<T>, mark: (seen: T) => string): Promise<T> {
+  let last: string | undefined;
+  for (let taken = 0; taken < LOOKS; taken += 1) {
+    const seen = await look();
+    const now = mark(seen);
+    if (now === last) return seen;
+    last = now;
+  }
+  throw new Error(`${what}: no two looks in a row were the same, of ${LOOKS}. Find what still moves on it.`);
+}

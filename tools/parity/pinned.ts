@@ -6,7 +6,7 @@ import { createHash } from 'node:crypto';
 
 export type Hashes = Readonly<Record<string, string>>;
 
-export const hashOf = (body: string): string => createHash('sha256').update(body).digest('hex');
+export const hashOf = (body: string | Uint8Array): string => createHash('sha256').update(body).digest('hex');
 
 /** The answer to `path`, once it is known to be the pinned one. An answer nobody pinned is refused as well. */
 export function verified(path: string, body: string, hashes: Hashes): string {
