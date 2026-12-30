@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { passComing } from './whole-page.ts';
 import { paintSurface } from './panel.ts';
 
 const STICKS = ['top', 'bottom'] as const;
@@ -88,7 +89,9 @@ export class IrBar extends IrBlock {
   #tell(room: string): void {
     const page = document.documentElement.style;
     // Every element inherits this, so it is written only when it changes.
-    if (page.getPropertyValue(`--ir-bar-${this.#edge}`) !== room) page.setProperty(`--ir-bar-${this.#edge}`, room);
+    if (page.getPropertyValue(`--ir-bar-${this.#edge}`) === room) return;
+    page.setProperty(`--ir-bar-${this.#edge}`, room);
+    passComing();
   }
 
   /** Gives the room back when the bar leaves or moves to the other edge. */

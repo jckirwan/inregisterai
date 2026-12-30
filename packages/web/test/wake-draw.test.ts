@@ -215,6 +215,73 @@ describe('what a wake does not pay for', () => {
     await page.close();
   });
 
+  /** Wakes the page with a stylesheet of the server's at its top, and says in order what was written and measured, and when it was drawn. */
+  const wokenWithSheet = async (change: () => void): Promise<string[]> => {
+    const page = await open();
+    await page.evaluate(change);
+    const order = await page.evaluate(async () => {
+      const seen: string[] = [];
+      const { target } = window;
+      const sheet = document.createElement('style');
+      sheet.textContent = '[data-ir-server="s1"]{grid-template-columns:none}';
+      target.prepend(sheet);
+      const root = document.documentElement.style;
+      const { setProperty } = CSSStyleDeclaration.prototype;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (this === root) seen.push(`write ${name}`);
+        setProperty.call(this, name, value, priority);
+      };
+      const { remove, getBoundingClientRect } = Element.prototype;
+      Element.prototype.remove = function () {
+        if (this === sheet) seen.push(target.hasAttribute('data-ir-drawing') && customElements.get('ir-text-field') === undefined ? 'sheet out as it wakes' : 'sheet out as it is drawn');
+        remove.call(this);
+      };
+      Element.prototype.getBoundingClientRect = function () {
+        if (seen.length > 0) seen.push('measure');
+        return getBoundingClientRect.call(this);
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return seen;
+    });
+    await page.close();
+    return order;
+  };
+
+  test("the server's stylesheet goes in the same moment as a bar writes its room, so the page is styled once for both", async () => {
+    const order = await wokenWithSheet(() => undefined);
+    const out = order.indexOf('sheet out as it wakes');
+    expect(out).toBeGreaterThan(0);
+    expect(order[out - 1]).toStartWith('write --ir-bar-');
+    expect(order.filter(one => one.startsWith('sheet out')).length).toBe(1);
+  });
+
+  test('and stays until the page is drawn while a block has no columns of its own', async () => {
+    const order = await wokenWithSheet(() => window.target.querySelector('ir-text')?.setAttribute('data-ir-server', 's1'));
+    expect(order.filter(one => one.startsWith('sheet out'))).toEqual(['sheet out as it is drawn']);
+  });
+
+  test('the turn that draws the page reads the tags of the atoms that wake in it alone', async () => {
+    const page = await open();
+    const { early, late, atoms } = await page.evaluate(async () => {
+      const read = { early: 0, late: new Set<string>() };
+      const { getAttributeNames } = Element.prototype;
+      Element.prototype.getAttributeNames = function () {
+        // A field wakes in the turn that draws the page, so it is there from then on.
+        if (customElements.get('ir-text-field') === undefined) read.early += 1;
+        else read.late.add(this.localName);
+        return getAttributeNames.call(this);
+      };
+      window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return { early: read.early, late: [...read.late], atoms: window.target.querySelectorAll('[data-ir-atom]').length };
+    });
+    await page.close();
+    expect(atoms).toBeGreaterThan(500);
+    expect(early).toBeGreaterThanOrEqual(atoms - 5);
+    expect(late).toEqual([]);
+  });
+
   test('a linked stylesheet is looked through once, and a second copy that comes later is still said', async () => {
     const page = await open();
     const said: string[] = [];
