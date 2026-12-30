@@ -129,9 +129,9 @@ async function opened(browser: Browser, address: string, name: string, side: Sid
 }
 
 /**
- * Chromium may redraw only the part of a tile that changed, over what was there. Our atoms get their looks after the first
- * paint, so it did, on some loads and not on others, and a rounded edge came out up to 1 level of 255 otherwise. A faint
- * column on the limit of what counts as drawn then moved the whole picture by a pixel (#533). So each tile is drawn whole.
+ * Chromium may redraw only the part of a tile that changed, over what was there. With that on, about 1 load in 40 of some of
+ * our pages came out up to 1 level of 255 otherwise; with it off, none did. So small a change can still put a faint column
+ * over the limit of what counts as drawn, which moves the whole picture by a pixel (#533). So each tile is drawn whole.
  */
 const STEADY = ['--disable-partial-raster'];
 
