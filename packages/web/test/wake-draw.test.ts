@@ -215,6 +215,161 @@ describe('what a wake does not pay for', () => {
     await page.close();
   });
 
+  /** Wakes the page with a stylesheet of the server's at its top, and says in order what was written and measured, and when it was drawn. */
+  const wokenWithSheet = async (change: () => void): Promise<string[]> => {
+    const page = await open();
+    await page.evaluate(change);
+    const order = await page.evaluate(async () => {
+      const seen: string[] = [];
+      const { target } = window;
+      const sheet = document.createElement('style');
+      sheet.textContent = '[data-ir-server="s1"]{grid-template-columns:none}';
+      target.prepend(sheet);
+      const root = document.documentElement.style;
+      const { setProperty } = CSSStyleDeclaration.prototype;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (this === root) seen.push(`write ${name}`);
+        setProperty.call(this, name, value, priority);
+      };
+      const { remove, getBoundingClientRect } = Element.prototype;
+      Element.prototype.remove = function () {
+        if (this === sheet) seen.push(target.hasAttribute('data-ir-drawing') && customElements.get('ir-text-field') === undefined ? 'sheet out as it wakes' : 'sheet out as it is drawn');
+        remove.call(this);
+      };
+      Element.prototype.getBoundingClientRect = function () {
+        if (seen.length > 0) seen.push('measure');
+        return getBoundingClientRect.call(this);
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return seen;
+    });
+    await page.close();
+    return order;
+  };
+
+  test("the server's stylesheet goes in the same moment as a bar writes its room, so the page is styled once for both", async () => {
+    const order = await wokenWithSheet(() => undefined);
+    const out = order.indexOf('sheet out as it wakes');
+    expect(out).toBeGreaterThan(0);
+    expect(order[out - 1]).toStartWith('write --ir-bar-');
+    expect(order.filter(one => one.startsWith('sheet out')).length).toBe(1);
+  });
+
+  test('and stays until the page is drawn while a block has no columns of its own', async () => {
+    const order = await wokenWithSheet(() => window.target.querySelector('ir-text')?.setAttribute('data-ir-server', 's1'));
+    expect(order.filter(one => one.startsWith('sheet out'))).toEqual(['sheet out as it is drawn']);
+  });
+
+  test('and the marks its rules are for stay until then on HTML put there while the page wakes', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      const { target } = window;
+      const sheet = '<style>[data-ir-server="s1"]{grid-template-columns:none}</style>';
+      const block = target.querySelector('ir-text') as HTMLElement;
+      block.setAttribute('data-ir-server', 's1');
+      block.style.gridTemplateColumns = '1fr';
+      target.insertAdjacentHTML('afterbegin', sheet);
+      const html = target.innerHTML;
+      const when: string[] = [];
+      const { removeAttribute } = Element.prototype;
+      Element.prototype.removeAttribute = function (name) {
+        if (name === 'data-ir-server') when.push(customElements.get('ir-text-field') === undefined ? 'as it wakes' : 'as it is drawn');
+        removeAttribute.call(this, name);
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      target.innerHTML = html;
+      await new Promise(done => setTimeout(done, 1500));
+      return { when, left: target.querySelectorAll('style,[data-ir-server]').length };
+    });
+    await page.close();
+    expect(seen).toEqual({ when: ['as it is drawn'], left: 0 });
+  });
+
+  test('a handler put on the page at the last moment before it is drawn goes, whatever became of the wake', async () => {
+    const page = await open();
+    const found = await page.evaluate(async () => {
+      const { target } = window;
+      const html = target.innerHTML;
+      const name = target.getAttribute('data-ir-page') as string;
+      const options = (): object => ({ page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      const wait = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms));
+      const mark = (): void => target.querySelectorAll('*').forEach(one => one.setAttribute('onclick', 'window.hit = true'));
+      const left = (): number => [target, ...target.querySelectorAll('*')].filter(one => one.hasAttribute('onclick')).length;
+      /** Puts the server's HTML back, as a site that shows it again does. */
+      const again = (): void => {
+        window.forgetPage(target);
+        target.innerHTML = html;
+        target.setAttribute('data-ir-page', name);
+      };
+      /** Marks everything in every turn of the wake, up to the one that draws, which wakes the field. */
+      const markAtDraw = (): void => {
+        const queue = new MessageChannel();
+        queue.port1.onmessage = () => {
+          if (!target.hasAttribute('data-ir-drawing') || customElements.get('ir-text-field') !== undefined) return;
+          mark();
+          queue.port2.postMessage(0);
+        };
+        queue.port2.postMessage(0);
+      };
+      const counts: Record<string, number> = {};
+      window.drawPage(target, options());
+      markAtDraw();
+      await wait(1500);
+      counts.woken = left();
+      counts.atoms = target.querySelectorAll('[data-ir-atom]').length;
+      // The atoms are awake from here on, so each path below is a page put back and taken over again.
+      again();
+      mark();
+      window.drawPage(target, options());
+      await wait(500);
+      counts.forgotten = left();
+      again();
+      window.drawPage(target, options());
+      target.innerHTML = html;
+      mark();
+      window.drawPage(target, { ...options(), inSteps: false });
+      await wait(500);
+      counts.replaced = left();
+      again();
+      target.querySelector('ir-text')?.remove();
+      mark();
+      window.drawPage(target, options());
+      await wait(500);
+      counts['not adopted'] = left();
+      return counts;
+    });
+    await page.close();
+    const { atoms, ...left } = found;
+    expect(atoms).toBeGreaterThan(500);
+    expect(left).toEqual({ woken: 0, forgotten: 0, replaced: 0, 'not adopted': 0 });
+    // A wake cut short: forgotten and put back, or drawn at once, between its turns.
+    for (const cut of ['forget', 'draw'] as const) {
+      const other = await open();
+      const after = await other.evaluate(async cut => {
+        const { target } = window;
+        const html = target.innerHTML;
+        const name = target.getAttribute('data-ir-page') as string;
+        const options = { page: window.PAGE, data: window.data(), status: window.status };
+        window.drawPage(target, { ...options, inSteps: true });
+        // Between the turns of the wake: the first atom has woken, and the page is not drawn.
+        while (customElements.get('ir-text') === undefined) await new Promise(done => setTimeout(done));
+        const early = customElements.get('ir-text-field') === undefined;
+        if (cut === 'forget') {
+          window.forgetPage(target);
+          target.innerHTML = html;
+          target.setAttribute('data-ir-page', name);
+        }
+        target.querySelectorAll('*').forEach(one => one.setAttribute('onclick', 'window.hit = true'));
+        window.drawPage(target, { ...options, inSteps: cut === 'forget' });
+        await new Promise(done => setTimeout(done, 1500));
+        return { early, left: target.querySelectorAll('[onclick]').length };
+      }, cut);
+      expect([cut, after]).toEqual([cut, { early: true, left: 0 }]);
+      await other.close();
+    }
+  });
+
   test('a linked stylesheet is looked through once, and a second copy that comes later is still said', async () => {
     const page = await open();
     const said: string[] = [];

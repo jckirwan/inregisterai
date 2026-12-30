@@ -542,7 +542,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   };
   sync();
   if (adopted === undefined) held = filled();
-  else held = tookAtom(element, name => settings.has(name) || words.has(name), (node.behaviours ?? []).map(one => one.use), filled);
+  else held = tookAtom(element, name => settings.has(name) || words.has(name), node.behaviours, filled);
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
   handHeld(element, held);
@@ -554,7 +554,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   hear([element]);
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
-  if (adopted !== undefined && now.node.enter !== undefined && now.node.enter !== 'none') wrote(element, 'names', 'data-ir-enter');
+  if (adopted !== undefined && now.node.enter !== undefined && now.node.enter !== 'none') wrote(element, 'data-ir-enter');
   // What a server drew to arrive in view is watched from here on: its HTML waits for nothing, since no server knows the view.
   if (adopted !== undefined && now.node.enterOn === 'view' && element.hasAttribute('data-ir-enter')) waitOnceOutOfView(element);
   markPrint([element], now.node.print);
@@ -684,7 +684,7 @@ function placeHandle(node: CompositionNode, drawn: readonly Node[], scope: Scope
   if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
   if (elements.length === 1 && first !== undefined) {
     setAttribute(first, 'id', id);
-    wrote(first, 'names', 'id');
+    wrote(first, 'id');
   }
 }
 
@@ -745,12 +745,12 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
       const name = node.container === true ? '' : node.container;
       setAttribute(one, CONTAINER_ATTRIBUTE, name);
       containIn(one, name);
-      wrote(one, 'names', CONTAINER_ATTRIBUTE);
-      wrote(one, 'styles', 'container', 'container-type', 'container-name');
+      wrote(one, CONTAINER_ATTRIBUTE);
+      wrote(one, 'style:container', 'style:container-type', 'style:container-name');
     }
     if (first && node.enter !== undefined && node.enter !== 'none') {
       one.setAttribute('data-ir-enter', node.enter);
-      wrote(one, 'names', 'data-ir-enter');
+      wrote(one, 'data-ir-enter');
       if (node.enterOn === 'view') waitForView(one);
     }
   }
@@ -794,7 +794,7 @@ function markScreens(drawn: readonly Node[], screens: string | undefined): void 
     for (const name of Object.values(SCREENS_CLASSES)) if (name !== wanted && one.classList.contains(name)) one.classList.remove(name);
     if (wanted === undefined) continue;
     if (!one.classList.contains(wanted)) one.classList.add(wanted);
-    wrote(one, 'classes', wanted);
+    wrote(one, `class:${wanted}`);
   }
 }
 
@@ -808,7 +808,7 @@ function markPrint(drawn: readonly Node[], print: string | undefined): void {
   for (const one of drawn) {
     if (!(one instanceof Element)) continue;
     setAttribute(one, 'data-ir-print', print);
-    wrote(one, 'names', 'data-ir-print');
+    wrote(one, 'data-ir-print');
   }
 }
 
@@ -847,7 +847,7 @@ const STEP = /^[a-z0-9][a-z0-9-]*$/;
  */
 function staggerOne(element: HTMLElement, step: string, index: number): void {
   if (!element.classList.contains(`ir-stagger-${step}`)) element.classList.add(`ir-stagger-${step}`);
-  wrote(element, 'classes', `ir-stagger-${step}`);
+  wrote(element, `class:ir-stagger-${step}`);
   if (element.style.getPropertyValue('--ir-index') !== String(index)) element.style.setProperty('--ir-index', String(index));
 }
 

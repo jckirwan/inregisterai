@@ -3,20 +3,20 @@
  "hiding": {
   "behaviours": [
    "active-descendant",
+   "disclose",
    "filter",
-   "tree-keys",
-   "select-one",
-   "full-screen",
-   "slides",
-   "pick-option",
-   "hold-page",
    "fold-overflow",
-   "trap-focus",
+   "fold-when-narrow",
+   "full-screen",
+   "hold-page",
+   "hover-tip",
+   "pick-option",
    "reorder",
    "resize-parts",
-   "hover-tip",
-   "fold-when-narrow",
-   "disclose"
+   "select-one",
+   "slides",
+   "trap-focus",
+   "tree-keys"
   ],
   "atoms": [
    "ir-option"
@@ -28,17 +28,17 @@
   ],
   "aria-controls": [
    "active-descendant",
-   "tree-keys",
-   "select-one",
+   "disclose",
+   "fold-when-narrow",
    "pick-option",
    "resize-parts",
-   "fold-when-narrow",
-   "disclose"
+   "select-one",
+   "tree-keys"
   ],
   "aria-current": [
-   "tree-keys",
+   "mark-current",
    "mark-in-view",
-   "mark-current"
+   "tree-keys"
   ],
   "aria-describedby": [
    "hover-tip"
@@ -46,11 +46,11 @@
   "aria-disabled": [],
   "aria-expanded": [
    "active-descendant",
-   "tree-keys",
-   "menubar-role",
    "anchor-position",
+   "disclose",
    "fold-when-narrow",
-   "disclose"
+   "menubar-role",
+   "tree-keys"
   ],
   "aria-haspopup": [
    "menu-role",
@@ -61,26 +61,26 @@
    "gather-errors"
   ],
   "aria-label": [
-   "press-one",
    "filter",
    "gather-errors",
-   "pick-one",
+   "menubar-role",
    "pan-zoom",
-   "menubar-role"
+   "pick-one",
+   "press-one"
   ],
   "aria-labelledby": [
-   "press-one",
-   "menu-role",
-   "tree-keys",
-   "select-one",
    "dialog-role",
-   "pick-option",
+   "menu-role",
+   "menubar-role",
    "pick-one",
-   "menubar-role"
+   "pick-option",
+   "press-one",
+   "select-one",
+   "tree-keys"
   ],
   "aria-live": [
-   "slides",
-   "live-region"
+   "live-region",
+   "slides"
   ],
   "aria-multiselectable": [],
   "aria-orientation": [
@@ -91,9 +91,9 @@
   ],
   "aria-selected": [
    "active-descendant",
-   "select-one",
+   "open-at-last",
    "pick-option",
-   "open-at-last"
+   "select-one"
   ],
   "aria-sort": [
    "grid-cells"
@@ -109,32 +109,32 @@
   ],
   "role": [
    "active-descendant",
-   "press-one",
-   "menu-role",
-   "tree-keys",
-   "select-one",
    "dialog-role",
-   "pick-option",
-   "live-region",
-   "pick-one",
    "grid-cells",
-   "pan-zoom",
+   "hover-tip",
+   "live-region",
+   "menu-role",
    "menubar-role",
+   "pan-zoom",
+   "pick-one",
+   "pick-option",
+   "press-one",
    "resize-parts",
-   "hover-tip"
+   "select-one",
+   "tree-keys"
   ],
   "tabindex": [
-   "scroll-to-top",
-   "tree-keys",
-   "select-one",
-   "gather-errors",
    "dialog-role",
-   "show-added",
-   "roving-focus",
+   "focus-restore",
+   "gather-errors",
    "grid-cells",
-   "pan-zoom",
    "menubar-role",
-   "focus-restore"
+   "pan-zoom",
+   "roving-focus",
+   "scroll-to-top",
+   "select-one",
+   "show-added",
+   "tree-keys"
   ]
  },
  "schemes": [

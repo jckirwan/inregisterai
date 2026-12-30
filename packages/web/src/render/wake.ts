@@ -16,6 +16,7 @@ import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register
 import { drawingWith } from '../defaults.ts';
 import type { WebDefinition } from '../definition.ts';
 import { ownValue } from '../own.ts';
+import { dropSheet } from './as-drawn.ts';
 import { afterPaint } from './steps.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 
@@ -67,21 +68,29 @@ export const nextTurn = (): Promise<void> => {
 export function wakeInTurns(page: ParentNode, definition: WebDefinition, still: () => boolean): Promise<void> | undefined {
   const tags = sleeping(page, definition.entries);
   if (tags.length === 0) return undefined;
+  // Blocks laid out by the server's stylesheet wake first, so it can go as soon as a bar has the page styled again.
+  const laidOut = new Set([...page.querySelectorAll('[data-ir-server]')].map(block => block.localName));
+  tags.sort((one, other) => Number(laidOut.has(other)) - Number(laidOut.has(one)));
   return (async () => {
-    await nextTurn();
-    // The first atom to wake looks at the page's stylesheets, which is a turn's work by itself. After this it has been done.
-    if (still()) checkStylesheets();
-    for (let from = -Infinity; tags.length > 0; ) {
-      if (performance.now() - from > TURN) {
-        await nextTurn();
-        if (!still()) return;
-        from = performance.now();
+    const stopWaiting = dropSheet(page);
+    try {
+      await nextTurn();
+      // The first atom to wake looks at the page's stylesheets, which is a turn's work by itself. After this it has been done.
+      if (still()) checkStylesheets();
+      for (let from = -Infinity; tags.length > 0; ) {
+        if (performance.now() - from > TURN) {
+          await nextTurn();
+          if (!still()) return;
+          from = performance.now();
+        }
+        // They look up their icons as they wake, in this page's definition (issue 421).
+        drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
       }
-      // They look up their icons as they wake, in this page's definition (issue 421).
-      drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
+      // The page is styled for what has woken, a bar's room among it, before it is drawn over, and not in one go with that (issue 445).
+      await new Promise<void>(resolve => afterPaint(resolve));
+    } finally {
+      stopWaiting();
     }
-    // The page is styled for what has woken, a bar's room among it, before it is drawn over, and not in one go with that (issue 445).
-    await new Promise<void>(resolve => afterPaint(resolve));
     await nextTurn();
   })();
 }
