@@ -246,7 +246,7 @@ describe('the backend says data changed', () => {
     cache.close();
   });
 
-  test('past its share of entries, a call is followed by its any key', async () => {
+  test('past its share of entries, a call is followed by its any key, for those with no key of their own', async () => {
     const live = socket();
     const { asked, client } = stand();
     const cache = createCache({ calls: () => WATCHED, client, follow: live.follow });
@@ -256,7 +256,7 @@ describe('the backend says data changed', () => {
     const before = asked.length;
     live.send(changedKey('team.list', 'any'));
     await settle();
-    expect(asked.length).toBe(before + FOLLOW_SHARE + 2);
+    expect(asked.length).toBe(before + 2);
     cache.close();
   });
 

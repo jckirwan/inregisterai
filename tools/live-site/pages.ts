@@ -5,7 +5,8 @@
  * A page fails on:
  * - a page error (an error nothing caught), such as a value drawn as a definition that is not one;
  * - a console error;
- * - its main content going empty after first paint, and staying empty for more than a moment.
+ * - its main content going empty after first paint, and staying empty for more than a moment;
+ * - with `askedOnce`, a request a page makes twice while it loads, the same address and the same body (0148).
  *
  * A page the host's bot protection challenged, in place of serving it, is not failed: it is a warning, and the page is
  * skipped (see challenge.ts).
@@ -39,6 +40,8 @@ export interface SiteOptions {
   readonly routes: readonly string[];
   /** Hand the page values for keys it does not follow (see the note at the top). */
   readonly poke: boolean;
+  /** Fail when a page asks the same thing twice as it loads. Off for a deployed site, whose data may change meanwhile. */
+  readonly askedOnce?: boolean;
   /** Fail when the registry's first values do not arrive. Off for a deployed site, where only a warning is given. */
   readonly needLive: boolean;
   /** How long to stay on each page in the walk between pages, in milliseconds. */
@@ -73,6 +76,8 @@ interface Watch {
   /** `changed:` keys followed and dropped. */
   readonly followed: Set<string>;
   readonly dropped: Set<string>;
+  /** Each request the page's code made, by its method, address and body, and how many times. */
+  readonly asked: Map<string, number>;
   pokes: number;
 }
 
@@ -142,7 +147,7 @@ async function openPage(browser: Browser, options: SiteOptions, label: string): 
     );
   }
   const page = await context.newPage();
-  const watch: Watch = { seen: [], heard: new Map(), followed: new Set(), dropped: new Set(), pokes: 0 };
+  const watch: Watch = { seen: [], heard: new Map(), followed: new Set(), dropped: new Set(), asked: new Map(), pokes: 0 };
   const where = (): string => `${label} (${new URL(page.url() || options.base).pathname})`;
   page.on('pageerror', error => watch.seen.push({ kind: 'page-error', text: `${where()}: page error: ${error.message}` }));
   // A console error for a refused file does not say which file. This does, so a failure can be traced.
@@ -154,6 +159,10 @@ async function openPage(browser: Browser, options: SiteOptions, label: string): 
     }
   });
   page.on('request', request => {
+    if (['fetch', 'xhr'].includes(request.resourceType())) {
+      const what = `${request.method()} ${request.url()} ${request.postData() ?? ''}`.trim();
+      watch.asked.set(what, (watch.asked.get(what) ?? 0) + 1);
+    }
     // The host asking for a challenge marks the page as challenged even if no response to it is seen. Alone it fails nothing.
     if (new URL(request.url()).pathname === CHALLENGE_PATH) watch.seen.push({ kind: 'response', text: `${where()}: the host asked for a challenge at ${request.url()}`, status: 0, url: request.url() });
   });
@@ -248,6 +257,7 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
   const failures: string[] = [];
   const challenged: string[] = [];
   let pages = 0;
+  let asked = 0;
   const stats = { heard: new Map<string, number>(), followed: new Set<string>(), dropped: new Set<string>(), pokes: 0 };
   const gather = (watch: Watch, label: string): void => {
     const judged = judgePage(label, watch.seen);
@@ -279,6 +289,9 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
       }
       await page.waitForTimeout(options.stay);
       await finish(page, watch, label);
+      // Nothing said that any data changed, so whatever was asked again was asked for nothing.
+      if (options.askedOnce === true) for (const [what, times] of watch.asked) if (times > 1) watch.seen.push({ kind: 'other', text: `${label}: asked ${times} times while it loaded, and once is enough: ${what}` });
+      asked += watch.asked.size;
     } catch (problem) {
       watch.seen.push({ kind: 'other', text: `${label}: ${problem instanceof Error ? problem.message.split('\n')[0] : String(problem)}` });
     } finally {
@@ -286,6 +299,11 @@ export async function checkSite(browser: Browser, options: SiteOptions): Promise
       await close();
     }
     options.log(`${label}: done`);
+  }
+
+  if (options.askedOnce === true) {
+    options.log(`Requests the pages made as they loaded: ${asked} different ones.`);
+    if (asked === 0) failures.push('No page asked for any data as it loaded, so nothing says that each is asked once.');
   }
 
   // 2. One page, walking between every route and back, so `changed:` keys are followed and dropped as data comes and goes.

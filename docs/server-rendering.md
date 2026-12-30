@@ -47,15 +47,31 @@ Run it as you run your server, under the same supervisor, so it starts again if 
 | Field | What it is |
 |---|---|
 | `page` | The page's name. The only one needed |
-| `language`, `region` | Such as `fr` and `NZ` |
+| `language`, `region` | Such as `fr` and `NZ`. With no `region`, the definition's [default one](definition-format.md#regions). Give the page in the browser the same one, as `<ir-page region="NZ">` |
 | `data` | An object: each call's answer, by the names on the page's card |
 | `content` | For a page whose content is handed in |
 | `state`, `status`, `address`, `partStylesheets` | As in [using it in a site](using-in-a-site.md#drawing-on-a-server) |
 
+For a page of your own with a few blocks in it, such as a post, ask for one composition instead. The answer is what `renderBlockToHtml` gives, and the browser takes it over with `drawBlocks`: see [blocks in a page of your own](using-in-a-site.md#blocks-in-a-page-of-your-own).
+
+| Field | What it is |
+|---|---|
+| `block` | The composition's registered name |
+| `id` | The block's own id, once on the page, such as `post-7-1` |
+| `props`, `text` | Its settings and its words, by the names on its card. They are only values: nothing in them is read as a bind or as markup |
+| `slots` | For each slot, a list of more blocks (`block`, `props`, `text`, `slots`, `key`) or places for your own content (`{ "place": "words" }`) |
+| `language`, `region`, `partStylesheets` | As for a page |
+
+To draw many at once, send `{ "language": "en", "blocks": [ ... ] }` to `/draw-blocks`, up to 50, each with an id of its own. The answer is JSON, `{ "blocks": [{ "id", "html" }] }`, in the same order. One that cannot be drawn has a `status` and an `error` in its place, and the others are drawn. Each one also says what it was drawn from, and `GET /pieces` gives what those are now, so a site that saves HTML [knows what to draw again](hosted-drawing.md#know-what-to-draw-again).
+
+A site whose own machine cannot run this can have public blocks drawn on another one: see [drawing public blocks on another machine](hosted-drawing.md).
+
+A block takes no other field. One that does not fit its card is refused with `400`, which names the setting and never says what was in it.
+
 | Answer | When |
 |---|---|
 | `200` | The body is the page's HTML |
-| `400`, `404`, `405`, `415` | A field it does not take, data that nests over 100 deep, a page or language the definition does not have, another method, not JSON |
+| `400`, `404`, `405`, `415` | A field it does not take, a block that does not fit its card, data that nests over 100 deep, a page, composition or language the definition does not have, another method, not JSON |
 | `401`, `403` | No key or a wrong one; a browser, or another host name |
 | `408`, `413` | The body took over 10 seconds, or is over 1 MB |
 | `500`, `504` | The page could not be drawn or came to over 8 MB; it took over 5 seconds |
@@ -217,6 +233,20 @@ The page waits for the registry before it draws, so what the server drew is not 
 
 See [following a registry live](using-in-a-site.md#following-a-registry-live) and [sign-in and the gateway](sign-in.md) for the rest.
 
+### HTML that was saved or changed since
+
+Saved HTML can be old, or changed on its way. When the runtime takes a page over, it leaves the page as it would have drawn it:
+
+- On an atom's own tag it takes off what neither the atom nor the page drawer wrote: a setting the page did not give, a class, a style, any other attribute, and above all a handler such as `onclick`. A handler on an element inside an atom goes too.
+- It takes out an element, or words, beside the ones the page put in an atom's slot, in a part, or at the top of the page. A `<style>` there goes too, the server's own among them, whose rules no longer apply. An element wrapped round an atom goes, and the atom stays.
+- What a site puts in [a place of its own](using-in-a-site.md) (`data-ir-place`) is the site's. Nothing in it or on it is touched, a handler too. The page says which places it has. An element that only carries the mark is not one, and it loses its handlers and the mark.
+- A company's own atom keeps what it may have written on its tag, since the runtime cannot tell. It loses handlers, and settings the page did not give. An element added among what it holds stays.
+- An atom that a behaviour may write on, such as a tab or a named part, keeps a `role`, an `aria-` name, `hidden` and the like. An element added inside what an atom draws for itself, such as a button's own `<button>`, is the atom's to put right, and not every atom does.
+
+This happens as the page wakes. It is not a filter for HTML you do not trust: a handler in the HTML works until then, and a script in it has run. Clean such HTML before you send it.
+
+Every `<` and `>` in an attribute's value is written as `&lt;` and `&gt;`, so a filter that ends a tag at the first `>`, as some content systems' do, keeps each tag whole.
+
 ## When it is down
 
 - **The drawing service.** `draw_page` gives `null` within its time limit, the page goes out with an empty element, and the browser draws it. Never hold a page back for it.
@@ -239,5 +269,5 @@ Your part: keep the key out of the repository, do not put the service behind a p
 
 ## What it does not do
 
-- It draws the release's atoms, the compositions and the pages. A site's own coded atoms are not in a release's drawing process, just as they are not in `web/server.js`.
+- It draws the release's atoms, the compositions and the pages, a composition by itself among them. A site's own coded atoms are not in a release's drawing process, just as they are not in `web/server.js`.
 - One page is drawn at a time. A usual page takes well under a tenth of a second. A very large one, such as a showcase of every atom, takes one to two seconds.

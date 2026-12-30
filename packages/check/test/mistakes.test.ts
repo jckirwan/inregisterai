@@ -86,6 +86,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An atom does not say which element it makes once and keeps (0053).
   'atom-names-no-control.json': ['IR714'],
   'misspelled-manifest-key.json': ['IR135'],
+  'region-that-is-not-one.json': ['IR228'],
+  'default-region-not-listed.json': ['IR229'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
   'state-in-a-composite.json': ['IR303'],
@@ -140,6 +142,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'own-atom-types-looks.json': ['IR716', 'IR717'],
   // alsoMakes is no way round it: only the product's own atoms may list a control (0064).
   'atom-leaves-out-a-button.json': ['IR715'],
+  // Nor a way to write a whole card in code, one reason at a time (0137).
+  'atom-is-a-card.json': ['IR723', 'IR723', 'IR723'],
   'icon-brand-b-lacks.json': ['IR803'],
   'icon-set-with-script.json': ['IR801'],
   'icon-set-wrong-name-and-shape.json': ['IR808', 'IR809'],
@@ -192,6 +196,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'call-fresh-out-of-range.json': ['IR623'],
   'call-changes-on-a-write.json': ['IR628'],
   'call-changes-by-unknown-field.json': ['IR628'],
+  'call-version-not-in-the-answer.json': ['IR687'],
+  'action-version-not-in-the-answer.json': ['IR688'],
+  'file-kept-in-state.json': ['IR690'],
+  'action-with-no-version.json': ['IR688'],
+  'call-changes-with-no-version.json': ['IR689'],
   'owner-code-leaves-its-folder.json': ['IR630'],
   'owner-code-imports-a-file.json': ['IR631'],
   // Once for the file on an absolute path, once for the import whose name is worked out when it runs.
@@ -255,6 +264,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'clamped-heading.json': ['IR129'],
   'data-colour-as-words.json': ['IR513'],
   'pressed-tone-over-a-fill.json': ['IR136'],
+  'press-wash-too-strong.json': ['IR505', 'IR528', 'IR528'],
   'toggle-hover-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR505'],
   'button-named-by-no-label.json': ['IR118'],
   'two-fields-with-one-field.json': ['IR186'],
@@ -263,6 +273,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'code-in-too-many-boxes.json': ['IR136'],
   'small-field-on-a-phone.json': ['IR535'],
   'required-mark-typo.json': ['IR532'],
+  'row-height-between-steps.json': ['IR548'],
   'site-hsl-as-hex.json': ['IR531'],
   'resting-toggle-fill-unreadable.json': ['IR505', 'IR505', 'IR505', 'IR545'],
   // The dark fill is under the toned button on the atoms page, and the recipe whose button takes a tone from a value (#350).
@@ -346,6 +357,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Two parts of one composition carry one handle (0053).
   'handle-used-twice.json': ['IR143'],
   'empty-list-of-steps.json': ['IR160'],
+  'press-that-waits.json': ['IR161'],
   // The field and its label both still point at the handle's old name.
   'points-at-a-missing-handle.json': ['IR304', 'IR304'],
   // A handle setting with a misspelled handle reaches nothing (0053).

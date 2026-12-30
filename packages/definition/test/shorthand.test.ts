@@ -146,7 +146,7 @@ describe('shapes', () => {
   test('a shape that cannot be read is said, and read as anything', () => {
     const problems: string[] = [];
     expect(expandSchema({ title: 'text' }, problems, 'page: content.shape')).toEqual({ type: 'object', properties: { title: {} }, required: ['title'] });
-    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, a named shape (rich-text, picture), or a list of values such as "small | large"']);
+    expect(problems).toEqual(['page: content.shape.title: "text" is not a shape. Use string, number, integer, boolean, object, array, file, a named shape (rich-text, picture), or a list of values such as "small | large"']);
   });
 
   test('a field called type, among other fields, is a field (#375)', () => {
@@ -266,6 +266,40 @@ describe('placed blocks', () => {
       'home: composition[0].button.on press: a list of steps has at least one step, as ["plans.choose", { "close": "edit" }]',
       'home: composition[1].button.on press[1]: a step is one action, set, raise, open or close, never a list',
     ]);
+  });
+});
+
+describe('when a step acts (0134)', () => {
+  test('is written beside the step in the short form, and comes back as it was', () => {
+    const written = {
+      button: {
+        label: '#go',
+        'on value': [
+          { debounce: 300, 'books.search': { words: '@event.value' } },
+          { once: true, 'books.opened': {} },
+          { throttle: 200, set: { 'local.words': '@event.value' } },
+          { delay: 500, raise: 'typed' },
+        ],
+      },
+    };
+    const long = expandNode(written, CARDS);
+    expect(long.on).toEqual({
+      value: [
+        { action: 'books.search', args: { words: { $bind: 'event.value' } }, debounce: 300 },
+        { action: 'books.opened', once: true },
+        { set: { 'local.words': { $bind: 'event.value' } }, throttle: 200 },
+        { raise: 'typed', delay: 500 },
+      ],
+    });
+    expect(shortenNode(long, CARDS)).toEqual(written);
+    // The long form reads as it is written.
+    expect(expandNode(long as never, CARDS)).toEqual(long);
+  });
+
+  test('a wait with nothing to do is said', () => {
+    const problems: string[] = [];
+    expandNode({ button: { label: '#go', 'on value': { debounce: 300 } } }, CARDS, problems, 'home: composition[0]');
+    expect(problems).toHaveLength(1);
   });
 });
 

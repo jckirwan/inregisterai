@@ -40,7 +40,7 @@ menu.append(link('/d'));
 document.body.append(menu);
 
 const looks = document.createElement('div');
-looks.innerHTML = '<ir-stack surface="inverse" height="stays"></ir-stack><ir-spacer size="8 lg:0"></ir-spacer><ir-button label="Open chat" emphasis="text" cover="true"></ir-button>';
+looks.innerHTML = '<ir-stack surface="inverse" height="stays"><ir-text text="Words"></ir-text></ir-stack><ir-overlay surface="inverse" label="Inverse"><ir-text text="Words"></ir-text></ir-overlay><ir-spacer size="8 lg:0"></ir-spacer><ir-button label="Open chat" emphasis="text" cover="true"></ir-button>';
 document.body.append(looks);
 
 const title = document.createElement('h1');

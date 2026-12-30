@@ -24,6 +24,7 @@ import { nameProblems } from './names.ts';
 import { partsNamed } from './parts.ts';
 import { OutsideFolder, capitalsFinder, placeIn, saidWithin } from './place.ts';
 import { apiMapProblems, findKinds, newStepFloors, scaleStepProblems, scalesFile } from './door-kinds.ts';
+import { regionsAfter, withRegions } from './regions.ts';
 import { askedToTakeOut, stillUsed, takenFiles, withoutTaken } from './take-out.ts';
 import { UPLOADS_FILE, namedIn, neverNamed, uploadsText } from './clean-up.ts';
 import { newSends } from './sends.ts';
@@ -74,15 +75,20 @@ export interface Change {
   readonly removeCards?: readonly string[];
   /** Languages to add to the definition. Give the words for each one in the same change. */
   readonly languages?: readonly string[];
+  /** Regions to add to the definition, such as "NZ" (0164). */
+  readonly regions?: readonly string[];
+  /** The region a page is written for when nobody gives it one. One of the regions. `null` takes it away. */
+  readonly defaultRegion?: string | null;
   /** words[language][key]. `null` removes a key. */
   readonly words?: Readonly<Record<string, Readonly<Record<string, string | PluralForms | null>>>>;
   /**
    * Things to take out. `words` are keys, removed from every language at once. A word a page still uses is refused.
    * `assets` are fonts, icon sets and images by name, and `files` are stored files by their sha256. An asset or a file
    * something still uses is refused, so only what the check says nothing uses (IR830, IR831) can go. `brands` and `steps`
-   * (steps[scale]) take out a brand or a scale step nothing uses, on the maintainer's word only (0135).
+   * (steps[scale]) take out a brand or a scale step nothing uses, on the maintainer's word only (0135). `regions` are the same,
+   * and never the default one (0164).
    */
-  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[]; readonly brands?: readonly string[]; readonly steps?: Readonly<Record<string, readonly (string | number)[]>> };
+  readonly remove?: { readonly words?: readonly string[]; readonly assets?: readonly string[]; readonly files?: readonly string[]; readonly brands?: readonly string[]; readonly steps?: Readonly<Record<string, readonly (string | number)[]>>; readonly regions?: readonly string[] };
   /**
    * The clean-up of unused files (0135), sent alone. "list" gives the stored files that nothing has named since they were
    * uploaded, and writes nothing. A list of their hashes takes exactly those out.
@@ -252,7 +258,7 @@ export type FileAnswer =
  * `Change`, so a part added there and not here does not compile. The door holds what it is sent to this one shape.
  */
 const EDIT_PARTS = { card: true, at: true, replace: true, before: true, after: true, append: true, slot: true, remove: true } as const satisfies Record<keyof Required<Edit>, true>;
-const REMOVE_PARTS = { words: true, assets: true, files: true, brands: true, steps: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
+const REMOVE_PARTS = { words: true, assets: true, files: true, brands: true, steps: true, regions: true } as const satisfies Record<keyof Required<NonNullable<Change['remove']>>, true>;
 const ASSET_PARTS = { iconSets: true, fonts: true, images: true } as const satisfies Record<keyof Required<NonNullable<Change['assets']>>, true>;
 const CHANGE_PARTS = {
   recipes: { name: true, as: true },
@@ -260,6 +266,8 @@ const CHANGE_PARTS = {
   edits: EDIT_PARTS,
   removeCards: true,
   languages: true,
+  regions: true,
+  defaultRegion: true,
   words: true,
   remove: REMOVE_PARTS,
   content: true,
@@ -1062,6 +1070,8 @@ export class Registry {
     // Brands and steps to take out (0135). Only the maintainer's word takes one.
     const asked = askedToTakeOut(change.remove, change, before, this.root, options.maintainer === true);
     refused.push(...asked.problems);
+    const places = regionsAfter(change, before.manifest, options.maintainer === true);
+    refused.push(...places.problems);
     for (const set of change.assets?.iconSets ?? []) {
       const name = typeof set.name === 'string' ? set.name : '';
       if (!SET_NAME.test(name) || !isFileName(name)) refused.push(refusal(`"${name}" is not a safe file name for an icon set.`, '(the change)', 'Use lowercase letters, digits and hyphens, such as "brandmarks".'));
@@ -1144,6 +1154,7 @@ export class Registry {
     if (goneSets.size > 0) candidate = withoutSets(candidate, before, goneSets);
     if (variantCards.size > 0) candidate = { ...candidate, variants: Object.fromEntries(Object.entries(candidate.variants ?? {}).map(([name, set]) => [name, variantCards.has(name) ? { ...set, file: variantFile(name) } : set])) };
     if (languages.length !== before.manifest.languages.length) candidate = { ...candidate, manifest: { ...candidate.manifest, languages } };
+    if (places.changed) candidate = { ...candidate, manifest: withRegions(candidate.manifest, places) };
     if (newBrands.length > 0) {
       // Held as the loader will read it: listed, named, and each optional setting it leaves out filled in.
       const full = newBrands.map(brand => [brand, fillOptional(candidate.brands[brand] ?? {}, candidate.sharedTokens, before.optionalSettings)] as const);
@@ -1231,8 +1242,9 @@ export class Registry {
       if (file !== undefined) removals.push(file);
     }
     for (const name of goneSets) removals.push(variantFile(name));
-    if (languages.length !== before.manifest.languages.length || newBrands.length > 0 || asked.taken.brands.length > 0) {
-      const manifest = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
+    if (languages.length !== before.manifest.languages.length || newBrands.length > 0 || asked.taken.brands.length > 0 || places.changed) {
+      const held = JSON.parse(readFileSync(join(this.root, 'inregister.json'), 'utf8')) as Record<string, Json>;
+      const manifest = places.changed ? withRegions(held, places) : held;
       const { brands, brandNames } = candidate.manifest;
       writes.set('inregister.json', print({ ...manifest, ...(languages.length === before.manifest.languages.length ? {} : { languages }), ...(newBrands.length === 0 && asked.taken.brands.length === 0 ? {} : { brands, brandNames }) }));
     }

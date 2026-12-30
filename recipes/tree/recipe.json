@@ -1,0 +1,7 @@
+{
+  "name": "tree",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Three blocks: tree, tree-branch and tree-leaf. MUI X's Tree View is the nearest match. shadcn/ui has none. The page nests the blocks as the tree is, to any depth."
+}

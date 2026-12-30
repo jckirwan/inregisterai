@@ -1,0 +1,7 @@
+{
+  "name": "load-more-list",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "No shadcn/ui or MUI component does this. It stands in place of endless scrolling, which a person cannot reach the end of."
+}

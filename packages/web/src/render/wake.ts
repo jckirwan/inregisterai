@@ -9,16 +9,21 @@
  * the browser follows by itself.
  *
  * What a person may have changed is not woken early either: a field, and a window. A field draws its control again as it wakes, so it
- * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too.
+ * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too. A name wakes
+ * in the whole document at once, so that goes for the fields and windows of every page a server drew on it (0149).
  */
 import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register.ts';
 import { drawingWith } from '../defaults.ts';
 import type { WebDefinition } from '../definition.ts';
 import { ownValue } from '../own.ts';
+import { dropSheet, lookOver } from './as-drawn.ts';
+import { afterPaint } from './steps.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 
 /** How long one turn defines atoms before it lets the browser in, in milliseconds. One name more may run past it. */
 const TURN = 12;
+/** How many atoms do sums ahead. Each has a turn, and a page with a great many would wait for them all. */
+const AHEAD = 4;
 const PRESSED: ReadonlySet<string> = new Set(['button', 'link']);
 const HELD = 'input, select, textarea, dialog, [contenteditable]';
 
@@ -35,8 +40,9 @@ function sleeping(page: ParentNode, entries: WebDefinition['entries']): string[]
     return PRESSED.has(name) || (card !== undefined && Object.keys(card.events ?? {}).length === 0);
   };
   const held = new Set([...registeredBlocks().keys()].filter(name => !quiet(name)).map(blockTag));
-  for (const root of rootsOf(page)) {
-    for (const element of root.querySelectorAll('*')) if (waiting.has(element.localName)) found.add(element.localName);
+  const mine = rootsOf(page);
+  for (const root of mine) for (const element of root.querySelectorAll('*')) if (waiting.has(element.localName)) found.add(element.localName);
+  for (const root of new Set([...mine, ...rootsOf(document)])) {
     // The atom a control is in is the nearest one round it.
     for (const control of root.querySelectorAll(HELD)) {
       for (let at: Element | null = control; at !== null; at = at.parentElement) {
@@ -52,7 +58,7 @@ function sleeping(page: ParentNode, entries: WebDefinition['entries']): string[]
 }
 
 /** Lets the browser paint, and answer a press, before what comes next. */
-const nextTurn = (): Promise<void> => {
+export const nextTurn = (): Promise<void> => {
   const { scheduler } = globalThis as { scheduler?: { yield?: () => Promise<void> } };
   return scheduler?.yield === undefined ? new Promise(resolve => setTimeout(resolve)) : scheduler.yield();
 };
@@ -64,18 +70,45 @@ const nextTurn = (): Promise<void> => {
 export function wakeInTurns(page: ParentNode, definition: WebDefinition, still: () => boolean): Promise<void> | undefined {
   const tags = sleeping(page, definition.entries);
   if (tags.length === 0) return undefined;
+  // Blocks laid out by the server's stylesheet wake first, so it can go as soon as a bar has the page styled again.
+  const laidOut = new Set([...page.querySelectorAll('[data-ir-server]')].map(block => block.localName));
+  tags.sort((one, other) => Number(laidOut.has(other)) - Number(laidOut.has(one)));
   return (async () => {
-    await nextTurn();
-    // The first atom to wake looks at the page's stylesheets, which is a turn's work by itself. After this it has been done.
-    if (still()) checkStylesheets();
-    for (let from = -Infinity; tags.length > 0; ) {
-      if (performance.now() - from > TURN) {
+    const stopWaiting = dropSheet(page);
+    try {
+      await nextTurn();
+      // The first atom to wake looks at the page's stylesheets, which is a turn's work by itself. After this it has been done.
+      if (still()) checkStylesheets();
+      for (let from = -Infinity; tags.length > 0; ) {
+        if (performance.now() - from > TURN) {
+          await nextTurn();
+          if (!still()) return;
+          from = performance.now();
+        }
+        // They look up their icons as they wake, in this page's definition (issue 421).
+        drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
+      }
+      // An atom that waits for the page may still have sums to do from what the server drew, which write nothing.
+      const sums = [...registeredBlocks()].flatMap(([name, element]) => {
+        const { ahead } = element as { ahead?: (drawn: Element) => void };
+        return ahead === undefined ? [] : [...page.querySelectorAll(blockTag(name))].map(one => () => ahead(one));
+      });
+      for (const sum of sums.slice(0, AHEAD)) {
         await nextTurn();
         if (!still()) return;
-        from = performance.now();
+        try {
+          sum();
+        } catch {
+          // Such as a calendar in a language there is not. The atom says so itself as it wakes, and the page still has to be drawn.
+        }
       }
-      // They look up their icons as they wake, in this page's definition (issue 421).
-      drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
+      await nextTurn();
+      if (!still()) return;
+      lookOver(page);
+      // The page is styled for what has woken, a bar's room among it, before it is drawn over, and not in one go with that (issue 445).
+      await new Promise<void>(resolve => afterPaint(resolve));
+    } finally {
+      stopWaiting();
     }
     await nextTurn();
   })();

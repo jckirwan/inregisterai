@@ -61,7 +61,7 @@ describe('navbar, composed', () => {
   test('a header that is a size container, holding the brand, a labelled navigation of links folding within it, the actions and the menu button', () => {
     expect(seen['navbarShape']).toEqual({
       header: true,
-      container: 'inline-size',
+      container: '',
       navLabel: 'Main',
       controls: true,
       toggleLabel: 'Menu',

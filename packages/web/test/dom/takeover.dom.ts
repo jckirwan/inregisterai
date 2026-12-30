@@ -28,6 +28,15 @@ const built = webBundle(sample) as never;
 const asSent = (definition: unknown): never => JSON.parse(JSON.stringify(definition)) as never;
 const hosted = asSent(webBundle(sample, { fontBase: 'https://registry.example' }));
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 30));
+/**
+ * Waits until a page is whole. A long one is drawn in steps (0121), until its mark has gone. What is drawn last may still look at the
+ * page once in the next frame, as the way back to the top does, so that frame is let by: one asked for later runs later.
+ */
+async function whole(root: HTMLElement): Promise<void> {
+  await settle();
+  while (root.hasAttribute('data-ir-drawing')) await settle();
+  await new Promise(resolve => requestAnimationFrame(resolve));
+}
 
 /** Watches a page while `step` runs: which elements it held before are still there, and what changed in the DOM. */
 async function watch(root: HTMLElement, step: () => void | Promise<void>): Promise<{ sameNodes: boolean; elements: number; added: number; removed: number; attributes: string[] }> {
@@ -62,7 +71,7 @@ try {
   const host = document.createElement('div');
   document.body.append(host);
   drawPage(host, { definition: built, route: '/' });
-  await settle();
+  await whole(host);
   report['drawnAgain'] = await watch(host, () => void drawPage(host, { definition: built, route: '/' }));
   report['equalMessage'] = await watch(host, () => void drawPage(host, { definition: asSent(built), route: '/' }));
   report['hostedMessage'] = await watch(host, () => void drawPage(host, { definition: hosted, route: '/' }));
@@ -75,9 +84,7 @@ try {
   page.definition = built;
   page.setAttribute('route', '/');
   document.body.append(page);
-  await settle();
-  // A long page is drawn in steps (0121): it is whole once this mark has gone.
-  while (page.hasAttribute('data-ir-drawing')) await settle();
+  await whole(page);
   report['irPageEqual'] = await watch(page, () => {
     page.definition = asSent(built);
   });

@@ -1,0 +1,7 @@
+{
+  "name": "stage",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "No shadcn/ui or MUI component does this. It uses two behaviours, full-screen and keep-awake."
+}

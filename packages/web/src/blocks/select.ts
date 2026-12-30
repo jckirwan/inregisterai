@@ -2,6 +2,7 @@ import { reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 import { FIELD_CLASSES, IrField, fieldLook, floatingLabel, markRequired, reaches } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
+import { focusedIn } from './root.ts';
 
 /**
  * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
@@ -53,7 +54,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
 
   protected override place(select: HTMLSelectElement): void {
     // A select drawn on a server already holds one, with its arrow. This one takes their place (issue 421).
-    for (const drawn of this.querySelectorAll(':scope > select, :scope > [data-ir-icon]')) if (drawn !== select && drawn !== this.#chevron) drawn.remove();
+    for (const drawn of this.querySelectorAll(':scope > select, :scope > label, :scope > [data-ir-icon]')) if (drawn !== select && drawn !== this.#chevron && drawn !== this.#label) drawn.remove();
     this.prepend(select);
   }
 
@@ -63,7 +64,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     if (label === undefined) return;
     // With nothing chosen at all, as `value: ""` with no placeholder draws it, the label rests too.
     const picked = select.selectedOptions[0];
-    const lifted = this.getAttribute('labelplace') === 'raised' || (picked !== undefined && !picked.disabled) || document.activeElement === select;
+    const lifted = this.getAttribute('labelplace') === 'raised' || (picked !== undefined && !picked.disabled) || focusedIn(select) === select;
     label.className = floatingLabel(lifted);
   }
 
@@ -78,7 +79,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     }
     if (this.#label === undefined) {
       // A select drawn on a server already holds its label.
-      this.querySelector(':scope > label')?.remove();
+      for (const drawn of this.querySelectorAll(':scope > label')) drawn.remove();
       this.#label = document.createElement('label');
     }
     if (this.#label.parentElement !== this) this.prepend(this.#label);
@@ -89,8 +90,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   }
 
   protected override update(): void {
-    fieldLook(this);
-    this.paint(`ir:relative ir:block ir:min-w-0 ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`ir:relative ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const select = this.control();
     const size = this.looks(['size']);
     select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;

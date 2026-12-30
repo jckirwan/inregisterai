@@ -2,9 +2,12 @@
 import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { mkdtempSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
+import { loadDefinition } from '@inregister/definition';
 import { chromium } from '../../../tools/browser/playwright.ts';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
 
 const out = mkdtempSync(join(tmpdir(), 'ir-drawer-link-'));
 let server: ReturnType<typeof Bun.serve>;
@@ -14,12 +17,19 @@ const errors: string[] = [];
 beforeAll(async () => {
   const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'drawer-link-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
   if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+  const sheets: Record<string, string> = {
+    '/atoms.css': await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder))),
+    '/brands.css': brandStylesheet(definition),
+  };
   server = Bun.serve({
     port: 0,
     fetch: request =>
-      new URL(request.url).pathname === '/app.js'
+      sheets[new URL(request.url).pathname] !== undefined
+        ? new Response(sheets[new URL(request.url).pathname], { headers: { 'content-type': 'text/css' } })
+        : new URL(request.url).pathname === '/app.js'
         ? new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } })
-        : new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Links</title></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } }),
+        : new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Links</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } }),
   });
   browser = await chromium.launch();
 }, 60_000);
@@ -128,17 +138,52 @@ describe('a link in an overlay, in a real browser', () => {
     const seen = await page.evaluate(() => {
       const stack = document.querySelector('ir-stack') as HTMLElement;
       return {
-        surface: stack.style.getPropertyValue('--color-surface'),
-        words: stack.style.getPropertyValue('--color-text'),
-        stays: stack.classList.contains('ir:ir-stays'),
+        stack: [...stack.classList],
+        styled: stack.hasAttribute('style'),
         spacer: document.querySelector('ir-spacer')?.className,
         button: document.querySelector('ir-button button')?.className,
       };
     });
-    expect([seen.surface, seen.words, seen.stays]).toEqual(['var(--inverse-panel)', 'var(--inverse-text)', true]);
+    for (const one of ['ir:ir-area', 'ir:ir-inverse', 'ir:bg-ir-surface', 'ir:ir-stays']) expect(seen.stack).toContain(one);
+    expect(seen.styled).toBe(false);
     expect(seen.spacer).toContain('ir-box-8 ir:lg:ir-box-0');
     expect(seen.button).toContain('ir:ir-cover');
     expect(seen.button).not.toContain('ir:relative');
+
+    // The look itself, as the browser works it out with both stylesheets.
+    const look = (selector: string, names: readonly string[], part?: string): Promise<string[]> =>
+      page.$eval(selector, (element, [asked, pseudo]) => asked.map(name => getComputedStyle(element, pseudo).getPropertyValue(name)), [names, part] as const);
+    const colours = await page.evaluate(names => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      const found = names.map(name => ((probe.style.color = `var(${name})`), getComputedStyle(probe).color));
+      probe.remove();
+      return found;
+    }, ['--inverse-panel', '--inverse-text', '--color-surface', '--color-text']);
+    const [panel = '', words = '', own = '', plain = ''] = colours;
+    expect(new Set([panel, words]).size).toBe(2);
+    expect([panel, words]).not.toEqual([own, plain]);
+    expect(await look('ir-stack', ['background-color', 'position', 'top'])).toEqual([panel, 'sticky', '0px']);
+    expect(await look('ir-stack p', ['color'])).toEqual([words]);
+    // An overlay on the inverse surface is drawn so too, and is the page's own again when its surface changes.
+    expect([...(await look('ir-overlay[surface] dialog', ['background-color'])), ...(await look('ir-overlay[surface] p', ['color']))]).toEqual([panel, words]);
+    await page.$eval('ir-overlay[surface]', overlay => overlay.setAttribute('surface', 'page'));
+    await page.waitForFunction(() => document.querySelector('ir-overlay[surface] dialog')?.classList.contains('ir-surface-page') === true);
+    expect(await look('ir-overlay[surface] p', ['color'])).toEqual([plain]);
+    // The button takes no place of its own, and its press area is the box round it.
+    expect([...(await look('ir-button[cover] button', ['position'])), ...(await look('ir-button[cover] button', ['position', 'top', 'right', 'bottom', 'left'], '::after'))]).toEqual(['static', 'absolute', '0px', '0px', '0px', '0px']);
+    const height = async (width: number): Promise<number> => {
+      await page.setViewportSize({ width, height: 800 });
+      return page.$eval('ir-spacer', spacer => spacer.getBoundingClientRect().height);
+    };
+    const step = await page.evaluate(() => {
+      const probe = document.body.appendChild(document.createElement('i'));
+      probe.style.cssText = 'display:block;height:var(--space-8)';
+      const tall = probe.getBoundingClientRect().height;
+      probe.remove();
+      return tall;
+    });
+    expect(step).toBeGreaterThan(0);
+    expect([await height(1000), await height(1100)]).toEqual([step, 0]);
     await page.close();
   }, 30_000);
 

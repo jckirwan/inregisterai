@@ -19,15 +19,9 @@
         "DropdownMenuItem onSelect": "on press on the item button"
       },
       "parity": {
-        "visual": 29.26,
-        "visualOpen": 26.08,
-        "behaviourDiffs": 1,
-        "gaps": [
-          "G008",
-          "G040",
-          "G065",
-          "G066"
-        ]
+        "visual": 40.29,
+        "visualOpen": 35.94,
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/shadcn-dropdown-menu-reference.webp",
@@ -51,13 +45,9 @@
         "MenuItem onClick": "on press on the item"
       },
       "parity": {
-        "visual": 0,
-        "visualOpen": 8.18,
-        "behaviourDiffs": 1,
-        "gaps": [
-          "G079",
-          "G080"
-        ]
+        "visual": 6.95,
+        "visualOpen": 30.14,
+        "behaviourDiffs": 3
       },
       "screenshots": {
         "reference": "shots/mui-menu-reference.webp",
@@ -81,11 +71,9 @@
         "MenubarItem onSelect": "on press on the item"
       },
       "parity": {
-        "visual": 8.03,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G113"
-        ]
+        "visual": 89.74,
+        "visualOpen": 54.93,
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-menubar-reference.webp",
@@ -94,8 +82,8 @@
     }
   ],
   "parity": {
-    "visual": 29.26,
-    "behaviourDiffs": 1
+    "visual": 89.74,
+    "behaviourDiffs": 3
   },
-  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+  "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."
 }

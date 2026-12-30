@@ -17,13 +17,9 @@
         "onOpenChange": "none: the stack owns open"
       },
       "parity": {
-        "visual": 29.26,
-        "visualOpen": 2.91,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G037",
-          "G067"
-        ]
+        "visual": 29.16,
+        "visualOpen": 8.37,
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/shadcn-sheet-reference.webp",
@@ -46,14 +42,9 @@
         "onOpenChange": "none"
       },
       "parity": {
-        "visual": 27.83,
-        "visualOpen": 1.78,
-        "behaviourDiffs": 2,
-        "gaps": [
-          "G038",
-          "G068",
-          "G070"
-        ]
+        "visual": 29.16,
+        "visualOpen": 9.91,
+        "behaviourDiffs": 3
       },
       "screenshots": {
         "reference": "shots/shadcn-drawer-reference.webp",
@@ -77,12 +68,8 @@
       },
       "parity": {
         "visual": 0,
-        "visualOpen": 0.24,
-        "behaviourDiffs": 1,
-        "gaps": [
-          "G039",
-          "G081"
-        ]
+        "visualOpen": 35.09,
+        "behaviourDiffs": 2
       },
       "screenshots": {
         "reference": "shots/mui-drawer-reference.webp",
@@ -91,8 +78,8 @@
     }
   ],
   "parity": {
-    "visual": 29.26,
-    "behaviourDiffs": 2
+    "visual": 29.16,
+    "behaviourDiffs": 3
   },
-  "notes": "Measured in the parity harness on the shadcn/ui Nova neutral and MUI default light brands. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences in the press script. The gaps each match lists are the harness's open gaps."
+  "notes": "Measured by bun run parity with the two libraries' default light themes. Visual is the worst ink difference at 1280 wide, in percent (lower is closer). Behaviour diffs are the most keyboard and ARIA differences after each key of one walk."
 }

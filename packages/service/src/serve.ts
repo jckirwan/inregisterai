@@ -17,6 +17,8 @@ import { plainLog } from './log-line.ts';
 import { mcpServer } from './mcp.ts';
 import { Registry } from './registry.ts';
 import { followBuilds } from './rebuild.ts';
+import { REGISTRY_RECORD, projectRecord, sealedRecord, tokenKeyFrom } from './sealed.ts';
+import type { SealedRecord } from './sealed.ts';
 import { restore } from './store.ts';
 import type { TrialOptions } from './trial.ts';
 import { SCHEMES, describeDatabase, kindOfAddress, openDatabase } from './stores.ts';
@@ -212,6 +214,8 @@ export async function startLiveFor(
     maxSignalCounts?: number;
     /** What a visitor may try (see trial.ts). Left out, nothing. */
     trial?: TrialOptions;
+    /** Where the gateway's tokens are kept, sealed (record 0136). Left out, they are held in memory only. */
+    gatewayTokens?: SealedRecord;
     /** For a registry that a front door routes to, as a project: do not listen, and say the path it is reached under. */
     attach?: boolean;
     behindProxy?: boolean;
@@ -244,6 +248,7 @@ export async function startLiveFor(
     ...(options.signalSalt === undefined ? {} : { signalSalt: options.signalSalt }),
     ...(options.maxSignalCounts === undefined ? {} : { maxSignalCounts: options.maxSignalCounts }),
     ...(options.trial === undefined ? {} : { trial: options.trial }),
+    ...(options.gatewayTokens === undefined ? {} : { gatewayTokens: options.gatewayTokens }),
     release: options.version ?? '0.0.0',
     ...(options.commit === undefined ? {} : { commit: options.commit }),
     mcp: ({ write, signIn, url, who, maintainer }) => mcpServer(registry, options.version ?? '0.0.0', url, { readOnly: !write && !signIn, signedIn: write, ...(who === undefined ? {} : { who }), ...(maintainer === true ? { maintainer } : {}), ...(options.maxAssetBytes === undefined ? {} : { maxAssetBytes: options.maxAssetBytes }), ...(options.log === undefined ? {} : { log: options.log }) }),
@@ -266,6 +271,7 @@ export async function startLiveFor(
  * names from `INREGISTER_HOSTS` (and `RENDER_EXTERNAL_HOSTNAME`), and the write key from `INREGISTER_WRITE_KEY`.
  * With `DATABASE_URL` (postgres://, mongodb://, sqlite: or file:), `MONGODB_URI` or `INREGISTER_STORE_MODULE` set, every
  * accepted change is saved there and laid back over the files when the service starts. See `chooseDatabase`.
+ * With `INREGISTER_TOKEN_KEY` set too, the tokens its gateway holds are kept there, sealed with that key (record 0136).
  * With `INREGISTER_BUILD_HOOK` set, every accepted change also asks the site to build again, through that hook.
  * Everything said to a person goes to standard error: standard output carries only the protocol.
  */
@@ -275,7 +281,10 @@ export async function runServe(args: readonly string[], version: string, parts?:
   const log = plainLog(line => console.error(line));
   // What was saved is laid back over the files before the registry reads them.
   const database: Database = options.public === true ? chooseDatabase(process.env) : { kind: 'memory' };
-  const { store, openAuth } = await openDatabase(database);
+  const tokenKey = options.public === true ? tokenKeyFrom(process.env['INREGISTER_TOKEN_KEY']) : undefined;
+  // Read once. The processes this one starts, such as the one that draws pages, are not handed it.
+  delete process.env['INREGISTER_TOKEN_KEY'];
+  const { store, openAuth, openSealed } = await openDatabase(database);
   const databaseName = describeDatabase(database);
   const kept = store === undefined ? undefined : await restore(options.definitionDir, withoutPrefix(store, PROJECT_PREFIX), log);
   const registry = new Registry(options.definitionDir, { ...(options.outDir === undefined ? {} : { outDir: options.outDir }), ...(options.filesDir === undefined ? {} : { filesDir: options.filesDir }), runPostGenerate: options.runPostGenerate === true, log, ...(options.public === true ? { strict: true } : {}), ...(kept?.held === undefined ? {} : { held: kept.held }) });
@@ -295,6 +304,9 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const writers = (env['INREGISTER_WRITERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== '');
     const signIn = githubId !== '' && githubSecret !== '';
     const authStore = signIn && openAuth !== undefined ? await openAuth() : undefined;
+    const sealedStore = tokenKey === undefined ? undefined : await openSealed?.();
+    const gatewayTokens = (name: string): { gatewayTokens?: SealedRecord } => (tokenKey === undefined || sealedStore === undefined ? {} : { gatewayTokens: sealedRecord(sealedStore, tokenKey, name) });
+    if (tokenKey !== undefined) log(sealedStore === undefined ? `gateway: WARNING: INREGISTER_TOKEN_KEY is set, but ${store === undefined ? 'no database is' : `${databaseName} has no openSealedStore`}, so site tokens are held in memory only.` : `gateway: site tokens are kept in ${databaseName}, sealed.`);
     const port = options.port ?? Number(env['PORT'] ?? 0);
     const maxAssetBytes = assetLimit(env, log);
     // Projects: a registry of their own for each team, on this service. Off unless asked for.
@@ -311,6 +323,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
     const hosted = await startLiveFor(registry, parts, {
       port,
       behindProxy,
+      ...gatewayTokens(REGISTRY_RECORD),
       ...(trial === undefined ? {} : { trial }),
       ...(!projectsPossible
         ? {}
@@ -330,7 +343,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
                 log,
                 ...projectAccess({ ...(writeKey === undefined ? {} : { writeKey }), auth, maintainers: () => (process.env['INREGISTER_MAINTAINERS'] ?? '').split(',').map(login => login.trim()).filter(login => login !== '') }),
                 start: (projectRegistry, project) =>
-                  startLiveFor(projectRegistry, parts, { attach: true, behindProxy, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, public: { hosts, writeKeyHash: project.keyHash, owner: project.owner } }),
+                  startLiveFor(projectRegistry, parts, { attach: true, behindProxy, urlPrefix: `/p/${project.name}`, version, log, saved: store !== undefined, ...gatewayTokens(projectRecord(project.name)), public: { hosts, writeKeyHash: project.keyHash, owner: project.owner } }),
               });
               log(`projects: on, ${projects.names.length} running. They are made with POST /projects.`);
               return { before: (request, response) => projects.before(request, response), beforeUpgrade: (request, socket, head) => projects.beforeUpgrade(request, socket, head), close: () => projects.close() };
@@ -378,7 +391,7 @@ export async function runServe(args: readonly string[], version: string, parts?:
         unfollow?.();
         // Whatever was accepted is saved, and a waiting build asked for, before the service lets go.
         void Promise.all([kept?.settled(), builds?.stop()])
-          .then(() => Promise.all([hosted.close(), store?.close(), authStore?.close()]))
+          .then(() => Promise.all([hosted.close(), store?.close(), authStore?.close(), sealedStore?.close()]))
           .then(() => resolve(0));
       };
       process.once('SIGINT', stop);

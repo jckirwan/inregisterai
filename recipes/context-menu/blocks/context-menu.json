@@ -1,0 +1,98 @@
+{
+  "name": "context-menu",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A thing with a menu of its own, such as a file in a list. A second press on it, a finger held on it, the menu key or Shift with F10 opens the menu, and so does the button beside it, which is always there. Put the thing in body and the menu's buttons in items. The arrow keys, letters and Escape work as they do in a menu.",
+  "aliases": ["right-click-menu", "long-press-menu"],
+  "distinctFrom": [
+    {
+      "name": "menu",
+      "reason": "The menu opens from the thing itself as well as from its button, so both must share one state, which a menu keeps to itself."
+    }
+  ],
+  "props": { "tap?": "scale:tap" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that opens the menu says, such as \"Actions for report.pdf\"."
+    }
+  },
+  "slots": ["body", "items"],
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the menu is shown." } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "children": [
+          {
+            "row": {
+              "grow": "first",
+              "narrow": "keep",
+              "align": "center",
+              "gap": 2,
+              "behaviours": [{ "open-context": { "button": "@handle.trigger" } }],
+              "on openmenu": { "set": { "local.open": true } },
+              "children": [
+                { "stack": { "gap": 2, "children": [{ "outlet": "body" }] } },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "ellipsis-vertical",
+                    "emphasis": "text",
+                    "expands": true,
+                    "arrow": "none",
+                    "tap": "@props.tap",
+                    "label": "@text.label",
+                    "handle": "trigger",
+                    "behaviours": [
+                      { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
+                      { "open-at-last": { "open": "@local.open", "panel": "@handle.list" } }
+                    ],
+                    "on expand": { "set": { "local.open": "@event.open" } }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "card": {
+              "emphasis": "menu",
+              "handle": "panel",
+              "behaviours": [
+                {
+                  "anchor-position": {
+                    "anchor": "@handle.trigger",
+                    "active": "@local.open",
+                    "align": "end",
+                    "gap": "panel"
+                  }
+                },
+                { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+                { "hold-page": { "active": "@local.open", "setting": "menu" } },
+                { "focus-restore": { "active": "@local.open" } }
+              ],
+              "on dismiss": { "set": { "local.open": false } },
+              "children": [
+                {
+                  "stack": {
+                    "look": "menu",
+                    "gap": 0,
+                    "handle": "list",
+                    "behaviours": [
+                      { "roving-focus": { "orientation": "vertical" } },
+                      "type-ahead",
+                      { "menu-role": { "by": "@handle.trigger" } }
+                    ],
+                    "on done": { "set": { "local.open": false } },
+                    "children": [{ "outlet": "items" }]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

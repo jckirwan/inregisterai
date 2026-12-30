@@ -15,12 +15,8 @@
         "variant=link": "button variant: shadcn.link"
       },
       "parity": {
-        "visual": 16.35,
-        "behaviourDiffs": 0,
-        "gaps": [
-          "G014",
-          "G025"
-        ]
+        "visual": 23.64,
+        "behaviourDiffs": 0
       },
       "screenshots": {
         "reference": "shots/shadcn-button-reference.webp",
@@ -74,7 +70,7 @@
     }
   ],
   "parity": {
-    "visual": 16.35,
+    "visual": 23.64,
     "behaviourDiffs": 0
   },
   "notes": "A variant set for the button atom. The emphasis, wash and leading steps are the brand's, so a brand restyles all six."

@@ -1,0 +1,7 @@
+{
+  "name": "page-contents",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "No shadcn/ui or MUI component does this. Name each part of the page with a region's anchor."
+}

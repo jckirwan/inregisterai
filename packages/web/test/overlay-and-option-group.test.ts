@@ -115,9 +115,10 @@ describe('overlay and option-group (#173, 0053)', () => {
 
   test('against a side it fills that side, comes in by its motion, takes the surface step and rounds only the corners that face the page', () => {
     const { side, bottom } = seen.parts;
-    for (const name of ['ir:ms-auto', 'ir:h-dvh', 'ir-panel-small', 'ir-corner-card', 'ir:rounded-s-(--ir-corner)', 'ir:ir-motion-drawer', 'ir:[--ir-pace:var(--motion-spring)]', 'ir:bg-ir-surface']) expect(side.classes.split(' ')).toContain(name);
+    for (const name of ['ir:ms-auto', 'ir:h-dvh', 'ir-panel-small', 'ir-corner-card', 'ir:rounded-s-(--ir-corner)', 'ir:ir-motion-drawer', 'ir:[--ir-pace:var(--motion-spring)]', 'ir:ir-area', 'ir:ir-inverse', 'ir:bg-ir-surface']) expect(side.classes.split(' ')).toContain(name);
     expect(side.classes).not.toContain('ir:ir-motion-dialog');
-    expect([side.swapped, side.words]).toEqual(['var(--inverse-panel)', 'var(--inverse-text)']);
+    // Its classes hand it the brand's inverse pair, so its own style says nothing (#530). What they draw is in dark-area.test.ts.
+    expect(side.style).toBeNull();
     for (const name of ['ir:mt-auto', 'ir:max-h-(--sheet-max)', 'ir:rounded-t-(--ir-corner)']) expect(bottom.split(' ')).toContain(name);
     expect(bottom).not.toContain('ir-motion-drawer');
   });

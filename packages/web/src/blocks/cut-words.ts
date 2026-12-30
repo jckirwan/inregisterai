@@ -2,6 +2,7 @@ import { behaviour as anchorPosition } from '../behaviours/anchor-position.ts';
 import type { Attached, BehaviourContext } from '../behaviours/behaviour.ts';
 import { TIP_LOOK } from './floating.ts';
 import { readTime } from './hold.ts';
+import { madeIn } from './root.ts';
 
 /** How long a pointer rests before the note shows when the brand does not say (`--tip-wait`), as a tooltip does. */
 const WAIT = 300;
@@ -112,7 +113,7 @@ export class CutWords {
   }
 
   readonly #away = (event: Event): void => {
-    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !this.#cell?.contains(event.target as Node)) this.show(undefined);
+    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !madeIn(event, this.#cell)) this.show(undefined);
   };
 
   /** Shows a cell's words, or puts the note away. Shown for the keyboard, it lets a press through to what is under it. */

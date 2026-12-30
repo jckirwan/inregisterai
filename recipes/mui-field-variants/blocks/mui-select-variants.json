@@ -1,0 +1,36 @@
+{
+  "name": "mui-select-variants",
+  "kind": "variants",
+  "block": "select",
+  "as": "mui",
+  "purpose": "The MUI field looks for one from a list, as named looks of the select atom: outlined, filled, standard and small.",
+  "aliases": [
+    "select variants"
+  ],
+  "variants": {
+    "outlined": {
+      "purpose": "A line all round the field.",
+      "settings": {
+        "look": "outlined"
+      }
+    },
+    "filled": {
+      "purpose": "The brand's fill, with a line under it.",
+      "settings": {
+        "look": "filled"
+      }
+    },
+    "standard": {
+      "purpose": "Only a line under the field.",
+      "settings": {
+        "look": "underlined"
+      }
+    },
+    "small": {
+      "purpose": "A low field, at the brand's compact height.",
+      "settings": {
+        "density": "compact"
+      }
+    }
+  }
+}

@@ -22,6 +22,7 @@ import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
 import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
+import { tookAtom, tookElement, tookPlace, wrote, wroteBehaved } from './as-drawn.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
 import { worked } from '../contract/outcome.ts';
@@ -33,13 +34,14 @@ import { trackRun } from '../blocks/runs.ts';
 import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
-import { livePaths } from './bindings.ts';
+import { livePaths, pathsIn, reads } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import { holdsHanded } from '../blocks/base.ts';
 import { pagePlace } from './places.ts';
+import { timings } from './timing.ts';
 import { addresses } from './keep-focus.ts';
 import type { Way } from './keep-focus.ts';
 import { leaveOut, within } from './steps.ts';
@@ -66,6 +68,8 @@ export interface Drawing {
   readonly root: HTMLElement;
   /** The name of the page drawn. */
   readonly page: string;
+  /** Where the place of every part starts: the id of a block that shares its page with others (0149), or nothing. */
+  readonly at: string;
   /** The id each named part of this page holds (0053), with the element that holds it. */
   readonly claims: Map<string, Node>;
   source: WebDefinition;
@@ -77,8 +81,17 @@ export interface Drawing {
   overlays?: OverlayStack;
   /** The page was taken off: nothing more of an event begun on it is carried out. */
   gone?: boolean;
+  /** The drawing failed before its page was there. The next one may take over the same elements, so this one answers nothing on them. */
+  failed?: boolean;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
+  /**
+   * While the page is first drawn, its behaviours and fields each say where they stand, and each may set a local value. The walks
+   * they ask for wait and are made as one (issue 445): `held` while they wait, `asked` once one has been asked for.
+   */
+  walks?: 'held' | 'asked' | undefined;
+  /** Makes a walk that waits, now. */
+  catchUp?: () => void;
   /** How many elements this drawing has made, in order. A server writes each one's place in the HTML (issue 184). */
   made: number;
   /** While the page is first made over HTML a server drew: the server's elements, taken in the order they were made (issue 184). */
@@ -298,6 +311,7 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 /** The place a page keeps for the site's own content (0106). It is drawn once and left alone. */
 function place(name: string, drawing: Drawing): Body {
   const element = pagePlace(drawing.root, name, drawing.adoption?.take('div'));
+  tookPlace(element);
   noteMade(drawing, element);
   return { nodes: () => [element], update: () => undefined };
 }
@@ -322,6 +336,7 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let inside = make(strip(node), scope, drawing, 1);
   const holder: ParentNode = adopted !== undefined ? (host.shadowRoot ?? host) : typeof host.attachShadow === 'function' && stylesheetReady() ? host.attachShadow({ mode: 'open' }) : host;
   if (holder !== host && (adopted === undefined || stylesheetReady())) adoptInstalled(holder as ShadowRoot);
+  if (adopted !== undefined) tookElement(host, holder);
   if (adopted === undefined) holder.append(...inside.nodes());
   else arrange(holder, inside.nodes());
   return {
@@ -339,6 +354,7 @@ function part(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
  */
 function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing: Drawing, own: boolean, self?: () => LocalFrame, raises?: () => ReadonlySet<string>): (elements: readonly Node[]) => void {
   const heard = new WeakMap<Node, Set<string>>();
+  const time = timings();
   return elements => {
     for (const eventName of Object.keys(current().node.on ?? {})) {
       for (const element of elements) {
@@ -348,6 +364,9 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         if (names.has(eventName)) continue;
         names.add(eventName);
         element.addEventListener(eventName, event => {
+          if (drawing.failed === true) return;
+          // What the page last handed this node may be out of date while a walk waits, so what reads it has the walk made first.
+          if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName))) drawing.catchUp?.();
           const { node, scope } = current();
           const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
@@ -371,7 +390,19 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
             if (carriesMany(withEvent.event) && JSON.stringify(settingsOf(fresh.node, fresh.scope)) !== shown) return undefined;
             return { ...fresh.scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
           };
-          const run = runSteps(stepsOf(written), withEvent, origin, drawing, later);
+          const steps = stepsOf(written);
+          /** The page as it is when a step that waited acts, or nothing once the block or its page has gone (0134). */
+          const byThen = (): Scope | undefined => {
+            if (drawing.gone === true || !origin.isConnected || !stillOn(origin)) return undefined;
+            if (drawing.walks === 'asked' && readsHanded(written)) drawing.catchUp?.();
+            return { ...current().scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
+          };
+          const now = (ref: OnRef): boolean =>
+            time(`${eventName} ${steps.indexOf(ref)}`, ref, () => {
+              const from = byThen();
+              if (from !== undefined) void runSteps([ref], from, origin, drawing, byThen);
+            });
+          const run = runSteps(steps, withEvent, origin, drawing, later, now);
           if (run === undefined) return;
           // First, so a control shows the right state before it stops being held.
           if (raiser === undefined) followPress(event, run, () => drawing.gone === true);
@@ -381,6 +412,9 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
     }
   };
 }
+
+/** Whether the steps of an event read anything but the event itself and the composition's own values, which are always as they are now. */
+const readsHanded = (written: OnSteps | undefined): boolean => written !== undefined && pathsIn(written, path => !path.startsWith('event.') && !path.startsWith('local.')).length > 0;
 
 /** Does an event carry a list, such as everything ticked in a group? */
 const carriesMany = (event: unknown): boolean => typeof event === 'object' && event !== null && Object.values(event).some(Array.isArray);
@@ -397,13 +431,15 @@ const isAction = (ref: OnRef): ref is ActionRef => typeof (ref as Partial<Action
  * The contract layer answers a failure and does not throw it, so what the run came to is read (`worked`, 0093).
  * Each step reads the page as it is when it runs, so a raise after a set carries the new value. The whole run is handed back,
  * with what the page started for each raise (issue 368), and says whether every action in it worked. An event no one ties to
- * an action has nothing to hand back.
+ * an action has nothing to hand back. `now` says of each step whether it acts now (0134): one that waits, or has had its one
+ * time, is passed over here, and the steps after it do not wait for it.
  */
-function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined): Promise<boolean> | undefined {
+function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawing: Drawing, later?: () => Scope | undefined, now?: (ref: OnRef) => boolean): Promise<boolean> | undefined {
   // A raise does not hold up the steps after it, but the press that asked for it waits for what it started.
   const raised: Promise<boolean>[] = [];
   const whole = (run?: Promise<boolean>): Promise<boolean> | undefined => (raised.length === 0 ? run : Promise.all(run === undefined ? raised : [...raised, run]).then(ends => ends.every(Boolean)));
   for (const [index, ref] of steps.entries()) {
+    if (now?.(ref) === false) continue;
     if (!isAction(ref)) {
       const run = answerOwn(ref, scope, drawing.overlays);
       if (run !== undefined) raised.push(run);
@@ -418,7 +454,7 @@ function runSteps(steps: readonly OnRef[], scope: Scope, origin: Element, drawin
     if (!(run instanceof Promise)) continue;
     const rest = steps.slice(index + 1);
     // A failed action already says so where it runs; the steps after it are simply not taken.
-    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later) ?? true)))).catch((error: unknown) => {
+    return whole(run.then(outcome => worked(outcome) && (rest.length === 0 || (drawing.gone !== true && (runSteps(rest, scope, origin, drawing, later, now) ?? true)))).catch((error: unknown) => {
       // The contract layer answers a failure as an outcome. What reaches here is a host's own `onAction`, or a later step.
       console.warn(`InRegisterAi: the action "${ref.action}" failed:`, error);
       return false;
@@ -508,7 +544,8 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     behaviours.sync(now.node, now.scope);
   };
   sync();
-  held = filled();
+  if (adopted === undefined) held = filled();
+  else held = tookAtom(element, name => settings.has(name) || words.has(name), node.behaviours, filled);
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
   handHeld(element, held);
@@ -516,10 +553,11 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   addresses.set(element, addressOf(scope));
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
-  if (adopted === undefined) drawEarly(element, drawing.language.id);
+  if (adopted === undefined) drawEarly(element, drawing.language.id, drawing.language.locale);
   hear([element]);
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
+  if (adopted !== undefined && now.node.enter !== undefined && now.node.enter !== 'none') wrote(element, 'data-ir-enter');
   // What a server drew to arrive in view is watched from here on: its HTML waits for nothing, since no server knows the view.
   if (adopted !== undefined && now.node.enterOn === 'view' && element.hasAttribute('data-ir-enter')) waitOnceOutOfView(element);
   markPrint([element], now.node.print);
@@ -643,10 +681,14 @@ function placeHandle(node: CompositionNode, drawn: readonly Node[], scope: Scope
   drawing.claims.set(id, elements[0] ?? drawing.root);
   // A behaviour that reads every copy of a part, such as one panel per tab, finds them by their handle (0053).
   const first = elements[0];
+  if (first !== undefined) wroteBehaved(first);
   if (first !== undefined) notePart((drawing.behaving ??= behaving()), scope, handle, first);
   const own = `handle.${handle}`;
   if (Object.values({ ...node.props, ...node.text }).some(value => isBind(value) && value.$bind === own)) return;
-  if (elements.length === 1 && first !== undefined) setAttribute(first, 'id', id);
+  if (elements.length === 1 && first !== undefined) {
+    setAttribute(first, 'id', id);
+    wrote(first, 'id');
+  }
 }
 
 /** Nodes a piece took off the page, or is taking off. An id one of them held is free again. */
@@ -705,14 +747,27 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
     if (node.container !== undefined) {
       const name = node.container === true ? '' : node.container;
       setAttribute(one, CONTAINER_ATTRIBUTE, name);
-      if (one.style.containerType !== 'inline-size') one.style.containerType = 'inline-size';
-      if (one.style.containerName !== name) one.style.containerName = name;
+      containIn(one, name);
+      wrote(one, CONTAINER_ATTRIBUTE);
+      if (name !== '') wrote(one, 'style:container', 'style:container-type', 'style:container-name');
     }
     if (first && node.enter !== undefined && node.enter !== 'none') {
       one.setAttribute('data-ir-enter', node.enter);
+      wrote(one, 'data-ir-enter');
       if (node.enterOn === 'view') waitForView(one);
     }
   }
+}
+
+/**
+ * Makes an element a size container. The mark on it is enough, by a rule in `styles.css`; a name is a page's own word, so it is written
+ * on the element, as `container`, since a browser writes the two longhands so in the page's HTML and the server's document does
+ * not: a page is the same bytes wherever it is drawn.
+ */
+function containIn(element: HTMLElement, name: string): void {
+  if (name === '') {
+    if (element.hasAttribute('style')) for (const property of ['container', 'container-type', 'container-name']) element.style.removeProperty(property);
+  } else if (element.style.getPropertyValue('container') !== `${name} / inline-size`) element.style.setProperty('container', `${name} / inline-size`);
 }
 
 /** What a use may say about paper (0032). The check refuses anything else (IR140); this holds if one slips by. */
@@ -741,7 +796,9 @@ function markScreens(drawn: readonly Node[], screens: string | undefined): void 
   for (const one of drawn) {
     if (!(one instanceof Element)) continue;
     for (const name of Object.values(SCREENS_CLASSES)) if (name !== wanted && one.classList.contains(name)) one.classList.remove(name);
-    if (wanted !== undefined && !one.classList.contains(wanted)) one.classList.add(wanted);
+    if (wanted === undefined) continue;
+    if (!one.classList.contains(wanted)) one.classList.add(wanted);
+    wrote(one, `class:${wanted}`);
   }
 }
 
@@ -752,7 +809,11 @@ function markScreens(drawn: readonly Node[], screens: string | undefined): void 
  */
 function markPrint(drawn: readonly Node[], print: string | undefined): void {
   if (print === undefined || !PRINT_USES.includes(print)) return;
-  for (const one of drawn) if (one instanceof Element) setAttribute(one, 'data-ir-print', print);
+  for (const one of drawn) {
+    if (!(one instanceof Element)) continue;
+    setAttribute(one, 'data-ir-print', print);
+    wrote(one, 'data-ir-print');
+  }
 }
 
 /**
@@ -778,7 +839,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
 
 /** Whether a node reads the page's data in its own values, so it may have to wait for a call. */
 function readsData(node: CompositionNode): boolean {
-  return livePaths([node.each, node.when, node.props, node.text, node.reach]).some(path => path.startsWith('data.'));
+  return reads(node.each, 'data.') || reads(node.when, 'data.') || reads(node.props, 'data.') || reads(node.text, 'data.') || reads(node.reach, 'data.');
 }
 
 /** A step name, the only thing that may go into a class name. */
@@ -790,6 +851,7 @@ const STEP = /^[a-z0-9][a-z0-9-]*$/;
  */
 function staggerOne(element: HTMLElement, step: string, index: number): void {
   if (!element.classList.contains(`ir-stagger-${step}`)) element.classList.add(`ir-stagger-${step}`);
+  wrote(element, `class:ir-stagger-${step}`);
   if (element.style.getPropertyValue('--ir-index') !== String(index)) element.style.setProperty('--ir-index', String(index));
 }
 

@@ -1,0 +1,20 @@
+{
+  "name": "mui-link-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Link",
+      "importFrom": "@mui/material/Link",
+      "parity": null,
+      "reason": "No page compares it yet.",
+      "props": {
+        "variant=body2": "variant: mui.body2",
+        "color=textSecondary": "variant: mui.text-secondary",
+        "color=error": "variant: mui.error"
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "No page compares it yet.",
+  "notes": "Two variant sets, one for the link atom and one for the outside-link atom."
+}

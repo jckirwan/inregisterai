@@ -11,6 +11,7 @@ import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import type { Browser, Page } from 'playwright';
+import { metric } from '../browser/metrics.ts';
 import { loadDefinition } from '../../packages/definition/src/index.ts';
 import { blocksStylesheet } from '../../packages/release/src/css.ts';
 import { productBlocks } from '../../packages/release/src/library.ts';
@@ -52,7 +53,7 @@ const call = <T>(page: Page, name: string, ...given: unknown[]): Promise<T> =>
 async function styleWork(page: Page): Promise<() => Promise<number>> {
   const session = await page.context().newCDPSession(page);
   await session.send('Performance.enable');
-  const spent = async (): Promise<number> => ((await session.send('Performance.getMetrics')).metrics.find(metric => metric.name === 'RecalcStyleDuration')?.value ?? 0) * 1000;
+  const spent = async (): Promise<number> => metric((await session.send('Performance.getMetrics')).metrics, 'RecalcStyleDuration') * 1000;
   return async () => {
     await page.bringToFront();
     const before = await spent();
@@ -125,7 +126,7 @@ export async function tableCost(browser: Browser, budgets: Readonly<Record<strin
       const ratio = ours / theirs;
       const budget = budgets[step.name];
       if (budget === undefined) failures.push(`table ${step.name}: no budget in budgets.json`);
-      else if (ratio > budget.times) failures.push(`table ${step.name}: ${ratio.toFixed(2)} times plain DOM, over its ${budget.times}`);
+      else if (!(ratio <= budget.times)) failures.push(`table ${step.name}: ${ratio.toFixed(2)} times plain DOM, over its ${budget.times}`);
       lines.push(`table ${step.name.padEnd(28)} ${ours.toFixed(1).padStart(6)}ms, plain DOM ${theirs.toFixed(1).padStart(6)}ms, ${ratio.toFixed(2)} times (of ${runs}: ${Math.min(...(times[0] as number[])).toFixed(1)} to ${Math.max(...(times[0] as number[])).toFixed(1)})`);
     }
 

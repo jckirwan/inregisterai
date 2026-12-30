@@ -2,6 +2,8 @@ import type { Responsive } from '@inregister/definition';
 import { withIds } from '../blocks/ids.ts';
 import { atRoute, withServerDom } from './scope.ts';
 import { drawPage, isSecretField } from '../render/render-page.ts';
+import { BLOCK, pageOptions } from '../render/draw-block.ts';
+import type { DrawBlockOptions } from '../render/draw-block.ts';
 import { markMade } from '../render/adopt.ts';
 import { createOverlayStack } from '../contract/overlays.ts';
 import { defaultDefinition } from '../defaults.ts';
@@ -27,6 +29,15 @@ export type ServerPageOptions = Omit<RenderPageOptions, 'onAction'> & {
   readonly colorScheme?: 'light' | 'dark';
 };
 
+/** What a block drawn on the server needs (0149). The same as `drawBlock` in the browser, without actions. */
+export type ServerBlockOptions = Omit<DrawBlockOptions, 'onAction' | 'overlays' | 'inSteps'> & Pick<ServerPageOptions, 'partStylesheets' | 'colorScheme'> & {
+  /**
+   * The address of the page the block is drawn for (0170), such as `/blog/a-post` or `https://site.example/blog/a-post`, so a link to
+   * that page is marked as the current one, as it will be there. Left out, no link is.
+   */
+  readonly pageAddress?: string;
+};
+
 /** The query a responsive step sits under: a screen width, or a container's width. */
 function query(value: Responsive, rem: number): string {
   if (value.on.kind === 'screen') return `@media (min-width: ${rem}rem)`;
@@ -43,9 +54,9 @@ function columnRules(selector: string, count: number, inTurn: boolean): string {
 /**
  * Columns a block can only work out in the browser, written as CSS so they are right before any script runs.
  * Each such block is given an id on the server, and a rule per size it changes at. The browser's own drawing replaces
- * all of this when it takes over.
+ * all of this when it takes over. `start` begins each id, for a block that shares its page with others.
  */
-function layoutCss(root: Element): string {
+function layoutCss(root: Element, start: string): string {
   const css: string[] = [];
   let next = 0;
   for (const block of root.querySelectorAll('ir-masonry, ir-columns')) {
@@ -53,7 +64,7 @@ function layoutCss(root: Element): string {
     const value = text === null ? undefined : readColumns(text);
     // A column count that follows the screen on a plain columns block is already drawn with Tailwind's classes.
     if (value === undefined || (block.localName === 'ir-columns' && value.on.kind === 'screen')) continue;
-    const id = `s${(next += 1)}`;
+    const id = `${start}s${(next += 1)}`;
     block.setAttribute('data-ir-server', id);
     const selector = `[data-ir-server="${id}"]`;
     // The block wrote the count it measured on itself, which is its smallest where nothing is laid out. An element's own style
@@ -158,6 +169,68 @@ export function renderPageToHtml(options: ServerPageOptions): string {
   return withServerDom(() => withIds(() => atRoute(route, () => draw(options))));
 }
 
+/** The address of a block's page when none is given: no page's, so no link in it is the current one. */
+const BLOCK_ROUTE = '/ir-block';
+
+/** What the ids of a block start with. No block's id has a `_`, so no two blocks share a start. */
+const startOf = (id: string): string => `${id}_`;
+
+/**
+ * Draws one composition on the server and gives its HTML (0149), for a page that is the site's own, such as a post. `drawBlock` takes it
+ * over in the browser. Drawn apart, at any time and in any order, blocks with ids of their own share no id and no layout rule.
+ */
+export function renderBlockToHtml({ partStylesheets, colorScheme, pageAddress, ...options }: ServerBlockOptions): string {
+  const page = pageOptions(options.definition ?? defaultDefinition(), options);
+  const whole: ServerPageOptions = { ...page, ...(partStylesheets === undefined ? {} : { partStylesheets }), ...(colorScheme === undefined ? {} : { colorScheme }) };
+  return withServerDom(() => withIds(() => atRoute(pageAddress ?? BLOCK_ROUTE, () => draw(whole)), startOf(options.id)));
+}
+
+/** What the drawing under way may come to, in bytes. A drawing is one step with no wait in it, so there is only ever one. */
+let mostBytes = Number.POSITIVE_INFINITY;
+
+/** Stops a drawing once its words and settings alone are past the limit, before any HTML is written. The HTML is never smaller than those. */
+function stopPast(most: number, root: Node): void {
+  let bytes = 0;
+  const count = (node: Node): void => {
+    if (node.nodeType === 3) bytes += node.textContent?.length ?? 0;
+    if (node.nodeType === 1) for (const { value } of (node as Element).attributes) bytes += value.length;
+    if (bytes > most) throw Object.assign(new Error('The page is too large.'), { name: 'PageTooLarge' });
+    for (const child of node.childNodes) count(child);
+  };
+  count(root);
+}
+
+/** A page, or a block when `block` is given: what a drawing process answers with. `most` is the most bytes it may come to: well past it, it stops. */
+export function renderToHtml(options: Readonly<Record<string, unknown>>, most = Number.POSITIVE_INFINITY): string {
+  mostBytes = most;
+  try {
+    return 'block' in options ? renderBlockToHtml(options as unknown as ServerBlockOptions) : renderPageToHtml(options as ServerPageOptions);
+  } finally {
+    mostBytes = Number.POSITIVE_INFINITY;
+  }
+}
+
+/** One opening tag that has attributes, as a document writes it: each value in double quotes, with every double quote in it escaped. */
+const TAG = /<[a-z][^\s"<>]*(?: [^\s"=<>]+="[^"]*")+>/gi;
+const IN_VALUE: Readonly<Record<string, string>> = { '<': '&lt;', '>': '&gt;', '\u00a0': '&nbsp;' };
+
+/** Puts the style last on each tag, where a browser writes one that a script set. So a page is the same bytes whichever document drew it. */
+function styleLast(root: ParentNode): void {
+  for (const element of root.querySelectorAll('[style]')) {
+    const style = element.getAttribute('style') ?? '';
+    element.removeAttribute('style');
+    element.setAttribute('style', style);
+  }
+}
+
+/**
+ * The element as HTML, with `<` and `>` escaped in every attribute's value, as the HTML standard now asks and browsers do. Raw they
+ * are still valid, but a filter such as a content system's may end the tag at the first `>`, and a block's class names have many.
+ */
+function written(host: Element): string {
+  return host.outerHTML.replace(TAG, tag => tag.replace(/"[^"]*"/g, value => value.replace(/[<>\u00a0]/g, one => IN_VALUE[one] ?? one)));
+}
+
 function draw(options: ServerPageOptions): string {
   const host = document.createElement('div');
   document.body.append(host);
@@ -173,11 +246,15 @@ function draw(options: ServerPageOptions): string {
     // these elements as they are and watches none of them, so one left waiting would stay unseen for good.
     for (const waiting of host.querySelectorAll('[data-ir-enter-wait]')) waiting.removeAttribute('data-ir-enter-wait');
     sayControls(host);
-    const css = layoutCss(host);
+    if (options.at !== undefined) host.setAttribute(BLOCK, options.at);
+    const css = layoutCss(host, options.at === undefined ? '' : startOf(options.at));
+    // Before a part is put in a template, which nothing looks into.
+    styleLast(host);
     if (options.colorScheme === 'light' || options.colorScheme === 'dark') for (const part of host.querySelectorAll('[data-ir-part=""]')) part.setAttribute('data-color-scheme', options.colorScheme);
     if (options.partStylesheets !== undefined && options.partStylesheets.length > 0) partsAsShadowRoots(host, options.partStylesheets, css);
     if (css !== '') host.prepend(Object.assign(document.createElement('style'), { textContent: css }));
-    return host.outerHTML;
+    if (mostBytes !== Number.POSITIVE_INFINITY) stopPast(mostBytes, host);
+    return written(host);
   } finally {
     host.remove();
   }

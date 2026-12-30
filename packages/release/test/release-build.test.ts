@@ -34,7 +34,12 @@ describe('a release as a site receives it', () => {
 
   test('declares no brand setting, so every block reads the brand and not a default of its own (#124)', () => {
     // A theme name declared in ir-atoms.css lands on every block, under the brand's setting of the same name, and wins.
-    const css = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
+    const whole = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
+    // A dark area, a field's look, a tick's tone and a code that is off point settings somewhere else on purpose, for what is in them
+    // (#530). Each is a class or a mark an atom has only when a page asks for it, so those rules alone are set aside, by name.
+    const HANDS_ON = /(?<=^|[{}])(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)\{[^{}]*\}/g;
+    expect(whole.match(HANDS_ON)?.length).toBe(9);
+    const css = whole.replace(HANDS_ON, '');
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
     // What a chosen control holds is handed the colour the control had, unless the brand gives a chosen one (#360): the value ends

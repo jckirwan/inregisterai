@@ -1,0 +1,50 @@
+# Measures the recipes again beside the library components they match (`bun run parity`, docs/recipes.md), and fails when a
+# figure in a `recipe.json` is not what is measured.
+#
+# It is apart from checks.yml because it reads two libraries from the network, and a day when one of them is down must not
+# stop a pull request. It runs when a change can move a figure. The figures are this machine's: a run keeps what it measured
+# as the artifact "parity", and `bun run parity --from <folder>` writes that into the recipes.
+name: Parity
+
+on:
+  pull_request:
+    paths: ['recipes/**', 'tools/parity/**', 'tools/browser/**', 'packages/web/src/**', 'packages/definition/base/**', 'packages/release/src/**', 'definition/atoms/**', 'definition/behaviours/**', '.github/workflows/parity.yml']
+  push:
+    branches: [main]
+    paths: ['recipes/**', 'tools/parity/**', 'tools/browser/**', 'packages/web/src/**', 'packages/definition/base/**', 'packages/release/src/**', 'definition/atoms/**', 'definition/behaviours/**', '.github/workflows/parity.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: parity-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  parity:
+    name: parity
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40 # The work, plus up to 18 minutes for installs that are slow but moving (#316)
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up
+        uses: ./.github/actions/setup
+        with:
+          browser: chromium
+
+      - name: Measure every recipe again
+        timeout-minutes: 20
+        run: bun run parity
+
+      - name: Keep what was measured
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: parity
+          path: tools/parity/out/measured/
+          retention-days: 14

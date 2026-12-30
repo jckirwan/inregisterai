@@ -1,0 +1,7 @@
+{
+  "name": "ir-stack-variants",
+  "matches": [],
+  "parity": null,
+  "reason": "A look of the product, not of a library, so there is nothing to match.",
+  "notes": "A variant set for the stack atom. A group with a name or a tone is a card. These are for a stack that only needs a surface."
+}

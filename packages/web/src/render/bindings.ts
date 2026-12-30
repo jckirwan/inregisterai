@@ -17,7 +17,7 @@ export interface Live {
 const LIVE_STARTS = ['state.', 'data.', 'status.'] as const;
 
 /** Every path a value reads at any depth, in a bind, in a helper's args, or in the blanks of a word, whose start passes `keep`. */
-function pathsIn(value: unknown, keep: (path: string) => boolean): string[] {
+export function pathsIn(value: unknown, keep: (path: string) => boolean): string[] {
   const found = new Set<string>();
   const visit = (at: unknown): void => {
     if (Array.isArray(at)) {
@@ -31,6 +31,16 @@ function pathsIn(value: unknown, keep: (path: string) => boolean): string[] {
   };
   visit(value);
   return [...found];
+}
+
+/** Whether a value reads a path that starts so, at any depth. Asked of every node a page draws, so it lists nothing. */
+export function reads(value: unknown, start: string): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (Array.isArray(value)) return value.some(one => reads(one, start));
+  const bind = (value as { $bind?: unknown }).$bind;
+  if (typeof bind === 'string' && bind.startsWith(start)) return true;
+  for (const name in value) if (Object.hasOwn(value, name) && reads((value as Record<string, unknown>)[name], start)) return true;
+  return false;
 }
 
 /** Every `state.` path a value reads, at any depth, without `state.`. */

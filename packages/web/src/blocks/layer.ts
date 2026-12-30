@@ -58,11 +58,12 @@ export class IrLayer extends IrBlock {
       // A picture asked to cover, with no shape of its own, is as tall as the layer when something beside it is taller.
       const covers = placed === PLACES['fill'] && child.matches('ir-image[fit=cover]:not([ratio],[maxheight])');
       const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.replace(/\s+/g, ' ').trim().split(' ');
-      const earlier = (child.dataset['irPlace'] ?? '').split(' ').filter(one => one !== '');
+      // Not `data-ir-place`, which marks the site's own content (0106): the page drawer leaves alone all that is inside it (issue 449).
+      const earlier = (child.dataset['irSpot'] ?? '').split(' ').filter(one => one !== '');
       if (earlier.join(' ') === classes.join(' ')) continue;
       child.classList.remove(...earlier);
       child.classList.add(...classes);
-      child.dataset['irPlace'] = classes.join(' ');
+      child.dataset['irSpot'] = classes.join(' ');
     }
   }
 }

@@ -20,6 +20,8 @@
  *   `newwindowlabel` is listed, with the recipe or an outside-link holding the image.
  * - Levels are atom, block and page (0066, IR177): `molecule`, `organism` and `template` become `block`. Atoms kept in the old
  *   `blocks/` folder are listed, to be moved to `atoms/`.
+ * - A call with `changes` says where its answer's version is, and so does an action that marks such a call old (0148, IR687,
+ *   IR688, IR689). Each that does not is listed. Nothing is written: only the backend can send a version.
  *
  * Each rule that refuses old definitions says in its record whether `upgrade` handles it.
  */
@@ -199,7 +201,8 @@ function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, li
 
 /**
  * The variant sets the product ships, by card name: the recipe folder that holds each, its block and the names it gives (0070).
- * Each asks for them within its library's name, the first word of its own: before 0070 they were bare. A test holds this to
+ * Each asks for them within its library's name, or `ir` for the product's own looks: the first word of its own name.
+ * Before 0070 they were bare. A test holds this to
  * the recipes' own cards.
  */
 export const SHIPPED_LOOKS: Readonly<Record<string, { readonly recipe: string; readonly block: string; readonly names: readonly string[] }>> = {
@@ -209,7 +212,7 @@ export const SHIPPED_LOOKS: Readonly<Record<string, { readonly recipe: string; r
   'mui-control-variants': { recipe: 'mui-control-variants', block: 'checkbox', names: ['standard'] },
   'mui-radio-variants': { recipe: 'mui-control-variants', block: 'radio', names: ['standard'] },
   'mui-switch-variants': { recipe: 'mui-control-variants', block: 'switch', names: ['standard'] },
-  'mui-field-variants': { recipe: 'mui-field-variants', block: 'text-field', names: ['outlined'] },
+  'mui-field-variants': { recipe: 'mui-field-variants', block: 'text-field', names: ['outlined', 'filled', 'standard', 'small'] },
   'mui-text-variants': { recipe: 'mui-text-variants', block: 'text', names: ['body1', 'body2', 'caption', 'subtitle1', 'subtitle2', 'overline'] },
   'shadcn-badge-variants': { recipe: 'shadcn-badge-variants', block: 'badge', names: ['secondary', 'destructive', 'outline'] },
   'shadcn-button-variants': { recipe: 'shadcn-button-variants', block: 'button', names: ['default', 'outline', 'secondary', 'ghost', 'destructive', 'link'] },
@@ -221,6 +224,32 @@ export const SHIPPED_LOOKS: Readonly<Record<string, { readonly recipe: string; r
   'shadcn-field-variants': { recipe: 'shadcn-field-variants', block: 'text-field', names: ['tight'] },
   'shadcn-text-variants': { recipe: 'shadcn-text-variants', block: 'text', names: ['lead', 'large', 'small', 'muted'] },
   'shadcn-toggle-variants': { recipe: 'shadcn-toggle-variants', block: 'toggle-button', names: ['ghost'] },
+  'ir-amount-variants': { recipe: 'ir-amount-variants', block: 'amount', names: ['stat', 'total', 'quiet'] },
+  'ir-date-time-variants': { recipe: 'ir-date-time-variants', block: 'date-time', names: ['stamp', 'strong'] },
+  'ir-divider-variants': { recipe: 'ir-divider-variants', block: 'divider', names: ['accent', 'strong'] },
+  'ir-image-variants': { recipe: 'ir-image-variants', block: 'image', names: ['rounded', 'circle', 'thumb', 'framed'] },
+  'ir-quote-variants': { recipe: 'ir-quote-variants', block: 'quote', names: ['pull', 'aside'] },
+  'ir-rich-text-variants': { recipe: 'ir-rich-text-variants', block: 'rich-text', names: ['article', 'fine-print'] },
+  'ir-stack-variants': { recipe: 'ir-stack-variants', block: 'stack', names: ['panel', 'inverse', 'floating'] },
+  'ir-ratio-box-variants': { recipe: 'ir-video-variants', block: 'ratio-box', names: ['rounded', 'tile', 'upright'] },
+  'ir-video-variants': { recipe: 'ir-video-variants', block: 'video', names: ['rounded', 'upright'] },
+  'mui-bar-variants': { recipe: 'mui-bar-variants', block: 'bar', names: ['regular', 'dense'] },
+  'mui-date-field-variants': { recipe: 'mui-field-variants', block: 'date-field', names: ['outlined', 'filled', 'standard', 'small'] },
+  'mui-number-field-variants': { recipe: 'mui-field-variants', block: 'number-field', names: ['outlined', 'filled', 'standard', 'small'] },
+  'mui-select-variants': { recipe: 'mui-field-variants', block: 'select', names: ['outlined', 'filled', 'standard', 'small'] },
+  'mui-text-area-variants': { recipe: 'mui-field-variants', block: 'text-area', names: ['outlined', 'filled', 'standard'] },
+  'mui-time-field-variants': { recipe: 'mui-field-variants', block: 'time-field', names: ['outlined', 'filled', 'standard', 'small'] },
+  'mui-icon-variants': { recipe: 'mui-icon-variants', block: 'icon', names: ['action', 'primary', 'secondary', 'error', 'success', 'warning'] },
+  'mui-label-variants': { recipe: 'mui-label-variants', block: 'field-label', names: ['form-label'] },
+  'mui-link-variants': { recipe: 'mui-link-variants', block: 'link', names: ['body2', 'text-secondary', 'error'] },
+  'mui-outside-link-variants': { recipe: 'mui-link-variants', block: 'outside-link', names: ['body2', 'text-secondary', 'error'] },
+  'mui-list-variants': { recipe: 'mui-list-variants', block: 'list', names: ['dense'] },
+  'mui-overlay-variants': { recipe: 'mui-overlay-variants', block: 'overlay', names: ['dialog', 'full-screen'] },
+  'mui-table-variants': { recipe: 'mui-table-variants', block: 'table', names: ['medium', 'small'] },
+  'shadcn-label-variants': { recipe: 'shadcn-label-variants', block: 'field-label', names: ['label'] },
+  'shadcn-list-variants': { recipe: 'shadcn-list-variants', block: 'list', names: ['list'] },
+  'shadcn-overlay-variants': { recipe: 'shadcn-overlay-variants', block: 'overlay', names: ['dialog', 'sheet'] },
+  'shadcn-table-variants': { recipe: 'shadcn-table-variants', block: 'table', names: ['table'] },
 };
 
 /** One set of looks a definition may pick from: its block, the name it says (or none), and the names it gives. */
@@ -290,6 +319,34 @@ export function elementsMade(code: string): string[] {
  * Upgrades a definition's files. `readText` gives a file of the definition by its path from the definition, to read an atom's web code.
  * Nothing is written: the changed files come back, and the caller writes them.
  */
+/** Is it a number, in the shorthand or in full? */
+const isNumber = (schema: Json): boolean => ['integer', 'number'].includes(isObject(schema) ? String(schema['type']) : String(schema));
+
+/** The calls and actions a version has to be added to, and what the backend must send. Only a person can do it. */
+function versionsMissing(files: JsonFiles, calls: Json): string[] {
+  const left: string[] = [];
+  const followed = new Set<string>();
+  for (const [name, call] of Object.entries(isObject(calls) ? calls : {})) {
+    if (!isObject(call) || !isObject(call['changes'])) continue;
+    followed.add(name);
+    const version = call['changes']['version'];
+    if (typeof version === 'string' && isNumber(field(call['returns'], version))) continue;
+    left.push(`contract/calls.json: "${name}" has "changes", and ${version === undefined ? 'no "version" in it' : 'its "version" does not name a number in the answer'} (0148). Have the backend give a whole number that grows with every change at the top of the answer, and send the same number with POST /changed. Then name the field in "changes.version". An answer that is a list must become an object that holds the list.`);
+  }
+  for (const [file, content] of files) {
+    const actions = isObject(content) ? content['actions'] : undefined;
+    if (!file.startsWith('state/') || !isObject(actions)) continue;
+    for (const [name, action] of Object.entries(actions)) {
+      if (!isObject(action) || typeof action['call'] !== 'string' || action['version'] !== undefined) continue;
+      const call = isObject(calls) ? calls[action['call']] : undefined;
+      if (isObject(call) && (call['reads'] === true || (isObject(call['backend']) && call['backend']['method'] === 'GET'))) continue;
+      const old = Array.isArray(action['invalidates']) ? action['invalidates'].filter(one => typeof one === 'string' && followed.has(one)) : [];
+      if (old.length > 0) left.push(`${file}: the action "${name}" marks ${old.map(one => `"${one}"`).join(', ')} old and gives no "version" (0148). Have the write answer with the version its change made, or a list with one for each entry it changed. Then name that field in "version".`);
+    }
+  }
+  return left;
+}
+
 export function upgradeDefinition(files: JsonFiles, readText: (path: string) => string | undefined): UpgradeResult {
   const changed: JsonFiles = new Map();
   const done: string[] = [];
@@ -303,6 +360,7 @@ export function upgradeDefinition(files: JsonFiles, readText: (path: string) => 
   const sets = lookSets(files, from);
   const oldFolder = [...files].filter(([file, one]) => file.startsWith('blocks/') && isObject(one) && one['level'] === 'atom').map(([file]) => file);
   if (oldFolder.length > 0) left.push(`blocks/: ${oldFolder.length} atom${oldFolder.length === 1 ? ' is' : 's are'} in the old folder (IR177). Move the folder to atoms/, and the web paths in each card with it.`);
+  left.push(...versionsMissing(files, calls));
   for (const [file, content] of [...files].sort((a, b) => a[0].localeCompare(b[0]))) {
     if (!isObject(content) || typeof content['name'] !== 'string') continue;
     let card: JsonObject = content;

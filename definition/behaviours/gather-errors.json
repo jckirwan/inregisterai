@@ -1,0 +1,25 @@
+{
+  "name": "gather-errors",
+  "kind": "behaviour",
+  "purpose": "When a form is sent and the browser finds fields that are not right, says all of them in one place. It raises refused with a list, in page order: a key, the field's name and what is wrong, in the words the page or the browser gives. The part \"summary\" points at then takes focus, and a press on one of the parts \"links\" points at goes to its field. Each field stays marked as not valid until it is right. A send that goes through raises refused with an empty list.",
+  "aliases": ["error-summary", "form-errors", "validation-summary"],
+  "targets": { "web": "../../packages/web/src/behaviours/gather-errors.ts" },
+  "attachesTo": ["form"],
+  "reads": {
+    "summary": { "type": "handle", "required": true, "description": "The part that shows the list. It takes focus once it is shown." },
+    "links": { "type": "parts", "required": true, "description": "The buttons of the list, one for each field, in the list's order." }
+  },
+  "raises": { "refused": { "list": [{ "key": "string", "name": "string", "message": "string" }], "count": "number" } },
+  "aria": { "summary": ["tabindex"] },
+  "focus": "On the list once it is shown, and on the field whose button in it is pressed.",
+  "wcag": [
+    {
+      "criterion": "3.3.1",
+      "name": "Error Identification",
+      "how": "Every field that is not right is named, with what is wrong in words."
+    },
+    { "criterion": "3.3.3", "name": "Error Suggestion", "how": "The words are the ones the page gave the field, else the browser's." },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus goes to the list, and from there to the field a person picks." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "Each field listed says it is not valid until it is." }
+  ]
+}

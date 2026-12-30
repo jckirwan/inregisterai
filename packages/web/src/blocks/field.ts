@@ -1,3 +1,4 @@
+import { ownValue } from '../own.ts';
 import { IrBlock } from './base.ts';
 import { rootOf } from './root.ts';
 
@@ -8,27 +9,10 @@ export const FIELD_BASE =
 /** A one-line field: the shared look with room above and below the words. */
 export const FIELD_CLASSES = `${FIELD_BASE} ir:py-ir-2`;
 
-/**
- * A field's own look, as the settings it points at for itself, so it takes no rules of its own. Unset, the brand's field
- * settings draw it. The check holds a field's floors on each fill a page asks for.
- */
-const LINE_UNDER = '0 0 var(--rule-width) 0';
-const FIELD_LOOKS: Readonly<Record<string, Readonly<Record<string, string>>>> = {
-  outlined: { '--field-surface': 'var(--color-surface)', '--field-border-width': 'var(--rule-width)' },
-  filled: { '--field-surface': 'var(--ir-chosen-fill, var(--field-filled-surface))', '--field-border-width': LINE_UNDER },
-  underlined: { '--field-surface': 'transparent', '--field-border-width': LINE_UNDER, '--radius-control': '0px' },
-  // No edge at rest (0117). The edge keeps its width, so the field is as tall as the rest, and comes back under a pointer, in use and for an error.
-  bare: { '--field-surface': 'transparent', '--field-line': 'transparent' },
-};
+/** A field's own look, as the class that points the field's settings at it. Unset, the brand's field settings draw it. */
+const FIELD_LOOKS: Readonly<Record<string, string>> = { outlined: 'ir:ir-look-outlined', filled: 'ir:ir-look-filled', underlined: 'ir:ir-look-underlined', bare: 'ir:ir-look-bare' };
 
-export function fieldLook(holder: HTMLElement): void {
-  const settings = FIELD_LOOKS[holder.getAttribute('look') ?? ''] ?? {};
-  for (const name of ['--field-surface', '--field-border-width', '--radius-control', '--field-line']) {
-    const value = Object.hasOwn(settings, name) ? settings[name] : undefined;
-    if (value !== undefined) holder.style.setProperty(name, value);
-    else if (holder.style.getPropertyValue(name) !== '') holder.style.removeProperty(name);
-  }
-}
+export const fieldLook = (holder: HTMLElement): string => ownValue(FIELD_LOOKS, holder.getAttribute('look') ?? '') ?? '';
 
 /**
  * The width of a field: at most a step of the brand's maxwidth scale (issue 228). In a row a field is only as wide as what it
@@ -218,8 +202,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
-    this.paint(`ir:block ir:min-w-0 ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
-    fieldLook(this);
+    this.paint(`ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const input = this.control();
     input.className = this.drawnAs;
     // The room above and below and the size of the typed words are steps, as a text field's are. A field with no such setting keeps its look.

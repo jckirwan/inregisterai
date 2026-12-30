@@ -45,7 +45,8 @@ export class IrFieldError extends IrNote {
   }
 
   protected override decorated(note: HTMLParagraphElement): boolean {
-    return note.getAttribute('role') === (this.#quiet() ? null : 'alert') && (note.firstElementChild !== null) === (note.textContent !== '');
+    const symbol = note.firstElementChild;
+    return note.getAttribute('role') === (this.#quiet() ? null : 'alert') && (note.textContent === '' ? symbol === null : symbol?.isEqualNode(drawIcon('warning')) === true);
   }
 }
 

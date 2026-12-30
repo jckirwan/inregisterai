@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.22.1 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.23.0 to dist/release/ with 69 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -22,6 +22,7 @@ What `dist/release/` holds:
 | `web/blocks/<name>.js` | One file per block. Importing one registers that block (and any block it is made from) |
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
+| `web/editor.js`, `web/draw-block-worker.js` | Draws a block to HTML in a browser, for an editor that saves it with a post ([guide](wordpress.md), [0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md)). The same HTML as `web/server.js`. The second file is the worker the first one starts |
 | `web/draw-worker.js` | The drawing process the registry starts |
 | `web/core.cjs`, `web/index.cjs`, `web/server.cjs` | The same three as CommonJS, so Jest and other tools that cannot load an ES module can `require` the release. A bundler should use the ES module files. Each is one piece, with no splitting |
 | `web/core.d.ts`, `web/index.d.ts`, `web/server.d.ts`, `web/react.d.ts`, `web/types/` | Type declarations, found through `package.json`. No setup is needed. They resolve under `moduleResolution` `bundler`, `node16`, `nodenext` and `node10` |
@@ -43,13 +44,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.22.1
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.23.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.22.1"
+"@inregister/release": "npm:@inregisterai/release@0.23.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -275,9 +276,9 @@ page.contract = ir.createContractLayer({
 document.body.append(page);
 ```
 
-`ir-page` takes the attributes `page` or `route`, and `lang`. Change `lang` and the words change in place to another language's, and `dir` follows. Nothing else is drawn again. Its properties are `contract`, `data`, `content` (for a page whose content comes from a content system, checked against the page's shape) and `definition`. It raises `ir-action` for each action a block asks for.
+`ir-page` takes the attributes `page` or `route`, `lang` and `region`. `region`, such as `NZ`, is the reader's: dates, money and numbers are written for it, and the definition's [default region](definition-format.md#regions) is used when it is left out. Change `lang` and the words change in place to another language's, and `dir` follows. Nothing else is drawn again. Its properties are `contract`, `data`, `content` (for a page whose content comes from a content system, checked against the page's shape) and `definition`. It raises `ir-action` for each action a block asks for.
 
-**The functions.** `renderPage(target, options)` draws into an element. `drawPage(target, options)` does the same and returns a handle with `update(state)`, so new shared state reaches only the places that read it. The options are `page` or `route`, `language`, `content`, `data`, `state`, `onAction` and `definition`. The React demo does this in `apps/react-demo/src/PageView.tsx`:
+**The functions.** `renderPage(target, options)` draws into an element. `drawPage(target, options)` does the same and returns a handle with `update(state)`, so new shared state reaches only the places that read it. The options are `page` or `route`, `language`, `region`, `content`, `data`, `state`, `onAction` and `definition`. The React demo does this in `apps/react-demo/src/PageView.tsx`:
 
 ```tsx
 const drawn = drawPage(element, { definition, route, language, data, state, inSteps: true, onAction: request => runAction(dispatch, request) });
@@ -292,6 +293,8 @@ Give it `inSteps: true` in a browser. A long page then shows its first screen fi
 A host that loads its own data gives the handle each answer with the state from when it asked, `drawn.loaded(data, status, state)`. An answer asked before the signed-in visitor left is then dropped, not shown to the next person.
 
 Links between pages are real `<a href>` elements, so addresses, reloads and the back button work. `clickedRoute(definition, event)` tells you, for a click, which route to change to without a full reload.
+
+**Focus follows a move.** When you show another page in the same `ir-page`, or call `drawPage` for another page on the same element, focus goes to the new page's title, so a screen reader says where the person now is and Tab starts there ([0156](decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md)). It moves only when focus was on a link, on something that went with the old page, or nowhere, so a person typing in your own search box stays there. Nothing scrolls: that stays your router's. If you make a new element for each page, move focus yourself.
 
 **A link in a drawer or a dialog** goes where it says and closes it, so a site writes a link in one place and needs no code to close anything. Back then returns to the page the drawer was opened from, one step. Your router only has to move as usual. A link in a `menu` or `popover` closes that too.
 
@@ -321,7 +324,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.22.1"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.23.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -406,6 +409,7 @@ const layer = createContractLayer({
 - Owners of state activate just in time. Give the layer `plan: definition.plan` and `modules` from `generated/web/owners.ts`, and `<ir-page>` calls `enter(page)` for you: the page's `activates` owners join the store, and its `warms` owners' code is downloaded at idle. Without a plan every owner is active from the start, with a warning. `layer.ask(name)` only reads and answers `ready`, `pending`, `absent` or `error`; `layer.need(name, why)` activates, and only from an event or an effect, never while drawing (the layer refuses it and reports it). `layer.onReport(listener)` hears each activation, and each one leaves a `performance` measure named `ir:activate:<owner>`. An owner that fails to activate answers `error`, and the next `need`, `enter` or `run` tries again, at most once every two seconds.
 - A cold call waits in one slot for each action. `layer.run({ action, args, signal })` on an action whose owner is not active yet starts the activation and waits. A newer run of the same action takes the slot, and the older answers `superseded` at once, so a double click sends one call. If the owner's `wait` passes first, the answer is `timeout` (with how long it waited): the activation carries on, but that call is never sent. If the activation fails, the answer is `error` with the reason. `signal.abort()` before the call is sent answers `withdrawn`; after it is sent the signal goes to the client's `fetch`. Listeners of `onOutcome` hear `pending` while the call waits. Each `superseded`, `timeout` and `withdrawn` also leaves a `call` report.
 - `createContractLayer` options: `client` (leave it out for an app with no backend calls), `state`, `actions`, `calls`, `constraints` (`definition.contract.constraints`: without it no `must` is judged, and the layer says so), `plan`, `modules`, `chunks` and `keepAs`, the start of the names kept state is stored under, so two sites on one address do not mix. It defaults to `inregister`.
+- Make one layer for a page and share it. Each layer has a cache of its own, so two of them send a call twice when both ask for it. The console says so once. If you make another in place of the first, call `close()` on the first. Two that are meant to be apart each take their own `keepAs`.
 - The layer has `state` (a store), `load(page)` to fetch the data a page lists, `run(request)` to carry out a named action, `onOutcome(listener)` to hear what became of each action, and `close()`. An action that was not done is never silent: it is also said on the console, and an `invalid` outcome names the `field`. A field the call needs must be filled on the page unless the action's `args` give it, and an empty string given there is sent.
 - The client fills `{blanks}` in a call's path, sends the rest of a GET, HEAD or DELETE as a query string, and throws an `ApiError` with `.status` when the backend says no. With no calls at all, the generated client still type-checks.
 - A success with no body, such as a 204, is an empty answer, `{}`.
@@ -413,9 +417,20 @@ const layer = createContractLayer({
 - A map's code is given to the layer by name: `createContractLayer({ ..., maps: definition.contract.maps, mappers: { 'posts.cards': toCards } })`, or `layer.registerMap('posts.cards', toCards)` later. `load(page)` turns each answer with its page's map, and `layer.map(name, answer)` does it by hand. What a map gives is checked against its `shape`, and the same answer gives the same object back. Registering a name again keeps the first code.
 - An owner's code is its own file. `generate` writes each owner's web code, as plain JavaScript with nothing bundled in, to `web/owners/<name>.js`, and `web/owners.ts` names that address in `chunks` (`/owners/<name>.js`) and imports the same address when the owner activates. A site serves the folder at `/owners/` (the demos copy it into their build), and the registry serves `GET /owners/<name>.js` for anyone, with CORS. An owner's code file must import nothing relative, because it stands alone at its address (the check refuses it, IR631). A page that lists an owner in `warms` gets a `<link rel="modulepreload">` for it from the server (`ownerHeadTags`, in `web/server.js`), and in the browser the layer adds the same link at idle if the server did not. A modulepreload downloads the file and runs nothing, so the owner is still not active. Activating it later imports the same address, which the browser already has.
 - The registry serves the plan as the live key `plan` (and `generate` writes `web/plan.json`, the same text). `followDefinition` hands it to you with the contract, for `layer.setContract` ([app state that changes live](#app-state-that-changes-live)). A site that follows only the plan, with `followRegistry`, hands each new one to `layer.setPlan(plan)`, so a change to tiers or to what a page activates reaches open pages without a new build. Owners already active stay active. With `setPlan` alone, an owner's code, slices and actions still come from the build. A name a newer plan gives that the site was not built with answers `absent`, never `ready`, and the console says once for each owner that the site needs a build to hold it.
-- One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). A read is stopped when nobody can use its answer: past its `wait`, when the visitor changes, or when the cache lets it go. An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
+- One cache holds every backend answer, in the core. `layer.query(call, input)` gives a handle, `layer.invalidate([calls])` marks answers old, and an action's `invalidates` does the same once it has worked. A call may set `fresh` (seconds an answer counts as new, default 30) and `wait` (milliseconds before it is given up, default 10000). A question has one request on its way, whoever asks: a page, a component, `refetch`, or an action whose call only reads (a `GET`, or `"reads": true`). An action that writes is sent each time it runs. A read is stopped when nobody can use its answer: past its `wait`, when the visitor changes, or when the cache lets it go. An answer is checked against what the call returns before it is kept. A failed call backs off: it is not asked again until its snapshot's `retryAt` (1 second after the first failure, doubling each time, at most 1 minute), however many components subscribe or call `refetch`. While someone listens it is tried again by itself then. `failures` says how many in a row have failed, so a page can say when it will try again.
 - React reads it through `@inregister/release/react` (file `web/react.js`; inside this repository, `@inregister/web/react`): `ContractProvider`, `useQuery`, `useQueries` and `useName`. It uses the site's own React. For a page from the definition drawn inside React, use `usePageData(page)`: it gives `data`, `status` and `state`, asks a call again when the state its input reads changes, and keeps what is shown until the newest answer is in, as `ir-page` does. `useQuery` is for your own components: it keeps one subscription per call and input, however often the component draws and however its input object is made. Upgrading from the Redux Toolkit client: `generate` no longer writes `contract/rtk.ts`, so take `"rtk": true` out of `inregister.json` (the check warns, IR629), swap `contractApi.useXQuery()` for `useQuery("x.call")`, and run actions with `layer.run`.
-- The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"] }` (fields of what it takes that pick out an entry; `[]` means all of it), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" } } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` instead, which every signal for that call also goes on. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setContract` (or `setPlan`) takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
+- The backend can say a call's data changed. Give the call `"changes": { "by": ["teamId"], "version": "version" }` (`by` is the fields of what it takes that pick out an entry, and `[]` means all of it; `version` is the field of its answer that holds the version), set `INREGISTER_BACKEND_KEY` on the registry, and have the backend send `POST /changed` with `Authorization: Bearer <key>` and `{ "changes": [ { "call": "team.list", "where": { "teamId": "t-42" }, "version": 18 } ] }`. It never sends data. The key does this one thing: the write key and sign-ins are refused here, a request with an `Origin` (any page) is refused, and a message is at most 8 KB and 50 items, 120 messages a minute. The registry turns `where` into a hash (`entryHash`), and `/live` carries a count and a tag on `changed:<call>:<hash>` only to sites that already hold that entry, and on `changed:<call>` for "all of it". Pass `follow` to `createContractLayer` (the demo uses `followKey`, built on `followRegistry`'s `subscribe`) and call `layer.catchUp()` when the connection returns, because a signal may have been missed. A site holding more than 16 entries of one call follows `changed:<call>:any` for those past the 16, which every signal for that call also goes on. That key never says which entry changed, since anyone may follow it. Hashes are not secrets: someone who can guess an input can subscribe to its hash and learn only that it changed, so `by` should name fields that are not private. Each registry salts its hashes with its own `salt`, which `/live` gives with the `plan` key, so a hash means nothing on another registry and cannot be worked out ahead of time. A registry makes a new salt each time it starts (unless given `signalSalt`); `layer.setContract` (or `setPlan`) takes the new one and follows each entry again. The registry keeps the signal count of at most 10000 keys: past that, the oldest count of a key no site follows is let go.
+  - Every signal says which version the data now has. A page whose answer already has that version does not ask again. A signal without one is refused.
+    - A version is a whole number from 0 to 9007199254740991, sent as a number and not as text. Anything else is refused. With a `where` it is the version of that entry, the number its answer gives. Without one it is the version of the whole call, and must be greater than any version an entry of the call had before. One count for every change, shared by all the entries, does both.
+    - `/live` carries `<count>:<tag>` on the key. The tag is a hash of the registry's salt, the key and the version. The registry does not log or send the version itself. A site on a release from before versions asks each time. [The registry's guide](registry.md#the-backends-change-signals) has each key and its value.
+    - A version only grows. Give every change a greater one than the last, and never use one twice: a page takes the same version to mean the same data. A time in milliseconds does only if two changes can never share it.
+    - Send the signal after the change can be read. The registry joins signals for one key that come within 250 ms into one, with the greatest version. One that comes late with a lower version is old news, and is not sent on. So never start the numbers again: if you must, as after a backup is put back, start the registry again too.
+    - A version is not a secret. The salt is public, so someone who can guess the entry's input can also try likely versions until the tag matches, and a count or a time is quick to find. Put nothing private in it.
+- A page can tell by the version that it has a change already ([0148](decisions/0148-one-question-has-one-request-on-its-way.md)). So an action and the signal for its change are one request, whichever comes first. Three things are needed:
+  - **The call says where its version is.** `"changes": { "by": ["teamId"], "version": "version" }` names a whole number at the top of what the call `returns` (IR687, IR689), the same number the backend sends with `POST /changed`.
+  - **The action says which version its change made.** `"team.add": { "call": "team.add", "invalidates": ["team.list"], "version": "version" }` names a number, or a list of numbers, at the top of what its call `returns` (IR688). An action needs it when its call writes and its `invalidates` names a call with `changes`. When a write changes several entries, the backend answers with a list that has the version of every one of them. One left out may be shown old until its own signal comes. The write gives the versions of its own change, not later ones it happens to read.
+  - **`follow` hands the key's new value on.** `followKey` does: `onSignal(value)`. With no value the page asks at every signal, and the console says so once.
+- The page asks when it cannot tell. One case stays: an entry past the 16 is asked once more when the signal comes after the action's own answer. Its key does not say which entry changed, so that nobody can watch single entries.
 - Shared state can be kept as long as the page (the default), the tab, or the browser, and can be shared across tabs. That is set per slice in `contract/state.json`.
 
 The check compares the contract with the backend's own description in `contract/backend.json`, so a renamed backend field is found before it ships.
@@ -479,8 +494,8 @@ createContractLayer({ client, ...contract, live: { 'orders.list': orders } });
 
 - Pages and the definition stay as they are. The answer goes into the one cache, so everything that shows the call changes together.
 - `sink.next(answer)` takes the whole answer, checked against what the call `returns`. `sink.next(last => answer)` makes the next from the last, for a message that holds one change. `sink.changed()` asks the call again.
-- The stream is open while a page shows the answer, one for each input. It ends when the last part of a page showing it goes.
-- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, is refused: let the backend say its data changed, with `changes` on the call.
+- The stream is open while a page shows the answer, one for each input. It ends a quarter of a second after the last part of a page showing it goes, and stays open if one shows it again by then. So a framework that mounts a part twice while developing opens one stream and asks once.
+- It is for a call that reads. A call about the signed-in visitor, or one whose token the gateway adds, takes only [a stream your gateway holds](sign-in.md#a-live-answer-through-the-gateway), or `changes` on the call.
 - For GraphQL subscriptions, copy `live.ts` from the `api-graphql` or `api-apollo` [recipe](recipes.md#api-and-sign-in-recipes).
 
 ## Rules on a field
@@ -710,6 +725,38 @@ A page with parts (`"part": true`) draws them in the light DOM by default, which
 
 The registry uses the same drawer to serve pages as HTML5 at `/pages/<name>`.
 
+### Blocks in a page of your own
+
+A post in a content system is your own words with a few blocks in it. `renderBlockToHtml` draws one composition by itself, by its registered name:
+
+```js
+const html = server.renderBlockToHtml({
+  definition,
+  id: 'post-7-1', // the block's own id, once on the page
+  block: 'plan-card',
+  language: 'en',
+  props: { plan: { id: 'solo', name: 'Solo', features: ['One seat'] } },
+  text: { chooseLabel: 'Choose Solo' },
+});
+```
+
+In the browser, `drawBlocks` takes every one of them over, each in the element whose `data-ir-block` is its id. Give it the same values, and one contract layer for the whole page:
+
+```js
+ir.drawBlocks(blocks, { definition, language: 'en', inSteps: true, onAction: request => layer.run(request) });
+```
+
+`drawBlock(element, { id, block, props, text, ... })` draws one. Call either again with a new definition or new values, and only what changed is drawn. For a block that no server drew, write an empty `<div data-ir-block="post-7-1"></div>` and it is drawn there.
+
+- **Give each block an id of its own:** a lower-case letter, then letters, digits and `-`, at most 64. Every id the block needs is made from it, so the same composition twice in a post shares none.
+- **What you hand in is only a value.** A setting or a word that looks like a bind, a `#word` or markup is shown as it is. `blockProblems(definition, { block, props, text, slots })` says what does not fit the card, and drawing says it on the console.
+- **A slot takes more blocks,** `slots: { panels: [{ block: 'plan-card', key: 'a', props, text }] }`, with a `key` where the composition picks by one.
+- **A slot takes your own content too,** as a place: `slots: { action: [{ place: 'words' }] }`. It is drawn as one empty element, `<div data-ir-place="words">`, and you fill it, on the server before you send it or in the browser. The runtime leaves what is in it alone. A place is refused in a slot the composition draws once for each item.
+- **A composition reads no page data and no shared state,** so a block draws only from what it is handed. Its actions run as usual. An event that only a page answers, such as `expand`, is heard by no one here.
+- **`earlyPress` and `firstStyles` work on a post** as on a page.
+
+The reasons are in [record 0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md).
+
 ### The first paint
 
 A browser paints nothing until every stylesheet in the head has come. On a slow phone that is most of the wait. `firstStyles` writes the rules the drawn page uses into the page itself, and brings the whole sheets after it:
@@ -827,6 +874,8 @@ The App Router links every stylesheet a layout imports, and those links hold up 
    drawn.remove();
    setTimeout(() => layer.invalidate(Object.keys(answers)));
    ```
+
+A page drawn over primed answers asks for nothing by itself. `invalidate` then asks each call once. A call that is already being asked is asked once more after that answer, never at the same time (0148). A call the server did not prime is asked as the page is drawn. When you count requests in the browser's tools, leave out `OPTIONS`: the browser sends one before a call to another origin that carries a token.
 
 A site that follows its registry puts the live brand settings in a `<style>` after the whole sheets, so that they win.
 

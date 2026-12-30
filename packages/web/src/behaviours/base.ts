@@ -5,6 +5,7 @@
 import { registerBehaviour, type Behaviour } from './behaviour.ts';
 import { behaviour as activeDescendant } from './active-descendant.ts';
 import { behaviour as anchorPosition } from './anchor-position.ts';
+import { behaviour as copyText } from './copy-text.ts';
 import { behaviour as dialogRole } from './dialog-role.ts';
 import { behaviour as disclose } from './disclose.ts';
 import { behaviour as dismiss } from './dismiss.ts';
@@ -31,6 +32,7 @@ import { behaviour as reorder } from './reorder.ts';
 import { behaviour as rovingFocus } from './roving-focus.ts';
 import { behaviour as selectOne } from './select-one.ts';
 import { behaviour as scrollToTop } from './scroll-to-top.ts';
+import { behaviour as shareLink } from './share-link.ts';
 import { behaviour as shortcut } from './shortcut.ts';
 import { behaviour as skipOffscreen } from './skip-offscreen.ts';
 import { behaviour as slides } from './slides.ts';
@@ -38,8 +40,28 @@ import { behaviour as swipeDismiss } from './swipe-dismiss.ts';
 import { behaviour as timedDismiss } from './timed-dismiss.ts';
 import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
+import { behaviour as countLeft } from './count-left.ts';
+import { behaviour as dropFiles } from './drop-files.ts';
+import { behaviour as editKeys } from './edit-keys.ts';
+import { behaviour as foldOverflow } from './fold-overflow.ts';
+import { behaviour as fullScreen } from './full-screen.ts';
+import { behaviour as gatherErrors } from './gather-errors.ts';
+import { behaviour as holdUnsaved } from './hold-unsaved.ts';
+import { behaviour as keepApart } from './keep-apart.ts';
+import { behaviour as keepAwake } from './keep-awake.ts';
+import { behaviour as markInView } from './mark-in-view.ts';
+import { behaviour as moveBetween } from './move-between.ts';
+import { behaviour as openContext } from './open-context.ts';
+import { behaviour as panZoom } from './pan-zoom.ts';
+import { behaviour as removeItem } from './remove-item.ts';
+import { behaviour as resizeParts } from './resize-parts.ts';
+import { behaviour as showAdded } from './show-added.ts';
+import { behaviour as tagEntry } from './tag-entry.ts';
+import { behaviour as tickRange } from './tick-range.ts';
+import { behaviour as timeLeft } from './time-left.ts';
+import { behaviour as treeKeys } from './tree-keys.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, dialogRole, disclose, dismiss, filter, focusRestore, foldWhenNarrow, gridCells, holdPage, holdPlace, holdTogether, hoverTip, liveRegion, liveValue, markBusy, markCurrent, menubarRole, menuRole, openAtLast, pickOne, pickOption, pressOne, reorder, rovingFocus, scrollToTop, selectOne, shortcut, skipOffscreen, slides, swipeDismiss, timedDismiss, trapFocus, typeAhead, withinCount];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, keepApart, keepAwake, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, withinCount];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

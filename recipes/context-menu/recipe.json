@@ -1,0 +1,7 @@
+{
+  "name": "context-menu",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "shadcn/ui's Context Menu is the nearest match, but it has no button. This one always shows one, since not everybody can press twice or hold."
+}

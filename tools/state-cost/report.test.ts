@@ -4,7 +4,7 @@ import { join } from 'node:path';
 import { judge, LIMITS } from './report.ts';
 import type { Budget, Seen } from './report.ts';
 
-const clean: Seen = { records: 5, added: 1, removed: 1, written: 4, touched: ['ui'], outside: [], putBack: [], lostOutside: [], layoutShift: 0, longTasks: 0, longTaskMs: 0, moved: [], drawnTwice: [] };
+const clean: Seen = { records: 5, added: 1, removed: 1, written: 4, touched: ['ui'], outside: [], putBack: [], lostOutside: [], layoutShift: 0, longTasks: 0, longTaskMs: 0, unreported: [], moved: [], drawnTwice: [] };
 const budget: Budget = { maxRecords: [8, 'x'], maxAdded: [2, 'x'], layoutShift: [0, 'x'], longTasks: [0, 'x'] };
 
 describe('judging the cost of one change', () => {
@@ -33,6 +33,14 @@ describe('judging the cost of one change', () => {
     const broken = judge({ ...clean, layoutShift: 0.01, longTasks: 1 }, { layoutShift: [0, 'nothing may move'], longTasks: [0, 'no stall'] }, ['ui']);
     expect(broken).toHaveLength(2);
     expect(broken[0]).toContain('layoutShift 0.01 is over its budget of 0 (nothing may move)');
+  });
+
+  test('what was not seen fails, and is not taken for a 0', () => {
+    expect(judge({ ...clean, unreported: ['longtask', 'layout-shift'] }, budget, ['ui'])).toEqual(['layoutShift was not measured, so its budget of 0 is not held', 'longTasks was not measured, so its budget of 0 is not held']);
+    expect(judge(clean, { changeMs: [4, 'x'] }, ['ui'])).toEqual(['changeMs was not measured, so its budget of 4 is not held']);
+    expect(judge({ ...clean, changeMs: 0 }, { changeMs: [4, 'x'] }, ['ui'])).toEqual([]);
+    expect(judge({ ...clean, records: 0, touched: [] }, budget, ['ui'])).toEqual(['nothing changed in ui, so the change was not seen']);
+    expect(judge({ ...clean, records: 0, touched: [] }, budget, [])).toEqual([]);
   });
 
   test('first paint: a node drawn twice and a part that moved fail', () => {

@@ -5,14 +5,23 @@
       "library": "mui",
       "component": "Avatar",
       "importFrom": "@mui/material/Avatar",
-      "parity": null,
-      "reason": "There is no harness page for it yet.",
+      "page": "mui-avatar",
+      "parity": {
+        "visual": 95,
+        "behaviourDiffs": 1
+      },
+      "screenshots": {
+        "reference": "shots/mui-avatar-reference.webp",
+        "inregisterai": "shots/mui-avatar-inregisterai.webp"
+      },
       "props": {
         "variant=circular, rounded, square": "variant: mui.circular and so on, on the avatar atom"
       }
     }
   ],
-  "parity": null,
-  "reason": "There is no harness page for it yet.",
+  "parity": {
+    "visual": 95,
+    "behaviourDiffs": 1
+  },
   "notes": "A variant set for the avatar atom: the three shapes of the MUI Avatar. Each is a step of the brand's corner scale."
 }

@@ -62,14 +62,14 @@ const titleFaceTakenOff = headingOf(faceless)?.getAttribute('face') ?? null;
 // ---- drawer: a surface for one drawer ----
 const inverseDialog = dialogOf(inverseDrawer);
 const drawers = {
-  plain: { classes: classes(dialogOf(plainDrawer)), swaps: dialogOf(plainDrawer).style.getPropertyValue('--color-text') },
-  inverse: { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), surface: inverseDialog.style.getPropertyValue('--color-surface'), titleCase: headingOf(inverseDrawer)?.getAttribute('case') ?? null },
+  plain: { classes: classes(dialogOf(plainDrawer)) },
+  inverse: { classes: classes(inverseDialog), titleCase: headingOf(inverseDrawer)?.getAttribute('case') ?? null },
   raised: classes(dialogOf(raisedDrawer)),
 };
 // An overlay changed from inverse to another surface takes the swaps away.
 inverseDrawer.setAttribute('surface', 'page');
 await wait();
-const drawerBackToPage = { classes: classes(inverseDialog), text: inverseDialog.style.getPropertyValue('--color-text'), page: classes(dialogOf(pageDrawer)) };
+const drawerBackToPage = { classes: classes(inverseDialog), page: classes(dialogOf(pageDrawer)) };
 
 // ---- scroll box: a fade above its end ----
 const fadeBox = make('scroll-box', { label: 'Notes', fade: 'raised' });

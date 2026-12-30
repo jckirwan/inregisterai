@@ -21,6 +21,7 @@
  */
 import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
+import { metric } from '../browser/metrics.ts';
 import { chromium } from '../browser/playwright.ts';
 import type { Browser, CDPSession, Page } from 'playwright';
 import { pageRoutes } from '../live-site/pages.ts';
@@ -60,11 +61,7 @@ async function atRest(page: Page): Promise<void> {
 
 async function counted(session: CDPSession): Promise<Idle> {
   const { metrics } = await session.send('Performance.getMetrics');
-  const of = (name: string): number => {
-    const found = metrics.find(metric => metric.name === name);
-    if (found === undefined) throw new Error(`Chromium did not say ${name}.`);
-    return found.value;
-  };
+  const of = (name: string): number => metric(metrics, name);
   return { styleRecalcs: of('RecalcStyleCount'), layouts: of('LayoutCount'), scriptMs: of('ScriptDuration') * 1_000 };
 }
 

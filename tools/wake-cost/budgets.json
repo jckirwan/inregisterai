@@ -1,5 +1,6 @@
 {
   "ir-page": {
+    "the most times one call was asked": [1, "The page is primed with the server's answers, which are then marked old once. More than one request for a call is a double fetch (0148)."],
     "longest task from the wake on": [150, "87 to 99 ms seen. One pass over the whole page is left in it, 80 to 90 ms: a bar says what room it takes on the page's root, and all of the page inherits that. With two bars measured one after the other there were two passes, and 176 to 197 ms."],
     "blocking from the wake on": [110, "The time past 50 ms in each task, added up: 38 to 50 ms seen. It was 126 to 147 ms with two passes."],
     "style, from the wake on": [150, "81 to 92 ms seen, which is that one pass. It was 170 to 189 ms with two passes."]
@@ -12,5 +13,9 @@
   "site": {
     "longest task": [150, "80 to 98 ms seen: evaluating the site's own script. It was 261 to 314 ms, in the task that drew the page over what was there."],
     "blocking": [150, "The time past 50 ms in each task from the start of the load, added up: 56 to 102 ms seen. It was 243 to 324 ms."]
+  },
+  "atoms": {
+    "longest task": [220, "137 to 176 ms seen: the page drawn in one turn over what is there, or the pass before it for the room its bars take. It was 512 to 544 ms, when each word a behaviour said as it settled walked the whole page, and several measured it."],
+    "blocking": [350, "The time past 50 ms in each task from the start of the load, added up: 190 to 279 ms seen. It was 731 to 777 ms."]
   }
 }

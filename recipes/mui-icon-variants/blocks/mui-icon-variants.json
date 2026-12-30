@@ -1,0 +1,49 @@
+{
+  "name": "mui-icon-variants",
+  "kind": "variants",
+  "block": "icon",
+  "as": "mui",
+  "purpose": "The MUI icon colours as named looks of the icon atom: action, primary, secondary, error, success and warning.",
+  "aliases": [
+    "icon variants",
+    "mui icon"
+  ],
+  "variants": {
+    "action": {
+      "purpose": "Muted, for a symbol that stands beside words.",
+      "settings": {
+        "icontone": "muted"
+      }
+    },
+    "primary": {
+      "purpose": "In the action colour.",
+      "settings": {
+        "icontone": "action"
+      }
+    },
+    "secondary": {
+      "purpose": "In the secondary colour.",
+      "settings": {
+        "icontone": "secondary"
+      }
+    },
+    "error": {
+      "purpose": "In the danger colour. Words beside it say what it means.",
+      "settings": {
+        "icontone": "danger"
+      }
+    },
+    "success": {
+      "purpose": "In the success colour. Words beside it say what it means.",
+      "settings": {
+        "icontone": "success"
+      }
+    },
+    "warning": {
+      "purpose": "In the warning colour. Words beside it say what it means.",
+      "settings": {
+        "icontone": "warning"
+      }
+    }
+  }
+}

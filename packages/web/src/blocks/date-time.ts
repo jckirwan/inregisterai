@@ -40,7 +40,7 @@ export class IrDateTime extends IrBlock {
     if (month !== '') {
       time.dateTime = month;
       // The `month` formatter writes it (0067), so the atom and a page's words read the same.
-      this.setText(time, formatWith({ kind: 'date', shows: 'month' }, month, {}, { locale: this.language(), words: {} }));
+      this.setText(time, formatWith({ kind: 'date', shows: 'month' }, month, {}, { locale: this.locale(), words: {} }));
       return;
     }
     const moment = new Date(value);
@@ -50,7 +50,7 @@ export class IrDateTime extends IrBlock {
       return;
     }
     time.dateTime = value;
-    time.textContent = new Intl.DateTimeFormat(this.language(), {
+    time.textContent = new Intl.DateTimeFormat(this.locale(), {
       ...(show === 'time' ? {} : { dateStyle: 'long' as const }),
       ...(show === 'date' ? {} : { timeStyle: 'short' as const }),
       ...(dateOnly ? { timeZone: 'UTC' } : {}),

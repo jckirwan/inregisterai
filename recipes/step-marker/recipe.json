@@ -2,6 +2,6 @@
   "name": "step-marker",
   "matches": [],
   "parity": null,
-  "reason": "The parity harness has no page for a step marker",
+  "reason": "No page compares a step marker",
   "notes": "Not measured against another library."
 }

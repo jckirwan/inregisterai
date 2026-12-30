@@ -21,6 +21,8 @@ export interface ApolloCall {
 export interface ApolloRequest {
   readonly name: string;
   readonly headers: Readonly<Record<string, string>>;
+  /** The files of a call that sends some, by field. */
+  readonly files?: Readonly<Record<string, Blob | readonly Blob[]>>;
   readonly input: Readonly<Record<string, unknown>>;
   readonly signal?: AbortSignal;
 }
@@ -32,6 +34,8 @@ export interface ApolloOptions<R extends ApolloRequest> {
   readonly calls: Readonly<Record<string, ApolloCall>>;
   /** Sends the calls that have no document here, while a site moves over one call at a time. */
   readonly otherwise?: (request: R) => Promise<unknown>;
+  /** Say so when a link of the client sends files in variables, such as an upload link. Left out, a call with files is refused: the usual link would send an empty object for each. */
+  readonly sendsFiles?: boolean;
 }
 
 /** A call that was refused. Its message holds nothing the server said, so it is safe to show. */
@@ -106,6 +110,7 @@ export function apolloConnector<R extends ApolloRequest = ApolloRequest>(options
     }
     const operation = call.document.definitions.find(definition => definition.kind === 'OperationDefinition')?.operation;
     if (operation !== 'query' && operation !== 'mutation') throw new Error(`The call "${request.name}" needs a query or a mutation, not a ${operation ?? 'fragment'}.`);
+    if (request.files !== undefined && options.sendsFiles !== true) throw new Error(`The call "${request.name}" sends files, and this Apollo client was not said to. Give it a link that can, then "sendsFiles: true".`);
     request.signal?.throwIfAborted();
 
     const held: Held = {};
@@ -119,7 +124,7 @@ export function apolloConnector<R extends ApolloRequest = ApolloRequest>(options
       queryDeduplication: false,
       [HELD]: held,
     };
-    const shared = { variables: request.input as OperationVariables, context, fetchPolicy: 'no-cache', errorPolicy: call.partial === true ? 'all' : 'none' } as const;
+    const shared = { variables: { ...request.input, ...request.files } as OperationVariables, context, fetchPolicy: 'no-cache', errorPolicy: call.partial === true ? 'all' : 'none' } as const;
 
     let result: { data?: unknown; error?: unknown };
     try {

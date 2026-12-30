@@ -136,7 +136,6 @@ export class IrButton extends IrBlock {
     const iconFrame = iconName === '' ? undefined : ICON_FRAMES.find(one => one === this.getAttribute('iconframe'));
     if (iconFrame !== undefined) return this.#drawIconFrame(iconFrame, iconName, move);
     delete this.dataset.irMissing;
-    this.#button?.removeAttribute('aria-label');
     // A button drawn as words alone is only as wide as its words, like a link in a line.
     const bare = this.scaleStep('emphasis', '') === 'text';
     // A button that opens a box beside it says so with `expands` (a composition, 0053) or `data-ir-opens` (a coded block).
@@ -146,6 +145,8 @@ export class IrButton extends IrBlock {
     this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     const control = this.#control();
+    // Its words name it, and a count writes the name again below. One a server's HTML has goes too.
+    control.removeAttribute('aria-label');
     // `size` was the density until 0024 and is now the size of the words. Only `regular`, which is no size step, is still read as the density.
     const compact = this.scaleStep('density', '') === 'compact';
     const sized = this.scaleStep('size', '') !== '' && this.getAttribute('size') !== 'regular';
@@ -261,7 +262,7 @@ export class IrButton extends IrBlock {
     const said = this.getAttribute('badgelabel') ?? '';
     this.#badge = undefined;
     if (count === undefined || count === 0 || said === '') return undefined;
-    const shown = new Intl.NumberFormat(this.language()).format(count);
+    const shown = new Intl.NumberFormat(this.locale()).format(count);
     const badge = document.createElement('span');
     const tone = this.scaleStep('badgetone', '');
     badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();

@@ -44,6 +44,10 @@ Set it up in this order:
 
 `/health` answers `"saved": true` when changes are being saved. The blueprint file names `MONGODB_URI` as the database setting in its comments. It does not list `DATABASE_URL`, so add that variable yourself in the dashboard if you use PostgreSQL.
 
+## The drawing service for a site with no Node
+
+It is a program of its own, apart from the registry, in `deploy/draw`. See [drawing public blocks on another machine](hosted-drawing.md#set-one-up).
+
 ## The colour trial
 
 `/try/brand` lets a visitor try a brand colour, with no key. It is off by default and answers `404`. To turn it on, set `INREGISTER_TRIAL_BRAND` and `INREGISTER_TRIAL_SETTINGS`, such as `a` and `--palette-blue`, and restart. Only the visitor who asked sees the colour, and nothing is kept. See [the trial](registry.md#the-trial-of-a-brand-colour).
@@ -122,7 +126,7 @@ Run one copy of the registry. The people and sites watching for changes over the
 ## Safety
 
 - Serve it over HTTPS only. The Caddy proxy in `deploy/` does this for you.
-- Keep `GITHUB_CLIENT_SECRET`, `INREGISTER_WRITE_KEY`, `INREGISTER_BUILD_HOOK` and the database password out of the repository.
+- Keep `GITHUB_CLIENT_SECRET`, `INREGISTER_WRITE_KEY`, `INREGISTER_TOKEN_KEY`, `INREGISTER_BUILD_HOOK` and the database password out of the repository. Keep the token key apart from copies of the database too.
 - Give `INREGISTER_WRITERS` only the people who may change the design system. Reading is open to anyone.
 - Put `INREGISTER_HOSTS` to the names you serve. A request for any other name gets `403`.
 

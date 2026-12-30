@@ -20,7 +20,7 @@ const SOURCE = join(import.meta.dir, '..', 'src');
 let browser: Browser;
 let server: ReturnType<typeof Bun.serve>;
 let out: string;
-let drawn: { html: string; script: string; inBrowser: string };
+let drawn: { html: string; items: string; script: string; inBrowser: string };
 
 beforeAll(async () => {
   out = mkdtempSync(join(tmpdir(), 'ir-early-press-'));
@@ -113,7 +113,11 @@ describe('the script', () => {
 
 describe('the marks', () => {
   /** What a button's own element says. */
-  const marks = (label: string): string[] => (new RegExp(`<ir-button[^>]* label="${label}"[^>]*>`).exec(drawn.html)?.[0].match(/data-ir-early-\w+/g) ?? []) as string[];
+  const marks = (label: string, html = drawn.html): string[] => {
+    const tag = new RegExp(`<ir-button[^>]* label="${label}"[^>]*>`).exec(html)?.[0];
+    if (tag === undefined) throw new Error(`No button "${label}" was drawn.`);
+    return tag.match(/data-ir-early-\w+/g) ?? [];
+  };
 
   test('are on a press that only opens or closes a window of the page', () => {
     for (const label of ['Open edit', 'Open as list', 'Open keys', 'Sure', 'Open last']) expect([label, marks(label)]).toEqual([label, ['data-ir-early-open']]);
@@ -127,6 +131,17 @@ describe('the marks', () => {
   test('are on a set of tabs whose tabs do nothing else', () => {
     const sets = drawn.html.match(/<ir-row[^>]*role="tablist"[^>]*>/g) ?? [];
     expect(sets.map(one => one.includes('data-ir-early-tab'))).toEqual([true, true, false]);
+  });
+
+  // Drawn from the definition `generate` writes, which is all a site or a drawing service has to know a behaviour by.
+  test('are not on a press or a tab inside an atom whose behaviour works over what it holds, in a part of a part too', () => {
+    const places = ['item', 'deeper', 'part', 'nested part'];
+    const seen = (name: string): object => Object.fromEntries(places.map(place => [place, marks(`${name} ${place}`, drawn.items)]));
+    const none = Object.fromEntries(places.map(place => [place, []]));
+    expect({ menu: seen('Menu'), apart: seen('Apart') }).toEqual({ menu: none, apart: none });
+    expect(seen('Quiet')).toEqual(Object.fromEntries(places.map(place => [place, ['data-ir-early-open']])));
+    const sets = drawn.items.match(/<ir-row[^>]*role="tablist"[^>]*>/g) ?? [];
+    expect(sets.map(one => one.includes('data-ir-early-tab'))).toEqual([false, false, true]);
   });
 
   test('are only in HTML a server drew', () => {
@@ -298,6 +313,49 @@ describe('a press before the runtime', () => {
     expect(await run<unknown[]>(page, inside)).toEqual([false, 'Open apart']);
     await page.close();
   }, 30_000);
+
+  for (const [way, how] of [
+    ['taken over', 'take()'],
+    ['drawn afresh', 'take(true)'],
+  ] as const) {
+    test(`words typed in a part with a shadow root of its own are kept, and focus, but never a secret (issue 440): ${way}`, async () => {
+      const page = await served();
+      for (const where of ['here', 'apart']) {
+        await page.getByLabel(`Password ${where}`, { exact: true }).fill('hush');
+        await page.getByLabel(`Code ${where}`, { exact: true }).fill('123456');
+        await page.getByLabel(`Seat ${where}`, { exact: true }).fill(`4 ${where}`);
+      }
+      await letIn(page, how as 'take()');
+      const part = `[...document.querySelectorAll('[data-ir-part=""]')].at(-1).shadowRoot`;
+      const held = `(root => ['seat', 'pass', 'code'].map(name => root.querySelector('[name=' + name + ']').value))`;
+      expect(await run<string[]>(page, `${held}(${part})`)).toEqual(['4 apart', '', '']);
+      expect(await run<string[]>(page, `${held}(document)`)).toEqual(['4 here', '', '']);
+      expect(await run<string | undefined>(page, `${part}.activeElement?.name`)).toBe('seat');
+      await page.close();
+    }, 30_000);
+  }
+
+  for (const engine of ['chromium', 'webkit'] as const) {
+    test.skipIf(engine === 'webkit' && !webkitInstalled())(`in a part, no focus ring shows after a tap, until a key is pressed: ${engine}`, async () => {
+      const own = await (engine === 'webkit' ? webkit : chromium).launch();
+      const page = await own.newPage();
+      await page.goto(`http://localhost:${server.port}/t`);
+      /** What has focus in the part, whether it shows a ring, and how many marks there are in the page and in the part. */
+      const state = `(() => {
+        const root = document.querySelector('[data-ir-part=""]').shadowRoot;
+        const at = root.activeElement;
+        const marks = tree => tree.querySelectorAll('[data-ir-focus-quiet]').length;
+        return [at.getAttribute('aria-label') ?? at.textContent.trim(), at.matches(':focus-visible') && getComputedStyle(at).outlineStyle !== 'none', marks(document), marks(root)];
+      })()`;
+      await press(page, 'Open apart');
+      expect(await run<unknown[]>(page, state)).toEqual(['Close apart', false, 0, 1]);
+      await letIn(page);
+      expect(await run<unknown[]>(page, state)).toEqual(['Close apart', false, 0, 1]);
+      await page.keyboard.press('Shift');
+      expect((await run<unknown[]>(page, state)).slice(2)).toEqual([0, 0]);
+      await own.close();
+    }, 60_000);
+  }
 
   test('a page that is drawn afresh, since the server had an older one, still shows the window', async () => {
     const page = await served();

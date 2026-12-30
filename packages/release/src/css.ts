@@ -424,8 +424,12 @@ export function tailwindPreset(webSource: string): string {
  * Down to 226 KiB when the reset's selectors and the sheet's spaces were written shorter (issue 375): the sheet fell by about
  * 9.5 KB to 221.4 KiB, and about 4.5 KiB is left. The mark each class rule names is the rest of what repeats: every shorter way of
  * writing it made some style work slower, so it stays.
+ * To 227 KiB for a press that spreads from its point and one halo for a drawn and a native box (#478): 1,081 bytes where 426
+ * were left. The press is 587, the halo 373 more than the drawn box's own was, and the words between a trail's steps 121.
+ * Down to 224 KiB when the atoms' small sets of inline styles became classes and the rules that repeated were folded into one
+ * each (#530): the sheet fell by 4,403 bytes to 227,676, and about 1.7 KB is left.
  */
-export const STYLESHEET_BUDGET = 226 * 1024;
+export const STYLESHEET_BUDGET = 224 * 1024;
 
 /**
  * What stops a atoms stylesheet from shipping (record 0051): an `@import` (the sheet is one file, parsed once per page, and a

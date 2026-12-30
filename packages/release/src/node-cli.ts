@@ -8,7 +8,8 @@
  *   inregister serve <definitionDir> [--out <generatedDir>] [--files <servedDir>] [--port <number>]   the registry as a local service, speaking MCP.
  *                                                                               With --port, pages as HTML5 and a web socket too
  *   inregister draw <definition.json> --port <number> [--follow <registry>]    draws pages to HTML for a site's own server, on this
- *                                                                               machine only, following the registry live (0085)
+ *                                                                               machine only, following the registry live (0085).
+ *                                                                               With --hosted, public blocks for another machine (0149)
  */
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -40,7 +41,7 @@ async function serve(args: readonly string[]): Promise<number> {
 /** Loaded only when asked for, as the service is. */
 async function draw(args: readonly string[]): Promise<number> {
   const { runDraw } = await import('../../service/src/draw-service.ts');
-  return runDraw(args, { drawerFile: join(HERE, 'web', 'draw-worker.js') });
+  return runDraw(args, { drawerFile: join(HERE, 'web', 'draw-worker.js'), release: RELEASE.version });
 }
 
 function run(args: readonly string[]): number | Promise<number> {

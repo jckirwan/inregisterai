@@ -1,0 +1,26 @@
+{
+  "name": "ir-video-variants",
+  "kind": "variants",
+  "block": "video",
+  "as": "ir",
+  "purpose": "Looks for a video: rounded, and an upright clip as a phone films it.",
+  "aliases": [
+    "video variants",
+    "upright video"
+  ],
+  "variants": {
+    "rounded": {
+      "purpose": "The corners of a card.",
+      "settings": {
+        "round": "card"
+      }
+    },
+    "upright": {
+      "purpose": "An upright clip with the corners of a card.",
+      "settings": {
+        "ratio": "portrait",
+        "round": "card"
+      }
+    }
+  }
+}

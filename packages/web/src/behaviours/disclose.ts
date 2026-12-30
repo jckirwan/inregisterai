@@ -1,3 +1,4 @@
+import { madeIn } from '../blocks/root.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
 /** The product's fixed screen steps (the same ones a setting per screen names), not a size typed into a page. */
@@ -27,8 +28,7 @@ export const behaviour: Behaviour = {
     };
     const onKey = (event: KeyboardEvent): void => {
       if (!escape || !open || event.key !== 'Escape' || event.defaultPrevented) return;
-      const target = event.target instanceof Node ? event.target : null;
-      if (target === null || !(element.contains(target) || panel?.contains(target) === true)) return;
+      if (!madeIn(event, element) && !madeIn(event, panel)) return;
       event.preventDefault();
       context.raise('expand', { open: false });
       context.control().focus();
@@ -62,9 +62,14 @@ export const behaviour: Behaviour = {
         }
         if (panel === null) return;
         panel.hidden = !open;
-        const duration = context.motion('motion-steady');
-        if (open && !was && !first && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
+        const changed = open !== was && !first;
         first = false;
+        // Nothing is read as the page is first drawn: a brand timing has the browser style the page (issue 445).
+        if (!changed) return;
+        // As it opens and as it closes, that is what is wanted: the browser takes in `hidden` before `anchor-position` lifts the
+        // panel or lets it go, or its fade starts from a box in the wrong place, and a closed one is still drawn (#276).
+        const duration = context.motion('motion-steady');
+        if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
       },
       detach() {
         element.removeEventListener('press', onPress);

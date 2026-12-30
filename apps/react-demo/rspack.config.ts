@@ -5,7 +5,7 @@ import { rspack } from '@rspack/core';
 import type { Compiler } from '@rspack/core';
 import { fontHeadTags } from '../../packages/web/src/server/font-links.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
-import { carriedByTheSite } from './src/own-address.ts';
+import { carriedByTheSite, nameOfBrands } from './src/own-address.ts';
 import { PAGE_ACCEPT, mockMiddleware } from '../../packages/web/mock/routes.ts';
 
 const isDev = process.env.NODE_ENV !== 'production';
@@ -31,6 +31,13 @@ const registryTag = (definition.fonts?.base ?? '') === '' ? '' : `<link rel="pre
 const logo = definition.images?.items['logo']?.variants['default']?.url;
 const iconTags = `<link rel="icon" href="/favicon.ico" sizes="32x32">${logo === undefined ? '' : `<link rel="icon" href="${own(logo)}" type="image/svg+xml">`}`;
 
+/**
+ * The browsers the atoms' stylesheet works in: it stands on Tailwind 4, which needs these. Left out, the bundler writes for browsers
+ * too old to read that stylesheet at all. The stylesheet comes out twice as long, and each time the whole page is styled takes twice
+ * as long, about 220 ms and not 100 ms for the atoms page on a slow phone (issue 445).
+ */
+const BROWSERS = ['chrome >= 111', 'edge >= 111', 'firefox >= 128', 'safari >= 16.4', 'ios_saf >= 16.4'];
+
 /** Points the stylesheet's font and picture addresses at this site, before the files get the names that say what is in them. */
 const ownAddresses = {
   name: 'own-addresses',
@@ -45,6 +52,7 @@ const ownAddresses = {
 
 export default defineConfig({
   mode: isDev ? 'development' : 'production',
+  target: ['web', `browserslist:${BROWSERS.join(', ')}`],
   entry: { main: './src/main.tsx' },
   output: {
     path: here('./dist'),
@@ -67,6 +75,7 @@ export default defineConfig({
           loader: 'builtin:swc-loader',
           options: {
             detectSyntax: 'auto',
+            env: { targets: BROWSERS },
             jsc: { transform: { react: { runtime: 'automatic', development: isDev } } },
           },
         },
@@ -87,8 +96,8 @@ export default defineConfig({
         { from: here('../../generated/web/owners'), to: 'owners', noErrorOnMissing: true },
       ],
     }),
-    // The address of the site's registry service, when it is built with one.
-    new rspack.DefinePlugin({ 'process.env.INREGISTER_URL': JSON.stringify(process.env.INREGISTER_URL ?? ''), 'process.env.CARRIED_FILES': JSON.stringify(carried.join(' ')) }),
+    // The address of the site's registry service, when it is built with one, and the name of the brand stylesheet it is built with.
+    new rspack.DefinePlugin({ 'process.env.INREGISTER_URL': JSON.stringify(process.env.INREGISTER_URL ?? ''), 'process.env.CARRIED_FILES': JSON.stringify(carried.join(' ')), 'process.env.BUILT_BRANDS': JSON.stringify(nameOfBrands(own(readFileSync(here('../../generated/web/brands.css'), 'utf8')))) }),
   ],
   devServer: {
     port: 4301,

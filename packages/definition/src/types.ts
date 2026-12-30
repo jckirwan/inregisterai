@@ -3,7 +3,8 @@ import type { Constraint } from './constraints.ts';
 import type { BrandSides } from './sides.ts';
 
 export interface Schema {
-  readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array';
+  /** `file` is a file a person chose. Only a writing call takes one, at the top of its `takes` (0158, IR690). */
+  readonly type?: 'string' | 'number' | 'integer' | 'boolean' | 'object' | 'array' | 'file';
   readonly enum?: readonly (string | number | boolean)[];
   readonly properties?: Readonly<Record<string, Schema>>;
   readonly required?: readonly string[];
@@ -316,8 +317,33 @@ export interface CloseRef {
   readonly close: string;
 }
 
-/** What an event of a placed block does: asks for an action, sets local values, raises the composition's event, or opens or closes an overlay. */
-export type OnRef = ActionRef | SetRef | RaiseRef | OpenRef | CloseRef;
+/**
+ * When a step acts (0134), written beside what it does: `{ "debounce": 300, "action": "books.search" }`. The times are in
+ * milliseconds, one of the three on a step. A step that waits does not hold up the steps after it.
+ */
+export interface StepTiming {
+  /** Acts once the event has been quiet for this long, on the newest one. */
+  readonly debounce?: number;
+  /** Acts at once, then at most once in this long, on the newest event. */
+  readonly throttle?: number;
+  /** Acts this long after each event. */
+  readonly delay?: number;
+  /** Acts the first time only, for as long as the block is drawn. */
+  readonly once?: true;
+}
+
+/** The keys of a step that say when it acts, the three waits first. */
+export const STEP_WAITS = ['debounce', 'throttle', 'delay'] as const;
+export const STEP_TIMING = [...STEP_WAITS, 'once'] as const satisfies readonly (keyof StepTiming)[];
+
+/** The least and the most a step may wait, in milliseconds. Less is no wait, and more reads as a page that is broken. */
+export const STEP_WAIT = { least: 100, most: 2000 } as const;
+
+/**
+ * What an event of a placed block does: asks for an action, sets local values, raises the composition's event, or opens or closes
+ * an overlay. Each may say when it acts.
+ */
+export type OnRef = (ActionRef | SetRef | RaiseRef | OpenRef | CloseRef) & StepTiming;
 
 /**
  * What one event of a placed block does: one step, or a list of steps run in order, each one an `OnRef`, such as
@@ -730,6 +756,13 @@ export interface Manifest {
   readonly languages: readonly string[];
   readonly defaultLanguage: string;
   readonly rightToLeft: readonly string[];
+  /**
+   * The regions this company writes for (0164), such as `NZ` and `AU`: two capital letters, or the three digits of a wider
+   * area such as `419`. A region is the reader's or the page's, never a brand's. Left out, the language alone decides.
+   */
+  readonly regions?: readonly string[];
+  /** The region a page is written for when nobody gives it one. One of `regions`. */
+  readonly defaultRegion?: string;
   /** The targets this company ships to, such as `web`. The check warns when a page uses something one of them cannot draw. */
   readonly targets?: readonly string[];
   /** Folders outside the definition that hold more registrations, relative to the definition folder. */
@@ -773,7 +806,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */
@@ -806,12 +839,14 @@ export interface OptionalSetting {
   /** The least and most a measured kind takes, such as `0px` and `16px`. */
   readonly least?: string;
   readonly most?: string;
+  /** The step a typed length lands on, such as `2px`: it is a whole number of them (0138). A length that points at a setting is held where that setting is written. */
+  readonly step?: string;
   /** The words of a `keyword`, or words another kind takes beside its own, such as `auto`. */
   readonly values?: readonly string[];
 }
 
 /** What a value may be: an optional setting's own words, or a scale's for every setting its steps read (0129). */
-export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'values'>;
+export type KindRule = Pick<OptionalSetting, 'kind' | 'scale' | 'least' | 'most' | 'step' | 'values'>;
 
 export type SettingKind = 'angle' | 'colour' | 'easing' | 'extent' | 'font' | 'gradient' | 'icon-set' | 'image' | 'keyword' | 'length' | 'length-or-share' | 'margin' | 'number' | 'place' | 'shadow' | 'share' | 'stretch' | 'synthesis' | 'time' | 'tracking' | 'weight';
 
@@ -1081,8 +1116,12 @@ export interface Call {
   /**
    * The backend may say this call's data changed (`POST /changed`). `by` lists the fields of what the call takes that pick
    * out an entry; an empty list means only "all of it changed". Only a call that reads may have it.
+   *
+   * `version` names the field at the top of the answer that holds the version of the data: a whole number, 0 or more, that
+   * grows with every change. The backend says the version with each change, and a page whose answer has it already does not
+   * ask again (0148).
    */
-  readonly changes?: { readonly by: readonly string[] };
+  readonly changes?: { readonly by: readonly string[]; readonly version: string };
 }
 
 /** A named thing a screen can ask for. */
@@ -1099,6 +1138,13 @@ export interface Action {
   readonly sets?: Readonly<Record<string, unknown>>;
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */
   readonly invalidates?: readonly string[];
+  /**
+   * The field at the top of what the action's call returns that holds the version its change made, a whole number, or a list
+   * with the version of every entry it changed. They are the versions the calls in `invalidates` give in the field their
+   * `changes.version` names. A page whose answer to one of them was asked for after the action was sent, and has its version
+   * already, does not ask again (0148). Needed when `invalidates` names a call with `changes`.
+   */
+  readonly version?: string;
   /** Other owners' actions to run once this action's own `sets` and `call` have succeeded. */
   readonly runs?: readonly ActionRun[];
   /** What the action's inputs must be: an input's name to the names of constraints, all judged before its call and `sets` (0125). */

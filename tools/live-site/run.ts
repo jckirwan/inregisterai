@@ -11,7 +11,8 @@
  *    followed and dropped, signals a change of every call that has change signals on each page, and hands the page one
  *    last value for each `changed:` key just after the page lets go of it (see pages.ts).
  *
- * It fails on any page error, any console error, and any page whose main content goes empty after first paint.
+ * It fails on any page error, any console error, any page whose main content goes empty after first paint, and any request a
+ * page makes twice as it loads (0148).
  * For each page it also says how many nodes were taken out of the page while it loaded (issue 184). It does not fail on that
  * number, since a part that waits for a call gives way to its data; `bun run frameworks` holds every page's first draw to 0.
  *
@@ -157,12 +158,15 @@ async function buildAndWatch(): Promise<SiteResult> {
   const calls = signalledCalls();
   const failures: string[] = [];
   let signals = 0;
+  let version = 0;
   const signal = async (): Promise<void> => {
     if (calls.length === 0) return;
+    // Each signal is about a newer version than the last, and than the sample's answers have.
+    version = Math.max(Date.now(), version + 1);
     const answer = await fetch(`${registryUrl}/changed`, {
       method: 'POST',
       headers: { authorization: `Bearer ${backendKey}`, 'content-type': 'application/json' },
-      body: JSON.stringify({ changes: calls.map(call => ({ call })) }),
+      body: JSON.stringify({ changes: calls.map(call => ({ call, version })) }),
       signal: AbortSignal.timeout(10_000),
     });
     if (!answer.ok) failures.push(`The registry turned down a change signal: ${answer.status} ${await answer.text()}`);
@@ -172,7 +176,7 @@ async function buildAndWatch(): Promise<SiteResult> {
   const browser = await chromium.launch();
   let result: SiteResult;
   try {
-    result = await checkSite(browser, { base, routes, poke: true, needLive: true, stay: 1_500, onRoute: signal, log });
+    result = await checkSite(browser, { base, routes, poke: true, askedOnce: true, needLive: true, stay: 1_500, onRoute: signal, log });
     log(`Change signals sent for ${calls.join(', ') || 'no call'}: ${signals}.`);
     // 4. A registry that sends a definition the site cannot draw: the site stays drawn and says so (issue 247).
     // It uses the same browser: launching a second one while the first closes made the second drop now and then.

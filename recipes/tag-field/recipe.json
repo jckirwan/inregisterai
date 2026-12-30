@@ -1,0 +1,7 @@
+{
+  "name": "tag-field",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "MUI's Autocomplete with multiple and freeSolo is the nearest match. shadcn/ui has none. It uses two behaviours: tag-entry on the field and remove-item on the entries."
+}

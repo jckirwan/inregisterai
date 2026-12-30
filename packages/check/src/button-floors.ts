@@ -8,6 +8,7 @@ import { worstOverAnything } from './behind.ts';
 import { TICKS } from './tick-floors.ts';
 import { washPoints } from './wash-gradient.ts';
 import { leastFor } from './contrast.ts';
+import { pressShare, pressedFill } from './press-floors.ts';
 
 /**
  * IR528: a button that keeps its own fill has words that cannot be read on it (issue 350).
@@ -18,6 +19,8 @@ import { leastFor } from './contrast.ts';
  * - a tone a button names, on that button's own fill, which a brand may set to any colour;
  * - a see-through fill under a button inside a dark area (an inverse panel, or a stack filled with the action wash or the
  *   scrim), where the area shows through, so the words are read on it.
+ *
+ * Each is read where the button was pressed too, with the brand's `--press-wash` over the fill.
  *
  * IR533 (warning): a tone on something in a stack with the action, solid or scrim wash, which takes the fill's words colour instead
  * (0090, 0107). It is told rather than left to be ignored.
@@ -214,16 +217,19 @@ export function checkButtonFills(definition: Definition): Problem[] {
   }
   for (const [id, tokens] of Object.entries(definition.brands)) {
     const read = (name: string): string | undefined => resolveToken(name, tokens, definition.sharedTokens);
+    // Where it was pressed, a share of the words lies over the fill, and that is where they are hardest to read.
+    const share = pressShare(tokens, definition.sharedTokens);
+    const washed = share === 0 ? '' : ` where it was pressed, with "--press-wash" (${share}%) over it`;
     /** The contrast of `words` on `fill` laid over `under`, when both can be measured. */
     const ratio = (words: string, fill: string, under: string): number | undefined => {
       const [text, surface] = [read(words), read(fill)];
       if (text === undefined || surface === undefined) return undefined;
-      const measured = measureContrast(text, surface, read(under));
+      const measured = measureContrast(text, pressedFill(text, surface, share), read(under));
       return measured.kind === 'ratio' ? measured.ratio : undefined;
     };
     /** The same, for words on a see-through fill on the scrim, with anything behind it. */
     const overAnything = (words: string, fill: string, scrim: string): number | undefined => {
-      const [text, surface, layer] = [words, fill, scrim].map(name => parseColour(read(name) ?? ''));
+      const [text, surface, layer] = [read(words) ?? '', pressedFill(read(words) ?? '', read(fill) ?? '', share), read(scrim) ?? ''].map(parseColour);
       return text === undefined || surface === undefined || layer === undefined || text.alpha < 1 ? undefined : worstOverAnything(text, [layer, surface]).ratio;
     };
     // A wash from one colour to another is read through at every point of it (0111).
@@ -231,7 +237,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
     const onWash = (words: string, fill: string, under: string): number | undefined => {
       const [text, surface] = [read(words), read(fill)];
       const got = [read(under), ...along.map(point => point.colour)].flatMap(page => {
-        const measured = text === undefined || surface === undefined ? undefined : measureContrast(text, surface, page);
+        const measured = text === undefined || surface === undefined ? undefined : measureContrast(text, pressedFill(text, surface, share), page);
         return measured?.kind === 'ratio' ? [measured.ratio] : [];
       });
       return got.length === 0 ? undefined : Math.min(...got);
@@ -251,7 +257,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
     }
     for (const { use, fill, steps, worst } of failed.values()) {
       const named = steps.length === 1 ? `the tone "${steps[0]}"` : `the tones ${quoteList(steps)}`;
-      out.push(error('IR528', `In brand "${id}", ${named} on a ${use.emphasis} button cannot be read on the button's own fill "${fill}": the contrast is ${worst.toFixed(2)}${steps.length === 1 ? '' : ' at the worst'}. The least allowed is ${use.min}.`, use.where, `Take the tone off this button or use one that can be read on its fill, or change "${fill}" or the tone's colour in brand "${id}" until they reach ${use.min}.`));
+      out.push(error('IR528', `In brand "${id}", ${named} on a ${use.emphasis} button cannot be read on the button's own fill "${fill}"${washed}: the contrast is ${worst.toFixed(2)}${steps.length === 1 ? '' : ' at the worst'}. The least allowed is ${use.min}.`, use.where, `Take the tone off this button or use one that can be read on its fill, or change "${fill}" or the tone's colour in brand "${id}" until they reach ${use.min}.`));
     }
     // A see-through page colour cannot be measured against at all, which the floors already say (IR509).
     const page = read('--color-surface');
@@ -273,7 +279,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
           if (solid && shown.every(name => read(inside(area.key, name)) === read(name) && value === read(fill))) return [];
           const measure = 'behind' in area ? overAnything : area.key === 'filled' ? onWash : ratio;
           const one = shown.map(name => ({ name: inside(area.key, name), got: measure(inside(area.key, name), under, area.under) })).find(word => word.got !== undefined && word.got < wordsAtLeast);
-          return one?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}` }];
+          return one?.got === undefined ? [] : [{ fill: under, said: `${area.where}, "${one.name}" has a contrast of ${one.got.toFixed(2)}${washed}` }];
         });
         if (failing.length === 0) continue;
         const where = failing.some(one => one.fill === fill) ? fill : (failing[0]?.fill ?? fill);

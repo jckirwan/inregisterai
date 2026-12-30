@@ -2,7 +2,7 @@
   "story": "The backend's list of plans changed and the canned answer was not written again.",
   "contract": {
     "mock": {
-      "plans.list": [{ "id": "starter", "title": "Starter", "features": [] }]
+      "plans.list": { "items": [{ "id": "starter", "title": "Starter", "features": [] }], "version": 2 }
     }
   }
 }

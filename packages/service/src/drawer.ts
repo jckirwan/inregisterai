@@ -10,6 +10,14 @@ const DRAW_TIMEOUT = 15_000;
 const FIRST_PAUSE = 1_000;
 const LONGEST_PAUSE = 5_000;
 
+/**
+ * The variables of the service's own environment that a drawing process is given: what a program needs to run, the time zone and
+ * language a date is written in, and the mode. Any other is left out, by not being on this list, since the service may hold keys, a
+ * database's address and whatever its host sets, and drawing needs none of them.
+ */
+const GIVEN_ENV = ['PATH', 'HOME', 'USERPROFILE', 'SystemRoot', 'TMPDIR', 'TEMP', 'TMP', 'LD_LIBRARY_PATH', 'TZ', 'LANG', 'LC_ALL', 'NODE_ENV'];
+const drawingEnv = (): Record<string, string> => Object.fromEntries(GIVEN_ENV.flatMap(name => (process.env[name] === undefined ? [] : [[name, process.env[name]]])));
+
 /** A page that took longer than its time to draw. */
 export class DrawTooLong extends Error {
   constructor() {
@@ -19,6 +27,9 @@ export class DrawTooLong extends Error {
 
 /** The drawing itself failed: the process answered, and would answer the same again. Any other failure is the process's own. */
 export class DrawFailed extends Error {}
+
+/** The page came to more HTML than `most` allows. It was measured where it was drawn, and never sent. */
+export class DrawTooLarge extends DrawFailed {}
 
 export interface PageDrawerSettings {
   /** The most one page may take to draw, in milliseconds. Its process is then ended, and the next page starts a new one. Default 15 seconds. */
@@ -31,6 +42,8 @@ export interface PageDrawerSettings {
   readonly held?: Readonly<Record<string, unknown>>;
   /** The most memory a drawing process may fill, in megabytes. Past it Node ends the process, and the next page starts a new one. */
   readonly memory?: number;
+  /** The most bytes of HTML one page may come to. Left out, there is no limit. */
+  readonly most?: number;
 }
 
 /** A page asked for. */
@@ -76,7 +89,7 @@ export class PageDrawer {
   }
 
   #start(): void {
-    const child = spawn(process.execPath, [...(this.#settings.memory === undefined || process.versions['bun'] !== undefined ? [] : [`--max-old-space-size=${this.#settings.memory}`]), this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'] });
+    const child = spawn(process.execPath, [...(this.#settings.memory === undefined || process.versions['bun'] !== undefined ? [] : [`--max-old-space-size=${this.#settings.memory}`]), this.#file, ...this.#args], { stdio: ['ignore', 'pipe', 'pipe', 'ipc'], env: drawingEnv() });
     this.#child = child;
     for (const stream of [child.stdout, child.stderr] as (Readable | null)[]) {
       if (this.#settings.silent === true) stream?.resume();
@@ -103,7 +116,7 @@ export class PageDrawer {
       this.#ended = 0;
       this.#drawing = undefined;
       clearTimeout(drawn.timer);
-      if ('error' in reply) drawn.reject(new DrawFailed(reply.error));
+      if ('error' in reply) drawn.reject(reply.tooLarge === true ? new DrawTooLarge(reply.error) : new DrawFailed(reply.error));
       else drawn.resolve(reply.html);
       this.#turn();
     });
@@ -173,7 +186,8 @@ export class PageDrawer {
   }
 
   #hand(child: ChildProcess | undefined): void {
-    if (this.#held !== undefined) child?.send({ id: 0, options: this.#held } satisfies DrawRequest);
+    const { most } = this.#settings;
+    if (this.#held !== undefined || most !== undefined) child?.send({ id: 0, options: this.#held ?? {}, ...(most === undefined ? {} : { most }) } satisfies DrawRequest);
   }
 
   /** The drawing process's id, while one runs. */

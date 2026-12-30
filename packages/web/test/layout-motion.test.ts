@@ -49,7 +49,8 @@ describe('columns split at the screen size they name, and take a frame and space
 
   test('split lg moves the split and the sticky column to lg', () => {
     expect(seen.layout['columnsLg']).toContain('ir:lg:grid-cols-(--ir-split)');
-    expect(seen.layout['columnsLg']).toContain('ir:lg:*:first:sticky');
+    // One class keeps the column in view (#530). Where it stands at each width is measured in styles-as-classes.test.ts.
+    expect(seen.layout['columnsLg']).toContain('ir:lg:*:first:ir-kept');
     expect((seen.layout['columnsLg'] ?? []).filter(one => one.startsWith('md:'))).toEqual([]);
   });
 

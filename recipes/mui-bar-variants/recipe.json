@@ -1,0 +1,18 @@
+{
+  "name": "mui-bar-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Toolbar",
+      "importFrom": "@mui/material/Toolbar",
+      "parity": null,
+      "reason": "No page compares it yet.",
+      "props": {
+        "variant=regular, dense": "bar variant: mui.regular, mui.dense"
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "No page compares it yet.",
+  "notes": "A variant set for the bar atom. A bar set to bare has no surface, so it takes none of these."
+}

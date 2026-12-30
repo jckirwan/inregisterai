@@ -1,6 +1,8 @@
 /** The box whose fields belong to an action: the nearest real form, or else the nearest card. */
 const FIELD_SCOPE = 'ir-form, form, ir-card';
 
+import type { Schema } from '@inregister/definition';
+import { fileFields, isFile } from '@inregister/definition/schema';
 import { clearMarks, report } from './marks.ts';
 
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -45,10 +47,37 @@ export function collectFields(
   return valuesOf(inputs);
 }
 
-/** The files chosen in each file field a `must` names, as the rules read them: their type and size (0125). They are not sent. */
-export function filesOf(inputs: readonly Control[], must: Readonly<Record<string, unknown>> | undefined): Readonly<Record<string, unknown>> {
-  const chosen = inputs.filter((control): control is HTMLInputElement => control instanceof HTMLInputElement && control.type === 'file' && must !== undefined && Object.hasOwn(must, control.name));
-  return Object.fromEntries(chosen.map(control => [control.name, [...(control.files ?? [])].map(({ type, size }) => ({ type, size }))]));
+type Files = Readonly<Record<string, unknown>>;
+
+const fileControls = (inputs: readonly Control[]): HTMLInputElement[] => inputs.filter((control): control is HTMLInputElement => control instanceof HTMLInputElement && control.type === 'file');
+
+/** What the rules read of a file: its type and size, never what is in it (0125). */
+const described = (files: Iterable<Blob>): readonly unknown[] => [...files].map(({ type, size }) => ({ type, size }));
+
+/** The files chosen in each file field a `must` names, as the rules read them. */
+export function filesOf(inputs: readonly Control[], must: Readonly<Record<string, unknown>> | undefined): Files {
+  return Object.fromEntries(fileControls(inputs).filter(control => must !== undefined && Object.hasOwn(must, control.name)).map(control => [control.name, described(control.files ?? [])]));
+}
+
+/** An action's args as the rules read them: a file, or a list of them, is its type and size. */
+export function argsToJudge(args: Files): Files {
+  return Object.fromEntries(Object.entries(args).map(([name, value]) => [name, isFile(value) ? described([value]) : Array.isArray(value) && value.length > 0 && value.every(isFile) ? described(value) : value]));
+}
+
+/**
+ * The files chosen around the press, for the fields a call takes as files (0158). They are read as the call is sent and
+ * handed straight to it: nothing here keeps one. A field with none chosen is left out.
+ */
+export function chosenFiles(origin: Element, takes: Schema | undefined): Files {
+  const wanted = fileFields(takes);
+  if (wanted.length === 0) return {};
+  const inputs = fileControls([...scopeOf(origin).querySelectorAll<Control>('input[name]')]);
+  return Object.fromEntries(
+    wanted.flatMap(field => {
+      const files = [...(inputs.find(input => input.name === field)?.files ?? [])];
+      return files.length === 0 ? [] : [[field, takes?.properties?.[field]?.type === 'array' ? files : files[0]]];
+    }),
+  );
 }
 
 /** What these fields would send, by name. */

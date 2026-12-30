@@ -2,7 +2,7 @@ import { definition as built, followDefinition, useDefinition } from '@inregiste
 import type { LiveApp, WebDefinition } from '@inregister/web';
 import { useSyncExternalStore } from 'react';
 import { whatItIs } from './live-message.ts';
-import { carriedByTheSite, withPictures } from './own-address.ts';
+import { carriedByTheSite, nameOfBrands, withPictures } from './own-address.ts';
 
 /**
  * The address of this site's registry service, set when the site is built. Left empty, the site is drawn from the files
@@ -29,7 +29,7 @@ let app: LiveApp | undefined;
 let lost = false;
 
 /** The keys followed one by one, such as `changed:team.list:<hash>`, and what to do when each one's value changes. */
-const signals = new Map<string, { last: string | undefined; listeners: Set<() => void> }>();
+const signals = new Map<string, { last: string | undefined; listeners: Set<(value: string) => void> }>();
 const reconnects = new Set<() => void>();
 
 const following =
@@ -64,12 +64,16 @@ const following =
             // The first value is where the count stands now. Only a change after it is news.
             const news = signal.last !== undefined && signal.last !== value;
             signal.last = value;
-            if (news) for (const listener of signal.listeners) listener();
+            if (news) for (const listener of signal.listeners) listener(value);
             return;
           }
           if (kind !== 'brands') return;
+          const css = own(value);
           let sheet = document.getElementById('ir-live-brands');
           if (sheet === null) {
+            // The brands the page was built with, sent again as the connection opens. Put on the page they change nothing, and the
+            // browser styles and lays out all of it anew, about 170 ms for a long page on a slow phone (issue 445).
+            if (nameOfBrands(css) === process.env['BUILT_BRANDS']) return;
             sheet = Object.assign(document.createElement('style'), { id: 'ir-live-brands' });
             // The registry's newer copy of the brand stylesheet the page was built with, not a second one (0051).
             sheet.setAttribute('data-ir-live', '');
@@ -77,7 +81,7 @@ const following =
           }
           // `followDefinition` raises `ir-brand` once this is done, for what reads the brand in script, such as the theme
           // picker. Raising it here too would make each of them read, and the browser work out every style, twice (#418).
-          sheet.textContent = own(value);
+          sheet.textContent = css;
         },
       });
 
@@ -102,8 +106,8 @@ export const liveDefinition = (): WebDefinition => current;
 /** The definition as it stands now. A component that uses it is drawn again when the registry accepts a change. */
 export const useLiveDefinition = (): WebDefinition => useSyncExternalStore(subscribe, liveDefinition, liveDefinition);
 
-/** Follows a live key of the registry, such as a `changed:` key. Runs `onSignal` each time its value changes after the first. Returns the way to stop. */
-export const followKey = (key: string, onSignal: () => void): (() => void) => {
+/** Follows a live key of the registry, such as a `changed:` key. Runs `onSignal` with its value each time it changes after the first. Returns the way to stop. */
+export const followKey = (key: string, onSignal: (value: string) => void): (() => void) => {
   if (following === undefined) return () => undefined;
   let signal = signals.get(key);
   if (signal === undefined) {

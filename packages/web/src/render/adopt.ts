@@ -10,7 +10,7 @@
  * draws the page fresh, as it did before, keeping what a person typed.
  */
 
-import { inPlace } from './places.ts';
+import { PLACE } from './places.ts';
 
 /** The mark on each element the runtime made, in HTML a server drew: its place in the order the runtime made them. */
 export const MADE = 'data-ir-made';
@@ -41,15 +41,20 @@ export function markMade(root: ParentNode): void {
 export interface Adoption {
   /** The server's element for the next element the runtime makes, when it is the kind asked for. Otherwise nothing, and the adoption is broken. */
   take(tag: string): HTMLElement | undefined;
+  /** Whether an element is one of those the runtime takes, by its number. */
+  holds(element: Element): boolean;
   /** Every marked element was taken, in order, each the kind asked for. */
   done(): boolean;
 }
 
 /** Every marked element under `root`, by its place, inside parts' shadow roots too. */
 function marked(root: ParentNode, found: Map<number, HTMLElement>): Map<number, HTMLElement> {
+  // A page has a few places at most, so they are found once, and not looked for above every element.
+  // Each is an element of the runtime's own, with a number. A mark on anything else is not to be believed.
+  const places = [...root.querySelectorAll(`div[${PLACE}][${MADE}]`)];
   for (const element of root.querySelectorAll<HTMLElement>(`[${MADE}]`)) {
     // What sits in a place for the site's content (0106) is not this page's, such as a page drawn inside it.
-    if (inPlace(element, root)) continue;
+    if (places.some(place => place !== element && place.contains(element))) continue;
     const place = Number(element.getAttribute(MADE));
     if (Number.isInteger(place)) found.set(place, element);
   }
@@ -73,6 +78,7 @@ export function adoption(target: HTMLElement): Adoption | undefined {
       }
       return element;
     },
+    holds: element => element.hasAttribute(MADE) && found.get(Number(element.getAttribute(MADE))) === element,
     done: () => !broken && next === found.size,
   };
 }

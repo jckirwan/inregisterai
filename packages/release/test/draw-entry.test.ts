@@ -38,6 +38,10 @@ test('draws from the release alone, the same HTML as its own server.js, and stop
     expect(direct.length).toBeGreaterThan(1000);
     expect((await drawn.text()) === direct).toBe(true);
     expect((await ask('wrong')).status).toBe(401);
+    // One composition too, for a post of the site's own (0149).
+    const block = await fetch(address, { method: 'POST', headers: { authorization: `Bearer ${KEY}`, 'content-type': 'application/json' }, body: JSON.stringify({ block: 'plan-card', id: 'post-1', props: { plan: { id: 'a', name: 'Solo', features: [] } }, text: { chooseLabel: 'Choose' } }) });
+    expect(block.status).toBe(200);
+    expect(await block.text()).toContain('data-ir-block="post-1"');
     // The process that draws may fill only so much memory: one large body took it to 900 MB.
     const processes = Bun.spawnSync(['ps', '-axo', 'ppid=,args='], { stdout: 'pipe' }).stdout.toString().split('\n');
     expect(processes.filter(line => line.trim().startsWith(`${running.pid} `)).join('\n')).toContain('--max-old-space-size=512');

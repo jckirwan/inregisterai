@@ -7,6 +7,7 @@ import type { Definition, PageCard } from '@inregister/definition';
 import { pinnedFetch, refusedHost, resolveHost } from './public-address.ts';
 import type { Connect, Resolve } from './public-address.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
+import type { SealedRecord } from './sealed.ts';
 
 /**
  * The registry's own gateway (record 0060, decision 1), for `site-token` APIs only.
@@ -19,19 +20,26 @@ import { RateWindow, addressGroup, clientAddress } from './rate.ts';
  *   token by the names the definition gives. An API's address is set only by a project's owner or the maintainer (0058).
  *   A setting that becomes an API's address later is cleared until an owner sets it as one. An owner's address is for the
  *   APIs that read it when it was set: an API that reads it later waits until an owner sets it again.
- *   `GET` lists the names that are set, never a value. `DELETE` takes them all away.
+ *   `GET` lists the names that are set, never a value. `DELETE` takes them all away. `"expires"` beside them, a time such
+ *   as `2027-01-31T00:00:00Z`, is when the tokens of that request stop being used and are forgotten.
  *
  * Each stored token is bound to the addresses of the APIs that use it when it was set. When any of those changes, in the
  * settings or in the definition, the token is cleared, unless the same request sets it again: a changed address never
  * receives a token that was given for another.
  *
  * Each registry has its own, and each project is a registry of its own: a token works only for the project that set it.
- * Tokens are held in this process only: never written to the definition, the store, the snapshot or `/live`, and never
- * shown back. A registry that starts again has none until they are set again.
+ * Tokens are held in this process, never written to the definition, the snapshot or `/live`, and never shown back. A
+ * registry that starts again has none until they are set again, unless its owner gave `INREGISTER_TOKEN_KEY`: then they are
+ * also kept as one sealed record in the store (record 0136, `sealed.ts`), and read back only when they still go where
+ * they were set to go.
  */
 export const CALLS_A_MINUTE = 120;
 const MOST_VALUE = 4096;
 const MOST_TOKENS_BODY = 16 * 1024;
+/** How long after a save that failed before a request to the gateway tries it again. */
+const SAVE_AGAIN_MS = 30_000;
+/** A time with its zone said, so it means one moment everywhere. */
+const TIME = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d{1,9})?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
 /** Who is asking: any writer of this registry, and whether they are its owner or the maintainer. */
 export interface GatewayAccess {
@@ -42,6 +50,42 @@ export interface GatewayAccess {
 export interface RegistryGateway {
   /** Answers a request under `/gateway`. */
   handle(request: IncomingMessage, response: ServerResponse, rest: readonly string[], access: GatewayAccess): Promise<void>;
+  /** Reads back what was kept, before the first request. With nothing kept it does nothing. */
+  open(): Promise<void>;
+  /** Waits until what was set is saved, and tries once more what could not be. */
+  close(): Promise<void>;
+}
+
+interface HeldToken {
+  readonly value: string;
+  readonly binding: string;
+  /** When it stops being used, in milliseconds since 1970. */
+  readonly expires?: number;
+}
+
+/** What one gateway holds, as its sealed record keeps it. */
+interface Held {
+  readonly secrets: readonly (readonly [string, HeldToken])[];
+  readonly settings: readonly (readonly [string, string])[];
+  readonly addresses: readonly (readonly [string, readonly string[]])[];
+}
+
+/** Reads a record's text back. `undefined` for anything that is not whole: nothing of it is used then. */
+function heldFrom(text: string): Held | undefined {
+  const pairs = (value: unknown, good: (item: unknown) => boolean): boolean => Array.isArray(value) && value.every(item => Array.isArray(item) && item.length === 2 && typeof item[0] === 'string' && good(item[1]));
+  const token = (value: unknown): boolean => {
+    const one = (value ?? {}) as Partial<Record<keyof HeldToken, unknown>>;
+    return typeof one.value === 'string' && typeof one.binding === 'string' && (one.expires === undefined || typeof one.expires === 'number');
+  };
+  try {
+    const read = JSON.parse(text) as Record<string, unknown> | null;
+    if (read?.['v'] !== 1) return undefined;
+    if (!pairs(read['secrets'], token) || !pairs(read['settings'], item => typeof item === 'string')) return undefined;
+    if (!pairs(read['addresses'], item => Array.isArray(item) && item.every(api => typeof api === 'string'))) return undefined;
+    return read as unknown as Held;
+  } catch {
+    return undefined;
+  }
 }
 
 const NO_SUCH_CALL = JSON.stringify({ error: 'There is no such call.' });
@@ -181,6 +225,10 @@ export interface RegistryGatewayOptions {
   readonly definition: () => Definition;
   readonly behindProxy?: boolean;
   readonly log?: (line: string) => void;
+  /** Where what is set is kept past a restart, sealed (record 0136). Left out, it is held in memory only. */
+  readonly kept?: SealedRecord;
+  /** For tests: the clock. */
+  readonly now?: () => number;
   /** How a host is resolved. A test gives a stand-in; the default asks DNS. */
   readonly resolve?: Resolve;
   /** How the checked address is called. A test gives a stand-in; the default is HTTPS pinned to that address. */
@@ -191,7 +239,9 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
   const log = options.log ?? ((): void => undefined);
   const resolve = options.resolve ?? resolveHost;
   const fetchPinned = pinnedFetch(resolve, options.connect);
-  const secrets = new Map<string, { readonly value: string; readonly binding: string }>();
+  const now = options.now ?? Date.now;
+  const { kept } = options;
+  const secrets = new Map<string, HeldToken>();
   const settings = new Map<string, string>();
   /**
    * The settings an owner set while an API used them as its address, so the address was checked, each with the APIs that
@@ -207,23 +257,63 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     response.end(JSON.stringify(body));
   };
 
+  /** Saves happen one at a time, in order. */
+  let saving: Promise<unknown> = Promise.resolve();
+  /** Is there something held that is not saved yet? */
+  let unsaved = false;
+  let triedAt = 0;
+  const held = (): string => JSON.stringify({ v: 1, secrets: [...secrets], settings: [...settings], addresses: [...addresses].map(([name, apis]) => [name, [...apis]]) });
+  /** Saves what is held now, sealed. False when it could not be: it is then tried again later, and what is held still works. */
+  const keep = (): Promise<boolean> => {
+    if (kept === undefined) return Promise.resolve(true);
+    unsaved = true;
+    const job = saving.then(async () => {
+      // An earlier save in the line may have taken this change with it.
+      if (!unsaved) return true;
+      // Before the write, so a change made while it runs is seen as unsaved.
+      unsaved = false;
+      triedAt = now();
+      try {
+        await (secrets.size === 0 && settings.size === 0 ? kept.drop() : kept.write(held()));
+        return true;
+      } catch (problem) {
+        unsaved = true;
+        log(`gateway: what is set for "${kept.name}" could NOT be saved, and will be tried again: ${problem instanceof Error ? problem.message : String(problem)}`);
+        return false;
+      }
+    });
+    saving = job;
+    return job;
+  };
+
   /**
-   * Clears every address no owner set as one, then every token whose APIs or addresses changed since it was set. Says
-   * which tokens, by name. Any writer may change an API (0127), so a value set as an ordinary setting must not become an
+   * Clears every token whose time is over, every address no owner set as one, then every token whose APIs or addresses
+   * changed since it was set. Says which of the last, by name. Any writer may change an API (0127), so a value set as an ordinary setting must not become an
    * address because an API now names it (0058).
    */
-  const unbindChanged = (definition: Definition, keep: ReadonlySet<string> = new Set()): string[] => {
+  const unbindChanged = (definition: Definition, justSet: ReadonlySet<string> = new Set()): string[] => {
+    let touched = false;
+    let over = 0;
+    for (const [name, stored] of secrets) {
+      if (stored.expires === undefined || stored.expires > now()) continue;
+      secrets.delete(name);
+      over += 1;
+    }
+    if (over > 0) log(`gateway: ${over} token(s) cleared, because their time is over`);
     const readers = addressReaders(definition);
     for (const name of siteTokenNames(definition).bases) {
       const approved = addresses.get(name);
       if (approved === undefined) {
-        if (settings.delete(name)) log(`gateway: the setting "${name}" was cleared, because an API now uses it as its address and no owner set it as one`);
+        if (settings.delete(name)) {
+          touched = true;
+          log(`gateway: the setting "${name}" was cleared, because an API now uses it as its address and no owner set it as one`);
+        }
         continue;
       }
-      const now = readers.get(name) ?? [];
+      const reading = readers.get(name) ?? [];
       // An API that stopped reading it, and comes back, is new to it.
-      for (const api of approved) if (!now.includes(api)) approved.delete(api);
-      for (const api of now) {
+      for (const api of approved) if (!reading.includes(api)) touched = approved.delete(api) || touched;
+      for (const api of reading) {
         const said = `${api} ${name}`;
         if (approved.has(api)) waiting.delete(said);
         else if (settings.has(name) && !waiting.has(said)) {
@@ -234,11 +324,12 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     }
     const cleared: string[] = [];
     for (const [name, stored] of secrets) {
-      if (keep.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
+      if (justSet.has(name) || bindingOf(definition, name, settings) === stored.binding) continue;
       secrets.delete(name);
       cleared.push(name);
     }
     if (cleared.length > 0) log(`gateway: ${cleared.length} token(s) cleared, because where they go changed`);
+    if (touched || over > 0 || cleared.length > 0) void keep();
     return cleared;
   };
 
@@ -262,7 +353,15 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     const definition = options.definition();
     const named = siteTokenNames(definition);
     unbindChanged(definition);
-    const listed = (): { secrets: string[]; settings: string[] } => ({ secrets: [...secrets.keys()].filter(name => named.secrets.has(name)).sort(), settings: [...settings.keys()].filter(name => named.settings.has(name)).sort() });
+    const listed = (): { secrets: string[]; settings: string[]; expires?: Record<string, string> } => {
+      const shown = [...secrets.keys()].filter(name => named.secrets.has(name)).sort();
+      const ends = shown.flatMap(name => {
+        const expires = secrets.get(name)?.expires;
+        return expires === undefined ? [] : [[name, new Date(expires).toISOString()] as const];
+      });
+      return { secrets: shown, settings: [...settings.keys()].filter(name => named.settings.has(name)).sort(), ...(ends.length === 0 ? {} : { expires: Object.fromEntries(ends) }) };
+    };
+    const notSaved = (): void => say(response, 503, { error: 'This is done here, but it could not be saved, so a restart would undo it. Send it again.', ...listed() });
     if (request.method === 'GET') return say(response, 200, listed());
     if (request.method === 'DELETE') {
       request.resume();
@@ -272,6 +371,8 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
       settings.clear();
       addresses.clear();
       log('gateway: every token was taken away');
+      // Said only once the kept copy is gone too: a token taken away must not come back with a restart.
+      if (!(await keep())) return notSaved();
       return say(response, 200, { secrets: [], settings: [] });
     }
     if (request.method !== 'PUT') {
@@ -299,6 +400,13 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     if (typeof newSecrets === 'string') return say(response, 400, { error: newSecrets });
     if (typeof newSettings === 'string') return say(response, 400, { error: newSettings });
 
+    const expires = given['expires'];
+    const until = typeof expires === 'string' && TIME.test(expires) ? Date.parse(expires) : Number.NaN;
+    if (expires !== undefined) {
+      if (!(until > now())) return say(response, 400, { error: '"expires" must be a time still to come, with its zone, such as "2027-01-31T00:00:00Z".' });
+      if (!Object.values(newSecrets).some(value => value !== null)) return say(response, 400, { error: '"expires" is for the tokens in the same request, and this one sets none.' });
+    }
+
     // Every value is checked before any is kept, so a refused request changes nothing. A value is never said back.
     for (const [kind, entries, allowed] of [['secret', newSecrets, named.secrets], ['setting', newSettings, named.settings]] as const) {
       for (const [name, value] of Object.entries(entries)) {
@@ -322,6 +430,7 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
       if ('reason' in checked) return say(response, 400, { error: `"${name}" is refused: ${checked.reason}.` });
     }
 
+    const before = held();
     for (const [name, value] of Object.entries(newSettings)) {
       if (value === null) settings.delete(name);
       else settings.set(name, value as string);
@@ -332,15 +441,39 @@ export function createRegistryGateway(options: RegistryGatewayOptions): Registry
     // A token is bound to where it goes as that stands now, after this request's addresses.
     for (const [name, value] of Object.entries(newSecrets)) {
       if (value === null) secrets.delete(name);
-      else secrets.set(name, { value: value as string, binding: bindingOf(definition, name, settings) });
+      else secrets.set(name, { value: value as string, binding: bindingOf(definition, name, settings), ...(expires === undefined ? {} : { expires: until }) });
     }
     const cleared = unbindChanged(definition, new Set(Object.keys(newSecrets)));
     log(`gateway: tokens set (${secrets.size} secret(s), ${settings.size} setting(s))`);
+    if ((unsaved || held() !== before) && !(await keep())) return notSaved();
     return say(response, 200, { ...listed(), ...(cleared.length === 0 ? {} : { cleared: cleared.sort() }) });
   };
 
   return {
+    async open() {
+      if (kept === undefined) return;
+      const found = await kept.read();
+      const read = found.text === undefined ? undefined : heldFrom(found.text);
+      if (found.unreadable === true || (found.text !== undefined && read === undefined)) {
+        // Left where it is, for the key that sealed it, until tokens are set again.
+        log(`gateway: the tokens kept for "${kept.name}" do not open with this INREGISTER_TOKEN_KEY, so none were read. Set them again, or start with the key they were sealed with.`);
+        return;
+      }
+      if (read === undefined) return;
+      for (const [name, stored] of read.secrets) secrets.set(name, stored);
+      for (const [name, value] of read.settings) settings.set(name, value);
+      for (const [name, apis] of read.addresses) addresses.set(name, new Set(apis));
+      // The definition may have changed since: a token is used only where it was set to go.
+      unbindChanged(options.definition());
+      await saving;
+      log(`gateway: ${secrets.size} token(s) and ${settings.size} setting(s) read back for "${kept.name}"`);
+    },
+    async close() {
+      if (unsaved) await keep();
+      await saving;
+    },
     async handle(request, response, rest, access) {
+      if (unsaved && now() - triedAt > SAVE_AGAIN_MS) void keep();
       if (rest.length === 1 && rest[0] === 'tokens') return tokens(request, response, access);
       if (rest[0] !== 'call') {
         request.resume();

@@ -9,6 +9,7 @@ import { mkdirSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { addressToPath } from './address.ts';
 import type { PathRules } from './address.ts';
+import type { SealedStore } from './sealed.ts';
 import type { AuthStore, ClientRecord, LoginBinding, Store, TokenRecord } from './store.ts';
 
 type Value = string | number | null;
@@ -188,6 +189,26 @@ export async function sqliteAuthStore(url: string): Promise<AuthStore> {
     },
     async saveBinding({ login, githubId }) {
       db.run('insert into auth_logins (login, github_id) values (?, ?) on conflict (login) do update set github_id = excluded.github_id', [login, githubId]);
+    },
+    async close() {
+      db.close();
+    },
+  };
+}
+
+/** The gateway's sealed records in a SQLite file, one row for each registry, in a table of their own (record 0136). */
+export async function sqliteSealedStore(url: string): Promise<SealedStore> {
+  const db = await openPrepared(url, ['create table if not exists gateway_sealed (name text primary key, sealed text not null, at text not null)']);
+  return {
+    async load(name) {
+      const row = db.all('select sealed from gateway_sealed where name = ?', [name])[0];
+      return row === undefined ? undefined : String(row['sealed']);
+    },
+    async save(name, sealed) {
+      db.run('insert into gateway_sealed (name, sealed, at) values (?, ?, ?) on conflict (name) do update set sealed = excluded.sealed, at = excluded.at', [name, sealed, new Date().toISOString()]);
+    },
+    async drop(name) {
+      db.run('delete from gateway_sealed where name = ?', [name]);
     },
     async close() {
       db.close();

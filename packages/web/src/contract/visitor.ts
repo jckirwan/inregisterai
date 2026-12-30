@@ -46,6 +46,8 @@ export interface VisitorOptions {
   /** Writes what is being forgotten. No rule of a slice may refuse it (0125). */
   readonly clearing?: Store<ContractState>;
   readonly cache: () => Cache;
+  /** How many fetches the cache has begun. Left out, every call of a visitor who arrives is marked old, also one asked just then. */
+  readonly begun?: () => number;
   readonly client: SessionClient | undefined;
   readonly keepAs: string;
   readonly wait?: number;
@@ -64,6 +66,8 @@ export interface Visitor {
    * again, with no sign-in step, says `routine: true`, and keeps the visitor as they were.
    */
   check(options?: { readonly routine?: boolean }): Promise<VisitorStatus>;
+  /** The layer's own first ask, as it starts. Not made when the site has asked already, so the page starts with one (0148). */
+  start(): void;
   /**
    * Signs out by choice: ends the session at the gateway, then forgets every answer and slice that was the visitor's. It
    * rejects when the session could not be ended; this page has forgotten the visitor all the same.
@@ -150,7 +154,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
   const used = Object.values(apis).some(api => VISITOR_SOURCES.includes(api.session?.source ?? 'none'));
   // A site with no sign-in: nothing is read, nothing joins the store, nothing is asked.
   if (!used) {
-    return { used, status: () => 'signed-out', check: async () => 'signed-out', signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, theirs: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
+    return { used, status: () => 'signed-out', check: async () => 'signed-out', start: () => undefined, signOut: async () => undefined, refused: () => undefined, isVisitorCall: () => false, theirs: () => false, mayHold: () => true, turn: () => 0, screen: next => next, subject: () => undefined, settled: async () => undefined, writes: () => false, keeps: () => false, mayKeep: () => true, asking: () => false, left: () => 0, signal: () => undefined, tag: () => null, close: () => undefined };
   }
   const sourceOfCall = (name: string): string => {
     const api = ownValue(calls, name)?.backend?.api;
@@ -361,6 +365,8 @@ export function createVisitor(options: VisitorOptions): Visitor {
     subject = who;
     writeOwner(who);
     const arrived = status() !== 'signed-in';
+    // Whoever asks as the status changes asks as this visitor already, so it is not asked again below (0148).
+    const asOf = options.begun?.();
     if (arrived) {
       // Kept slices already in the store were held at their starting values: they are read back now, in the same write as
       // the status. A slice that joins later reads its own.
@@ -373,7 +379,7 @@ export function createVisitor(options: VisitorOptions): Visitor {
       if (arrived) channel?.postMessage({ kind: 'signed-in', subject });
     } else if (!told.relayed && told.who !== who) channel?.postMessage({ kind: 'signed-in', subject, relayed: true });
     // What waited for a visitor, or was the last one's, is fetched now.
-    if (arrived) options.cache().invalidate(visitorCalls);
+    if (arrived) options.cache().invalidate(visitorCalls, undefined, asOf);
   };
 
   /** The gateway says no one is signed in. */
@@ -451,6 +457,9 @@ export function createVisitor(options: VisitorOptions): Visitor {
     used,
     status,
     check: given => check(undefined, given?.routine === true),
+    start() {
+      if (asked === 0) void check(undefined);
+    },
     async signOut() {
       end();
       // This page and the other tabs forget first, so a gateway that does not answer keeps nothing on screen.

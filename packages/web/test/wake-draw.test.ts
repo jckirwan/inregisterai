@@ -215,6 +215,353 @@ describe('what a wake does not pay for', () => {
     await page.close();
   });
 
+  /** Wakes the page with a stylesheet of the server's at its top, and says in order what was written and measured, and when it was drawn. */
+  const wokenWithSheet = async (change: () => void): Promise<string[]> => {
+    const page = await open();
+    await page.evaluate(change);
+    const order = await page.evaluate(async () => {
+      const seen: string[] = [];
+      const { target } = window;
+      const sheet = document.createElement('style');
+      sheet.textContent = '[data-ir-server="s1"]{grid-template-columns:none}';
+      target.prepend(sheet);
+      const root = document.documentElement.style;
+      const { setProperty } = CSSStyleDeclaration.prototype;
+      CSSStyleDeclaration.prototype.setProperty = function (name, value, priority) {
+        if (this === root) seen.push(`write ${name}`);
+        setProperty.call(this, name, value, priority);
+      };
+      const { remove, getBoundingClientRect } = Element.prototype;
+      Element.prototype.remove = function () {
+        if (this === sheet) seen.push(target.hasAttribute('data-ir-drawing') && customElements.get('ir-text-field') === undefined ? 'sheet out as it wakes' : 'sheet out as it is drawn');
+        remove.call(this);
+      };
+      Element.prototype.getBoundingClientRect = function () {
+        if (seen.length > 0) seen.push('measure');
+        return getBoundingClientRect.call(this);
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return seen;
+    });
+    await page.close();
+    return order;
+  };
+
+  test("the server's stylesheet goes in the same moment as a bar writes its room, so the page is styled once for both", async () => {
+    const order = await wokenWithSheet(() => undefined);
+    const out = order.indexOf('sheet out as it wakes');
+    expect(out).toBeGreaterThan(0);
+    expect(order[out - 1]).toStartWith('write --ir-bar-');
+    expect(order.filter(one => one.startsWith('sheet out')).length).toBe(1);
+  });
+
+  test('and stays until the page is drawn while a block has no columns of its own', async () => {
+    const order = await wokenWithSheet(() => window.target.querySelector('ir-text')?.setAttribute('data-ir-server', 's1'));
+    expect(order.filter(one => one.startsWith('sheet out'))).toEqual(['sheet out as it is drawn']);
+  });
+
+  test('and the marks its rules are for stay until then on HTML put there while the page wakes', async () => {
+    const page = await open();
+    const seen = await page.evaluate(async () => {
+      const { target } = window;
+      const sheet = '<style>[data-ir-server="s1"]{grid-template-columns:none}</style>';
+      const block = target.querySelector('ir-text') as HTMLElement;
+      block.setAttribute('data-ir-server', 's1');
+      block.style.gridTemplateColumns = '1fr';
+      target.insertAdjacentHTML('afterbegin', sheet);
+      const html = target.innerHTML;
+      const when: string[] = [];
+      const { removeAttribute } = Element.prototype;
+      Element.prototype.removeAttribute = function (name) {
+        if (name === 'data-ir-server') when.push(customElements.get('ir-text-field') === undefined ? 'as it wakes' : 'as it is drawn');
+        removeAttribute.call(this, name);
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      target.innerHTML = html;
+      await new Promise(done => setTimeout(done, 1500));
+      return { when, left: target.querySelectorAll('style,[data-ir-server]').length };
+    });
+    await page.close();
+    expect(seen).toEqual({ when: ['as it is drawn'], left: 0 });
+  });
+
+  test('what is changed on the page after it was read, and before it is drawn, is put right all the same', async () => {
+    for (const many of [false, true]) {
+      const page = await open();
+      const found = await page.evaluate(async many => {
+        const { target } = window;
+        const button = target.querySelector('ir-button > button') as HTMLElement;
+        const text = target.querySelector('ir-text') as HTMLElement;
+        const card = target.querySelector('ir-card') as HTMLElement;
+        const seen: string[] = [];
+        const { observe } = MutationObserver.prototype;
+        MutationObserver.prototype.observe = function (root, options) {
+          observe.call(this, root, options);
+          if (root !== target || options?.attributes !== true || options.childList !== true) return;
+          // The page has just been read. This is after that, and before the turn that draws it.
+          queueMicrotask(() => {
+            seen.push(customElements.get('ir-text-field') === undefined ? 'before the draw' : 'after it');
+            if (many) for (let index = 0; index < 5000; index += 1) target.setAttribute('data-count', String(index));
+            button.setAttribute('role', 'link');
+            button.setAttribute('onclick', 'window.hit = true');
+            text.setAttribute('title', 'Not its own');
+            text.classList.add('not-its-own');
+            card.setAttribute('onclick', 'window.hit = true');
+            card.insertAdjacentHTML('beforeend', '<p onclick="window.hit = true">Not the page\'s</p>');
+            text.insertAdjacentHTML('beforeend', '<b onclick="window.hit = true"></b>');
+          });
+        };
+        window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+        await new Promise(done => setTimeout(done, 1500));
+        return {
+          seen,
+          handlers: target.querySelectorAll('[onclick]').length,
+          role: button.getAttribute('role'),
+          title: text.getAttribute('title'),
+          class: text.classList.contains('not-its-own'),
+          words: card.textContent?.includes("Not the page's"),
+        };
+      }, many);
+      await page.close();
+      expect([many, found]).toEqual([many, { seen: ['before the draw'], handlers: 0, role: null, title: null, class: false, words: false }]);
+    }
+  });
+
+  /** Draws the page in steps, runs `change` once it was read and before it is drawn, and counts the handlers left once it is. */
+  const changedAfterRead = async (change: (target: HTMLElement) => void): Promise<{ early: boolean; inside: number; outside: number; marks: number; settings: number }> => {
+    const page = await open();
+    const found = await page.evaluate(async code => {
+      const { target } = window;
+      let early = false;
+      const { observe } = MutationObserver.prototype;
+      MutationObserver.prototype.observe = function (root, options) {
+        observe.call(this, root, options);
+        if (root !== target || options?.attributes !== true || options.childList !== true) return;
+        queueMicrotask(() => {
+          early = customElements.get('ir-text-field') === undefined;
+          (new Function(`return (${code})`)() as (target: HTMLElement) => void)(target);
+        });
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      const inside = target.querySelectorAll('[onclick]').length;
+      return { early, inside, outside: document.querySelectorAll('[onclick]').length - inside, marks: target.querySelectorAll('[data-ir-place]').length, settings: target.querySelectorAll('[ongoing]').length };
+    }, change.toString());
+    await page.close();
+    return found;
+  };
+
+  test('a handler inside what says it is a place goes, whether or not it still says so when the page is drawn', async () => {
+    const still = await changedAfterRead(target => {
+      target.querySelector('ir-text > *')?.insertAdjacentHTML('beforeend', '<span data-ir-place="x" onclick="window.hit = true"><b onclick="window.hit = true"></b></span>');
+    });
+    expect(still).toEqual({ early: true, inside: 0, outside: 0, marks: 0, settings: 0 });
+    const noMore = await changedAfterRead(target => {
+      target.querySelector('ir-text > *')?.insertAdjacentHTML('beforeend', '<span data-ir-place="x"><b onclick="window.hit = true"></b></span>');
+      queueMicrotask(() => target.querySelector('[data-ir-place="x"]')?.removeAttribute('data-ir-place'));
+    });
+    expect(noMore).toEqual({ early: true, inside: 0, outside: 0, marks: 0, settings: 0 });
+  });
+
+  test('so do the handlers of a crowd of elements, and of an element that is no atom of the page', async () => {
+    const crowd = await changedAfterRead(target => {
+      target.querySelector('ir-text > *')?.insertAdjacentHTML('beforeend', '<b onclick="window.hit = true"></b>'.repeat(1500));
+    });
+    expect(crowd).toEqual({ early: true, inside: 0, outside: 0, marks: 0, settings: 0 });
+    const other = await changedAfterRead(target => {
+      target.querySelector('ir-text > *')?.insertAdjacentHTML('beforeend', '<x-y onclick="window.hit = true"></x-y>');
+    });
+    expect(other).toEqual({ early: true, inside: 0, outside: 0, marks: 0, settings: 0 });
+  });
+
+  test("an element of a company's inside an atom keeps a setting of its own that starts as a handler does", async () => {
+    const lamp = await changedAfterRead(target => {
+      customElements.define('own-lamp', class extends HTMLElement { static readonly observedAttributes = ['ongoing']; });
+      target.querySelector('ir-text > *')?.insertAdjacentHTML('beforeend', '<own-lamp ongoing="yes" onclick="window.hit = true"></own-lamp>');
+    });
+    expect(lamp).toEqual({ early: true, inside: 0, outside: 0, marks: 0, settings: 1 });
+  });
+
+  test('an atom that was changed while it was out of the page is looked at again when it is back', async () => {
+    const page = await open();
+    const found = await page.evaluate(async () => {
+      const { target } = window;
+      // Still asleep: it wakes as the page is drawn.
+      const text = target.querySelector('ir-text-field') as HTMLElement;
+      let back = false;
+      const { observe } = MutationObserver.prototype;
+      MutationObserver.prototype.observe = function (root, options) {
+        observe.call(this, root, options);
+        if (root !== target || options?.attributes !== true || options.childList !== true) return;
+        queueMicrotask(async () => {
+          const spot = document.createComment('');
+          text.replaceWith(spot);
+          // The browser says what changes in what was taken out until its list is handed over, and no longer.
+          await new Promise(done => queueMicrotask(() => done(undefined)));
+          text.removeAttribute('data-ir-atom');
+          text.setAttribute('title', 'Not its own');
+          spot.replaceWith(text);
+          back = customElements.get('ir-text-field') === undefined;
+        });
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return { back, kept: target.contains(text), title: text.getAttribute('title') };
+    });
+    await page.close();
+    expect(found).toEqual({ back: true, kept: true, title: null });
+  });
+
+  test('an atom that says it is a place hides nothing in it, so the page keeps the elements a server drew', async () => {
+    const page = await open();
+    const kept = await page.evaluate(async () => {
+      const { target } = window;
+      const card = target.querySelector('ir-card') as HTMLElement;
+      const inside = card.querySelector('[data-ir-made]');
+      card.setAttribute('data-ir-place', 'x');
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return { inside: inside !== null && target.contains(inside), card: target.contains(card), mark: card.hasAttribute('data-ir-place') };
+    });
+    await page.close();
+    expect(kept).toEqual({ inside: true, card: true, mark: false });
+  });
+
+  test('an element a site takes out of the page before it is drawn keeps its handler', async () => {
+    const moved = await changedAfterRead(target => {
+      const own = document.createElement('button');
+      target.append(own);
+      own.setAttribute('onclick', 'window.ours = true');
+      document.body.append(own);
+    });
+    expect(moved).toEqual({ early: true, inside: 0, outside: 1, marks: 0, settings: 0 });
+  });
+
+  /** Puts calendars on the page as a server drew them, wakes it, and says how many were read ahead, and whether the page was read. */
+  const withCalendars = async (count: number, language: string): Promise<{ ahead: number; read: boolean }> => {
+    const page = await open();
+    const found = await page.evaluate(async ({ count, language }) => {
+      const { target } = window;
+      const crowd = document.createElement('div');
+      crowd.lang = language;
+      crowd.innerHTML = '<ir-day-grid><table><tbody><tr><td data-ir-day="2026-03-02">2</td></tr></tbody></table></ir-day-grid>'.repeat(count);
+      target.append(crowd);
+      let read = false;
+      const ahead = new Set<Element>();
+      const { querySelectorAll } = Element.prototype;
+      Element.prototype.querySelectorAll = function (this: Element, selector: string) {
+        if (this.localName === 'ir-day-grid') ahead.add(this);
+        return querySelectorAll.call(this, selector);
+      } as typeof querySelectorAll;
+      const { observe } = MutationObserver.prototype;
+      MutationObserver.prototype.observe = function (root, options) {
+        observe.call(this, root, options);
+        if (root !== target || options?.attributes !== true || options.childList !== true) return;
+        read = true;
+        // The calendars go before they wake: what is asked here is what was done ahead of that.
+        crowd.remove();
+      };
+      window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      await new Promise(done => setTimeout(done, 1500));
+      return { ahead: ahead.size, read };
+    }, { count, language });
+    await page.close();
+    return found;
+  };
+
+  test('a page stuffed with calendars does not wait for each, and one in a language there is not stops nothing', async () => {
+    const many = await withCalendars(60, 'en');
+    expect(many.read).toBe(true);
+    expect(many.ahead).toBeGreaterThan(0);
+    expect(many.ahead).toBeLessThanOrEqual(4);
+    expect((await withCalendars(1, 'en_US')).read).toBe(true);
+  });
+
+  test('a handler put on the page at the last moment before it is drawn goes, whatever became of the wake', async () => {
+    const page = await open();
+    const found = await page.evaluate(async () => {
+      const { target } = window;
+      const html = target.innerHTML;
+      const name = target.getAttribute('data-ir-page') as string;
+      const options = (): object => ({ page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      const wait = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms));
+      const mark = (): void => target.querySelectorAll('*').forEach(one => one.setAttribute('onclick', 'window.hit = true'));
+      const left = (): number => [target, ...target.querySelectorAll('*')].filter(one => one.hasAttribute('onclick')).length;
+      /** Puts the server's HTML back, as a site that shows it again does. */
+      const again = (): void => {
+        window.forgetPage(target);
+        target.innerHTML = html;
+        target.setAttribute('data-ir-page', name);
+      };
+      /** Marks everything in every turn of the wake, up to the one that draws, which wakes the field. */
+      const markAtDraw = (): void => {
+        const queue = new MessageChannel();
+        queue.port1.onmessage = () => {
+          if (!target.hasAttribute('data-ir-drawing') || customElements.get('ir-text-field') !== undefined) return;
+          mark();
+          queue.port2.postMessage(0);
+        };
+        queue.port2.postMessage(0);
+      };
+      const counts: Record<string, number> = {};
+      window.drawPage(target, options());
+      markAtDraw();
+      await wait(1500);
+      counts.woken = left();
+      counts.atoms = target.querySelectorAll('[data-ir-atom]').length;
+      // The atoms are awake from here on, so each path below is a page put back and taken over again.
+      again();
+      mark();
+      window.drawPage(target, options());
+      await wait(500);
+      counts.forgotten = left();
+      again();
+      window.drawPage(target, options());
+      target.innerHTML = html;
+      mark();
+      window.drawPage(target, { ...options(), inSteps: false });
+      await wait(500);
+      counts.replaced = left();
+      again();
+      target.querySelector('ir-text')?.remove();
+      mark();
+      window.drawPage(target, options());
+      await wait(500);
+      counts['not adopted'] = left();
+      return counts;
+    });
+    await page.close();
+    const { atoms, ...left } = found;
+    expect(atoms).toBeGreaterThan(500);
+    expect(left).toEqual({ woken: 0, forgotten: 0, replaced: 0, 'not adopted': 0 });
+    // A wake cut short: forgotten and put back, or drawn at once, between its turns.
+    for (const cut of ['forget', 'draw'] as const) {
+      const other = await open();
+      const after = await other.evaluate(async cut => {
+        const { target } = window;
+        const html = target.innerHTML;
+        const name = target.getAttribute('data-ir-page') as string;
+        const options = { page: window.PAGE, data: window.data(), status: window.status };
+        window.drawPage(target, { ...options, inSteps: true });
+        // Between the turns of the wake: the first atom has woken, and the page is not drawn.
+        while (customElements.get('ir-text') === undefined) await new Promise(done => setTimeout(done));
+        const early = customElements.get('ir-text-field') === undefined;
+        if (cut === 'forget') {
+          window.forgetPage(target);
+          target.innerHTML = html;
+          target.setAttribute('data-ir-page', name);
+        }
+        target.querySelectorAll('*').forEach(one => one.setAttribute('onclick', 'window.hit = true'));
+        window.drawPage(target, { ...options, inSteps: cut === 'forget' });
+        await new Promise(done => setTimeout(done, 1500));
+        return { early, left: target.querySelectorAll('[onclick]').length };
+      }, cut);
+      expect([cut, after]).toEqual([cut, { early: true, left: 0 }]);
+      await other.close();
+    }
+  });
+
   test('a linked stylesheet is looked through once, and a second copy that comes later is still said', async () => {
     const page = await open();
     const said: string[] = [];

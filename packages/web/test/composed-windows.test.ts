@@ -1,5 +1,6 @@
 import { beforeAll, describe, expect, test } from 'bun:test';
 import { join } from 'node:path';
+import { INVERSE_SETTINGS } from './dark-area-settings.ts';
 import { loadDefinition } from '@inregister/definition';
 
 const SAMPLE = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
@@ -86,8 +87,10 @@ describe('the dialog and the drawer are compositions opened by their handles (00
   });
 
   test('on the inverse surface it swaps the settings for everything inside', () => {
-    has(seen['drawer']?.['classes'], 'ir:bg-ir-surface');
-    expect(seen['drawer']?.['surface']).toBe('var(--inverse-panel)');
+    // Two classes point the settings at the inverse panel's (#530). What a browser draws of them is held in drawer-link.test.ts.
+    has(seen['drawer']?.['classes'], 'ir:bg-ir-surface', 'ir:ir-area', 'ir:ir-inverse');
+    expect(seen['drawer']?.['style']).toBeNull();
+    expect([INVERSE_SETTINGS['--color-overlay'], INVERSE_SETTINGS['--ir-area-fill']]).toEqual(['var(--ir-area-fill)', 'var(--inverse-panel)']);
   });
 
   test('print: show on the use is written on its overlay, so the closed drawer prints its words', () => {

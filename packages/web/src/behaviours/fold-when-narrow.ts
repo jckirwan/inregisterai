@@ -1,3 +1,4 @@
+import { madeIn } from '../blocks/root.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
 /**
@@ -75,13 +76,12 @@ export const behaviour: Behaviour = {
     };
     const apply = (): void => (within === 'container' ? applyContainer() : applyScreen());
     const onPress = (event: Event): void => {
-      if (event.target !== toggle()) return;
+      if (event.composedPath()[0] !== toggle()) return;
       if (within === 'container' || query?.matches === true) context.raise('expand', { open: !open });
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || !open || event.defaultPrevented || !foldedNow()) return;
-      const target = event.target instanceof Node ? event.target : null;
-      if (target === null || !(element.contains(target) || toggle()?.contains(target) === true)) return;
+      if (!madeIn(event, element) && !madeIn(event, toggle())) return;
       event.preventDefault();
       context.raise('expand', { open: false });
       control()?.focus();

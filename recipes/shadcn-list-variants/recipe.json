@@ -1,0 +1,7 @@
+{
+  "name": "shadcn-list-variants",
+  "matches": [],
+  "parity": null,
+  "reason": "A look of the product, not of a library, so there is nothing to match.",
+  "notes": "A variant set for the list atom. shadcn/ui has no component for a list, only a style on its typography page."
+}

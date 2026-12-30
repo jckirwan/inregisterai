@@ -2,6 +2,7 @@ import { behaviour as anchorPosition } from '../behaviours/anchor-position.ts';
 import type { Attached, BehaviourContext } from '../behaviours/behaviour.ts';
 import { TIP_LOOK } from './floating.ts';
 import { readTime } from './hold.ts';
+import { holdsFocus, madeIn } from './root.ts';
 
 /** How long the box waits under a resting pointer when the brand does not say (`--tip-wait`), as a tooltip does. */
 const WAIT = 300;
@@ -35,7 +36,7 @@ export class ReasonTip {
   readonly #heard: readonly (readonly [string, (event: Event) => void])[] = [
     // Over what the block drew, not the empty room beside it: a field is as wide as its line.
     ['pointerover', event => (event as PointerEvent).pointerType === 'touch' || this.#emptyRoom(event.target) || this.#later(true)],
-    ['pointerleave', event => (event as PointerEvent).pointerType === 'touch' || this.#host.contains(document.activeElement) || this.#later(false)],
+    ['pointerleave', event => (event as PointerEvent).pointerType === 'touch' || holdsFocus(this.#host) || this.#later(false)],
     ['pointerdown', event => (event as PointerEvent).pointerType !== 'touch' || this.#show(true)],
     ['focusin', () => this.#show(true)],
     ['focusout', () => this.#show(false)],
@@ -48,7 +49,7 @@ export class ReasonTip {
   }
 
   readonly #away = (event: Event): void => {
-    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !this.#host.contains(event.target as Node)) this.#show(false);
+    if (event instanceof KeyboardEvent ? event.key === 'Escape' : !madeIn(event, this.#host)) this.#show(false);
   };
 
   #later(open: boolean): void {

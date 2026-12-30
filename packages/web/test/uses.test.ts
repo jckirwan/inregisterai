@@ -55,6 +55,7 @@ describe('what a page is drawn from', () => {
       d => void (entries(d)['deep'] = card('deep', 'block', [], { purpose: 'changed' })),
       d => void (words(d)['en'] = { ...words(d)['en'], 'home.title': 'Changed' }),
       d => void ((d.manifest as unknown as { brands: string[] }).brands = ['a', 'b']),
+      d => void ((d.manifest as unknown as { defaultRegion: string }).defaultRegion = 'NZ'),
     ];
     for (const edit of edits) {
       const next = base();

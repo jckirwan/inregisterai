@@ -1,0 +1,33 @@
+{
+  "story": "An AI tool wrote a whole card in code: a picture, a heading and two paragraphs beside a list. It called it an atom and gave a reason for each element in alsoMakes. A reason is not enough: what joins atoms is a composition.",
+  "entries": [
+    {
+      "name": "offer",
+      "level": "atom",
+      "kind": "coded",
+      "purpose": "An offer.",
+      "targets": {
+        "web": "offer.ts"
+      },
+      "control": "span",
+      "alsoMakes": {
+        "img": "The picture of the offer.",
+        "h3": "The name of the offer.",
+        "p": "What the offer says.",
+        "ul": "What the offer holds."
+      },
+      "text": {
+        "label": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "The name of the offer."
+        }
+      }
+    }
+  ],
+  "sources": {
+    "offer": {
+      "web": "import { IrBlock, reflect } from '@inregister/release/core';\n\nexport class IrOffer extends IrBlock {\n  static readonly observedAttributes = ['label'] as const;\n\n  protected override update(): void {\n    const box = this.inner('span');\n    const title = document.createElement('h3');\n    title.textContent = this.getAttribute('label') ?? '';\n    box.replaceChildren(document.createElement('img'), title, document.createElement('p'), document.createElement('ul'));\n  }\n}\n\nreflect(IrOffer);\n"
+    }
+  }
+}

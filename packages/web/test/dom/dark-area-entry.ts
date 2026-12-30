@@ -1,7 +1,7 @@
 /** The page `dark-area.test.ts` loads in Chromium: every button and toggle button on the page, in an inverse panel, in a band and in a filled section. */
 import { defineBlocks } from '../../src/index.ts';
 import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
-import { paintSurface } from '../../src/blocks/panel.ts';
+import { surfaceClasses } from '../../src/blocks/panel.ts';
 import '../../../../registered/band/web.ts';
 
 registerOwnBlocks();
@@ -106,7 +106,8 @@ function toggles(area: string): HTMLElement[] {
 function inversePanel(area: string, children: readonly HTMLElement[]): HTMLElement {
   const holder = document.createElement('div');
   const inner = document.createElement('div');
-  paintSurface(inner, 'inverse', '');
+  inner.dataset['irPage'] = 'inner';
+  inner.className = surfaceClasses('inverse', '');
   inner.style.backgroundColor = 'var(--color-surface)';
   inner.style.color = 'var(--color-text)';
   inner.append(...children);
@@ -116,7 +117,8 @@ function inversePanel(area: string, children: readonly HTMLElement[]): HTMLEleme
 
 const holder = document.createElement('div');
 const panel = document.createElement('div');
-paintSurface(panel, 'inverse', '');
+panel.dataset['irPage'] = 'panel';
+panel.className = surfaceClasses('inverse', '');
 // What the class a panel is painted with draws. The class itself is only styled inside a block.
 panel.style.backgroundColor = 'var(--color-surface)';
 panel.style.color = 'var(--color-text)';

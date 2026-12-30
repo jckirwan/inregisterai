@@ -1,4 +1,4 @@
-import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, heldKinds, isExtent, isPlace, kindFault, kindWords, settingTakes, stepReads, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
+import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, PAPER, followsTooFar, composite, contrastOfColours, gradientStops, heldKinds, isExtent, isPlace, kindFault, kindWords, offStep, settingTakes, stepReads, measureContrast, parseColour, referencesIn, resolveToken, ownValue, writtenSettings } from '@inregister/definition';
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
@@ -10,6 +10,7 @@ import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
+import { pressFloors } from './press-floors.ts';
 import { worstOverAnything } from './behind.ts';
 import { raisedFloor } from './contrast.ts';
 import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
@@ -43,6 +44,7 @@ import { WASH_DIRECTIONS, washPoints } from './wash-gradient.ts';
  * IR531 a `--site-*-hsl` setting is not three HSL numbers, which the site wraps in `hsl()` (0099)
  * IR536 a brand writes a value that is not of the setting's kind (0129)
  * IR537 an optional setting says no kind, or not all of it (0129)
+ * IR548 (warning) a length typed between two of its setting's steps (0138)
  * IR535 (warning) a field's own size is under 16px on a phone, where an iPhone zooms in (0117); it is raised in field-look-floors.ts
  * IR528 a button that keeps its own fill has words that cannot be read on it (#350); it is raised in button-floors.ts
  * IR533 (warning) a tone in a filled stack, which is not drawn there (0090); it is raised in button-floors.ts
@@ -114,6 +116,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const hover = toggleHoverFloors(definition, tokens);
   const onRows = { ...tokens, ...rows.tints };
   const onHover = { ...tokens, ...hover.tints };
+  const press = pressFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
     ...at(tokens, [...definition.floors, ...fields]),
@@ -122,6 +125,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
     ...at(tokens, navFloors(definition, tokens)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
+    ...at({ ...tokens, ...press.tints }, press.floors, true),
     ...at(onRows, tickFloors(ticks, tokens, shared, rowLooks), true),
   ];
   return { floors, hover };
@@ -429,6 +433,19 @@ function readByLibraryScale(definition: Definition, name: string): boolean {
   });
 }
 
+/** IR548: a length typed for a setting lands on one of its steps. A warning, so a brand written before steps still passes. */
+function checkStep(name: string, written: string, rules: readonly KindRule[], fallback: string | undefined, from: string, out: Problem[]): void {
+  const where = `brands/${from}.css: ${name}`;
+  if (out.some(one => one.code === 'IR548' && one.where === where)) return;
+  for (const rule of rules) {
+    const off = offStep(rule, written, fallback);
+    if (off === undefined) continue;
+    const place = from === 'shared' ? 'the shared settings' : `brand "${from}"`;
+    out.push(warning('IR548', `In ${place}, "${name}" has the length ${off.typed}, which is between two steps. It goes in steps of ${rule.step}.`, where, `Write ${off.near[0]} or ${off.near[1]}, or point it at a setting, such as var(--space-2).`));
+    return;
+  }
+}
+
 /** IR536: a value a brand writes for a held setting, its own or the shared file's, is of the setting's kind. */
 function checkValues(id: string, own: Tokens, definition: Definition, held: ReadonlyMap<string, readonly KindRule[]>, out: Problem[]): void {
   for (const [name, rules] of held) {
@@ -436,7 +453,11 @@ function checkValues(id: string, own: Tokens, definition: Definition, held: Read
     const tokens = ownValue(definition.brands, id) ?? {};
     const fallback = ownValue(definition.optionalSettings, name)?.default;
     const setting = written === undefined ? undefined : rules.find(rule => !settingTakes(rule, written, definition, tokens, fallback));
-    if (written === undefined || setting === undefined) continue;
+    if (written === undefined) continue;
+    if (setting === undefined) {
+      checkStep(name, written, rules, fallback, ownValue(own, name) === undefined ? 'shared' : id, out);
+      continue;
+    }
     // A value that only points at one already refused as unsafe is told there.
     const whole = referencesIn(written).length === 0 ? undefined : resolveToken('--', { ...tokens, '--': written }, definition.sharedTokens);
     if (whole !== undefined && unsafeBrandText(name, whole, setting.kind) !== undefined) continue;

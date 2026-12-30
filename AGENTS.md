@@ -67,7 +67,9 @@ bun test                    # or bun run test:shards: the same tests in shards s
 bun run a11y                # WCAG 2.2 AA gate, for any change a person can see; its groups run side by side
 bun run keys                # keyboard and ARIA of switch, popover, menu and pagination in Chromium
 bun run sheet-cost          # the atoms' stylesheet stays cheap on a very large page, in Chromium
+bun run parity              # each recipe's parity figures, measured again beside the library's component, in Chromium
 bun run live-site           # the site following a local registry over /live, in Chromium: no page error, no blank page
+bun run sign-in --keycloak  # both sign-in recipes with a real provider, Keycloak in a container, in Chromium. Needs Docker
 bun run state-cost          # a state change touches only the parts that read it, within tools/state-cost/budgets.json, in Chromium
 bun run idle-cost           # a page left alone comes to rest, within tools/idle-cost/budgets.json, in Chromium
 bun run wake-cost           # waking a page a server drew, on a slow phone, within tools/wake-cost/budgets.json, in Chromium
@@ -93,5 +95,6 @@ Report the real output of these, not what you expect them to say. The sharded ru
 - One exception, where matching is the job. Recipes, `recipe.json`, variant sets and the migrate tool, with the bridge it writes into a site, may name the kit and the component they match, and give its measured figures ([0062](docs/decisions/0062-the-product-ships-atoms-and-recipes.md), [0063](docs/decisions/0063-a-variant-is-a-named-look-for-one-block.md)). No copied code, there or anywhere.
   - The MCP `find` description in `packages/service/src/mcp.ts` says recipes match shadcn/ui or MUI. That is how a tool finds one. Keep it.
   - The layout atoms `container`, `columns` and `masonry` name Tailwind's breakpoints and its way of writing columns, on purpose: a writer needs the format.
+  - `tools/parity` measures recipes against the kits, so it names them and imports their components when it runs. It keeps none of their code ([0166](docs/decisions/0166-parity-is-measured-in-the-repository.md)).
   - `tools/kit-names/kit-names.test.ts` searches the definition and the product's code. Docs and decision records may discuss kits.
 - No text typed into a block, and no colour or size typed into one. Words come from content, looks from brand settings.

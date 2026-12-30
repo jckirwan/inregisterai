@@ -45,6 +45,10 @@ services:
       # the site builds again with what changed. It works like a key: never commit it.
       - key: INREGISTER_BUILD_HOOK
         sync: false
+      # Keeps the gateway's site tokens in the database, sealed, so a restart does not lose them. 32 random bytes in
+      # base64: openssl rand -base64 32. Leave it empty to hold them in memory only.
+      - key: INREGISTER_TOKEN_KEY
+        sync: false
       # Render puts a proxy in front of the service, which adds the caller's address as the last X-Forwarded-For entry.
       - key: INREGISTER_BEHIND_PROXY
         value: 1

@@ -1,0 +1,18 @@
+{
+  "name": "mui-table-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "Table",
+      "importFrom": "@mui/material/Table",
+      "parity": null,
+      "reason": "No page compares it yet.",
+      "props": {
+        "size=medium, small": "table variant: mui.medium, mui.small"
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "No page compares it yet.",
+  "notes": "A variant set for the table atom, for a plain table. A data grid takes its room from the brand."
+}

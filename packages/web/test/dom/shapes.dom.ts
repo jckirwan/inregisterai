@@ -24,10 +24,10 @@ const list = (element: Element | null): string[] => [...(element?.classList ?? [
 
 const avatar = make('avatar', { name: 'Ada', initials: 'A', width: 'thumb', round: 'card' });
 const plainAvatar = make('avatar', { name: 'Ada', initials: 'A' });
-const photo = make('avatar', { name: 'Ada', src: 'http://localhost/a.png', width: 'icon' });
+const photo = make('avatar', { name: 'Ada', src: '/a.png', width: 'icon' });
 const box = make('ratio-box', { ratio: 'portrait', round: 'card', cap: 'screen' });
 const plainBox = make('ratio-box', {});
-const video = make('video', { label: 'Demo', src: 'http://localhost/a.mp4', ratio: 'square', fit: 'cover', round: 'none' });
+const video = make('video', { label: 'Demo', src: '/a.mp4', ratio: 'square', fit: 'cover', round: 'none' });
 const typed = make('avatar', { name: 'Ada', initials: 'A', width: '300px' });
 
 const layer = make('layer', {});

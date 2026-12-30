@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
-import { paintSurface } from './panel.ts';
+import { passComing } from './whole-page.ts';
+import { surfaceClasses } from './panel.ts';
 
 const STICKS = ['top', 'bottom'] as const;
 
@@ -10,12 +11,6 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
   top: 'ir:[inset-block-start:0] ir:[border-block-end-width:var(--rule-width)]',
   bottom: 'ir:[inset-block-end:0] ir:[border-block-start-width:var(--rule-width)]',
 };
-
-/** The room a phone keeps for itself, which a bar at a corner stays clear of. */
-const SAFE = {
-  'inset-block-end': 'env(safe-area-inset-bottom, 0px)',
-  'margin-inline-end': 'max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px))',
-} as const;
 
 /**
  * `ir-bar`: a bar fixed to the top or the bottom of the page while the rest scrolls. Props: `stick`, `hug`, `bare`, `edge`, `surface`, `padding`, `paddinginline`,
@@ -50,16 +45,12 @@ export class IrBar extends IrBlock {
     const hug = this.flag('hug');
     // Filled buttons bring their own surface, so the page may show round them, and a press beside them reaches it (0122).
     const bare = hug && this.flag('bare');
-    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : paintSurface(this, step, 'ir:bg-ir-surface');
-    const corner = hug ? 'ir:ms-auto ir:w-fit ir:max-w-full' : '';
-    // Off a phone's own strips: the one at the bottom, and, held sideways, the one at the side. Elsewhere both are 0. Important,
-    // as a release's utilities are.
-    for (const [name, room] of Object.entries(SAFE)) {
-      if (hug && (name !== 'inset-block-end' || this.#edge === 'bottom')) this.style.setProperty(name, room, 'important');
-      else this.style.removeProperty(name);
-    }
+    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : surfaceClasses(step, 'ir:bg-ir-surface');
+    // Off a phone's own strips: the one at the side when it hugs a corner, and the one at the bottom when it is there.
+    const corner = hug ? 'ir:ms-auto ir:w-fit ir:max-w-full ir:ir-off-side' : '';
+    const foot = hug && this.#edge === 'bottom';
     const stick = this.choice('edge', EDGES, hug ? 'none' : 'line') === 'none' ? STICK_CLASSES[this.#edge].split(' ')[0] : STICK_CLASSES[this.#edge];
-    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
+    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${foot ? stick?.replace('ir:[inset-block-end:0]', 'ir:ir-off-foot') : stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
       IrBar.#watch ??= new ResizeObserver(entries => {
         const bars = entries.map(one => one.target as IrBar).filter(bar => bar.isConnected);
@@ -88,7 +79,9 @@ export class IrBar extends IrBlock {
   #tell(room: string): void {
     const page = document.documentElement.style;
     // Every element inherits this, so it is written only when it changes.
-    if (page.getPropertyValue(`--ir-bar-${this.#edge}`) !== room) page.setProperty(`--ir-bar-${this.#edge}`, room);
+    if (page.getPropertyValue(`--ir-bar-${this.#edge}`) === room) return;
+    page.setProperty(`--ir-bar-${this.#edge}`, room);
+    passComing();
   }
 
   /** Gives the room back when the bar leaves or moves to the other edge. */

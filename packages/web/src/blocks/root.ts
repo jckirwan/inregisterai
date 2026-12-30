@@ -13,3 +13,16 @@ export function rootOf(node: Node): Document | ShadowRoot {
 export function focusedIn(node: Node): Element | null {
   return rootOf(node).activeElement;
 }
+
+/**
+ * Whether an event was made in an element, or in a part it holds. For what listens on the document: the target it sees is the host
+ * of the part the event was made in, so the event's own path is read. Ask while the event is being heard; after that it has none.
+ */
+export function madeIn(event: Event, element: Element | null | undefined): boolean {
+  return element !== null && element !== undefined && event.composedPath().includes(element);
+}
+
+/** Whether focus is in an element, or in a part it holds, whose host then counts as the element with focus. */
+export function holdsFocus(element: Element): boolean {
+  return element.contains(focusedIn(element));
+}

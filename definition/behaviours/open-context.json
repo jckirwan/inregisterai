@@ -1,0 +1,22 @@
+{
+  "name": "open-context",
+  "kind": "behaviour",
+  "purpose": "The ways a person asks for the menu of a thing itself: the second button of a mouse, the menu key, Shift with F10, and a finger held on it. Each raises openmenu, which the page answers as it answers a press on the menu's own button, so there is one menu. The browser's own menu stays on a link, in a field and on words the person has chosen.",
+  "aliases": ["context-menu", "right-click", "long-press"],
+  "targets": { "web": "../../packages/web/src/behaviours/open-context.ts" },
+  "reads": {
+    "button": { "type": "handle", "required": true, "press": true, "description": "The button that opens the same menu, which is always there." }
+  },
+  "raises": { "openmenu": {} },
+  "keys": ["ContextMenu", "Shift+F10"],
+  "gestures": ["hold"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The menu key and Shift with F10 open it, and so does the button." },
+    {
+      "criterion": "2.5.1",
+      "name": "Pointer Gestures",
+      "how": "A hold and a second press are never the only way.",
+      "alternative": "The button it reads, seen beside the thing, which opens the same menu with one press."
+    }
+  ]
+}

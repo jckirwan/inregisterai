@@ -1,5 +1,6 @@
 /** The site's own following and theme picker, over a socket the test speaks for. Built for the browser by `brand-reads.test.ts`. */
 import { createRoot } from 'react-dom/client';
+import { nameOfBrands } from '../../src/own-address.ts';
 
 const sockets: FakeSocket[] = [];
 
@@ -20,7 +21,7 @@ class FakeSocket extends EventTarget {
 
 Object.assign(window, {
   // The site's build writes this address in. Here it is read as the site starts.
-  process: { env: { INREGISTER_URL: 'http://registry.test' } },
+  process: { env: { INREGISTER_URL: 'http://registry.test', BUILT_BRANDS: nameOfBrands(document.querySelector('style')?.textContent ?? '') } },
   WebSocket: FakeSocket,
   sendBrands(css: string, way: 'parts' | 'whole'): void {
     for (const socket of sockets) {

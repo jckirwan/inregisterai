@@ -1,0 +1,27 @@
+{
+  "name": "mui-table-variants",
+  "kind": "variants",
+  "block": "table",
+  "as": "mui",
+  "purpose": "The MUI table sizes as named looks of the table atom: medium and small.",
+  "aliases": [
+    "dense table",
+    "mui table"
+  ],
+  "variants": {
+    "medium": {
+      "purpose": "Tall rows.",
+      "settings": {
+        "paddingblock": 4,
+        "paddinginline": 4
+      }
+    },
+    "small": {
+      "purpose": "Low rows, for many of them on one screen.",
+      "settings": {
+        "paddingblock": 1,
+        "paddinginline": 4
+      }
+    }
+  }
+}

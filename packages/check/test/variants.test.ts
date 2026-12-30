@@ -54,6 +54,18 @@ describe('variants (0063): named looks that point only at brand settings and ste
     expect(codes(withSet(set({ tone: 'danger' }, 'alert', 'severe')))).toEqual(['IR175']);
   });
 
+  test('a variant may give a field its look, a fixed choice, and no other block one', () => {
+    for (const block of ['text-field', 'text-area', 'number-field', 'date-field', 'time-field', 'select']) {
+      for (const look of ['outlined', 'filled', 'underlined']) expect({ block, look, found: codes(withSet(set({ look }, block))) }).toEqual({ block, look, found: [] });
+    }
+    // Bare needs a placeholder on the use, which a variant cannot hold.
+    const bare = withSet(set({ look: 'bare' }, 'text-field'));
+    expect(codes(bare)).toEqual(['IR175']);
+    expect(bare[0]?.fix).toContain('on the use');
+    expect(codes(withSet(set({ look: 'steps' }, 'list')))).toEqual(['IR175']);
+    expect(codes(withSet(set({ look: 'button' }, 'outside-link')))).toEqual(['IR175']);
+  });
+
   test('IR175 a variant that names a step the scale does not have', () => {
     expect(codes(withSet(set({ wash: 'sparkly' })))).toEqual(['IR175']);
   });

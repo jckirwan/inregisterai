@@ -1,4 +1,4 @@
-import { ALLOWED_HEADERS, isAllowedHeader, isBind, isRead, isPage, isShaped, provides, schemaAt, sentAs, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
+import { ALLOWED_HEADERS, fileFields, isAllowedHeader, isBind, isRead, isPage, isShaped, provides, schemaAt, sentAs, sliceOfPath, STATE_KEEPS, validate, ownValue } from '@inregister/definition';
 import type { Action, Bind, Call, Definition, PageCard, Schema } from '@inregister/definition';
 import { error, plainIssues, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -48,10 +48,15 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR673 a call with no method and path names no API, or a call with them also says whether it reads (record 0096)
  * IR670 a visitor's value reaches a slice not marked as theirs (session.ts, record 0092)
  * IR686 a canned answer in contract/mock/ does not fit what its call returns, or is for a call there is not
+ * IR687 a call's `changes.version` is not a number at the top of what the call returns (record 0148)
+ * IR688 an action whose call writes, and that `invalidates` a call with `changes`, gives no `version`, or an action's `version` is not a number, or a list of numbers, at the top of what its writing call returns, or has no call to compare it with (record 0148)
+ * IR689 a call has `changes` and does not say where its version is (record 0148)
+ * IR690 a file is somewhere other than the top of what a writing call takes, so it would be kept, drawn or lost (record 0158)
  */
 export function checkContract(definition: Definition): Problem[] {
   const out = problemList();
   checkCalls(definition, out);
+  checkFiles(definition, out);
   checkApis(definition, out);
   checkReferences(definition, out);
   checkMaps(definition, out);
@@ -94,6 +99,130 @@ function checkMocks(definition: Definition, out: Problem[]): void {
   }
 }
 
+const isNumber = (field: Schema | undefined): boolean => field?.type === 'integer' || field?.type === 'number';
+const isNumbers = (field: Schema | undefined): boolean => field?.type === 'array' && isNumber(field.items);
+
+/** The fields at the top of an answer that can say a version. An answer that is a list has no fields, so it has none. */
+function versionFields(returns: Schema, fits: (field: Schema | undefined) => boolean): string[] {
+  const fields = returns.type === 'object' ? (returns.properties ?? {}) : {};
+  return Object.keys(fields).filter(name => fits(ownValue(fields, name)));
+}
+
+/** Why a field cannot be the one an answer says its version in. Undefined when it can. */
+function versionFault(version: unknown, returns: Schema, fits: (field: Schema | undefined) => boolean, kind: string): string | undefined {
+  if (typeof version !== 'string') return 'which is not the name of a field';
+  if (versionFields(returns, fits).includes(version)) return undefined;
+  if (returns.type !== 'object') return 'but what it returns is not an object with fields, so it has no place for one';
+  return ownValue(returns.properties, version) === undefined ? 'but what it returns has no such field at the top' : `but that field is not ${kind}`;
+}
+
+/** What a writer does to give a reading call a version: in the contract, and in the backend. */
+function versionFix(name: string, call: Call): string {
+  const fits = versionFields(call.returns, isNumber);
+  const by = Array.isArray(call.changes?.by) ? JSON.stringify(call.changes.by) : '[]';
+  const field = fits[0] ?? 'version';
+  const named = `write "changes": { "by": ${by}, "version": "${field}" }`;
+  const sends = 'The backend must give a whole number, 0 or more, that grows with every change to that answer, and send the same number as "version" with POST /changed.';
+  if (fits.length > 0) return `If ${quoteList(fits)} holds the version of the data, ${named}. ${sends}`;
+  const wrap = call.returns.type === 'object' ? 'Add "version": "integer" at the top of "returns"' : 'Have the call return an object, such as { "items": [...], "version": "integer" } in place of the list, and bind pages to the list inside it';
+  return `${wrap}, and ${named} on "${name}". ${sends} If the backend cannot, take "changes" out: the answer is then asked for again when its "fresh" time has passed.`;
+}
+
+/** The field a reading call says its version in. A page compares it with the version the backend signals, so a call followed live has one. */
+function checkVersion(name: string, call: Call, where: string, out: Problem[]): void {
+  // A call that does not say what it returns is told so on its own (IR674).
+  if (call.returns === undefined) return;
+  const version: unknown = call.changes?.version;
+  if (version === undefined) {
+    out.push(error('IR689', `The call "${name}" says the backend can tell it changed, but not where its answer says which version it is, so a page cannot know which change it has.`, `${where}.changes`, versionFix(name, call)));
+    return;
+  }
+  const fault = versionFault(version, call.returns, isNumber, 'a number');
+  if (fault !== undefined) out.push(error('IR687', `The call "${name}" says the version of its data is in ${JSON.stringify(version)}, ${fault}.`, `${where}.changes.version`, versionFix(name, call)));
+}
+
+/** The field an action's answer says the versions of its change in. They are compared with the answers of the calls it makes old. */
+function checkActionVersion(name: string, action: Action, calls: Readonly<Record<string, Call>>, where: string, out: Problem[]): void {
+  const version: unknown = action.version;
+  const say = (message: string, fix: string): void => void out.push(error('IR688', message, `${where}.version`, fix));
+  const takeOut = 'Or take "version" out.';
+  const followed = (action.invalidates ?? []).filter(one => ownValue(calls, one)?.changes !== undefined);
+  const call = action.call === undefined ? undefined : ownValue(calls, action.call);
+  const fits = (field: Schema | undefined): boolean => isNumber(field) || isNumbers(field);
+  const sends = 'The backend must answer with the version its own change made, or a list with the version of every entry it changed: the same numbers it sends with POST /changed.';
+  if (version === undefined) {
+    // An action that changes only what the page holds, or only reads, makes no version.
+    if (call === undefined || call.returns === undefined || isRead(call) || followed.length === 0) return;
+    const [field] = versionFields(call.returns, fits);
+    const add = field === undefined ? `Add "version": "integer" (or ["integer"] for several entries) at the top of what "${action.call ?? ''}" returns, and write "version": "version" on the action.` : `If "${field}" holds it, write "version": "${field}" on the action.`;
+    return say(`The action "${name}" makes ${quoteList(followed)} out of date, which the backend also signals, but does not say which version its change made. A page would ask twice for one change.`, `${add} ${sends}`);
+  }
+  if (action.call === undefined) return say(`The action "${name}" says which version its change made, but it makes no call, so there is no answer to read it from.`, `Name the "call" that makes the change. ${takeOut}`);
+  // A call that is not there, or does not say what it returns, is told so on its own (IR605, IR674).
+  if (call === undefined || call.returns === undefined) return;
+  if (isRead(call)) return say(`The action "${name}" says which version its change made, but its call "${action.call}" only reads, so it changes nothing.`, `Put "version" on an action whose call writes. ${takeOut}`);
+  const fault = versionFault(version, call.returns, fits, 'a number or a list of numbers');
+  if (fault !== undefined) {
+    const named = versionFields(call.returns, fits);
+    const fix = named.length === 0 ? `Add "version": "integer" (or ["integer"] for several entries) at the top of what "${action.call}" returns, and name it.` : `Name the field at the top of the answer that holds it: ${quoteList(named)}.`;
+    return say(`The action "${name}" says the version its change made is in ${JSON.stringify(version)} of what "${action.call}" returns, ${fault}.`, `${fix} ${sends}`);
+  }
+  const old = action.invalidates ?? [];
+  if (old.length === 0) return say(`The action "${name}" says which version its change made, but it makes no call out of date, so there is nothing to compare it with.`, `Name the reading calls it changes in "invalidates". ${takeOut}`);
+  if (followed.length > 0) return;
+  say(`The action "${name}" says which version its change made, but the backend signals no call in its "invalidates", so there is nothing to compare it with.`, `Give ${quoteList(old)} a "changes" with a "version", such as "changes": { "by": [], "version": "version" }. ${takeOut}`);
+}
+
+/** Where in a shape a file is, as a dotted path, or nothing. */
+function fileIn(shape: unknown, at = ''): string | undefined {
+  if (typeof shape !== 'object' || shape === null) return undefined;
+  const { type, properties, items, values } = shape as Schema;
+  if (type === 'file') return at;
+  const inner: (readonly [string, unknown])[] = [...Object.entries(properties ?? {}), ['[]', items], ['[key]', values]];
+  for (const [name, one] of inner) {
+    const found = fileIn(one, at === '' ? name : `${at}.${name}`);
+    if (found !== undefined) return found;
+  }
+  return undefined;
+}
+
+/** A file goes from a form to a call that writes, and nowhere else: not into state, a setting, an answer or an address. */
+function checkFiles(definition: Definition, out: Problem[]): void {
+  const { calls, actions, state, maps, backend } = definition.contract;
+  const fix = 'Give the file to a call that writes, at the top of its "takes", such as "takes": { "cv": "file" }. The page needs no more than a "file-field" with that "name": the call is handed the file as it is sent. To show it later, have the backend store it and answer with its address.';
+  const refuse = (what: string, shape: unknown, where: string): void => {
+    const found = fileIn(shape);
+    if (found !== undefined) out.push(error('IR690', `${what} has a file${found === '' ? '' : ` in "${found}"`}, and only a call that writes can take one.`, where, fix));
+  };
+  for (const [name, call] of Object.entries(calls)) {
+    const where = `contract/calls.json: ${name}`;
+    refuse(`What the call "${name}" returns`, call.returns, `${where}.returns`);
+    const fields = fileFields(call.takes);
+    const rest = Object.fromEntries(Object.entries(call.takes?.properties ?? {}).filter(([field]) => !fields.includes(field)));
+    refuse(`Inside a group or a list, what the call "${name}" takes`, { ...call.takes, properties: rest }, `${where}.takes`);
+    if (fields.length === 0) continue;
+    const { method, path } = sentAs(call);
+    if (isRead(call) || ['GET', 'HEAD', 'DELETE'].includes(method)) {
+      out.push(error('IR690', `The call "${name}" takes the file "${fields[0] ?? ''}", but it ${isRead(call) ? 'only reads' : `is a ${method}, which carries what it takes in its address`}.`, `${where}.takes.${fields[0] ?? ''}`, 'Send a file with a call that writes, by POST, PUT or PATCH, or with "reads": false.'));
+    }
+    const blank = fields.find(field => path.includes(`{${field}}`));
+    if (blank !== undefined) out.push(error('IR690', `The call "${name}" puts the file "${blank}" in its path.`, `${where}.takes.${blank}`, 'Take the file out of the path. It is sent beside the rest of the input.'));
+  }
+  for (const [path, operations] of Object.entries(backend.paths)) {
+    for (const [method, operation] of Object.entries(operations)) refuse(`What ${method.toUpperCase()} ${path} returns`, operation.returns, `contract/backend.json: ${path}.${method}.returns`);
+  }
+  for (const [name, action] of Object.entries(actions)) refuse(`What the action "${name}" takes`, action.takes, `${fileOf(definition, 'actions', name)}: actions.${name}.takes`);
+  for (const [name, slice] of Object.entries(state)) refuse(`The shared state "${name}"`, slice.shape, `${fileOf(definition, 'slices', name)}: slices.${name}.shape`);
+  for (const [name, map] of Object.entries(maps ?? {})) refuse(`What the map "${name}" gives`, map.shape, `contract/maps.json: ${name}.shape`);
+  for (const [name, helper] of Object.entries(definition.helpers)) for (const part of ['value', 'takes', 'returns'] as const) refuse(`The helper "${name}"`, helper[part], `helpers.json: ${name}.${part}`);
+  for (const card of allCards(definition)) {
+    if (isPage(card)) continue;
+    refuse(`A setting of "${card.name}"`, card.props, `${card.file}: props`);
+    for (const [event, shape] of Object.entries(card.events ?? {})) refuse(`The event "${event}" of "${card.name}"`, shape, `${card.file}: events.${event}`);
+    for (const [local, value] of Object.entries(card.local ?? {})) refuse(`The local value "${local}" of "${card.name}"`, value.shape, `${card.file}: local.${local}`);
+  }
+}
+
 /** The cache: what a call may say about itself, and which actions may touch it. */
 function checkCache(definition: Definition, out: Problem[]): void {
   const calls = definition.contract.calls;
@@ -104,7 +233,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
       if (!isRead(call)) {
         out.push(error('IR628', `The call "${name}" says the backend can tell it changed, but it does not read, so nothing is cached for it.`, `${where}.changes`, 'Put "changes" only on a call that reads (GET, or "reads": true).'));
       } else if (!Array.isArray(by) || by.some(field => typeof field !== 'string')) {
-        out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"] }, or an empty list for "all of it".'));
+        out.push(error('IR628', `The call "${name}" has a "changes" whose "by" is not a list of field names.`, `${where}.changes.by`, 'Write "changes": { "by": ["teamId"], "version": "version" }, or an empty list for "all of it".'));
       } else {
         for (const field of by) {
           if (ownValue(call.takes?.properties, field) === undefined) {
@@ -112,6 +241,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
           }
         }
       }
+      if (isRead(call)) checkVersion(name, call, where, out);
     }
     if (call.fresh !== undefined && !(typeof call.fresh === 'number' && Number.isFinite(call.fresh) && call.fresh >= 0 && call.fresh <= 86400)) {
       out.push(error('IR623', `The call "${name}" has "fresh" set to ${JSON.stringify(call.fresh)}, which is outside 0 to 86400 seconds.`, `${where}.fresh`, 'Use a number of seconds from 0 to 86400.'));
@@ -138,6 +268,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
           out.push(error('IR622', `The action "${name}" says it makes "${wanted}" out of date, but that call does not read, so nothing is cached for it.`, `${where}.invalidates`, 'Name a call that reads (GET, or "reads": true) from contract/calls.json.'));
         }
       }
+      checkActionVersion(name, action, calls, where, out);
     }
   }
   if (definition.manifest.rtk === true) {

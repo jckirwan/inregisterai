@@ -8,7 +8,7 @@ The definition is the design system written down once, as plain files. Everythin
 
 ```text
 definition/
-  inregister.json          brands, languages, defaults, targets, and folders of registrations kept elsewhere
+  inregister.json          brands, languages, regions, defaults, targets, and folders of registrations kept elsewhere
   left-out.json            things kept off the shared list on purpose (optional)
   app-words.json           word keys the app's own code reads, so the check counts them as used (optional)
   locks.json               settings the application owner locked on compositions, each with a reason (optional; only the maintainer changes it through the door; see The owner locks a setting)
@@ -84,6 +84,8 @@ Each scale in `brands/scales.json` says its `kind`, with the same words as an op
 A value is read with every `var()` followed. A shadow step takes a shadow itself (`0 2px 8px rgb(0 0 0 / 0.2)`, `inset` and more than one layer allowed, or `none`). A value of another kind is refused (IR536). A scale with no kind is refused (IR537), and so is an optional setting that says a kind its scale already says. A step added later, in a file or through the registry, takes what its scale takes. A change through the registry cannot change what a scale says ([0127](decisions/0127-scale-steps-apis-and-maps-register-through-the-door.md)).
 
 ### The settings every brand sets
+
+A length that names no scale may say a `step` too, such as `"step": "2px"`, in a fixed unit. A length typed for it is a whole number of steps, or the check warns (IR548). `em`, `ch` and shares of the screen are not held. A `step` on another kind, or beside a `scale`, is refused (IR537).
 
 A setting every brand must set, that no scale's step reads, gets its kind from the base's `brands/kinds.json`, with the same words: `"--card-shadow": { "kind": "shadow" }`. A release ships the file. A setting of your own that the product never reads takes any safe text, unless your own `brands/kinds.json` gives it a kind. That file cannot change a kind the product gives (IR100) or repeat one a scale or `optional.json` says (IR537). `--palette-*` values are free, and are held where a setting uses them.
 
@@ -256,7 +258,7 @@ Each folder is read like `atoms/`: every `.json` file in it is a card. In the sa
 
 `postGenerate` in `inregister.json` is a command to run after each accepted `register`, from the definition folder, once the generated files are written. Use it for your own steps, such as types or a bundle: `"postGenerate": "bun run build:types"`. It runs on its own, so the answer to the change does not wait for it, and it gets a short list of environment variables (`PATH`, `HOME` and the like, with `INREGISTER_VERSION` and, with `--out`, `INREGISTER_OUT_DIR`), not the service's own. How it ended is said in the log, and the change stays in whatever it does. It runs only when you start the registry on your own machine with `--run-post-generate`. That flag is refused with `--public` and when `INREGISTER_HOSTS` is set, because the command is a shell command.
 
-`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
+`targets` in `inregister.json` lists the targets the company ships to. `generate` writes only those: `web/` for `web`, and `swift/`, `maui/` and `laravel/` for the phones. With no `targets`, it writes all of them. `wordpress/`, for [a WordPress site](wordpress.md), is written only when `wordpress` is named. When a target is dropped from the list, the next run removes the files it wrote earlier for that target and leaves every other file alone.
 
 ### Rules for a coded entry
 
@@ -277,10 +279,11 @@ Only atoms are coded ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-
 | IR719 | A site's atom for a control one of the product's atoms already makes. The message names the atom to compose |
 | IR720 | A coded card above atom level |
 | IR721 | An atom's code makes an `ir-` element, so another atom or another of itself. Write a composition that places both ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
+| IR723 | A site's own atom that draws what the product's atoms already are, whatever its `alsoMakes` says: a whole atom (`h3`, `img`, `video`, `form`, `nav`...), parts of two atoms (`p` and `li`), or a plain element given a role such as `button` or `heading`. A chart may list the parts of one, such as `ul` and `li` for its figures. Write a composition that places both ([0137](decisions/0137-a-sites-atom-and-also-makes.md)) |
 
 IR703, IR704, IR705, IR710 and IR711 read what a coded block was made from. They are gone, and their numbers are not used again.
 
-The check reads the code as text, with patterns. It does not run it, and it does not follow what the file imports.
+The check reads the code as text, with patterns. It does not run it. It reads the files the code imports from its own folder too.
 
 ### Other names
 
@@ -454,6 +457,18 @@ A page is drawn at once. Each call it lists under `data` answers on its own, and
 
 A failed call never leaves a part busy: its status becomes `error`, and the parts that read its data stay empty. A call gives up after its `wait`.
 
+#### What a person is told about a call
+
+What is said while a call waits, when it fails and when it found nothing are words of the page, like any other. They have no names of their own, as a constraint's words have ([0140](decisions/0140-messages-apart-from-constraints.md)): "no orders yet" and "no one matches that name" are both an empty list, and only the page knows which it means.
+
+| What happened | Drawn when | Say it with |
+|---|---|---|
+| Waiting | `{ "@status.people": "equals", "to": "pending" }` | `busy`, with a `label` |
+| Failed | `{ "@status.people": "equals", "to": "error" }` | `alert`, with a way to try again when there is one |
+| Found nothing | `{ "@data.people": "equals", "to": [] }` | `text` or a block of your own. It reads the data, so it is not drawn before the answer is there |
+
+They follow the registry as every word does: change one there and each open page changes, in each language. A composition used on many pages takes them as text slots, such as `loading` and `failed` on the `paged-list` recipe.
+
 ### Shared state is read by pages only
 
 Library blocks and composites take what they need as props. They never read shared state themselves. A page reads it and passes it down:
@@ -508,6 +523,57 @@ In the long form it is `"on": { "press": [{ "action": "team.save" }, { "set": { 
 - **Each step reads the page as it is when it runs.** A `raise` after a `set` carries the new value.
 - A `close` or a `set` to false in a list counts as the way out of a `trap-focus` (IR153), and a `raise` in a list counts as raising the event (IR155).
 - An empty list, or a list inside a list, is refused (IR160).
+
+### When a step acts
+
+A step may say when it acts, beside what it does ([0156](decisions/0156-when-a-step-acts-copy-share-and-focus-after-a-move.md)). A search box can hold what is typed at once, and ask once the person pauses:
+
+```json
+{ "text-field": { "name": "words", "label": "#books.search", "behaviours": [{ "live-value": { "value": "@local.words" } }],
+  "on value": [{ "set": { "local.words": "@event.value" } }, { "debounce": 300, "books.search": { "words": "@event.value" } }] } }
+```
+
+- `debounce` acts once the event has been quiet for that long. `throttle` acts at once, then at most once in that time. `delay` acts that long after each event. Each is in milliseconds, from 100 to 2000, and a step has one of them.
+- `"once": true` acts the first time only, for as long as the block is drawn. It goes alone or with one of the three.
+- An action that takes nothing is written with an empty group: `{ "debounce": 300, "books.refresh": {} }`.
+- A step that waits does not hold up the steps after it. It reads the page as it is when it acts, and does nothing if its block or its page has gone. So save what must not be lost on `change` or on a press.
+- A press never waits, and a window never opens or closes late (IR161). For something that goes by itself, use `timed-dismiss`.
+
+### Copy and share
+
+Two behaviours for a button. `copy-text` copies the words it reads. `share-link` opens the device's own way to share a link, or copies it where there is none. Each says what came of it, so the page can say so in a live region:
+
+```json
+{ "button": { "label": "@text.copy", "behaviours": [{ "copy-text": { "text": "@props.code" } }],
+  "on copied": { "set": { "local.said": "copied" } }, "on failed": { "set": { "local.said": "failed" } } } }
+```
+
+### Which behaviour does what
+
+The whole list, with the behaviour, the atom or the browser that does each thing, is in record [0165](decisions/0165-the-whole-list-of-behaviours.md). Each behaviour's reads, events and keys are in [the behaviours reference](reference/behaviours.md). To see one at work, start from its recipe:
+
+| To do this | Behaviour | Recipe |
+|---|---|---|
+| Arrows through a tree | `tree-keys` | `tree` |
+| Tick a range of rows with Shift | `tick-range` | `data-grid` |
+| Turn typed words into tags, and take one away by a key | `tag-entry`, `remove-item` | `tag-field` |
+| Open a menu by a second press or a held finger | `open-context` | `context-menu` |
+| Move the buttons that do not fit into a menu | `fold-overflow` | `action-row` |
+| Make a picture larger and move it | `pan-zoom` | `zoom-picture` |
+| Send a card from one list to another | `move-between` | `board` |
+| Change how two parts share their width | `resize-parts` | `split-view` |
+| Say how many letters are left | `count-left` | `counted-text-area` |
+| Ask before unsaved work is lost | `hold-unsaved` | `edit-form` |
+| List what is wrong in a form | `gather-errors` | `checked-form` |
+| Mark the link to the section in view | `mark-in-view` | `page-contents` |
+| Add more to a list by a button | `show-added` | `load-more-list` |
+| Warn before time runs out, and give more | `time-left` | `time-limit` |
+| Fill the screen, and keep it on | `full-screen`, `keep-awake` | `stage` |
+| Two ends of a range that cannot cross | `keep-apart` | `range-slider` |
+| Change words in place | `edit-keys` | `inline-edit` |
+| Drop or paste a file | `drop-files` | `drop-zone` |
+
+A drag, a swipe or a held finger is never the only way. Each of these has a button or a key that does the same.
 
 ### Buttons that share one save
 
@@ -586,7 +652,7 @@ A small closed set of helpers works on lists, numbers, groups and yes or no ([00
 
 | Kind | Helpers |
 |---|---|
-| Lists | `kept` and `dropped` (the items whose key is, or is not, among `keys`), `added` (the items of `with` put at the end, none twice), `keys`, `count`, `taken` (part of a list, `from` a place for a `count`), `total`, `at`; and `holds`, `holds-all`, `holds-part`, `toggled`, `moved`, `ordered`, `place-of` |
+| Lists | `kept` and `dropped` (the items whose key is, or is not, among `keys`), `added` (the items of `with` put at the end, none twice), `keys`, `count`, `taken` (part of a list, `from` a place for a `count`), `total` (of the numbers in a list, or of one field of its items with `of`), `grouped` (`by` a field, with a `total` of another in each group), `at`; and `holds`, `holds-all`, `holds-part`, `toggled`, `moved`, `ordered`, `place-of` |
 | Numbers | `plus` (`by`, then held between `least` and `most`), `compare` (`is` one of below, at-most, above, at-least, `than` another) |
 | Groups | `at` (a field by its `key`), `with-field` (one field set `to` a value) |
 | Yes or no | `not`, `equals`, `match` |
@@ -676,6 +742,20 @@ Every language must have every key. A word with number forms must give every for
 
 The product has words of its own, in English, Spanish and French: `format.missing`, `format.ordinal`, and `constraint.<rule>` for every rule. They are under every definition ([0139](decisions/0139-the-base-of-words-is-the-products.md)), so a site need not write them. Give your own under the same key, or under `constraint.<name>` for one constraint, to say it your way. In a language the product does not ship, write them yourself.
 
+### Regions
+
+Dates, money and numbers are written for the reader's region as well as the language: 3 February in New Zealand, February 3 in the United States. Say in `inregister.json` which regions you write for, and which one a page is for when nobody gives it one ([0164](decisions/0164-regions-register-through-the-door.md)):
+
+```json
+{ "regions": ["NZ", "AU", "US"], "defaultRegion": "NZ" }
+```
+
+- Both may be left out. Then the language alone decides.
+- A region is two capital letters (`GB`, not `UK`), or the three digits of a wider area, such as `419` for Latin America. A code that is not one, or one listed twice, is refused (IR228). So is a default that is not listed (IR229).
+- The reader's own region wins: `<ir-page region="AU">`, or `region` in `renderPage` and on a server. A region you did not list is still written for.
+- A region changes how a value is written, never which words are shown. For other words, add a language such as `pt-BR`.
+- A region is the reader's or the page's, never a brand's ([0054](decisions/0054-a-fourth-layer-content-language-and-region.md)).
+
 ### Words the app's own code reads
 
 The check warns about a word nothing uses (IR214). It knows the words pages, composites and images ask for. It cannot see the words an app's own code reads, such as the label of a menu the app draws itself. List those in `app-words.json`, at the top of the definition:
@@ -737,8 +817,10 @@ The numbers are in `packages/definition/src/responsive.ts`, and a test proves th
 
 - `backend.json` is the backend's own description of its paths. It is not part of the product. The frontend's `returns` and `takes` must agree with it. A path with `"returns": {}` is known to exist and says nothing about its answer yet, so nothing is compared with it, and the check warns (IR675). A migration draft writes it so. Every call in `calls.json` says what it `returns`, or `{}` while that is not known (IR674).
 - A call's `backend.path` may hold `{blanks}`, such as `/v2/team/members/{id}`. The generated client fills each from the field of the same name in what the call takes (so `takes` must have it as a required field, or the check says IR613), and does not send that field again. What is left goes in the query string for GET, HEAD and DELETE, and in the JSON body for the rest. A path starts with one `/` and has no backslash, space, `#` or `.` and `..` step (IR685). It is added to the client's `baseUrl`, or to the API's address, and the call is sent only under it.
+- A call that writes may take files: see [sending files](#sending-files).
 - A call that fails throws an `ApiError` from the generated client. It has `.status` (the HTTP status) and `.call` (the call's name).
 - A success with no body, such as a 204, is an empty answer, `{}`. It is held to `returns` like any other, so give such a call `"returns": { "type": "object" }`.
+- `changes` says the backend may tell that a reading call's data changed. `by` lists the fields of what it takes that pick out an entry, and `[]` means there is one entry. `version` names the field at the top of `returns` that holds the version of the data, a whole number that grows with every change (IR687, IR689): `"changes": { "by": ["teamId"], "version": "version" }`. A page that holds the version a signal is about does not ask again ([how](using-in-a-site.md#the-backend-contract-client)).
 - `headers` names the headers a call sends. Each is filled from what the site gives when it makes the client, never typed into the definition: `{ "$secret": "cms.token", "prefix": "Bearer " }` for a token, `{ "$setting": "cms.locale" }` for anything anyone may see. A header typed in is refused (IR632).
 - `fixed` names values a call always sends, such as a content type or an order: `"fixed": { "content_type": "post", "order": "-sys.createdAt" }`. A fixed value is plain, or a setting (`{ "$setting": "cms.space" }`). It may fill a `{blank}` in the path. A secret is never a fixed value, because it would go in the address or the body, and a field is either fixed or taken, not both (IR634).
 
@@ -805,6 +887,7 @@ Each piece of the app is an owner, and has one file, `state/<owner>.json`. The f
 
 - **Every name starts with the owner's name.** A slice is the owner (`cart`) or `<owner>.<name>` (`cart.draft`); an action is `<owner>.<name>` (`cart.add`). One name has one owner (IR614, IR626). Names are plain, with at most one dot in a slice name (IR612).
 - **An action changes only its own owner's state** (IR620). When it has done its own `sets` and `call`, the layer runs each action in `runs`, activating that owner first if it is cold. `with` binds what the run action takes the way `sets` binds values (`args.<name>` or `result.<path>`). To affect another owner it runs that owner's action with `runs`: `"runs": [{ "action": "cart.empty", "with": {} }]`. A run action may not itself have `runs`, and an owner may not run its own actions (IR627).
+- An action's `version` stands beside its `invalidates` and names the field at the top of its call's `returns` that holds the version its change made: a whole number, or a list of them when it changes several entries (IR688): `"team.add": { "call": "team.add", "invalidates": ["team.list"], "version": "version" }`. An action whose call writes needs it when `invalidates` names a call with `changes`, and takes none otherwise.
 - `wait` (optional, 100 to 15000 milliseconds, default 5000) is the most a caller waits for the owner to activate (IR623). `code` (optional) is a module beside the file. It stands alone, so it imports nothing relative (IR631).
 - **An owner never sets its own tier** (IR616). `state/tiers.json` lists the `always` owners, such as `{ "always": ["session"] }`; a page adds the page tier with `activates` on its card; everything else loads when asked for by name. Through the door only the maintainer's sign-in may change the tiers file (IR901).
 - A page may list `"activates": [...]` and `"warms": [...]`. Each item is a name (a slice, a field of one, or an action), never an owner. A name nobody declares is refused (IR615). `activates` makes the owners active when the page is reached. `warms` only downloads their code at idle and runs nothing.
@@ -873,7 +956,7 @@ A field is matched by its `name`, so the page says nothing new.
 
 #### Files
 
-A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. A file is never part of a call's JSON, so the call need not take that name. `required` and the two lengths may stand beside it, and count the files.
+A file rule goes on the `name` of a `file-field`: `"must": { "cv": ["apply.need-cv", "apply.pdf"] }`. To send the file, the action's call takes that name as a [`file`](#sending-files). `required` and the two lengths may stand beside it, and count the files.
 
 A file's kind is the type the browser gives it, which it reads from the file's name. A file with no type is refused. This is for the person's sake only: **the backend must check the kind and the size again.**
 
@@ -884,6 +967,21 @@ A slice says it the same way, on its own fields: `"must": { "day": ["booking.fro
 - A field's starting value is always taken at run time, so clearing a slice, a sign-out above all, is never refused. A starting value that is not empty fits the rules (IR682). `matches` is not for a slice (IR681), since its two fields could never be changed one at a time.
 
 A site that makes its own layer gives it `constraints: definition.contract.constraints`.
+
+### Sending files
+
+A call that writes may take a file, or a list of files ([0158](decisions/0158-a-call-may-send-files.md)):
+
+```json
+{ "jobs.apply": { "purpose": "Applies for a job.", "backend": { "method": "POST", "path": "/jobs/{job}/applications" }, "takes": { "job": "string", "note?": "string", "cv": "file", "more?": ["file"] }, "returns": { "id": "string" } } }
+```
+
+- Put a `file-field` with that `name` in the form. The file chosen goes with the call as the action is run. Nothing else is written on the page.
+- It is sent as `multipart/form-data`: each field is a part, and each file is one. A connector gets the files in `files` and the form in `form`, and no `body`.
+- `file` goes only at the top of what a writing call takes (IR690). A file is never kept in state, in storage or in the API cache. To show it later, have the backend store it and answer with its address.
+- A site's own code may give a file too, such as one dropped on the page: `layer.run({ action, args: { cv: file } })`. The action's `must` judges it as it does a chosen one.
+- For a call whose token the gateway adds, see [files through the gateway](sign-in.md#files-through-the-gateway).
+- The backend checks the kind and the size again, looks at what is in the file, and never uses the name it came with as a path.
 
 ### Keeping fields in the page's address
 
@@ -1017,7 +1115,8 @@ A `form` raises `submit`, and a node ties that to a named action the way `press`
 | `web/release.ts` | Only when the definition is built on a released library: the release's core, re-exported from inside the output folder, so the definition's own code can import it from here. The core only, so a site's own block loads no atom it does not use |
 | `web/sources.css` | Tells Tailwind to read the class names in web code kept in a `registerFrom` folder |
 | `registry/card.schema.json` | A JSON Schema for a card in the shorthand, for editors |
-| `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form (Laravel: words and scales only). Swift and MAUI carry a brand's [dark side](brands.md#the-dark-side-outside-the-web). Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `swift/`, `maui/`, `laravel/` | Brand settings and words in each platform's form (Laravel: words and scales only). Swift and MAUI carry a brand's [dark side](brands.md#the-dark-side-outside-the-web) and its [more contrast sides](brands.md#more-contrast-outside-the-web). Words with number forms are listed in `PHONES-NOTE.txt` and left out |
+| `wordpress/` | Only when `targets` names `wordpress`: a block type and a form for each composition an editor can use, and each brand as `theme.json` data ([guide](wordpress.md)) |
 | `contract/names.ts`, `client.ts` | Typed names (with `HelperName`), and a plain client with `ApiError` |
 | `contract/rtk.ts` | The same contract on Redux Toolkit. Written only when `inregister.json` has `"rtk": true`, because it needs `@reduxjs/toolkit` |
 

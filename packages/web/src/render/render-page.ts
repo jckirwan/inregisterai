@@ -3,8 +3,9 @@ import { constraintMessage } from '../contract/messages.ts';
 import { drawRest, startsAtTop, steps } from './steps.ts';
 import { ownValue } from '../own.ts';
 import { validate } from '@inregister/definition/schema';
-import { defineRegistered } from '../blocks/register.ts';
-import { wakeInTurns } from './wake.ts';
+import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register.ts';
+import { redrawMoved } from '../blocks/early.ts';
+import { nextTurn, wakeInTurns } from './wake.ts';
 import { defaultDefinition, drawingWith } from '../defaults.ts';
 import type { WebDefinition, WebPageCard } from '../definition.ts';
 import { findPage, isRightToLeft } from '../lookup.ts';
@@ -18,8 +19,10 @@ import type { CallStatus, Live } from './bindings.ts';
 import { arrange } from './arrange.ts';
 import { paintBehind } from './behind.ts';
 import { keepFocus } from './keep-focus.ts';
+import { followMove } from './page-focus.ts';
 import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
+import { asDrawn, dropLook, takeLook, whileTaking } from './as-drawn.ts';
 import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
@@ -79,6 +82,11 @@ export interface RenderPageOptions {
    * the same mark until it is. The handle works meanwhile: what it is told is what the page is drawn with.
    */
   readonly inSteps?: boolean;
+  /**
+   * The id of the block this drawing is, among others on one page (0149). `drawBlock` sets it. The ids of the parts are made from it,
+   * so the same composition drawn twice shares none.
+   */
+  readonly at?: string;
 }
 
 /** The page root's own look: the brand's text colour and body type, and the brand's colours for selected words. */
@@ -170,13 +178,19 @@ export interface Typed {
   readonly focused: string | undefined;
 }
 
-/** A field is known by its name and its place among the fields with that name. */
+/** A field is known by its name and its place among the fields with that name, in the order of the page. */
 type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+
+/** The named controls under `root`, in the page's order. Those in a part's own shadow root (0051) come where the part is (issue 440). */
+function controlsIn(root: ParentNode): Control[] {
+  const found = root.querySelectorAll<HTMLElement>('input[name], select[name], textarea[name], [data-ir-part]');
+  return [...found].flatMap(one => (one.hasAttribute('data-ir-part') ? (one.shadowRoot === null ? [] : controlsIn(one.shadowRoot)) : [one as Control]));
+}
 
 function fieldKeys(target: HTMLElement): Map<string, Control> {
   const seen = new Map<string, number>();
   const keyed = new Map<string, Control>();
-  for (const input of target.querySelectorAll<Control>('input[name], select[name], textarea[name]')) {
+  for (const input of controlsIn(target)) {
     const nth = seen.get(input.name) ?? 0;
     seen.set(input.name, nth + 1);
     keyed.set(`${input.name}#${nth}`, input);
@@ -210,17 +224,21 @@ function changedSince(input: Control): boolean {
     return options.some(option => option.selected !== (marked ? option.defaultSelected : option === first));
   }
   if (input instanceof HTMLTextAreaElement) return input.value !== input.defaultValue;
+  if (input.checked !== input.defaultChecked) return true;
+  // What it holds is what its HTML says, letter for letter.
+  if (input.value === input.defaultValue) return false;
   // A slider or a colour with no value in its HTML starts at one of the browser's own, which a new control with the same limits shows.
   const start = document.createElement('input');
   for (const name of ['type', 'min', 'max', 'step', 'value']) if (input.hasAttribute(name)) start.setAttribute(name, input.getAttribute(name) ?? '');
-  return input.value !== start.value || input.checked !== input.defaultChecked;
+  return input.value !== start.value;
 }
 
 /**
  * What is in the controls of `target`, to give back once it is drawn again. With `served`, `target` holds HTML a server sent, and
- * only what the reader changed there is kept: the rest is what the server gave, and the page may know better by now.
+ * only what the reader changed there is kept: the rest is what the server gave, and the page may know better by now. `given` is what
+ * its controls held as they woke, for one that woke while another page was drawn.
  */
-export function keepTyped(target: HTMLElement, served = false): Typed {
+export function keepTyped(target: HTMLElement, served = false, given?: Typed['values']): Typed {
   const values = new Map<string, { value: string; checked: boolean | undefined }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
@@ -228,9 +246,11 @@ export function keepTyped(target: HTMLElement, served = false): Typed {
     if (input instanceof HTMLInputElement && input.type === 'file') continue;
     // A password, a hidden value or a one-time code is never kept: the visitor types it again (security review 1).
     if (isSecretField(input)) continue;
-    if (input === focusedIn(target)) focused = key;
-    if (served && !changedSince(input)) continue;
-    values.set(key, { value: input.value, checked: input instanceof HTMLInputElement ? input.checked : undefined });
+    if (input === focusedIn(input)) focused = key;
+    const checked = input instanceof HTMLInputElement ? input.checked : undefined;
+    const woke = given?.get(key);
+    if (served && (woke === undefined ? !changedSince(input) : woke.value === input.value && woke.checked === checked)) continue;
+    values.set(key, { value: input.value, checked });
   }
   return { values, focused };
 }
@@ -245,6 +265,27 @@ export function restoreTyped(target: HTMLElement, typed: Typed, newer?: WeakSet<
     }
     if (key === typed.focused) input.focus();
   }
+}
+
+/** What the controls of a page a server drew held as they woke, when another page's drawing woke them (0149). */
+const wokeWith = new WeakMap<HTMLElement, Typed['values']>();
+
+/**
+ * A browser defines an atom for the whole document, so the first page drawn wakes the fields of every other one a server drew there,
+ * such as the next block of a post (0149), and a field draws its control again as it wakes. Call this before the atoms are defined, and
+ * what it gives after: what a reader typed in the others goes back, and is still told apart from what the server gave.
+ */
+function keepBeside(target: HTMLElement): () => void {
+  const names = globalThis.customElements;
+  if (names === undefined || [...registeredBlocks().keys()].every(name => names.get(blockTag(name)) !== undefined)) return () => undefined;
+  const others = [...document.querySelectorAll<HTMLElement>('[data-ir-page]')].filter(one => !target.contains(one) && !mounted.has(one));
+  const kept = others.map(one => [one, keepTyped(one, true)] as const);
+  return () => {
+    for (const [one, typed] of kept) {
+      wokeWith.set(one, keepTyped(one).values);
+      restoreTyped(one, typed);
+    }
+  };
 }
 
 /** A page that has been drawn, and keeps itself up to date with shared state and with its calls as they answer. */
@@ -292,9 +333,9 @@ function constraintsFor({ source, language }: Drawing): { constraints?: Readonly
 /** The page's own scope: its content, its data, where each call is, and shared state. */
 function pageScope(held: Mounted): Scope {
   // A page is the top-level composition: the parts it names have the page's name and no place above them (0053).
-  const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: '', depth: handleDepths(held.composition ?? []) };
+  const handles = { registry: held.drawing.source.manifest.name, composition: held.page, place: held.drawing.at, depth: handleDepths(held.composition ?? []) };
   const overlays = held.drawing.overlays;
-  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: '', repeat: [], language: held.drawing.language, ...constraintsFor(held.drawing), address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
+  return { props: {}, text: {}, content: held.content, data: held.live.data, state: held.live.state, status: held.live.status, vars: {}, slots: {}, handles, place: held.drawing.at, repeat: [], language: held.drawing.language, ...constraintsFor(held.drawing), address: addressLinks(held.drawing.source, held.card, held.live.state, held.search ?? (typeof window === 'undefined' ? '' : window.location?.search ?? '')), ...(overlays === undefined ? {} : { overlays }) };
 }
 
 /** How many walks one change may ask for, one after another, before the page stops asking. */
@@ -310,6 +351,8 @@ function refresh(target: HTMLElement, held: Mounted): void {
     held.again = true;
     return;
   }
+  // This walk is the one that was asked for, if one was waiting.
+  if (held.drawing.walks === 'asked') held.drawing.walks = 'held';
   const refocus = keepFocus(target, (held.drawing.ways ??= []));
   held.walking = true;
   try {
@@ -343,18 +386,31 @@ const following = new WeakMap<Drawing, () => void>();
  * walked, as for shared state, and only what now reads differently changes.
  */
 function follow(target: HTMLElement, drawing: Drawing): void {
-  drawing.refresh = () => {
+  const walkNow = (): void => {
     const current = mounted.get(target);
     if (current?.drawing === drawing) refresh(target, current);
+  };
+  drawing.catchUp = walkNow;
+  drawing.refresh = () => {
+    if (drawing.walks === undefined) walkNow();
+    else drawing.walks = 'asked';
   };
   const stack = drawing.overlays;
   if (stack === undefined) return;
   const stop = stack.subscribe(() => {
     // A page whose element has left the document stops following, so a stack outlives no page.
     if (!target.isConnected) stop();
-    else drawing.refresh?.();
+    // A window opens and closes at once, whatever else waits.
+    else walkNow();
   });
   following.set(drawing, stop);
+}
+
+/** Lets go of a drawing that failed before its page was there, so the next one on the same elements is the only one that answers. */
+function giveUp(drawing: Drawing): void {
+  drawing.failed = true;
+  following.get(drawing)?.();
+  detachBehaviours(drawing.behaving);
 }
 
 /**
@@ -362,6 +418,7 @@ function follow(target: HTMLElement, drawing: Drawing): void {
  * happen. The next drawing there starts from nothing.
  */
 export function forgetPage(target: HTMLElement): void {
+  dropLook(target);
   if (waking.delete(target)) {
     setMark(target, 'data-ir-drawing', undefined);
     target.replaceChildren();
@@ -401,7 +458,7 @@ const visitorsLeft = (options: RenderPageOptions): number => departuresIn(option
 function endWaking(target: HTMLElement, held: Waking): void {
   if (waking.get(target) !== held) return;
   waking.delete(target);
-  held.drawn = drawNow(target, held.options);
+  held.drawn = drawNow(target, held.options, undefined, true);
 }
 
 /**
@@ -445,6 +502,13 @@ function wakingHandle(target: HTMLElement, held: Waking, page: WebPageCard): Dra
   };
 }
 
+/** Makes the walk that what a first draw set off asked for, if it asked, and has each later change walk the page at once again. */
+function endHold(drawing: Drawing): void {
+  const asked = drawing.walks === 'asked';
+  drawing.walks = undefined;
+  if (asked) drawing.refresh?.();
+}
+
 /**
  * Draws a page from the definition into `target`, and gives a handle to keep it up to date.
  *
@@ -480,26 +544,42 @@ export function drawPage(target: HTMLElement, options: RenderPageOptions, drew?:
     }
   }
   waking.delete(target);
+  // A visitor who was shown left while it woke: what the server drew for them goes, with what was typed on it, as in `renew`.
+  const left = before !== undefined && visitorsLeft(before.options) !== visitorsLeft(options);
+  if (left) {
+    target.replaceChildren();
+    delete target.dataset.irPage;
+  }
   const drawn = drawNow(target, options, drew);
-  // A handle from while it was waking follows the page now drawn.
-  if (before !== undefined && before.page === drawn.page.name) before.drawn = drawn;
+  // A handle from while it was waking follows the page now drawn. Not past a visitor who left: data handed to it late may be theirs.
+  if (before !== undefined && !left && before.page === drawn.page.name) before.drawn = drawn;
   return drawn;
 }
 
-/** `drawPage` in this turn. `ir-page` uses it, since it wakes a server's page itself, before it asks for the page's data. */
-export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: Drew): DrawnPage {
+/**
+ * `drawPage` in this turn. `ir-page` uses it, since it wakes a server's page itself, before it asks for the page's data. With
+ * `woke`, the page's atoms have just woken a few at a time (0147), and the walk that the draw sets off has the next turn to itself.
+ */
+export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: Drew, woke = false): DrawnPage {
   const source = options.definition ?? defaultDefinition();
   const page = findPage(source, options);
   if (page === undefined) throw new Error(`No page matches ${JSON.stringify({ page: options.page, route: options.route })}.`);
+  // Another page was shown here: focus follows a person who moves (0134).
+  const moved = target.dataset.irPage === undefined || target.dataset.irPage === page.name ? undefined : followMove(target);
   // Read before the blocks wake: a field draws its control again as it does, and what was typed in the old one would be lost (issue 410).
   const served = target.dataset.irPage === page.name && !mounted.has(target);
-  const typed = served ? keepTyped(target, true) : undefined;
+  const typed = served ? keepTyped(target, true, wokeWith.get(target)) : undefined;
+  wokeWith.delete(target);
   const early = served ? earlyPresses(target) : undefined;
   // The blocks of a page a server drew wake here, and look up their pictures and icons as they do: in this page's definition (issue 421).
+  const giveBack = keepBeside(target);
   drawingWith(source, defineRegistered, page.name);
+  giveBack();
 
   const id = options.language ?? source.manifest.defaultLanguage;
-  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale: localeOf(id, options.region), formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };
+  // The reader's region, or else the one the definition writes for when a page is given none (0164).
+  const locale = localeOf(id, options.region || source.manifest.defaultRegion);
+  const language: Language = { id, words: ownValue(source.words, id) ?? {}, locale, formatters: source.formatters ?? {}, helpers: source.helpers ?? {} };
   const content = options.content !== undefined ? options.content : page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), id);
   for (const problem of contentProblems(page, options.content)) console.error(problem);
   const given = options.state ?? initialState(source.contract.state);
@@ -519,7 +599,11 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
   // A page drawn into this element by someone else, such as a server, is known by its name, so what was typed on it is kept.
   const foreign = !ours && target.dataset.irPage === page.name ? (typed ?? keepTyped(target)) : undefined;
 
+  const spoke = { language: target.getAttribute('lang'), locale: target.getAttribute('data-ir-locale') };
   setMark(target, 'lang', id);
+  // The atoms that write a value on their own read it here, beside the language.
+  setMark(target, 'data-ir-locale', locale === id ? undefined : locale);
+  const regionMoved = spoke.locale !== target.getAttribute('data-ir-locale');
   setMark(target, 'dir', isRightToLeft(source, id) ? 'rtl' : 'ltr');
   setMark(target, 'data-ir-page', page.name);
   for (const name of PAGE_CLASSES) if (!target.classList.contains(name)) target.classList.add(name);
@@ -536,6 +620,8 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     held.card = page;
     held.search = options.address;
     refresh(target, held);
+    // No setting of an amount or a date changes with the language or the region, so the atoms that wrote one are asked.
+    if (regionMoved || spoke.language !== id) redrawMoved(target);
   } else {
     // The behaviours of a page drawn here before let go of the page they were on.
     if (held !== undefined) {
@@ -547,21 +633,39 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     // What a server drew is all there already, and what was typed on it goes back into fields that must be there.
     const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
-      const drawing: Drawing = { root: target, page: page.name, claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
+      const drawing: Drawing = { root: target, page: page.name, at: options.at ?? '', claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
-      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
-      drawing.adoption = undefined;
-      return made;
+      try {
+        return { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
+      } catch (error) {
+        giveUp(drawing);
+        throw error;
+      } finally {
+        drawing.adoption = undefined;
+      }
     };
     // A page a server drew is adopted: each piece takes the element the server made for it, so nothing is drawn again (issue 184).
     const adopt = foreign === undefined ? undefined : adoption(target);
-    held = mount(adopt);
+    const look = adopt === undefined ? undefined : takeLook(target);
+    if (adopt === undefined) dropLook(target);
+    const first = whileTaking(() => mount(adopt), look, adopt?.holds);
+    held = first.drawn;
     if (adopt?.done() === true) {
       // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
       for (const block of target.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
-      arrange(target, held.root.nodes());
+      // Saved HTML can be old, or changed on its way: what the drawer would not have put there goes.
+      try {
+        asDrawn(target, first.taken);
+        arrange(target, held.root.nodes());
+        // Drawn by a server that wrote for another region than this page is given.
+        if (regionMoved) redrawMoved(target);
+      } catch (error) {
+        giveUp(held.drawing);
+        throw error;
+      }
     } else {
+      look?.changes.end();
       if (adopt !== undefined) {
         // The server drew something else, such as an older definition: the page is drawn fresh, as before.
         detachBehaviours(held.drawing.behaving);
@@ -575,7 +679,18 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     if (foreign !== undefined) restoreTyped(target, foreign);
     const drawing = held.drawing;
     markWaiting(target, live.status);
-    settleBehaviours(drawing.behaving);
+    // Each behaviour says where it stands as it is first settled, and a walk for each one was most of a long page's first draw
+    // (issue 445). So they are made as one: here, or in the next turn for a page a server drew, which shows it all already.
+    drawing.walks = 'held';
+    const later = woke && foreign !== undefined;
+    try {
+      settleBehaviours(drawing.behaving);
+    } catch (error) {
+      // Nothing would end the wait, and no local value would reach the page again.
+      drawing.walks = undefined;
+      throw error;
+    }
+    if (!later) endHold(drawing);
     pruneOverlays(drawing);
     // A window the reader opened before now becomes the stack's, and a press that was remembered is made (issue 410).
     const taken = (page: Element): boolean => mounted.has(page as HTMLElement);
@@ -595,9 +710,17 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       });
     } else {
       drawing.steps = undefined;
-      setMark(target, 'data-ir-drawing', undefined);
+      if (later) {
+        setMark(target, 'data-ir-drawing', '');
+        void nextTurn()
+          .then(() => endHold(drawing))
+          .finally(() => void (mounted.get(target)?.drawing === drawing && setMark(target, 'data-ir-drawing', undefined)))
+          .catch((error: unknown) => reportError(error));
+      } else setMark(target, 'data-ir-drawing', undefined);
     }
   }
+
+  moved?.(() => mounted.get(target)?.page === page.name);
 
   let now = held;
   /** How many visitors had left when this handle was made, or last drew again: what it is told is about those since. */

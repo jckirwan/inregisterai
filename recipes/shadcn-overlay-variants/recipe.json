@@ -1,0 +1,7 @@
+{
+  "name": "shadcn-overlay-variants",
+  "matches": [],
+  "parity": null,
+  "reason": "A look of the product, not of a library, so there is nothing to match.",
+  "notes": "A variant set for the overlay atom. The dialog and drawer recipes are the whole windows, measured against shadcn/ui. These looks are for a composition that places an overlay itself."
+}

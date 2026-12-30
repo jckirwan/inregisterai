@@ -1,6 +1,6 @@
 # 0140. Messages apart from constraints
 
-**Status:** Proposed (#399). Not built.
+**Status:** Accepted, 2026-12-30, #399. The first choice below is what the product does today, so nothing is left to build
 **Waits for:** the maintainer to agree that these messages stay words of the page.
 **Box:** Content, language and region: messages.
 
@@ -15,7 +15,7 @@ No record says whether these should be a further kind, found by name as a constr
 1. **Leave them as words each page gives.** Nothing is built. A message is where it is shown, and the page says what it means there.
 2. **Give a call named messages**, `message.<call>.failed` or a shared `message.failed`, with the product's words in the base ([0139](0139-the-base-of-words-is-the-products.md)), shown by whatever block shows the outcome.
 
-The first is recommended. A failed call, an empty list and a wait say different things in different places, and no block draws them on its own, so a name alone would not show them.
+The first is recommended, and is how the product is documented now: [what a person is told about a call](../definition-format.md#what-a-person-is-told-about-a-call). The check already holds the part that could be forgotten: a page whose call follows shared state must read its status, so a wait and a failure are said (IR665). A failed call, an empty list and a wait say different things in different places, and no block draws them on its own, so a name alone would not show them.
 
 ## For the maintainer
 

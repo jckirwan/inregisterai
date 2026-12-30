@@ -2,8 +2,8 @@ import { IrBlock, reflect } from './base.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
-import { quietFocus } from '../quiet-focus.ts';
-import { blurClasses, paintSurface } from './panel.ts';
+import { deepFocus, quietFocus } from '../quiet-focus.ts';
+import { blurClasses, surfaceClasses } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
 const CENTRED_MOTION = 'ir:ir-motion-dialog';
@@ -304,7 +304,8 @@ export class IrOverlay extends IrBlock {
     const dialog = this.#heard;
     if (parts === undefined || dialog === undefined) return;
     const scroller = this.choice('scrolling', SCROLLS, 'dialog') === 'body' ? parts.body : dialog;
-    const end = scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
+    // A closed window has no size, so it is at its end. Asking the browser would have it lay the page out to say so.
+    const end = !dialog.open || scroller.scrollHeight - scroller.clientHeight - scroller.scrollTop <= 1;
     parts.footer.toggleAttribute('data-ir-end', end);
   };
 
@@ -401,11 +402,14 @@ export class IrOverlay extends IrBlock {
     const dialog = this.wrap('dialog');
     if (this.#heard !== dialog) {
       this.#heard = dialog;
+      // A window the page drawer made is named and described by its settings and its behaviours, which come after this. Nothing else is
+      // believed, or the part that scrolls would take the wrong name from it (0170).
+      if (this.hasAttribute('data-ir-made')) for (const name of dialog.open ? ['aria-labelledby', 'aria-describedby'] : ['aria-labelledby', 'aria-describedby', 'tabindex']) dialog.removeAttribute(name);
       this.#parts = this.#build(dialog);
     }
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
-    const fill = paintSurface(dialog, this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    const fill = surfaceClasses(this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
     dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', ''))]
       .join(' ')
       .replace(/\s+/g, ' ')
@@ -430,7 +434,7 @@ export class IrOverlay extends IrBlock {
     if (wanted && !dialog.open) {
       this.#resetTabs(dialog);
       this.#describe(dialog);
-      this.#back = focusBack(dialog.ownerDocument.activeElement, dialog);
+      this.#back = focusBack(deepFocus(dialog.ownerDocument), dialog);
       dialog.showModal();
       this.#focusFirst(dialog);
       quietFocus(dialog.ownerDocument);

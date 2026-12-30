@@ -10,6 +10,7 @@
  *   web/tailwind.css the same look as a Tailwind v4 preset, for a site's own coded blocks
  *   web/react.js     the React adapter (`ContractProvider`, `useQuery`, `useQueries`, `usePageData`, `useName`), with React left to the site
  *   web/mui.js       the brand over a site's MUI theme (0099), with MUI left to the site
+ *   web/editor.js    draws a block to HTML in a browser, for an editor that saves it (0170), in a worker: web/draw-block-worker.js
  *   web/gateway.js   the gateway a site's own server mounts (0060), for Node only: ES module, CommonJS and types. In no browser entry
  *   cli.mjs          check, generate and find, for plain Node
  *   library/         the cards and settings a definition built on the release reads
@@ -29,6 +30,7 @@ import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 import { copyRecipes } from './recipes.ts';
 import { keepTopLevelNamesApart } from './top-level-names.ts';
+import { workerStandIns } from './worker-stand-ins.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
 const WEB_SOURCE = join(ROOT, 'packages', 'web', 'src');
@@ -110,12 +112,26 @@ writeFileSync(join(entryDir, 'index.ts'), [NOTE, "export * from './core.ts';", .
 // 2a2. The brand over a site's MUI theme (0099), an entry of its own so the provider in a site is only the component and the
 //      registry line. MUI is the site's: its createTheme is handed in. It needs no browser to be imported.
 writeFileSync(join(entryDir, 'mui.ts'), [NOTE, `export * from '${from(entryDir, join(WEB_SOURCE, 'mui-brand.ts'))}';`, ''].join('\n'));
+// 2a3. Drawing a block in an editor's browser (0170): the part an editor's page loads. Its worker is built below, in 2b1.
+writeFileSync(
+  join(entryDir, 'editor.ts'),
+  [
+    NOTE,
+    `export { createBlockDrawer } from '${from(entryDir, join(WEB_SOURCE, 'block-drawer.ts'))}';`,
+    `export type { BlockDrawer, BlockDrawerOptions, BlockToDraw, DrawnBlock } from '${from(entryDir, join(WEB_SOURCE, 'block-drawer.ts'))}';`,
+    `export { valuesHash } from '${from(entryDir, join(WEB_SOURCE, 'values-hash.ts'))}';`,
+    `export type { HashedValues } from '${from(entryDir, join(WEB_SOURCE, 'values-hash.ts'))}';`,
+    `export { savedHtmlProblem } from '${from(entryDir, join(WEB_SOURCE, 'saved-html.ts'))}';`,
+    `export type { SavedHtml, SavedHtmlRules } from '${from(entryDir, join(WEB_SOURCE, 'saved-html.ts'))}';`,
+    '',
+  ].join('\n'),
+);
 // The site's bundler decides development or production for the runtime (record 0051: a second blocks stylesheet is refused in
 // development and warned in production). Bun would write in its own guess, so the expression is kept for the site's bundler.
 const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
   define: KEEP_MODE,
-  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
+  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), join(entryDir, 'editor.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
   root: entryDir,
   outdir: join(out, 'web'),
   naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
@@ -134,8 +150,9 @@ writeFileSync(
     NOTE,
     `import '${from(entryDir, join(WEB_SOURCE, 'server', 'scope-open.ts'))}';`,
     "import './index.ts';",
-    `export { renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
-    `export type { ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `export { renderBlockToHtml, renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `export type { ServerBlockOptions, ServerPageOptions } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `export { blockProblems, piecesOfBlock } from '${from(entryDir, join(WEB_SOURCE, 'render', 'block-page.ts'))}';`,
     `export { fontHeadTags } from '${from(entryDir, join(WEB_SOURCE, 'server', 'font-links.ts'))}';`,
     `export { EARLY_PRESS, earlyPress } from '${from(entryDir, join(WEB_SOURCE, 'server', 'early-press.ts'))}';`,
     `export { firstStyles } from '${from(entryDir, join(WEB_SOURCE, 'server', 'first-styles.ts'))}';`,
@@ -150,6 +167,22 @@ writeFileSync(
 );
 const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
+
+// 2b1. The worker of `web/editor.js`, for a browser: the drawer of `web/server.js` with the same server document. What that document asks
+//      of Node is stood in for, so the file reaches no network and no other file. It is one piece, for a site to serve as it is.
+writeFileSync(
+  join(entryDir, 'draw-block-worker.ts'),
+  [
+    NOTE,
+    `import '${from(entryDir, join(WEB_SOURCE, 'server', 'worker-dom.ts'))}';`,
+    "import './index.ts';",
+    `import { serveBlocks } from '${from(entryDir, join(WEB_SOURCE, 'server', 'draw-in-worker.ts'))}';`,
+    'serveBlocks();',
+    '',
+  ].join('\n'),
+);
+const blockWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-block-worker.ts')], outdir: join(out, 'web'), naming: 'draw-block-worker.js', target: 'browser', format: 'esm', minify: true, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [workerStandIns] });
+if (!blockWorker.success) throw new AggregateError(blockWorker.logs, 'The worker that draws blocks did not build.');
 
 // 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others. The registry's own mode (`only`: every
 //      origin allowed, no cookie checks, one shared limit) is not for a site, so the release's `createGateway` has no such option
@@ -193,7 +226,7 @@ for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], 
 const DEFINITION_SRC = join(ROOT, 'packages', 'definition', 'src');
 writeFileSync(
   join(entryDir, 'definition-types.ts'),
-  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader, isRead, sentAs } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Piece, PieceIndex } from '${from(entryDir, join(DEFINITION_SRC, 'pieces.ts'))}';`, `export { assemble, BRAND_PART_PREFIX, BRANDS_INDEX_KEY, cutPieces, INDEX_KEY, PIECE_PREFIX, pieceKey } from '${from(entryDir, join(DEFINITION_SRC, 'pieces.ts'))}';`, `export type { Constraint } from '${from(entryDir, join(DEFINITION_SRC, 'constraints.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, sliceOfPath } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
+  [NOTE, `export type * from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { isAllowedHeader, isRead, sentAs } from '${from(entryDir, join(DEFINITION_SRC, 'types.ts'))}';`, `export { fileFields, isFile } from '${from(entryDir, join(DEFINITION_SRC, 'schema.ts'))}';`, `export type { Breakpoint, ContainerSize, Responsive, ResponsiveOn, ResponsiveStep } from '${from(entryDir, join(DEFINITION_SRC, 'responsive.ts'))}';`, `export type { Piece, PieceIndex } from '${from(entryDir, join(DEFINITION_SRC, 'pieces.ts'))}';`, `export { assemble, BRAND_PART_PREFIX, BRANDS_INDEX_KEY, cutPieces, INDEX_KEY, PIECE_PREFIX, pieceKey } from '${from(entryDir, join(DEFINITION_SRC, 'pieces.ts'))}';`, `export type { Constraint } from '${from(entryDir, join(DEFINITION_SRC, 'constraints.ts'))}';`, `export type { Plan } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}'; export { changedKey, entryHash, MAX_BY_VALUE, ownerOfName, signalValue, sliceOfPath, tagOf, versionTag } from '${from(entryDir, join(DEFINITION_SRC, 'plan.ts'))}';`, ''].join('\n'),
 );
 writeFileSync(
   join(entryDir, 'tsconfig.types.json'),
@@ -209,7 +242,7 @@ writeFileSync(
       baseUrl: '.',
       paths: { '@inregister/definition': ['./definition-types.ts'], '@inregister/definition/plan': ['./definition-types.ts'], '@inregister/definition/pieces': ['./definition-types.ts'], react: [relative(entryDir, join(ROOT, 'packages', 'web', 'node_modules', '@types', 'react'))] },
     },
-    files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts', 'mui.ts'],
+    files: ['core.ts', 'server.ts', 'react.ts', 'gateway.ts', 'mui.ts', 'editor.ts'],
   }),
 );
 const tsc = Bun.spawnSync([join(ROOT, 'node_modules', '.bin', 'tsc'), '-p', join(entryDir, 'tsconfig.types.json')], { cwd: ROOT, stdout: 'pipe', stderr: 'pipe' });
@@ -250,6 +283,7 @@ write('web/gateway.d.ts', `${note}\nexport * from './types/${typeEntry}/gateway.
 write('web/gateway.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/gateway.cjs';\n`);
 write('web/mui.d.ts', `${note}\nexport * from './types/${typeEntry}/mui.js';\n`);
 write('web/mui.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/mui.cjs';\n`);
+write('web/editor.d.ts', `${note}\nexport * from './types/${typeEntry}/editor.js';\n`);
 write('web/react.d.ts', `${note}\nexport * from './types/${typeEntry}/react.js';\n`);
 write('web/react.d.cts', `${note}\nexport * from './types-cjs/${typeEntry}/react.cjs';\n`);
 
@@ -260,9 +294,9 @@ writeFileSync(
     NOTE,
     `import '${from(entryDir, join(WEB_SOURCE, 'server', 'dom.ts'))}';`,
     "import './index.ts';",
-    `import { renderPageToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
+    `import { renderToHtml } from '${from(entryDir, join(WEB_SOURCE, 'server', 'render-html.ts'))}';`,
     `import { serveDrawing } from '${from(entryDir, join(ROOT, 'packages', 'service', 'src', 'draw-loop.ts'))}';`,
-    'serveDrawing(options => renderPageToHtml(options));',
+    'serveDrawing(renderToHtml);',
     '',
   ].join('\n'),
 );
@@ -371,6 +405,9 @@ write(
         ]),
         // The gateway holds tokens and sessions, so it is for Node only: a bundler building for a browser is told there is no such entry (`browser: null`, first).
         ['./gateway', { browser: null, import: { types: './web/gateway.d.ts', default: './web/gateway.js' }, require: { types: './web/gateway.d.cts', default: './web/gateway.cjs' } }],
+        // For an editor's page in a browser only, so there is no CommonJS of it. Its worker is served as a file of the site's own.
+        ['./editor', { types: './web/editor.d.ts', default: './web/editor.js' }],
+        ['./draw-block-worker.js', './web/draw-block-worker.js'],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
         [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
@@ -379,7 +416,7 @@ write(
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),
-      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], mui: ['./web/mui.d.ts'], gateway: ['./web/gateway.d.ts'] } },
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], mui: ['./web/mui.d.ts'], editor: ['./web/editor.d.ts'], gateway: ['./web/gateway.d.ts'] } },
       bin: { inregister: './cli.mjs' },
       // Only `./react` needs it, and it uses the site's own copy.
       peerDependencies: { react: '>=18' },

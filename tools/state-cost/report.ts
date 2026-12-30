@@ -21,7 +21,9 @@ export interface Seen {
   /** How many long tasks (over 50 ms) and their total time. */
   readonly longTasks: number;
   readonly longTaskMs: number;
-  /** How long an action took to run and reach the page, in milliseconds. 0 for a change that is not an action. */
+  /** What this browser does not report, of `layout-shift` and `longtask`: their counts say nothing then. */
+  readonly unreported: readonly string[];
+  /** How long an action took to run and reach the page, in milliseconds. Nothing for a change that is not an action. */
   readonly changeMs?: number;
   /** First paint only: parts that were shown, and were somewhere else once the page settled. */
   readonly moved: readonly string[];
@@ -45,14 +47,14 @@ export interface Budget {
 
 export const LIMITS = ['maxRecords', 'maxAdded', 'maxRemoved', 'layoutShift', 'longTasks', 'longTaskMs', 'changeMs'] as const;
 
-const VALUE: Readonly<Record<(typeof LIMITS)[number], (seen: Seen) => number>> = {
+const VALUE: Readonly<Record<(typeof LIMITS)[number], (seen: Seen) => number | undefined>> = {
   maxRecords: seen => seen.records,
   maxAdded: seen => seen.added,
   maxRemoved: seen => seen.removed,
-  layoutShift: seen => seen.layoutShift,
-  longTasks: seen => seen.longTasks,
-  longTaskMs: seen => seen.longTaskMs,
-  changeMs: seen => seen.changeMs ?? 0,
+  layoutShift: seen => (seen.unreported.includes('layout-shift') ? undefined : seen.layoutShift),
+  longTasks: seen => (seen.unreported.includes('longtask') ? undefined : seen.longTasks),
+  longTaskMs: seen => (seen.unreported.includes('longtask') ? undefined : seen.longTaskMs),
+  changeMs: seen => seen.changeMs,
 };
 
 const clip = (lines: readonly string[]): string => `${lines.slice(0, 6).join('; ')}${lines.length > 6 ? `; and ${lines.length - 6} more` : ''}`;
@@ -64,6 +66,7 @@ const clip = (lines: readonly string[]): string => `${lines.slice(0, 6).join('; 
 export function judge(seen: Seen, budget: Budget, readers: readonly string[]): string[] {
   const broken: string[] = [];
   if (seen.outside.length > 0) broken.push(`touched outside ${readers.length === 0 ? 'any part' : readers.join(', ')}: ${clip(seen.outside)}`);
+  if (readers.length > 0 && seen.records === 0) broken.push(`nothing changed in ${readers.join(', ')}, so the change was not seen`);
   const stray = seen.touched.filter(name => !readers.includes(name));
   if (stray.length > 0) broken.push(`changed parts that do not read the key: ${stray.join(', ')}`);
   if (seen.lostOutside.length > 0) broken.push(`elements outside the readers were replaced: ${clip(seen.lostOutside)}`);
@@ -74,7 +77,9 @@ export function judge(seen: Seen, budget: Budget, readers: readonly string[]): s
     const limit = budget[name];
     if (limit === undefined) continue;
     const value = VALUE[name](seen);
-    if (value > limit[0]) broken.push(`${name} ${Number(value.toFixed(4))} is over its budget of ${limit[0]} (${limit[1]})`);
+    // What was not seen is not a 0: a gate that cannot look must not pass.
+    if (value === undefined) broken.push(`${name} was not measured, so its budget of ${limit[0]} is not held`);
+    else if (value > limit[0]) broken.push(`${name} ${Number(value.toFixed(4))} is over its budget of ${limit[0]} (${limit[1]})`);
   }
   return broken;
 }

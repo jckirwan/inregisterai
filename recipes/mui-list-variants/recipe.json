@@ -1,0 +1,18 @@
+{
+  "name": "mui-list-variants",
+  "matches": [
+    {
+      "library": "mui",
+      "component": "List",
+      "importFrom": "@mui/material/List",
+      "parity": null,
+      "reason": "No page compares it yet.",
+      "props": {
+        "dense": "list variant: mui.dense"
+      }
+    }
+  ],
+  "parity": null,
+  "reason": "No page compares it yet.",
+  "notes": "A variant set for the list atom. A link or a button in the list keeps its own tap size."
+}

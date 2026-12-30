@@ -1,0 +1,7 @@
+{
+  "name": "ir-video-variants",
+  "matches": [],
+  "parity": null,
+  "reason": "A look of the product, not of a library, so there is nothing to match.",
+  "notes": "Two variant sets, one for the video atom and one for the ratio-box atom."
+}

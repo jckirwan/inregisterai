@@ -11,12 +11,8 @@
         "max-w-sm": "card variant: shadcn.panel"
       },
       "parity": {
-        "visual": 2.3,
-        "behaviourDiffs": 1,
-        "gaps": [
-          "G136",
-          "G137"
-        ]
+        "visual": 15.06,
+        "behaviourDiffs": 1
       },
       "screenshots": {
         "reference": "shots/shadcn-card-reference.webp",
@@ -72,7 +68,7 @@
       "component": "Card",
       "importFrom": "@mui/material",
       "parity": null,
-      "reason": "There is no harness page for it yet. The match is here for the swap rule.",
+      "reason": "No page compares it yet. The match is here for the swap rule.",
       "swap": {
         "tag": "ir-card",
         "keep": true,
@@ -128,7 +124,7 @@
     }
   ],
   "parity": {
-    "visual": 2.3,
+    "visual": 15.06,
     "behaviourDiffs": 1
   },
   "notes": "A variant set. Pair the card variant panel with sections that are stacks: stack takes padding and a wash step. The shadcn footer fill is the muted wash."

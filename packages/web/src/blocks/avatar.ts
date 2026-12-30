@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
+import { fileAddress } from './pictures.ts';
 
 /** The shape (round, square) is the brand's `--radius-avatar`. */
 const FRAME = 'ir:shrink-0';
@@ -8,7 +9,7 @@ const FRAME = 'ir:shrink-0';
  * `ir-avatar`: a person's picture, or their initials. Props: `src`, `fill`, `round`, `width`, `size`, `weight`, `outline`. Text slots: `name` (required), `initials`.
  *
  * The name is what a screen reader says. With no name nothing is drawn. With no picture, or a picture that
- * does not load, the initials are shown. With no initials either, a person symbol is shown.
+ * does not load or whose address may not be drawn (0031), the initials are shown. With no initials either, a person symbol is shown.
  */
 export class IrAvatar extends IrBlock {
   static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width', 'size', 'weight', 'outline'] as const;
@@ -53,7 +54,7 @@ export class IrAvatar extends IrBlock {
     if (box.parentElement !== this) this.replaceChildren(box);
     box.setAttribute('role', 'img');
     box.setAttribute('aria-label', name);
-    const src = this.getAttribute('src') ?? '';
+    const src = fileAddress('avatar', 'src', this.getAttribute('src'), 'picture');
     if (src === '') {
       this.#standIn(box);
       return;

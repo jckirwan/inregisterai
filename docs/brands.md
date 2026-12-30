@@ -150,8 +150,9 @@ These are the groups the reference uses. Every setting is in [brand settings](re
 | Shared control sizes | `--group-label-height`, `--badge-height`, `--tag-height`, `--text-badge`, `--badge-icon-size`, `--meter-height` | A sidebar group label, a badge, a tag (its own height, so a 20px count and a 32px chip can sit in one brand), its words and its icon, and a progress bar or meter. The same in every brand. They live in `brands/shared.css` |
 | Button and field sizes | `--button-height`, `--button-padding-block`, `--button-padding-inline`, `--button-padding-inline-compact`, `--field-height` | How tall a button is and the room round its words, and how tall a field is, each apart from the tap size, so a brand can draw 32px buttons beside 56px fields (#228). Optional: the heights default to the tap size, and the padding to space steps 2, 4 and 3. The heights may not be under 24px (IR512). A use given a `tap` step takes that step's size, for a button or a field as for anything pressed |
 | Tick, switch and slider sizes | `--tick-size`, `--switch-width`, `--switch-height`, `--switch-thumb`, `--slider-track`, `--slider-thumb` | The box of a checkbox or radio, a switch's track and knob, and a slider's track and thumb. Optional, with the sizes they always had (20px, 2.75rem by 1.5rem, a knob 2px inside the track, 6px and 20px). A knob larger than the track hangs over it, and the switch grows to hold it (#244). Each sits in a row that keeps the tap height, so the target stays as large (#228) |
-| Switch knob, halo and tip arrow | `--switch-thumb-shadow`, `--switch-thumb-on`, `--switch-track-on-mix`, `--halo-size`, `--halo-tint`, `--tip-arrow-size` | A shadow under a switch's knob, the knob's colour when on, how much of the action colour the on track is drawn in, a circle round a drawn checkbox or radio and a switch's knob on hover and focus, and the size of a tooltip's arrow. All optional: no shadow, the surface colour, the full action colour, no halo and no arrow. The focus ring is drawn as well as the halo (#244, #245, #246) |
+| Switch knob, halo and tip arrow | `--switch-thumb-shadow`, `--switch-thumb-on`, `--switch-track-on-mix`, `--halo-size`, `--halo-tint`, `--tip-arrow-size` | A shadow under a switch's knob, the knob's colour when on, how much of the action colour the on track is drawn in, a circle round a checkbox, a radio and a switch's knob on hover and focus, and the size of a tooltip's arrow. All optional: no shadow, the surface colour, the full action colour, no halo and no arrow. The focus ring is drawn as well as the halo (#244, #245, #246) |
 | Bare symbol wash | `--symbol-hover-wash` | How much of its own colour a button drawn as its symbol alone (a `button` with `iconframe: square` and the `text` emphasis, such as a close button) takes as a wash under a pointer. Optional: the default is 12% (#291) |
+| Press wash | `--press-wash` | How much of its own words' colour a button takes where it is pressed, spreading from the point that was pressed. Optional: 0%, which draws none. The words are held readable on it (IR505, IR528), so a brand's strongest fill sets how much it can take: about 8% in the sample's brand A. A key spreads it from the middle. Nothing spreads for a person who asked for less motion, or on a tab, a segment or a row of a list |
 | Slider thumb ring | `--slider-thumb-ring`, `--slider-thumb-ring-width` | The colour and width of the ring round a slider's thumb. Optional: the action colour and the tier edge width, as before. The ring is inside the thumb, so the thumb keeps its size, and it is never drawn under 1px. It must be seen on the page (3) |
 | An edge in the tone | `--edge-tone` | The `tone` step of the edge scale: `outline: tone` draws the edge in the colour of the block's own words, and a button that also names a `tone` draws it in that tone, under a pointer too. Optional: `currentColor`. Under a pointer the label still takes the brand's hover words |
 | Shadows | `--shadow-none`, `--shadow-low`, `--shadow-raised`, `--shadow-floating`, `--shadow-top` | The shadow scale ([0024](decisions/0024-per-use-looks-are-named-steps.md), #235): how high a surface sits. A card, a button or a window takes `"shadow": "<step>"` on one use. Left out, it draws its brand's per-part shadow (`--card-shadow`, `--button-shadow`, `--overlay-shadow`), and each of those may point at a step, such as `var(--shadow-low)`. A site may add steps in its own `brands/scales.json` |
@@ -283,7 +284,7 @@ A block's card says which scale a setting takes by writing `"gap?": "scale:space
 
 Every setting the product reads says what it takes, and a value of another kind is refused (IR536): a setting every brand sets says it in the base's `brands/kinds.json` ([the definition format](definition-format.md#the-settings-every-brand-sets)).
 
-`brands/optional.json` lists settings a brand may leave out. Each has a purpose, a default and a kind, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. A value of another kind, or past a setting's least or most, is refused (IR536), and so is a setting with no kind (IR537), see [0129](decisions/0129-every-optional-brand-setting-says-its-kind.md). The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
+`brands/optional.json` lists settings a brand may leave out. Each has a purpose, a default and a kind, and a brand that leaves one out takes the value written in `brands/shared.css`, or the default when the shared file has none, so every brand still ends up with the same list. A brand's own value wins. A value of another kind, or past a setting's least or most, is refused (IR536). A length typed between two of a setting's steps, such as `2.3rem` where the steps are 2px, is a warning that names the steps either side (IR548, [0138](decisions/0138-brand-lengths-on-steps.md)); one that points at a setting is held where that setting is written. Refused too is a setting with no kind (IR537), see [0129](decisions/0129-every-optional-brand-setting-says-its-kind.md). The shared value is copied into each brand, so `var(--color-text)` there is each brand's own text colour. A change to it reaches every brand that does not write the setting, and `null` goes back to the default. A setting that should leave the words as the page gives them (`--body-leading`, `--body-tracking`, `--tab-leading`, `--disclosure-weight`, `--disclosure-leading`, `--disclosure-tracking`) has the default `initial`: it is unset in every brand, so a brand section inside another does not take the outer brand's value, and the block that reads it carries its own fallback (`var(--body-leading, inherit)`).
 
 | Setting | Default | What it does |
 |---|---|---|
@@ -578,9 +579,10 @@ A picture that lives in a content system, such as a photo for an article, need n
 The page binds the image block's `picture` to content, never types it in: `{ "use": "image", "props": { "picture": { "$bind": "content.photo" } } }`. In content a picture is `{ "src": "https://pictures.example.com/team.jpg", "alt": "The team at their desks", "width": 1200, "height": 800 }`. The alt text is required, in every language. `width` and `height` are optional, and keep the room while the picture loads.
 
 - The address must be a path on this site (one `/` first, never `//`, no scheme), or `https:` on a listed host exactly, with no port, name or password. Anything else is refused: by the check for content in files (IR826 to IR828), and by the block for content handed in while the app runs, which then draws nothing and says why on the console.
+- `avatar`, `video` and `audio` hold their `src`, `poster` and `captions` to the same rule, and leave out an address that breaks it. An avatar then shows the initials. They also take a `data:` address of their own kind, since it is the file itself.
 - A content picture has no picture per brand and no stored file, so the registry cannot vouch for what is at the address. Register a logo or anything a brand changes.
 - `fromContentfulAsset` turns a Contentful asset into this shape: the file's address made `https:`, the description (or title) as alt text, and the size.
-- List the same hosts in your site's Content Security Policy (`img-src`).
+- List the same hosts in your site's Content Security Policy (`img-src`, and `media-src` for a video or a recording).
 
 ## Colour scheme
 
@@ -635,7 +637,31 @@ A brand may also say what differs for a reader who asks for more contrast (`pref
 - A dark more contrast side needs a dark side to lie over (IR546). Taking a dark side away takes this one with it, in the same change.
 - It follows `data-color-scheme` as the dark side does. It applies on a screen, never in print. Forced colours still replace every colour.
 - Through the door it is `register { "more-contrast": { "a": { "--rule-width": "2px" } } }`, or `"dark.more-contrast"`.
+- The Swift and MAUI outputs carry both sides too. See [more contrast outside the web](#more-contrast-outside-the-web).
 - A change to the brand itself is checked against its sides too. A colour made stronger than the side's own is refused until the side is changed with it. The message names the side's file.
+
+### More contrast outside the web
+
+A brand with no more contrast side is written as it always was.
+
+- **Swift.** A solid colour follows the reader's Increase Contrast setting, in light and in dark. You read it as before. A watch gives no way to follow it, so a watch shows the dark side.
+- **Swift, everything else.** A line width or a mixed colour cannot follow by itself. `BrandA.MoreContrast.ruleWidth` is the one to read when `@Environment(\.colorSchemeContrast)` is `.increased`, and `BrandA.DarkMoreContrast.ruleWidth` when `colorScheme` is `.dark` too. Each holds only what differs.
+- **MAUI.** It has no binding for more contrast, so the side is a dictionary of its own, `Brand.a.MoreContrast.xaml`, under the same keys. Lay it over the brand as the app starts, before the first page is made, and every binding you wrote stays as it is:
+
+```xml
+<ResourceDictionary xmlns="http://schemas.microsoft.com/dotnet/2021/maui" xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml" x:Class="MyApp.MoreContrast">
+  <ResourceDictionary.MergedDictionaries>
+    <ResourceDictionary Source="Brand.a.MoreContrast.xaml" />
+  </ResourceDictionary.MergedDictionaries>
+</ResourceDictionary>
+```
+
+```csharp
+if (readerWantsMoreContrast) Resources.MergedDictionaries.Add(new MoreContrast());
+```
+
+  MAUI does not say what the reader asked for, so ask the device: `UIKit.UIAccessibility.DarkerSystemColorsEnabled` on iPhone, and `UiModeManager.Contrast` above 0 on Android 14 and later.
+- **Laravel.** The web stylesheet has the side already, as for the dark side.
 
 ## A finger needs more room
 

@@ -62,7 +62,7 @@ export function pageFingerprint(
     // What a press is told when a constraint is not met (0125). No card asks for these by key.
     constraintWords: Object.entries(spoken).filter(([key]) => key.startsWith('constraint.')),
     content: page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), language),
-    manifest: { defaultLanguage: source.manifest.defaultLanguage, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
+    manifest: { defaultLanguage: source.manifest.defaultLanguage, defaultRegion: source.manifest.defaultRegion, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
     // Icons are drawn from the bundle, so a live change to one redraws the open pages. A bundle with none leaves this out.
     icons: source.icons,
     // Images are drawn from the bundle too, and their alt text is shared words, so a swapped logo or a changed alt redraws open pages.

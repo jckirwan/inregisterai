@@ -446,7 +446,7 @@ function brandPartsWith(definition: Definition, fontBase: string, measure: Measu
   if (pictures !== '') add('pictures', inBlocksLayer(pictures));
   // The button states read what the emphasis classes set, so their defaults come first and the classes win over them.
   const steps = scaleRules(definition);
-  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${steps}`));
+  if (steps !== '') add('steps', inBlocksLayer(`${buttonStateRules(definition.scales['tone'], someOnRequest(definition))}${smallLeadingRules(definition)}${handedSteps(definition)}${steps}`));
   add('canvas', canvasRules(definition));
   if (dark !== '') add('dark', dark);
   // After the dark sides, so a reader who asks for both gets both.
@@ -515,7 +515,7 @@ export function buttonStateRules(tones?: Scale, onRequest = false): string {
     // An underlined row of tabs may have a chosen fill and words of its own (0116). In a dark area and in a picked card it gives
     // them up for the shared pair, which those point at their own colours.
     'ir-row[look="tabs"]{--ir-tab-line-fill:var(--tab-underline-surface);--ir-tab-words:var(--tab-underline-text)}',
-    ':is([style*="--pick-surface:"],.ir\\:ir-chosen-card) ir-row[look="tabs"]{--ir-tab-line-fill:initial;--ir-tab-words:initial}',
+    ':is([style*="--pick-surface:"],.ir\\:ir-area,.ir\\:ir-chosen-card) ir-row[look="tabs"]{--ir-tab-line-fill:initial;--ir-tab-words:initial}',
     // A disabled button says why below it, or beside it where the line has room (`--reason-place`). One drawn as its icon alone
     // says it in a box on request (0103), so its reason, a popover, is left out. Unlayered, so it wins over
     // the classes the atom wrote.
@@ -577,6 +577,27 @@ function pageToneRules(tones: Scale | undefined): string[] {
       `${frame}.ir-outline-tone.ir-tone-${step}{border-color:var(${kept});--ir-button-hover-border-color:var(${kept});--ir-button-press-border-color:var(${kept})}`,
     ]),
   ];
+}
+
+/**
+ * Steps whose class hands a colour or a room to what reads it, where the step's own setting is not the whole value.
+ *
+ * - A tick in a tone draws its filled part in it. A data colour and the disabled grey are not swapped in every dark area or in a
+ *   picked card, so there they give way to the words. The action tone is what the fill reads anyway: named again, it would read itself.
+ * - A radio drawn as a card reads the room inside it, since the chosen card's thicker edge takes some of it.
+ * - A stack filled with a wash says the fill and the words what is in it is drawn in (0090). A scrim's fill is its solid colour (0107).
+ */
+function handedSteps(definition: Definition): string {
+  const each = (scale: Scale | undefined, rule: (step: string, setting: string) => string): string[] => (scale?.steps ?? []).map(step => rule(String(step), webSettingName(stepSetting(scale as Scale, step))));
+  return [
+    ...each(definition.scales['tone'], (step, setting) => {
+      const own = /^(disabled|data-\d+)$/.test(step) ? `var(--ir-area-words,var(--ir-chosen-words,var(${setting})))` : `var(${setting})`;
+      return `.ir-ticktone-${step}{${setting === '--color-action' ? '' : `--color-action:${own};`}--color-action-hover:${own}}`;
+    }),
+    ...each(definition.scales['space'], (step, setting) => `.ir-pickroom-${step}{--ir-pick-room:var(${setting})}`),
+    ...each(definition.scales['wash'], (step, setting) => (step === 'clear' ? '' : `.ir\\:ir-filled.ir-wash-${step}{--ir-area-fill:var(${setting}${step === 'scrim' ? '-color' : ''});--ir-area-words:var(${setting}-text)}`)),
+    '',
+  ].filter((rule, index, all) => rule !== '' || index === all.length - 1).join('\n');
 }
 
 /**

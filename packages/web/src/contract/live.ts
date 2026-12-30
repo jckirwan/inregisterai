@@ -17,6 +17,6 @@ export interface LiveSink {
 
 /**
  * Opens the stream for one question and returns the way to end it. It is opened when the first part of a page shows the
- * answer, and ended when the last one stops.
+ * answer, and ended a moment after the last one stops (`LIVE_LINGER`), unless one shows it again by then.
  */
 export type LiveCall = (input: Readonly<Record<string, unknown>>, sink: LiveSink) => () => void;

@@ -266,7 +266,7 @@ A site that changes brand settings another way says so with `document.dispatchEv
 
 ### What the check reads
 
-Only atoms are coded, so the check reads a coded atom's card and its code, with patterns. It does not run the code. It reads that one file, not what the file imports.
+Only atoms are coded, so the check reads a coded atom's card and its code, with patterns. It does not run the code. It reads the files the code imports from its own folder too.
 
 | Code | It refuses |
 |---|---|
@@ -286,6 +286,7 @@ Only atoms are coded, so the check reads a coded atom's card and its code, with 
 | IR719 | A site's own atom names a control that a product atom already makes, such as `button`, `a`, `input` or `h3`. The fix names the atom: register a composition that holds it. `div`, `span`, `self`, `svg` and an element no product atom makes, such as `canvas`, are welcome ([0128](decisions/0128-an-atoms-code-is-read-and-only-atoms-are-coded.md)) |
 | IR720 | A coded card above atom level. Only atoms are coded: write it as a composition ([0053](decisions/0053-only-atoms-are-coded-behaviours-and-live-compositions.md)) |
 | IR721 | An atom's code makes an `ir-` element: with `createElement`, `new IrButton()` or markup. An atom makes no other atom, and no other of itself. Write a composition that places both. A selector or `closest` that only reads one is fine |
+| IR723 | A site's own atom that draws what the product's atoms already are, whatever its `alsoMakes` says: a whole atom (`h3`, `img`, `video`, `form`, `nav`...), parts of two atoms (`p` and `li`), or a plain element given a role such as `button` or `heading`. A chart may list the parts of one, such as `ul` and `li` for its figures. Write a composition that places both ([0137](decisions/0137-a-sites-atom-and-also-makes.md)) |
 
 So a site's own atom is one the product does not have. It makes its control and plain wrappers (`div`, `span`), and no `ir-` element. Write each element name out in full so it can be read.
 
@@ -347,7 +348,7 @@ A composition, such as the tabs or the sortable list, is not an element: React, 
 3. **WCAG 2.2 Level AA, proved by the gate.** See [accessibility](accessibility.md). In short: use the browser's own element where there is one, give every control an accessible name, keep focus visible, keep targets at least `--tap-min`, never rely on hover alone, honour `prefers-reduced-motion`, and look right in all three sample brands.
 4. **Use an atom, not a hand-rolled one.** If something needs a button, a link, a field or a heading beside what an atom draws, write a composition that places the atom and `button`, `link`, a field or `heading`. The atom's code makes neither the browser element (IR706) nor the `ir-` one (IR721).
 5. **Code only an atom the product does not have.** A site's own atom may not name a control a product atom makes (IR719): compose that atom. Its code writes no markup and no look as text (IR707, IR718), and nothing above atom level is coded (IR720).
-6. **Watch exactly what the card lists.** `observedAttributes` must be every setting and every word on the card, and nothing else. A test checks this for every block.
+6. **Watch exactly what the card lists.** `observedAttributes` must be every setting and every word on the card, and nothing else. A test checks this for every block. When a product atom writes an attribute or a style on its own tag, or on the tags of what it holds, add it to the lists in `packages/web/src/render/as-drawn.ts` too: whatever is not listed is taken off when a page a server drew is taken over.
 7. **Work with every brand and language.** Right to left included: use logical properties (`start`, `end`, `ms`, `me`).
 8. **Left out on purpose?** If the name is on [the left-out list](reference/left-out.md), registering a block with that name is allowed, and is your decision. Read the reason first.
 9. **Icons are drawn by name.** Call `drawIcon` with a name, from the brand's set; never a path or a list in the block.

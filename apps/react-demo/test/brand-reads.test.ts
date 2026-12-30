@@ -45,6 +45,26 @@ afterAll(async () => {
   if (out !== undefined) rmSync(out, { recursive: true, force: true });
 });
 
+describe('the brands the site was built with, sent again as it connects (#445)', () => {
+  test('are not put on the page, and a newer sheet is', async () => {
+    const page = await browser.newPage();
+    await page.goto(`http://localhost:${site.port}/`);
+    await page.waitForSelector('select[name=scheme]');
+    const send = (css: string): Promise<string | undefined> =>
+      page.evaluate(async css => {
+        (window as unknown as { sendBrands(css: string, way: string): void }).sendBrands(css, 'whole');
+        await new Promise(resolve => setTimeout(resolve, 100));
+        return document.getElementById('ir-live-brands')?.textContent ?? undefined;
+      }, css);
+    const built = brandStylesheet(sample);
+    expect(await send(built)).toBeUndefined();
+    expect(await send(oneSided)).toBe(oneSided);
+    // Taken back in the registry: what is on the page is the newer one, so the first is put there again.
+    expect(await send(built)).toBe(built);
+    await page.close();
+  });
+});
+
 describe('the theme picker and a live brand', () => {
   // A registry with parts, and an older one that sends the whole sheet: each raises the event from a place of its own.
   for (const way of ['parts', 'whole'] as const) {

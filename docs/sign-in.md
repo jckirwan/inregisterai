@@ -54,7 +54,7 @@ const gateway = createGateway({
 if (gateway.owns(request.url)) return gateway.handle(request);
 ```
 
-It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it with `sessionCookie(session, { adapter: 'company-id' })`, so the gateway gives the session only to the adapter that issued it. A cookie you rename must still start with `__Host-`. Give `maxAge` (seconds) if your cookie has one: a renewed cookie keeps it.
+It answers under `/ir-gateway`: `POST /call/<name>`, `GET /session` and `POST /sign-out`, and `POST /stream/<name>` when you give it `streams`. The visitor's session is an `HttpOnly; Secure; SameSite=Lax` cookie, `__Host-ir-session`, which page code cannot read. Your own sign-in sets it with `sessionCookie(session, { adapter: 'company-id' })`, so the gateway gives the session only to the adapter that issued it. A cookie you rename must still start with `__Host-`. Give `maxAge` (seconds) if your cookie has one: a renewed cookie keeps it.
 
 ### What the gateway asks of you
 
@@ -75,6 +75,54 @@ A call stays under its API's address. A path with a `.` or `..` step in it, also
 The gateway passes an API's response body on as the API sent it, so an API that echoes its own token shows it to that visitor. It drops the API's headers and cookies.
 
 It logs a refused origin by its host only, and each 401 by call name and why. It never logs a session.
+
+### Files through the gateway
+
+A call that takes [files](definition-format.md#sending-files) may go through the gateway when its API takes a visitor's session ([0158](decisions/0158-a-call-may-send-files.md)). The gateway reads no file until it knows the session, and holds the files in memory until the API has answered. These are the limits, and `files` changes them:
+
+```ts
+createGateway({ contract: GATEWAY_CONTRACT, files: { most: 10 * 1024 * 1024, wait: 60_000, atOnce: 16 } /* and the rest */ });
+```
+
+- `most`: bytes in one call, its files and its input together. More is answered 413.
+- `wait`: milliseconds for them to arrive. Longer is answered 408.
+- `atOnce`: calls with files at one time in this copy of the server. One more is answered 503.
+
+Your server or host may have a smaller limit of its own for a request. A call's `wait` is the time the API has to answer once the gateway has the files, so give a slow one up to 15000.
+
+### A live answer through the gateway
+
+A call whose token the gateway adds may stay live too ([0159](decisions/0159-the-gateway-may-hold-a-calls-stream.md)). Your gateway holds the backend's stream, so the token stays on your server. Say how to open it, by the call's name:
+
+```ts
+import { createGateway, eventsOf } from '@inregister/release/gateway';
+
+createGateway({
+  ...options,
+  streams: {
+    'orders.mine': async function* (send, { url, signal }) {
+      // `send` adds the token. `eventsOf` reads server-sent events.
+      for await (const event of eventsOf(await send(`${url}/live`, { signal }))) yield { next: JSON.parse(event.data) };
+    },
+  },
+});
+```
+
+Then name the same calls where the page makes its layer:
+
+```ts
+import { createContractLayer, gatewayStreams } from '@inregister/release/core';
+
+createContractLayer({ client, ...contract, live: gatewayStreams('/ir-gateway', ['orders.mine']) });
+```
+
+- `{ next: answer }` is the whole new answer. `{ changed: true }` has the page ask the call again.
+- It ends at sign-out, when the session is renewed or no longer good, and after five minutes. The page then opens another, if there is still a visitor, and asks the call once for what it missed.
+- `streaming` changes the limits: `each` (8 for a visitor), `atOnce` (1000), `recheck` (how often the session is asked about, 30 seconds) and `life` (5 minutes).
+- It needs a server that stays up, and that passes an answer on as it comes. On one that runs for each request only, leave it out and use `changes`.
+- Serve the site over HTTP/2 or later. Over HTTP/1.1 a browser has six connections to one address in all its tabs, so a page holds 3 streams at most.
+- A gateway on another origin needs `gatewayStreams(url, names, { credentials: 'include' })`.
+- The API needs an adapter that can say a session is not real. One whose session is passed through as it is takes no stream, and neither does the registry's gateway.
 
 ## A page that needs a visitor
 
@@ -141,7 +189,7 @@ A site keeps its own sign-in provider. Two [recipes](recipes.md#api-and-sign-in-
 | [`sign-in-oidc`](../recipes/sign-in-oidc/README.md) | OpenID Connect: Microsoft 365 (Entra ID), Google, Okta, Auth0, Keycloak |
 | [`sign-in-saml`](../recipes/sign-in-saml/README.md) | SAML 2.0, such as Shibboleth |
 
-Both are tested against stand-in providers, not real ones. Try yours before you rely on it. Give each sign-in route a limit with `limitCallers`, which the gateway exports.
+Both are tested against stand-in providers and against Keycloak, a real one ([how](sign-in-providers.md)). No one has run them against Entra ID, Google, Okta, Auth0 or Shibboleth here, so try yours before you rely on it: `bun run sign-in` does that too. Give each sign-in route a limit with `limitCallers`, which the gateway exports.
 
 ## No server: the registry's gateway
 
@@ -155,5 +203,9 @@ curl -X PUT https://<registry>/gateway/tokens -H "Authorization: Bearer <write k
 ```
 
 Only the project's owner or the maintainer sets the address, or takes every value away with `DELETE`; any writer sets the token. An address is set for the APIs that read it at that time. An API that reads it later is sent nothing until the owner sets the address again, and the others keep working. The registry forwards only named `GET` calls of `site-token` APIs to that address, from any site, at most 120 a minute from one caller. Any other call or method gets the same 404 as a project that is not there. It never shows a token back.
+
+A token may have an end. Give `"expires"` beside it, a time with its zone, such as `"2027-01-31T00:00:00Z"`. It is for the tokens in that request. After it, the token is not sent, and is forgotten.
+
+The registry holds tokens in memory, so set them again after it restarts. To keep them, give the registry `INREGISTER_TOKEN_KEY` and a database: it then keeps them there, sealed with your key ([the gateway's tokens](registry.md#the-gateways-tokens)). If an answer is 503, the change is made but could not be saved. Send it again.
 
 A token is bound to everything that uses it: the whole API card and every call card to that API (method, path, what it takes, fixed values, headers, wait), with each setting's value. Only a call's words and the shape of its answer are left out. Change any of it, and the token is cleared and must be given again. The registry's gateway never handles a visitor's session.

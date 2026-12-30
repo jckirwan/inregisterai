@@ -6,17 +6,17 @@
       "component": "Combobox",
       "importFrom": "@/components/ui/combobox",
       "parity": null,
-      "reason": "the harness has no page for this component, so there is nothing to measure against"
+      "reason": "no page compares this component yet, so it is not measured"
     },
     {
       "library": "mui",
       "component": "Autocomplete",
       "importFrom": "@mui/material/Autocomplete",
       "parity": null,
-      "reason": "the harness has no page for this component, so there is nothing to measure against"
+      "reason": "no page compares this component yet, so it is not measured"
     }
   ],
   "parity": null,
-  "reason": "the harness has no page for the shadcn/ui combobox or the MUI autocomplete, so there is nothing to measure against",
-  "notes": "Not measured in the parity harness yet. The matches are the library components this recipe is meant to stand in for."
+  "reason": "no page compares it with the shadcn/ui combobox or the MUI autocomplete yet, so it is not measured",
+  "notes": "Not measured yet. The matches are the library components this recipe is meant to stand in for."
 }

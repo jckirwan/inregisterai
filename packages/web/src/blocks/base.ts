@@ -2,7 +2,7 @@ import { nextId } from './ids.ts';
 import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
-import { EARLY } from './early.ts';
+import { EARLY, MOVED, PAINTED } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
@@ -144,12 +144,13 @@ export abstract class IrBlock extends ElementBase {
    * off the page, in the language the drawer names. Going on the page then changes nothing, and no node is taken out and put back
    * as the page first appears.
    */
-  [EARLY](language: string | undefined): void {
+  [EARLY](language: string | undefined, locale?: string): void {
     if (this.#ready || this.isConnected) return;
     this.#upgrade();
     // Marked off the page, so the browser has no style to work out again for the mark when the block goes on.
     markAtom(this);
     this.#given = language;
+    this.#givenLocale = locale;
     this.#ready = true;
     this.#early = true;
     this.update();
@@ -159,7 +160,7 @@ export abstract class IrBlock extends ElementBase {
     for (const inner of this.querySelectorAll('*')) {
       if (!(inner instanceof IrBlock)) continue;
       this.#madeBlocks = true;
-      inner[EARLY](language);
+      inner[EARLY](language, locale);
     }
   }
 
@@ -168,6 +169,8 @@ export abstract class IrBlock extends ElementBase {
 
   /** The language the page drawer said the block is drawn in, for a block drawn before it is on the page. */
   #given: string | undefined;
+  /** The same with the page's region (0164), such as `en-NZ`. */
+  #givenLocale: string | undefined;
 
   /** Drawn off the page, and not on the page yet. */
   #early = false;
@@ -180,14 +183,27 @@ export abstract class IrBlock extends ElementBase {
 
   /** The language the block last drew in, when it read one (`language()`). */
   #language: string | undefined;
+  /** The locale the block last wrote a value for, when it wrote one (`locale()`). */
+  #locale: string | undefined;
 
-  /** Whether the language around the block is not the one it last drew in, as when it was drawn off the page. */
+  /** Whether the language or region around the block is not the one it last drew in, as when it was drawn off the page. */
   #languageMoved(): boolean {
-    return this.#language !== undefined && this.#language !== this.#languageHere();
+    return (this.#language !== undefined && this.#language !== this.#languageHere()) || (this.#locale !== undefined && this.#locale !== this.#localeHere());
+  }
+
+  /** The page calls it when its language or region has changed. A block that read neither, or drew in them already, is left as it is. */
+  [MOVED](): void {
+    if (this.#languageMoved()) this[REDRAW]();
   }
 
   #languageHere(): string {
     return this.closest('[lang]')?.getAttribute('lang') || (this.isConnected ? undefined : this.#given) || navigator.language;
+  }
+
+  /** The page says its locale beside its `lang`, as `data-ir-locale`, when it has a region. A part with a `lang` of its own has none. */
+  #localeHere(): string {
+    const around = this.closest('[lang]');
+    return around?.getAttribute('data-ir-locale') || (around === null && !this.isConnected ? this.#givenLocale : undefined) || this.#languageHere();
   }
 
   attributeChangedCallback(_name: string, before: string | null, after: string | null): void {
@@ -278,6 +294,8 @@ export abstract class IrBlock extends ElementBase {
   #guarded = false;
   #dressed = false;
   #reasonId = '';
+  /** The words that say why it is off, made by this block. */
+  #note: HTMLElement | undefined;
   /** Whether the page round the block is whole, so its brand can be asked without the page being styled for each block. */
   #whole = true;
   #tip: ReasonTip | undefined;
@@ -292,6 +310,15 @@ export abstract class IrBlock extends ElementBase {
   #pressed(): HTMLElement | null {
     const tick = this.querySelector(':scope > label > input')?.parentElement;
     return this.querySelector<HTMLElement>(':scope > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
+  }
+
+  /**
+   * Of what stood after a block's own words in what a server drew: what the page put there. The page drawer numbers all it makes, so
+   * beside numbered things the rest is not the page's, such as words written twice in HTML that was changed on its way (0170). A block
+   * another framework drew has no numbers, and everything is the page's.
+   */
+  protected pagesOwn(nodes: readonly ChildNode[]): ChildNode[] {
+    return this.hasAttribute('data-ir-made') ? nodes.filter(node => node instanceof Element && node.hasAttribute('data-ir-made')) : [...nodes];
   }
 
   #tap = '';
@@ -363,10 +390,12 @@ export abstract class IrBlock extends ElementBase {
       }
     }
     const reason = this.getAttribute('reason') ?? '';
-    let note = this.querySelector<HTMLElement>(':scope > [data-ir-reason]');
+    // One a server drew is not kept: it may say or hide more than this block writes.
+    for (const one of this.querySelectorAll(':scope > [data-ir-reason]')) if (one !== this.#note) one.remove();
+    let note = this.#note?.parentElement === this ? this.#note : null;
     if (off && reason !== '') {
       this.#reasonId = this.#reasonId === '' ? nextId('ir-reason') : this.#reasonId;
-      note ??= document.createElement('span');
+      this.#note = note ??= document.createElement('span');
       note.dataset['irReason'] = '';
       note.id = this.#reasonId;
       // A brand can change where the reason shows while the page is open.
@@ -528,10 +557,16 @@ export abstract class IrBlock extends ElementBase {
     return Number.isFinite(value) ? value : undefined;
   }
 
-  /** The language of the page around the block, for the browser's own `Intl` formatting. */
+  /** The language of the page around the block, such as `en`: which words and pictures are its own. To write a value, use `locale()`. */
   protected language(): string {
     this.#language = this.#languageHere();
     return this.#language;
+  }
+
+  /** The language of the page around the block with the page's region, such as `en-NZ`, for the browser's own `Intl` formatting. */
+  protected locale(): string {
+    this.#locale = this.#localeHere();
+    return this.#locale;
   }
 
   /** Sets an attribute when there is a value for it, and takes it away when there is not. */
@@ -584,6 +619,11 @@ export abstract class IrBlock extends ElementBase {
   protected setText(element: Node, text: string): void {
     if (element.textContent === text && [...element.childNodes].every(node => node.nodeType === 3)) return;
     element.textContent = text;
+  }
+
+  /** The classes the block has on its own tag by its own doing, in the order it put them there. */
+  [PAINTED](): readonly string[] {
+    return this.#tap === '' ? this.#painted : [...this.#painted, this.#tap];
   }
 
   /** Sets the block's own utility classes, leaving any class the page author added. */

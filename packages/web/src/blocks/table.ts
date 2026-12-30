@@ -71,11 +71,11 @@ const STAYS_HEAD = 'ir:z-11';
 const CLEAR_SIDE = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-inline-start:var(--ir-table-cols,0px)]';
 
 /** While the table fits, the page scrolls it: the box clips nothing, so the heads stop under the page's bar. */
-const PAGE_BOX = 'ir:overflow-visible ir:w-full ir:[contain:inline-size]';
+const PAGE_BOX = 'ir:ir-table-paged';
 /** The least width at which `pagescroll` lets the page scroll both ways: under it the box scrolls, so the page reflows (1.4.10). */
 const PAGE_SCROLLS = '(min-width: 48rem)';
 /** While it is wider than its room, the box scrolls both ways and is no taller than the screen between the bars. */
-const SCROLL_BOX = 'ir:overflow-auto ir:max-h-[calc(100dvh-var(--ir-bar-top,0px)-var(--ir-bar-bottom,0px))] ir:[scroll-padding-block-start:var(--ir-table-head,0px)]';
+const SCROLL_BOX = 'ir:ir-table-boxed';
 /** A control under the heads is scrolled clear of them when it takes focus, as of the page's bar (WCAG 2.4.11). */
 const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex])]:[scroll-margin-block-start:var(--ir-table-head,0px)]';
 
@@ -232,10 +232,8 @@ export class IrTable extends IrBlock {
 
   /** The box's classes: how it scrolls, which depends on whether the table fits while the heads stay in view. */
   #dress(box: HTMLElement, grid: boolean, stuck: boolean): void {
-    const scroll = !stuck ? 'ir:overflow-x-auto' : this.#wide ? `ir:isolate ${SCROLL_BOX}` : `ir:isolate ${PAGE_BOX}`;
+    const scroll = !stuck ? 'ir:overflow-x-auto' : `ir:isolate ${this.#wide ? SCROLL_BOX : PAGE_BOX}`;
     write(box, 'class', `ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ${scroll} ${grid ? GRID_BOX : ''} ${this.looks(['minheight'])}`.replace(/\s+/g, ' ').trim());
-    if (stuck) box.style.setProperty('--ir-table-top', this.#wide ? '0px' : 'var(--ir-bar-top, 0px)');
-    else box.style.removeProperty('--ir-table-top');
   }
 
   /** The columns asked to stay, one or two; none in a grid, whose rules are on its rows. */
@@ -377,13 +375,20 @@ export class IrTable extends IrBlock {
    * slots hold draws nothing again (`takeHeld`). Read from anywhere else, the table would find no heads (issue 434).
    */
   #adopt(): void {
-    const box = this.querySelector<HTMLDivElement>(':scope > div[role="region"]');
+    // The page drawer numbers what it makes, so its table is known by its place, and what the box says is written again below.
+    const box = this.querySelector<HTMLDivElement>(this.hasAttribute('data-ir-made') ? ':scope > div' : ':scope > div[role="region"]');
     const table = box?.querySelector<HTMLTableElement>(':scope > table');
     if (box === null || table === undefined || table === null) return;
     this.#box = box;
     this.#table = table;
     this.#title = table.caption ?? undefined;
-    this.#own = (table.caption?.id ?? '').replace(/-caption$/, '') || nextId('ir-table');
+    // Only an id a table gives itself: another would tie this table to something else on the page.
+    this.#own = /^(.*ir-table-\d+)-caption$/.exec(table.caption?.id ?? '')?.[1] ?? nextId('ir-table');
+    write(box, 'role', 'region');
+    write(box, 'aria-labelledby', `${this.#own}-caption`);
+    table.tHead?.firstElementChild?.removeAttribute('class');
+    // Which way a column is sorted is this table's to take off, though a server wrote it.
+    for (const cell of table.tHead?.querySelectorAll('[aria-sort]') ?? []) this.#marked.add(cell);
     this.#header = table.tHead ?? undefined;
     this.#body = table.tBodies[0];
     this.#group = table.querySelector<HTMLTableColElement>(':scope > colgroup') ?? undefined;

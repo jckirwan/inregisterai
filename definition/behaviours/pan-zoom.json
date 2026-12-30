@@ -1,0 +1,38 @@
+{
+  "name": "pan-zoom",
+  "kind": "behaviour",
+  "purpose": "Draws the first block in a frame larger and moves it about in it, as a map or a close look at a picture is. The page holds the size: two fingers, the wheel with Control held, and the plus, minus and 0 keys raise zoom with the size asked for. While it is larger, a drag or an arrow key moves it, and a press with no drag brings that point to the middle. It never moves past its own edges. At its own size it holds nothing back, so a finger still scrolls the page.",
+  "aliases": ["zoomable", "pinch-zoom", "magnify"],
+  "targets": { "web": "../../packages/web/src/behaviours/pan-zoom.ts" },
+  "items": true,
+  "reads": {
+    "zoom": { "type": "number", "required": true, "description": "How large it is drawn: 1 as it comes, 2 twice as large." },
+    "most": { "type": "number", "description": "The largest it may be. Left out, 4." },
+    "label": {
+      "type": "string",
+      "required": true,
+      "description": "What a screen reader calls the frame, such as \"Floor plan, zoom and move\"."
+    }
+  },
+  "raises": { "zoom": { "zoom": "number" } },
+  "aria": { "element": ["role", "tabindex", "aria-label"] },
+  "focus": "The frame is one stop, since the arrow keys move what is in it.",
+  "keys": ["+", "-", "0", "ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"],
+  "gestures": ["drag", "pinch"],
+  "motion": ["motion-quick"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The plus, minus and 0 keys change the size and the arrow keys move it." },
+    {
+      "criterion": "2.5.1",
+      "name": "Pointer Gestures",
+      "how": "Two fingers are never the only way to change the size.",
+      "alternative": "Buttons that set the same size with one press each."
+    },
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A drag is never the only way to move it: a press brings the point pressed to the middle."
+    },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The frame takes focus, so it is a named group." }
+  ]
+}

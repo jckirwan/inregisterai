@@ -1,7 +1,7 @@
 # 0136. The registry's gateway could keep its tokens, sealed with the owner's key
 
-**Status:** Proposed, 2026-12-27, #399. Not built
-**Waits for:** the maintainer to choose whether sealed tokens may be kept, and what happens when the key changes.
+**Status:** Accepted, 2026-12-30, #399. Built as proposed below, and off unless a key is set
+**Waits for:** the maintainer to accept that sealed tokens may be kept, in the registry's own store, and that a changed key asks for the tokens again.
 **Box:** State: the gateway
 
 Would add to [0060](0060-the-signed-in-visitor-and-the-gateway.md), which leaves open where the registry's gateway keeps tokens beyond memory.
@@ -23,3 +23,14 @@ Today a token set at `PUT /gateway/tokens` is held in the process only. A regist
 
 - The store the registry already has, as proposed, or a secret manager of the host's. The store works the same on every host.
 - Changing the key: accept one older key to read with, or ask for the tokens again. The proposal is to ask again.
+
+## As built
+
+- The interface is `SealedStore`: one text for each name, `registry` or `project:<name>`. A store module may leave it out. Then tokens stay in memory, and the log says so.
+- The key is read once and taken out of the environment, so the process that draws pages is not handed it.
+- A change that cannot be saved answers 503. It holds in the running registry, and is tried again later. So a token taken away is never said to be gone while its sealed copy is still there.
+- A store that cannot be read stops the start, as it does for the definition. Nothing is then written over what it holds.
+- `expires` is a time with its zone, for the tokens of that request. It works with no key too.
+- A record that does not open is replaced when tokens are set again, and dropped when every value is taken away.
+- There is no way to remove a project yet. When there is, it must drop the project's record.
+- A sealed record cannot tell that it is an old one. Someone who can write to the database can put back an earlier record of the same registry, with tokens taken away since. It is still used only where it was set to go.

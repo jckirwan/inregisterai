@@ -192,6 +192,26 @@ report['leftWaking'] = { hers: /ana row 9/.test(served.textContent ?? ''), typed
 waking.loaded(data, { books: 'ready' }, hers);
 await settle();
 report['lateWaking'] = /ana row 9/.test(served.textContent ?? '');
+// The same, asked for again without `inSteps` once she has left: the page is drawn at once, and nothing of hers is kept either.
+who = 'ana';
+await third.visitor.check();
+register({ name: 'later-atom', element: class extends HTMLElement {} } as never);
+const latest = { ...later, entries: { ...later.entries, 'later-atom': { name: 'later-atom', level: 'atom', kind: 'coded' } } };
+const again = document.createElement('div');
+again.dataset['irPage'] = 'books-page';
+again.innerHTML = '<ir-later-atom>ana row 9</ir-later-atom><input name="q">';
+document.body.append(again);
+(again.querySelector('input') as HTMLInputElement).value = 'ana private words';
+const old = drawPage(again, { ...given, definition: latest as never, state: third.state.get(), inSteps: true });
+report['wakingAgain'] = again.hasAttribute('data-ir-drawing');
+await third.visitor.signOut();
+// No data is handed over with it: whose it was is the caller's to know, and hers is not drawn here.
+drawPage(again, { definition: latest as never, page: 'books-page', language: 'en', state: third.state.get() });
+report['leftAtOnce'] = { hers: /ana row 9/.test(again.textContent ?? ''), typed: [...again.querySelectorAll('input')].some(one => one.value === 'ana private words'), drawing: again.hasAttribute('data-ir-drawing'), drawn: again.childElementCount > 0 };
+// Her rows, handed late to the handle from while it woke, with no state to tell whose they are: not drawn.
+old.loaded(data, { books: 'ready' });
+await settle();
+report['lateAtOnce'] = /ana row 9/.test(again.textContent ?? '');
 report['errors'] = [...new Set(errors)];
 console.log(JSON.stringify(report));
 process.exit(0);
