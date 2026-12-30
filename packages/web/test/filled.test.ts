@@ -7,6 +7,7 @@ import { chromium } from '../../../tools/browser/playwright.ts';
 import { loadDefinition } from '@inregister/definition';
 import { brandStylesheet } from '../../generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+import { FILLED_SETTINGS } from './dark-area-settings.ts';
 
 /** The wash of the action colour (issue 340, record 0090), measured in Chromium in each sample brand. */
 const ROOT = join(import.meta.dir, '..', '..', '..');
@@ -79,14 +80,19 @@ describe('a section filled with the action colour', () => {
 
   test('a fill taken away takes its colours with it, and one given later brings them', async () => {
     const page = await open('b');
-    const swapped = (): Promise<string[]> => page.$eval('#filled', element => [...(element as HTMLElement).style].filter(name => name.startsWith('--')));
+    const swapped = (): Promise<Record<string, string>> => page.$eval('#filled', (element, names) => Object.fromEntries(names.map(name => [name, getComputedStyle(element).getPropertyValue(name)])), [...Object.keys(FILLED_SETTINGS), '--ir-area-fill', '--ir-area-words']);
     const given = await swapped();
-    expect(given).toContain('--color-text');
+    expect(given['--color-text']).toBe(given['--ir-area-words'] as string);
+    expect(given['--color-surface']).toBe(given['--ir-area-fill'] as string);
+    // Its class says them, so there is no style on the stack for a page's own rules on security to refuse (#530).
+    expect(await page.$eval('#filled', element => element.getAttribute('style'))).toBeNull();
     await page.$eval('#filled', element => element.removeAttribute('wash'));
-    await page.waitForFunction(() => document.querySelector<HTMLElement>('#filled')?.style.getPropertyValue('--ir-area-ring') === '');
-    expect(await swapped()).toEqual([]);
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#filled') as Element).getPropertyValue('--ir-area-ring') === '');
+    const plain = await swapped();
+    expect(plain['--color-text']).not.toBe(given['--color-text'] as string);
+    expect(plain['--ir-area-words']).toBe('');
     await page.$eval('#filled', element => element.setAttribute('wash', 'action'));
-    await page.waitForFunction(() => document.querySelector<HTMLElement>('#filled')?.style.getPropertyValue('--ir-area-ring') !== '');
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#filled') as Element).getPropertyValue('--ir-area-ring') !== '');
     expect(await swapped()).toEqual(given);
     await page.close();
   });

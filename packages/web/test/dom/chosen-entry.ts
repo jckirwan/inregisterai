@@ -1,6 +1,6 @@
 /** The page `chosen.test.ts` loads in Chromium: chosen controls, a picked card and a list of terms, drawn by the blocks. */
 import { defineBlocks } from '../../src/index.ts';
-import { paintSurface } from '../../src/blocks/panel.ts';
+import { surfaceClasses } from '../../src/blocks/panel.ts';
 
 defineBlocks();
 
@@ -18,9 +18,10 @@ const named = (id: string, element: HTMLElement): HTMLElement => {
 const words = (text: string, slot?: string): HTMLElement => block('text', { text }, [], slot);
 const terms = (id: string, more: Readonly<Record<string, string>>): HTMLElement => named(id, block('term-list', more, [words('Name', 'names'), words('Value', 'values')]));
 
-// A box whose colours are swapped in its own style, as an inverse dialog's and a band's are.
+// A box drawn as an inverse dialog's is.
 const inverse = named('inverse', document.createElement('div'));
-paintSurface(inverse, 'inverse', '');
+inverse.dataset['irPage'] = 'inverse';
+inverse.className = surfaceClasses('inverse', '');
 inverse.append(block('toggle-button', { label: 'In', pressed: 'true' }));
 
 document.body.append(

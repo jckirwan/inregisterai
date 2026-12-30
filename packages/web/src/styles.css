@@ -337,11 +337,108 @@
 }
 
 /*
+ * A dark area: an inverse panel, or a stack filled with a wash that hands its words to what it holds (0090). It points the page's
+ * settings at two colours, the area's fill and its words, for everything inside. `ir-inverse` and `ir-filled` say the rest, and the
+ * two colours: an inverse panel's are the brand's, a wash's come from its step (`.ir-wash-<step>` in the brand stylesheet).
+ * `panel.ts` says why each is there. They come after `ir-chosen-card` in the built sheet, so they win over what a picked card gives
+ * the atoms it holds, as a test holds them to.
+ */
+@utility ir-area {
+  --color-surface: var(--ir-area-fill);
+  --color-text: var(--ir-area-words);
+  --color-action: var(--ir-area-words);
+  --color-danger: var(--ir-area-words);
+  --color-success: var(--ir-area-words);
+  --color-warning: var(--ir-area-words);
+  --color-overlay: var(--ir-area-fill);
+  --color-secondary: var(--ir-area-words);
+  --color-action-hover: var(--ir-area-words);
+  --color-line-strong: var(--ir-area-words);
+  --highlight-surface: var(--ir-area-fill);
+  --card-top-color: var(--ir-area-words);
+  --field-surface: var(--ir-area-fill);
+  --field-filled-surface: var(--ir-area-fill);
+  --field-line: var(--ir-area-words);
+  --pick-surface: var(--ir-area-fill);
+  --pick-line: var(--ir-area-words);
+  --badge-surface: var(--ir-area-fill);
+  --badge-text: var(--ir-area-words);
+  --badge-border-color: var(--ir-area-words);
+  --tab-selected-text: var(--ir-area-words);
+  --tab-selected-surface: initial;
+  --pages-current-edge: var(--ir-area-words);
+  --pages-current-surface: initial;
+  --pages-current-text: initial;
+  --table-head-line: var(--ir-area-words);
+  --ir-area-ring: var(--rule-width) solid var(--ir-area-words);
+  --ir-under: initial;
+  --nav-current-text: initial;
+}
+@utility ir-inverse {
+  --color-muted: var(--inverse-muted, var(--ir-area-words));
+  --color-line: var(--inverse-line);
+  --color-raised: var(--inverse-raised);
+  --color-accent: var(--inverse-accent);
+  --button-surface: var(--inverse-button-surface, var(--ir-area-words));
+  --button-text: var(--inverse-button-text, var(--ir-area-fill));
+  --button-border-color: var(--inverse-button-surface, var(--ir-area-words));
+  --link-line-colour: currentColor;
+  --button-quiet-surface: var(--inverse-quiet-surface);
+  --button-quiet-text: var(--inverse-quiet-text);
+  --button-quiet-hover-surface: var(--inverse-quiet-hover-surface);
+  --button-quiet-hover-text: var(--inverse-quiet-hover-text);
+  --button-quiet-press-surface: var(--inverse-quiet-hover-surface);
+  --button-quiet-press-text: var(--inverse-quiet-hover-text);
+  --nav-current-surface: var(--inverse-nav-current-surface);
+  --nav-current-mark: var(--inverse-nav-current-mark);
+  --side-link-text: var(--inverse-side-link-text);
+  --ir-area-fill: var(--inverse-panel);
+  --ir-area-words: var(--inverse-text);
+}
+@utility ir-filled {
+  --color-muted: var(--ir-area-words);
+  --color-line: var(--ir-area-words);
+  --color-raised: var(--ir-area-fill);
+  --color-accent: var(--ir-area-words);
+  --button-surface: var(--ir-area-words);
+  --button-text: var(--ir-area-fill);
+  --button-border-color: var(--ir-area-words);
+  --link-line-colour: var(--ir-area-words);
+  --color-disabled: var(--ir-area-words);
+  --nav-current-surface: initial;
+  --nav-current-mark: initial;
+  --side-link-text: initial;
+}
+
+/*
+ * A field's own look, as the settings it points at for itself, so it takes no rules of its own. Unset, the brand's field settings
+ * draw it. The check holds a field's floors on each fill a page asks for. A bare field has no edge at rest (0117): the edge keeps
+ * its width, so the field is as tall as the rest, and comes back under a pointer, in use and for an error.
+ */
+@utility ir-look-outlined {
+  --field-surface: var(--color-surface);
+  --field-border-width: var(--rule-width);
+}
+@utility ir-look-filled {
+  --field-surface: var(--ir-chosen-fill, var(--field-filled-surface));
+  --field-border-width: 0 0 var(--rule-width) 0;
+}
+@utility ir-look-underlined {
+  --field-surface: transparent;
+  --field-border-width: 0 0 var(--rule-width) 0;
+  --radius-control: 0px;
+}
+@utility ir-look-bare {
+  --field-surface: transparent;
+  --field-line: transparent;
+}
+
+/*
  * A brand's chosen colours (#360) are a pair made for its own surfaces. Where a block points the tick box's colours somewhere
  * else, as an inverse panel and a band do in their own style, a chosen control takes those instead and draws as it always has
  * there. A rule, not three more settings in each of those styles, so it holds for a site's own block that does the same.
  */
-[style*="--pick-surface:"] {
+:is([style*="--pick-surface:"], .ir\:ir-area) {
   --chosen-surface: initial;
   --chosen-text: initial;
   --chosen-line: initial;
@@ -912,15 +1009,40 @@ ir-checkbox > .ir\:justify-between {
   --ir-halo-at: auto calc(var(--halo-size) * -1);
 }
 
+/* A tick in a tone: the step's class says the fill, and the mark in it and a switch's knob are the page's colour. */
+@utility ir-tick-toned {
+  --button-text: var(--color-surface);
+  --switch-thumb-on: var(--color-surface);
+  --switch-track-on-mix: 100%;
+}
+
+/*
+ * The box of a table whose heads stay in view (issue 354). While the table fits, the page scrolls it: the box clips nothing, so the
+ * heads stop under the page's bar. While it is wider than its room, the box scrolls both ways and is no taller than the screen between
+ * the bars, so the heads stop at its top.
+ */
+@utility ir-table-paged {
+  overflow: visible;
+  width: 100%;
+  contain: inline-size;
+  --ir-table-top: var(--ir-bar-top, 0px);
+}
+@utility ir-table-boxed {
+  overflow: auto;
+  max-height: calc(100dvh - var(--ir-bar-top, 0px) - var(--ir-bar-bottom, 0px));
+  scroll-padding-block-start: var(--ir-table-head, 0px);
+  --ir-table-top: 0px;
+}
+
 /* A radio drawn as a card to pick (#375). Chosen is a thicker edge and heavier words, so it never rests on colour, and the card does not change size. */
 @utility ir-pick-card {
   border: var(--tier-border-width) solid var(--color-line);
   border-radius: var(--radius-card);
-  padding: var(--ir-pick-room, var(--space-3));
+  padding: max(var(--ir-pick-room, var(--space-3)), var(--tier-border-width) + 1px);
   &:has(input:checked) {
     border-width: calc(var(--tier-border-width) * 2 + 1px);
     border-color: var(--chosen-line, var(--pick-line));
-    padding: calc(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px);
+    padding: max(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px, 0px);
     font-weight: var(--chosen-weight, 700);
   }
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
@@ -1591,7 +1713,12 @@ input[type='range'][data-ir-disabled] {
  */
 [data-ir-code] {
   overflow: clip;
+  /* Off, each box has the dashed edge every disabled control has. */
+  > .ir\:border-dashed {
+    --field-line: var(--color-disabled);
+  }
   > input {
+    width: calc(100% + var(--ir-pitch));
     padding-left: calc((var(--ir-pitch) - var(--space-2) - 1ch) / 2);
     letter-spacing: calc(var(--ir-pitch) - 1ch);
     /* Forced colours put a plate behind words, which would cover the sides of the boxes. The words keep the person's own colour. */
@@ -1655,6 +1782,29 @@ input[type='range'][data-ir-disabled] {
   &:focus-visible {
     background-color: var(--nav-current-surface, var(--highlight-surface));
   }
+}
+
+/* A bar that hugs a corner of the screen stands off a phone's own strips: the one at the bottom, and, held sideways, the one at the side. Elsewhere both are 0. */
+@utility ir-off-side {
+  margin-inline-end: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+}
+@utility ir-off-foot {
+  inset-block-end: env(safe-area-inset-bottom, 0px);
+}
+
+/*
+ * A size container that a page asks an atom to be, and the row of boxes of a code. Important, so the atom is one wherever it
+ * stands: a row takes this from the atoms in it that ask for it themselves.
+ */
+:is([data-ir-container], [data-ir-code]) {
+  container-type: inline-size !important;
+}
+
+/* A part kept in view as the rest of its line scrolls past, just under a bar at the top of the page. */
+@utility ir-kept {
+  position: sticky;
+  align-self: flex-start;
+  top: var(--ir-bar-top, 0px);
 }
 
 /* A column that stays at the top of the screen as the page scrolls, as tall as the screen less a bar there, and scrolls its own list. */
@@ -1746,12 +1896,114 @@ input[type='range'][data-ir-disabled] {
 }
 
 /* Lines of words kept before they are cut with an ellipsis. A fixed list, not a look. */
-@utility ir-clamp-1 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-2 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-3 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-4 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-5 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-6 { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-1 { --ir-lines: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-2 { --ir-lines: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-3 { --ir-lines: 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-4 { --ir-lines: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-5 { --ir-lines: 5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-6 { --ir-lines: 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: anywhere; }
+
+/* Room for every line of the clamp, when the words fill fewer. */
+@utility ir-keep-lines {
+  min-height: calc(var(--ir-lines) * 1lh);
+}
+
+/* A name drawn over the box of the control after it (0055): resting where its words are, which are then not seen, or raised onto its edge. */
+@utility ir-named {
+  & > ir-text:first-child {
+    position: absolute;
+    z-index: 10;
+    pointer-events: none;
+    inset-inline-start: var(--field-padding-inline);
+    margin-inline-start: var(--field-border-width);
+    translate: 0 -50%;
+    transform-origin: left;
+    & > * {
+      font-size: var(--text-body) !important;
+    }
+  }
+}
+@utility ir-named-resting {
+  & > ir-text:first-child {
+    top: calc(var(--field-height) / 2);
+    & > * {
+      color: var(--color-muted) !important;
+    }
+  }
+  & > ir-button > button > span:first-child {
+    opacity: 0;
+  }
+}
+@utility ir-named-raised {
+  & > ir-text:first-child {
+    top: 0;
+    scale: 0.75;
+    padding-inline: var(--space-1);
+  }
+}
+
+/* The buttons of a menu (0055), each a row of a list. Important, so a row wins over the button's own look and its emphasis. */
+@utility ir-menu-rows {
+  & ir-button {
+    display: block !important;
+  }
+  & button {
+    display: flex !important;
+    min-height: var(--row-height) !important;
+    width: 100% !important;
+    cursor: pointer !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: var(--space-2) !important;
+    border-radius: var(--radius-control) !important;
+    border-style: solid !important;
+    border-width: 0 !important;
+    background-color: transparent !important;
+    padding: var(--space-1) var(--row-padding-inline) !important;
+    text-align: start !important;
+    font-family: var(--ir-font-body) !important;
+    font-size: var(--menu-row-size) !important;
+    font-weight: 400 !important;
+    line-height: var(--body-leading, inherit) !important;
+    letter-spacing: var(--tracking-normal) !important;
+    text-transform: none !important;
+    text-decoration-line: none !important;
+    color: var(--color-text) !important;
+    box-shadow: none !important;
+    &:is(:hover, :focus-visible) {
+      background-color: var(--highlight-surface) !important;
+    }
+  }
+}
+
+/* The rows of a list of options (0055), each as tall as the brand's rows, with a soft fill under the pointer and on the chosen one. */
+@utility ir-option-rows {
+  & ir-option {
+    min-height: var(--row-height);
+    width: 100%;
+    cursor: pointer;
+    align-items: center;
+    gap: var(--space-2);
+    border-radius: var(--radius-control);
+    padding: var(--space-1) var(--space-2);
+    font-family: var(--ir-font-body);
+    font-size: var(--text-small);
+    color: var(--color-text);
+    &:not([hidden]) {
+      display: flex;
+    }
+    &:is(:hover, [aria-selected='true']) {
+      background-color: var(--highlight-surface);
+    }
+  }
+  /* A named group of options: its rows stand as close as the rest, and words placed in it line up with them as its title. */
+  & > ir-option-group {
+    gap: 0;
+    & > ir-text {
+      padding: var(--space-1) var(--space-2);
+    }
+  }
+}
 
 /* A box that keeps its shape lets what is inside fill it. */
 @utility ir-fill-children {

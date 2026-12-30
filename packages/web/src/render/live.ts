@@ -746,7 +746,7 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
       setAttribute(one, CONTAINER_ATTRIBUTE, name);
       containIn(one, name);
       wrote(one, CONTAINER_ATTRIBUTE);
-      wrote(one, 'style:container', 'style:container-type', 'style:container-name');
+      if (name !== '') wrote(one, 'style:container', 'style:container-type', 'style:container-name');
     }
     if (first && node.enter !== undefined && node.enter !== 'none') {
       one.setAttribute('data-ir-enter', node.enter);
@@ -757,13 +757,14 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
 }
 
 /**
- * Makes an element a size container. With a name it is written as `container`, since a browser writes the two longhands so in the
- * page's HTML and the server's document does not: a page is the same bytes wherever it is drawn.
+ * Makes an element a size container. The mark on it is enough, by a rule in `styles.css`; a name is a page's own word, so it is written
+ * on the element, as `container`, since a browser writes the two longhands so in the page's HTML and the server's document does
+ * not: a page is the same bytes wherever it is drawn.
  */
 function containIn(element: HTMLElement, name: string): void {
-  const [property, value, other] = name === '' ? ['container-type', 'inline-size', 'container-name'] : ['container', `${name} / inline-size`, ''];
-  if (element.style.getPropertyValue(property) !== value) element.style.setProperty(property, value);
-  if (other !== '' && !['', 'none'].includes(element.style.getPropertyValue(other))) element.style.removeProperty(other);
+  if (name === '') {
+    if (element.hasAttribute('style')) for (const property of ['container', 'container-type', 'container-name']) element.style.removeProperty(property);
+  } else if (element.style.getPropertyValue('container') !== `${name} / inline-size`) element.style.setProperty('container', `${name} / inline-size`);
 }
 
 /** What a use may say about paper (0032). The check refuses anything else (IR140); this holds if one slips by. */

@@ -219,15 +219,11 @@ export class IrTextField extends IrBlock {
       code.append(box);
     }
     // A box is as wide as the brand's fields are tall, or less where the row is narrower. A digit's room is its box and the gap after it.
-    code.style.setProperty('container-type', 'inline-size');
     code.style.setProperty('width', `calc(${count} * (var(--field-height) + var(--space-2)) - var(--space-2))`);
     input.style.setProperty('--ir-pitch', `calc((100cqi + var(--space-2)) / ${count})`);
-    input.style.setProperty('width', 'calc(100% + var(--ir-pitch))');
-    // Off, each box has the dashed edge every disabled control has.
+    // Off, each box has the dashed edge every disabled control has, in the colour the stylesheet gives it there.
     const off = this.flag('disabled');
     for (const box of code.querySelectorAll('span')) box.className = off ? `${CODE_BOX} ir:border-dashed` : CODE_BOX;
-    if (off) code.style.setProperty('--field-line', 'var(--color-disabled)');
-    else code.style.removeProperty('--field-line');
   }
 
   /**
@@ -272,7 +268,6 @@ export class IrTextField extends IrBlock {
   }
 
   protected override update(): void {
-    fieldLook(this);
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
     // whatever its height, with nothing measured.
@@ -280,7 +275,7 @@ export class IrTextField extends IrBlock {
     // With no label drawn, the grid's empty first row would still keep its gap, so a field that opens a list has none.
     const unseen = this.flag('labelunseen');
     const apart = unseen && expands ? '' : `${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${this.space(['gap'])}`;
-    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       this.replaceChildren();
@@ -332,7 +327,7 @@ export class IrTextField extends IrBlock {
     if (cells > 0) this.#spread(this.#input, cells);
     else if (this.#code !== undefined) {
       this.#code.remove();
-      for (const name of ['--ir-pitch', 'width']) this.#input.style.removeProperty(name);
+      this.#input.style.removeProperty('--ir-pitch');
     }
     // The box carries the edge, so the input in it takes none of the field's own look. Its classes for a face, a size, room
     // and density are added below and by the base, so only the frame is swapped, and only when it changes.

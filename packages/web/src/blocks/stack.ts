@@ -1,8 +1,7 @@
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FILLED_SWAPS, SCRIM_SWAPS, washSwaps } from './filled.ts';
 import { placeByScreen } from './place.ts';
-import { isInverse, paintSurface } from './panel.ts';
+import { FILLED, surfaceClasses } from './panel.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
@@ -42,13 +41,7 @@ const NOTICES = 'ir:fixed ir:ir-layer-toast ir:end-(--notice-inset) ir:bottom-[c
  * and its emphasis. The stack is at least as wide as the brand's --menu-list-width-min, the menu width unless it says another (marked important too, so the stack's own min-w-0 does not undo it, issue 151), and scrolls when longer than --list-height-max.
  * Every value is a brand setting.
  */
-const MENU_ROWS = [
-  'ir:min-w-(--menu-list-width-min)! ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start',
-  'ir:[&_ir-button]:block! ir:[&_button]:ir-focus-inset ir:[&_button]:flex! ir:[&_button]:min-h-(--row-height)! ir:[&_button]:w-full! ir:[&_button]:cursor-pointer! ir:[&_button]:items-center! ir:[&_button]:justify-start! ir:[&_button]:gap-ir-2!',
-  'ir:[&_button]:rounded-ir-control! ir:[&_button]:border-0! ir:[&_button]:bg-transparent! ir:[&_button]:px-(--row-padding-inline)! ir:[&_button]:py-ir-1! ir:[&_button]:text-start! ir:[&_button]:font-ir-body! ir:[&_button]:text-(length:--menu-row-size)! ir:[&_button]:leading-(--body-leading,inherit)!',
-  'ir:[&_button]:font-normal! ir:[&_button]:normal-case! ir:[&_button]:tracking-normal! ir:[&_button]:text-ir-ink! ir:[&_button]:no-underline! ir:[&_button]:shadow-none!',
-  'ir:[&_button:hover]:bg-ir-highlight! ir:[&_button:focus-visible]:bg-ir-highlight!',
-].join(' ');
+const MENU_ROWS = 'ir:min-w-(--menu-list-width-min)! ir:max-h-(--list-height-max) ir:overflow-y-auto ir:text-start ir:ir-menu-rows ir:[&_button]:ir-focus-inset';
 
 /**
  * The options look (0055): the stack is a list of choices that opens over the page, as a combobox's does, and every option placed
@@ -59,11 +52,7 @@ const MENU_ROWS = [
  */
 const OPTION_ROWS = [
   'ir:ir-frame-overlay ir:ir-motion-overlay ir:m-0 ir:overflow-y-auto ir:rounded-ir-card ir:bg-ir-overlay ir:max-h-(--list-height-max) ir:p-ir-1 ir:text-start',
-  'ir:[&_ir-option:not([hidden])]:flex ir:[&_ir-option]:min-h-(--row-height) ir:[&_ir-option]:w-full ir:[&_ir-option]:cursor-pointer ir:[&_ir-option]:items-center ir:[&_ir-option]:gap-ir-2',
-  'ir:[&_ir-option]:rounded-ir-control ir:[&_ir-option]:px-ir-2 ir:[&_ir-option]:py-ir-1 ir:[&_ir-option]:font-ir-body ir:[&_ir-option]:text-ir-size-small ir:[&_ir-option]:text-ir-ink',
-  'ir:[&_ir-option:hover]:bg-ir-highlight ir:[&_ir-option[aria-selected=true]]:bg-ir-highlight',
-  // A named group of options: its rows stand as close as the rest, and words placed in it line up with them as its title.
-  'ir:[&>ir-option-group]:gap-0 ir:[&>ir-option-group>ir-text]:px-ir-2 ir:[&>ir-option-group>ir-text]:py-ir-1',
+  'ir:ir-option-rows',
 ].join(' ');
 
 /**
@@ -78,9 +67,8 @@ const SECTIONS = 'ir:gap-(--section-gap) ir:[&>ir-heading+*]:mt-[calc(var(--sect
  * a text field is. Resting, it stands where the control's words are and they are not seen, though they are still read; raised,
  * it sits on the control's edge. The name takes no press. Every value is a brand setting.
  */
-const NAMED = 'ir:relative ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:first-child]:z-10 ir:[&>ir-text:first-child]:pointer-events-none ir:[&>ir-text:first-child]:start-(--field-padding-inline) ir:[&>ir-text:first-child]:ms-(--field-border-width) ir:[&>ir-text:first-child]:-translate-y-1/2 ir:[&>ir-text:first-child]:origin-left ir:[&>ir-text:first-child>*]:text-ir-size-body!';
-const RESTING = `${NAMED} ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child>*]:text-ir-muted! ir:[&>ir-button>button>span:first-child]:opacity-0`;
-const RAISED = `${NAMED} ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:scale-75 ir-labels-on-edge ir:[&>ir-text:first-child]:px-ir-1`;
+const RESTING = 'ir:relative ir:ir-named ir:ir-named-resting';
+const RAISED = 'ir:relative ir:ir-named ir:ir-named-raised ir-labels-on-edge';
 
 /**
  * The page being shown in a rail, as the open side bar draws it (a `region` with look side): the brand's current fill, words and
@@ -126,8 +114,9 @@ export class IrStack extends IrBlock {
     const look = this.choice('look', LOOKS, 'none');
     const wash = this.scaleStep('wash', '');
     // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
-    const asked = wash === 'solid' || (this.flag('washwords') && wash !== '' && wash !== 'clear');
-    const swapped = wash === 'action' ? FILLED_SWAPS : wash === 'scrim' ? SCRIM_SWAPS : asked ? washSwaps(wash) : undefined;
+    // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
+    const filled = ['action', 'scrim', 'solid'].includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
+    // A surface of its own takes the place of the wash's colours.
     const surface = this.scaleStep('surface', '');
     // The step is a variable that does not pass down, so what the stack holds keeps its own shadow.
     const shadow = this.space(['shadow']);
@@ -138,13 +127,7 @@ export class IrStack extends IrBlock {
     const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${swapped !== undefined || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? '' : `ir:text-ir-ink ${surface === 'inverse' ? 'ir:bg-ir-surface' : `ir-surface-${surface}`}`}`);
-    // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
-    // Taken away only where they were given: a long table draws thousands of stacks, and nearly none is filled.
-    if (swapped !== undefined) for (const [name, value] of Object.entries(swapped)) this.style.setProperty(name, value);
-    else if (this.style.getPropertyValue('--ir-area-ring') !== '') for (const name of Object.keys(FILLED_SWAPS)) this.style.removeProperty(name);
-    // A surface of its own swaps after the wash, which takes its colours off. Taken away only where one was given.
-    if (surface !== '' || isInverse(this)) paintSurface(this, surface, '');
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`}`);
   }
 }
 

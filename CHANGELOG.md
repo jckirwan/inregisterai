@@ -54,6 +54,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Changed
 
+- A look is a class, and no longer an inline style (#530): an inverse panel and a filled wash, a field's look, a tick's tone, the room in a card to pick, the lines `keeplines` keeps, a column or a table's head that stays in view, a bar's place and a size container with no name. An inverse panel had 47 style properties, each written again at every draw, and now has two more classes. A page with a strict content security policy needs less, and saved HTML that says one of these in a `style` is refused. The atoms' stylesheet is smaller by about 4.3 KB, since the rows of a menu, the rows of a list of options and the two label looks are one class each, and a brand stylesheet has about 3.7 KB more, a class for each step. **A site puts in the new release and runs `generate` together**, since the new atoms read those classes.
 - The first draw of a page walks it once for all that its behaviours and fields say as they settle. Each one that set a local value walked the whole page, 7 to 9 times on a page with every atom. Over a page a server drew, that walk has a turn of its own, and `data-ir-drawing` stays until it is made (#445).
 - A served page is styled for its woken atoms, the room its bars take among it, before the turn that draws it (#445).
 - Putting right a long page a server drew costs next to nothing as it wakes. The server's stylesheet goes in the moment a bar has the page styled again, so that happens once and not twice (#535).
@@ -65,6 +66,8 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ### Fixed
 
+- A checkbox, radio or switch with `"tone": "action"` is filled in the action colour. It was drawn in the browser's own colour, since the setting was pointed at itself (#530).
+- A stack with both a wash and a surface no longer keeps the wash's colour for what is disabled in it (#530).
 - A page a server drew is put right inside its atoms too when it wakes. A name, a role or a `tabindex` the atom did not write is taken off its control, and what stands there twice is taken out, such as a checkbox's words. Before, a button could keep a wrong `aria-label` and stay out of the Tab order (#521).
 ||||||| 0e9584b8
 - On a page a server drew, a button or a tab inside a menu, or any atom whose behaviour works over what it holds, waits for the runtime when it is pressed early. It opened its window at once, and the behaviour never heard the press. The definition `generate` writes left out what the server asks to know this, so generate again and draw saved pages again (#524).

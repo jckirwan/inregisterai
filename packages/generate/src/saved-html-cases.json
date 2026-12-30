@@ -303,7 +303,6 @@
      ],
      "styles": {
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$",
       "touch-action": "^(?:none)$"
      }
     },
@@ -569,9 +568,198 @@
      ],
      "styles": {
       "--ir-arrow-at": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?px)$",
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
+    }
+   },
+   "ir-checkbox": {
+    "input": {
+     "attributes": {
+      "aria-describedby": "id",
+      "aria-disabled": "plain",
+      "checked": "plain",
+      "class": "classes",
+      "data-ir-disabled": "plain",
+      "data-ir-readonly": "plain",
+      "id": "id",
+      "name": "words",
+      "readonly": "plain",
+      "required": "plain",
+      "role": [
+       "menuitemcheckbox"
+      ],
+      "tabindex": [
+       "-1",
+       "0"
+      ],
+      "type": [
+       "checkbox"
+      ],
+      "value": "words"
+     },
+     "classes": [
+      "ir:accent-ir-action",
+      "ir:cursor-pointer",
+      "ir:ir-focus",
+      "ir:ir-tick-drawn",
+      "ir:ir-tick-toned",
+      "ir:order-last",
+      "ir:shrink-0",
+      "ir:size-ir-tick"
+     ],
+     "steps": [
+      "ir-ticktone"
+     ],
+     "needs": {
+      "aria-describedby": [
+       [
+        "disabled",
+        "label",
+        "reason"
+       ]
+      ],
+      "aria-disabled": [
+       [
+        "disabled",
+        "label"
+       ]
+      ]
+     }
+    },
+    "ir-checkbox": {
+     "attributes": {
+      "checked": "plain",
+      "class": "classes",
+      "controlplace": "plain",
+      "data-ir-atom": "plain",
+      "data-ir-container": "plain",
+      "data-ir-enter": "plain",
+      "data-ir-made": "plain",
+      "data-ir-missing": "plain",
+      "data-ir-print": "plain",
+      "data-ir-slot": "plain",
+      "disabled": "plain",
+      "drawn": "plain",
+      "field": "words",
+      "gap": "plain",
+      "icon": "plain",
+      "id": "id",
+      "label": "words",
+      "labelunseen": "plain",
+      "leading": "plain",
+      "mixed": "plain",
+      "name": "words",
+      "reason": "words",
+      "required": "plain",
+      "size": "plain",
+      "style": "style",
+      "tap": "plain",
+      "tone": "plain",
+      "tracking": "plain",
+      "value": "words",
+      "variant": "plain",
+      "weight": "plain"
+     },
+     "classes": [
+      "ir:2xl:hidden",
+      "ir:block",
+      "ir:lg:hidden",
+      "ir:max-2xl:hidden",
+      "ir:max-lg:hidden",
+      "ir:max-md:hidden",
+      "ir:max-sm:hidden",
+      "ir:max-xl:hidden",
+      "ir:md:hidden",
+      "ir:min-w-0",
+      "ir:sm:hidden",
+      "ir:xl:hidden"
+     ],
+     "steps": [
+      "ir-tap"
+     ],
+     "styles": {
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
+     }
+    },
+    "label": {
+     "attributes": {
+      "class": "classes"
+     },
+     "classes": [
+      "ir:cursor-pointer",
+      "ir:flex",
+      "ir:font-ir-body",
+      "ir:gap-[var(--control-gap)]",
+      "ir:inline-flex",
+      "ir:items-center",
+      "ir:justify-between",
+      "ir:min-h-ir-tap",
+      "ir:text-ir-ink",
+      "ir:text-ir-size-body",
+      "ir:w-fit",
+      "ir:w-full"
+     ],
+     "steps": [
+      "ir-gap",
+      "ir-leading",
+      "ir-size",
+      "ir-tracking",
+      "ir-weight"
+     ]
+    },
+    "path": {
+     "attributes": {
+      "d": "plain",
+      "stroke-linecap": "plain",
+      "stroke-linejoin": "plain"
+     },
+     "classes": []
+    },
+    "span": {
+     "attributes": {
+      "aria-hidden": "plain",
+      "class": "classes",
+      "data-ir-icon": "plain",
+      "data-ir-lead": "plain",
+      "data-ir-reason": "plain",
+      "data-ir-required": "plain",
+      "id": "id"
+     },
+     "classes": [
+      "ir:block",
+      "ir:font-ir-body",
+      "ir:inline-flex",
+      "ir:me-auto",
+      "ir:shrink-0",
+      "ir:size-ir-icon",
+      "ir:sr-only",
+      "ir:text-ir-muted",
+      "ir:text-ir-size-small"
+     ],
+     "needs": {
+      "aria-hidden": [
+       [
+        "label"
+       ]
+      ]
+     }
+    },
+    "svg": {
+     "attributes": {
+      "class": "classes",
+      "focusable": "plain",
+      "viewBox": "plain"
+     },
+     "classes": [
+      "ir:fill-current",
+      "ir:fill-none",
+      "ir:size-full",
+      "ir:stroke-(length:--icon-line)",
+      "ir:stroke-current"
+     ],
+     "steps": [
+      "ir-set"
+     ]
     }
    },
    "ir-columns": {
@@ -623,30 +811,20 @@
       "ir:max-md:hidden",
       "ir:max-sm:hidden",
       "ir:max-xl:hidden",
-      "ir:md:*:first:self-start",
-      "ir:md:*:first:sticky",
-      "ir:md:*:first:top-(--ir-stick-top)",
-      "ir:md:*:last:self-start",
-      "ir:md:*:last:sticky",
-      "ir:md:*:last:top-(--ir-stick-top)",
+      "ir:md:*:first:ir-kept",
+      "ir:md:*:last:ir-kept",
       "ir:md:grid-cols-(--ir-split)",
       "ir:md:grid-cols-2",
       "ir:md:grid-cols-3",
       "ir:md:hidden",
       "ir:min-w-0",
       "ir:mx-auto",
-      "ir:sm:*:first:self-start",
-      "ir:sm:*:first:sticky",
-      "ir:sm:*:first:top-(--ir-stick-top)",
-      "ir:sm:*:last:self-start",
-      "ir:sm:*:last:sticky",
-      "ir:sm:*:last:top-(--ir-stick-top)",
+      "ir:sm:*:first:ir-kept",
+      "ir:sm:*:last:ir-kept",
       "ir:sm:grid-cols-(--ir-split)",
       "ir:sm:hidden",
       "ir:w-full",
-      "ir:xl:*:first:self-start",
-      "ir:xl:*:first:sticky",
-      "ir:xl:*:first:top-(--ir-stick-top)",
+      "ir:xl:*:first:ir-kept",
       "ir:xl:grid-cols-(--ir-split)",
       "ir:xl:grid-cols-3",
       "ir:xl:grid-cols-4",
@@ -662,18 +840,9 @@
       "ir-paddinginline",
       "ir-sidewidth"
      ],
-     "placements": [
-      "ir:md:*:first:sticky ir:md:*:first:top-(--ir-stick-top)",
-      "ir:md:*:last:sticky ir:md:*:last:top-(--ir-stick-top)",
-      "ir:sm:*:first:sticky ir:sm:*:first:top-(--ir-stick-top)",
-      "ir:sm:*:last:sticky ir:sm:*:last:top-(--ir-stick-top)",
-      "ir:xl:*:first:sticky ir:xl:*:first:top-(--ir-stick-top)"
-     ],
      "styles": {
       "--ir-split": "^(?:\\[ir-a-start\\] repeat\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)\\) \\[ir-a-end ir-b-start\\] repeat\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)\\) \\[ir-b-end\\]|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--side-column-width\\)\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--ir-side\\)\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--side-column-width\\)\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\))$",
-      "--ir-stick-top": "^(?:var\\(--ir-bar-top, -?[0-9]{1,6}(?:\\.[0-9]{1,20})?px\\))$",
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     }
    },
@@ -726,8 +895,7 @@
       "ir-paddinginline"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     }
    },
@@ -824,8 +992,7 @@
       "ir-tap"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "path": {
@@ -936,8 +1103,7 @@
       "ir:xl:hidden"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     }
    },
@@ -1095,8 +1261,7 @@
       "ir:xl:hidden"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "path": {
@@ -1199,8 +1364,7 @@
       "ir:xl:hidden"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "path": {
@@ -1383,8 +1547,7 @@
       "ir-width"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     }
    },
@@ -1484,8 +1647,7 @@
      ],
      "styles": {
       "--ir-separator": "^(?:\"[^\"\\\\]{0,80}\" \\/ \"\")$",
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "path": {
@@ -1567,8 +1729,7 @@
       "ir:xl:hidden"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "span": {
@@ -1722,8 +1883,7 @@
       "ir-tap"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "path": {
@@ -1792,7 +1952,6 @@
       "role": [
        "alertdialog"
       ],
-      "style": "style",
       "tabindex": [
        "-1"
       ]
@@ -1816,10 +1975,12 @@
       "ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--panel-margin)*2))]",
       "ir:h-auto",
       "ir:h-dvh",
+      "ir:ir-area",
       "ir:ir-backdrop-blur",
       "ir:ir-frame-card",
       "ir:ir-frame-rule",
       "ir:ir-frame-strong",
+      "ir:ir-inverse",
       "ir:ir-motion-backdrop",
       "ir:ir-motion-dialog",
       "ir:ir-motion-drawer",
@@ -1900,55 +2061,6 @@
       "aria-label": [
        "label"
       ]
-     },
-     "styles": {
-      "--badge-border-color": "^(?:var\\(--inverse-text\\))$",
-      "--badge-surface": "^(?:var\\(--inverse-panel\\))$",
-      "--badge-text": "^(?:var\\(--inverse-text\\))$",
-      "--button-border-color": "^(?:var\\(--inverse-button-surface, var\\(--inverse-text\\)\\))$",
-      "--button-quiet-hover-surface": "^(?:var\\(--inverse-quiet-hover-surface\\))$",
-      "--button-quiet-hover-text": "^(?:var\\(--inverse-quiet-hover-text\\))$",
-      "--button-quiet-press-surface": "^(?:var\\(--inverse-quiet-hover-surface\\))$",
-      "--button-quiet-press-text": "^(?:var\\(--inverse-quiet-hover-text\\))$",
-      "--button-quiet-surface": "^(?:var\\(--inverse-quiet-surface\\))$",
-      "--button-quiet-text": "^(?:var\\(--inverse-quiet-text\\))$",
-      "--button-surface": "^(?:var\\(--inverse-button-surface, var\\(--inverse-text\\)\\))$",
-      "--button-text": "^(?:var\\(--inverse-button-text, var\\(--inverse-panel\\)\\))$",
-      "--card-top-color": "^(?:var\\(--inverse-text\\))$",
-      "--color-accent": "^(?:var\\(--inverse-accent\\))$",
-      "--color-action": "^(?:var\\(--inverse-text\\))$",
-      "--color-action-hover": "^(?:var\\(--inverse-text\\))$",
-      "--color-danger": "^(?:var\\(--inverse-text\\))$",
-      "--color-line": "^(?:var\\(--inverse-line\\))$",
-      "--color-line-strong": "^(?:var\\(--inverse-text\\))$",
-      "--color-muted": "^(?:var\\(--inverse-muted, var\\(--inverse-text\\)\\))$",
-      "--color-overlay": "^(?:var\\(--inverse-panel\\))$",
-      "--color-raised": "^(?:var\\(--inverse-raised\\))$",
-      "--color-secondary": "^(?:var\\(--inverse-text\\))$",
-      "--color-success": "^(?:var\\(--inverse-text\\))$",
-      "--color-surface": "^(?:var\\(--inverse-panel\\))$",
-      "--color-text": "^(?:var\\(--inverse-text\\))$",
-      "--color-warning": "^(?:var\\(--inverse-text\\))$",
-      "--field-filled-surface": "^(?:var\\(--inverse-panel\\))$",
-      "--field-line": "^(?:var\\(--inverse-text\\))$",
-      "--field-surface": "^(?:var\\(--inverse-panel\\))$",
-      "--highlight-surface": "^(?:var\\(--inverse-panel\\))$",
-      "--ir-area-ring": "^(?:var\\(--rule-width\\) solid var\\(--inverse-text\\))$",
-      "--ir-area-words": "^(?:var\\(--inverse-text\\))$",
-      "--ir-under": "^(?:initial)$",
-      "--link-line-colour": "^(?:currentColor)$",
-      "--nav-current-mark": "^(?:var\\(--inverse-nav-current-mark\\))$",
-      "--nav-current-surface": "^(?:var\\(--inverse-nav-current-surface\\))$",
-      "--nav-current-text": "^(?:initial)$",
-      "--pages-current-edge": "^(?:var\\(--inverse-text\\))$",
-      "--pages-current-surface": "^(?:initial)$",
-      "--pages-current-text": "^(?:initial)$",
-      "--pick-line": "^(?:var\\(--inverse-text\\))$",
-      "--pick-surface": "^(?:var\\(--inverse-panel\\))$",
-      "--side-link-text": "^(?:var\\(--inverse-side-link-text\\))$",
-      "--tab-selected-surface": "^(?:initial)$",
-      "--tab-selected-text": "^(?:var\\(--inverse-text\\))$",
-      "--table-head-line": "^(?:var\\(--inverse-text\\))$"
      }
     },
     "div": {
@@ -2090,8 +2202,7 @@
       "ir:xl:hidden"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     }
    },
@@ -2210,8 +2321,7 @@
       "ir-tone"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "li": {
@@ -2343,6 +2453,10 @@
      "classes": [
       "ir:2xl:hidden",
       "ir:block",
+      "ir:ir-look-bare",
+      "ir:ir-look-filled",
+      "ir:ir-look-outlined",
+      "ir:ir-look-underlined",
       "ir:lg:hidden",
       "ir:max-2xl:hidden",
       "ir:max-lg:hidden",
@@ -2361,12 +2475,7 @@
       "ir-tap"
      ],
      "styles": {
-      "--field-border-width": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? -?[0-9]{1,6}(?:\\.[0-9]{1,20})? var\\(--rule-width\\) -?[0-9]{1,6}(?:\\.[0-9]{1,20})?|var\\(--rule-width\\))$",
-      "--field-line": "^(?:transparent)$",
-      "--field-surface": "^(?:transparent|var\\(--color-surface\\)|var\\(--ir-chosen-fill, var\\(--field-filled-surface\\)\\))$",
-      "--radius-control": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?px)$",
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "label": {
@@ -2561,66 +2670,10 @@
       "ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit",
       "ir:[&>*]:max-w-none",
       "ir:[&>*]:w-full",
-      "ir:[&>ir-button>button>span:first-child]:opacity-0",
       "ir:[&>ir-heading+*]:mt-[calc(var(--section-heading-gap)-var(--section-gap))]",
-      "ir:[&>ir-option-group>ir-text]:px-ir-2",
-      "ir:[&>ir-option-group>ir-text]:py-ir-1",
-      "ir:[&>ir-option-group]:gap-0",
-      "ir:[&>ir-text:first-child>*]:text-ir-muted!",
-      "ir:[&>ir-text:first-child>*]:text-ir-size-body!",
-      "ir:[&>ir-text:first-child]:-translate-y-1/2",
-      "ir:[&>ir-text:first-child]:absolute",
-      "ir:[&>ir-text:first-child]:ms-(--field-border-width)",
-      "ir:[&>ir-text:first-child]:origin-left",
-      "ir:[&>ir-text:first-child]:pointer-events-none",
-      "ir:[&>ir-text:first-child]:px-ir-1",
-      "ir:[&>ir-text:first-child]:scale-75",
-      "ir:[&>ir-text:first-child]:start-(--field-padding-inline)",
-      "ir:[&>ir-text:first-child]:top-0",
-      "ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)]",
-      "ir:[&>ir-text:first-child]:z-10",
       "ir:[&_a[aria-current=page]]:ir-nav-current",
       "ir:[&_a]:rounded-ir-control",
-      "ir:[&_button:focus-visible]:bg-ir-highlight!",
-      "ir:[&_button:hover]:bg-ir-highlight!",
-      "ir:[&_button]:bg-transparent!",
-      "ir:[&_button]:border-0!",
-      "ir:[&_button]:cursor-pointer!",
-      "ir:[&_button]:flex!",
-      "ir:[&_button]:font-ir-body!",
-      "ir:[&_button]:font-normal!",
-      "ir:[&_button]:gap-ir-2!",
       "ir:[&_button]:ir-focus-inset",
-      "ir:[&_button]:items-center!",
-      "ir:[&_button]:justify-start!",
-      "ir:[&_button]:leading-(--body-leading,inherit)!",
-      "ir:[&_button]:min-h-(--row-height)!",
-      "ir:[&_button]:no-underline!",
-      "ir:[&_button]:normal-case!",
-      "ir:[&_button]:px-(--row-padding-inline)!",
-      "ir:[&_button]:py-ir-1!",
-      "ir:[&_button]:rounded-ir-control!",
-      "ir:[&_button]:shadow-none!",
-      "ir:[&_button]:text-(length:--menu-row-size)!",
-      "ir:[&_button]:text-ir-ink!",
-      "ir:[&_button]:text-start!",
-      "ir:[&_button]:tracking-normal!",
-      "ir:[&_button]:w-full!",
-      "ir:[&_ir-button]:block!",
-      "ir:[&_ir-option:hover]:bg-ir-highlight",
-      "ir:[&_ir-option:not([hidden])]:flex",
-      "ir:[&_ir-option[aria-selected=true]]:bg-ir-highlight",
-      "ir:[&_ir-option]:cursor-pointer",
-      "ir:[&_ir-option]:font-ir-body",
-      "ir:[&_ir-option]:gap-ir-2",
-      "ir:[&_ir-option]:items-center",
-      "ir:[&_ir-option]:min-h-(--row-height)",
-      "ir:[&_ir-option]:px-ir-2",
-      "ir:[&_ir-option]:py-ir-1",
-      "ir:[&_ir-option]:rounded-ir-control",
-      "ir:[&_ir-option]:text-ir-ink",
-      "ir:[&_ir-option]:text-ir-size-small",
-      "ir:[&_ir-option]:w-full",
       "ir:[box-shadow:var(--ir-shadow)]",
       "ir:[ir-row>&]:shrink-0",
       "ir:[print-color-adjust:exact]",
@@ -2638,9 +2691,17 @@
       "ir:gap-(--section-gap)",
       "ir:grow",
       "ir:h-full",
+      "ir:ir-area",
+      "ir:ir-filled",
       "ir:ir-frame-overlay",
+      "ir:ir-inverse",
       "ir:ir-layer-toast",
+      "ir:ir-menu-rows",
       "ir:ir-motion-overlay",
+      "ir:ir-named",
+      "ir:ir-named-raised",
+      "ir:ir-named-resting",
+      "ir:ir-option-rows",
       "ir:ir-push-last",
       "ir:ir-quiet-words",
       "ir:ir-stays",
@@ -2686,61 +2747,10 @@
       "ir-wash"
      ],
      "placements": [
-      "ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:first-child]:start-(--field-padding-inline) ir:[&>ir-text:first-child]:top-0 ir:[&>ir-text:first-child]:z-10",
-      "ir:[&>ir-text:first-child]:absolute ir:[&>ir-text:first-child]:start-(--field-padding-inline) ir:[&>ir-text:first-child]:top-[calc(var(--field-height)/2)] ir:[&>ir-text:first-child]:z-10",
       "ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))] ir:end-(--notice-inset) ir:fixed ir:ir-layer-toast"
      ],
      "styles": {
-      "--badge-border-color": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--badge-surface": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--badge-text": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--button-border-color": "^(?:var\\(--inverse-button-surface, var\\(--inverse-text\\)\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--button-quiet-hover-surface": "^(?:var\\(--inverse-quiet-hover-surface\\))$",
-      "--button-quiet-hover-text": "^(?:var\\(--inverse-quiet-hover-text\\))$",
-      "--button-quiet-press-surface": "^(?:var\\(--inverse-quiet-hover-surface\\))$",
-      "--button-quiet-press-text": "^(?:var\\(--inverse-quiet-hover-text\\))$",
-      "--button-quiet-surface": "^(?:var\\(--inverse-quiet-surface\\))$",
-      "--button-quiet-text": "^(?:var\\(--inverse-quiet-text\\))$",
-      "--button-surface": "^(?:var\\(--inverse-button-surface, var\\(--inverse-text\\)\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--button-text": "^(?:var\\(--inverse-button-text, var\\(--inverse-panel\\)\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--card-top-color": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-accent": "^(?:var\\(--inverse-accent\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-action": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-action-hover": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-danger": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-disabled": "^(?:var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-line": "^(?:var\\(--inverse-line\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-line-strong": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-muted": "^(?:var\\(--inverse-muted, var\\(--inverse-text\\)\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-overlay": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--color-raised": "^(?:var\\(--inverse-raised\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--color-secondary": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-success": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-surface": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--color-text": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--color-warning": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--field-filled-surface": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--field-line": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--field-surface": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--highlight-surface": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--ir-area-ring": "^(?:var\\(--rule-width\\) solid var\\(--inverse-text\\)|var\\(--rule-width\\) solid var\\(--wash-action-text\\)|var\\(--rule-width\\) solid var\\(--wash-danger-text\\)|var\\(--rule-width\\) solid var\\(--wash-muted-text\\)|var\\(--rule-width\\) solid var\\(--wash-scrim-text\\)|var\\(--rule-width\\) solid var\\(--wash-solid-text\\)|var\\(--rule-width\\) solid var\\(--wash-success-text\\))$",
-      "--ir-area-words": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--ir-under": "^(?:initial)$",
-      "--link-line-colour": "^(?:currentColor|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--nav-current-mark": "^(?:initial|var\\(--inverse-nav-current-mark\\))$",
-      "--nav-current-surface": "^(?:initial|var\\(--inverse-nav-current-surface\\))$",
-      "--nav-current-text": "^(?:initial)$",
-      "--pages-current-edge": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--pages-current-surface": "^(?:initial)$",
-      "--pages-current-text": "^(?:initial)$",
-      "--pick-line": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--pick-surface": "^(?:var\\(--inverse-panel\\)|var\\(--wash-action\\)|var\\(--wash-danger\\)|var\\(--wash-muted\\)|var\\(--wash-scrim-color\\)|var\\(--wash-solid\\)|var\\(--wash-success\\))$",
-      "--side-link-text": "^(?:initial|var\\(--inverse-side-link-text\\))$",
-      "--tab-selected-surface": "^(?:initial)$",
-      "--tab-selected-text": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
-      "--table-head-line": "^(?:var\\(--inverse-text\\)|var\\(--wash-action-text\\)|var\\(--wash-danger-text\\)|var\\(--wash-muted-text\\)|var\\(--wash-scrim-text\\)|var\\(--wash-solid-text\\)|var\\(--wash-success-text\\))$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$",
       "flex-basis": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?% !important)$",
       "flex-grow": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? !important)$",
       "flex-shrink": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? !important)$",
@@ -2789,25 +2799,22 @@
       "role": [
        "region"
       ],
-      "style": "style",
       "tabindex": [
        "0"
       ]
      },
      "classes": [
-      "ir:[contain:inline-size]",
       "ir:block",
       "ir:border-(length:--rule-width)",
       "ir:border-ir-line",
       "ir:border-solid",
       "ir:ir-focus",
+      "ir:ir-table-paged",
       "ir:isolate",
       "ir:max-w-full",
       "ir:min-w-0",
-      "ir:overflow-visible",
       "ir:overflow-x-auto",
-      "ir:rounded-ir-control",
-      "ir:w-full"
+      "ir:rounded-ir-control"
      ],
      "steps": [
       "ir-minheight"
@@ -2828,9 +2835,6 @@
         "caption"
        ]
       ]
-     },
-     "styles": {
-      "--ir-table-top": "^(?:var\\(--ir-bar-top, -?[0-9]{1,6}(?:\\.[0-9]{1,20})?px\\))$"
      }
     },
     "ir-table": {
@@ -2885,8 +2889,7 @@
       "ir:xl:hidden"
      ],
      "styles": {
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "table": {
@@ -3138,15 +3141,13 @@
      ],
      "styles": {
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$",
       "order": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? !important)$"
      }
     },
     "p": {
      "attributes": {
       "aria-current": "plain",
-      "class": "classes",
-      "style": "style"
+      "class": "classes"
      },
      "classes": [
       "ir:font-ir-body",
@@ -3156,6 +3157,7 @@
       "ir:ir-clamp-4",
       "ir:ir-clamp-5",
       "ir:ir-clamp-6",
+      "ir:ir-keep-lines",
       "ir:leading-(--body-leading,inherit)",
       "ir:leading-snug",
       "ir:min-h-lh",
@@ -3176,10 +3178,7 @@
       "ir-tone",
       "ir-tracking",
       "ir-weight"
-     ],
-     "styles": {
-      "min-height": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?lh)$"
-     }
+     ]
     },
     "s": {
      "attributes": {},
@@ -3222,6 +3221,10 @@
      "classes": [
       "ir:2xl:hidden",
       "ir:block",
+      "ir:ir-look-bare",
+      "ir:ir-look-filled",
+      "ir:ir-look-outlined",
+      "ir:ir-look-underlined",
       "ir:lg:hidden",
       "ir:max-2xl:hidden",
       "ir:max-lg:hidden",
@@ -3239,12 +3242,7 @@
       "ir-tap"
      ],
      "styles": {
-      "--field-border-width": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? -?[0-9]{1,6}(?:\\.[0-9]{1,20})? var\\(--rule-width\\) -?[0-9]{1,6}(?:\\.[0-9]{1,20})?|var\\(--rule-width\\))$",
-      "--field-line": "^(?:transparent)$",
-      "--field-surface": "^(?:transparent|var\\(--color-surface\\)|var\\(--ir-chosen-fill, var\\(--field-filled-surface\\)\\))$",
-      "--radius-control": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?px)$",
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "span": {
@@ -3351,7 +3349,6 @@
       "ir-density"
      ],
      "styles": {
-      "container-type": "^(?:inline-size)$",
       "width": "^(?:calc\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})? \\* \\(var\\(--field-height\\) \\+ var\\(--space-[0-9]{1,3}(?:-[0-9]{1,3})?\\)\\) - var\\(--space-[0-9]{1,3}(?:-[0-9]{1,3})?\\)\\))$"
      }
     },
@@ -3451,8 +3448,7 @@
       ]
      },
      "styles": {
-      "--ir-pitch": "^(?:calc\\(\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?cqi \\+ var\\(--space-[0-9]{1,3}(?:-[0-9]{1,3})?\\)\\) \\/ -?[0-9]{1,6}(?:\\.[0-9]{1,20})?\\))$",
-      "width": "^(?:calc\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?% \\+ var\\(--ir-pitch\\)\\))$"
+      "--ir-pitch": "^(?:calc\\(\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?cqi \\+ var\\(--space-[0-9]{1,3}(?:-[0-9]{1,3})?\\)\\) \\/ -?[0-9]{1,6}(?:\\.[0-9]{1,20})?\\))$"
      }
     },
     "ir-text-field": {
@@ -3507,6 +3503,10 @@
       "ir:flex-col",
       "ir:gap-ir-2",
       "ir:grid",
+      "ir:ir-look-bare",
+      "ir:ir-look-filled",
+      "ir:ir-look-outlined",
+      "ir:ir-look-underlined",
       "ir:lg:hidden",
       "ir:max-2xl:hidden",
       "ir:max-lg:hidden",
@@ -3526,12 +3526,7 @@
       "ir-tap"
      ],
      "styles": {
-      "--field-border-width": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? -?[0-9]{1,6}(?:\\.[0-9]{1,20})? var\\(--rule-width\\) -?[0-9]{1,6}(?:\\.[0-9]{1,20})?|var\\(--rule-width\\))$",
-      "--field-line": "^(?:transparent)$",
-      "--field-surface": "^(?:transparent|var\\(--color-surface\\)|var\\(--ir-chosen-fill, var\\(--field-filled-surface\\)\\))$",
-      "--radius-control": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?px)$",
-      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
-      "container-type": "^(?:inline-size)$"
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
     "label": {
@@ -3648,6 +3643,12 @@
     "ir-table",
     "ir-text"
    ],
+   "case-filled": [
+    "ir-checkbox",
+    "ir-stack",
+    "ir-text",
+    "ir-text-field"
+   ],
    "case-form": [
     "ir-button",
     "ir-form",
@@ -3742,13 +3743,18 @@
    "1 @md/wall:2",
    "Close",
    "Company",
+   "action",
    "button",
    "check",
+   "checkbox",
    "choice",
    "compact",
    "companyLabel",
+   "danger",
    "emailLabel",
+   "field",
    "file",
+   "filled",
    "first",
    "full",
    "inline",
@@ -3759,6 +3765,7 @@
    "notices",
    "plain",
    "text",
+   "tick",
    "wall",
    "{count} of {total}"
   ],
@@ -3906,6 +3913,18 @@
     }
    },
    "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-words\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-7\"><ir-rich-text data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\" data-ir-made=\"0\"><p>Close</p><ul class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted ir:list-disc\"><li>Close<ul class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted ir:list-disc ir:pt-ir-1\"><li>Close</li></ul></li></ul></ir-rich-text><ir-overlay label=\"Close\" data-ir-atom=\"\" class=\"ir:contents\" data-ir-made=\"1\"><dialog data-ir-wrap=\"\" class=\"ir:ir-frame-card ir:ir-motion-backdrop ir:p-0 ir:font-ir-body ir:text-ir-ink ir:backdrop:bg-ir-backdrop ir:bg-ir-overlay ir:overflow-auto ir:ir-motion-dialog ir:m-auto ir:max-h-[calc(100dvh-var(--panel-margin)*2)] ir:w-[calc(100%-var(--panel-margin)*2)] ir:max-w-[var(--ir-panel,var(--panel-regular))] ir:rounded-ir-card ir:text-ir-size-body ir:[--ir-shadow:var(--dialog-shadow)]\" aria-label=\"Close\"><div data-ir-part=\"top\" hidden=\"\" class=\"ir:block ir:flex-none ir:bg-inherit ir:sticky ir:top-0 ir:z-1 ir:p-ir-4 ir:pb-ir-3!\"></div><div data-ir-part=\"body\" class=\"ir:block ir:p-ir-4\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"body\" data-ir-made=\"2\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></div><div data-ir-part=\"footer\" class=\"ir:block ir:flex-none ir:bg-inherit ir:z-1 ir:ir-end-fade ir:data-ir-end:before:invisible ir:forced-colors:before:hidden ir:sticky ir:bottom-0 ir:h-0 ir:p-0! ir:rounded-b-[inherit] ir:before:rounded-b-[inherit]\" data-ir-end=\"\"></div></dialog></ir-overlay><div data-ir-part=\"\" data-ir-made=\"3\" style=\"display: contents;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></div></div>",
+   "passes": true
+  },
+  {
+   "name": "case-filled as it is drawn",
+   "block": {
+    "id": "post-8",
+    "block": "case-filled",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
    "passes": true
   },
   {
@@ -6107,6 +6126,71 @@
     }
    },
    "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-wall\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-4\"><style>[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(1,minmax(0,1fr))}\n@container wall (min-width: 28rem){[data-ir-server=\"post-4_s1\"]{grid-template-columns:repeat(2,minmax(0,1fr))}}</style><ir-container max=\"full\" data-ir-atom=\"\" class=\"ir:mx-auto ir:block ir:w-full ir:min-w-0 ir:max-w-none\" data-ir-container=\"wall\" data-ir-made=\"0\" style=\"background: url(https://other.example/); container: wall / inline-size;\"><ir-columns columns=\"1 @md/wall:2\" data-ir-atom=\"\" class=\"ir:grid ir:min-w-0 ir:gap-ir-4 ir:*:min-w-0 ir:[ir-bar&gt;&amp;]:w-full\" data-ir-made=\"1\" data-ir-server=\"post-4_s1\"><ir-list kind=\"inline\" separator=\"of\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:leading-[1.6] ir:text-ir-ink ir:flex-row ir:flex-wrap ir:items-baseline ir:gap-x-ir-2 ir:gap-y-ir-1 ir:[&amp;&gt;*]:list-none! ir:[&amp;&gt;*]:inline-flex! ir:[&amp;&gt;*]:items-baseline ir:[&amp;&gt;*]:gap-x-ir-2 ir:[&amp;&gt;*:not(:last-child)]:after:text-[color:var(--ir-separator-tone,var(--color-muted))] ir:[&amp;&gt;*:not(:last-child)]:after:content-(--ir-separator)\" role=\"list\" data-ir-made=\"2\" style=\"--ir-separator: &quot;of&quot; / &quot;&quot;;\"><ir-text text=\"of\" data-ir-atom=\"\" class=\"ir:block\" role=\"listitem\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">of</p></ir-text></ir-list><div data-ir-place=\"words-1\" data-ir-made=\"4\"></div></ir-columns></ir-container></div>",
+   "passes": false,
+   "why": "has a style the drawer does not write there"
+  },
+  {
+   "name": "a wash said in a style",
+   "block": {
+    "id": "post-8",
+    "block": "case-filled",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\" style=\"--color-text: var(--wash-action-text);\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
+   "passes": false,
+   "why": "has a style the drawer does not write there"
+  },
+  {
+   "name": "a size container said in a style",
+   "block": {
+    "id": "post-8",
+    "block": "case-filled",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\" style=\"container-type: inline-size;\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
+   "passes": false,
+   "why": "has a style the drawer does not write there"
+  },
+  {
+   "name": "the lines kept said in a style",
+   "block": {
+    "id": "post-8",
+    "block": "case-filled",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\" style=\"min-height: 3lh;\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
+   "passes": false,
+   "why": "has an attribute the drawer does not write there"
+  },
+  {
+   "name": "a tone said in a style",
+   "block": {
+    "id": "post-8",
+    "block": "case-filled",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\" style=\"--color-action: var(--color-danger);\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
+   "passes": false,
+   "why": "has an attribute the drawer does not write there"
+  },
+  {
+   "name": "a field's look said in a style",
+   "block": {
+    "id": "post-8",
+    "block": "case-filled",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\" style=\"--field-surface: var(--color-surface);\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
    "passes": false,
    "why": "has a style the drawer does not write there"
   },

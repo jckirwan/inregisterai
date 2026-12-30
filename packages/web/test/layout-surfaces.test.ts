@@ -20,7 +20,7 @@ interface Seen {
   flushCards: Record<string, Classes>;
   divider: { plain: Classes; plainLine: Classes; short: Classes; shortLine: Classes };
   rows: Record<string, Classes>;
-  columns: { split: Classes; template: string; stickTop: string; fill: Classes; stepped: Classes };
+  columns: { split: Classes; template: string; style: string; fill: Classes; stepped: Classes };
   tabs: { list: Classes; plain: Classes };
   dialog: { box: Classes; parts: { classes: Classes; hidden: boolean; text: string }[]; full: Classes; bare: Classes; bareFooterHidden: boolean | null };
   drawer: Record<'spring' | 'fade' | 'none' | 'full' | 'large', Classes>;
@@ -166,10 +166,9 @@ describe('divider looks and a row that grows any item (#72)', () => {
 describe('columns proportions, sticky column and a container that fills (#75)', () => {
   test('a proportion sets two columns and a column may stick below a sticky bar', () => {
     expect(seen.columns.split).toContain('ir:md:grid-cols-(--ir-split)');
-    expect(seen.columns.split).toContain('ir:md:*:first:sticky');
-    // The class reads the bar's height through a name set on the columns element, so a site's own class of the same name does not.
-    expect(seen.columns.split).toContain('ir:md:*:first:top-(--ir-stick-top)');
-    expect(seen.columns.stickTop).toBe('var(--ir-bar-top, 0px)');
+    // One class keeps it in view under a bar, and nothing of that is on the element's own style (#530).
+    expect(seen.columns.split).toContain('ir:md:*:first:ir-kept');
+    expect(seen.columns.style).toMatch(/^--ir-split: [^;]+;$/);
     expect(seen.columns.template).toBe('');
   });
 

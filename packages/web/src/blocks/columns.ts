@@ -51,28 +51,28 @@ const STICKS = ['none', 'first', 'last'] as const;
 const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[number], string>>>> = {
   sm: {
     none: '',
-    first: 'ir:sm:*:first:sticky ir:sm:*:first:self-start ir:sm:*:first:top-(--ir-stick-top)',
-    last: 'ir:sm:*:last:sticky ir:sm:*:last:self-start ir:sm:*:last:top-(--ir-stick-top)',
+    first: 'ir:sm:*:first:ir-kept',
+    last: 'ir:sm:*:last:ir-kept',
   },
   md: {
     none: '',
-    first: 'ir:md:*:first:sticky ir:md:*:first:self-start ir:md:*:first:top-(--ir-stick-top)',
-    last: 'ir:md:*:last:sticky ir:md:*:last:self-start ir:md:*:last:top-(--ir-stick-top)',
+    first: 'ir:md:*:first:ir-kept',
+    last: 'ir:md:*:last:ir-kept',
   },
   lg: {
     none: '',
-    first: 'ir:lg:*:first:sticky ir:lg:*:first:self-start ir:lg:*:first:top-(--ir-stick-top)',
-    last: 'ir:lg:*:last:sticky ir:lg:*:last:self-start ir:lg:*:last:top-(--ir-stick-top)',
+    first: 'ir:lg:*:first:ir-kept',
+    last: 'ir:lg:*:last:ir-kept',
   },
   xl: {
     none: '',
-    first: 'ir:xl:*:first:sticky ir:xl:*:first:self-start ir:xl:*:first:top-(--ir-stick-top)',
-    last: 'ir:xl:*:last:sticky ir:xl:*:last:self-start ir:xl:*:last:top-(--ir-stick-top)',
+    first: 'ir:xl:*:first:ir-kept',
+    last: 'ir:xl:*:last:ir-kept',
   },
   '2xl': {
     none: '',
-    first: 'ir:2xl:*:first:sticky ir:2xl:*:first:self-start ir:2xl:*:first:top-(--ir-stick-top)',
-    last: 'ir:2xl:*:last:sticky ir:2xl:*:last:self-start ir:2xl:*:last:top-(--ir-stick-top)',
+    first: 'ir:2xl:*:first:ir-kept',
+    last: 'ir:2xl:*:last:ir-kept',
   },
 };
 
@@ -128,7 +128,6 @@ export class IrColumns extends IrBlock {
       this.#size.stop();
       this.#following = false;
       this.style.gridTemplateColumns = '';
-      this.style.setProperty('--ir-stick-top', 'var(--ir-bar-top, 0px)');
       // The brand's side column width, which is its side bar's unless it says, or a step of the maxwidth scale is named.
       const wide = this.looks(['sidewidth']);
       this.style.setProperty('--ir-split', tracks(proportions, wide === '' ? 'var(--side-column-width)' : 'var(--ir-side)'));
@@ -152,7 +151,6 @@ export class IrColumns extends IrBlock {
       this.#follow();
     }
     // Left from proportions, which a change of setting took off.
-    this.style.removeProperty('--ir-stick-top');
     this.style.removeProperty('--ir-split');
     const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
     this.paint(`ir:grid ir:min-w-0 ${own} ${layout} ${around}`);

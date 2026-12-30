@@ -21,6 +21,7 @@ const wall: Block = { id: 'post-4', block: 'case-wall', props: { separator: 'of'
 const choice: Block = { id: 'post-6', block: 'case-choice', text: { label: 'Close' } };
 const prose: Block = { id: 'post-7', block: 'case-words', props: { words: [{ parts: [{ text: 'Close' }] }, { item: 'bullet', parts: [{ text: 'Close' }] }, { item: 'bullet', depth: 2, parts: [{ text: 'Close' }] }] }, text: { label: 'Close' } };
 const notices: Block = { id: 'post-5', block: 'case-notices', text: { label: 'Close' } };
+const filled: Block = { id: 'post-8', block: 'case-filled', text: { label: 'Close' } };
 
 /** A composition with what the sample's own do not have: a layout only a stylesheet can say, a style and a place. */
 const CASE_WALL = {
@@ -63,7 +64,16 @@ const CASE_WORDS = {
     { use: 'text', text: { text: { $bind: 'text.label' } }, part: true },
   ],
 };
-const OWN = { 'case-form': CASE_FORM, 'case-notices': CASE_NOTICES, 'case-choice': CASE_CHOICE, 'case-words': CASE_WORDS, 'case-wall': CASE_WALL, 'case-picture': CASE_PICTURE };
+/** What was once said in a style, and is a class now (#530): a filled stack that is a size container, lines kept, a tick in a tone, a field's look. */
+const CASE_FILLED = {
+  name: 'case-filled', level: 'block', kind: 'composition', purpose: 'A case for a test.', text: { label: {} },
+  composition: [{ use: 'stack', container: true, props: { wash: 'action' }, slots: { items: [
+    { use: 'text', props: { clamp: 3, keeplines: true }, text: { text: { $bind: 'text.label' } } },
+    { use: 'checkbox', props: { name: 'tick', tone: 'danger' }, text: { label: { $bind: 'text.label' } } },
+    { use: 'text-field', props: { name: 'field', look: 'filled' }, text: { label: { $bind: 'text.label' } } },
+  ] } }],
+};
+const OWN = { 'case-form': CASE_FORM, 'case-notices': CASE_NOTICES, 'case-choice': CASE_CHOICE, 'case-words': CASE_WORDS, 'case-wall': CASE_WALL, 'case-picture': CASE_PICTURE, 'case-filled': CASE_FILLED };
 /** A definition with the cases' own compositions in it. */
 export const withCases = <T extends { readonly entries: object }>(definition: T): T => ({ ...definition, entries: { ...definition.entries, ...OWN } });
 
@@ -154,6 +164,12 @@ const CHANGES: readonly Change[] = [
   ['a field in a composition that has none', card, '</h4></ir-heading>', '</h4></ir-heading><ir-text-field name="Choose Solo" label="Choose Solo" data-ir-atom=""></ir-text-field>'],
   ['a style that covers the page', wall, 'style="', 'style="position: fixed; '],
   ['a style that fetches', wall, 'style="', 'style="background: url(https://other.example/); '],
+  // The very styles the drawer wrote before they were classes. Each is its own, so each says that its list is held to what is written now.
+  ['a wash said in a style', filled, /(<ir-stack [^>]*)>/, '$1 style="--color-text: var(--wash-action-text);">'],
+  ['a size container said in a style', filled, /(<ir-stack [^>]*)>/, '$1 style="container-type: inline-size;">'],
+  ['the lines kept said in a style', filled, /(<p [^>]*)>/, '$1 style="min-height: 3lh;">'],
+  ['a tone said in a style', filled, /(<input [^>]*type="checkbox"[^>]*)>/, '$1 style="--color-action: var(--color-danger);">'],
+  ["a field's look said in a style", filled, /(<ir-text-field [^>]*)>/, '$1 style="--field-surface: var(--color-surface);">'],
   ['a style with another value', wall, /--ir-separator: [^;]*/, '--ir-separator: url(https://other.example/)'],
   ['words in a style that are not values', wall, /--ir-separator: &quot;[^&]*/, '--ir-separator: &quot;casino'],
   ['a stylesheet with a rule of its own', wall, '</style>', '\nbody{display:none}</style>'],
@@ -189,7 +205,7 @@ export function savedHtmlCases(definition: Definition, draw: DrawBlock): object 
   const names = ['plan-card'];
   const offered = [...names.map(name => definition.entries[name] as BlockCard), ...(Object.values(OWN) as unknown as BlockCard[])];
   const whole = withCases(definition);
-  const blocks = [card, form, picture, wall, notices, choice, prose];
+  const blocks = [card, form, picture, wall, notices, choice, prose, filled];
   // Only what the cases show, and no address of the sample's, so a change to its words or routes is no change here.
   const shown = blocks.map(block => draw(block, 'en')).join('\n');
   const all = savedHtmlWords(whole, offered, 'en');

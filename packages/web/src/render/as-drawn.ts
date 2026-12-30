@@ -107,11 +107,10 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
 
 /**
  * What each of the product's atoms writes on its own tag besides its classes: attributes, and `style:` with the name of a style
- * property. `style:--*` is any brand setting, for an atom that hands other colours to what it holds. An atom that writes one of these
- * writes it at every draw, or takes it away, so a wrong value is put right by the atom. An atom not here writes none.
+ * property. An atom that writes one of these writes it at every draw, or takes it away, so a wrong value is put right by the atom.
+ * An atom not here writes none.
  */
 const WRITES: Readonly<Record<string, readonly string[]>> = {
-  'ir-bar': ['style:inset-block-end', 'style:margin-inline-start', 'style:margin-inline-end'],
   'ir-brand-section': ['data-brand'],
   'ir-card': ['role', 'aria-label', 'aria-labelledby'],
   'ir-columns': ['style:grid-template-columns'],
@@ -122,8 +121,7 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-option-group': ['role', 'aria-label'],
   'ir-scroll-box': ['role', 'aria-label', 'tabindex'],
   'ir-spacer': ['aria-hidden'],
-  'ir-stack': ['style:--*'],
-  'ir-text-field': ['value', 'style:--*'],
+  'ir-text-field': ['value'],
   'ir-toggle-button': ['pressed'],
 };
 
@@ -260,7 +258,7 @@ function closestKept(page: Taken, element: Element, top: Element): Element | und
 }
 
 /** Whether an atom's list has a style property. */
-const styles = (list: readonly string[] | undefined, property: string): boolean => list !== undefined && (list.includes(`style:${property}`) || (property.startsWith('--') && list.includes('style:--*')));
+const styles = (list: readonly string[] | undefined, property: string): boolean => list !== undefined && list.includes(`style:${property}`);
 
 /** Takes off one element's own tag each attribute, class and style that neither the atom nor the drawer wrote. */
 function clearTag(page: Taken, { element, given }: TakenAtom, name: string, own = WRITES[name]): void {

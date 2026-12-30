@@ -102,14 +102,17 @@ export abstract class IrTick extends IrBlock {
     const card = this.getAttribute('look') === 'card';
     const end = this.getAttribute('controlplace') === 'end';
     const shape = card ? 'ir:relative ir:flex ir:flex-col ir:ir-pick-card' : end ? 'ir:flex ir:w-full ir:justify-between' : this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex';
-    if (label !== undefined) label.className = `${shape} ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
-    if (card && label !== undefined) this.#room(label);
+    // The room inside a card, when `padding` names a step: the card's edge reads it, so the class says it and does not take it.
+    const room = card ? this.scaleStep('padding', '') : '';
+    if (label !== undefined) label.className = `${shape} ${room === '' ? '' : `ir-pickroom-${room} `}ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
     const input = this.#input;
     // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
     input.className = this.flag('drawn') && this.type !== undefined && !this.drawnAs.includes('ir-switch') ? `${this.drawnAs} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.drawnAs;
     const track = this.looks(['track']);
     if (track !== '') input.className = `${input.className} ${track}`;
-    this.#fill(input);
+    // The filled part in a `tone`: the step's class points what the control reads at it, so it takes no rules of its own.
+    const tone = this.scaleStep('tone', '');
+    if (tone !== '') input.className = `${input.className} ir:ir-tick-toned ir-ticktone-${tone}`;
     if (end) input.classList.add('ir:order-last');
     // The card shows which one is chosen, so the input is read and pressed through its label, and not drawn.
     if (card) input.className = 'ir:sr-only';
@@ -132,33 +135,6 @@ export abstract class IrTick extends IrBlock {
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     // With the control at the end, the words keep the symbol beside them and push the control away.
     this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
-  }
-
-  /**
-   * The room inside a card, when `padding` names a step: the card's edge reads it, so the class for the step is not used. It is
-   * never less than what the chosen card's thicker edge takes, so choosing a card does not change its size.
-   */
-  #room(label: HTMLElement): void {
-    const step = this.scaleStep('padding', '');
-    if (step !== '') label.style.setProperty('--ir-pick-room', `max(var(--space-${step}), var(--tier-border-width) + 1px)`);
-    else if (label.style.getPropertyValue('--ir-pick-room') !== '') label.style.removeProperty('--ir-pick-room');
-  }
-
-  /**
-   * Draws the filled part in a `tone`, by pointing what the control reads at it, so it takes no rules of its own. The mark in
-   * it, and a switch's knob, are the page's colour, so each is read on the fill as the tone is read on the page (3 to 1).
-   */
-  #fill(input: HTMLInputElement): void {
-    const tone = this.scaleStep('tone', '');
-    // A data colour and the disabled grey are not swapped in every dark area or in a picked card, so there they give way to the words.
-    const own = tone.startsWith('data-') ? `var(--${tone})` : `var(--color-${tone})`;
-    const colour = tone.startsWith('data-') || tone === 'disabled' ? `var(--ir-area-words, var(--ir-chosen-words, ${own}))` : own;
-    const settings = { '--color-action': colour, '--color-action-hover': colour, '--button-text': 'var(--color-surface)', '--switch-thumb-on': 'var(--color-surface)', '--switch-track-on-mix': '100%' };
-    if (tone === '' && input.style.getPropertyValue('--color-action') === '') return;
-    for (const [name, value] of Object.entries(settings)) {
-      if (tone === '') input.style.removeProperty(name);
-      else input.style.setProperty(name, value);
-    }
   }
 
   /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */

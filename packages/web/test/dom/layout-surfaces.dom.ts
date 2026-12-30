@@ -133,7 +133,7 @@ console.log(
     },
     divider: { plain: classes(plainRule), plainLine: classes(plainRule.querySelector('hr')), short: classes(shortRule), shortLine: classes(shortRule.querySelector('hr')) },
     rows,
-    columns: { split: classes(split), template: split.style.gridTemplateColumns, stickTop: split.style.getPropertyValue('--ir-stick-top'), fill: classes(fill), stepped: classes(stepped) },
+    columns: { split: classes(split), template: split.style.gridTemplateColumns, style: split.getAttribute('style'), fill: classes(fill), stepped: classes(stepped) },
     tabs: { list: classes(tabs), plain: classes(plainTabs) },
     dialog: {
       box: classes(dialogBox),
