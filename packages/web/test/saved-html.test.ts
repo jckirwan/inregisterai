@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'bun:test';
 import { createHmac } from 'node:crypto';
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { loadDefinition } from '@inregister/definition';
 import cases from '../../generate/src/saved-html-cases.json';
@@ -99,6 +100,22 @@ describe('saved HTML (0170)', () => {
       expect(html).not.toBe(one?.html ?? '');
       expect(savedHtmlProblem({ html, block: one?.block as unknown as SavedHtml['block'], language: cases.language, rules: listed, words: cases.words })).toBeDefined();
     }
+  });
+
+  test('each setting that may change with the screen is in the list, and a step of a company\'s own passes there (#540)', () => {
+    const definition = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+    const atoms = (JSON.parse(readFileSync(join(import.meta.dir, '..', '..', 'generate', 'src', 'written.json'), 'utf8')) as { atoms: SavedHtmlRules['atoms'] }).atoms;
+    const settings = Object.values(definition.entries).flatMap(card => (card.kind === 'coded' && Object.hasOwn(atoms, `ir-${card.name}`) ? Object.entries(card.props?.properties ?? {}).flatMap(([name, shape]) => (shape.responsive === true ? [{ atom: `ir-${card.name}`, name, place: shape.scale === undefined }] : [])) : []));
+    expect(settings.length).toBeGreaterThan(40);
+    const parts = (atom: string): SavedPart[] => Object.values(atoms[atom] ?? {});
+    expect(settings.filter(({ atom, name, place }) => !parts(atom).some(part => (place ? part.classes.some(one => /^ir:2xl:\[/.test(one)) : Object.values(part.screens ?? {}).includes(name))))).toEqual([]);
+
+    const drawn = cases.cases.find(one => one.passes && one.block.block === 'case-screens') as (typeof cases.cases)[number];
+    const rules = cases.rules as unknown as SavedHtmlRules;
+    const wide = { ...rules, screenSteps: { ...rules.screenSteps, 'ir-gap': [...(rules.screenSteps['ir-gap'] ?? []), 'roomy'] } };
+    const saved = { html: (drawn.html ?? '').replaceAll('lg:5', 'lg:roomy').replace('ir:lg:ir-gap-5', 'ir:lg:ir-gap-roomy'), block: drawn.block as unknown as SavedHtml['block'], language: cases.language, words: cases.words };
+    expect(savedHtmlProblem({ ...saved, rules: wide })).toBeUndefined();
+    expect(savedHtmlProblem({ ...saved, rules })).toBeDefined();
   });
 
   test('nothing listed runs, embeds, sends a form elsewhere or is a style a browser fetches with', () => {

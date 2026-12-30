@@ -15,6 +15,7 @@ export interface SavedPart {
   readonly attributes: Readonly<Record<string, Holds>>;
   readonly classes: readonly string[];
   readonly steps?: readonly string[];
+  readonly screens?: Readonly<Record<string, string>>;
   readonly placements?: readonly string[];
   readonly needs?: Readonly<Record<string, readonly (readonly string[])[]>>;
   readonly from?: Readonly<Record<string, readonly string[]>>;
@@ -28,6 +29,8 @@ export interface SavedHtmlRules {
   readonly hiding: { readonly blocks: readonly string[]; readonly atoms: readonly string[] };
   readonly behaved: Readonly<Record<string, readonly string[]>>;
   readonly classPattern: string;
+  readonly screenPattern: string;
+  readonly screenSteps: Readonly<Record<string, readonly string[]>>;
   readonly placementPattern: string;
   readonly plainPattern: string;
   readonly layoutPattern: string;
@@ -172,6 +175,7 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
   const given = new Set([...textsIn({ props: block.props, text: block.text, slots: block.slots })].filter(text => text !== ''));
   const isKnown = reader(given, words);
   const steps = new RegExp(rules.classPattern);
+  const screens = new RegExp(rules.screenPattern);
   const plain = new RegExp(rules.plainPattern);
   const addresses = new Set([...rules.addresses.own, ...given]);
   const blocks = [...blocksIn(block)];
@@ -199,8 +203,14 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
       for (const quoted of one.match(/"[^"]*"/g) ?? []) readable(quoted.slice(1, -1));
     }
   };
-  const classes = (part: SavedPart, text: string): void => {
-    if (!text.split(/\s+/).every(one => one === '' || part.classes.includes(one) || (steps.test(one) && part.steps?.includes(/^ir-[a-z]+/.exec(one)?.[0] ?? '') === true))) refuse('has a class the drawer does not write there');
+  /** A step from a screen size up, such as `ir:lg:ir-gap-5`: a step there is, and one the atom's own setting says for that size, as `3 lg:5` does. */
+  const onScreen = (part: SavedPart, settings: ReadonlyMap<string, string>, one: string): boolean => {
+    const [, size = '', word = '', step = ''] = screens.exec(one) ?? [];
+    const setting = own(part.screens, word);
+    return setting !== undefined && own(rules.screenSteps, word)?.includes(step) === true && (settings.get(setting) ?? '').trim().split(/\s+/).slice(1).includes(`${size}:${step}`);
+  };
+  const classes = (part: SavedPart, settings: ReadonlyMap<string, string>, text: string): void => {
+    if (!text.split(/\s+/).every(one => one === '' || part.classes.includes(one) || onScreen(part, settings, one) || (steps.test(one) && part.steps?.includes(/^ir-[a-z]+/.exec(one)?.[0] ?? '') === true))) refuse('has a class the drawer does not write there');
     const placed = placementOf(text);
     if (placed !== '' && part.placements?.includes(placed) !== true) refuse('is put in a place the drawer does not put it');
   };
@@ -210,10 +220,10 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
   const names = (text: string): void => {
     for (const one of text.split(' ')) if (one !== '' && !one.startsWith(`${block.id}_`) && !/^ir-[a-z0-9-]+$/.test(one) && !isNamed(one) && !texts.has(one)) refuse('names an element that is not its own');
   };
-  const value = (tag: string, part: SavedPart, holds: Holds, text: string): void => {
+  const value = (tag: string, part: SavedPart, settings: ReadonlyMap<string, string>, holds: Holds, text: string): void => {
     if (typeof holds !== 'string') holds.includes(text) || refuse('has a value the drawer does not write');
     else if (holds === 'address') text === '' || address(tag, text);
-    else if (holds === 'classes') classes(part, text);
+    else if (holds === 'classes') classes(part, settings, text);
     else if (holds === 'style') style(part, text);
     else if (holds === 'id') names(text);
     // A field's name may be one the drawer made up for a part, such as `ir-part-1lxutx71eag`.
@@ -280,7 +290,7 @@ function check({ html, block, language, rules, words }: SavedHtml): void {
         filled.add(text);
         emptied = true;
         // The block's own element is held to exactly these, below.
-      } else if (!isRoot || !['data-ir-block', 'data-ir-page', 'lang'].includes(name)) value(tag, part, holds as Holds, text);
+      } else if (!isRoot || !['data-ir-block', 'data-ir-page', 'lang'].includes(name)) value(tag, part, settings, holds as Holds, text);
     }
     if (isRoot && (said.get('data-ir-block') !== block.id || said.get('data-ir-page') !== `block:${block.block}` || said.get('lang') !== language)) refuse('is of another block or language');
     started = true;

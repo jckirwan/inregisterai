@@ -1,4 +1,5 @@
 /** The mixes of settings each atom is drawn with, to read off what it writes (`record.ts`) and to see what stays when it wakes (0170). */
+import { BREAKPOINT_NAMES } from '../../packages/definition/src/index.ts';
 import type { BlockCard, Schema } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 
@@ -52,6 +53,24 @@ export const mixesOf = (definition: WebDefinition) => function* (card: Pick<Bloc
   yield { props: Object.fromEntries(shapes.map(([name, values]) => [name, values[0]])), text };
   for (const [name, values] of shapes) for (const value of values) yield { props: { ...least, [name]: value }, text };
   for (let mix = 0; mix < MIXES; mix += 1) yield { props: { ...least, ...Object.fromEntries(shapes.filter(() => any(3) === 0).map(([name, values]) => [name, values[any(values.length)]])) }, text };
+};
+
+/**
+ * The settings of a card that may change with the screen (0040, 0102), each with another value at every screen size: alone, with every
+ * value at every size in its turn, and then all of them beside each value of each other setting, since an atom may write them on another element then.
+ */
+export const screenMixesOf = (definition: WebDefinition) => function* (card: Pick<BlockCard, 'props' | 'text'>): Generator<Mix> {
+  const lists = listOf(definition);
+  const all = Object.entries(card.props?.properties ?? {});
+  const changing = all.filter(([, shape]) => shape.responsive === true);
+  if (changing.length === 0) return;
+  const text = Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, `${WORDS} ${name}`]));
+  const least = Object.fromEntries(all.filter(([name]) => card.props?.required?.includes(name) === true).map(([name, shape]) => [name, valuesOf(lists, name, shape)[0]]));
+  const turned = (values: readonly unknown[], by: number): string => [values[by], ...BREAKPOINT_NAMES.map((size, at) => `${size}:${String(values[(by + at + 1) % values.length])}`)].join(' ');
+  // A step of a scale is one word in the list, so one turn says it. A place is written out, so each has its turn.
+  for (const [name, { enum: values = [], scale }] of changing) for (let by = 0; by < (scale === undefined ? values.length : 1); by += 1) yield { props: { ...least, [name]: turned(values, by) }, text };
+  const together = { ...least, ...Object.fromEntries(changing.map(([name, { enum: values = [] }]) => [name, turned(values, 0)])) };
+  for (const [name, shape] of all) if (shape.responsive !== true) for (const value of valuesOf(lists, name, shape)) yield { props: { ...together, [name]: value }, text };
 };
 
 /** The definition with a composition of one atom, `zq-probe`, whose settings and words are the atom's own. */

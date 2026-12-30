@@ -522,8 +522,6 @@
       "ir:ir-tip-arrow",
       "ir:leading-(--tip-leading)",
       "ir:lg:hidden",
-      "ir:lg:ir-round-card",
-      "ir:lg:ir-shadow-raised",
       "ir:m-0",
       "ir:max-2xl:hidden",
       "ir:max-lg:hidden",
@@ -566,6 +564,15 @@
       "ir-round",
       "ir-shadow"
      ],
+     "screens": {
+      "ir-padding": "padding",
+      "ir-paddingblock": "paddingblock",
+      "ir-paddingend": "paddingend",
+      "ir-paddinginline": "paddinginline",
+      "ir-paddingstart": "paddingstart",
+      "ir-round": "round",
+      "ir-shadow": "shadow"
+     },
      "styles": {
       "--ir-arrow-at": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?px)$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
@@ -805,7 +812,6 @@
       "ir:lg:grid-cols-2",
       "ir:lg:grid-cols-3",
       "ir:lg:hidden",
-      "ir:lg:ir-gap-4",
       "ir:max-2xl:hidden",
       "ir:max-lg:hidden",
       "ir:max-md:hidden",
@@ -840,6 +846,14 @@
       "ir-paddinginline",
       "ir-sidewidth"
      ],
+     "screens": {
+      "ir-gap": "gap",
+      "ir-gapblock": "gapblock",
+      "ir-gapinline": "gapinline",
+      "ir-padding": "padding",
+      "ir-paddingblock": "paddingblock",
+      "ir-paddinginline": "paddinginline"
+     },
      "styles": {
       "--ir-split": "^(?:\\[ir-a-start\\] repeat\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)\\) \\[ir-a-end ir-b-start\\] repeat\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)\\) \\[ir-b-end\\]|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--side-column-width\\)\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--ir-side\\)\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\)|minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,var\\(--side-column-width\\)\\) minmax\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?,-?[0-9]{1,6}(?:\\.[0-9]{1,20})?fr\\))$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
@@ -881,7 +895,6 @@
       "ir:max-w-none",
       "ir:max-xl:hidden",
       "ir:md:hidden",
-      "ir:md:ir-paddinginline-4",
       "ir:min-w-0",
       "ir:mx-auto",
       "ir:sm:hidden",
@@ -894,6 +907,11 @@
       "ir-paddingblock",
       "ir-paddinginline"
      ],
+     "screens": {
+      "ir-padding": "padding",
+      "ir-paddingblock": "paddingblock",
+      "ir-paddinginline": "paddinginline"
+     },
      "styles": {
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
@@ -1113,6 +1131,7 @@
       "class": "classes"
      },
      "classes": [
+      "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:[text-wrap:var(--display-wrap)]",
       "ir:flex",
       "ir:gap-ir-2",
@@ -1121,11 +1140,16 @@
       "ir:items-center",
       "ir:leading-[0.95]",
       "ir:leading-tight",
+      "ir:lg:[text-align:var(--ir-text-lg)]",
+      "ir:md:[text-align:var(--ir-text-md)]",
+      "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:text-[length:calc(var(--heading-size)*1.2)]",
       "ir:text-[length:var(--display-size)]",
       "ir:text-center",
       "ir:text-ir-ink",
-      "ir:wrap-anywhere"
+      "ir:text-start",
+      "ir:wrap-anywhere",
+      "ir:xl:[text-align:var(--ir-text-xl)]"
      ],
      "steps": [
       "ir-case",
@@ -1135,13 +1159,18 @@
       "ir-tone",
       "ir-tracking",
       "ir-weight"
-     ]
+     ],
+     "screens": {
+      "ir-leading": "leading",
+      "ir-size": "size"
+     }
     },
     "h2": {
      "attributes": {
       "class": "classes"
      },
      "classes": [
+      "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:[text-wrap:var(--display-wrap)]",
       "ir:flex",
       "ir:gap-ir-2",
@@ -1149,12 +1178,17 @@
       "ir:items-center",
       "ir:leading-[0.95]",
       "ir:leading-tight",
+      "ir:lg:[text-align:var(--ir-text-lg)]",
+      "ir:md:[text-align:var(--ir-text-md)]",
+      "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:text-[length:var(--display-size)]",
       "ir:text-center",
       "ir:text-end",
       "ir:text-ir-ink",
       "ir:text-ir-size-heading",
-      "ir:wrap-anywhere"
+      "ir:text-start",
+      "ir:wrap-anywhere",
+      "ir:xl:[text-align:var(--ir-text-xl)]"
      ],
      "steps": [
       "ir-case",
@@ -1164,13 +1198,18 @@
       "ir-tone",
       "ir-tracking",
       "ir-weight"
-     ]
+     ],
+     "screens": {
+      "ir-leading": "leading",
+      "ir-size": "size"
+     }
     },
     "h3": {
      "attributes": {
       "class": "classes"
      },
      "classes": [
+      "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:[text-wrap:var(--display-wrap)]",
       "ir:flex",
       "ir:gap-ir-2",
@@ -1178,11 +1217,16 @@
       "ir:items-center",
       "ir:leading-[0.95]",
       "ir:leading-tight",
+      "ir:lg:[text-align:var(--ir-text-lg)]",
+      "ir:md:[text-align:var(--ir-text-md)]",
+      "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:text-[length:calc(var(--heading-size)*0.85)]",
       "ir:text-[length:var(--display-size)]",
       "ir:text-end",
       "ir:text-ir-ink",
-      "ir:wrap-anywhere"
+      "ir:text-start",
+      "ir:wrap-anywhere",
+      "ir:xl:[text-align:var(--ir-text-xl)]"
      ],
      "steps": [
       "ir-case",
@@ -1192,13 +1236,18 @@
       "ir-tone",
       "ir-tracking",
       "ir-weight"
-     ]
+     ],
+     "screens": {
+      "ir-leading": "leading",
+      "ir-size": "size"
+     }
     },
     "h4": {
      "attributes": {
       "class": "classes"
      },
      "classes": [
+      "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:[text-wrap:var(--display-wrap)]",
       "ir:flex",
       "ir:gap-ir-2",
@@ -1206,11 +1255,16 @@
       "ir:items-center",
       "ir:leading-[0.95]",
       "ir:leading-tight",
+      "ir:lg:[text-align:var(--ir-text-lg)]",
+      "ir:md:[text-align:var(--ir-text-md)]",
+      "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:text-[length:calc(var(--heading-size)*0.7)]",
       "ir:text-[length:var(--display-size)]",
       "ir:text-center",
       "ir:text-ir-ink",
-      "ir:wrap-anywhere"
+      "ir:text-start",
+      "ir:wrap-anywhere",
+      "ir:xl:[text-align:var(--ir-text-xl)]"
      ],
      "steps": [
       "ir-case",
@@ -1220,7 +1274,11 @@
       "ir-tone",
       "ir-tracking",
       "ir-weight"
-     ]
+     ],
+     "screens": {
+      "ir-leading": "leading",
+      "ir-size": "size"
+     }
     },
     "ir-heading": {
      "attributes": {
@@ -1261,6 +1319,11 @@
       "ir:xl:hidden"
      ],
      "styles": {
+      "--ir-text-2xl": "^(?:center|end|start)$",
+      "--ir-text-lg": "^(?:center|end|start)$",
+      "--ir-text-md": "^(?:center|end|start)$",
+      "--ir-text-sm": "^(?:center|end|start)$",
+      "--ir-text-xl": "^(?:center|end|start)$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
     },
@@ -1645,6 +1708,9 @@
       "ir-tap",
       "ir-tracking"
      ],
+     "screens": {
+      "ir-leading": "leading"
+     },
      "styles": {
       "--ir-separator": "^(?:\"[^\"\\\\]{0,80}\" \\/ \"\")$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
@@ -1819,6 +1885,9 @@
       "ir-tone",
       "ir-weight"
      ],
+     "screens": {
+      "ir-leading": "leading"
+     },
      "placements": [
       "ir:ir-cover"
      ]
@@ -2102,8 +2171,6 @@
       "ir:h-0",
       "ir:ir-end-fade",
       "ir:ir-focus-inset",
-      "ir:md:ir-padding-5",
-      "ir:md:ir-padding-6",
       "ir:min-h-0",
       "ir:overflow-auto",
       "ir:p-0!",
@@ -2120,6 +2187,9 @@
      "steps": [
       "ir-padding"
      ],
+     "screens": {
+      "ir-padding": "padding"
+     },
      "placements": [
       "ir:bottom-0 ir:sticky ir:z-1",
       "ir:sticky ir:top-0 ir:z-1",
@@ -2320,6 +2390,9 @@
       "ir-size",
       "ir-tone"
      ],
+     "screens": {
+      "ir-leading": "leading"
+     },
      "styles": {
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
      }
@@ -2420,6 +2493,224 @@
       "ir:ps-ir-5",
       "ir:pt-ir-1"
      ]
+    }
+   },
+   "ir-row": {
+    "ir-row": {
+     "attributes": {
+      "align": "plain",
+      "aria-describedby": "id",
+      "aria-label": "words",
+      "aria-labelledby": "id",
+      "class": "classes",
+      "data-ir-atom": "plain",
+      "data-ir-container": "plain",
+      "data-ir-early-tab": "plain",
+      "data-ir-enter": "plain",
+      "data-ir-made": "plain",
+      "data-ir-print": "plain",
+      "data-ir-slot": "plain",
+      "density": "plain",
+      "fit": "plain",
+      "gap": "plain",
+      "gapblock": "plain",
+      "gapinline": "plain",
+      "grow": "plain",
+      "hidden": "plain",
+      "id": "id",
+      "look": "plain",
+      "narrow": "plain",
+      "numbergap": "plain",
+      "numbers": "plain",
+      "numbertone": "plain",
+      "overflow": "plain",
+      "overlap": "plain",
+      "padding": "plain",
+      "paddingblock": "plain",
+      "paddingend": "plain",
+      "paddinginline": "plain",
+      "paddingstart": "plain",
+      "push": "plain",
+      "role": "plain",
+      "spread": "plain",
+      "style": "style",
+      "tabpadding": "plain",
+      "tap": "plain"
+     },
+     "classes": [
+      "ir:*:basis-auto",
+      "ir:*:basis-full",
+      "ir:*:first:grow",
+      "ir:*:last:grow",
+      "ir:*:last:ms-auto",
+      "ir:*:min-w-0",
+      "ir:*:nth-2:grow",
+      "ir:*:nth-3:grow",
+      "ir:*:shrink-0",
+      "ir:2xl:[align-items:var(--ir-items-2xl)]",
+      "ir:2xl:[justify-content:var(--ir-justify-2xl)]",
+      "ir:2xl:hidden",
+      "ir:@container",
+      "ir:@sm:*:basis-auto",
+      "ir:@sm:*:first:grow",
+      "ir:[&>*+*]:-ms-(--ir-overlap)",
+      "ir:[&>*]:shrink-0",
+      "ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!",
+      "ir:[&>ir-button>button]:font-(weight:--bar-item-weight)",
+      "ir:[&>ir-button>button]:min-h-(--bar-item-height)",
+      "ir:[&>ir-button>button]:px-(--bar-item-padding-inline)",
+      "ir:[&>ir-button>button]:py-0",
+      "ir:[&>ir-button>button]:rounded-(--bar-item-radius)",
+      "ir:[&_:where(button)]:tracking-normal",
+      "ir:[&_a]:font-semibold",
+      "ir:[&_a]:no-underline",
+      "ir:[&_a]:text-ir-ink",
+      "ir:[&_button:focus-visible]:text-ir-ink",
+      "ir:[&_button:hover]:text-ir-ink",
+      "ir:[&_button[aria-selected=true]]:after:absolute",
+      "ir:[&_button[aria-selected=true]]:after:bg-ir-action",
+      "ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset)",
+      "ir:[&_button[aria-selected=true]]:after:bottom-0",
+      "ir:[&_button[aria-selected=true]]:after:content-['']",
+      "ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))]",
+      "ir:[&_button[aria-selected=true]]:after:inset-x-0",
+      "ir:[&_button[aria-selected=true]]:after:pointer-events-none",
+      "ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected)",
+      "ir:[&_button[aria-selected=true]]:ir-tab-chosen",
+      "ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)",
+      "ir:[&_button[aria-selected=true]]:text-(--tab-selected-text)",
+      "ir:[&_button]:bg-transparent",
+      "ir:[&_button]:border-0",
+      "ir:[&_button]:cursor-pointer",
+      "ir:[&_button]:font-(weight:--tab-weight)",
+      "ir:[&_button]:gap-ir-2",
+      "ir:[&_button]:inline-flex",
+      "ir:[&_button]:ir-focus-inset",
+      "ir:[&_button]:ir-motion-colour",
+      "ir:[&_button]:items-center",
+      "ir:[&_button]:justify-center",
+      "ir:[&_button]:leading-(--tab-leading,inherit)",
+      "ir:[&_button]:min-h-(--tab-height)",
+      "ir:[&_button]:no-underline",
+      "ir:[&_button]:normal-case",
+      "ir:[&_button]:px-[var(--ir-tab-padding,var(--tab-padding-inline))]",
+      "ir:[&_button]:py-(--tab-padding-block)",
+      "ir:[&_button]:rounded-ir-control",
+      "ir:[&_button]:rounded-none",
+      "ir:[&_button]:shadow-none",
+      "ir:[&_button]:text-ir-muted",
+      "ir:[&_button]:w-auto",
+      "ir:[&_button]:whitespace-nowrap",
+      "ir:[--ir-tab-fill:var(--color-surface)]",
+      "ir:[--ir-tab-fill:var(--highlight-surface)]",
+      "ir:[scrollbar-color:var(--color-muted)_transparent]",
+      "ir:[scrollbar-width:thin]",
+      "ir:[text-align:inherit]",
+      "ir:bg-ir-highlight",
+      "ir:border-(length:--rule-width)",
+      "ir:border-b-(length:--rule-width)",
+      "ir:border-ir-line",
+      "ir:border-solid",
+      "ir:flex",
+      "ir:flex-none",
+      "ir:flex-nowrap",
+      "ir:flex-wrap",
+      "ir:font-ir-heading",
+      "ir:font-semibold",
+      "ir:gap-(--bar-gap)",
+      "ir:gap-0",
+      "ir:gap-ir-1",
+      "ir:gap-ir-3",
+      "ir:gap-x-ir-4",
+      "ir:gap-y-ir-2",
+      "ir:ir-segments",
+      "ir:ir-tabs-numbered",
+      "ir:items-baseline",
+      "ir:items-center",
+      "ir:items-end",
+      "ir:items-start",
+      "ir:items-stretch",
+      "ir:justify-around",
+      "ir:justify-between",
+      "ir:justify-center",
+      "ir:justify-end",
+      "ir:justify-evenly",
+      "ir:justify-start",
+      "ir:lg:[align-items:var(--ir-items-lg)]",
+      "ir:lg:[justify-content:var(--ir-justify-lg)]",
+      "ir:lg:hidden",
+      "ir:max-2xl:hidden",
+      "ir:max-lg:hidden",
+      "ir:max-md:hidden",
+      "ir:max-sm:hidden",
+      "ir:max-w-full",
+      "ir:max-xl:hidden",
+      "ir:md:[align-items:var(--ir-items-md)]",
+      "ir:md:[justify-content:var(--ir-justify-md)]",
+      "ir:md:hidden",
+      "ir:min-w-0",
+      "ir:overflow-x-auto",
+      "ir:overscroll-x-contain",
+      "ir:p-(--bar-padding)",
+      "ir:p-[3px]",
+      "ir:rounded-(--bar-radius)",
+      "ir:rounded-ir-control",
+      "ir:sm:[align-items:var(--ir-items-sm)]",
+      "ir:sm:[justify-content:var(--ir-justify-sm)]",
+      "ir:sm:hidden",
+      "ir:text-ir-ink",
+      "ir:text-ir-size-body",
+      "ir:w-fit",
+      "ir:w-full",
+      "ir:xl:[align-items:var(--ir-items-xl)]",
+      "ir:xl:[justify-content:var(--ir-justify-xl)]",
+      "ir:xl:hidden"
+     ],
+     "steps": [
+      "ir-gap",
+      "ir-gapblock",
+      "ir-gapinline",
+      "ir-numbergap",
+      "ir-numbertone",
+      "ir-overlap",
+      "ir-padding",
+      "ir-paddingblock",
+      "ir-paddingend",
+      "ir-paddinginline",
+      "ir-paddingstart",
+      "ir-tabpadding",
+      "ir-tap"
+     ],
+     "screens": {
+      "ir-gap": "gap",
+      "ir-gapblock": "gapblock",
+      "ir-gapinline": "gapinline",
+      "ir-numbergap": "numbergap",
+      "ir-padding": "padding",
+      "ir-paddingblock": "paddingblock",
+      "ir-paddingend": "paddingend",
+      "ir-paddinginline": "paddinginline",
+      "ir-paddingstart": "paddingstart",
+      "ir-tabpadding": "tabpadding"
+     },
+     "placements": [
+      "ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:bottom-0 ir:[&_button[aria-selected=true]]:after:inset-x-0",
+      "ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:inset-x-0",
+      "ir:[&_button[aria-selected=true]]:after:bottom-0"
+     ],
+     "styles": {
+      "--ir-items-2xl": "^(?:baseline|center|flex-end|flex-start|stretch)$",
+      "--ir-items-lg": "^(?:baseline|center|flex-end|flex-start|stretch)$",
+      "--ir-items-md": "^(?:baseline|center|flex-end|flex-start|stretch)$",
+      "--ir-items-sm": "^(?:baseline|center|flex-end|flex-start|stretch)$",
+      "--ir-items-xl": "^(?:baseline|center|flex-end|flex-start|stretch)$",
+      "--ir-justify-2xl": "^(?:center|flex-end|flex-start|space-around|space-between|space-evenly)$",
+      "--ir-justify-lg": "^(?:center|flex-end|flex-start|space-around|space-between|space-evenly)$",
+      "--ir-justify-md": "^(?:center|flex-end|flex-start|space-around|space-between|space-evenly)$",
+      "--ir-justify-sm": "^(?:center|flex-end|flex-start|space-around|space-between|space-evenly)$",
+      "--ir-justify-xl": "^(?:center|flex-end|flex-start|space-around|space-between|space-evenly)$",
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
+     }
     }
    },
    "ir-select": {
@@ -2562,6 +2853,9 @@
       "ir-density",
       "ir-size"
      ],
+     "screens": {
+      "ir-size": "size"
+     },
      "needs": {
       "aria-describedby": [
        [
@@ -2627,6 +2921,46 @@
      ]
     }
    },
+   "ir-spacer": {
+    "ir-spacer": {
+     "attributes": {
+      "aria-hidden": "plain",
+      "class": "classes",
+      "data-ir-atom": "plain",
+      "data-ir-container": "plain",
+      "data-ir-enter": "plain",
+      "data-ir-made": "plain",
+      "data-ir-print": "plain",
+      "id": "id",
+      "size": "plain",
+      "style": "style"
+     },
+     "classes": [
+      "ir:2xl:hidden",
+      "ir:block",
+      "ir:grow",
+      "ir:lg:hidden",
+      "ir:max-2xl:hidden",
+      "ir:max-lg:hidden",
+      "ir:max-md:hidden",
+      "ir:max-sm:hidden",
+      "ir:max-xl:hidden",
+      "ir:md:hidden",
+      "ir:shrink-0",
+      "ir:sm:hidden",
+      "ir:xl:hidden"
+     ],
+     "steps": [
+      "ir-box"
+     ],
+     "screens": {
+      "ir-box": "size"
+     },
+     "styles": {
+      "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$"
+     }
+    }
+   },
    "ir-stack": {
     "ir-stack": {
      "attributes": {
@@ -2664,6 +2998,8 @@
      "classes": [
       "ir:*:max-w-full",
       "ir:*:pointer-events-auto",
+      "ir:2xl:[align-items:var(--ir-items-2xl)]",
+      "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:2xl:hidden",
       "ir:[&:has(>[hidden])]:border-e-0",
       "ir:[&:has(>[hidden])]:w-fit",
@@ -2706,6 +3042,8 @@
       "ir:ir-quiet-words",
       "ir:ir-stays",
       "ir:items-center",
+      "ir:lg:[align-items:var(--ir-items-lg)]",
+      "ir:lg:[text-align:var(--ir-text-lg)]",
       "ir:lg:hidden",
       "ir:m-0",
       "ir:max-2xl:hidden",
@@ -2715,6 +3053,8 @@
       "ir:max-sm:hidden",
       "ir:max-w-full",
       "ir:max-xl:hidden",
+      "ir:md:[align-items:var(--ir-items-md)]",
+      "ir:md:[text-align:var(--ir-text-md)]",
       "ir:md:hidden",
       "ir:min-h-dvh",
       "ir:min-w-(--menu-list-width-min)!",
@@ -2725,12 +3065,16 @@
       "ir:pointer-events-none",
       "ir:relative",
       "ir:rounded-ir-card",
+      "ir:sm:[align-items:var(--ir-items-sm)]",
+      "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:sm:hidden",
       "ir:text-center",
       "ir:text-ir-ink",
       "ir:text-start",
       "ir:w-(--sidebar-width)",
       "ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))]",
+      "ir:xl:[align-items:var(--ir-items-xl)]",
+      "ir:xl:[text-align:var(--ir-text-xl)]",
       "ir:xl:hidden"
      ],
      "steps": [
@@ -2746,10 +3090,30 @@
       "ir-surface",
       "ir-wash"
      ],
+     "screens": {
+      "ir-gap": "gap",
+      "ir-padding": "padding",
+      "ir-paddingblock": "paddingblock",
+      "ir-paddingend": "paddingend",
+      "ir-paddinginline": "paddinginline",
+      "ir-paddingstart": "paddingstart",
+      "ir-round": "round",
+      "ir-shadow": "shadow"
+     },
      "placements": [
       "ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))] ir:end-(--notice-inset) ir:fixed ir:ir-layer-toast"
      ],
      "styles": {
+      "--ir-items-2xl": "^(?:center|normal)$",
+      "--ir-items-lg": "^(?:center|normal)$",
+      "--ir-items-md": "^(?:center|normal)$",
+      "--ir-items-sm": "^(?:center|normal)$",
+      "--ir-items-xl": "^(?:center|normal)$",
+      "--ir-text-2xl": "^(?:center|start)$",
+      "--ir-text-lg": "^(?:center|start)$",
+      "--ir-text-md": "^(?:center|start)$",
+      "--ir-text-sm": "^(?:center|start)$",
+      "--ir-text-xl": "^(?:center|start)$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
       "flex-basis": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})?% !important)$",
       "flex-grow": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? !important)$",
@@ -3140,6 +3504,11 @@
       "ir:absolute ir:start-0 ir:top-0"
      ],
      "styles": {
+      "--ir-text-2xl": "^(?:center|end|start)$",
+      "--ir-text-lg": "^(?:center|end|start)$",
+      "--ir-text-md": "^(?:center|end|start)$",
+      "--ir-text-sm": "^(?:center|end|start)$",
+      "--ir-text-xl": "^(?:center|end|start)$",
       "container": "^(?:[a-z][a-z0-9-]{0,63} \\/ inline-size)$",
       "order": "^(?:-?[0-9]{1,6}(?:\\.[0-9]{1,20})? !important)$"
      }
@@ -3150,6 +3519,7 @@
       "class": "classes"
      },
      "classes": [
+      "ir:2xl:[text-align:var(--ir-text-2xl)]",
       "ir:font-ir-body",
       "ir:ir-clamp-1",
       "ir:ir-clamp-2",
@@ -3160,14 +3530,19 @@
       "ir:ir-keep-lines",
       "ir:leading-(--body-leading,inherit)",
       "ir:leading-snug",
+      "ir:lg:[text-align:var(--ir-text-lg)]",
+      "ir:md:[text-align:var(--ir-text-md)]",
       "ir:min-h-lh",
+      "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:tabular-nums",
       "ir:text-center",
       "ir:text-end",
       "ir:text-ir-ink",
       "ir:text-ir-size-body",
       "ir:text-pretty",
-      "ir:tracking-(--body-tracking,inherit)"
+      "ir:text-start",
+      "ir:tracking-(--body-tracking,inherit)",
+      "ir:xl:[text-align:var(--ir-text-xl)]"
      ],
      "steps": [
       "ir-case",
@@ -3178,7 +3553,11 @@
       "ir-tone",
       "ir-tracking",
       "ir-weight"
-     ]
+     ],
+     "screens": {
+      "ir-leading": "leading",
+      "ir-size": "size"
+     }
     },
     "s": {
      "attributes": {},
@@ -3293,6 +3672,9 @@
      "steps": [
       "ir-size"
      ],
+     "screens": {
+      "ir-size": "size"
+     },
      "needs": {
       "aria-describedby": [
        [
@@ -3426,6 +3808,9 @@
       "ir-size",
       "ir-tracking"
      ],
+     "screens": {
+      "ir-size": "size"
+     },
      "placements": [
       "ir:absolute ir:inset-y-0 ir:start-0"
      ],
@@ -3664,6 +4049,12 @@
     "ir-image",
     "ir-outside-link"
    ],
+   "case-screens": [
+    "ir-row",
+    "ir-spacer",
+    "ir-stack",
+    "ir-text"
+   ],
    "case-wall": [
     "ir-columns",
     "ir-container",
@@ -3714,6 +4105,203 @@
    "tabindex": []
   },
   "classPattern": "^ir-[A-Za-z0-9_-]{1,80}$",
+  "screenPattern": "^ir:(sm|md|lg|xl|2xl):(ir-[a-z]+)-([a-z0-9-]{1,80})$",
+  "screenSteps": {
+   "ir-box": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8",
+    "fill"
+   ],
+   "ir-gap": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-gapblock": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-gapinline": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-leading": [
+    "loose",
+    "normal",
+    "snug",
+    "tight"
+   ],
+   "ir-numbergap": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-padding": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-paddingblock": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-paddingend": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-paddinginline": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-paddingstart": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ],
+   "ir-round": [
+    "card",
+    "control",
+    "none",
+    "round"
+   ],
+   "ir-shadow": [
+    "floating",
+    "low",
+    "none",
+    "raised",
+    "top"
+   ],
+   "ir-size": [
+    "body",
+    "display",
+    "figure",
+    "heading",
+    "lede",
+    "small",
+    "title"
+   ],
+   "ir-tabpadding": [
+    "0",
+    "1",
+    "1-5",
+    "2",
+    "2-5",
+    "3",
+    "3-5",
+    "4",
+    "4-5",
+    "5",
+    "6",
+    "7",
+    "8"
+   ]
+  },
   "placementPattern": "^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*)!?$",
   "plainPattern": "^(?!\\s*(?:[A-Za-z][A-Za-z0-9+.-]*:|//))[^<>\"'&\\\\`]{0,4000}$",
   "layoutPattern": "^(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]\\{grid-template-columns:repeat\\([1-6],minmax\\(0,1fr\\)\\)\\}(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]>:nth-child\\([1-6]n\\+[1-6]\\)\\{grid-column:[1-6]\\})*)(?:\\n(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]\\{grid-template-columns:repeat\\([1-6],minmax\\(0,1fr\\)\\)\\}(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]>:nth-child\\([1-6]n\\+[1-6]\\)\\{grid-column:[1-6]\\})*)|\\n(?:@media \\(min-width: [0-9]{1,3}(?:\\.[0-9]{1,4})?rem\\)|@container (?:[a-z][a-z0-9-]{0,63} )?\\(min-width: [0-9]{1,3}(?:\\.[0-9]{1,4})?rem\\))\\{(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]\\{grid-template-columns:repeat\\([1-6],minmax\\(0,1fr\\)\\)\\}(?:\\[data-ir-server=\"{id}_s[0-9]{1,4}\"\\]>:nth-child\\([1-6]n\\+[1-6]\\)\\{grid-column:[1-6]\\})*)\\})*$",
@@ -3741,10 +4329,13 @@
  "words": {
   "texts": [
    "1 @md/wall:2",
+   "2-5 sm:3 2xl:6",
+   "3 md:6",
    "Close",
    "Company",
    "action",
    "button",
+   "center lg:start",
    "check",
    "checkbox",
    "choice",
@@ -3764,6 +4355,9 @@
    "nameLabel",
    "notices",
    "plain",
+   "small md:body",
+   "start lg:center",
+   "start md:apart",
    "text",
    "tick",
    "wall",
@@ -3925,6 +4519,21 @@
     }
    },
    "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
+   "passes": true
+  },
+  {
+   "name": "case-screens as it is drawn",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
    "passes": true
   },
   {
@@ -6191,6 +6800,198 @@
     }
    },
    "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-filled\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-8\"><ir-stack wash=\"action\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir-wash-action ir:[print-color-adjust:exact] ir:ir-area ir:ir-filled\" data-ir-container=\"\" data-ir-made=\"0\"><ir-text clamp=\"3\" keeplines=\"true\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     ir:ir-keep-lines ir:ir-clamp-3\">Close</p></ir-text><ir-checkbox name=\"tick\" tone=\"danger\" label=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><label class=\"ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-[var(--control-gap)] ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink\"><input type=\"checkbox\" class=\"ir:ir-focus ir:size-ir-tick ir:shrink-0 ir:cursor-pointer ir:accent-ir-action ir:ir-tick-toned ir-ticktone-danger\" name=\"tick\"><span class=\"\">Close</span></label></ir-checkbox><ir-text-field name=\"field\" look=\"filled\" label=\"Close\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:ir-look-filled\" data-ir-made=\"3\" style=\"--field-surface: var(--color-surface);\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-8_ir-text-field-1\">Close</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-8_ir-text-field-1\" name=\"field\" type=\"text\"></ir-text-field></ir-stack></div>",
+   "passes": false,
+   "why": "has a style the drawer does not write there"
+  },
+  {
+   "name": "a step at a screen size that is not the one its setting says",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-6 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a step at a screen size its setting does not name",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:md:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a step at a screen size on an atom whose setting has one step",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:lg:ir-gap-5 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "the first step of a setting, at a screen size",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-5 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a screen size there is none of, in the setting too",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 huge:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 huge:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:huge:ir-gap-5 ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a step the scale does not have, in the setting too",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:99"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:99\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-99 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a setting that never changes with the screen, said as if it did",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack wash=\"none lg:action\" gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:lg:ir-wash-action ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a step at a screen size in another part of the atom",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:lg:ir-gap-5 ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a step at a screen size on an atom's own tag, where only its words take it",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:md:ir-size-body\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a class of its own at a screen size",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:fixed ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a place for a screen size there is none of",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-huge)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: center; --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
+   "passes": false,
+   "why": "has a class the drawer does not write there"
+  },
+  {
+   "name": "a place for a screen size with another value",
+   "block": {
+    "id": "post-9",
+    "block": "case-screens",
+    "props": {
+     "gap": "3 lg:5"
+    },
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-screens\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-9\"><ir-stack gap=\"3 lg:5\" align=\"start lg:center\" paddinginline=\"2-5 sm:3 2xl:6\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-3 ir:lg:ir-gap-5 ir:text-start ir:*:max-w-full ir:lg:[align-items:var(--ir-items-lg)] ir:lg:[text-align:var(--ir-text-lg)] ir-paddinginline-2-5 ir:sm:ir-paddinginline-3 ir:2xl:ir-paddinginline-6\" data-ir-made=\"0\" style=\"--ir-items-lg: url(https://other.example/); --ir-text-lg: center;\"><ir-text size=\"small md:body\" align=\"center lg:start\" text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"1\" style=\"--ir-text-lg: start;\"><p class=\"ir:font-ir-body ir-measure-regular  ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit) ir-size-small ir:md:ir-size-body    ir:text-center ir:lg:[text-align:var(--ir-text-lg)]\">Close</p></ir-text><ir-spacer size=\"3 md:6\" data-ir-atom=\"\" class=\"ir:block ir:shrink-0 ir-box-3 ir:md:ir-box-6\" aria-hidden=\"true\" data-ir-made=\"2\"></ir-spacer><ir-row spread=\"start md:apart\" gap=\"2\" data-ir-atom=\"\" class=\"ir:@container ir:w-full ir:max-w-full ir:flex ir:min-w-0 ir:*:min-w-0 ir:*:basis-auto ir:flex-wrap ir-gap-2 ir:justify-start ir:md:[justify-content:var(--ir-justify-md)] ir:items-center\" data-ir-made=\"3\" style=\"--ir-justify-md: space-between;\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></ir-row></ir-stack></div>",
    "passes": false,
    "why": "has a style the drawer does not write there"
   },

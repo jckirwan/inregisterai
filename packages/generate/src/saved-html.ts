@@ -5,7 +5,7 @@
  *
  * `written.json` is what each atom writes, read off its drawings by `bun run saved-html`. Nothing in it is typed by hand.
  */
-import { childLists } from '@inregister/definition';
+import { BREAKPOINT_NAMES, childLists } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { webBundle } from './web.ts';
 import written from './written.json';
@@ -22,6 +22,8 @@ export interface SavedPart {
   readonly classes: readonly string[];
   /** The first word of each class that names a step of the definition, such as `ir-gap` of `ir-gap-4`. */
   readonly steps?: readonly string[];
+  /** The first word of each class that names a step from a screen size up, such as `ir-gap` of `ir:lg:ir-gap-5`, and the setting of the atom that says it: `gap`, here `3 lg:5`. */
+  readonly screens?: Readonly<Record<string, string>>;
   /** The classes that take an element out of its place in the page, in the sets they were written in. Left out, it has none. */
   readonly placements?: readonly string[];
   /**
@@ -46,6 +48,10 @@ export interface SavedHtmlRules {
   readonly behaved: Readonly<Record<string, readonly string[]>>;
   /** Expressions here are whole: each starts with `^` and ends with `$`. In PCRE give them `u` and `D`, or `$` also matches before a last line break. */
   readonly classPattern: string;
+  /** A step from a screen size up. It gives the size, the first word and the step. */
+  readonly screenPattern: string;
+  /** For each first word of `screens`, the steps of the definition there are, a company's own too. */
+  readonly screenSteps: Readonly<Record<string, readonly string[]>>;
   /** A class that takes an element out of its place. */
   readonly placementPattern: string;
   readonly plainPattern: string;
@@ -108,7 +114,7 @@ function* textsIn(value: unknown): Generator<string> {
 }
 
 export function savedHtmlRules(definition: Definition, offered: readonly BlockCard[]): SavedHtmlRules {
-  type Written = Readonly<Record<string, { attributes: Record<string, Holds>; classes: string[]; needs?: Record<string, string[][]>; from?: Record<string, string[]>; steps?: string[]; placements?: string[]; styles?: Record<string, string[]> }>>;
+  type Written = Readonly<Record<string, { attributes: Record<string, Holds>; classes: string[]; needs?: Record<string, string[][]>; from?: Record<string, string[]>; steps?: string[]; screens?: Record<string, string>; placements?: string[]; styles?: Record<string, string[]> }>>;
   const known = written.atoms as unknown as Readonly<Record<string, Written>>;
   const blocks: Record<string, string[]> = {};
   const unchecked: Record<string, string[]> = {};
@@ -124,6 +130,11 @@ export function savedHtmlRules(definition: Definition, offered: readonly BlockCa
       Object.fromEntries(Object.entries(known[name] ?? {}).map(([tag, { styles, ...part }]) => [tag, { ...part, ...(styles === undefined ? {} : { styles: Object.fromEntries(Object.entries(styles).map(([property, values]) => [property, looks(values)])) }) }])),
     ]),
   );
+  const screenSteps: Record<string, string[]> = {};
+  for (const [atom, parts] of Object.entries(atoms)) for (const { screens } of Object.values(parts)) for (const [word, setting] of Object.entries(screens ?? {})) {
+    const steps = (definition.entries[atom.slice(3)] as BlockCard).props?.properties?.[setting]?.enum ?? [];
+    screenSteps[word] = [...new Set([...(screenSteps[word] ?? []), ...steps.map(String)])].sort();
+  }
   const bundle = webBundle(definition);
   const own = new Set<string>(Object.values(definition.entries).flatMap(card => ('route' in card && typeof card.route === 'string' ? [card.route] : [])));
   for (const image of Object.values(bundle.images.items)) for (const { url } of Object.values(image.variants)) own.add(url);
@@ -137,6 +148,8 @@ export function savedHtmlRules(definition: Definition, offered: readonly BlockCa
     hiding: { blocks: attaching(written.hiding.behaviours), atoms: written.hiding.atoms },
     behaved: Object.fromEntries(Object.entries(written.behaved as Record<string, string[]>).map(([name, some]) => [name, attaching(some)])),
     classPattern: '^ir-[A-Za-z0-9_-]{1,80}$',
+    screenPattern: `^ir:(${BREAKPOINT_NAMES.join('|')}):(ir-[a-z]+)-([a-z0-9-]{1,80})$`,
+    screenSteps: sorted(screenSteps),
     placementPattern: PLACEMENT.source,
     // No mark that could end it, and nothing that starts as an address does: what holds an address is listed as one.
     plainPattern: "^(?!\\s*(?:[A-Za-z][A-Za-z0-9+.-]*:|//))[^<>\"'&\\\\`]{0,4000}$",
