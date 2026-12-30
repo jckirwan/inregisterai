@@ -63,6 +63,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 - Taking a page over no longer stops at an element that gives its `observedAttributes` as a `Set`. An element of a site's own no longer keeps a handler such as `onclick` by naming it there. If code of a site's own fails while the page is put right, the handlers in the HTML still go, and a page drawn again after that answers a press once, not twice (#543).
 - On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
+- The cost gates no longer pass on what they did not see. A load in which `bun run wake-cost` saw no wake counted as 0 ms. It is made again, up to 2 more times, and then the run fails and says which page. `state-cost` and `sheet-cost` fail too when the browser gives no figure (#547).
 - `find` lists a set of looks after a recipe that does a job, where both fit a search as well (#473).
 - `day-refusal` asks the `open-day` rule, so a closed day typed in a `date-range` is refused for the reason the constraint gives when the form is sent. An end on a closed day before its start now says so ([0157](docs/decisions/0157-one-judge-for-a-closed-day.md), #399).
 - `context-menu` is a recipe of its own, and no longer another name for `menu` (#489).

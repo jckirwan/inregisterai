@@ -36,7 +36,7 @@ let mounted: Mounted | undefined;
 let watching: Watch | undefined;
 let first: Record<string, string> = {};
 /** How long the last action took to run and reach the page, in milliseconds. */
-let changeMs = 0;
+let changeMs: number | undefined;
 let onDefinition: (() => void) | undefined;
 
 const settle = (): Promise<void> => new Promise(resolve => setTimeout(resolve, 80));
@@ -82,6 +82,8 @@ Reflect.set(window, 'cost', {
   },
   /** Starts watching what changes in the page. `readers` are the parts that may change; `hostMarks` the page's own attributes that may. */
   arm(readers: string[], hostMarks: string[], firstPaint = false): void {
+    // What an action before this took is not what the change takes.
+    changeMs = undefined;
     watching = watch(held().host, readers, hostMarks, firstPaint);
   },
   /** Stops watching, and says what was seen. */
@@ -89,8 +91,7 @@ Reflect.set(window, 'cost', {
     const seen = await (watching?.end() ?? Promise.reject(new Error('Nothing was armed.')));
     watching = undefined;
     const taken = changeMs;
-    changeMs = 0;
-    return { ...seen, changeMs: taken };
+    return taken === undefined ? seen : { ...seen, changeMs: taken };
   },
   /** The box of every part now. */
   boxes: (): Record<string, string> => boxes(held().host),

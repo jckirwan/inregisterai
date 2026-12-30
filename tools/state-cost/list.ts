@@ -126,7 +126,7 @@ export async function listCost(browser: Browser, budgets: Readonly<Record<string
       const budget = budgets[step.name];
       const took = middle(times);
       if (budget === undefined) failures.push(`list ${step.name}: no budget in budgets.json`);
-      else if (took > budget.ms) failures.push(`list ${step.name}: ${took.toFixed(1)}ms, over its ${budget.ms}ms`);
+      else if (!(took <= budget.ms)) failures.push(`list ${step.name}: ${took.toFixed(1)}ms, over its ${budget.ms}ms`);
       lines.push(`list ${step.name.padEnd(28)} ${took.toFixed(1).padStart(6)}ms (of ${RUNS}: ${Math.min(...times).toFixed(1)} to ${Math.max(...times).toFixed(1)})  rows ${seen?.rows} +${seen?.added} -${seen?.removed}  writes in kept rows ${seen?.inside}  ran ${JSON.stringify(seen?.ran)}`);
     }
   } finally {

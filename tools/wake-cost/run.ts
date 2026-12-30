@@ -9,11 +9,15 @@
  * it loads two pages of the built demo site (`site.ts`), a real site, and times their tasks: the landing page, and the atoms page,
  * which has every atom (issue 445). Each has its budgets (issue 441).
  *
+ * A load in which the wake was not seen, or any other thing a figure is read from, is not a measure: it is made again, and the run
+ * fails when that does not help (`measure.ts`, issue 547).
+ *
  * Options: `--only <ir-page|drawPage|site|atoms>` measures one of the four; `--built` takes the demo site as it was last built; `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
- * `--no-wake` each take one thing away, to see what the largest paint waits for; `--late` wakes the page after the stylesheets
+ * `--no-wake` each take one thing away, to see what the largest paint waits for, and with no wake only the paints are said and no budget is held; `--late` wakes the page after the stylesheets
  * have been applied; `--whole` links the whole stylesheets.
  */
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import type { BrowserContext } from 'playwright';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { gzipSync } from 'node:zlib';
@@ -23,6 +27,8 @@ import { brandStylesheet } from '../../packages/generate/src/web.ts';
 import { blockElementNames, blocksStylesheet } from '../../packages/release/src/css.ts';
 import { firstStyles } from '../../packages/web/src/server/first-styles.ts';
 import { PAGE } from './page.ts';
+import { measured, traced, written } from './measure.ts';
+import type { Load, Spent, TraceEvent } from './measure.ts';
 import { siteRuns } from './site.ts';
 import { apart, MOVED, slowedLike, workTakes } from '../browser/speed.ts';
 
@@ -35,6 +41,7 @@ const ROUTES = { site: '/', atoms: '/atoms' } as const;
 const only = has('only') ? args[args.indexOf('--only') + 1] : undefined;
 if (only !== undefined && !(WAYS as readonly string[]).includes(only)) throw new Error(`--only takes ${WAYS.join(', ')}, not "${only}".`);
 const wanted = WAYS.filter(way => only === undefined || way === only);
+const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page", atoms: "The built demo site's atoms page" } as const;
 const ROOT = resolve(import.meta.dir, '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'ir-wake-cost-'));
 
@@ -75,10 +82,9 @@ const server = Bun.serve({
   },
 });
 
-interface TraceEvent { readonly name: string; readonly ts: number; readonly dur?: number; readonly tid: number; readonly pid: number; readonly args?: { readonly data?: { readonly message?: string } } }
 interface Run { readonly [name: string]: number }
 
-const middle = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? 0;
+const middle = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1] ?? NaN;
 // Four times slower on the machine the budgets were set on, and as slow as that here.
 const took = await workTakes();
 const slower = slowedLike(4, took);
@@ -88,8 +94,15 @@ let largest = '';
 let shown = 0;
 const inside = new Map<string, number>();
 try {
-  for (const way of wanted.filter(one => !(one in ROUTES))) for (let run = 0; run < RUNS; run += 1) {
+  const load = async (way: string, last: boolean): Promise<Load<Run>> => {
     const context = await browser.newContext({ ...pixel });
+    try {
+      return await loadIn(context, way, last);
+    } finally {
+      await context.close();
+    }
+  };
+  const loadIn = async (context: BrowserContext, way: string, last: boolean): Promise<Load<Run>> => {
     const page = await context.newPage();
     page.on('pageerror', error => console.error(`page error: ${error.message}`));
     const session = await context.newCDPSession(page);
@@ -113,8 +126,29 @@ try {
     }
     await page.goto(`http://localhost:${server.port}/${way}${has('late') ? '?late' : ''}`);
     await page.waitForTimeout(4500);
-    if (has('profile')) {
-      const { profile } = await session.send('Profiler.stop');
+    const profile = has('profile') ? (await session.send('Profiler.stop')).profile : undefined;
+    const ended = new Promise<{ dataLossOccurred: boolean }>(done => session.once('Tracing.tracingComplete', done));
+    await session.send('Tracing.end');
+    const { dataLossOccurred } = await ended;
+    const seen = await page.evaluate(() => ({
+      spent: Reflect.get(window, 'spent') as Spent | undefined,
+      paints: Reflect.get(window, 'paints') as { at: number; what?: string; words?: string; size: number }[],
+      first: performance.getEntriesByName('first-contentful-paint')[0]?.startTime,
+      count: document.querySelectorAll('[data-ir-page] *').length,
+    }));
+    shown = seen.count;
+    largest = seen.paints.map(one => `${Math.round(one.at)} ms ${one.what} "${one.words}" (${one.size})`).join(', then ');
+    const paint = seen.paints.at(-1)?.at;
+    if (seen.first === undefined || paint === undefined) return { missing: 'the page said no paint' };
+    const paints = { 'first paint': seen.first, 'largest paint': paint };
+    // Nothing woke it, so there is no more to say.
+    if (has('no-wake')) return { seen: paints };
+    const trace = traced(events, dataLossOccurred);
+    if ('missing' in trace) return trace;
+    const said = written(seen.spent, way === 'ir-page');
+    if ('missing' in said) return said;
+    const { wake, main, tasks, total, before } = trace.seen;
+    if (profile !== undefined) {
       const nodes = new Map(profile.nodes.map(node => [node.id, node]));
       const parent = new Map(profile.nodes.flatMap(node => (node.children ?? []).map(child => [child, node.id] as const)));
       (profile.samples ?? []).forEach((id, index) => {
@@ -123,31 +157,13 @@ try {
         for (const name of names) inside.set(name, (inside.get(name) ?? 0) + (profile.timeDeltas?.[index] ?? 0) / 1000 / RUNS);
       });
     }
-    const ended = new Promise(done => session.once('Tracing.tracingComplete', done));
-    await session.send('Tracing.end');
-    await ended;
-    const seen = await page.evaluate(() => ({
-      spent: Reflect.get(window, 'spent') as Record<string, number> | undefined,
-      paints: Reflect.get(window, 'paints') as { at: number; what?: string; words?: string; size: number }[],
-      first: performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0,
-      count: document.querySelectorAll('[data-ir-page] *').length,
-    }));
-    shown = seen.count;
-    largest = seen.paints.map(one => `${Math.round(one.at)} ms ${one.what} "${one.words}" (${one.size})`).join(', then ');
-    const wake = events.find(event => event.name === 'wake');
-    const main = events.filter(event => event.tid === wake?.tid && event.pid === wake.pid && event.dur !== undefined && event.ts + event.dur >= wake.ts);
-    const tasks = main.filter(event => event.name === 'RunTask').map(event => ({ from: event.ts, ms: (event.dur ?? 0) / 1000 }));
-    if (has('tasks') && run === RUNS - 1) {
+    if (has('tasks') && last) {
       const named = (names: readonly string[], from: number, to: number): string => main.filter(event => names.includes(event.name) && event.ts >= from && event.ts < to).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0).toFixed(0);
-      for (const { from, ms } of tasks.filter(task => task.ms > 20)) console.log(`task at ${((from - (wake?.ts ?? 0)) / 1000).toFixed(0)} ms from the wake: ${ms.toFixed(0)} ms, of it script ${named(['FunctionCall', 'EvaluateScript', 'RunMicrotasks'], from, from + ms * 1000)}, style ${named(['UpdateLayoutTree'], from, from + ms * 1000)}, layout ${named(['Layout'], from, from + ms * 1000)}, before paint ${named(['PrePaint', 'Paint', 'Layerize', 'Commit'], from, from + ms * 1000)}`);
+      for (const { from, ms } of tasks.filter(task => task.ms > 20)) console.log(`task at ${((from - wake) / 1000).toFixed(0)} ms from the wake: ${ms.toFixed(0)} ms, of it script ${named(['FunctionCall', 'EvaluateScript', 'RunMicrotasks'], from, from + ms * 1000)}, style ${named(['UpdateLayoutTree'], from, from + ms * 1000)}, layout ${named(['Layout'], from, from + ms * 1000)}, before paint ${named(['PrePaint', 'Paint', 'Layerize', 'Commit'], from, from + ms * 1000)}`);
     }
-    const total = (names: readonly string[]): number => main.filter(event => names.includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0);
-    const { define = 0, layer = 0, draw = 0, live = 0, records = 0, asked = 0 } = seen.spent ?? {};
-    const runs = seenRuns.get(way) ?? [];
-    seenRuns.set(way, runs);
-    runs.push({
-      'first paint': seen.first,
-      'largest paint': seen.paints.at(-1)?.at ?? 0,
+    const { define, layer, draw, live, records, asked } = said.seen;
+    return { seen: {
+      ...paints,
       'the contract layer and its answers': layer,
       'the atoms defined and woken': define,
       // Only `ir-page` draws inside the layer's `whileDrawing`, which is what says how long it took.
@@ -155,15 +171,19 @@ try {
       // Its answers were primed, then marked old once: one request each. Only `ir-page` follows its calls here.
       ...(way === 'ir-page' ? { 'the most times one call was asked': asked } : {}),
       'live, after the wake began': live,
-      'style and layout before the wake': events.filter(event => event.tid === wake?.tid && event.pid === wake.pid && event.ts < wake.ts && ['UpdateLayoutTree', 'Layout'].includes(event.name)).reduce((sum, event) => sum + (event.dur ?? 0) / 1000, 0),
+      'style and layout before the wake': before(['UpdateLayoutTree', 'Layout']),
       'style, from the wake on': total(['UpdateLayoutTree']),
       'layout, from the wake on': total(['Layout']),
-      'longest task from the wake on': Math.max(0, ...tasks.map(task => task.ms)),
+      'longest task from the wake on': Math.max(...tasks.map(task => task.ms)),
       'blocking from the wake on': tasks.reduce((sum, task) => sum + Math.max(0, task.ms - 50), 0),
       'tasks over 50 ms from the wake on': tasks.filter(task => task.ms > 50).length,
       'changes to the page after the same answers came again': records,
-    });
-    await context.close();
+    } };
+  };
+  for (const way of wanted.filter(one => !(one in ROUTES))) {
+    const runs: Run[] = [];
+    for (let run = 0; run < RUNS; run += 1) runs.push(await measured(`the page at /${way}`, () => load(way, run === RUNS - 1)));
+    seenRuns.set(way, runs);
   }
 } finally {
   await browser.close();
@@ -183,20 +203,20 @@ for (const [way, route] of Object.entries(ROUTES)) {
 const tookAfter = await workTakes();
 // The middle of the runs is held to a budget, so the cost that issues 422 and 441 took out cannot come back unseen.
 const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as Record<(typeof WAYS)[number], Record<string, [number, string]>>;
-const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page", atoms: "The built demo site's atoms page" } as const;
 let over = 0;
 console.log(`Processor slowed ${slower} times: a fixed piece of work takes ${took.toFixed(1)} ms here, and this is as slow as 4 times on the machine the budgets were set on. 1.6 Mbps and 150 ms. The middle of ${RUNS} runs, with the least and the most${shown === 0 ? '' : `. The page has ${shown} elements`}.`);
 for (const way of wanted) {
   const runs = seenRuns.get(way) ?? [];
   console.log(`\n${TITLES[way]}:`);
   for (const name of Object.keys(runs[0] ?? {})) {
-    const values = runs.map(run => run[name] ?? 0);
+    const values = runs.flatMap(run => run[name] ?? []);
     console.log(`${name.padEnd(54)} ${middle(values).toFixed(0).padStart(5)}  (${Math.min(...values).toFixed(0)} to ${Math.max(...values).toFixed(0)})`);
   }
-  for (const [name, [most, why]] of Object.entries(budgets[way])) {
+  for (const [name, [most, why]] of Object.entries(has('no-wake') && !(way in ROUTES) ? {} : budgets[way])) {
     const values = runs.map(run => run[name]);
     if (values.length === 0 || values.some(value => value === undefined)) throw new Error(`budgets.json names "${name}" for ${way}, which this tool does not measure.`);
     const seen = middle(values as number[]);
+    // Written so that no number at all is over budget too.
     if (seen <= most) continue;
     over += 1;
     console.log(`FAIL ${way}, ${name}: ${seen.toFixed(0)} is over its budget of ${most}. ${why}`);
@@ -204,6 +224,6 @@ for (const way of wanted) {
 }
 if (largest !== '') console.log(`\nlargest paint, last run: ${largest}`);
 if (apart(took, tookAfter) > MOVED) console.log(`\nThe machine's speed moved while this ran: the fixed work took ${took.toFixed(1)} ms before and ${tookAfter.toFixed(1)} ms after. Something else was using it. Run this again on a machine left alone before believing a figure near its budget.`);
-console.log(over === 0 ? 'Waking a page a server drew is within budget.' : `${over} over budget.`);
+console.log(has('no-wake') ? 'The page was not woken, so its wake is held to no budget.' : over === 0 ? 'Waking a page a server drew is within budget.' : `${over} over budget.`);
 if (has('profile')) for (const [name, ms] of [...inside].sort((a, b) => b[1] - a[1]).slice(0, 60)) console.log(`${ms.toFixed(1).padStart(8)} ms  ${name}`);
 if (over > 0) process.exit(1);
