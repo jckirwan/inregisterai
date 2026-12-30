@@ -38,6 +38,10 @@ export interface Taken {
   readonly atoms: TakenAtom[];
   /** Each part's element (0051), with where it holds what it drew. */
   readonly parts: Map<HTMLElement, ParentNode>;
+  /** The places for the site's own content (0106) that the page has. */
+  readonly places: HTMLElement[];
+  /** Whether an element is one the drawer takes over, by its number in the page. */
+  readonly made: (element: Element) => boolean;
   /** Every element taken over, atoms and others. */
   readonly kept: Set<Node>;
   readonly said: Map<Node, Said>;
@@ -51,8 +55,8 @@ export interface Taken {
 let taking: Taken | undefined;
 
 /** Runs the drawing that takes a page over, and gives what it took with what it drew. */
-export function whileTaking<T>(draw: () => T, look?: Look): { readonly drawn: T; readonly taken: Taken } {
-  const taken: Taken = { atoms: [], parts: new Map(), kept: new Set(), said: new Map(), within: 0, look };
+export function whileTaking<T>(draw: () => T, look?: Look, made: Taken['made'] = () => false): { readonly drawn: T; readonly taken: Taken } {
+  const taken: Taken = { atoms: [], parts: new Map(), places: [], made, kept: new Set(), said: new Map(), within: 0, look };
   const before = taking;
   taking = taken;
   try {
@@ -84,6 +88,12 @@ export function tookElement(element: HTMLElement, holder?: ParentNode): void {
   if (holder !== undefined) taking?.parts.set(element, holder);
 }
 
+/** Notes a place for the site's own content: nothing is taken off it or out of it. */
+export function tookPlace(element: HTMLElement): void {
+  taking?.kept.add(element);
+  taking?.places.push(element);
+}
+
 /** The product's behaviours that write on their own atom and on named parts alone. Any other, a company's own too, may write on what is inside its atom. */
 const ALONE: ReadonlySet<string> = new Set(
   'anchor-position copy-text count-left dialog-role disclose dismiss drop-files edit-keys focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
@@ -98,7 +108,7 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
   const has = behaviours !== undefined && behaviours.length > 0;
   if (has || page.within > 0) wroteBehaved(element);
   // Before its handle and its behaviours are put on it, so what they write on its control is written after.
-  if (page.look?.inside.has(element) !== true) clearInside(element, has);
+  if (page.look?.inside.has(element) !== true) clearInside(page, element, has);
   if (!has || behaviours.every(one => ALONE.has(one.use))) return inside();
   page.within += 1;
   try {
@@ -153,7 +163,7 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
 };
 
 /** Takes off the elements an atom keeps what it does not write there. One look at the names of one element, for nearly every atom. */
-function clearInside(atom: HTMLElement, behaves: boolean): void {
+function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
   // A behaviour that makes a table a grid says it on every cell itself. With none, no cell has a part to play.
   if (atom.localName === 'ir-table' && !behaves) {
     const [box] = atom.children;
@@ -167,7 +177,7 @@ function clearInside(atom: HTMLElement, behaves: boolean): void {
       const settings = names[name];
       if (settings === true || name.startsWith('data-') || settings?.some(one => atom.hasAttribute(one)) === true) continue;
       // What the page put there has a number, and is not the atom's.
-      if (element.localName.includes('-') || element.hasAttribute(PLACE)) break;
+      if (element.localName.includes('-') || page.made(element)) break;
       // A tab pressed before the runtime came says so here, and the set of tabs reads it, then writes it anew (0145).
       if (name === 'aria-selected' && atom.closest('[data-ir-early-tab]') !== null) continue;
       // Why it is off is tied to it by the atom, with an id of its own.
@@ -357,26 +367,35 @@ function clearStyles(element: HTMLElement, said: Said | undefined, own: readonly
   else for (const property of extra) style.removeProperty(property);
 }
 
+/** A handler written in HTML: the element it is on, and its name. */
+type Handler = readonly [element: Element, name: string];
+
 /** Every handler written in the HTML of the page, inside its atoms too. The runtime never writes one: it listens. */
-function clearHandlers(root: ParentNode & Node, page: ParentNode = root): void {
+function handlersIn(root: ParentNode & Node): Handler[] {
   // A shadow root cannot be asked, only what it holds.
-  if (root.nodeType !== 1) {
-    for (const child of root.children) clearHandlers(child, child);
-    return;
-  }
+  if (root.nodeType !== 1) return [...root.children].flatMap(handlersIn);
   const document = root.ownerDocument;
   // The browser looks through a whole page's attributes by itself, far faster than a script can ask each element for its own.
-  if (document === null || typeof document.evaluate !== 'function') return;
+  if (document === null || typeof document.evaluate !== 'function') return [];
   const found = document.evaluate('.//@*[starts-with(name(), "on")]', root, null, 6, null);
-  for (let index = 0; index < found.snapshotLength; index += 1) {
-    const { name, ownerElement } = found.snapshotItem(index) as Attr;
-    if (ownerElement !== null) clearHandler(ownerElement, name, page);
+  return Array.from({ length: found.snapshotLength }, (_, index) => found.snapshotItem(index) as Attr).flatMap(({ name, ownerElement }): Handler[] => (ownerElement === null ? [] : [[ownerElement, name]]));
+}
+
+/**
+ * Takes handlers off a page the drawer has taken over. Which elements are its atoms and which are places for the site's own content is
+ * what the drawer took them for, and never what the HTML says of itself. An atom's own tag is looked at by itself. A setting may start
+ * as a handler does, on an atom inside another too. An element that has left the page is no longer the page's.
+ */
+function clearHandlers(root: Node, page: Taken, handlers: readonly Handler[]): void {
+  for (const [element, name] of handlers) {
+    if (!root.contains(element) || page.kept.has(element) || page.places.some(place => place.contains(element)) || isSetting(element, name)) continue;
+    element.removeAttribute(name);
   }
 }
 
-/** Takes one handler off, but for the site's own content. An atom's own tag is looked at by itself, and may have a setting that starts so. */
-function clearHandler(element: Element, name: string, page: ParentNode): void {
-  if (!element.localName.includes('-') && !inPlace(element, page) && !element.hasAttribute(PLACE)) element.removeAttribute(name);
+/** Whether an element's own code says it reads this name, as an atom does of each of its settings. */
+function isSetting({ localName }: Element, name: string): boolean {
+  return localName.includes('-') && (customElements.get(localName) as { observedAttributes?: readonly string[] } | undefined)?.observedAttributes?.includes(name) === true;
 }
 
 /** What was read of a page while it woke. Each entry goes when what it was read from changes. */
@@ -385,6 +404,8 @@ export interface Look {
   readonly tags: Map<Element, readonly string[]>;
   /** The atoms with nothing on what they keep inside but what they write there at every draw. */
   readonly inside: Set<Element>;
+  /** The handlers that may be the site's own or an atom's, and those that came since. The drawer knows which, once it has taken the page over. */
+  readonly handlers: Handler[];
   readonly changes: Changes;
 }
 
@@ -392,20 +413,25 @@ const looks = new WeakMap<Node, Look>();
 
 /**
  * Reads a page a server drew in a turn of its own, once its atoms are awake (0147), so that the turn that draws the page over them,
- * the longest there is, has only what is left to ask. The handlers go here, and what changes from here on is followed.
+ * the longest there is, has only what is left to ask. The handlers go here, but for those the drawer has to say of whose they are,
+ * and what changes from here on is followed.
  */
 export function lookOver(target: ParentNode & Node): void {
   dropLook(target);
   const changes = followChanges(target);
   if (changes === undefined) return;
-  clearHandlers(target);
+  const handlers = handlersIn(target).filter(([element, name]) => {
+    if (element.localName.includes('-') || element.hasAttribute(PLACE) || inPlace(element, target)) return true;
+    element.removeAttribute(name);
+    return false;
+  });
   const tags = new Map<Element, readonly string[]>();
   const inside = new Set<Element>();
   for (const atom of target.querySelectorAll('[data-ir-atom]')) {
     tags.set(atom, toAccountFor(atom));
     if (insideAsWritten(atom)) inside.add(atom);
   }
-  looks.set(target, { tags, inside, changes });
+  looks.set(target, { tags, inside, handlers, changes });
 }
 
 /** Gives what was read of a page to the drawing that takes it over, without what has changed since. A look is used once. */
@@ -423,8 +449,8 @@ export function dropLook(target: Node): void {
   looks.delete(target);
 }
 
-/** Drops what was read of all that has changed since, and takes off each handler that came. False when the page is to be read again whole. */
-function catchUp(target: ParentNode & Node, { tags, inside, changes }: Look): boolean {
+/** Drops what was read of all that has changed since, and notes each handler that came. False when the page is to be read again whole. */
+function catchUp(target: ParentNode & Node, { tags, inside, handlers, changes }: Look): boolean {
   const list = changes.since();
   if (list === undefined) return false;
   const drop = (element: Element): void => {
@@ -440,9 +466,7 @@ function catchUp(target: ParentNode & Node, { tags, inside, changes }: Look): bo
     if (changed !== last) drop(changed);
     last = changed;
     if (type === 'attributes') {
-      // What is the site's own is another matter from here on.
-      if (attributeName === PLACE) return false;
-      if (attributeName?.startsWith('on') === true) clearHandler(changed, attributeName, target);
+      if (attributeName?.startsWith('on') === true) handlers.push([changed, attributeName]);
       continue;
     }
     for (const node of addedNodes) {
@@ -452,11 +476,11 @@ function catchUp(target: ParentNode & Node, { tags, inside, changes }: Look): bo
     }
   }
   for (const one of added) {
-    if (one.hasAttribute('data-ir-atom')) drop(one);
+    drop(one);
     // The browser searches a whole page faster than a script looks at so many one by one.
-    if (added.length < 1000) for (const name of one.getAttributeNames()) if (name.startsWith('on')) clearHandler(one, name, target);
+    if (added.length < 1000) for (const name of one.getAttributeNames()) if (name.startsWith('on')) handlers.push([one, name]);
   }
-  if (added.length >= 1000) clearHandlers(target);
+  if (added.length >= 1000) handlers.push(...handlersIn(target));
   return true;
 }
 
@@ -508,12 +532,14 @@ export function asDrawn(target: HTMLElement, page: Taken): void {
     clearTag(page, { element: part, given: () => false }, 'div', part.getAttributeNames(), PART);
     if (part.style.display !== 'contents') part.style.display = 'contents';
     if (holder !== part) {
-      clearHandlers(holder);
+      clearHandlers(holder, page, handlersIn(holder));
       for (const block of holder.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
     }
     clear(page, holder, 'link[rel="stylesheet"],style[data-ir-installed]');
   }
-  if (look === undefined) clearHandlers(target);
+  clearHandlers(target, page, look?.handlers ?? handlersIn(target));
+  // A mark that says an element is a place, on one that is none, would be believed the next time the page is taken over.
+  for (const one of target.querySelectorAll(`[${PLACE}]`)) if (!page.places.some(place => place.contains(one))) one.removeAttribute(PLACE);
   // The server's own stylesheet goes too, whatever it says, if it is still there: its rules are for marks that are off by now.
   clear(page, target, '[data-ir-announce]');
 }

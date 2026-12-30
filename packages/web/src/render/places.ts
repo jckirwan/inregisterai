@@ -23,7 +23,9 @@ export function pagePlace(target: HTMLElement, name: string, adopted?: HTMLEleme
   let place = held.get(name);
   if (place === undefined) {
     // A server's page already holds it, perhaps with what the server put inside.
-    place = adopted ?? [...target.querySelectorAll<HTMLElement>(`[${PLACE}="${name}"]`)].find(one => !inPlace(one, target));
+    // One the drawer made has a number too, and comes before anything that only says it is a place.
+    const said = adopted === undefined ? [...target.querySelectorAll<HTMLElement>(`div[${PLACE}="${name}"]`)].filter(one => !inPlace(one, target)) : [];
+    place = adopted ?? said.find(one => one.hasAttribute('data-ir-made')) ?? said[0];
     if (place === undefined) {
       place = document.createElement('div');
       place.setAttribute(PLACE, name);

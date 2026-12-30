@@ -33,7 +33,7 @@ afterAll(async () => {
   await browser?.close();
 });
 
-declare const window: Window & typeof globalThis & { drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void };
+declare const window: Window & typeof globalThis & { drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void; pagePlace(target: HTMLElement, name: string): HTMLElement };
 
 const html = (id: string): string => {
   const found = served[id];
@@ -159,6 +159,11 @@ describe('taking over HTML as the server drew it', () => {
 const CHANGES: Readonly<Record<string, (root: HTMLElement) => void>> = {
   'a handler on an atom': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => one.setAttribute('onclick', 'window.hit = true')),
   'a handler on an element inside an atom': root => root.querySelectorAll('ir-button > button, ir-text > p, ir-heading > *').forEach(one => one.setAttribute('onpointerenter', 'window.hit = true')),
+  'a mark that says an element inside an atom is a place, with a handler': root => root.querySelectorAll('ir-button > button, ir-text > p, ir-heading > *').forEach(one => {
+    one.setAttribute('data-ir-place', 'words');
+    one.setAttribute('onclick', 'window.hit = true');
+    if (one.matches('ir-button > button, ir-text > p')) one.setAttribute('role', 'link');
+  }),
   'a class on an atom': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => one.classList.add('stray', 'ir:hidden')),
   'a style on an atom': root => root.querySelectorAll<HTMLElement>('[data-ir-made]:not([data-ir-place])').forEach(one => { one.style.display = 'none'; one.style.setProperty('position', 'fixed', 'important'); }),
   'a setting on an atom': root => {
@@ -214,6 +219,26 @@ describe('taking over HTML that was changed since', () => {
     const { html: after } = await takeOver('post-4', true, undefined, from);
     expect(after).toContain(own);
     expect(after).toMatch(/<div data-ir-place="words"[^>]* class="ours" title="Ours" onclick="window.ours = true">/);
+  });
+
+  test('a place a site asks for before the page is drawn is the real one, not an element that says it is', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html lang="en"><body>${html('post-4')}</body></html>`);
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'take' in window);
+    const found = await page.evaluate(async () => {
+      const target = document.body.firstElementChild as HTMLElement;
+      const real = target.querySelector('[data-ir-place="words"]') as HTMLElement;
+      const forged = '<div data-ir-place="words" onclick="window.hit = true"></div><button data-ir-place="words" onclick="window.hit = true"></button>';
+      target.insertAdjacentHTML('afterbegin', forged);
+      const first = target.querySelector('[data-ir-place="words"]') !== real;
+      const asked = window.pagePlace(target, 'words') === real;
+      window.take(target, 'post-4', false);
+      await new Promise(done => setTimeout(done, 50));
+      return { first, asked, handlers: target.querySelectorAll('[onclick]').length, places: target.querySelectorAll('[data-ir-place="words"]').length, stays: real.isConnected };
+    });
+    await page.close();
+    expect(found).toEqual({ first: true, asked: true, handlers: 0, places: 1, stays: true });
   });
 
   test('a stylesheet and a handler put in the shadow root of a part go', async () => {

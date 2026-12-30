@@ -22,7 +22,7 @@ import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
 import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
-import { tookAtom, tookElement, wrote, wroteBehaved } from './as-drawn.ts';
+import { tookAtom, tookElement, tookPlace, wrote, wroteBehaved } from './as-drawn.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
 import { worked } from '../contract/outcome.ts';
@@ -309,7 +309,7 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 /** The place a page keeps for the site's own content (0106). It is drawn once and left alone. */
 function place(name: string, drawing: Drawing): Body {
   const element = pagePlace(drawing.root, name, drawing.adoption?.take('div'));
-  tookElement(element);
+  tookPlace(element);
   noteMade(drawing, element);
   return { nodes: () => [element], update: () => undefined };
 }

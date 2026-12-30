@@ -637,7 +637,7 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     const adopt = foreign === undefined ? undefined : adoption(target);
     const look = adopt === undefined ? undefined : takeLook(target);
     if (adopt === undefined) dropLook(target);
-    const first = whileTaking(() => mount(adopt), look);
+    const first = whileTaking(() => mount(adopt), look, adopt?.holds);
     held = first.drawn;
     if (adopt?.done() === true) {
       // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
