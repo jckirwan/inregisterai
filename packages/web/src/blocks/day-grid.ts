@@ -23,6 +23,23 @@ const DAYS = 7;
 export class IrDayGrid extends IrBlock {
   static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'min', 'max', 'unavailable', 'tap', 'startprompt', 'endprompt'] as const;
 
+  /**
+   * Words the days a server drew in a calendar before it wakes, in a turn of its own (0147). Nothing is written: they are kept with every
+   * other day's words, and a language guessed wrong costs only the time.
+   */
+  static ahead(drawn: Element): void {
+    const around = drawn.closest('[lang]');
+    const language = around?.getAttribute('data-ir-locale') || around?.getAttribute('lang') || navigator.language;
+    weekdays(language);
+    for (const cell of drawn.querySelectorAll('td[data-ir-day]')) {
+      const day = readDay(cell.getAttribute('data-ir-day'));
+      if (day === '') continue;
+      if (cell.previousElementSibling === null) monthAndYear(language, monthOf(day));
+      fullDay(language, day);
+      dayNumber(language, day);
+    }
+  }
+
   declare month: string;
   declare pick: string;
   declare start: string;
@@ -104,13 +121,12 @@ export class IrDayGrid extends IrBlock {
     }
     this.#day = this.#hold(this.#day);
     this.#draw();
+    // Put on the page once it is written, so the browser hears of one new table and not of each cell's every name.
+    if (this.#table?.parentElement !== this) this.replaceChildren(this.#table as HTMLElement, this.#prompt as HTMLElement, this.#why as HTMLElement);
   }
 
   #make(): void {
-    if (this.#table !== undefined) {
-      if (this.#table.parentElement !== this) this.replaceChildren(this.#table, this.#prompt as HTMLElement, this.#why as HTMLElement);
-      return;
-    }
+    if (this.#table !== undefined) return;
     const table = document.createElement('table');
     table.className = 'ir:ir-days ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
     table.setAttribute('role', 'grid');
@@ -161,7 +177,6 @@ export class IrDayGrid extends IrBlock {
     prompt.setAttribute('role', 'status');
     const why = document.createElement('div');
     for (const line of [prompt, why]) line.className = 'ir:pt-ir-1 ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted ir:empty:hidden';
-    this.replaceChildren(table, prompt, why);
     this.#table = table;
     this.#prompt = prompt;
     this.#why = why;

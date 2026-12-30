@@ -286,6 +286,48 @@ describe('what a wake does not pay for', () => {
     expect(seen).toEqual({ when: ['as it is drawn'], left: 0 });
   });
 
+  test('what is changed on the page after it was read, and before it is drawn, is put right all the same', async () => {
+    for (const many of [false, true]) {
+      const page = await open();
+      const found = await page.evaluate(async many => {
+        const { target } = window;
+        const button = target.querySelector('ir-button > button') as HTMLElement;
+        const text = target.querySelector('ir-text') as HTMLElement;
+        const card = target.querySelector('ir-card') as HTMLElement;
+        const seen: string[] = [];
+        const { observe } = MutationObserver.prototype;
+        MutationObserver.prototype.observe = function (root, options) {
+          observe.call(this, root, options);
+          if (root !== target || options?.attributes !== true || options.childList !== true) return;
+          // The page has just been read. This is after that, and before the turn that draws it.
+          queueMicrotask(() => {
+            seen.push(customElements.get('ir-text-field') === undefined ? 'before the draw' : 'after it');
+            if (many) for (let index = 0; index < 5000; index += 1) target.setAttribute('data-count', String(index));
+            button.setAttribute('role', 'link');
+            button.setAttribute('onclick', 'window.hit = true');
+            text.setAttribute('title', 'Not its own');
+            text.classList.add('not-its-own');
+            card.setAttribute('onclick', 'window.hit = true');
+            card.insertAdjacentHTML('beforeend', '<p onclick="window.hit = true">Not the page\'s</p>');
+            text.insertAdjacentHTML('beforeend', '<b onclick="window.hit = true"></b>');
+          });
+        };
+        window.drawPage(target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+        await new Promise(done => setTimeout(done, 1500));
+        return {
+          seen,
+          handlers: target.querySelectorAll('[onclick]').length,
+          role: button.getAttribute('role'),
+          title: text.getAttribute('title'),
+          class: text.classList.contains('not-its-own'),
+          words: card.textContent?.includes("Not the page's"),
+        };
+      }, many);
+      await page.close();
+      expect([many, found]).toEqual([many, { seen: ['before the draw'], handlers: 0, role: null, title: null, class: false, words: false }]);
+    }
+  });
+
   test('a handler put on the page at the last moment before it is drawn goes, whatever became of the wake', async () => {
     const page = await open();
     const found = await page.evaluate(async () => {

@@ -33,6 +33,16 @@ export function pathsIn(value: unknown, keep: (path: string) => boolean): string
   return [...found];
 }
 
+/** Whether a value reads a path that starts so, at any depth. Asked of every node a page draws, so it lists nothing. */
+export function reads(value: unknown, start: string): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (Array.isArray(value)) return value.some(one => reads(one, start));
+  const bind = (value as { $bind?: unknown }).$bind;
+  if (typeof bind === 'string' && bind.startsWith(start)) return true;
+  for (const name in value) if (Object.hasOwn(value, name) && reads((value as Record<string, unknown>)[name], start)) return true;
+  return false;
+}
+
 /** Every `state.` path a value reads, at any depth, without `state.`. */
 export function statePaths(value: unknown): string[] {
   return pathsIn(value, path => path.startsWith('state.')).map(path => path.slice('state.'.length));

@@ -17,6 +17,7 @@
 import { OWN_ELEMENTS } from '../atoms.ts';
 import { PAINTED } from '../blocks/early.ts';
 import { withNextPass } from '../blocks/whole-page.ts';
+import { type Changes, followChanges } from './looked.ts';
 import { PLACE, inPlace } from './places.ts';
 
 /** What the drawer wrote on one element from outside it. */
@@ -42,14 +43,16 @@ export interface Taken {
   readonly said: Map<Node, Said>;
   /** How many atoms whose behaviour works over what is in them the drawing is inside now. */
   within: number;
+  /** What was read of the page while it woke, as far as nothing has changed since. */
+  readonly look?: Look | undefined;
 }
 
 /** The page being taken over now. Drawing is one turn's work, so there is only ever one. */
 let taking: Taken | undefined;
 
 /** Runs the drawing that takes a page over, and gives what it took with what it drew. */
-export function whileTaking<T>(draw: () => T): { readonly drawn: T; readonly taken: Taken } {
-  const taken: Taken = { atoms: [], parts: new Map(), kept: new Set(), said: new Map(), within: 0 };
+export function whileTaking<T>(draw: () => T, look?: Look): { readonly drawn: T; readonly taken: Taken } {
+  const taken: Taken = { atoms: [], parts: new Map(), kept: new Set(), said: new Map(), within: 0, look };
   const before = taking;
   taking = taken;
   try {
@@ -95,7 +98,7 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
   const has = behaviours !== undefined && behaviours.length > 0;
   if (has || page.within > 0) wroteBehaved(element);
   // Before its handle and its behaviours are put on it, so what they write on its control is written after.
-  clearInside(element, has);
+  if (page.look?.inside.has(element) !== true) clearInside(element, has);
   if (!has || behaviours.every(one => ALONE.has(one.use))) return inside();
   page.within += 1;
   try {
@@ -217,6 +220,18 @@ const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly
   'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],
 };
 
+const steps = new Map<string, readonly string[]>();
+
+/**
+ * What `element.querySelectorAll(path)` finds, for a path of children alone, such as `:scope > details > div`. The browser looks through
+ * all that is inside an element to answer that, and a form or a region can hold most of a page.
+ */
+function childrenAt(element: Element, path: string): Element[] {
+  let names = steps.get(path);
+  if (names === undefined) steps.set(path, (names = path.split(' > ').slice(1)));
+  return names.reduce<Element[]>((found, name) => found.flatMap(one => [...one.children].filter(child => name === '*' || child.matches(name))), [element]);
+}
+
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
 /** What an atom has one of in one place: its element, by its name and by the mark that says which one it is. */
@@ -261,13 +276,13 @@ function closestKept(page: Taken, element: Element, top: Element): Element | und
 const styles = (list: readonly string[] | undefined, property: string): boolean => list !== undefined && list.includes(`style:${property}`);
 
 /** Takes off one element's own tag each attribute, class and style that neither the atom nor the drawer wrote. */
-function clearTag(page: Taken, { element, given }: TakenAtom, name: string, own = WRITES[name]): void {
+function clearTag(page: Taken, { element, given }: TakenAtom, name: string, names: readonly string[], own = WRITES[name]): void {
   let said: Said | undefined;
   let ours: boolean | undefined;
   let held: readonly string[] | undefined;
-  for (const attribute of element.getAttributeNames()) {
-    // Nearly every attribute of nearly every atom ends here: its two marks, what the page gave it, and the classes it painted.
-    if (attribute === 'data-ir-atom' || attribute === 'data-ir-made' || (attribute === 'class' && asPainted(element)) || given(attribute)) continue;
+  for (const attribute of names) {
+    // Nearly every attribute of nearly every atom ends here: the page gave it.
+    if (given(attribute)) continue;
     if (ours === undefined) {
       said = page.said.get(element);
       ours = own !== undefined || OWN_ELEMENTS.has(name);
@@ -311,6 +326,9 @@ function asPainted(element: Element): boolean {
   return at === classes.length + 1;
 }
 
+/** The names on an atom's tag that something has to account for: not its two marks, nor its classes when they are the ones it painted. */
+const toAccountFor = (element: Element): string[] => element.getAttributeNames().filter(name => name !== 'data-ir-atom' && name !== 'data-ir-made' && !(name === 'class' && asPainted(element)));
+
 function clearClasses(element: Element, said: Said | undefined, placed: boolean): void {
   const painted = (element as { [PAINTED]?: () => readonly string[] })[PAINTED]?.() ?? [];
   const kept: string[] = [];
@@ -340,10 +358,10 @@ function clearStyles(element: HTMLElement, said: Said | undefined, own: readonly
 }
 
 /** Every handler written in the HTML of the page, inside its atoms too. The runtime never writes one: it listens. */
-function clearHandlers(root: ParentNode & Node): void {
+function clearHandlers(root: ParentNode & Node, page: Node = root): void {
   // A shadow root cannot be asked, only what it holds.
   if (root.nodeType !== 1) {
-    for (const child of root.children) clearHandlers(child);
+    for (const child of root.children) clearHandlers(child, child);
     return;
   }
   const document = root.ownerDocument;
@@ -352,9 +370,105 @@ function clearHandlers(root: ParentNode & Node): void {
   const found = document.evaluate('.//@*[starts-with(name(), "on")]', root, null, 6, null);
   for (let index = 0; index < found.snapshotLength; index += 1) {
     const { name, ownerElement } = found.snapshotItem(index) as Attr;
-    // An atom's own tag has been looked at, and may have a setting that starts so.
-    if (ownerElement !== null && !ownerElement.localName.includes('-') && !inPlace(ownerElement, root) && !ownerElement.hasAttribute(PLACE)) ownerElement.removeAttribute(name);
+    if (ownerElement !== null) clearHandler(ownerElement, name, page);
   }
+}
+
+/** Takes one handler off, but for the site's own content. An atom's own tag is looked at by itself, and may have a setting that starts so. */
+function clearHandler(element: Element, name: string, page: Node): void {
+  if (!element.localName.includes('-') && !inPlace(element, page) && !element.hasAttribute(PLACE)) element.removeAttribute(name);
+}
+
+/** What was read of a page while it woke. Each entry goes when what it was read from changes. */
+export interface Look {
+  /** What is on each atom's tag that is still to be accounted for. */
+  readonly tags: Map<Element, readonly string[]>;
+  /** The atoms with nothing on what they keep inside but what they write there at every draw. */
+  readonly inside: Set<Element>;
+  readonly changes: Changes;
+}
+
+const looks = new WeakMap<Node, Look>();
+
+/**
+ * Reads a page a server drew in a turn of its own, once its atoms are awake (0147), so that the turn that draws the page over them,
+ * the longest there is, has only what is left to ask. The handlers go here, and what changes from here on is followed.
+ */
+export function lookOver(target: ParentNode & Node): void {
+  dropLook(target);
+  const changes = followChanges(target);
+  if (changes === undefined) return;
+  clearHandlers(target);
+  const tags = new Map<Element, readonly string[]>();
+  const inside = new Set<Element>();
+  for (const atom of target.querySelectorAll('[data-ir-atom]')) {
+    tags.set(atom, toAccountFor(atom));
+    if (insideAsWritten(atom)) inside.add(atom);
+  }
+  looks.set(target, { tags, inside, changes });
+}
+
+/** Gives what was read of a page to the drawing that takes it over, without what has changed since. A look is used once. */
+export function takeLook(target: ParentNode & Node): Look | undefined {
+  const look = looks.get(target);
+  looks.delete(target);
+  if (look === undefined || catchUp(target, look)) return look;
+  look.changes.end();
+  return undefined;
+}
+
+/** Forgets what was read of a page that is not taken over after all. */
+export function dropLook(target: Node): void {
+  looks.get(target)?.changes.end();
+  looks.delete(target);
+}
+
+/** Drops what was read of all that has changed since, and takes off each handler that came. False when the page is to be read again whole. */
+function catchUp(target: ParentNode & Node, { tags, inside, changes }: Look): boolean {
+  const list = changes.since();
+  if (list === undefined) return false;
+  const drop = (element: Element): void => {
+    tags.delete(element);
+    // An atom keeps what it draws one or two levels down.
+    for (let at: Element | null = element, up = 0; at !== null && up < 3; at = at.parentElement, up += 1) inside.delete(at);
+  };
+  const added: Element[] = [];
+  let last: Element | undefined;
+  for (const { type, target: changed, attributeName, addedNodes } of list) {
+    if (!isElement(changed)) continue;
+    // An atom writes all it has to on one element before the next.
+    if (changed !== last) drop(changed);
+    last = changed;
+    if (type === 'attributes') {
+      // What is the site's own is another matter from here on.
+      if (attributeName === PLACE) return false;
+      if (attributeName?.startsWith('on') === true) clearHandler(changed, attributeName, target);
+      continue;
+    }
+    for (const node of addedNodes) {
+      if (!isElement(node) || !target.contains(node)) continue;
+      added.push(node);
+      if (node.firstElementChild !== null) for (const one of node.querySelectorAll('*')) added.push(one);
+    }
+  }
+  for (const one of added) {
+    if (one.hasAttribute('data-ir-atom')) drop(one);
+    // The browser searches a whole page faster than a script looks at so many one by one.
+    if (added.length < 1000) for (const name of one.getAttributeNames()) if (name.startsWith('on')) clearHandler(one, name, target);
+  }
+  if (added.length >= 1000) clearHandlers(target);
+  return true;
+}
+
+/** Whether nothing stands on what an atom keeps inside but what it writes there at every draw, whatever its settings. */
+function insideAsWritten(atom: Element): boolean {
+  // Its cells are looked at one by one.
+  if (atom.localName === 'ir-table') return false;
+  for (const { at, names } of INSIDE[atom.localName] ?? []) {
+    const element = at === undefined ? atom.firstElementChild : atom.querySelector(at);
+    if (element?.getAttributeNames().every(name => name === 'class' || name === 'style' || names[name] === true || name.startsWith('data-')) === false) return false;
+  }
+  return true;
 }
 
 /**
@@ -380,15 +494,18 @@ export function dropSheet(target: ParentNode): () => void {
 
 /** Leaves a page just taken over as the drawer would have made it. `target` is the page's own element. */
 export function asDrawn(target: HTMLElement, page: Taken): void {
+  const look = page.look !== undefined && catchUp(target, page.look) ? page.look : undefined;
+  page.look?.changes.end();
   for (const atom of page.atoms) {
     const { element } = atom;
     const name = element.localName;
-    clearTag(page, atom, name);
+    const names = look?.tags.get(element) ?? toAccountFor(element);
+    if (names.length > 0) clearTag(page, atom, name, names);
     if (OPEN.has(name)) clear(page, element);
-    else for (const { at, own } of HOLDERS[name] ?? []) for (const holder of at === undefined ? [element] : element.querySelectorAll(at)) clear(page, holder, own);
+    else for (const { at, own } of HOLDERS[name] ?? []) for (const holder of at === undefined ? [element] : childrenAt(element, at)) clear(page, holder, own);
   }
   for (const [part, holder] of page.parts) {
-    clearTag(page, { element: part, given: () => false }, 'div', PART);
+    clearTag(page, { element: part, given: () => false }, 'div', part.getAttributeNames(), PART);
     if (part.style.display !== 'contents') part.style.display = 'contents';
     if (holder !== part) {
       clearHandlers(holder);
@@ -396,7 +513,7 @@ export function asDrawn(target: HTMLElement, page: Taken): void {
     }
     clear(page, holder, 'link[rel="stylesheet"],style[data-ir-installed]');
   }
-  clearHandlers(target);
+  if (look === undefined) clearHandlers(target);
   // The server's own stylesheet goes too, whatever it says, if it is still there: its rules are for marks that are off by now.
   clear(page, target, '[data-ir-announce]');
 }

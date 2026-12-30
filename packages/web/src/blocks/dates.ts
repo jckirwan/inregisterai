@@ -107,11 +107,23 @@ function format(language: string, options: Intl.DateTimeFormatOptions): Intl.Dat
   return made;
 }
 
+/** What was worded lately: about a year of days. Each word comes from its key alone, so one kept is never out of date. */
+const WORDS = 400;
+const words = new Map<string, string>();
+function worded(key: string, make: () => string): string {
+  let word = words.get(key);
+  if (word !== undefined) return word;
+  if (words.size >= WORDS) words.clear();
+  words.set(key, (word = make()));
+  return word;
+}
+
 /** A day in full, with its weekday, as a screen reader hears it. */
-export const fullDay = (language: string, day: string): string => format(language, { dateStyle: 'full' }).format(at(day));
+export const fullDay = (language: string, day: string): string => worded(`${language} ${day}`, () => format(language, { dateStyle: 'full' }).format(at(day)));
 
 /** The number of a day as the language writes numbers, with none of the marks some languages put after a date. */
-export const dayNumber = (language: string, day: string): string => format(language, { day: 'numeric' }).formatToParts(at(day)).find(part => part.type === 'day')?.value ?? '';
+export const dayNumber = (language: string, day: string): string =>
+  worded(`${language} ${day.slice(8)}`, () => format(language, { day: 'numeric' }).formatToParts(at(day)).find(part => part.type === 'day')?.value ?? '');
 
 /** A month and its year. */
 export const monthAndYear = (language: string, month: string): string => format(language, { month: 'long', year: 'numeric' }).format(at(`${month}-01`));

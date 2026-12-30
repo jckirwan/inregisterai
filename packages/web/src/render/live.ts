@@ -34,7 +34,7 @@ import { trackRun } from '../blocks/runs.ts';
 import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
-import { livePaths, pathsIn } from './bindings.ts';
+import { livePaths, pathsIn, reads } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
@@ -836,7 +836,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
 
 /** Whether a node reads the page's data in its own values, so it may have to wait for a call. */
 function readsData(node: CompositionNode): boolean {
-  return livePaths([node.each, node.when, node.props, node.text, node.reach]).some(path => path.startsWith('data.'));
+  return reads(node.each, 'data.') || reads(node.when, 'data.') || reads(node.props, 'data.') || reads(node.text, 'data.') || reads(node.reach, 'data.');
 }
 
 /** A step name, the only thing that may go into a class name. */
