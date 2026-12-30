@@ -117,6 +117,7 @@ A test changes every element inside every atom in each way the list allows, puts
 | A name, a role or a place in the Tab order on what a table holds, in a table that has a behaviour | Until the behaviour writes its own over it. One the behaviour never writes stays |
 | A mark that starts with `data-ir-`, and a style that starts with `--ir-` | Nothing by itself. A wrong one may make a press before the block wakes do nothing |
 | Whatever a site's own coded atom keeps inside itself | Not known here. The check refuses each composition that has one |
+| An attribute that starts with `on`, on an element of a site's own whose code names it as a setting | Nothing, while no browser runs that name as a handler. The names they run are a closed list in the code. If a later browser runs a new one, with no property of that name on an element, it would stay until the list has it |
 
 It costs a waking page under 1 microsecond for most atoms, about 3 for a heading with an icon and about 8 for a table, on a fast laptop: 300 of each, against the takeover without it.
 

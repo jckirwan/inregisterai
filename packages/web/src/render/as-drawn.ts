@@ -399,11 +399,22 @@ function clearHandlers(root: Node, page: Taken, handlers: readonly Handler[]): v
   }
 }
 
-/** Whether a name on an element with code of its own may be a setting. A browser runs a handler it knows, whatever the element says of it. */
-const mayBeSetting = ({ localName }: Element, name: string): boolean => localName.includes('-') && !(name in HTMLElement.prototype);
+/**
+ * The handlers a browser runs with no property of that name on an element, such as `onfocusin`. Found by asking Chromium 136 and 159,
+ * WebKit 27 and Firefox 159 for every word in them. They cannot be asked here: a page's own policy may refuse a handler, and report it.
+ */
+const RUN_UNSAID: ReadonlySet<string> = new Set(
+  'autocomplete autocompleteerror beforefilter dismiss focusin focusout gesturechange gestureend gesturestart loadend location mouselongtap mozorientationchange overscroll pointerlockchange pointerlockerror pointerrawupdate promptaction promptdismiss resolve stream touchcancel touchend touchforcechange touchmove touchstart validationstatuschange webkitbeginfullscreen webkitendfullscreen webkitkeyadded webkitkeyerror webkitkeymessage'.split(' ').map(name => `on${name}`),
+);
 
-/** Whether an element's own code says it reads this name, as an atom does of each of its settings. */
-const isSetting = (element: Element, name: string): boolean => mayBeSetting(element, name) && reads(customElements.get(element.localName), name);
+/** Whether a browser runs what an attribute of this name says. */
+const isRun = (name: string): boolean => name in HTMLElement.prototype || RUN_UNSAID.has(name);
+
+/** Whether a name that starts as a handler does is a setting: the element's own code is there and reads it, and no browser runs it. */
+function isSetting(element: Element, name: string): boolean {
+  const made = element.localName.includes('-') ? customElements.get(element.localName) : undefined;
+  return made !== undefined && element instanceof made && !isRun(name) && reads(made, name);
+}
 
 /** What was read of a page while it woke. Each entry goes when what it was read from changes. */
 export interface Look {
@@ -533,9 +544,10 @@ export function asDrawn(target: HTMLElement, page: Taken): void {
   try {
     putRight(target, page);
   } catch (error) {
-    // Code of a site's own is asked on the way, and may fail. Whatever was left undone, no handler stays. This asks no such code.
+    // Code of a site's own is asked on the way, and may fail. Whatever was left undone, nothing that starts as a handler
+    // does stays, a setting or not. This asks no such code.
     for (const root of [target, ...page.parts.values()]) {
-      for (const [element, name] of handlersIn(root)) if (!mayBeSetting(element, name) && !page.places.some(place => place.contains(element))) element.removeAttribute(name);
+      for (const [element, name] of handlersIn(root)) if (!page.places.some(place => place.contains(element))) element.removeAttribute(name);
     }
     throw error;
   }

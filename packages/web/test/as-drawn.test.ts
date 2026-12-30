@@ -258,7 +258,7 @@ describe('taking over HTML that was changed since', () => {
         threw = String(error);
       }
       const count = (selector: string): number => target.querySelectorAll(selector).length + root.querySelectorAll(selector).length;
-      return { threw, handlers: count('[onclick]'), marks: count('[data-ir-place]'), moods: count('[mood]'), titles: count('ir-test-lamp[title]') };
+      return { threw, handlers: count('[onclick]'), marks: count('[data-ir-place]'), moods: count('[mood]'), titles: count('ir-test-lamp[title]'), ...('names' in window ? { names: (Reflect.get(window, 'names') as () => unknown)() } : {}) };
     }, change.toString());
     await page.close();
     return left;
@@ -271,6 +271,33 @@ describe('taking over HTML that was changed since', () => {
       if (target.querySelector('own-b') === null) throw new Error('Nothing was put in.');
     });
     expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 1, titles: 0 });
+  });
+
+  test('only a name that the code of an element declares, and that no browser runs, stays as a setting', async () => {
+    const left = await lit(target => {
+      // Every name this browser has a property for, and those that a browser runs with none.
+      const known = [...new Set([window, document, HTMLElement.prototype, SVGElement.prototype].flatMap(one => { const names: string[] = []; for (const name in one) if (/^on[a-z]+$/.test(name)) names.push(name); return names; }))];
+      const without = 'onautocomplete onautocompleteerror onbeforefilter ondismiss onfocusin onfocusout ongesturechange ongestureend ongesturestart onloadend onlocation onmouselongtap onmozorientationchange onoverscroll onpointerlockchange onpointerlockerror onpointerrawupdate onpromptaction onpromptdismiss onresolve onstream ontouchcancel ontouchend ontouchforcechange ontouchmove ontouchstart onvalidationstatuschange onwebkitbeginfullscreen onwebkitendfullscreen onwebkitkeyadded onwebkitkeyerror onwebkitkeymessage'.split(' ');
+      const all = [...known, ...without];
+      if (known.length < 90) throw new Error('Too few names to prove a thing.');
+      customElements.define('own-all', class extends HTMLElement { static readonly observedAttributes = [...all, 'ongoing']; });
+      customElements.define('own-none', class extends HTMLElement {});
+      // The window's own handlers, such as `onstorage`, may stay as settings: on an element they never run. The rest are not to be there at all.
+      const runs = (one: Element, name: string): boolean => {
+        Reflect.set(window, 'hit', false);
+        one.dispatchEvent(new Event(name.slice(2)));
+        return Reflect.get(window, 'hit') === true || name in HTMLElement.prototype || without.includes(name);
+      };
+      const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
+      for (const name of ['own-all', 'own-none', 'not-defined']) {
+        const one = lamp.appendChild(document.createElement(name));
+        for (const each of [...all, 'ongoing']) one.setAttribute(each, 'window.hit = true');
+      }
+      // The same name in a drawing is not that element, and has none of its code.
+      lamp.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'own-all')).setAttribute('ongoing', '1');
+      Reflect.set(window, 'names', () => Array.from(lamp.children, one => [one.namespaceURI?.endsWith('svg') === true ? 'svg' : one.localName, one.getAttributeNames().filter(name => name === 'ongoing' || runs(one, name))]));
+    });
+    expect(left).toMatchObject({ threw: '', names: [['own-all', ['ongoing']], ['own-none', []], ['not-defined', []], ['svg', []]] });
   });
 
   test("a setting the page did not give goes from a company's own atom that gives its settings as a Set", async () => {
@@ -294,12 +321,14 @@ describe('taking over HTML that was changed since', () => {
   test('no handler is left when the code of an element fails while the page is put right', async () => {
     const left = await lit(target => {
       const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
-      lamp.innerHTML = '<b onclick="1"></b>';
+      lamp.innerHTML = '<b onclick="1"></b><x-y onfocusin="1"></x-y><own-c ongoing="1" onfocusin="1"></own-c>';
+      customElements.define('own-c', class extends HTMLElement { static readonly observedAttributes = ['ongoing', 'onfocusin']; });
+      Reflect.set(window, 'names', () => [...lamp.querySelectorAll('*')].flatMap(one => one.getAttributeNames()));
       lamp.setAttribute('mood', '1');
       for (const one of [...target.querySelectorAll('ir-text'), ...(target.querySelector('[data-ir-part]')?.shadowRoot?.querySelectorAll('ir-text, ir-text > p') ?? [])]) one.setAttribute('onclick', '1');
       window.breakLamp();
     });
-    expect(left).toMatchObject({ threw: 'Error: The lamp is broken.', handlers: 0 });
+    expect(left).toMatchObject({ threw: 'Error: The lamp is broken.', handlers: 0, names: [] });
   });
 
   test('a stylesheet and a handler put in the shadow root of a part go', async () => {
