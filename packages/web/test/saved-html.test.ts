@@ -77,10 +77,18 @@ describe('saved HTML (0170)', () => {
 
   for (const { name, text, signature, passes, ...kept } of signatures.cases) {
     test(`the signature ${passes ? 'holds' : 'is refused'}: ${name}`, () => {
-      expect(text).toBe(['inregister-saved-html-1', kept.site, kept.post, kept.block, kept.sender, kept.hash, kept.html].join('\n'));
+      const pieces = Object.entries(kept.pieces as Readonly<Record<string, string>>).map(([piece, hash]) => `${piece}=${hash}`).sort().join(',');
+      expect(text).toBe(['inregister-saved-html-2', kept.site, kept.post, kept.block, kept.sender, kept.hash, kept.release, pieces, kept.html].join('\n'));
       expect(createHmac('sha256', signatures.key).update(text, 'utf8').digest('hex') === signature).toBe(passes);
     });
   }
+
+  test('what may be kept in the place of a text has a case for each part and each kind', () => {
+    const { broken } = signatures;
+    const kinds = (field: string): string[] => broken.flatMap(({ kept }) => (typeof kept === 'object' && kept !== null && !Array.isArray(kept) && typeof (kept as Record<string, unknown>)[field] !== 'string' ? [JSON.stringify((kept as Record<string, unknown>)[field]) ?? 'left out'] : []));
+    for (const field of ['html', 'hash', 'release', 'sender', 'signature']) expect(kinds(field).sort()).toEqual(['7', '["x"]', 'left out', 'null', 'true']);
+    expect(broken.every(one => !one.passes)).toBe(true);
+  });
 
   test('what a browser reads by other rules is refused, even from a list that has it', () => {
     const [one] = cases.cases.filter(each => each.passes);

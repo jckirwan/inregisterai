@@ -294,6 +294,8 @@ export abstract class IrBlock extends ElementBase {
   #guarded = false;
   #dressed = false;
   #reasonId = '';
+  /** The words that say why it is off, made by this block. */
+  #note: HTMLElement | undefined;
   /** Whether the page round the block is whole, so its brand can be asked without the page being styled for each block. */
   #whole = true;
   #tip: ReasonTip | undefined;
@@ -308,6 +310,15 @@ export abstract class IrBlock extends ElementBase {
   #pressed(): HTMLElement | null {
     const tick = this.querySelector(':scope > label > input')?.parentElement;
     return this.querySelector<HTMLElement>(':scope > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
+  }
+
+  /**
+   * Of what stood after a block's own words in what a server drew: what the page put there. The page drawer numbers all it makes, so
+   * beside numbered things the rest is not the page's, such as words written twice in HTML that was changed on its way (0170). A block
+   * another framework drew has no numbers, and everything is the page's.
+   */
+  protected pagesOwn(nodes: readonly ChildNode[]): ChildNode[] {
+    return this.hasAttribute('data-ir-made') ? nodes.filter(node => node instanceof Element && node.hasAttribute('data-ir-made')) : [...nodes];
   }
 
   #tap = '';
@@ -379,10 +390,12 @@ export abstract class IrBlock extends ElementBase {
       }
     }
     const reason = this.getAttribute('reason') ?? '';
-    let note = this.querySelector<HTMLElement>(':scope > [data-ir-reason]');
+    // One a server drew is not kept: it may say or hide more than this block writes.
+    for (const one of this.querySelectorAll(':scope > [data-ir-reason]')) if (one !== this.#note) one.remove();
+    let note = this.#note?.parentElement === this ? this.#note : null;
     if (off && reason !== '') {
       this.#reasonId = this.#reasonId === '' ? nextId('ir-reason') : this.#reasonId;
-      note ??= document.createElement('span');
+      this.#note = note ??= document.createElement('span');
       note.dataset['irReason'] = '';
       note.id = this.#reasonId;
       // A brand can change where the reason shows while the page is open.

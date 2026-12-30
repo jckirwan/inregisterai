@@ -9,7 +9,8 @@
  *
  * What is left alone:
  * - The site's own content. It is in a place the page keeps for it (0106), and nothing is taken off a place or out of one.
- * - The inside of an atom, which the atom draws. Only a handler written in the HTML, such as `onclick`, is taken off there.
+ * - The inside of an atom, which the atom draws. What it holds twice is taken out, and so is what an element it keeps says that the
+ *   atom never writes there (`INSIDE`), such as a name on a button that has words. A handler written in the HTML is taken off everywhere.
  * - What a company's own atom may write on its own tag, which no list here knows. It loses handlers, and settings no page gave it.
  * - A mark that starts with `data-ir-`, and a style that starts with `--ir-`. The runtime writes those, and they say nothing by themselves.
  */
@@ -93,6 +94,8 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
   page.atoms.push({ element, given });
   const has = behaviours !== undefined && behaviours.length > 0;
   if (has || page.within > 0) wroteBehaved(element);
+  // Before its handle and its behaviours are put on it, so what they write on its control is written after.
+  clearInside(element, has);
   if (!has || behaviours.every(one => ALONE.has(one.use))) return inside();
   page.within += 1;
   try {
@@ -124,6 +127,55 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-toggle-button': ['pressed'],
 };
 
+/**
+ * For each atom that keeps the elements a server drew inside it: where one is, and what the atom writes on it at every draw, or takes off
+ * again. Anything else there but its class, its style and a `data-` mark is not the atom's. A name with settings after it is the atom's
+ * only while it has one of them. The other atoms make their insides again as they wake, or write all that may be there.
+ */
+const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly names: Readonly<Record<string, readonly string[] | true>> }[]>> = {
+  'ir-badge': [{ names: {} }],
+  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled'] } }],
+  'ir-disclosure': [{ names: { name: true, open: true } }],
+  'ir-field-group': [{ names: {} }],
+  'ir-figure': [{ names: {} }],
+  'ir-form': [{ names: {} }],
+  'ir-icon': [{ names: { role: true, 'aria-label': true } }],
+  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true } }],
+  'ir-overlay': [
+    { names: { open: true, tabindex: true, 'aria-label': true, 'aria-labelledby': ['labelledby'], 'aria-describedby': ['describedby'], role: true } },
+    { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
+    { at: ':scope > dialog > [data-ir-part="body"]', names: { role: true, tabindex: true, 'aria-label': true, 'aria-labelledby': true } },
+    { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
+  ],
+  'ir-text': [{ names: { 'aria-hidden': true } }],
+  'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'] } }],
+};
+
+/** Takes off the elements an atom keeps what it does not write there. One look at the names of one element, for nearly every atom. */
+function clearInside(atom: HTMLElement, behaves: boolean): void {
+  // A behaviour that makes a table a grid says it on every cell itself. With none, no cell has a part to play.
+  if (atom.localName === 'ir-table' && !behaves) {
+    const [box] = atom.children;
+    for (const one of box?.querySelectorAll(':scope > table[role],:scope > table > * > tr > [role],:scope > table > * > tr > [tabindex],:scope > table > tbody > tr > [aria-sort]') ?? []) for (const name of ['role', 'tabindex', ...(one.closest('thead') === null ? ['aria-sort'] : [])]) one.removeAttribute(name);
+  }
+  for (const { at, names } of INSIDE[atom.localName] ?? []) {
+    const element = at === undefined ? atom.firstElementChild : atom.querySelector(at);
+    // What the page put there has a number, and is not the atom's.
+    if (element === null || element.localName.includes('-') || element.hasAttribute(PLACE)) continue;
+    for (const name of element.getAttributeNames()) {
+      if (name === 'class' || name === 'style' || name.startsWith('data-')) continue;
+      const settings = names[name];
+      if (settings === true || settings?.some(one => atom.hasAttribute(one)) === true) continue;
+      // A tab pressed before the runtime came says so here, and the set of tabs reads it, then writes it anew (0145).
+      if (name === 'aria-selected' && atom.closest('[data-ir-early-tab]') !== null) continue;
+      // Why it is off is tied to it by the atom, with an id of its own.
+      const reason = name === 'aria-describedby' ? atom.querySelector(':scope > [data-ir-reason]')?.id : undefined;
+      if (reason === undefined || reason === '') element.removeAttribute(name);
+      else if (element.getAttribute(name) !== reason) element.setAttribute(name, reason);
+    }
+  }
+}
+
 /** What an atom writes on the tags of what it holds. `class` is any of the product's classes. */
 const WRITES_ON_HELD: Readonly<Record<string, readonly string[]>> = {
   'ir-layer': ['class'],
@@ -144,7 +196,7 @@ const BEHAVED_STYLES: readonly string[] = ['touch-action', 'overflow-x', 'overfl
 const PART: readonly string[] = ['data-color-scheme', 'style:display'];
 
 /** What an atom puts of its own beside what a slot holds, whatever the atom. */
-const OWN_PARTS = '[data-ir-wrap],[data-ir-reason],[data-ir-separator]';
+const OWN_PARTS = '[data-ir-wrap],[data-ir-separator]';
 
 /**
  * Where each atom keeps what the page put in its slots, and what of its own stands there too. The atoms that hold it straight in
@@ -153,7 +205,7 @@ const OWN_PARTS = '[data-ir-wrap],[data-ir-reason],[data-ir-separator]';
 const OPEN: ReadonlySet<string> = new Set('bar brand-section card columns container layer list masonry option-group ratio-box row scroll-box stack term-list'.split(' ').map(name => `ir-${name}`));
 const WRAP = ':scope > [data-ir-wrap]';
 const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly own?: string }[]>> = {
-  'ir-disclosure': [{ own: 'details' }, { at: ':scope > details > div' }],
+  'ir-disclosure': [{ own: 'details' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }],
   'ir-field-group': [{}, { at: WRAP, own: 'legend' }],
   'ir-figure': [{}, { at: WRAP, own: 'figcaption' }],
   'ir-form': [{}, { at: WRAP }],
@@ -163,13 +215,17 @@ const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly
   'ir-select': [{ own: 'select,label,[data-ir-icon]' }],
   'ir-spacer': [{}],
   'ir-suggestions': [{ own: 'datalist' }],
-  'ir-table': [{ own: 'div' }, { at: ':scope > div > table > * > tr > *' }],
+  'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],
 };
 
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
+/** What an atom has one of in one place: its element, by its name and by the mark that says which one it is. */
+const whichOf = (element: Element): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${element.hasAttribute('data-ir-icon') ? 'icon' : ''}`);
+
 /** Takes out of `holder` each element, and each run of words, that is not the drawer's and not the atom's own. */
 function clear(page: Taken, holder: ParentNode, own?: string): void {
+  const seen = new Set<string>();
   for (let node = holder.firstChild; node !== null; ) {
     const at: ChildNode = node;
     node = node.nextSibling;
@@ -179,7 +235,17 @@ function clear(page: Taken, holder: ParentNode, own?: string): void {
       if (at.nodeType === 3 && (at.textContent ?? '').trim() !== '') at.remove();
       continue;
     }
-    if (at.matches(OWN_PARTS) || (own !== undefined && at.matches(own))) continue;
+    // Why it is off stands in the atom itself while it is, and what it is built on does too.
+    const inAtom = holder instanceof Element && holder.localName.startsWith('ir-');
+    if (inAtom && at.hasAttribute('data-ir-reason') && holder.hasAttribute('reason') && (holder.getAttribute('disabled') ?? 'false') !== 'false') continue;
+    if (((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own))) {
+      const which = whichOf(at);
+      // A separator stands between each two, and any other part of an atom's own is there once.
+      if (at.hasAttribute('data-ir-separator') || !seen.has(which)) {
+        seen.add(which);
+        continue;
+      }
+    }
     // Something wrapped round what the drawer made goes, and what it was put round stays.
     for (const one of at.querySelectorAll('*')) if (page.kept.has(one) && !page.kept.has(one.parentElement as Node) && closestKept(page, one, at) === undefined) at.before(one);
     at.remove();
@@ -216,6 +282,8 @@ function clearTag(page: Taken, { element, given }: TakenAtom, name: string, own 
       if (ours) clearClasses(element, said, held?.includes('class') === true);
       continue;
     }
+    // A field gives a unit or an icon in its box an id, and is described by it.
+    if (attribute === 'id' && element.parentElement?.hasAttribute('data-ir-affix') === true) continue;
     if (said?.wrote.includes(attribute) === true || own?.includes(attribute) === true || held?.includes(attribute) === true) continue;
     if (said?.behaved === true && (BEHAVED.includes(attribute) || attribute.startsWith('aria-') || attribute.startsWith('data-'))) continue;
     if (attribute === 'style') {
@@ -292,6 +360,8 @@ export function dropSheet(target: ParentNode): () => void {
   const sheets = [...target.children].filter(one => one.localName === 'style');
   if (sheets.length === 0) return () => undefined;
   const stop = withNextPass(() => {
+    // What was woken has gone, and what stands there now needs its own.
+    if (sheets.some(sheet => sheet.parentNode !== target)) return stop();
     const marked = [...target.querySelectorAll<HTMLElement>('[data-ir-server]')];
     if (marked.some(block => block.style.gridTemplateColumns === '')) return;
     stop();

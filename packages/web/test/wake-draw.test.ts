@@ -261,25 +261,88 @@ describe('what a wake does not pay for', () => {
     expect(order.filter(one => one.startsWith('sheet out'))).toEqual(['sheet out as it is drawn']);
   });
 
-  test('the turn that draws the page reads the tags of the atoms that wake in it alone', async () => {
+  test('a handler put on the page at the last moment before it is drawn goes, whatever became of the wake', async () => {
     const page = await open();
-    const { early, late, atoms } = await page.evaluate(async () => {
-      const read = { early: 0, late: new Set<string>() };
-      const { getAttributeNames } = Element.prototype;
-      Element.prototype.getAttributeNames = function () {
-        // A field wakes in the turn that draws the page, so it is there from then on.
-        if (customElements.get('ir-text-field') === undefined) read.early += 1;
-        else read.late.add(this.localName);
-        return getAttributeNames.call(this);
+    const found = await page.evaluate(async () => {
+      const { target } = window;
+      const html = target.innerHTML;
+      const name = target.getAttribute('data-ir-page') as string;
+      const options = (): object => ({ page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
+      const wait = (ms: number): Promise<void> => new Promise(done => setTimeout(done, ms));
+      const mark = (): void => target.querySelectorAll('*').forEach(one => one.setAttribute('onclick', 'window.hit = true'));
+      const left = (): number => [target, ...target.querySelectorAll('*')].filter(one => one.hasAttribute('onclick')).length;
+      /** Puts the server's HTML back, as a site that shows it again does. */
+      const again = (): void => {
+        window.forgetPage(target);
+        target.innerHTML = html;
+        target.setAttribute('data-ir-page', name);
       };
-      window.drawPage(window.target, { page: window.PAGE, data: window.data(), status: window.status, inSteps: true });
-      await new Promise(done => setTimeout(done, 1500));
-      return { early: read.early, late: [...read.late], atoms: window.target.querySelectorAll('[data-ir-atom]').length };
+      /** Marks everything in every turn of the wake, up to the one that draws, which wakes the field. */
+      const markAtDraw = (): void => {
+        const queue = new MessageChannel();
+        queue.port1.onmessage = () => {
+          if (!target.hasAttribute('data-ir-drawing') || customElements.get('ir-text-field') !== undefined) return;
+          mark();
+          queue.port2.postMessage(0);
+        };
+        queue.port2.postMessage(0);
+      };
+      const counts: Record<string, number> = {};
+      window.drawPage(target, options());
+      markAtDraw();
+      await wait(1500);
+      counts.woken = left();
+      counts.atoms = target.querySelectorAll('[data-ir-atom]').length;
+      // The atoms are awake from here on, so each path below is a page put back and taken over again.
+      again();
+      mark();
+      window.drawPage(target, options());
+      await wait(500);
+      counts.forgotten = left();
+      again();
+      window.drawPage(target, options());
+      target.innerHTML = html;
+      mark();
+      window.drawPage(target, { ...options(), inSteps: false });
+      await wait(500);
+      counts.replaced = left();
+      again();
+      target.querySelector('ir-text')?.remove();
+      mark();
+      window.drawPage(target, options());
+      await wait(500);
+      counts['not adopted'] = left();
+      return counts;
     });
     await page.close();
+    const { atoms, ...left } = found;
     expect(atoms).toBeGreaterThan(500);
-    expect(early).toBeGreaterThanOrEqual(atoms - 5);
-    expect(late).toEqual([]);
+    expect(left).toEqual({ woken: 0, forgotten: 0, replaced: 0, 'not adopted': 0 });
+    // A wake cut short: forgotten and put back, or drawn at once, between its turns.
+    for (const cut of ['forget', 'draw'] as const) {
+      const other = await open();
+      const after = await other.evaluate(async cut => {
+        const { target } = window;
+        const html = target.innerHTML;
+        const name = target.getAttribute('data-ir-page') as string;
+        const options = { page: window.PAGE, data: window.data(), status: window.status };
+        window.drawPage(target, { ...options, inSteps: true });
+        // Between the turns of the wake: the first atom has woken, and the page is not drawn.
+        while (customElements.get('ir-text') === undefined) await new Promise(done => setTimeout(done));
+        const early = customElements.get('ir-text-field') === undefined;
+        if (cut === 'forget') {
+          window.forgetPage(target);
+          target.innerHTML = html;
+          target.setAttribute('data-ir-page', name);
+        }
+        target.querySelectorAll('*').forEach(one => one.setAttribute('onclick', 'window.hit = true'));
+        window.drawPage(target, { ...options, inSteps: cut === 'forget' });
+        await new Promise(done => setTimeout(done, 1500));
+        return { early, left: target.querySelectorAll('[onclick]').length };
+      }, cut);
+      expect([cut, after]).toEqual([cut, { early: true, left: 0 }]);
+      await other.close();
+    }
   });
 
   test('a linked stylesheet is looked through once, and a second copy that comes later is still said', async () => {

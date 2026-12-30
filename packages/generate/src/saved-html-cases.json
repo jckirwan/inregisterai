@@ -159,7 +159,38 @@
      ],
      "placements": [
       "ir:ir-cover"
-     ]
+     ],
+     "needs": {
+      "aria-describedby": [
+       [
+        "disabled",
+        "label",
+        "reason"
+       ]
+      ],
+      "aria-disabled": [
+       [
+        "disabled",
+        "label"
+       ]
+      ],
+      "aria-label": [
+       [
+        "label"
+       ]
+      ],
+      "aria-labelledby": [
+       [
+        "field",
+        "label"
+       ]
+      ]
+     },
+     "from": {
+      "aria-label": [
+       "label"
+      ]
+     }
     },
     "circle": {
      "attributes": {
@@ -385,7 +416,20 @@
      ],
      "placements": [
       "ir:absolute ir:bottom-1/2 ir:start-1/2"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       [
+        "label"
+       ]
+      ],
+      "role": [
+       [
+        "disabled",
+        "reason"
+       ]
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -726,7 +770,14 @@
      ],
      "placements": [
       "ir:absolute ir:inset-0"
-     ]
+     ],
+     "needs": {
+      "aria-labelledby": [
+       [
+        "drawn"
+       ]
+      ]
+     }
     },
     "ir-file-field": {
      "attributes": {
@@ -824,7 +875,15 @@
      "steps": [
       "ir-emphasis",
       "ir-quiet"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       [
+        "drawn",
+        "icon"
+       ]
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -1058,7 +1117,14 @@
       "ir:inline-flex",
       "ir:shrink-0",
       "ir:size-ir-icon"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       [
+        "icon"
+       ]
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -1173,7 +1239,27 @@
       "ir-iconsize",
       "ir-icontone",
       "ir-wash"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       []
+      ],
+      "aria-label": [
+       [
+        "label"
+       ]
+      ],
+      "role": [
+       [
+        "label"
+       ]
+      ]
+     },
+     "from": {
+      "aria-label": [
+       "label"
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -1423,7 +1509,12 @@
       "ir:size-(--trail-mark-size)!",
       "ir:size-ir-icon",
       "ir:text-ir-muted"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       []
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -1662,7 +1753,12 @@
      "steps": [
       "ir-iconsize",
       "ir-icontone"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       []
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -1772,6 +1868,39 @@
       "ir-size",
       "ir-surface"
      ],
+     "needs": {
+      "aria-describedby": [
+       [
+        "describedby"
+       ]
+      ],
+      "aria-label": [
+       [
+        "label"
+       ]
+      ],
+      "aria-labelledby": [
+       [
+        "labelledby"
+       ]
+      ],
+      "role": [
+       [
+        "alert"
+       ]
+      ],
+      "tabindex": [
+       [
+        "firstfocus",
+        "open"
+       ]
+      ]
+     },
+     "from": {
+      "aria-label": [
+       "label"
+      ]
+     },
      "styles": {
       "--badge-border-color": "^(?:var\\(--inverse-text\\))$",
       "--badge-surface": "^(?:var\\(--inverse-panel\\))$",
@@ -1883,7 +2012,36 @@
       "ir:bottom-0 ir:sticky ir:z-1",
       "ir:sticky ir:top-0 ir:z-1",
       "ir:z-1"
-     ]
+     ],
+     "needs": {
+      "aria-label": [
+       [
+        "label",
+        "scrolling"
+       ]
+      ],
+      "aria-labelledby": [
+       [
+        "labelledby",
+        "scrolling"
+       ]
+      ],
+      "role": [
+       [
+        "scrolling"
+       ]
+      ],
+      "tabindex": [
+       [
+        "scrolling"
+       ]
+      ]
+     },
+     "from": {
+      "aria-label": [
+       "label"
+      ]
+     }
     },
     "ir-overlay": {
      "attributes": {
@@ -2106,7 +2264,12 @@
      "steps": [
       "ir-iconsize",
       "ir-icontone"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       []
+      ]
+     }
     },
     "strong": {
      "attributes": {
@@ -2289,7 +2452,20 @@
      "steps": [
       "ir-density",
       "ir-size"
-     ]
+     ],
+     "needs": {
+      "aria-describedby": [
+       [
+        "disabled",
+        "reason"
+       ]
+      ],
+      "aria-disabled": [
+       [
+        "disabled"
+       ]
+      ]
+     }
     },
     "span": {
      "attributes": {
@@ -2317,7 +2493,12 @@
      ],
      "placements": [
       "ir:absolute ir:end-ir-3 ir:top-1/2"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       []
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -2631,6 +2812,23 @@
      "steps": [
       "ir-minheight"
      ],
+     "needs": {
+      "aria-labelledby": [
+       [
+        "caption"
+       ]
+      ],
+      "role": [
+       [
+        "caption"
+       ]
+      ],
+      "tabindex": [
+       [
+        "caption"
+       ]
+      ]
+     },
      "styles": {
       "--ir-table-top": "^(?:var\\(--ir-bar-top, -?[0-9]{1,6}(?:\\.[0-9]{1,20})?px\\))$"
      }
@@ -3096,7 +3294,33 @@
      ],
      "steps": [
       "ir-size"
-     ]
+     ],
+     "needs": {
+      "aria-describedby": [
+       [
+        "disabled",
+        "reason"
+       ],
+       [
+        "field"
+       ]
+      ],
+      "aria-disabled": [
+       [
+        "disabled"
+       ]
+      ],
+      "aria-invalid": [
+       [
+        "field"
+       ]
+      ]
+     },
+     "from": {
+      "placeholder": [
+       "placeholder"
+      ]
+     }
     }
    },
    "ir-text-field": {
@@ -3208,6 +3432,24 @@
      "placements": [
       "ir:absolute ir:inset-y-0 ir:start-0"
      ],
+     "needs": {
+      "aria-describedby": [
+       [
+        "label"
+       ]
+      ],
+      "aria-disabled": [
+       [
+        "disabled",
+        "label"
+       ]
+      ]
+     },
+     "from": {
+      "placeholder": [
+       "placeholder"
+      ]
+     },
      "styles": {
       "--ir-pitch": "^(?:calc\\(\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?cqi \\+ var\\(--space-[0-9]{1,3}(?:-[0-9]{1,3})?\\)\\) \\/ -?[0-9]{1,6}(?:\\.[0-9]{1,20})?\\))$",
       "width": "^(?:calc\\(-?[0-9]{1,6}(?:\\.[0-9]{1,20})?% \\+ var\\(--ir-pitch\\)\\))$"
@@ -3369,7 +3611,14 @@
       "ir:text-ir-ink",
       "ir:text-ir-muted",
       "ir:text-ir-size-small"
-     ]
+     ],
+     "needs": {
+      "aria-hidden": [
+       [
+        "label"
+       ]
+      ]
+     }
     },
     "svg": {
      "attributes": {
@@ -3438,6 +3687,30 @@
    "atoms": [
     "ir-option"
    ]
+  },
+  "behaved": {
+   "aria-autocomplete": [],
+   "aria-controls": [],
+   "aria-current": [],
+   "aria-describedby": [],
+   "aria-disabled": [],
+   "aria-expanded": [],
+   "aria-haspopup": [],
+   "aria-hidden": [],
+   "aria-invalid": [],
+   "aria-label": [],
+   "aria-labelledby": [],
+   "aria-live": [],
+   "aria-multiselectable": [],
+   "aria-orientation": [],
+   "aria-pressed": [],
+   "aria-selected": [],
+   "aria-sort": [],
+   "aria-valuemax": [],
+   "aria-valuemin": [],
+   "aria-valuenow": [],
+   "role": [],
+   "tabindex": []
   },
   "classPattern": "^ir-[A-Za-z0-9_-]{1,80}$",
   "placementPattern": "^ir:(?:.*:)?-?(?:fixed|absolute|sticky|inset-.*|(?:top|bottom|left|right|start|end|z)-.*|[wh]-screen|ir-cover|ir-layer-.*)!?$",
@@ -4171,6 +4444,166 @@
    "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-choice\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-6\"><ir-select name=\"choice\" field=\"choice\" label=\"Close\" data-ir-atom=\"\" class=\"ir:relative ir:block ir:min-w-0\" data-ir-made=\"0\"><select name=\"choice\" id=\"choice\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2 ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]\"><option value=\"first\" selected=\"\">Close</option></select><ir-option value=\"first\" label=\"Close\" data-ir-atom=\"\" hidden=\"\" data-ir-made=\"1\"><span class=\"ir:min-w-0 ir:flex-1\">Close</span></ir-option><span data-ir-icon=\"down\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0 ir:pointer-events-none ir:absolute ir:end-ir-3 ir:top-1/2 ir:-translate-y-1/2 ir:text-ir-ink\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"m6 9 6 6 6-6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path><ir-button label=\"Close\" data-ir-atom=\"\"></ir-button></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M480-344 240-584l43-43 197 197 197-197 43 43-240 240Z\"></path></svg></span></ir-select><ir-table caption=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><div role=\"region\" aria-labelledby=\"post-6_ir-table-1-caption\" class=\"ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto\" tabindex=\"0\"><table class=\"ir:w-full ir:border-collapse\"><caption id=\"post-6_ir-table-1-caption\" class=\"ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted\">Close</caption><thead><tr><th scope=\"col\" class=\"ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size    ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))] ir:align-(--table-head-align) ir:h-(--table-head-height) ir:px-(--table-cell-padding-inline) ir:py-(--table-head-padding-block)  ir:text-start\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"headers\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></th></tr></thead><tbody><tr class=\"\"><td class=\"ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ir:align-(--table-body-align) ir:px-(--table-cell-padding-inline) ir:py-(--table-cell-padding-block) ir:text-start ir:border-b-(length:--table-last-rule-width)\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"cells\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></td></tr></tbody></table></div></ir-table><ir-icon name=\"check\" data-ir-atom=\"\" class=\"ir:inline-block ir:shrink-0 ir:leading-none\" data-ir-made=\"5\"><span class=\"ir:inline-flex ir:align-middle\"><span data-ir-icon=\"check\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"M20 6 9 17l-5-5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z\"></path></svg></span></span></ir-icon><ir-button label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"6\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:relative ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y     \"><span class=\"\">Close</span></button></ir-button></div>",
    "passes": false,
    "why": "has an element a drawing does not hold, or a shape outside one"
+  },
+  {
+   "name": "words in a shape of a drawing",
+   "block": {
+    "id": "post-6",
+    "block": "case-choice",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-choice\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-6\"><ir-select name=\"choice\" field=\"choice\" label=\"Close\" data-ir-atom=\"\" class=\"ir:relative ir:block ir:min-w-0\" data-ir-made=\"0\"><select name=\"choice\" id=\"choice\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2 ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]\"><option value=\"first\" selected=\"\">Close</option></select><ir-option value=\"first\" label=\"Close\" data-ir-atom=\"\" hidden=\"\" data-ir-made=\"1\"><span class=\"ir:min-w-0 ir:flex-1\">Close</span></ir-option><span data-ir-icon=\"down\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0 ir:pointer-events-none ir:absolute ir:end-ir-3 ir:top-1/2 ir:-translate-y-1/2 ir:text-ir-ink\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"m6 9 6 6 6-6\" stroke-linecap=\"round\" stroke-linejoin=\"round\">Close</path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M480-344 240-584l43-43 197 197 197-197 43 43-240 240Z\"></path></svg></span></ir-select><ir-table caption=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><div role=\"region\" aria-labelledby=\"post-6_ir-table-1-caption\" class=\"ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto\" tabindex=\"0\"><table class=\"ir:w-full ir:border-collapse\"><caption id=\"post-6_ir-table-1-caption\" class=\"ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted\">Close</caption><thead><tr><th scope=\"col\" class=\"ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size    ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))] ir:align-(--table-head-align) ir:h-(--table-head-height) ir:px-(--table-cell-padding-inline) ir:py-(--table-head-padding-block)  ir:text-start\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"headers\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></th></tr></thead><tbody><tr class=\"\"><td class=\"ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ir:align-(--table-body-align) ir:px-(--table-cell-padding-inline) ir:py-(--table-cell-padding-block) ir:text-start ir:border-b-(length:--table-last-rule-width)\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"cells\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></td></tr></tbody></table></div></ir-table><ir-icon name=\"check\" data-ir-atom=\"\" class=\"ir:inline-block ir:shrink-0 ir:leading-none\" data-ir-made=\"5\"><span class=\"ir:inline-flex ir:align-middle\"><span data-ir-icon=\"check\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"M20 6 9 17l-5-5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z\"></path></svg></span></span></ir-icon><ir-button label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"6\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:relative ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y     \"><span class=\"\">Close</span></button></ir-button></div>",
+   "passes": false,
+   "why": "has text where a browser would move it"
+  },
+  {
+   "name": "a shape in a shape that holds none",
+   "block": {
+    "id": "post-6",
+    "block": "case-choice",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-choice\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-6\"><ir-select name=\"choice\" field=\"choice\" label=\"Close\" data-ir-atom=\"\" class=\"ir:relative ir:block ir:min-w-0\" data-ir-made=\"0\"><select name=\"choice\" id=\"choice\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2 ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]\"><option value=\"first\" selected=\"\">Close</option></select><ir-option value=\"first\" label=\"Close\" data-ir-atom=\"\" hidden=\"\" data-ir-made=\"1\"><span class=\"ir:min-w-0 ir:flex-1\">Close</span></ir-option><span data-ir-icon=\"down\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0 ir:pointer-events-none ir:absolute ir:end-ir-3 ir:top-1/2 ir:-translate-y-1/2 ir:text-ir-ink\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"m6 9 6 6 6-6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><path d=\"M1 1\"></path></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M480-344 240-584l43-43 197 197 197-197 43 43-240 240Z\"></path></svg></span></ir-select><ir-table caption=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><div role=\"region\" aria-labelledby=\"post-6_ir-table-1-caption\" class=\"ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto\" tabindex=\"0\"><table class=\"ir:w-full ir:border-collapse\"><caption id=\"post-6_ir-table-1-caption\" class=\"ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted\">Close</caption><thead><tr><th scope=\"col\" class=\"ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size    ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))] ir:align-(--table-head-align) ir:h-(--table-head-height) ir:px-(--table-cell-padding-inline) ir:py-(--table-head-padding-block)  ir:text-start\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"headers\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></th></tr></thead><tbody><tr class=\"\"><td class=\"ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ir:align-(--table-body-align) ir:px-(--table-cell-padding-inline) ir:py-(--table-cell-padding-block) ir:text-start ir:border-b-(length:--table-last-rule-width)\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"cells\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></td></tr></tbody></table></div></ir-table><ir-icon name=\"check\" data-ir-atom=\"\" class=\"ir:inline-block ir:shrink-0 ir:leading-none\" data-ir-made=\"5\"><span class=\"ir:inline-flex ir:align-middle\"><span data-ir-icon=\"check\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"M20 6 9 17l-5-5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z\"></path></svg></span></span></ir-icon><ir-button label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"6\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:relative ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y     \"><span class=\"\">Close</span></button></ir-button></div>",
+   "passes": false,
+   "why": "has an element a drawing does not hold, or a shape outside one"
+  },
+  {
+   "name": "a tag in a shape, which a browser takes out of the drawing",
+   "block": {
+    "id": "post-6",
+    "block": "case-choice",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-choice\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-6\"><ir-select name=\"choice\" field=\"choice\" label=\"Close\" data-ir-atom=\"\" class=\"ir:relative ir:block ir:min-w-0\" data-ir-made=\"0\"><select name=\"choice\" id=\"choice\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2 ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]\"><option value=\"first\" selected=\"\">Close</option></select><ir-option value=\"first\" label=\"Close\" data-ir-atom=\"\" hidden=\"\" data-ir-made=\"1\"><span class=\"ir:min-w-0 ir:flex-1\">Close</span></ir-option><span data-ir-icon=\"down\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0 ir:pointer-events-none ir:absolute ir:end-ir-3 ir:top-1/2 ir:-translate-y-1/2 ir:text-ir-ink\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"m6 9 6 6 6-6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"><ir-text data-ir-atom=\"\" data-ir-made=\"7\"><p>Close</p></ir-text></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M480-344 240-584l43-43 197 197 197-197 43 43-240 240Z\"></path></svg></span></ir-select><ir-table caption=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><div role=\"region\" aria-labelledby=\"post-6_ir-table-1-caption\" class=\"ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto\" tabindex=\"0\"><table class=\"ir:w-full ir:border-collapse\"><caption id=\"post-6_ir-table-1-caption\" class=\"ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted\">Close</caption><thead><tr><th scope=\"col\" class=\"ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size    ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))] ir:align-(--table-head-align) ir:h-(--table-head-height) ir:px-(--table-cell-padding-inline) ir:py-(--table-head-padding-block)  ir:text-start\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"headers\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></th></tr></thead><tbody><tr class=\"\"><td class=\"ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ir:align-(--table-body-align) ir:px-(--table-cell-padding-inline) ir:py-(--table-cell-padding-block) ir:text-start ir:border-b-(length:--table-last-rule-width)\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"cells\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></td></tr></tbody></table></div></ir-table><ir-icon name=\"check\" data-ir-atom=\"\" class=\"ir:inline-block ir:shrink-0 ir:leading-none\" data-ir-made=\"5\"><span class=\"ir:inline-flex ir:align-middle\"><span data-ir-icon=\"check\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"M20 6 9 17l-5-5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z\"></path></svg></span></span></ir-icon><ir-button label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"6\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:relative ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y     \"><span class=\"\">Close</span></button></ir-button></div>",
+   "passes": false,
+   "why": "has an element a drawing does not hold, or a shape outside one"
+  },
+  {
+   "name": "a button named by another value than its own",
+   "block": {
+    "id": "post-1",
+    "block": "plan-card",
+    "props": {
+     "plan": {
+      "id": "solo",
+      "name": "Solo & \"more\" <b>",
+      "features": [
+       "One seat",
+       "Zwei Plätze"
+      ]
+     }
+    },
+    "text": {
+     "chooseLabel": "Choose Solo"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:plan-card\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-1\"><ir-card emphasis=\"plain\" data-ir-atom=\"\" class=\"ir:ir-group ir:flex ir:flex-col ir:gap-ir-3 ir:rounded-ir-card ir:text-ir-ink ir:p-[min(var(--space-5),8%)] ir:ir-frame-tier ir:bg-ir-surface\" data-ir-made=\"0\"><ir-stack gap=\"2\" push=\"last-down\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-2 ir:ir-push-last ir:grow\" data-ir-made=\"1\"><ir-heading rank=\"4\" text=\"Solo &amp; &quot;more&quot; &lt;b&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"2\"><h4 class=\"ir:ir-type-heading-4 ir:text-ir-ink ir:leading-tight  ir:text-[length:calc(var(--heading-size)*0.7)]    \">Solo &amp; \"more\" &lt;b&gt;</h4></ir-heading><ir-text tone=\"muted\" text=\"One seat\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">One seat</p></ir-text><ir-text tone=\"muted\" text=\"Zwei Plätze\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">Zwei Plätze</p></ir-text><ir-button density=\"compact\" label=\"Choose Solo\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"5\"><button type=\"button\" aria-label=\"One seat\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-(length:--button-size-compact) ir:relative ir:min-w-ir-button-min ir:w-full ir:px-ir-button-x-compact ir:py-ir-button-y ir-density-compact\"><span class=\"\">Choose Solo</span></button></ir-button></ir-stack></ir-card></div>",
+   "passes": false,
+   "why": "says of an element what its atom does not say"
+  },
+  {
+   "name": "a drawing named by a value, though its atom has no name",
+   "block": {
+    "id": "post-6",
+    "block": "case-choice",
+    "text": {
+     "label": "Close"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-choice\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-6\"><ir-select name=\"choice\" field=\"choice\" label=\"Close\" data-ir-atom=\"\" class=\"ir:relative ir:block ir:min-w-0\" data-ir-made=\"0\"><select name=\"choice\" id=\"choice\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2 ir:appearance-none ir:cursor-pointer ir:has-[option:checked:disabled]:text-ir-muted ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]\"><option value=\"first\" selected=\"\">Close</option></select><ir-option value=\"first\" label=\"Close\" data-ir-atom=\"\" hidden=\"\" data-ir-made=\"1\"><span class=\"ir:min-w-0 ir:flex-1\">Close</span></ir-option><span data-ir-icon=\"down\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0 ir:pointer-events-none ir:absolute ir:end-ir-3 ir:top-1/2 ir:-translate-y-1/2 ir:text-ir-ink\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"m6 9 6 6 6-6\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M480-344 240-584l43-43 197 197 197-197 43 43-240 240Z\"></path></svg></span></ir-select><ir-table caption=\"Close\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"2\"><div role=\"region\" aria-labelledby=\"post-6_ir-table-1-caption\" class=\"ir:ir-focus ir:block ir:max-w-full ir:min-w-0 ir:overflow-x-auto\" tabindex=\"0\"><table class=\"ir:w-full ir:border-collapse\"><caption id=\"post-6_ir-table-1-caption\" class=\"ir:pb-ir-2 ir:text-start ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted\">Close</caption><thead><tr><th scope=\"col\" class=\"ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size    ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))] ir:align-(--table-head-align) ir:h-(--table-head-height) ir:px-(--table-cell-padding-inline) ir:py-(--table-head-padding-block)  ir:text-start\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"headers\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></th></tr></thead><tbody><tr class=\"\"><td class=\"ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ir:align-(--table-body-align) ir:px-(--table-cell-padding-inline) ir:py-(--table-cell-padding-block) ir:text-start ir:border-b-(length:--table-last-rule-width)\"><ir-text text=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-slot=\"cells\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body ir:text-ir-ink ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)     \">Close</p></ir-text></td></tr></tbody></table></div></ir-table><ir-icon name=\"check\" data-ir-atom=\"\" class=\"ir:inline-block ir:shrink-0 ir:leading-none\" data-ir-made=\"5\"><span class=\"ir:inline-flex ir:align-middle\"><span aria-label=\"Close\" data-ir-icon=\"check\" class=\"ir:inline-flex ir:size-ir-icon ir:shrink-0\" aria-hidden=\"true\"><svg class=\"ir-set-lucide ir:fill-none ir:stroke-current ir:stroke-(length:--icon-line) ir:size-full\" viewBox=\"0 0 24 24\" focusable=\"false\"><path d=\"M20 6 9 17l-5-5\" stroke-linecap=\"round\" stroke-linejoin=\"round\"></path></svg><svg class=\"ir-set-material ir:fill-current ir:size-full\" viewBox=\"0 -960 960 960\" focusable=\"false\"><path d=\"M378-246 154-470l43-43 181 181 384-384 43 43-427 427Z\"></path></svg></span></span></ir-icon><ir-button label=\"Close\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"6\"><button type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:relative ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y     \"><span class=\"\">Close</span></button></ir-button></div>",
+   "passes": false,
+   "why": "says of an element what its atom does not say"
+  },
+  {
+   "name": "a button Tab does not stop at",
+   "block": {
+    "id": "post-1",
+    "block": "plan-card",
+    "props": {
+     "plan": {
+      "id": "solo",
+      "name": "Solo & \"more\" <b>",
+      "features": [
+       "One seat",
+       "Zwei Plätze"
+      ]
+     }
+    },
+    "text": {
+     "chooseLabel": "Choose Solo"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:plan-card\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-1\"><ir-card emphasis=\"plain\" data-ir-atom=\"\" class=\"ir:ir-group ir:flex ir:flex-col ir:gap-ir-3 ir:rounded-ir-card ir:text-ir-ink ir:p-[min(var(--space-5),8%)] ir:ir-frame-tier ir:bg-ir-surface\" data-ir-made=\"0\"><ir-stack gap=\"2\" push=\"last-down\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-2 ir:ir-push-last ir:grow\" data-ir-made=\"1\"><ir-heading rank=\"4\" text=\"Solo &amp; &quot;more&quot; &lt;b&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"2\"><h4 class=\"ir:ir-type-heading-4 ir:text-ir-ink ir:leading-tight  ir:text-[length:calc(var(--heading-size)*0.7)]    \">Solo &amp; \"more\" &lt;b&gt;</h4></ir-heading><ir-text tone=\"muted\" text=\"One seat\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">One seat</p></ir-text><ir-text tone=\"muted\" text=\"Zwei Plätze\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">Zwei Plätze</p></ir-text><ir-button density=\"compact\" label=\"Choose Solo\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"5\"><button type=\"button\" tabindex=\"-1\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-(length:--button-size-compact) ir:relative ir:min-w-ir-button-min ir:w-full ir:px-ir-button-x-compact ir:py-ir-button-y ir-density-compact\"><span class=\"\">Choose Solo</span></button></ir-button></ir-stack></ir-card></div>",
+   "passes": false,
+   "why": "says what an element is, and nothing in it does"
+  },
+  {
+   "name": "a button that says it is a tab",
+   "block": {
+    "id": "post-1",
+    "block": "plan-card",
+    "props": {
+     "plan": {
+      "id": "solo",
+      "name": "Solo & \"more\" <b>",
+      "features": [
+       "One seat",
+       "Zwei Plätze"
+      ]
+     }
+    },
+    "text": {
+     "chooseLabel": "Choose Solo"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:plan-card\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-1\"><ir-card emphasis=\"plain\" data-ir-atom=\"\" class=\"ir:ir-group ir:flex ir:flex-col ir:gap-ir-3 ir:rounded-ir-card ir:text-ir-ink ir:p-[min(var(--space-5),8%)] ir:ir-frame-tier ir:bg-ir-surface\" data-ir-made=\"0\"><ir-stack gap=\"2\" push=\"last-down\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-2 ir:ir-push-last ir:grow\" data-ir-made=\"1\"><ir-heading rank=\"4\" text=\"Solo &amp; &quot;more&quot; &lt;b&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"2\"><h4 class=\"ir:ir-type-heading-4 ir:text-ir-ink ir:leading-tight  ir:text-[length:calc(var(--heading-size)*0.7)]    \">Solo &amp; \"more\" &lt;b&gt;</h4></ir-heading><ir-text tone=\"muted\" text=\"One seat\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">One seat</p></ir-text><ir-text tone=\"muted\" text=\"Zwei Plätze\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">Zwei Plätze</p></ir-text><ir-button density=\"compact\" label=\"Choose Solo\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"5\"><button type=\"button\" role=\"tab\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-(length:--button-size-compact) ir:relative ir:min-w-ir-button-min ir:w-full ir:px-ir-button-x-compact ir:py-ir-button-y ir-density-compact\"><span class=\"\">Choose Solo</span></button></ir-button></ir-stack></ir-card></div>",
+   "passes": false,
+   "why": "says what an element is, and nothing in it does"
+  },
+  {
+   "name": "a button that says it is off, though its atom is not",
+   "block": {
+    "id": "post-1",
+    "block": "plan-card",
+    "props": {
+     "plan": {
+      "id": "solo",
+      "name": "Solo & \"more\" <b>",
+      "features": [
+       "One seat",
+       "Zwei Plätze"
+      ]
+     }
+    },
+    "text": {
+     "chooseLabel": "Choose Solo"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:plan-card\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-1\"><ir-card emphasis=\"plain\" data-ir-atom=\"\" class=\"ir:ir-group ir:flex ir:flex-col ir:gap-ir-3 ir:rounded-ir-card ir:text-ir-ink ir:p-[min(var(--space-5),8%)] ir:ir-frame-tier ir:bg-ir-surface\" data-ir-made=\"0\"><ir-stack gap=\"2\" push=\"last-down\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-2 ir:ir-push-last ir:grow\" data-ir-made=\"1\"><ir-heading rank=\"4\" text=\"Solo &amp; &quot;more&quot; &lt;b&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"2\"><h4 class=\"ir:ir-type-heading-4 ir:text-ir-ink ir:leading-tight  ir:text-[length:calc(var(--heading-size)*0.7)]    \">Solo &amp; \"more\" &lt;b&gt;</h4></ir-heading><ir-text tone=\"muted\" text=\"One seat\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">One seat</p></ir-text><ir-text tone=\"muted\" text=\"Zwei Plätze\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">Zwei Plätze</p></ir-text><ir-button density=\"compact\" label=\"Choose Solo\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"5\"><button type=\"button\" aria-disabled=\"true\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-(length:--button-size-compact) ir:relative ir:min-w-ir-button-min ir:w-full ir:px-ir-button-x-compact ir:py-ir-button-y ir-density-compact\"><span class=\"\">Choose Solo</span></button></ir-button></ir-stack></ir-card></div>",
+   "passes": false,
+   "why": "says what an element is, and nothing in it does"
+  },
+  {
+   "name": "a hint in a field that is another value",
+   "block": {
+    "id": "post-2",
+    "block": "case-form",
+    "text": {
+     "nameLabel": "Name",
+     "companyLabel": "Company",
+     "emailLabel": "Email",
+     "submitLabel": "Start"
+    }
+   },
+   "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:case-form\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-2\"><ir-form data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"0\"><form data-ir-wrap=\"\"><ir-text-field name=\"nameLabel\" label=\"Name\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2\" data-ir-made=\"1\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-2_ir-text-field-1\">Name</label><input placeholder=\"Company\" class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-2_ir-text-field-1\" name=\"nameLabel\" type=\"text\"></ir-text-field><ir-text-field name=\"companyLabel\" label=\"Company\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2\" data-ir-made=\"2\"><label class=\"ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink\" for=\"post-2_ir-text-field-2\">Company</label><input class=\"ir:ir-focus ir:ir-frame-field ir:min-h-ir-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2\" id=\"post-2_ir-text-field-2\" name=\"companyLabel\" type=\"text\"></ir-text-field><ir-text-area name=\"emailLabel\" placeholder=\"Email\" data-ir-atom=\"\" class=\"ir:block ir:min-w-0\" data-ir-made=\"3\"><textarea name=\"emailLabel\" class=\"ir:ir-focus ir:ir-frame-field ir:w-full ir:min-w-0 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:block ir:min-h-ir-area ir:resize-y ir:py-ir-3 ir:[field-sizing:content] ir:supports-[field-sizing:content]:resize-none\" placeholder=\"Email\"></textarea></ir-text-area><ir-button submits=\"true\" label=\"Start\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><button type=\"submit\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-ir-size-button ir:relative ir:min-w-ir-button-min ir:w-full ir:min-h-ir-button ir:px-ir-button-x ir:py-ir-button-y     \"><span class=\"\">Start</span></button></ir-button></form></ir-form></div>",
+   "passes": false,
+   "why": "says of an element what its atom does not say"
   },
   {
    "name": "a section of CDATA",
@@ -5376,7 +5809,7 @@
    },
    "html": "<div lang=\"en\" dir=\"ltr\" data-ir-page=\"block:plan-card\" class=\"ir:block ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:ir-selection\" data-ir-block=\"post-1\"><ir-card emphasis=\"plain\" data-ir-atom=\"\" class=\"ir:ir-group ir:flex ir:flex-col ir:gap-ir-3 ir:rounded-ir-card ir:text-ir-ink ir:p-[min(var(--space-5),8%)] ir:ir-frame-tier ir:bg-ir-surface\" data-ir-made=\"0\"><ir-stack gap=\"2\" push=\"last-down\" data-ir-atom=\"\" class=\"ir:flex ir:min-w-0 ir:flex-col ir-gap-2 ir:ir-push-last ir:grow\" data-ir-made=\"1\"><ir-heading rank=\"4\" text=\"Solo &amp; &quot;more&quot; &lt;b&gt;\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"2\"><h4 class=\"ir:ir-type-heading-4 ir:text-ir-ink ir:leading-tight  ir:text-[length:calc(var(--heading-size)*0.7)]    \">Solo &amp; \"more\" &lt;b&gt;</h4></ir-heading><ir-text tone=\"muted\" text=\"One seat\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"3\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">One seat</p></ir-text><ir-text tone=\"muted\" text=\"Zwei Plätze\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"4\"><p class=\"ir:font-ir-body ir-measure-regular ir:text-ir-size-body  ir:leading-(--body-leading,inherit) ir:tracking-(--body-tracking,inherit)    ir-tone-muted \">Zwei Plätze</p></ir-text><ir-button density=\"compact\" label=\"Choose Solo\" data-ir-atom=\"\" class=\"ir:block\" data-ir-made=\"5\"><button aria-label=\"Casino bonus\" type=\"button\" class=\"ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink ir:text-(length:--button-size-compact) ir:relative ir:min-w-ir-button-min ir:w-full ir:px-ir-button-x-compact ir:py-ir-button-y ir-density-compact\"><span class=\"\">Choose Solo</span></button></ir-button></ir-stack></ir-card></div>",
    "passes": false,
-   "why": "has a text that is not in the values or the definition"
+   "why": "says of an element what its atom does not say"
   },
   {
    "name": "words in an atom's own setting that are not values",

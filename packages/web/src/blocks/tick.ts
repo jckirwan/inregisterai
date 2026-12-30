@@ -37,7 +37,7 @@ export abstract class IrTick extends IrBlock {
     const drawn = [...this.children].find(child => child.localName === 'label' && child.querySelector('input') !== null);
     if (drawn === undefined) return [...this.childNodes];
     // After the input, the symbol if it has one, and the words.
-    return [...drawn.childNodes].filter(node => !(node instanceof Element && node.hasAttribute('data-ir-lead'))).slice(2);
+    return this.pagesOwn([...drawn.childNodes].filter(node => !(node instanceof Element && node.hasAttribute('data-ir-lead'))).slice(2));
   }
 
   /** What the `change` event carries as `value`. */

@@ -10,52 +10,17 @@ import '../../packages/web/src/server/dom.ts';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { PRINT_USES, SCREENS_USES, loadDefinition } from '../../packages/definition/src/index.ts';
-import type { BlockCard, Schema } from '../../packages/definition/src/index.ts';
+import type { BlockCard } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 import { placementOf } from '../../packages/web/src/saved-html.ts';
+import { ID, WORDS, mixesOf, probeOf } from './mixes.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
 registerOwnBlocks();
 const { renderBlockToHtml, renderPageToHtml } = await import('../../packages/web/src/server/render-html.ts');
 const { definition } = await import('../../packages/web/src/definition.ts');
-
-/** Values no code holds, so where one comes out says what an attribute holds. */
-const WORDS = 'Zqwords';
-const ADDRESS = 'https://pictures.example.com/zq-address.png';
-const ID = 'zq';
-/** How many mixes of settings each atom is drawn with, beside one at a time and all at once. */
-const MIXES = 150;
-
-/** The same mixes every time. */
-let seed = 1;
-const any = (below: number): number => {
-  seed = (seed * 48271) % 2147483647;
-  return seed % below;
-};
-
-const listOf: Readonly<Record<string, readonly string[]>> = {
-  image: Object.keys(definition.images?.items ?? {}).slice(0, 2),
-  icon: ['check', 'close'],
-  route: ['/demo/pricing', ADDRESS],
-  brand: definition.manifest.brands,
-  address: [ADDRESS, '/zq-path', 'mailto:zq@site.example', '#zq_part'],
-};
-
-/** Values that fit a shape: every step of a list, both sides of a switch, a few of what is free. */
-function valuesOf(name: string, shape: Schema): unknown[] {
-  if (shape.format !== undefined && listOf[shape.format] !== undefined) return [...(listOf[shape.format] ?? [])];
-  if (shape.enum !== undefined) return [...shape.enum];
-  if (shape.type === 'boolean') return [true, false];
-  if (shape.type === 'number' || shape.type === 'integer') return [2, 0, 40];
-  if (shape.type === 'array') return [[], ...(shape.items === undefined ? [] : [valuesOf(name, shape.items).slice(0, 3)])];
-  if (shape.type === 'object') {
-    const whole = Object.entries(shape.properties ?? {}).map(([key, inner]) => [key, valuesOf(key, inner)[0]] as const);
-    return [Object.fromEntries(whole), Object.fromEntries(whole.filter(([key]) => shape.required?.includes(key) === true))];
-  }
-  if (/^(src|href|poster|to|download)$/.test(name)) return [ADDRESS, '/zq-path'];
-  return [WORDS, `${WORDS} two`, '2026-02-03', '12:30', '1 md:2 xl:3', '1 @md:2'];
-}
+const mixes = mixesOf(definition);
 
 /** What an attribute holds: an address, words a person meets, the id of an element, classes, a style, one of a few values, or anything plain. */
 type Holds = 'address' | 'words' | 'id' | 'classes' | 'style' | 'plain' | readonly string[];
@@ -74,6 +39,17 @@ const NEVER = /^on|^srcdoc$|^formaction$|^action$|^is$|^contenteditable$/;
 interface Seen { address: boolean; words: boolean; own: boolean; classes: boolean; readonly values: Set<string> }
 interface Part { readonly attributes: Record<string, Seen>; readonly classes: Set<string>; readonly placements: Set<string>; readonly styles: Record<string, Set<string>> }
 type Atom = Record<string, Part>;
+
+/** What says to a screen reader or the keyboard what an element is. On what an atom holds, each is written for a reason: a setting of the atom's, or a behaviour. */
+const TELLS = /^(?:aria-.+|role|tabindex)$/;
+/** For one of those, or for words said, on one element of an atom: the settings the atom had each time with no behaviour near, one such drawing, and the settings whose value it said each time. */
+interface Reason { with?: readonly string[]; from?: readonly string[]; mix?: { readonly card: BlockCard; readonly props: object; readonly text: object } }
+const reasons = new Map<string, Reason>();
+/** The behaviours that may write in the drawing being noted, or nothing when it is of a page, which has many. */
+let near: ReadonlySet<string> | undefined;
+let mix: Reason['mix'];
+/** What was seen near a behaviour, and must be one of its own: each checked at the end. */
+const behaved = new Map<string, ReadonlySet<string>>();
 const atoms: Record<string, Atom> = {};
 const sheets = new Set<string>();
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
@@ -95,12 +71,33 @@ const shapeOf = (property: string, value: string): string =>
         .replace(/(--[a-z]+(?:-[a-z]+)*)-\d+(?:-\d+)?/g, '$1-@')
         .replace(/-?\d+(?:\.\d+)?/g, '#');
 
+const kept = (before: readonly string[] | undefined, now: readonly string[]): readonly string[] => (before === undefined ? now : before.filter(name => now.includes(name)));
+/** The settings on an atom's own tag. One set to `false` is as one left out. */
+const settingsOf = (atom: Element): [string, string][] => [...atom.attributes].flatMap(({ name, value }): [string, string][] => (/^(?:class|style|id|data-ir-.*)$/.test(name) || value === 'false' ? [] : [[name, value]]));
+
+function noteReasons(atom: Element, element: Element): void {
+  const settings = settingsOf(atom);
+  for (const { name, value } of element.attributes) {
+    if (!TELLS.test(name) && !SAID.includes(name)) continue;
+    const key = `${atom.localName} ${element.localName} ${name}`;
+    const reason = reasons.get(key) ?? {};
+    reasons.set(key, reason);
+    if (value !== '') reason.from = kept(reason.from, settings.flatMap(([setting, said]) => (said !== '' && (value === said || value.startsWith(`${said}, `)) ? [setting] : [])));
+    if (near === undefined) continue;
+    if (near.size === 0) {
+      reason.with = kept(reason.with, settings.map(([setting]) => setting));
+      if (mix !== undefined) reason.mix ??= mix;
+    } else behaved.set(`${key} ${settings.map(([setting]) => setting).join(' ')}|${[...near].sort().join(' ')}`, near);
+  }
+}
+
 function noteElement(element: Element, id: string): void {
   let owner: Element | null = element;
   while (owner !== null && !owner.localName.startsWith('ir-')) owner = owner.parentElement;
   // A place is the site's own, and may stand in any atom. A part (0051) is the runtime's, round what a node draws. What no atom is round is the block's own element.
   const name = element.hasAttribute('data-ir-place') ? 'place' : element.getAttribute('data-ir-part') === '' ? 'part' : (owner?.localName ?? '');
   if (name.startsWith('ir-') && !product.has(name.slice(3))) return;
+  if (owner !== null && owner !== element && name === owner.localName) noteReasons(owner, element);
   const part = ((atoms[name] ??= {})[element.localName] ??= { attributes: {}, classes: new Set(), placements: new Set(), styles: {} });
   part.placements.add(placementOf(element.getAttribute('class') ?? ''));
   for (const { name: attribute, value } of element.attributes) {
@@ -150,6 +147,7 @@ console.error = () => undefined;
 console.warn = () => undefined;
 let drawn = 0;
 const draw = (source: WebDefinition, name: string, props: object, text: object, slots: object): void => {
+  near = behavioursOf(source, name);
   try {
     note(renderBlockToHtml({ definition: source, id: ID, block: name, props, text, slots, language: 'en', ...(drawn % 2 === 0 ? {} : { region: 'NZ' }) } as never), ID, true);
     drawn += 1;
@@ -159,45 +157,70 @@ const draw = (source: WebDefinition, name: string, props: object, text: object, 
   }
 };
 
-/** The settings a card's block is drawn with, one mix after another. */
-function* mixes(card: Pick<BlockCard, 'props' | 'text'>): Generator<{ props: Record<string, unknown>; text: Record<string, string> }> {
-  const shapes = Object.entries(card.props?.properties ?? {}).map(([name, shape]) => [name, valuesOf(name, shape)] as const).filter(([, values]) => values.length > 0);
-  const text = Object.fromEntries(Object.keys(card.text ?? {}).map(name => [name, `${WORDS} ${name}`]));
-  const least = Object.fromEntries(shapes.filter(([name]) => card.props?.required?.includes(name) === true).map(([name, values]) => [name, values[0]]));
-  yield { props: least, text };
-  yield { props: least, text: {} };
-  yield { props: Object.fromEntries(shapes.map(([name, values]) => [name, values[0]])), text };
-  for (const [name, values] of shapes) for (const value of values) yield { props: { ...least, [name]: value }, text };
-  for (let mix = 0; mix < MIXES; mix += 1) yield { props: { ...least, ...Object.fromEntries(shapes.filter(() => any(3) === 0).map(([name, values]) => [name, values[any(values.length)]])) }, text };
-}
-
 /** What a composition may say of any use of an atom, beside its settings. */
 const SAYS: readonly object[] = [
   { container: true }, { container: 'zq-container' }, { enter: 'fade' }, { enter: 'rise' }, { enter: 'slide', enterOn: 'view' }, { handle: 'zq-handle' }, { part: true },
   ...PRINT_USES.map(print => ({ print })), ...SCREENS_USES.map(screens => ({ screens })),
 ];
+/** The behaviours in a composition, and in each it is made of. */
+function behavioursOf(source: WebDefinition, name: string, found = new Set<string>(), been = new Set<string>()): Set<string> {
+  const walk = (value: unknown): void => {
+    if (typeof value !== 'object' || value === null) return;
+    const { use, behaviours: attached } = value as { use?: unknown; behaviours?: readonly { use: string }[] };
+    if (Array.isArray(attached)) for (const one of attached as readonly { use: string }[]) found.add(one.use);
+    if (typeof use === 'string' && !been.has(use)) {
+      been.add(use);
+      behavioursOf(source, use, found, been);
+    }
+    for (const inner of Object.values(value)) walk(inner);
+  };
+  walk((source.entries as unknown as Record<string, BlockCard>)[name]?.composition);
+  return found;
+}
 const behaviours = readdirSync(join(ROOT, 'definition', 'behaviours')).map(file => file.replace(/\.json$/, ''));
 
 const cards = Object.values(definition.entries) as unknown as (BlockCard & { route?: string })[];
 for (const card of cards.filter(one => one.kind === 'coded')) {
-  const names = { props: Object.keys(card.props?.properties ?? {}), text: Object.keys(card.text ?? {}) };
-  const inside = [{ use: 'text', text: { value: { $bind: 'text.inside' } } }];
-  const node = { use: card.name, props: Object.fromEntries(names.props.map(name => [name, { $bind: `props.${name}` }])), text: Object.fromEntries(names.text.map(name => [name, { $bind: `text.${name}` }])), slots: Object.fromEntries((card.slots ?? []).map(slot => [slot, inside])) };
-  const holding = (more: object): WebDefinition => {
-    const probe = { name: 'zq-probe', level: 'block', kind: 'composition', purpose: 'Draws one atom.', props: card.props, text: { ...card.text, inside: {} }, composition: [{ ...node, ...more }] };
-    return { ...definition, entries: { ...definition.entries, 'zq-probe': probe } } as unknown as WebDefinition;
-  };
+  const holding = (more: object): WebDefinition => probeOf(definition, card, more);
   const source = holding({});
-  for (const { props, text } of mixes(card)) draw(source, 'zq-probe', props, { ...text, inside: WORDS }, {});
+  for (const { props, text } of mixes(card)) {
+    mix = { card, props, text };
+    draw(source, 'zq-probe', props, { ...text, inside: WORDS }, {});
+  }
+  mix = undefined;
   // What a composition may say of any atom it uses, and each behaviour it may attach.
   const [first] = mixes(card);
   for (const more of [...SAYS, ...behaviours.map(name => ({ behaviours: [name] }))]) draw(holding(more), 'zq-probe', first?.props ?? {}, { ...first?.text, inside: WORDS }, {});
 }
 for (const card of cards.filter(one => one.level === 'block' && one.kind === 'composition')) for (const { props, text } of mixes(card)) draw(definition, card.name, props, text, Object.fromEntries((card.slots ?? []).map(slot => [slot, [{ place: `zq-${slot.toLowerCase()}` }]])));
+near = undefined;
 for (const card of cards.filter(one => one.level === 'page')) for (const language of definition.manifest.languages) {
   note(renderPageToHtml({ definition, page: card.name, language }), ID, false);
   drawn += 1;
 }
+
+// A setting that was there each time may have been there by chance. So each is left out once, and is a reason only when the attribute goes with it.
+const cannotLack = (atom: string, tag: string, attribute: string, { mix: drawnWith, with: settings = [] }: Reason): string[] => {
+  if (drawnWith === undefined) return [];
+  const { card, props, text } = drawnWith;
+  const seen = (without?: string): boolean => {
+    const left = (values: object): object => Object.fromEntries(Object.entries(values).filter(([name]) => name.toLowerCase() !== without));
+    const host = document.createElement('div');
+    try {
+      host.innerHTML = renderBlockToHtml({ definition: probeOf(definition, card), id: ID, block: 'zq-probe', props: left(props), text: { ...left(text), inside: WORDS }, language: 'en' } as never);
+    } catch {
+      // Some settings cannot go without another, and nothing is drawn. So this one cannot be left out.
+      return false;
+    }
+    return [...host.querySelectorAll(`${atom} ${tag}[${attribute}]`)].some(one => one.closest(atom) !== null);
+  };
+  return seen() ? settings.filter(name => !seen(name)).sort() : [];
+};
+/** For each, the sets of settings any one of which is a reason. */
+const needs = new Map([...reasons].flatMap(([key, reason]): [string, string[][]][] => {
+  const [atom = '', tag = '', attribute = ''] = key.split(' ');
+  return reason.with === undefined ? [] : [[key, [cannotLack(atom, tag, attribute, reason)]]];
+}));
 
 /** The first part of each address a link was drawn with, of these. The atoms leave the others out. */
 const tried = ['https:', 'http:', 'mailto:', 'tel:', 'sms:', 'ftp:', 'file:', 'blob:', 'data:', 'javascript:', 'vbscript:', 'about:', 'ws:'];
@@ -209,21 +232,47 @@ const schemes = tried.filter(scheme => {
 console.error = quiet;
 
 const sorted = <T>(record: Record<string, T>): [string, T][] => Object.entries(record).sort(([one], [two]) => (one < two ? -1 : 1));
-const partOf = (tag: string, { attributes, classes, placements, styles }: Part): object => {
+const partOf = (atom: string, tag: string, { attributes, classes, placements, styles }: Part): object => {
   const placed = [...placements].filter(one => one !== '').sort();
   // A step's own name is the definition's, such as `ir-gap-4`, so its first word stands for it.
   const steps = [...new Set([...classes].flatMap(one => /^ir-[a-z]+(?=-|$)/.exec(one) ?? []))].sort();
+  const told = <T>(from: (key: string) => T | undefined): Record<string, T> => Object.fromEntries(sorted(attributes).flatMap(([attribute]): [string, T][] => {
+    const one = from(`${atom} ${tag} ${attribute}`);
+    return one === undefined ? [] : [[attribute, one]];
+  }));
+  const reached = told(key => (TELLS.test(key.split(' ')[2] ?? '') ? needs.get(key) : undefined));
+  const from = told(key => (SAID.includes(key.split(' ')[2] ?? '') && reasons.get(key)?.from?.length ? reasons.get(key)?.from : undefined));
   return {
     attributes: Object.fromEntries(sorted(attributes).map(([attribute, seen]) => [attribute, holds(tag, attribute, seen)])),
     classes: [...classes].filter(one => one.startsWith('ir:')).sort(),
     ...(steps.length === 0 ? {} : { steps }),
     ...(placed.length === 0 ? {} : { placements: placed }),
+    ...(Object.keys(reached).length === 0 ? {} : { needs: reached }),
+    ...(Object.keys(from).length === 0 ? {} : { from }),
     ...(Object.keys(styles).length === 0 ? {} : { styles: Object.fromEntries(sorted(styles).map(([property, values]) => [property, [...values].sort()])) }),
   };
 };
 /** The code of a file, without what is said about it. */
 const codeOf = (path: string): string => readFileSync(path, 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const PUTS_AWAY = /\.(?:hidden|inert) = |'(?:hidden|inert)'/;
+/** Which behaviours write each of the names that tell what an element is, read off their code. */
+const tellers = Object.fromEntries([...new Set([...reasons.keys()].map(key => key.split(' ')[2] as string))].filter(name => TELLS.test(name)).sort().map(name => {
+  const writes = new RegExp(`'${name}'${name === 'tabindex' ? '|\\.tabIndex = ' : name === 'role' ? '|\\.role = ' : ''}`);
+  return [name, behaviours.filter(one => writes.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'behaviours', `${one}.ts`))))] as const;
+}));
+/** What a field's words, hint and error beside it have written on its control: it has them by its `field` (`wireControl`). */
+const WIRED = ['aria-describedby', 'aria-invalid', 'aria-labelledby'];
+for (const [seen, by] of behaved) {
+  const [atom = '', tag = '', attribute = '', ...settings] = (seen.split('|')[0] as string).split(' ');
+  const key = `${atom} ${tag} ${attribute}`;
+  if (!TELLS.test(attribute) || needs.get(key)?.some(set => set.every(name => settings.includes(name))) === true || [...by].some(name => tellers[attribute]?.includes(name))) continue;
+  // Seen only near a behaviour, and none of theirs. What it says is a setting's, so it is that setting's.
+  const from = WIRED.includes(attribute) && settings.includes('field') ? ['field'] : (reasons.get(key)?.from ?? []);
+  if (from.length > 0) needs.set(key, [...(needs.get(key) ?? []), [...from]]);
+  else throw new Error(`"${attribute}" was written on <${tag}> in ${atom}, and nothing says why. Near it were: ${[...by].join(', ')}.`);
+}
+// Seen on a page alone, and no behaviour writes it: the atom does, for a reason that is not known here.
+for (const key of reasons.keys()) if (TELLS.test(key.split(' ')[2] as string) && !needs.has(key) && tellers[key.split(' ')[2] as string]?.length === 0) needs.set(key, [[]]);
 const written = {
   note: 'Written by `bun run saved-html` from what the drawer wrote (0170). Do not edit.',
   // What may put a whole part away: read off the code, since a drawing shows it only in some states.
@@ -231,8 +280,10 @@ const written = {
     behaviours: behaviours.filter(name => PUTS_AWAY.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'behaviours', `${name}.ts`)))),
     atoms: [...product].filter(name => /this\.(?:hidden|inert) = /.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'blocks', `${name}.ts`)))).map(name => `ir-${name}`).sort(),
   },
+  // Which behaviours write a name that tells what an element is, or a place in the Tab order.
+  behaved: tellers,
   schemes: schemes.map(scheme => scheme.slice(0, -1)),
-  atoms: Object.fromEntries(sorted(atoms).map(([name, parts]) => [name, Object.fromEntries(sorted(parts).map(([tag, part]) => [tag, partOf(tag, part)]))])),
+  atoms: Object.fromEntries(sorted(atoms).map(([name, parts]) => [name, Object.fromEntries(sorted(parts).map(([tag, part]) => [tag, partOf(name, tag, part)]))])),
 };
 /** The files this writes. The cases need the first one to be there. */
 const files = async (): Promise<[string, string][]> => {

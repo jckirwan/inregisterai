@@ -1,6 +1,712 @@
 {
  "note": "Written by `bun run saved-html` (0170). Do not edit.",
  "key": "a key for tests only",
+ "broken": [
+  {
+   "name": "a list for the html",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": [
+     "x"
+    ],
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the html",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": null,
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the html",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": 7,
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the html",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": true,
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for the hash",
+   "kept": {
+    "sender": "user:3",
+    "hash": [
+     "x"
+    ],
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the hash",
+   "kept": {
+    "sender": "user:3",
+    "hash": null,
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the hash",
+   "kept": {
+    "sender": "user:3",
+    "hash": 7,
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the hash",
+   "kept": {
+    "sender": "user:3",
+    "hash": true,
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for the release",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": [
+     "x"
+    ],
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the release",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": null,
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the release",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": 7,
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the release",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": true,
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for the sender",
+   "kept": {
+    "sender": [
+     "x"
+    ],
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the sender",
+   "kept": {
+    "sender": null,
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the sender",
+   "kept": {
+    "sender": 7,
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the sender",
+   "kept": {
+    "sender": true,
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for the signature",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": [
+     "x"
+    ]
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the signature",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": null
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the signature",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": 7
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the signature",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": true
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for the pieces",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": [
+     "x"
+    ],
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the pieces",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": null,
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the pieces",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": 7,
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the pieces",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": true,
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "no html",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "no hash",
+   "kept": {
+    "sender": "user:3",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "no release",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "no sender",
+   "kept": {
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "no signature",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "no pieces",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for the hash of a piece",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": [
+      "x"
+     ],
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for the hash of a piece",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": null,
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for the hash of a piece",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": 7,
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for the hash of a piece",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": true,
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a list for all that was kept",
+   "kept": [
+    "x"
+   ],
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "nothing for all that was kept",
+   "kept": null,
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a number for all that was kept",
+   "kept": 7,
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "yes for all that was kept",
+   "kept": true,
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "a line in the release, so that one part runs into the next",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0\natoms=1",
+    "pieces": {
+     "words:en": "0f1e2d3c4b5a6978",
+     "atoms": "a1b2c3d4e5f60718",
+     "block:plan-card": "5f0c1d2e3b4a5968"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  },
+  {
+   "name": "the name of a piece with a comma in it",
+   "kept": {
+    "sender": "user:3",
+    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+    "release": "0.23.0",
+    "pieces": {
+     "atoms=1,library": "a1"
+    },
+    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+    "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0"
+   },
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "passes": false
+  }
+ ],
  "cases": [
   {
    "name": "as it was kept",
@@ -9,10 +715,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": true,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "from the drawing service",
@@ -21,10 +733,16 @@
    "block": "post-7-1",
    "sender": "service",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "7b837915251799c94583f90461d89c26ee17cc6eeb5f1e43d24e0ee04a86501b",
+   "signature": "152ac6a0fb168a920a00c3adf3e05c191f2e7246244f51322d7f8bf94af5e746",
    "passes": true,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nservice\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nservice\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "another sender",
@@ -33,10 +751,16 @@
    "block": "post-7-1",
    "sender": "user:1",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:1\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:1\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "the service in place of a person",
@@ -45,10 +769,16 @@
    "block": "post-7-1",
    "sender": "service",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nservice\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nservice\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "other HTML",
@@ -57,10 +787,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div> ",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div> "
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div> "
   },
   {
    "name": "the hash of other values",
@@ -69,10 +805,104 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "b0a81e43c39ce7c740b7da08a784dd0039c09b253c1eeb4818de6c43dfd0e379",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
+   "passes": false,
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\nb0a81e43c39ce7c740b7da08a784dd0039c09b253c1eeb4818de6c43dfd0e379\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "another release, so that old HTML looks new",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.24.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
+   "passes": false,
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.24.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "another hash for a piece, so that old HTML looks new",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "0000000000000000",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
+   "passes": false,
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=0000000000000000,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "a piece left out",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "atoms": "a1b2c3d4e5f60718"
+   },
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
+   "passes": false,
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "the pieces in another order, which are the same",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "block:plan-card": "5f0c1d2e3b4a5968",
+    "atoms": "a1b2c3d4e5f60718",
+    "words:en": "0f1e2d3c4b5a6978"
+   },
+   "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
+   "passes": true,
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+  },
+  {
+   "name": "the text of the first version, with no release and no pieces",
+   "site": 1,
+   "post": 7,
+   "block": "post-7-1",
+   "sender": "user:3",
+   "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
    "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\nb0a81e43c39ce7c740b7da08a784dd0039c09b253c1eeb4818de6c43dfd0e379\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "another block",
@@ -81,10 +911,16 @@
    "block": "post-7-2",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-2\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-2\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "another post",
@@ -93,10 +929,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n8\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n8\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "another site of a network",
@@ -105,10 +947,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da0733e0d22b0a6de8f34a081db42fe5c8d0",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee063c2b06f0fc91d53925eb5daddd0843a0",
    "passes": false,
-   "text": "inregister-saved-html-1\n2\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n2\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "the key of another site, as in an import",
@@ -117,10 +965,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "16f25c25f76afc52ff59656aee7d6a0d8882cc409c9de149c456325dd45bf9e7",
+   "signature": "2a10dab22a0af357522916367723707c23bcb3fe1ea1f451c9f351f813af2b64",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "only a hash, with no key",
@@ -129,10 +983,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "0e71ca5116b235dda5ae6dcd8631a0020fb34f76aff628eef5bbbd0ffb3534a4",
+   "signature": "878fcee3d80b5ea9547652e951cb29238ce58b5143dcb8eb1a52663341a53532",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "a signature cut short",
@@ -141,10 +1001,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
-   "signature": "6db191f4630e3ee9f61487ba0832da07",
+   "signature": "dc4d3319a313e5c198bb192f33e3ee06",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   },
   {
    "name": "no signature",
@@ -153,10 +1019,16 @@
    "block": "post-7-1",
    "sender": "user:3",
    "hash": "1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4",
+   "release": "0.23.0",
+   "pieces": {
+    "words:en": "0f1e2d3c4b5a6978",
+    "atoms": "a1b2c3d4e5f60718",
+    "block:plan-card": "5f0c1d2e3b4a5968"
+   },
    "html": "<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>",
    "signature": "",
    "passes": false,
-   "text": "inregister-saved-html-1\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
+   "text": "inregister-saved-html-2\n1\n7\npost-7-1\nuser:3\n1c055252200552480e19b1719f6a05287afa5b6e0f63fc758ee19bde1f368cd4\n0.23.0\natoms=a1b2c3d4e5f60718,block:plan-card=5f0c1d2e3b4a5968,words:en=0f1e2d3c4b5a6978\n<div data-ir-block=\"post-7-1\">Zwei Plätze &amp; \"more\"\nSolo</div>"
   }
  ]
 }

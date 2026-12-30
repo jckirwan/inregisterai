@@ -16,6 +16,8 @@ export class IrFigure extends IrBlock {
     this.paint('ir:block ir:min-w-0');
     const figure = this.wrap('figure');
     figure.className = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2';
+    // It has one caption, the last. HTML that was changed on its way may hold more (0170).
+    for (const one of figure.querySelectorAll(':scope > figcaption')) if (one !== figure.lastElementChild) one.remove();
     let caption = figure.lastElementChild;
     if (caption === null || caption.localName !== 'figcaption') {
       caption = document.createElement('figcaption');
