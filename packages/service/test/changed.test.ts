@@ -1,4 +1,4 @@
-import { afterAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
+import { afterAll, describe, expect, setDefaultTimeout, spyOn, test } from 'bun:test';
 import { cpSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from 'node:fs';
 import { request } from 'node:http';
 import { join } from 'node:path';
@@ -477,13 +477,46 @@ describe('a signal gives the version of the data (#459)', () => {
 
   test('a long message and a short one after it are counted in the order they came', async () => {
     // Room for 5 counts, the oldest let go first. Counted in order, the short one's entry is among the newest.
-    const live = await start(BACKEND, true, 5);
+    // Two posts at once may arrive in either order, so the short one is sent when the registry has taken the long one, and
+    // the long one's first hash waits until the short one is taken too (#538).
+    const { subtle } = globalThis.crypto;
+    const digest = subtle.digest.bind(subtle);
+    let hold: Promise<void> | undefined;
+    let taken: ((items: string) => void) | undefined;
+    const live = await start(BACKEND, true, 5, line => {
+      const items = /change signal for .* (\d+) item/.exec(line)?.[1];
+      if (items !== undefined) taken?.(items);
+    });
     const salt = (JSON.parse((await live.state('plan'))?.value ?? '{}') as { salt?: string }).salt;
     const long = Array.from({ length: 50 }, (_, index) => ({ call: 'team.list', where: { teamId: `other-${index}` }, version: index }));
-    for (let round = 1; round <= 10; round += 1) {
-      const short = { teamId: `team-${round}` };
-      await Promise.all([post(live, { changes: long }, bearer(BACKEND)), post(live, { changes: [{ call: 'team.list', where: short, version: round }] }, bearer(BACKEND))]);
-      expect((await live.state(changedKey('team.list', await entryHash('team.list', ['teamId'], short, salt))))?.value).toMatch(/^1:/);
+    const held = spyOn(subtle, 'digest').mockImplementation(async (...given: Parameters<typeof digest>) => {
+      const wait = hold;
+      hold = undefined;
+      await wait;
+      return digest(...given);
+    });
+    try {
+      for (let round = 1; round <= 5; round += 1) {
+        const short = { teamId: `team-${round}` };
+        const key = changedKey('team.list', await entryHash('team.list', ['teamId'], short, salt));
+        const longTaken = Promise.withResolvers<void>();
+        const shortTaken = Promise.withResolvers<void>();
+        taken = items => {
+          if (items === '1') return shortTaken.resolve();
+          hold = shortTaken.promise;
+          longTaken.resolve();
+        };
+        const first = post(live, { changes: long }, bearer(BACKEND));
+        await longTaken.promise;
+        const second = post(live, { changes: [{ call: 'team.list', where: short, version: round }] }, bearer(BACKEND));
+        // An answer means counted, so the key is read as soon as the short one has its own.
+        expect((await second).status).toBe(202);
+        expect((await live.state(key))?.value).toBe(`1:${await versionTag(key, round, salt)}`);
+        expect((await first).status).toBe(202);
+        expect((await live.state(key))?.value).toMatch(/^1:/);
+      }
+    } finally {
+      held.mockRestore();
     }
   });
 
