@@ -53,7 +53,7 @@ const behaved = new Map<string, ReadonlySet<string>>();
 const atoms: Record<string, Atom> = {};
 const sheets = new Set<string>();
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
-const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).map(file => file.replace(/\.json$/, '')));
+const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')));
 
 /** What puts an element somewhere else on the page. Its value is kept as it was, so no other place can be said. */
 const MOVES = /^(?:inset|margin|transform|translate|scale|z-index)/;
@@ -177,7 +177,7 @@ function behavioursOf(source: WebDefinition, name: string, found = new Set<strin
   walk((source.entries as unknown as Record<string, BlockCard>)[name]?.composition);
   return found;
 }
-const behaviours = readdirSync(join(ROOT, 'definition', 'behaviours')).map(file => file.replace(/\.json$/, ''));
+const behaviours = readdirSync(join(ROOT, 'definition', 'behaviours')).sort().map(file => file.replace(/\.json$/, ''));
 
 const cards = Object.values(definition.entries) as unknown as (BlockCard & { route?: string })[];
 for (const card of cards.filter(one => one.kind === 'coded')) {
