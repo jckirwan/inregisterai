@@ -196,13 +196,13 @@ function closestKept(page: Taken, element: Element, top: Element): Element | und
 const styles = (list: readonly string[] | undefined, property: string): boolean => list !== undefined && (list.includes(`style:${property}`) || (property.startsWith('--') && list.includes('style:--*')));
 
 /** Takes off one element's own tag each attribute, class and style that neither the atom nor the drawer wrote. */
-function clearTag(page: Taken, { element, given }: TakenAtom, name: string, names: readonly string[], own = WRITES[name]): void {
+function clearTag(page: Taken, { element, given }: TakenAtom, name: string, own = WRITES[name]): void {
   let said: Said | undefined;
   let ours: boolean | undefined;
   let held: readonly string[] | undefined;
-  for (const attribute of names) {
-    // Nearly every attribute of nearly every atom ends here.
-    if (given(attribute)) continue;
+  for (const attribute of element.getAttributeNames()) {
+    // Nearly every attribute of nearly every atom ends here: its two marks, what the page gave it, and the classes it painted.
+    if (attribute === 'data-ir-atom' || attribute === 'data-ir-made' || given(attribute) || (attribute === 'class' && asPainted(element))) continue;
     if (ours === undefined) {
       said = page.said.get(element);
       ours = own !== undefined || OWN_ELEMENTS.has(name);
@@ -235,9 +235,6 @@ function asPainted(element: Element): boolean {
   const painted = (element as { [PAINTED]?: () => readonly string[] })[PAINTED]?.();
   return painted !== undefined && element.className === painted.join(' ');
 }
-
-/** The attributes on an atom's tag that something has to account for: not its two marks, and not classes that are as it painted them. */
-const toAccountFor = (element: Element): string[] => element.getAttributeNames().filter(name => name !== 'data-ir-atom' && name !== 'data-ir-made' && !(name === 'class' && asPainted(element)));
 
 function clearClasses(element: Element, said: Said | undefined, placed: boolean): void {
   const painted = (element as { [PAINTED]?: () => readonly string[] })[PAINTED]?.() ?? [];
@@ -285,21 +282,6 @@ function clearHandlers(root: ParentNode & Node): void {
   }
 }
 
-/** Of pages looked over as they woke: what is on each atom's tag that is still to be accounted for. */
-const looked = new WeakMap<Node, ReadonlyMap<Element, readonly string[]>>();
-
-/**
- * Does what needs no drawer, in a turn of its own once the atoms are awake (0147): takes the handlers off, and reads each atom's tag.
- * So the turn that draws the page over them, the longest there is, asks only about what is left. An atom not awake yet, and one in
- * a shadow root, is read in that turn.
- */
-export function lookOver(target: ParentNode & Node): void {
-  clearHandlers(target);
-  const found = new Map<Element, readonly string[]>();
-  for (const element of target.querySelectorAll('[data-ir-atom]')) found.set(element, toAccountFor(element));
-  looked.set(target, found);
-}
-
 /**
  * Takes out the server's own stylesheet while the page wakes, with the marks its rules are for. Taking a stylesheet out has the
  * browser style the whole page again, whatever it held, and so does a bar as it wakes, which says its room on the page's root. So
@@ -321,17 +303,15 @@ export function dropSheet(target: ParentNode): () => void {
 
 /** Leaves a page just taken over as the drawer would have made it. `target` is the page's own element. */
 export function asDrawn(target: HTMLElement, page: Taken): void {
-  const seen = looked.get(target);
-  looked.delete(target);
   for (const atom of page.atoms) {
     const { element } = atom;
     const name = element.localName;
-    clearTag(page, atom, name, seen?.get(element) ?? toAccountFor(element));
+    clearTag(page, atom, name);
     if (OPEN.has(name)) clear(page, element);
     else for (const { at, own } of HOLDERS[name] ?? []) for (const holder of at === undefined ? [element] : element.querySelectorAll(at)) clear(page, holder, own);
   }
   for (const [part, holder] of page.parts) {
-    clearTag(page, { element: part, given: () => false }, 'div', part.getAttributeNames(), PART);
+    clearTag(page, { element: part, given: () => false }, 'div', PART);
     if (part.style.display !== 'contents') part.style.display = 'contents';
     if (holder !== part) {
       clearHandlers(holder);
@@ -339,7 +319,7 @@ export function asDrawn(target: HTMLElement, page: Taken): void {
     }
     clear(page, holder, 'link[rel="stylesheet"],style[data-ir-installed]');
   }
-  if (seen === undefined) clearHandlers(target);
+  clearHandlers(target);
   // The server's own stylesheet goes too, whatever it says, if it is still there: its rules are for marks that are off by now.
   clear(page, target, '[data-ir-announce]');
 }
