@@ -1,6 +1,6 @@
 # 0158. A call may send files
 
-**Status:** Proposed, 2026-12-30, #399. Built for the web
+**Status:** Accepted, 2026-12-30, #399. Built for the web
 **Waits for:** the maintainer's yes to the shape `file` and to the gateway's limits.
 **Box:** State: API and the gateway. Adds to [0096](0096-ways-to-call-an-api-are-recipes-that-register-into-the-contract.md) and [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md)
 

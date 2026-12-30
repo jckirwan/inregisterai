@@ -1,6 +1,6 @@
 # 0137. A site's atom draws one new thing, whatever it lists in alsoMakes
 
-**Status:** Proposed, 2026-12-30, #399. Built. Adds to [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) and [0002](0002-not-a-component-library.md)
+**Status:** Accepted, 2026-12-30, #399. Built. Adds to [0128](0128-an-atoms-code-is-read-and-only-atoms-are-coded.md). Keeps [0068](0068-no-atom-draws-a-control-it-does-not-keep.md) and [0002](0002-not-a-component-library.md)
 **Waits for:** the maintainer to say yes to the rule below, or to choose one of the other two.
 **Box:** Components: atoms, the door (the check at the registry)
 

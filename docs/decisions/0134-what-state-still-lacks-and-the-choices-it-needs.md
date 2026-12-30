@@ -1,6 +1,6 @@
 # 0134. What the State layer still lacks, and the choices it needs
 
-**Status:** Proposed, #399. A part that is built has a record of its own, named in its section
+**Status:** Accepted, 2026-12-30, #399. A part that is built has a record of its own, named in its section
 **Waits for:** the maintainer to accept the record of each part.
 **Box:** State: effects and timing, constraints, API, the gateway, the signed-in visitor
 

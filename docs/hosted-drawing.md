@@ -2,7 +2,7 @@
 
 A site whose host has no Node cannot run [the drawing service](server-rendering.md) beside its server. For content that anyone may read, such as the blocks in a published post, the service can run on another machine.
 
-**This waits for a decision.** [Record 0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md) is proposed, not accepted. The service is off unless you start it with `--hosted`. Nobody runs one for you: you run your own.
+[Record 0149](decisions/0149-public-blocks-may-be-drawn-by-a-hosted-service.md) holds the decision. The service is off unless you start it with `--hosted`. Nobody runs one for you: you run your own.
 
 **If your site's machine has Node, you do not need this.** Run `inregister draw` beside the site. It takes the same requests and nothing leaves the machine.
 

@@ -1,6 +1,6 @@
 # 0157. One judge for a closed day: the `open-day` rule, as it is typed and as it is sent
 
-**Status:** Proposed, 2026-12-30, #399. Built
+**Status:** Accepted, 2026-12-30, #399. Built
 **Waits for:** the maintainer's yes to keep the name `day-refusal` for what is said as a person types.
 **Box:** State: constraints. Adds to [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md) and [0086](0086-a-calendar-is-one-coded-grid-and-two-recipes.md)
 

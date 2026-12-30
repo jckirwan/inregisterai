@@ -1,6 +1,6 @@
 # 0148. One question has one request on its way, and a primed answer is an answer
 
-**Status:** Proposed, 2026-12-29. Adds to [0023](0023-state-pieces-tiers-file-and-one-api-cache.md), [0088](0088-a-pages-call-may-follow-shared-state.md) and [0098](0098-a-call-may-stay-live-by-a-stream-the-site-holds.md).
+**Status:** Accepted, 2026-12-30. Adds to [0023](0023-state-pieces-tiers-file-and-one-api-cache.md), [0088](0088-a-pages-call-may-follow-shared-state.md) and [0098](0098-a-call-may-stay-live-by-a-stream-the-site-holds.md).
 **Waits for:** the maintainer to accept the rule, with the change to point 3 of 0098 under "What changes in 0098".
 **Box:** State: API
 

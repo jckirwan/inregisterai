@@ -1,6 +1,6 @@
 # 0159. The gateway may hold a call's stream
 
-**Status:** Proposed, 2026-12-30, #399. Built for the web
+**Status:** Accepted, 2026-12-30, #399. Built for the web
 **Waits for:** the maintainer's yes to the gateway holding streams, and to its limits.
 **Box:** State: API and the gateway. Adds to [0060](0060-the-signed-in-visitor-and-the-gateway.md) and to point 6 of [0098](0098-a-call-may-stay-live.md)
 

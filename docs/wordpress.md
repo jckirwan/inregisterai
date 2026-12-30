@@ -2,7 +2,7 @@
 
 This is for someone who writes a WordPress plugin. `generate` writes what the plugin needs from your definition, so nobody writes a block type or a colour list by hand. The release has the drawer an editor's page uses to make each block's HTML. **There is no plugin yet**, and nothing on this page has been run in a real WordPress. [What was checked](#what-was-checked) says what was, and how.
 
-The way the HTML is made waits for a decision: [record 0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md) is proposed, not accepted.
+The way the HTML is made is decided in [record 0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md).
 
 Name the target in `inregister.json`:
 

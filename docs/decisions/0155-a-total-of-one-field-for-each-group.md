@@ -1,6 +1,6 @@
 # 0155. A total of one field, of a list and of each group
 
-**Status:** Proposed, 2026-12-30, #399. Built for the web
+**Status:** Accepted, 2026-12-30, #399. Built for the web
 **Waits for:** the maintainer's yes to `total` on `grouped` and `of` on `total`.
 **Box:** State: derivations. Adds to [0133](0133-groups-any-of-and-a-search-over-several-fields.md), which left it open, and to [0074](0074-filter-sort-and-search-a-list-by-named-tests.md)
 

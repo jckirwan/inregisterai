@@ -32,7 +32,7 @@
  * accepted change is in the next page it draws, with no new build and no restart. A definition that cannot be drawn is not
  * taken, and the last good one stays, as does the one it has while the registry is down.
  *
- * Started with `hosted`, it is on another machine than the site, for a site that cannot run it (0149, proposed). It is then given public
+ * Started with `hosted`, it is on another machine than the site, for a site that cannot run it (0149). It is then given public
  * content only, and is closed in these ways too:
  * - It draws compositions and no page, so there is no field a visitor's data could come in. Each ask must say `"public": true`.
  * - It answers to one host name, over TLS only, and turns away an ask with a cookie: a visitor's request that was passed on.

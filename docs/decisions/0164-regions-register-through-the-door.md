@@ -1,6 +1,6 @@
 # 0164. Regions register through the door
 
-**Status:** Proposed (#485, part of #399). Built as proposed below. A definition with no regions is drawn as before.
+**Status:** Accepted, 2026-12-30 (#485, part of #399). Built as proposed below. A definition with no regions is drawn as before.
 **Waits for:** the maintainer to agree to the three choices at the end.
 **Box:** Content, language and region: the content registry, formatters.
 

@@ -661,7 +661,7 @@ describe('many blocks in one ask (0149)', () => {
 });
 
 /**
- * The service on another machine than the site (0149, proposed). It is given public content only, and anyone on the internet may
+ * The service on another machine than the site (0149). It is given public content only, and anyone on the internet may
  * knock. Each test is something they could try.
  */
 describe('hosted, for public blocks', () => {

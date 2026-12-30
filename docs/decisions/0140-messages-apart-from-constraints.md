@@ -1,6 +1,6 @@
 # 0140. Messages apart from constraints
 
-**Status:** Proposed, #399. The first choice below is what the product does today, so nothing is left to build
+**Status:** Accepted, 2026-12-30, #399. The first choice below is what the product does today, so nothing is left to build
 **Waits for:** the maintainer to agree that these messages stay words of the page.
 **Box:** Content, language and region: messages.
 

@@ -1,6 +1,6 @@
 # 0166. Parity is measured in the repository, with libraries fetched when it runs
 
-**Status:** Proposed, 2026-12-30 (#510, part of #399). Built as proposed below. Adds to [0062](0062-the-product-ships-atoms-and-recipes.md).
+**Status:** Accepted, 2026-12-30 (#510, part of #399). Built as proposed below. Adds to [0062](0062-the-product-ships-atoms-and-recipes.md).
 **Waits for:** the maintainer to agree to the three choices at the end.
 **Box:** Components: recipes
 

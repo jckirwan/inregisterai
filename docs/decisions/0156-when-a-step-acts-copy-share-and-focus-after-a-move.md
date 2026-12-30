@@ -1,7 +1,7 @@
 # 0156. When a step of an event acts, copy and share, and focus after moving between pages
 
-**Status:** Proposed, 2026-12-30, #399. Built for the web
-**Waits for:** the maintainer's yes to the shapes below, which [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) proposed.
+**Status:** Accepted, 2026-12-30, #399. Built for the web
+**Waited for:** the maintainer's yes to the shapes below, given on 2026-12-30, which [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) proposed.
 **Box:** State: effects and timing. Components: behaviours
 
 ## Context

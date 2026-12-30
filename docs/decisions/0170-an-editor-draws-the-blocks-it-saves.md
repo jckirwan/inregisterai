@@ -1,6 +1,6 @@
 # 0170. An editor draws the blocks it saves
 
-**Status:** Proposed, 2026-12-30. Issues #520, #521 and #522. Adds to [0149](0149-public-blocks-may-be-drawn-by-a-hosted-service.md), and answers again one of the ways it turned down: HTML from the editor's browser. Keeps [0085](0085-a-site-in-any-language-asks-the-one-renderer-beside-it.md)'s one renderer and [0126](0126-nothing-is-sent-that-fails-the-check.md). Uses the takeover of [0147](0147-a-served-page-wakes-a-few-atoms-at-a-time.md).
+**Status:** Accepted, 2026-12-30. Issues #520, #521 and #522. Adds to [0149](0149-public-blocks-may-be-drawn-by-a-hosted-service.md), and answers again one of the ways it turned down: HTML from the editor's browser. Keeps [0085](0085-a-site-in-any-language-asks-the-one-renderer-beside-it.md)'s one renderer and [0126](0126-nothing-is-sent-that-fails-the-check.md). Uses the takeover of [0147](0147-a-served-page-wakes-a-few-atoms-at-a-time.md).
 **Waits for:** the maintainer to accept that a site may show HTML made in the browser of someone who may already put any HTML on it, and from nobody else.
 **Box:** Components: block registry, the page drawer
 

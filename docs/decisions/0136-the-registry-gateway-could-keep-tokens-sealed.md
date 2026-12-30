@@ -1,6 +1,6 @@
 # 0136. The registry's gateway could keep its tokens, sealed with the owner's key
 
-**Status:** Proposed, 2026-12-27, #399. Built as proposed below, and off unless a key is set
+**Status:** Accepted, 2026-12-30, #399. Built as proposed below, and off unless a key is set
 **Waits for:** the maintainer to accept that sealed tokens may be kept, in the registry's own store, and that a changed key asks for the tokens again.
 **Box:** State: the gateway
 
