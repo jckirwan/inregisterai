@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.1 - 2026-12-30
+
+For release 0.23.0 of InRegisterAi.
+
+### Added
+
+- `upgrade` lists each call with `changes` that does not say where its answer's version is, and each action that marks such a call old without one (IR687, IR688, IR689). It writes nothing for these: only the backend can send a version.
+- `upgrade` knows every set of looks the product ships, so a look asked for by its old bare name is moved to the set that holds it.
+
 ## 0.2.0 - 2026-12-27
 
 It reads the `findings.json` of `@inregisterai/scan` 0.4.0 or later.
