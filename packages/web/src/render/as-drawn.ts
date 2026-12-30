@@ -358,7 +358,7 @@ function clearStyles(element: HTMLElement, said: Said | undefined, own: readonly
 }
 
 /** Every handler written in the HTML of the page, inside its atoms too. The runtime never writes one: it listens. */
-function clearHandlers(root: ParentNode & Node, page: Node = root): void {
+function clearHandlers(root: ParentNode & Node, page: ParentNode = root): void {
   // A shadow root cannot be asked, only what it holds.
   if (root.nodeType !== 1) {
     for (const child of root.children) clearHandlers(child, child);
@@ -375,7 +375,7 @@ function clearHandlers(root: ParentNode & Node, page: Node = root): void {
 }
 
 /** Takes one handler off, but for the site's own content. An atom's own tag is looked at by itself, and may have a setting that starts so. */
-function clearHandler(element: Element, name: string, page: Node): void {
+function clearHandler(element: Element, name: string, page: ParentNode): void {
   if (!element.localName.includes('-') && !inPlace(element, page) && !element.hasAttribute(PLACE)) element.removeAttribute(name);
 }
 
