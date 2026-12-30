@@ -327,7 +327,7 @@ describe('taking over HTML that was changed since', () => {
       (root.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-bad onmood="1" onclick="1"></own-bad><b onclick="1"></b>';
     },
     'an answer of its own to whether an element is one': root => {
-      customElements.define('own-bad', class extends HTMLElement { static readonly observedAttributes = ['onmood']; static [Symbol.hasInstance](): boolean { throw new Error('No.'); } });
+      customElements.define('own-bad', class extends HTMLElement { static readonly observedAttributes = ['onmood']; static override [Symbol.hasInstance](): boolean { throw new Error('No.'); } });
       (root.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-bad onmood="1" onclick="1"></own-bad><b onclick="1"></b>';
     },
     'nothing for a list of settings': root => {
