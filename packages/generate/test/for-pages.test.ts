@@ -20,6 +20,13 @@ describe('what a page is handed (0143)', () => {
     expect(Object.keys(bundle.behaviours)).toEqual(Object.keys(definition.behaviours ?? {}));
   });
 
+  test('a behaviour says that it works over what its atom holds, which a server asks before it answers a press early (issue 524)', () => {
+    const named = (cards: object): string[] => Object.entries(cards as Cards).filter(([, card]) => card['items'] === true).map(([name]) => name);
+    expect(named(bundle.behaviours)).toEqual(named(definition.behaviours ?? {}));
+    expect(named(bundle.behaviours)).toContain('menu-role');
+    expect(bundle.behaviours['trap-focus']).not.toHaveProperty('items');
+  });
+
   test('none of them says what it is for, and the shared list still does', () => {
     for (const cards of [bundle.entries, bundle.helpers, bundle.formatters, bundle.behaviours]) {
       for (const card of Object.values(cards)) for (const note of ['purpose', 'aliases', 'distinctFrom', 'cases', 'file']) expect(card).not.toHaveProperty(note);

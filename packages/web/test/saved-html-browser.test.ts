@@ -13,9 +13,11 @@ const PIECES = /<style>[^<]*<\/style>|<\/?[a-z][a-z0-9-]*(?: [A-Za-z][A-Za-z0-9:
 const EXTRA = [
   '<style>', '</style>', '<textarea>', '</textarea>', '<svg>', '</svg>', '<table>', '</table>', '<tr>', '<td>', '</p>', '<p>', '</a>', '<!--', '-->', '<!', '>', '"', '<', '/', ' ', '&lt;', '&#60;',
   '<li>', '</li>', '<ul>', '</ul>', '<ol>', '<li>x</li>', '<ul><li>x</li></ul>', '<ir-text data-ir-made="0">', '</ir-text>', '<ir-overlay data-ir-made="0">', '</ir-overlay>', '<ir-rich-text data-ir-made="0">', '</ir-rich-text>', '<div>', '</div>', '<h4>', '<option>', '<label>', '<form>', '<legend>', '<summary>',
-  '<path>', '</path>', '<g>', '</g>', '<circle>', '</circle>', '<path>x</path>', '<path><ir-text data-ir-made="0"></ir-text></path>', '<g><path></path></g>',
+  '<path>', '</path>', '<g>', '</g>', '<circle>', '</circle>', '<path>x</path>', '<path><ir-text data-ir-made="0"><p></p></ir-text></path>', '<g><path></path></g>',
   '<img src=x onerror=x()>', '"><img src=x onerror=x()>', '<button aria-label="</style><img src=x onerror=x()>">', '<button aria-label="</textarea><img src=x onerror=x()>">', '<select><option>', '</option></select>', '<br>', '\n', '\u0000', '\u200b',
 ];
+/** What someone would put in a drawing: a browser takes a paragraph out of it, and leaves an element it does not know. */
+const IN_SHAPES = ['<ir-text data-ir-made="0"><p></p></ir-text>', '<ir-text data-ir-made="0"></ir-text>', '<path><ir-text data-ir-made="0"><p></p></ir-text></path>', '<g><path></path></g>', '<g><ir-text data-ir-made="0"><p></p></ir-text></g>', '<p></p>', '<path></path>', 'Close'];
 
 let seed = 7;
 const any = (below: number): number => {
@@ -52,6 +54,19 @@ test('what passes is read by a browser as the check read it, however it was chan
   const good = cases.cases.filter(one => one.passes);
   const pool = good.flatMap(one => one.html.match(PIECES) ?? []);
   const passed = new Map<string, string[]>(good.map(one => [one.html, treeOf(one.html)]));
+  const ask = (one: (typeof good)[number], pieces: readonly string[]): void => {
+    // Numbered again, as whoever wants to be let through would do.
+    let made = 0;
+    const html = pieces.join('').replace(/ data-ir-made="\d+"/g, () => ` data-ir-made="${made++}"`);
+    if (savedHtmlProblem({ html, block: one.block as unknown as SavedHtml['block'], language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: cases.words }) === undefined) passed.set(html, treeOf(html));
+  };
+  // Chance seldom puts a whole element in a shape, so each is put in and after every shape there is.
+  for (const one of good) {
+    const pieces = one.html.match(PIECES) ?? [];
+    pieces.forEach((piece, at) => {
+      if (/^<\/?(?:svg|path|circle|line|rect|g)[ >]/.test(piece)) for (const more of IN_SHAPES) ask(one, pieces.toSpliced(at + 1, 0, more));
+    });
+  }
   for (let tried = 0; tried < TRIES; tried += 1) {
     const one = pick(good);
     const pieces = one.html.match(PIECES) ?? [];
@@ -69,10 +84,7 @@ test('what passes is read by a browser as the check read it, however it was chan
         pieces[at] = text.slice(0, cut) + pick(EXTRA) + text.slice(cut);
       }
     }
-    // Numbered again, as whoever wants to be let through would do.
-    let made = 0;
-    const html = pieces.join('').replace(/ data-ir-made="\d+"/g, () => ` data-ir-made="${made++}"`);
-    if (savedHtmlProblem({ html, block: one.block as unknown as SavedHtml['block'], language: cases.language, rules: cases.rules as unknown as SavedHtmlRules, words: cases.words }) === undefined) passed.set(html, treeOf(html));
+    ask(one, pieces);
   }
   // Too few would prove nothing.
   expect(passed.size).toBeGreaterThan(300);

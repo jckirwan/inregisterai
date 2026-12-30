@@ -104,7 +104,7 @@ export interface WebDefinition {
   readonly fonts?: WebFonts;
   /** The registered images, by name. Missing from a bundle written before images. */
   readonly images?: WebImages;
-  /** Every behaviour's card, by name (0053): what each reads, so the runtime knows which reads are parts. Missing from a bundle written before behaviours. */
+  /** Every behaviour's card, by name (0053): what each reads, so the runtime knows which reads are parts, and whether it works over what its atom holds. Missing from a bundle written before behaviours. */
   readonly behaviours?: Readonly<Record<string, ForPages<Omit<BehaviourCard, 'file'>, 'purpose'>>>;
   /** The named looks of each block (0063): variants[block][name] is the settings that variant sets. Missing where no block has one. */
   readonly variants?: Readonly<Record<string, Readonly<Record<string, Readonly<Record<string, unknown>>>>>>;
