@@ -16,12 +16,14 @@ import { blockTag, defineRegistered, registeredBlocks } from '../blocks/register
 import { drawingWith } from '../defaults.ts';
 import type { WebDefinition } from '../definition.ts';
 import { ownValue } from '../own.ts';
-import { dropSheet } from './as-drawn.ts';
+import { dropSheet, lookOver } from './as-drawn.ts';
 import { afterPaint } from './steps.ts';
 import { checkStylesheets } from '../stylesheet.ts';
 
 /** How long one turn defines atoms before it lets the browser in, in milliseconds. One name more may run past it. */
 const TURN = 12;
+/** How many atoms do sums ahead. Each has a turn, and a page with a great many would wait for them all. */
+const AHEAD = 4;
 const PRESSED: ReadonlySet<string> = new Set(['button', 'link']);
 const HELD = 'input, select, textarea, dialog, [contenteditable]';
 
@@ -86,6 +88,23 @@ export function wakeInTurns(page: ParentNode, definition: WebDefinition, still: 
         // They look up their icons as they wake, in this page's definition (issue 421).
         drawingWith(definition, () => defineRegistered(customElements, tags.shift()));
       }
+      // An atom that waits for the page may still have sums to do from what the server drew, which write nothing.
+      const sums = [...registeredBlocks()].flatMap(([name, element]) => {
+        const { ahead } = element as { ahead?: (drawn: Element) => void };
+        return ahead === undefined ? [] : [...page.querySelectorAll(blockTag(name))].map(one => () => ahead(one));
+      });
+      for (const sum of sums.slice(0, AHEAD)) {
+        await nextTurn();
+        if (!still()) return;
+        try {
+          sum();
+        } catch {
+          // Such as a calendar in a language there is not. The atom says so itself as it wakes, and the page still has to be drawn.
+        }
+      }
+      await nextTurn();
+      if (!still()) return;
+      lookOver(page);
       // The page is styled for what has woken, a bar's room among it, before it is drawn over, and not in one go with that (issue 445).
       await new Promise<void>(resolve => afterPaint(resolve));
     } finally {

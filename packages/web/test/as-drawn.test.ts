@@ -33,7 +33,7 @@ afterAll(async () => {
   await browser?.close();
 });
 
-declare const window: Window & typeof globalThis & { drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void };
+declare const window: Window & typeof globalThis & { breakLamp(fails?: boolean): void; readonly presses: string[]; drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void; pagePlace(target: HTMLElement, name: string): HTMLElement };
 
 const html = (id: string): string => {
   const found = served[id];
@@ -159,6 +159,11 @@ describe('taking over HTML as the server drew it', () => {
 const CHANGES: Readonly<Record<string, (root: HTMLElement) => void>> = {
   'a handler on an atom': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => one.setAttribute('onclick', 'window.hit = true')),
   'a handler on an element inside an atom': root => root.querySelectorAll('ir-button > button, ir-text > p, ir-heading > *').forEach(one => one.setAttribute('onpointerenter', 'window.hit = true')),
+  'a mark that says an element inside an atom is a place, with a handler': root => root.querySelectorAll('ir-button > button, ir-text > p, ir-heading > *').forEach(one => {
+    one.setAttribute('data-ir-place', 'words');
+    one.setAttribute('onclick', 'window.hit = true');
+    if (one.matches('ir-button > button, ir-text > p')) one.setAttribute('role', 'link');
+  }),
   'a class on an atom': root => root.querySelectorAll('[data-ir-made]:not([data-ir-place])').forEach(one => one.classList.add('stray', 'ir:hidden')),
   'a style on an atom': root => root.querySelectorAll<HTMLElement>('[data-ir-made]:not([data-ir-place])').forEach(one => { one.style.display = 'none'; one.style.setProperty('position', 'fixed', 'important'); }),
   'a setting on an atom': root => {
@@ -214,6 +219,180 @@ describe('taking over HTML that was changed since', () => {
     const { html: after } = await takeOver('post-4', true, undefined, from);
     expect(after).toContain(own);
     expect(after).toMatch(/<div data-ir-place="words"[^>]* class="ours" title="Ours" onclick="window.ours = true">/);
+  });
+
+  test('a place a site asks for before the page is drawn is the real one, not an element that says it is', async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html lang="en"><body>${html('post-4')}</body></html>`);
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'take' in window);
+    const found = await page.evaluate(async () => {
+      const target = document.body.firstElementChild as HTMLElement;
+      const real = target.querySelector('[data-ir-place="words"]') as HTMLElement;
+      const forged = '<div data-ir-place="words" onclick="window.hit = true"></div><button data-ir-place="words" onclick="window.hit = true"></button>';
+      target.insertAdjacentHTML('afterbegin', forged);
+      const first = target.querySelector('[data-ir-place="words"]') !== real;
+      const asked = window.pagePlace(target, 'words') === real;
+      window.take(target, 'post-4', false);
+      await new Promise(done => setTimeout(done, 50));
+      return { first, asked, handlers: target.querySelectorAll('[onclick]').length, places: target.querySelectorAll('[data-ir-place="words"]').length, stays: real.isConnected };
+    });
+    await page.close();
+    expect(found).toEqual({ first: true, asked: true, handlers: 0, places: 1, stays: true });
+  });
+
+  /** Takes over a page with a company's own atom on it, once `change` has run on it with its atoms awake. Says what is left. */
+  const lit = async (change: (target: HTMLElement) => void): Promise<object> => {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html lang="en"><body>${html('lit')}</body></html>`);
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'take' in window);
+    const left = await page.evaluate(code => {
+      const target = document.body.firstElementChild as HTMLElement;
+      const root = target.querySelector('[data-ir-part]')?.shadowRoot as ShadowRoot;
+      (new Function(`return (${code})`)() as (target: HTMLElement) => void)(target);
+      let threw = '';
+      try {
+        window.take(target, 'lit', false);
+      } catch (error) {
+        threw = String(error);
+      }
+      const count = (selector: string): number => target.querySelectorAll(selector).length + root.querySelectorAll(selector).length;
+      return { threw, handlers: count('[onclick]'), marks: count('[data-ir-place]'), moods: count('[mood]'), titles: count('ir-test-lamp[title]'), ...('names' in window ? { names: (Reflect.get(window, 'names') as () => unknown)() } : {}) };
+    }, change.toString());
+    await page.close();
+    return left;
+  };
+
+  test("an element that gives its settings as a Set stops nothing, and may not keep a handler by calling it a setting", async () => {
+    const left = await lit(target => {
+      customElements.define('own-b', class extends HTMLElement { static readonly observedAttributes = new Set(['onmood', 'onclick']) as unknown as string[]; });
+      (target.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-b mood="" onmood="1" onclick="1"></own-b><b data-ir-place="q" onclick="1"></b>';
+      if (target.querySelector('own-b') === null) throw new Error('Nothing was put in.');
+    });
+    expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 1, titles: 0 });
+  });
+
+  test('only a name that the code of an element declares, and that no browser runs, stays as a setting', async () => {
+    const left = await lit(target => {
+      // Every name this browser has a property for, and those that a browser runs with none.
+      const known = [...new Set([window, document, HTMLElement.prototype, SVGElement.prototype].flatMap(one => { const names: string[] = []; for (const name in one) if (/^on[a-z]+$/.test(name)) names.push(name); return names; }))];
+      const without = 'onautocomplete onautocompleteerror onbeforefilter ondismiss onfocusin onfocusout ongesturechange ongestureend ongesturestart onloadend onlocation onmouselongtap onmozorientationchange onmozpointerlockchange onmozpointerlockerror onmozlater onmslater onwebkitlater onoverscroll onpointerlockchange onpointerlockerror onpointerrawupdate onpromptaction onpromptdismiss onresolve onstream ontouchcancel ontouchend ontouchforcechange ontouchmove ontouchstart onvalidationstatuschange onwebkitbeginfullscreen onwebkitendfullscreen onwebkitkeyadded onwebkitkeyerror onwebkitkeymessage'.split(' ');
+      const all = [...known, ...without];
+      if (known.length < 90) throw new Error('Too few names to prove a thing.');
+      customElements.define('own-all', class extends HTMLElement { static readonly observedAttributes = [...all, 'ongoing']; });
+      customElements.define('own-none', class extends HTMLElement {});
+      // The window's own handlers, such as `onstorage`, may stay as settings: on an element they never run. The rest are not to be there at all.
+      const runs = (one: Element, name: string): boolean => {
+        Reflect.set(window, 'hit', false);
+        one.dispatchEvent(new Event(name.slice(2)));
+        return Reflect.get(window, 'hit') === true || name in HTMLElement.prototype || without.includes(name);
+      };
+      const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
+      for (const name of ['own-all', 'own-none', 'not-defined']) {
+        const one = lamp.appendChild(document.createElement(name));
+        for (const each of [...all, 'ongoing']) one.setAttribute(each, 'window.hit = true');
+      }
+      // The same name in a drawing is not that element, and has none of its code.
+      lamp.appendChild(document.createElementNS('http://www.w3.org/2000/svg', 'own-all')).setAttribute('ongoing', '1');
+      Reflect.set(window, 'names', () => Array.from(lamp.children, one => [one.namespaceURI?.endsWith('svg') === true ? 'svg' : one.localName, one.getAttributeNames().filter(name => name === 'ongoing' || runs(one, name))]));
+    });
+    expect(left).toMatchObject({ threw: '', names: [['own-all', ['ongoing']], ['own-none', []], ['not-defined', []], ['svg', []]] });
+  });
+
+  test("a setting the page did not give goes from a company's own atom that gives its settings as a Set", async () => {
+    const left = await lit(target => {
+      const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
+      for (const name of ['mood', 'onclick', 'title']) lamp.setAttribute(name, '1');
+    });
+    // Its own code may have written the title.
+    expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 0, titles: 1 });
+  });
+
+  test('a mark that says an element is a place goes from the shadow root of a part too', async () => {
+    const left = await lit(target => {
+      const text = target.querySelector('[data-ir-part]')?.shadowRoot?.querySelector('ir-text') as HTMLElement;
+      text.setAttribute('data-ir-place', 'q');
+      text.setAttribute('onclick', '1');
+    });
+    expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 0, titles: 0 });
+  });
+
+  /** Classes that a browser takes, and that cannot be read. Each runs in the page, before the runtime is there. */
+  const UNREADABLE: Readonly<Record<string, (root: HTMLElement) => void>> = {
+    'a list of settings that fails once it is defined': root => {
+      let fails = false;
+      customElements.define('own-bad', class extends HTMLElement { static get observedAttributes(): string[] { if (fails) throw new Error('No.'); return ['onmood']; } });
+      fails = true;
+      (root.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-bad onmood="1" onclick="1"></own-bad><b onclick="1"></b>';
+    },
+    'an answer of its own to whether an element is one': root => {
+      customElements.define('own-bad', class extends HTMLElement { static readonly observedAttributes = ['onmood']; static override [Symbol.hasInstance](): boolean { throw new Error('No.'); } });
+      (root.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-bad onmood="1" onclick="1"></own-bad><b onclick="1"></b>';
+    },
+    'nothing for a list of settings': root => {
+      customElements.define('own-bad', class extends HTMLElement { static readonly observedAttributes = null; });
+      (root.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-bad onmood="1" onclick="1"></own-bad><b onclick="1"></b>';
+    },
+  };
+  for (const [name, change] of Object.entries(UNREADABLE)) {
+    test(`an element whose class has ${name} does not stop the page, and keeps no handler`, async () => {
+      for (const inSteps of [false, true]) {
+        const { html: after, wrong } = await takeOver('lit', inSteps, change);
+        expect(wrong).toEqual([]);
+        expect(after).toContain('<own-bad></own-bad><b></b>');
+        expect(after).not.toContain('data-ir-drawing');
+      }
+    });
+  }
+
+  for (const early of [false, true]) test(`a press is answered once on a page drawn again after a draw that failed ${early ? 'as it was made' : 'as it was put right'}`, async () => {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html lang="en"><body>${html('lit')}</body></html>`);
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'take' in window);
+    const heard = await page.evaluate(early => {
+      const target = document.body.firstElementChild as HTMLElement;
+      const button = target.querySelector('ir-button') as HTMLElement;
+      const press = (): number => {
+        window.presses.length = 0;
+        (target.querySelector('ir-button > button') as HTMLElement).click();
+        return window.presses.length;
+      };
+      // The words after the button are taken over after it is listened to.
+      const words = target.querySelector('ir-button ~ ir-text') as HTMLElement;
+      if (early) words.getAttribute = name => { if (name === 'text') throw new Error('No.'); return Element.prototype.getAttribute.call(words, name); };
+      else {
+        target.querySelector('ir-test-lamp')?.setAttribute('mood', '1');
+        window.breakLamp();
+      }
+      let threw = false;
+      try {
+        window.take(target, 'lit', false);
+      } catch {
+        threw = true;
+      }
+      const failed = press();
+      window.breakLamp(false);
+      Reflect.deleteProperty(words, 'getAttribute');
+      window.take(target, 'lit', false);
+      return { threw, failed, kept: target.contains(button), again: press() };
+    }, early);
+    await page.close();
+    expect(heard).toEqual({ threw: true, failed: 0, kept: true, again: 1 });
+  });
+
+  test('no handler is left when the code of an element fails while the page is put right', async () => {
+    const left = await lit(target => {
+      const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
+      lamp.innerHTML = '<b onclick="1"></b><x-y onfocusin="1"></x-y><own-c ongoing="1" onfocusin="1"></own-c>';
+      customElements.define('own-c', class extends HTMLElement { static readonly observedAttributes = ['ongoing', 'onfocusin']; });
+      Reflect.set(window, 'names', () => [...lamp.querySelectorAll('*')].flatMap(one => one.getAttributeNames()));
+      lamp.setAttribute('mood', '1');
+      for (const one of [...target.querySelectorAll('ir-text'), ...(target.querySelector('[data-ir-part]')?.shadowRoot?.querySelectorAll('ir-text, ir-text > p') ?? [])]) one.setAttribute('onclick', '1');
+      window.breakLamp();
+    });
+    expect(left).toMatchObject({ threw: 'Error: The lamp is broken.', handlers: 0, names: [] });
   });
 
   test('a stylesheet and a handler put in the shadow root of a part go', async () => {

@@ -22,7 +22,7 @@ import { keepFocus } from './keep-focus.ts';
 import { followMove } from './page-focus.ts';
 import { group, letGo, pruneOverlays } from './live.ts';
 import { adoption } from './adopt.ts';
-import { asDrawn, whileTaking } from './as-drawn.ts';
+import { asDrawn, dropLook, takeLook, whileTaking } from './as-drawn.ts';
 import { overlayStack } from '../contract/overlays.ts';
 import type { OverlayStack } from '../contract/overlays.ts';
 import { detachBehaviours, settleBehaviours } from './behave.ts';
@@ -224,10 +224,13 @@ function changedSince(input: Control): boolean {
     return options.some(option => option.selected !== (marked ? option.defaultSelected : option === first));
   }
   if (input instanceof HTMLTextAreaElement) return input.value !== input.defaultValue;
+  if (input.checked !== input.defaultChecked) return true;
+  // What it holds is what its HTML says, letter for letter.
+  if (input.value === input.defaultValue) return false;
   // A slider or a colour with no value in its HTML starts at one of the browser's own, which a new control with the same limits shows.
   const start = document.createElement('input');
   for (const name of ['type', 'min', 'max', 'step', 'value']) if (input.hasAttribute(name)) start.setAttribute(name, input.getAttribute(name) ?? '');
-  return input.value !== start.value || input.checked !== input.defaultChecked;
+  return input.value !== start.value;
 }
 
 /**
@@ -403,11 +406,19 @@ function follow(target: HTMLElement, drawing: Drawing): void {
   following.set(drawing, stop);
 }
 
+/** Lets go of a drawing that failed before its page was there, so the next one on the same elements is the only one that answers. */
+function giveUp(drawing: Drawing): void {
+  drawing.failed = true;
+  following.get(drawing)?.();
+  detachBehaviours(drawing.behaving);
+}
+
 /**
  * Takes a drawn page off its element, with all it held: local values, typed words, open overlays and what was waiting to
  * happen. The next drawing there starts from nothing.
  */
 export function forgetPage(target: HTMLElement): void {
+  dropLook(target);
   if (waking.delete(target)) {
     setMark(target, 'data-ir-drawing', undefined);
     target.replaceChildren();
@@ -625,23 +636,36 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       const drawing: Drawing = { root: target, page: page.name, at: options.at ?? '', claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
-      const made = { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
-      drawing.adoption = undefined;
-      return made;
+      try {
+        return { ...fresh, root: drawingWith(source, () => group(page.composition ?? [], pageScope(fresh), drawing), page.name) };
+      } catch (error) {
+        giveUp(drawing);
+        throw error;
+      } finally {
+        drawing.adoption = undefined;
+      }
     };
     // A page a server drew is adopted: each piece takes the element the server made for it, so nothing is drawn again (issue 184).
     const adopt = foreign === undefined ? undefined : adoption(target);
-    const first = whileTaking(() => mount(adopt));
+    const look = adopt === undefined ? undefined : takeLook(target);
+    if (adopt === undefined) dropLook(target);
+    const first = whileTaking(() => mount(adopt), look, adopt?.holds);
     held = first.drawn;
     if (adopt?.done() === true) {
       // The server's columns, written as CSS until the browser could measure them, give way to the blocks' own.
       for (const block of target.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
       // Saved HTML can be old, or changed on its way: what the drawer would not have put there goes.
-      asDrawn(target, first.taken);
-      arrange(target, held.root.nodes());
-      // Drawn by a server that wrote for another region than this page is given.
-      if (regionMoved) redrawMoved(target);
+      try {
+        asDrawn(target, first.taken);
+        arrange(target, held.root.nodes());
+        // Drawn by a server that wrote for another region than this page is given.
+        if (regionMoved) redrawMoved(target);
+      } catch (error) {
+        giveUp(held.drawing);
+        throw error;
+      }
     } else {
+      look?.changes.end();
       if (adopt !== undefined) {
         // The server drew something else, such as an older definition: the page is drawn fresh, as before.
         detachBehaviours(held.drawing.behaving);

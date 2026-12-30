@@ -22,7 +22,7 @@ import { drawEarly } from '../blocks/early.ts';
 import { arrange } from './arrange.ts';
 import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
-import { tookAtom, tookElement, wrote, wroteBehaved } from './as-drawn.ts';
+import { tookAtom, tookElement, tookPlace, wrote, wroteBehaved } from './as-drawn.ts';
 import type { Adoption } from './adopt.ts';
 import { blockTag } from '../blocks/register.ts';
 import { worked } from '../contract/outcome.ts';
@@ -34,7 +34,7 @@ import { trackRun } from '../blocks/runs.ts';
 import type { WebDefinition } from '../definition.ts';
 import { CONTAINER_ATTRIBUTE } from '../responsive.ts';
 import { adoptInstalled, stylesheetReady } from '../stylesheet.ts';
-import { livePaths, pathsIn } from './bindings.ts';
+import { livePaths, pathsIn, reads } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
@@ -81,6 +81,8 @@ export interface Drawing {
   overlays?: OverlayStack;
   /** The page was taken off: nothing more of an event begun on it is carried out. */
   gone?: boolean;
+  /** The drawing failed before its page was there. The next one may take over the same elements, so this one answers nothing on them. */
+  failed?: boolean;
   /** Walks the whole page again, as a change to shared state does. A local value that changes asks for it (0053). */
   refresh?: () => void;
   /**
@@ -309,7 +311,7 @@ function outlet(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
 /** The place a page keeps for the site's own content (0106). It is drawn once and left alone. */
 function place(name: string, drawing: Drawing): Body {
   const element = pagePlace(drawing.root, name, drawing.adoption?.take('div'));
-  tookElement(element);
+  tookPlace(element);
   noteMade(drawing, element);
   return { nodes: () => [element], update: () => undefined };
 }
@@ -362,6 +364,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         if (names.has(eventName)) continue;
         names.add(eventName);
         element.addEventListener(eventName, event => {
+          if (drawing.failed === true) return;
           // What the page last handed this node may be out of date while a walk waits, so what reads it has the walk made first.
           if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName))) drawing.catchUp?.();
           const { node, scope } = current();
@@ -836,7 +839,7 @@ function waitsFor(node: CompositionNode, scope: Scope): string[] {
 
 /** Whether a node reads the page's data in its own values, so it may have to wait for a call. */
 function readsData(node: CompositionNode): boolean {
-  return livePaths([node.each, node.when, node.props, node.text, node.reach]).some(path => path.startsWith('data.'));
+  return reads(node.each, 'data.') || reads(node.when, 'data.') || reads(node.props, 'data.') || reads(node.text, 'data.') || reads(node.reach, 'data.');
 }
 
 /** A step name, the only thing that may go into a class name. */
