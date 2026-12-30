@@ -160,12 +160,13 @@ function clearInside(atom: HTMLElement, behaves: boolean): void {
   }
   for (const { at, names } of INSIDE[atom.localName] ?? []) {
     const element = at === undefined ? atom.firstElementChild : atom.querySelector(at);
-    // What the page put there has a number, and is not the atom's.
-    if (element === null || element.localName.includes('-') || element.hasAttribute(PLACE)) continue;
+    if (element === null) continue;
     for (const name of element.getAttributeNames()) {
-      if (name === 'class' || name === 'style' || name.startsWith('data-')) continue;
+      if (name === 'class' || name === 'style') continue;
       const settings = names[name];
-      if (settings === true || settings?.some(one => atom.hasAttribute(one)) === true) continue;
+      if (settings === true || name.startsWith('data-') || settings?.some(one => atom.hasAttribute(one)) === true) continue;
+      // What the page put there has a number, and is not the atom's.
+      if (element.localName.includes('-') || element.hasAttribute(PLACE)) break;
       // A tab pressed before the runtime came says so here, and the set of tabs reads it, then writes it anew (0145).
       if (name === 'aria-selected' && atom.closest('[data-ir-early-tab]') !== null) continue;
       // Why it is off is tied to it by the atom, with an id of its own.
@@ -268,7 +269,7 @@ function clearTag(page: Taken, { element, given }: TakenAtom, name: string, own 
   let held: readonly string[] | undefined;
   for (const attribute of element.getAttributeNames()) {
     // Nearly every attribute of nearly every atom ends here: its two marks, what the page gave it, and the classes it painted.
-    if (attribute === 'data-ir-atom' || attribute === 'data-ir-made' || given(attribute) || (attribute === 'class' && asPainted(element))) continue;
+    if (attribute === 'data-ir-atom' || attribute === 'data-ir-made' || (attribute === 'class' && asPainted(element)) || given(attribute)) continue;
     if (ours === undefined) {
       said = page.said.get(element);
       ours = own !== undefined || OWN_ELEMENTS.has(name);
@@ -301,7 +302,15 @@ const watched = (element: Element, name: string): boolean => (element.constructo
 /** Whether an atom's classes are the ones it painted, in the order it did, as a server wrote them. */
 function asPainted(element: Element): boolean {
   const painted = (element as { [PAINTED]?: () => readonly string[] })[PAINTED]?.();
-  return painted !== undefined && element.className === painted.join(' ');
+  if (painted === undefined) return false;
+  const classes = element.className;
+  let at = 0;
+  // Followed along the text, so that no text is made for each atom.
+  for (const name of painted) {
+    if (!classes.startsWith(name, at) || (at > 0 && classes[at - 1] !== ' ')) return false;
+    at += name.length + 1;
+  }
+  return at === classes.length + 1;
 }
 
 function clearClasses(element: Element, said: Said | undefined, placed: boolean): void {

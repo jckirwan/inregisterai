@@ -55,6 +55,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 - The first draw of a page walks it once for all that its behaviours and fields say as they settle. Each one that set a local value walked the whole page, 7 to 9 times on a page with every atom. Over a page a server drew, that walk has a turn of its own, and `data-ir-drawing` stays until it is made (#445).
 - A served page is styled for its woken atoms, the room its bars take among it, before the turn that draws it (#445).
+- Putting right a long page a server drew costs next to nothing as it wakes. The server's stylesheet goes in the moment a bar has the page styled again, so that happens once and not twice (#535).
 - On the demo site's atoms page, with the processor slowed four times, the longest task went from about 530 ms to about 150 ms, with the changes to the demo site below.
 - `bun run wake-cost` measures the demo site's atoms page too, and holds it to a budget (#445).
 - `find` lists a set of looks after a recipe that does a job, where both fit a search as well (#473).
