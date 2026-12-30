@@ -319,8 +319,14 @@ function clearTag(page: Taken, { element, given }: TakenAtom, name: string, name
   }
 }
 
+/** Whether an element's class says it reads this name. A browser takes any list there, such as a `Set`, so it is only gone through. */
+function reads(made: unknown, name: string): boolean {
+  const declared = (made as { observedAttributes?: Iterable<string> } | undefined)?.observedAttributes;
+  return declared !== undefined && [...declared].includes(name);
+}
+
 /** Whether an attribute is one of the atom's settings or words. */
-const watched = (element: Element, name: string): boolean => (element.constructor as { observedAttributes?: readonly string[] }).observedAttributes?.includes(name) === true;
+const watched = (element: Element, name: string): boolean => reads(element.constructor, name);
 
 /** Whether an atom's classes are the ones it painted, in the order it did, as a server wrote them. */
 function asPainted(element: Element): boolean {
@@ -393,10 +399,11 @@ function clearHandlers(root: Node, page: Taken, handlers: readonly Handler[]): v
   }
 }
 
+/** Whether a name on an element with code of its own may be a setting. A browser runs a handler it knows, whatever the element says of it. */
+const mayBeSetting = ({ localName }: Element, name: string): boolean => localName.includes('-') && !(name in HTMLElement.prototype);
+
 /** Whether an element's own code says it reads this name, as an atom does of each of its settings. */
-function isSetting({ localName }: Element, name: string): boolean {
-  return localName.includes('-') && (customElements.get(localName) as { observedAttributes?: readonly string[] } | undefined)?.observedAttributes?.includes(name) === true;
-}
+const isSetting = (element: Element, name: string): boolean => mayBeSetting(element, name) && reads(customElements.get(element.localName), name);
 
 /** What was read of a page while it woke. Each entry goes when what it was read from changes. */
 export interface Look {
@@ -516,8 +523,25 @@ export function dropSheet(target: ParentNode): () => void {
   return stop;
 }
 
+/** Takes the mark off what only says it is a place. It would be believed the next time the page is taken over. */
+function clearMarks(root: ParentNode, page: Taken): void {
+  for (const one of root.querySelectorAll(`[${PLACE}]`)) if (!page.places.some(place => place.contains(one))) one.removeAttribute(PLACE);
+}
+
 /** Leaves a page just taken over as the drawer would have made it. `target` is the page's own element. */
 export function asDrawn(target: HTMLElement, page: Taken): void {
+  try {
+    putRight(target, page);
+  } catch (error) {
+    // Code of a site's own is asked on the way, and may fail. Whatever was left undone, no handler stays. This asks no such code.
+    for (const root of [target, ...page.parts.values()]) {
+      for (const [element, name] of handlersIn(root)) if (!mayBeSetting(element, name) && !page.places.some(place => place.contains(element))) element.removeAttribute(name);
+    }
+    throw error;
+  }
+}
+
+function putRight(target: HTMLElement, page: Taken): void {
   const look = page.look !== undefined && catchUp(target, page.look) ? page.look : undefined;
   page.look?.changes.end();
   for (const atom of page.atoms) {
@@ -533,13 +557,13 @@ export function asDrawn(target: HTMLElement, page: Taken): void {
     if (part.style.display !== 'contents') part.style.display = 'contents';
     if (holder !== part) {
       clearHandlers(holder, page, handlersIn(holder));
+      clearMarks(holder, page);
       for (const block of holder.querySelectorAll('[data-ir-server]')) block.removeAttribute('data-ir-server');
     }
     clear(page, holder, 'link[rel="stylesheet"],style[data-ir-installed]');
   }
   clearHandlers(target, page, look?.handlers ?? handlersIn(target));
-  // A mark that says an element is a place, on one that is none, would be believed the next time the page is taken over.
-  for (const one of target.querySelectorAll(`[${PLACE}]`)) if (!page.places.some(place => place.contains(one))) one.removeAttribute(PLACE);
+  clearMarks(target, page);
   // The server's own stylesheet goes too, whatever it says, if it is still there: its rules are for marks that are off by now.
   clear(page, target, '[data-ir-announce]');
 }

@@ -33,7 +33,7 @@ afterAll(async () => {
   await browser?.close();
 });
 
-declare const window: Window & typeof globalThis & { drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void; pagePlace(target: HTMLElement, name: string): HTMLElement };
+declare const window: Window & typeof globalThis & { breakLamp(): void; drawAll(): Record<string, string>; take(target: HTMLElement, id: string, inSteps: boolean): void; pagePlace(target: HTMLElement, name: string): HTMLElement };
 
 const html = (id: string): string => {
   const found = served[id];
@@ -239,6 +239,67 @@ describe('taking over HTML that was changed since', () => {
     });
     await page.close();
     expect(found).toEqual({ first: true, asked: true, handlers: 0, places: 1, stays: true });
+  });
+
+  /** Takes over a page with a company's own atom on it, once `change` has run on it with its atoms awake. Says what is left. */
+  const lit = async (change: (target: HTMLElement) => void): Promise<object> => {
+    const page = await browser.newPage();
+    await page.setContent(`<!doctype html><html lang="en"><body>${html('lit')}</body></html>`);
+    await page.addScriptTag({ content: app, type: 'module' });
+    await page.waitForFunction(() => 'take' in window);
+    const left = await page.evaluate(code => {
+      const target = document.body.firstElementChild as HTMLElement;
+      const root = target.querySelector('[data-ir-part]')?.shadowRoot as ShadowRoot;
+      (new Function(`return (${code})`)() as (target: HTMLElement) => void)(target);
+      let threw = '';
+      try {
+        window.take(target, 'lit', false);
+      } catch (error) {
+        threw = String(error);
+      }
+      const count = (selector: string): number => target.querySelectorAll(selector).length + root.querySelectorAll(selector).length;
+      return { threw, handlers: count('[onclick]'), marks: count('[data-ir-place]'), moods: count('[mood]'), titles: count('ir-test-lamp[title]') };
+    }, change.toString());
+    await page.close();
+    return left;
+  };
+
+  test("an element that gives its settings as a Set stops nothing, and may not keep a handler by calling it a setting", async () => {
+    const left = await lit(target => {
+      customElements.define('own-b', class extends HTMLElement { static readonly observedAttributes = new Set(['onmood', 'onclick']) as unknown as string[]; });
+      (target.querySelector('ir-test-lamp') as HTMLElement).innerHTML = '<own-b mood="" onmood="1" onclick="1"></own-b><b data-ir-place="q" onclick="1"></b>';
+      if (target.querySelector('own-b') === null) throw new Error('Nothing was put in.');
+    });
+    expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 1, titles: 0 });
+  });
+
+  test("a setting the page did not give goes from a company's own atom that gives its settings as a Set", async () => {
+    const left = await lit(target => {
+      const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
+      for (const name of ['mood', 'onclick', 'title']) lamp.setAttribute(name, '1');
+    });
+    // Its own code may have written the title.
+    expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 0, titles: 1 });
+  });
+
+  test('a mark that says an element is a place goes from the shadow root of a part too', async () => {
+    const left = await lit(target => {
+      const text = target.querySelector('[data-ir-part]')?.shadowRoot?.querySelector('ir-text') as HTMLElement;
+      text.setAttribute('data-ir-place', 'q');
+      text.setAttribute('onclick', '1');
+    });
+    expect(left).toEqual({ threw: '', handlers: 0, marks: 0, moods: 0, titles: 0 });
+  });
+
+  test('no handler is left when the code of an element fails while the page is put right', async () => {
+    const left = await lit(target => {
+      const lamp = target.querySelector('ir-test-lamp') as HTMLElement;
+      lamp.innerHTML = '<b onclick="1"></b>';
+      lamp.setAttribute('mood', '1');
+      for (const one of [...target.querySelectorAll('ir-text'), ...(target.querySelector('[data-ir-part]')?.shadowRoot?.querySelectorAll('ir-text, ir-text > p') ?? [])]) one.setAttribute('onclick', '1');
+      window.breakLamp();
+    });
+    expect(left).toMatchObject({ threw: 'Error: The lamp is broken.', handlers: 0 });
   });
 
   test('a stylesheet and a handler put in the shadow root of a part go', async () => {
