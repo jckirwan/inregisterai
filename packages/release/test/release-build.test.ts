@@ -28,6 +28,13 @@ describe('a release as a site receives it', () => {
     expect(readFileSync(join(out, 'release', 'web', 'tailwind.css'), 'utf8').split('\n')[0]).toContain("the atoms' Tailwind v4 preset");
   });
 
+  test('holds no private key in any file', () => {
+    const release = join(out, 'release');
+    const files = [...new Bun.Glob('**/*').scanSync(release)];
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter(file => readFileSync(join(release, file), 'utf8').includes('PRIVATE KEY'))).toEqual([]);
+  });
+
   test('has a stylesheet a site build can parse', () => {
     assertParses(readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8'));
   });

@@ -30,6 +30,8 @@ import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 import { copyRecipes } from './recipes.ts';
 import { keepTopLevelNamesApart } from './top-level-names.ts';
+import { inBrowser } from './in-browser/plugin.ts';
+import { noTestKey } from './no-test-key.ts';
 import { workerStandIns } from './worker-stand-ins.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
@@ -165,7 +167,7 @@ writeFileSync(
     '',
   ].join('\n'),
 );
-const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
+const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true, plugins: [noTestKey] });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
 // 2b1. The worker of `web/editor.js`, for a browser: the drawer of `web/server.js` with the same server document. What that document asks
@@ -181,8 +183,41 @@ writeFileSync(
     '',
   ].join('\n'),
 );
-const blockWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-block-worker.ts')], outdir: join(out, 'web'), naming: 'draw-block-worker.js', target: 'browser', format: 'esm', minify: true, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [workerStandIns] });
+const blockWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-block-worker.ts')], outdir: join(out, 'web'), naming: 'draw-block-worker.js', target: 'browser', format: 'esm', minify: true, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [workerStandIns, noTestKey] });
 if (!blockWorker.success) throw new AggregateError(blockWorker.logs, 'The worker that draws blocks did not build.');
+
+// 2b1a. The check and the generator for a browser (0190): `web/tools.js`, one piece, the same code as the command line's,
+//       reading files held in memory. Nothing of Node is left in it, and no path of the machine it was built on.
+writeFileSync(join(entryDir, 'tools.ts'), [NOTE, `export * from '${from(entryDir, join(import.meta.dir, 'in-browser', 'tools.ts'))}';`, ''].join('\n'));
+const tools = await Bun.build({ entrypoints: [join(entryDir, 'tools.ts')], outdir: join(out, 'web'), naming: 'tools.js', target: 'browser', format: 'esm', minify: true, define: { 'import.meta.url': '"file:///inregister/web/tools.js"', 'process.env.NODE_ENV': '"production"' }, plugins: [inBrowser] });
+if (!tools.success) throw new AggregateError(tools.logs, 'The browser build of the check and the generator did not build.');
+write(
+  'web/tools.d.ts',
+  `// ${RELEASE.name} ${RELEASE.version}: types. Written by the release builder.
+/** The files by their path, such as \`definition/inregister.json\`. Text, or the bytes of a font or a picture. */
+export type Files = Readonly<Record<string, string | Uint8Array>>;
+export interface Folders {
+  /** The folder of the files that holds \`inregister.json\`. Default the top. */
+  readonly definition?: string;
+  /** Where the generated files would be written, beside the others. Default \`generated\`. */
+  readonly out?: string;
+  readonly fontBase?: string;
+}
+export interface Problem {
+  readonly code: string;
+  readonly severity: 'error' | 'warning';
+  readonly message: string;
+  readonly where: string;
+  readonly fix: string;
+}
+export interface OutputFile {
+  readonly path: string;
+  readonly content: string | Uint8Array;
+}
+export function checkFiles(files: Files, folders?: Folders): Problem[];
+export function generateFiles(files: Files, folders?: Folders): OutputFile[];
+`,
+);
 
 // 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others. The registry's own mode (`only`: every
 //      origin allowed, no cookie checks, one shared limit) is not for a site, so the release's `createGateway` has no such option
@@ -216,7 +251,7 @@ for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as co
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
 for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node'], ['mui.ts', 'browser']] as const) {
-  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true, define: KEEP_MODE });
+  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true, define: KEEP_MODE, plugins: [noTestKey] });
   if (!built.success) throw new AggregateError(built.logs, `The CommonJS build of ${entry} did not build.`);
 }
 
@@ -300,7 +335,7 @@ writeFileSync(
     '',
   ].join('\n'),
 );
-const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true });
+const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true, plugins: [noTestKey] });
 if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing process did not build.');
 
 // 2c2. The gateway (0060), for a site's own server: `web/gateway.js` and `web/gateway.cjs`, for Node only. It holds a visitor's
@@ -376,6 +411,7 @@ const cli = await Bun.build({
   target: 'node',
   format: 'esm',
   banner: '#!/usr/bin/env node',
+  plugins: [noTestKey],
 });
 if (!cli.success) throw new AggregateError(cli.logs, 'The command line tool did not build.');
 
@@ -408,6 +444,8 @@ write(
         // For an editor's page in a browser only, so there is no CommonJS of it. Its worker is served as a file of the site's own.
         ['./editor', { types: './web/editor.d.ts', default: './web/editor.js' }],
         ['./draw-block-worker.js', './web/draw-block-worker.js'],
+        // The check and the generator, for a browser only.
+        ['./tools', { types: './web/tools.d.ts', default: './web/tools.js' }],
         // One block each, by the package's name, so a site's generated blocks.js reaches the same copy as its import of `./core` (#125).
         ['./blocks/*', './web/blocks/*.js'],
         [`./${STYLESHEET_FILE}`, `./web/${STYLESHEET_FILE}`],
@@ -416,7 +454,7 @@ write(
         ['./tailwind.css', './web/tailwind.css'],
         ['./package.json', './package.json'],
       ]),
-      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], mui: ['./web/mui.d.ts'], editor: ['./web/editor.d.ts'], gateway: ['./web/gateway.d.ts'] } },
+      typesVersions: { '*': { core: ['./web/core.d.ts'], server: ['./web/server.d.ts'], react: ['./web/react.d.ts'], mui: ['./web/mui.d.ts'], editor: ['./web/editor.d.ts'], tools: ['./web/tools.d.ts'], gateway: ['./web/gateway.d.ts'] } },
       bin: { inregister: './cli.mjs' },
       // Only `./react` needs it, and it uses the site's own copy.
       peerDependencies: { react: '>=18' },

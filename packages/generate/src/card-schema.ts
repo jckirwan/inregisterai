@@ -95,7 +95,7 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
  * before the check is run. It is a first look only: the check is still what decides.
  */
 export function cardSchema(definition: Definition): JsonSchema {
-  const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name));
+  const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const behaviours = Object.keys(definition.behaviours ?? {}).sort();
   const placed = cards.map(card => {
     const written = body(card, definition, behaviours);

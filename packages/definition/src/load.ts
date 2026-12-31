@@ -79,7 +79,7 @@ function importedBeside(source: string, code: string, folder: string, atoms: Rea
   const home = realpathSync.native(folder);
   const seen = new Set([realpathSync.native(source)]);
   const texts: string[] = [];
-  let bytes = Buffer.byteLength(code);
+  let bytes = new TextEncoder().encode(code).length;
   const queue: { from: string; text: string }[] = [{ from: source, text: code }];
   for (let at = 0; at < queue.length; at += 1) {
     const { from, text } = queue[at] as { from: string; text: string };

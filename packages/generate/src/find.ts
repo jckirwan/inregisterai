@@ -136,7 +136,7 @@ export function findFormatters(formatters: Readonly<Record<string, { readonly pu
   return Object.entries(formatters)
     .map(([name, { purpose }]) => ({ name, purpose, score: Math.max(scoreName(wanted, wanted.join('-'), name), wanted.every(word => word.length >= 3 && words(purpose).includes(word)) ? 20 : 0) }))
     .filter(one => one.score > 0)
-    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name))
+    .sort((a, b) => b.score - a.score || a.name.localeCompare(b.name, 'en'))
     .slice(0, 4)
     .map(({ name, purpose }) => ({ name, purpose }));
 }
@@ -155,7 +155,7 @@ export function find(list: SharedList, query: string): FindResult {
   const found = [...list.entries, ...asEntries]
     .map(entry => ({ entry, ...scoreEntry(wanted, entry) }))
     .filter(candidate => candidate.score > 0)
-    .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name))
+    .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'en'))
     .slice(0, MAX_FOUND)
     .map(({ entry, matched }): Found => {
       const behaviour = entry.level === 'behaviour' ? behaviours.get(entry.name) : undefined;

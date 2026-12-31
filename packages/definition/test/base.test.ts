@@ -104,10 +104,10 @@ describe('a definition written before the base moved', () => {
     const root = sample();
     for (const file of FILES) cpSync(join(BASE, file), join(root, 'brands', file));
     const brand = join(root, 'brands', 'a.css');
-    writeFileSync(brand, readFileSync(brand, 'utf8').replace(/^--tip-text:.*$/m, ''));
+    writeFileSync(brand, readFileSync(brand, 'utf8').replace(/^--tip-surface:.*$/m, ''));
     const problems = check(loadDefinition(root)).filter(problem => problem.severity === 'error');
     expect(problems.length).toBeGreaterThan(0);
-    expect(problems.every(problem => problem.message.includes('--tip-text') && problem.fix !== '')).toBe(true);
+    expect(problems.every(problem => problem.message.includes('--tip-surface') && problem.fix !== '')).toBe(true);
   });
 });
 
