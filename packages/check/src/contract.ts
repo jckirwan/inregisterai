@@ -24,6 +24,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR606 a page hands a block the result of a call, and the call does not give what the block expects (raised in structure.ts)
  * IR607 a page hands a block the result of a call, and the backend no longer gives what the block expects
  * IR608 an action sets shared state that does not exist
+ * IR362 an edit of a list in "sets" (`$put`, `$change`, `$drop`) is not one, or its list is not a list of groups with a `key` (0187)
  * IR609 a value an action sets is bound to something that is not there (`args.` not in what it takes, `result.` not in what its call returns)
  * IR610 a value an action sets does not fit the shape of the state
  * IR611 a slice of shared state asks to be kept or shared in a way no target knows
@@ -256,7 +257,7 @@ function checkCache(definition: Definition, out: Problem[]): void {
       const call = action.call === undefined ? undefined : ownValue(calls, action.call);
       if (call !== undefined && isRead(call)) {
         for (const [path, value] of Object.entries(action.sets ?? {})) {
-          if (!isBind(value) || !value.$bind.startsWith('result.')) continue;
+          if (!boundIn(value).some(one => one.startsWith('result.'))) continue;
           out.push(error('IR621', `The action "${name}" sets "${path}" from what the reading call "${action.call ?? ''}" returned, which would keep a copy of the answer in shared state.`, `${where}.sets.${path}`, 'Read the call through the page\'s "data". The cache holds the answer, and shared state holds only what drives the call.'));
         }
       }
@@ -556,6 +557,12 @@ function checkNames(definition: Definition, out: Problem[]): void {
   }
 }
 
+/** Every path a value in `sets` is bound to, inside a list edit too. */
+function boundIn(value: unknown): string[] {
+  if (typeof value !== 'object' || value === null) return [];
+  return isBind(value) ? [value.$bind] : Object.values(value).flatMap(boundIn);
+}
+
 /** The shape of the state field an action sets, when the path is good and the shape is known. */
 function stateField(definition: Definition, action: string, path: string, where: string, out: Problem[]): Schema | undefined {
   const slices = definition.contract.state;
@@ -573,6 +580,44 @@ function stateField(definition: Definition, action: string, path: string, where:
   if (found.ok) return found.schema;
   out.push(error('IR608', `The action "${action}" sets "${path}", which is not in the shared state "${sliceName}".`, where, found.fix));
   return undefined;
+}
+
+const EDITS = ['$put', '$change', '$drop'];
+
+/** A value in `sets` that names a list edit, well written or not. */
+function listEdit(value: unknown): Readonly<Record<string, unknown>> | undefined {
+  if (typeof value !== 'object' || value === null || Array.isArray(value) || isBind(value)) return undefined;
+  return Object.keys(value).some(key => EDITS.includes(key)) ? (value as Readonly<Record<string, unknown>>) : undefined;
+}
+
+/** IR362 and IR610: an edit of a list of groups with a `key`, each field of it held to the item's shape. */
+function checkListEdit(definition: Definition, name: string, action: Action, edit: Readonly<Record<string, unknown>>, field: Schema | undefined, path: string, where: string, out: Problem[]): void {
+  const refuse = (message: string): void => void out.push(error('IR362', `The action "${name}" ${message}.`, where, 'Write one of { "$put": { "key": ..., ... } }, { "$change": { "key": ..., ... } } or { "$drop": "<key>" }, on a list of groups that each have a "key" of words.'));
+  const [verb = '', ...others] = Object.keys(edit);
+  if (others.length > 0) return refuse(`writes more than one thing to "${path}" at once`);
+  const item = field?.items;
+  if (field !== undefined && (field.type !== 'array' || item?.type !== 'object' || ownValue(item.properties, 'key')?.type !== 'string')) return refuse(`edits "${path}", which is not a list of groups with a "key"`);
+  const written = edit[verb];
+  const hold = (value: unknown, wanted: Schema | undefined, at: string): void => {
+    const here = `${where}.${verb}${at}`;
+    const given = isBind(value) ? setShape(definition, name, action, value, here, out) : undefined;
+    if (wanted === undefined) return;
+    const issues = isBind(value) ? (given === undefined ? [] : provides(given, wanted)) : validate(value, wanted);
+    if (issues.length > 0) out.push(error('IR610', `The action "${name}" edits "${path}" with a value that does not fit: ${plainIssues(issues)}.`, here, 'Give a value with the shape the items of the list are declared with.'));
+  };
+  if (verb === '$drop') return hold(written, { type: 'string' }, '');
+  // A whole item handed to the action.
+  if (isBind(written)) return hold(written, item, '');
+  if (typeof written !== 'object' || written === null || Array.isArray(written)) return refuse(`gives "${verb}" something that is not an item`);
+  const fields = Object.keys(written);
+  if (item === undefined) return;
+  const missing = (verb === '$put' ? ['key', ...(item.required ?? [])] : ['key']).find(one => !fields.includes(one));
+  if (missing !== undefined) return refuse(`gives "${verb}" no "${missing}", which the item needs`);
+  for (const [one, value] of Object.entries(written)) {
+    const wanted = ownValue(item.properties, one) ?? item.values;
+    if (wanted === undefined) refuse(`gives "${verb}" the field "${one}", which the items of "${path}" do not have`);
+    else hold(value, wanted, `.${one}`);
+  }
 }
 
 /** The shape of a bound value in `sets`: something the action was given, or something its call gave back. */
@@ -607,6 +652,11 @@ function checkSets(definition: Definition, out: Problem[]): void {
     for (const [path, value] of Object.entries(action.sets ?? {})) {
       const where = `${fileOf(definition, 'actions', name)}: ${name}.sets.${path}`;
       const field = stateField(definition, name, path, where, out);
+      const edit = listEdit(value);
+      if (edit !== undefined) {
+        checkListEdit(definition, name, action, edit, field, path, where, out);
+        continue;
+      }
       const given = isBind(value) ? setShape(definition, name, action, value, where, out) : undefined;
       if (field === undefined) continue;
       const issues = isBind(value) ? (given === undefined ? [] : provides(given, field)) : validate(value, field);

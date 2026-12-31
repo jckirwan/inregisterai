@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool added a note to a list with no key, so nothing could change or close it later.",
+  "owners": {
+    "notes": {
+      "purpose": "Notes waiting to be read.",
+      "slices": {
+        "notes": {
+          "purpose": "Notes waiting to be read.",
+          "shape": { "list": [{ "key": "string", "message": "string" }] },
+          "initial": { "list": [] }
+        }
+      },
+      "actions": {
+        "notes.raise": {
+          "purpose": "Raises a note.",
+          "takes": { "message": "string" },
+          "sets": { "notes.list": { "$put": { "message": "@args.message" } } }
+        }
+      }
+    }
+  }
+}

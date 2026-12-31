@@ -1133,9 +1133,10 @@ export interface Action {
   /** When the action is carried out by a call. */
   readonly call?: string;
   /**
-   * The shared state the action changes: a state path (`session.chosenPlan`) to a value.
-   * A value is a literal, `{ "$bind": "args.<name>" }` (what the action was given)
-   * or `{ "$bind": "result.<path>" }` (what the call gave back).
+   * The shared state the action changes: a state path (`session.chosenPlan`) to a value. A value is a literal,
+   * `{ "$bind": "args.<name>" }` (what the action was given) or `{ "$bind": "result.<path>" }` (what the call gave back).
+   * A list of groups with a `key` may be edited instead (0187): `{ "$put": fields }` adds or replaces an item,
+   * `{ "$change": fields }` changes the one with that key, and `{ "$drop": key }` takes it out.
    */
   readonly sets?: Readonly<Record<string, unknown>>;
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */

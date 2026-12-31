@@ -81,10 +81,42 @@ export interface SetSources {
 export function applySets(state: ContractState, sets: Readonly<Record<string, unknown>> | undefined, sources: SetSources): ContractState {
   let next = state;
   for (const [path, value] of Object.entries(sets ?? {})) {
-    const bound = typeof value === 'object' && value !== null && '$bind' in value && typeof value.$bind === 'string' ? value.$bind : undefined;
-    next = withStateAt(next, path, bound === undefined ? value : valueAt(sources, bound));
+    next = withStateAt(next, path, edited(stateAt(next, path), value, sources) ?? resolved(value, sources));
   }
   return next;
+}
+
+/** A value as written in `sets`: a bind read from what the action was given or got back, else the literal. */
+function resolved(value: unknown, sources: SetSources): unknown {
+  return typeof value === 'object' && value !== null && '$bind' in value && typeof value.$bind === 'string' ? valueAt(sources, value.$bind) : value;
+}
+
+/**
+ * The three edits of a list of groups with a `key` (0187), or `undefined` for a value that is not one. An edit with no key,
+ * and a change of an item that is not there, give the list as it was, so nothing is told. A field the action was not given is
+ * left out.
+ */
+function edited(held: unknown, value: unknown, sources: SetSources): unknown[] | undefined {
+  if (typeof value !== 'object' || value === null) return undefined;
+  const written = value as { readonly $put?: unknown; readonly $change?: unknown; readonly $drop?: unknown };
+  const list = (Array.isArray(held) ? held : []) as unknown[];
+  const at = (key: unknown): number => (typeof key === 'string' && key !== '' ? list.findIndex(one => asRecord(one)['key'] === key) : -1);
+  if (written.$drop !== undefined) {
+    const found = at(resolved(written.$drop, sources));
+    return found < 0 ? list : list.filter((_, index) => index !== found);
+  }
+  const fields = written.$put ?? written.$change;
+  if (fields === undefined) return undefined;
+  const item: Record<string, unknown> = {};
+  for (const [name, field] of Object.entries(asRecord(resolved(fields, sources)))) {
+    const given = resolved(field, sources);
+    if (given !== undefined) item[name] = given;
+  }
+  const key = item['key'];
+  if (typeof key !== 'string' || key === '') return list;
+  const found = at(key);
+  if (found < 0) return written.$put === undefined ? list : [...list, item];
+  return list.map((one, index) => (index !== found ? one : written.$put === undefined ? { ...asRecord(one), ...item } : item));
 }
 
 function valueAt(from: unknown, path: string): unknown {
