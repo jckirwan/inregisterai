@@ -4,6 +4,8 @@ import { setAttr, text, type Behaviour } from './behaviour.ts';
 /** The keys a shortcut may hold down. `Mod` is Control on most keyboards and Command on a Mac. */
 const HELD = ['Mod', 'Control', 'Alt', 'Meta', 'Shift'];
 
+const FUNCTION_KEY = /^F(?:[1-9]|1[0-2])$/;
+
 interface Keys {
   readonly held: ReadonlySet<string>;
   readonly key: string;
@@ -13,15 +15,17 @@ interface Keys {
  * The keys written as `Mod+K`, or nothing when they are not a shortcut. One of Mod, Control, Alt or Meta is always held, so
  * a key typed on its own, or with Shift, never does anything (WCAG 2.1.4).
  */
-function parse(written: string): Keys | undefined {
+export function parse(written: string): Keys | undefined {
   const parts = written.split('+');
   const key = parts.pop() ?? '';
-  if (key === '' || HELD.includes(key) || !parts.every(part => HELD.includes(part)) || !parts.some(part => part !== 'Shift')) return undefined;
+  if (key === '' || HELD.includes(key) || !parts.every(part => HELD.includes(part))) return undefined;
+  // A function key types nothing, so it may stand on its own.
+  if (!FUNCTION_KEY.test(key) && !parts.some(part => part !== 'Shift')) return undefined;
   return { held: new Set(parts), key };
 }
 
 /** How assistive tools are told (`aria-keyshortcuts`): Mod is said both ways, one for each kind of keyboard. */
-function spoken({ held, key }: Keys): string {
+export function spoken({ held, key }: Keys): string {
   const rest = [...(held.has('Alt') ? ['Alt'] : []), ...(held.has('Shift') ? ['Shift'] : []), key].join('+');
   const firsts = held.has('Mod') ? ['Control+', 'Meta+'] : [`${held.has('Control') ? 'Control+' : ''}${held.has('Meta') ? 'Meta+' : ''}`];
   return firsts.map(first => `${first}${rest}`).join(' ');
@@ -31,9 +35,9 @@ function spoken({ held, key }: Keys): string {
 const FIELD_KEYS = new Set(['a', 'c', 'v', 'x', 'y', 'z', 'b', 'i', 'u', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown', 'backspace', 'delete', 'enter']);
 
 /** Whether the keys leave a field alone: with Mod, Control or Meta nothing is typed, unless the field uses them itself. */
-const worksInFields = ({ held, key }: Keys): boolean => (held.has('Mod') || held.has('Control') || held.has('Meta')) && !FIELD_KEYS.has(key.toLowerCase());
+const worksInFields = ({ held, key }: Keys): boolean => FUNCTION_KEY.test(key) || ((held.has('Mod') || held.has('Control') || held.has('Meta')) && !FIELD_KEYS.has(key.toLowerCase()));
 
-function matches({ held, key }: Keys, event: KeyboardEvent): boolean {
+export function matches({ held, key }: Keys, event: KeyboardEvent): boolean {
   // AltGr types a character, and some keyboards report it as Control with Alt.
   if (event.ctrlKey && event.getModifierState?.('AltGraph') === true) return false;
   const mod = held.has('Mod');
@@ -49,7 +53,7 @@ const typing = (target: EventTarget | undefined): boolean =>
   target instanceof HTMLElement && (target.isContentEditable || target.matches('textarea, select, input:not([type=button], [type=submit], [type=reset], [type=checkbox], [type=radio], [type=range])'));
 
 /** Whether the control is behind a modal window, or in a window that is closed, where a press could not reach it. */
-function outOfReach(control: HTMLElement): boolean {
+export function outOfReach(control: HTMLElement): boolean {
   if (control.closest('[inert], dialog:not([open])') !== null) return true;
   let modals: readonly Element[] = [];
   try {
@@ -99,7 +103,7 @@ export const behaviour: Behaviour = {
       update(reads) {
         const now = text(reads['keys']);
         keys = parse(now);
-        if (keys === undefined && now !== written && now !== '') console.warn(`InRegisterAi: "${now}" is not a shortcut, so it does nothing. Write one of Mod, Control, Alt or Meta, then "+" and a key, such as "Mod+K".`);
+        if (keys === undefined && now !== written && now !== '') console.warn(`InRegisterAi: "${now}" is not a shortcut, so it does nothing. Write a function key such as "F8", or one of Mod, Control, Alt or Meta, then "+" and a key, such as "Mod+K".`);
         written = now;
         setAttr(context.control(), 'aria-keyshortcuts', keys === undefined ? undefined : spoken(keys));
       },

@@ -1,0 +1,24 @@
+{
+  "name": "focus-spot",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A part the keyboard can rest on and jump to with keys, such as the corner notes stand in, reached with F8.",
+  "aliases": ["jump-target", "notification-hotkey"],
+  "props": { "keys?": "string" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the part, such as 'Notifications'."
+    }
+  },
+  "slots": ["body"],
+  "composition": [
+    {
+      "stack": {
+        "behaviours": [{ "focus-place": { "keys": "@props.keys", "label": "@text.label" } }],
+        "children": [{ "outlet": "body" }]
+      }
+    }
+  ]
+}

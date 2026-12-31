@@ -1,0 +1,50 @@
+{
+  "name": "appearance",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A choice of light, dark or the device's own setting for the whole page, kept on the device, with a part that can be read the other way. The choice is drawn once the page wakes, since a server does not know it.",
+  "aliases": ["theme-switcher", "dark-mode-toggle", "direction-provider"],
+  "props": { "preset?": "string", "way?": "ltr | rtl | auto" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the choice, such as 'Appearance'." },
+    "light": { "shape": "plain", "required": true, "purpose": "The light choice." },
+    "dark": { "shape": "plain", "required": true, "purpose": "The dark choice." },
+    "auto": { "shape": "plain", "required": true, "purpose": "The device's own setting." }
+  },
+  "slots": ["body"],
+  "local": {
+    "choice": { "shape": "string", "start": "auto", "purpose": "The side chosen." },
+    "awake": { "shape": "boolean", "start": false, "purpose": "Whether the browser has drawn the page." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "behaviours": [
+          { "watch-value": { "of": "@props.preset", "start": true } },
+          { "reading-direction": { "way": "@props.way" } }
+        ],
+        "on seen": { "set": { "local.awake": true } },
+        "children": [
+          {
+            "select": {
+              "field": "appearance",
+              "name": "appearance",
+              "value": "@local.choice",
+              "label": "@text.label",
+              "when": "@local.awake",
+              "behaviours": [{ "color-scheme": { "choice": "@local.choice" } }],
+              "on change": { "set": { "local.choice": "@event.value" } },
+              "children": [
+                { "option": { "value": "auto", "label": "@text.auto" } },
+                { "option": { "value": "light", "label": "@text.light" } },
+                { "option": { "value": "dark", "label": "@text.dark" } }
+              ]
+            }
+          },
+          { "outlet": "body" }
+        ]
+      }
+    }
+  ]
+}

@@ -14,9 +14,6 @@
   },
   "slots": ["body"],
   "children": "stable",
-  "events": {
-    "submit": { "type": "object", "properties": { "values": { "type": "object" } }, "required": ["values"] },
-    "reset": { "type": "object", "properties": {}, "required": [] }
-  },
+  "events": { "submit": { "values": "object" }, "reset": { "type": "object", "properties": {}, "required": [] } },
   "print": "hidden"
 }

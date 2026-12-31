@@ -402,7 +402,7 @@ const HELD = new Set(['Mod', 'Control', 'Alt', 'Meta', 'Shift']);
 function isShortcut(keys: string): boolean {
   const parts = keys.split('+');
   const key = parts.pop() ?? '';
-  return key !== '' && !HELD.has(key) && parts.every(part => HELD.has(part)) && parts.some(part => part !== 'Shift');
+  return key !== '' && !HELD.has(key) && parts.every(part => HELD.has(part)) && (/^F(?:[1-9]|1[0-2])$/.test(key) || parts.some(part => part !== 'Shift'));
 }
 
 /** IR151 and IR155: what a use gives a behaviour, against what its card reads. */
@@ -451,7 +451,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     }
     const kind = typeof value;
     const fits = read.type === 'list' ? Array.isArray(value) && value.every(one => typeof one === 'string') : read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
-    if (fits && behaviour.name === 'shortcut' && name === 'keys' && !isShortcut(value as string)) out.push(error('IR159', `"${card.name}" gives "shortcut" the keys "${String(value)}", which do not hold Mod, Control, Alt or Meta with one other key. A key on its own would press the button while a person types or speaks.`, at, 'Write one of Mod, Control, Alt or Meta, then "+" and the key, such as "Mod+K". Mod is Control, or Command on a Mac.'));
+    if (fits && behaviour.name === 'shortcut' && name === 'keys' && !isShortcut(value as string)) out.push(error('IR159', `"${card.name}" gives "shortcut" the keys "${String(value)}", which do not hold Mod, Control, Alt or Meta with one other key. A key on its own would press the button while a person types or speaks.`, at, 'Write one of Mod, Control, Alt or Meta, then "+" and the key, such as "Mod+K", or a function key such as "F8". Mod is Control, or Command on a Mac.'));
     if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
   }
   void node;

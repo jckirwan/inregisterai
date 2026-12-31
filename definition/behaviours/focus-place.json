@@ -1,0 +1,49 @@
+{
+  "name": "focus-place",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a place the keyboard's focus can rest, one stop in the Tab order, such as a note or the corner the notes stand in, named for a screen reader. With keys, such as F8, they move focus to it from anywhere on the page.",
+  "aliases": [
+    "focus-target",
+    "landmark-hotkey",
+    "jump-to-notifications"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/focus-place.ts"
+  },
+  "reads": {
+    "keys": {
+      "type": "string",
+      "description": "Keys that move focus here: a function key such as F8, or one of Mod, Control, Alt or Meta, then + and a key."
+    },
+    "label": {
+      "type": "string",
+      "required": true,
+      "description": "What a screen reader calls the place."
+    }
+  },
+  "aria": {
+    "control": [
+      "tabindex",
+      "role",
+      "aria-label",
+      "aria-keyshortcuts"
+    ]
+  },
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The place is reached with Tab as well as with its keys."
+    },
+    {
+      "criterion": "2.1.4",
+      "name": "Character Key Shortcuts",
+      "how": "The keys are a function key or hold Mod, Control, Alt or Meta."
+    },
+    {
+      "criterion": "2.4.7",
+      "name": "Focus Visible",
+      "how": "The product's focus ring is drawn on it."
+    }
+  ]
+}

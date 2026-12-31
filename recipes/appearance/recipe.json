@@ -1,0 +1,7 @@
+{
+  "name": "appearance",
+  "matches": [],
+  "parity": null,
+  "reason": "Neither kit ships this as a part of its own, so there is no pair to measure",
+  "notes": "A select with the color-scheme behaviour. The watch-value behaviour draws it after wake, and reading-direction turns the part when way is given. Put COLOR_SCHEME_SCRIPT in the page's head so the kept side shows before first paint."
+}

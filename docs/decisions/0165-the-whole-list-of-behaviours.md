@@ -128,6 +128,10 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `menubar-role` | A row is a bar of menus |
 | Behaviour `scroll-to-top` | A button goes back to the top of the page |
 | Behaviour `within-count` | A page past the end of a list goes back to the last one |
+| Behaviour `watch-value` | A composition sets its own value from one the page hands it, or once it wakes in the browser |
+| Behaviour `color-scheme` | The page is held to light or dark by a choice kept on the device |
+| Behaviour `reading-direction` | One part is read left to right or right to left |
+| Behaviour `focus-place` | Focus can rest on a part, and keys can move it there |
 | Behaviour `one-track` | Several sliders share one track, filled between ([0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md)) |
 | Behaviour `join-form` | Controls elsewhere on the page belong to a form |
 | Behaviour `send-when-full` | A form is sent when a code is complete |

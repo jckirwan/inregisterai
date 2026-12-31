@@ -27,6 +27,8 @@ export const behaviour: Behaviour = {
     let asked = '';
     let pointed = false;
     let focused = false;
+    /** The window is not the one in use, so no one is reading. */
+    let away = false;
     const stop = (): void => {
       if (timer === undefined) return;
       clearTimeout(timer);
@@ -36,7 +38,7 @@ export const behaviour: Behaviour = {
     const times = (stay: unknown): number => STEPS[text(stay)] ?? 1;
     let factor = 1;
     const run = (): void => {
-      if (!active || pointed || focused || timer !== undefined || factor === 0) return;
+      if (!active || pointed || focused || away || timer !== undefined || factor === 0) return;
       started = Date.now();
       timer = setTimeout(() => {
         timer = undefined;
@@ -61,6 +63,17 @@ export const behaviour: Behaviour = {
       focused = false;
       run();
     };
+    const onAway = (): void => {
+      away = true;
+      stop();
+    };
+    const onBack = (): void => {
+      away = false;
+      run();
+    };
+    const view = element.ownerDocument.defaultView;
+    view?.addEventListener('blur', onAway);
+    view?.addEventListener('focus', onBack);
     element.addEventListener('pointerenter', onEnter);
     element.addEventListener('pointerleave', onLeave);
     element.addEventListener('focusin', onFocusIn);
@@ -91,6 +104,8 @@ export const behaviour: Behaviour = {
       },
       detach() {
         clearTimeout(timer);
+        view?.removeEventListener('blur', onAway);
+        view?.removeEventListener('focus', onBack);
         element.removeEventListener('pointerenter', onEnter);
         element.removeEventListener('pointerleave', onLeave);
         element.removeEventListener('focusin', onFocusIn);
