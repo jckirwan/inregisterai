@@ -1907,6 +1907,11 @@ input[type='range'][data-ir-disabled] {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--ir-skip-height);
   }
+  /* A skipped row of a list has no room of its own, so its ring and those in it are drawn inside, where nothing cuts them. */
+  [data-ir-skip-row][data-ir-skip]:focus-visible,
+  [data-ir-skip-row][data-ir-skip] :focus-visible {
+    outline-offset: calc(-1 * var(--tier-border-width)) !important;
+  }
 }
 
 /*

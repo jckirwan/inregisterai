@@ -1,0 +1,17 @@
+{
+  "name": "scroll-step",
+  "kind": "behaviour",
+  "purpose": "A press on the button scrolls a box by most of what it shows, toward its start or its end, such as the arrows beside a row of tabs or of cards that scrolls sideways. The button is hidden while the box shows all it holds. The box still scrolls by touch, wheel and keyboard.",
+  "aliases": ["scroll-buttons", "scroll-arrows", "tab-scroll"],
+  "targets": { "web": "../../packages/web/src/behaviours/scroll-step.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "box": { "type": "handle", "required": true, "description": "The box that scrolls, or a part that holds it, as @handle.name." },
+    "toward": { "type": "string", "enum": ["start", "end"], "description": "Which way a press scrolls. Left out, toward the end." }
+  },
+  "aria": { "element": ["hidden"] },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space press it." },
+    { "criterion": "2.5.7", "name": "Dragging Movements", "how": "What a swipe or a drag reaches is reached by a press too." }
+  ]
+}

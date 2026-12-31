@@ -30,10 +30,21 @@
       "description": "The list opens when the field takes focus. Leave it out unless the list is what a person comes to the field for."
     },
     "tap?": "scale:tap",
+    "disabled?": { "type": "boolean", "description": "The field cannot be used, and says why in its reason." },
+    "descriptions?": {
+      "type": "boolean",
+      "description": "What is typed is looked for in each option's second line too."
+    },
     "paddingblock?": "scale:space",
     "size?": "scale:size per screen"
   },
   "text": {
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in the empty field, such as \"Search countries\"."
+    },
+    "reason": { "shape": "plain", "required": false, "purpose": "Why the field cannot be used. Needed with disabled." },
     "label": {
       "shape": "plain",
       "required": true,
@@ -75,12 +86,15 @@
           {
             "text-field": {
               "name": "@props.name",
+              "disabled": "@props.disabled",
               "field": "@props.field",
               "required": "@props.required",
               "tap": "@props.tap",
               "paddingblock": "@props.paddingblock",
               "size": "@props.size",
               "expands": true,
+              "reason": "@text.reason",
+              "placeholder": "@text.placeholder",
               "label": "@text.label",
               "handle": "field",
               "behaviours": [{ "live-value": { "value": "@props.value" } }],
@@ -93,7 +107,7 @@
               "gap": 0,
               "handle": "list",
               "behaviours": [
-                { "filter": { "typed": "@local.typed" } },
+                { "filter": { "typed": "@local.typed", "description": "@props.descriptions" } },
                 {
                   "active-descendant": {
                     "field": "@handle.field",
@@ -164,6 +178,7 @@
   ],
   "together": [
     { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
-    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." }
+    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." },
+    { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled field." }
   ]
 }

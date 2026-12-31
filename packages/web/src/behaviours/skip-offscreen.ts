@@ -15,6 +15,18 @@ function measured(entries: readonly ResizeObserverEntry[]): void {
   }
 }
 
+/** Draws an element once, then skips drawing it while it is off screen. Returns the way to stop. */
+export function skipWhenDrawn(element: HTMLElement): () => void {
+  if (typeof ResizeObserver === 'undefined') return () => {};
+  sizes ??= new ResizeObserver(measured);
+  sizes.observe(element);
+  return () => {
+    sizes?.unobserve(element);
+    element.removeAttribute('data-ir-skip');
+    element.style.removeProperty('--ir-skip-height');
+  };
+}
+
 /**
  * `skip-offscreen`: the atom is not drawn while it is off screen (0083). It is drawn once first and its height read by a
  * `ResizeObserver`, so nothing is laid out an extra time; only then is it marked, and `styles.css` gives it

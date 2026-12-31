@@ -1,0 +1,7 @@
+{
+  "name": "long-list",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Every row stays in the page; those off screen are not drawn."
+}
