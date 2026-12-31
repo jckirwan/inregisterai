@@ -21,6 +21,20 @@ Name the target in `inregister.json`:
 | `wordpress/words/<language>.json` | The words such HTML may have that are the definition's own |
 | `wordpress/saved-html.tests.json`, `wordpress/values-hash.tests.json`, `wordpress/signature.tests.json` | Cases for the plugin's own tests |
 
+## From a registry
+
+A registry serves the same files, so a plugin can follow a design instead of copying files by hand. Reading is open, as for pages and the stylesheet. A [project](registry.md#projects) asks for its key.
+
+```sh
+curl https://registry.example/wordpress/index.json
+# {"files":{"blocks.json":"3f2a...","themes/a.json":"9c01...", ...}}
+curl -H 'If-None-Match: "9c01..."' https://registry.example/wordpress/themes/a.json  # 304 while it is the same
+```
+
+- Fetch the list, then each file whose hash differs from the one you hold.
+- To hear of a change, follow the `wordpress` key on [`/live`](registry.md#routes). Its value is the list, and it is sent only when a file changed. A plugin in PHP with no socket asks for the list from a scheduled task.
+- A file fetched while a change lands may be newer than your list. Its `ETag` says which bytes you got. Fetch the list again until every tag matches.
+
 They need WordPress 6.6 or later, for version 3 of `theme.json`. That is a default, not a decision: which versions a plugin supports is still open.
 
 ## Which compositions are offered
