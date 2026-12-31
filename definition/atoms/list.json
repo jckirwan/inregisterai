@@ -25,6 +25,10 @@
       "description": "With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default."
     },
     "tap?": "scale:tap",
+    "columns?": {
+      "enum": ["2", "3", "4", "5", "6"],
+      "description": "With kind bare, the items stand in a grid this many across, such as a grid of pictures. A screen reader still hears one list and how many items it has."
+    },
     "labelledby?": {
       "type": "string",
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
@@ -32,6 +36,11 @@
     "gap?": "scale:space"
   },
   "together": [
+    {
+      "if": "columns",
+      "needs": { "kind": "bare" },
+      "why": "Only a bare list is laid out as a grid: a bullet, a number or a line of items would not stand in one."
+    },
     {
       "if": "markertone",
       "refuses": { "kind": ["bare", "inline"] },

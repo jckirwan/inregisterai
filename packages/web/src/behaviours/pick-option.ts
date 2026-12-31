@@ -1,5 +1,5 @@
 import { wireControl } from '../blocks/field.ts';
-import { bringIn, flipped, isOff, listed, partAt, setAttr, text, truth, type Behaviour, type BehaviourContext, type Item } from './behaviour.ts';
+import { SAYS_ONLY, bringIn, flipped, isOff, listed, partAt, setAttr, text, truth, type Behaviour, type BehaviourContext, type Item } from './behaviour.ts';
 
 /** The marks the option atom reads to draw itself as a row it can see, and the chosen one with a tick (0053, answer 2). */
 const MARKS = ['data-ir-listed-by', 'data-ir-chosen', 'data-ir-picked'] as const;
@@ -7,8 +7,6 @@ const MARKS = ['data-ir-listed-by', 'data-ir-chosen', 'data-ir-picked'] as const
 /** The value an option sends, and the words a person reads on it. */
 const valueOf = (item: Item): string => item.element.getAttribute('value') ?? '';
 const wordsOf = (item: Item): string => (item.element.getAttribute('label') ?? item.control.textContent ?? '').trim();
-/** Words and rules placed among the options, such as a group's title or a divider: not options, and said to have no role. */
-const SAYS_ONLY = /^(p|h[1-6]|hr)$/;
 
 /**
  * Everything placed in the list, with a named group seen through: an `option-group` stays a group, as its atom says it is, and
@@ -115,6 +113,8 @@ export const behaviour: Behaviour = {
       setAttr(control, 'role', 'listbox');
       setAttr(control, 'aria-labelledby', name);
       setAttr(control, 'aria-multiselectable', multiple ? 'true' : undefined);
+      // A list whose options stand side by side says so; one under another is what a list box already is.
+      setAttr(control, 'aria-orientation', control.localName === 'ir-row' || control.getAttribute('direction') === 'row' ? 'horizontal' : undefined);
       let any = false;
       for (const item of items) {
         const picked = chosenNow.includes(valueOf(item));
@@ -174,7 +174,7 @@ export const behaviour: Behaviour = {
         element.removeEventListener('click', onClick);
         for (const one of told) for (const mark of MARKS) setAttr(one, mark, undefined);
         told = [];
-        setAttr(context.control(), 'aria-multiselectable', undefined);
+        for (const name of ['aria-multiselectable', 'aria-orientation']) setAttr(context.control(), name, undefined);
       },
     };
   },

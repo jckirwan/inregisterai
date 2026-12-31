@@ -24,7 +24,11 @@
     },
     "direction?": {
       "enum": ["across", "down"],
-      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. A screen reader skips a line that runs down, since what is beside it says what it parts."
+      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. A screen reader skips a line that runs down unless decorative is false, since what is beside it says what it parts."
+    },
+    "decorative?": {
+      "type": "boolean",
+      "description": "True: a screen reader passes over the line, such as rules drawn beside a title. False: it meets it as a separator, a line down too. Left out, a line across is met and a line down is passed over."
     }
   },
   "together": [

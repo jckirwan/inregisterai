@@ -135,7 +135,7 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-list': ['role', 'aria-labelledby'],
   'ir-masonry': ['style:grid-template-columns', 'style:grid-auto-rows', 'style:row-gap'],
   'ir-option': ['hidden'],
-  'ir-option-group': ['role', 'aria-label'],
+  'ir-option-group': ['role', 'aria-label', 'hidden'],
   'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:block-size'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
@@ -149,11 +149,11 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
  */
 const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly names: Readonly<Record<string, readonly string[] | true>> }[]>> = {
   'ir-badge': [{ names: {} }],
-  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], value: ['value'], name: ['submits'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled', 'waiting'], 'aria-busy': ['waiting'] } }],
+  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], value: ['value'], name: ['submits'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled', 'waiting'], 'aria-busy': ['waiting'], 'aria-controls': ['controls'] } }],
   'ir-disclosure': [{ names: { name: true, open: true } }],
   'ir-field-group': [{ names: { id: ['field'], 'aria-describedby': ['field'] } }],
   'ir-figure': [{ names: {} }],
-  'ir-form': [{ names: { id: ['name'] } }],
+  'ir-form': [{ names: { id: ['name'], 'aria-label': ['label'] } }],
   'ir-icon': [{ names: { role: true, 'aria-label': true } }],
   'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'] } }],
   'ir-overlay': [

@@ -14,6 +14,8 @@ function startAgain(control: Element): void {
 /**
  * `ir-form`: gathers fields and sends them. Slot: `body` (its children). Event: `submit`.
  *
+ * With the text `label` a screen reader finds the form as a named landmark.
+ *
  * With `name` the form has that name, so controls elsewhere on the page can join it. A button that `resets` puts every field
  * back to how it started and raises `reset`.
  *
@@ -26,7 +28,7 @@ function startAgain(control: Element): void {
 export class IrForm extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name'] as const;
+  static readonly observedAttributes = ['name', 'label'] as const;
 
   #form: HTMLFormElement | undefined;
   #running = false;
@@ -37,6 +39,8 @@ export class IrForm extends IrBlock {
     // Its name is its id, so a control elsewhere on the page can belong to it (`join-form`).
     const name = this.getAttribute('name') ?? '';
     if (name !== '') form.id = name;
+    // Words of its own make it a named landmark.
+    this.pass(form, 'aria-label', this.getAttribute('label'));
     if (form === this.#form) return;
     form.addEventListener('submit', event => {
       // The browser must not load a new page. Its own event stops here and the declared one is raised.

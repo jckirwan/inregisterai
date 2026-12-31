@@ -14,7 +14,7 @@ export const BUTTON_FRAME =
   'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
 
 /** A keyboard key drawn inside a button, as `ir-key` draws one. */
-const KEY_LOOK = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
+export const KEY_LOOK = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
 
 /**
  * The room the arrow of a button that opens a box adds to the button's own gap, so its distance from the words is the brand's

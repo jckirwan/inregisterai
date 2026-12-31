@@ -22,22 +22,28 @@ const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
  * the line colour. A gradient line keeps the brand's rule gradient.
  */
 export class IrDivider extends IrBlock {
-  static readonly observedAttributes = ['length', 'line', 'tone', 'direction'] as const;
+  static readonly observedAttributes = ['length', 'line', 'tone', 'direction', 'decorative'] as const;
 
   declare length: string;
   declare line: string;
   declare tone: string;
   declare direction: string;
+  declare decorative: string;
 
   protected override update(): void {
     const rule = this.inner('hr');
-    if (this.choice('direction', ['across', 'down'] as const, 'across') === 'down') {
+    const down = this.choice('direction', ['across', 'down'] as const, 'across') === 'down';
+    // Left out, a line across is heard and a line down is skipped. A use says otherwise with `decorative`.
+    const skipped = this.hasAttribute('decorative') ? this.flag('decorative') : down;
+    if (skipped) rule.setAttribute('aria-hidden', 'true');
+    else rule.removeAttribute('aria-hidden');
+    if (down && !skipped) rule.setAttribute('aria-orientation', 'vertical');
+    else rule.removeAttribute('aria-orientation');
+    if (down) {
       this.paint('ir:grid ir:self-stretch ir:ir-down');
       rule.className = `ir:h-full ${this.#look()}`;
-      rule.setAttribute('aria-hidden', 'true');
       return;
     }
-    rule.removeAttribute('aria-hidden');
     const length = this.space(['length']);
     this.paint(`ir:block ir:min-w-0 ${length === '' ? '' : 'ir:max-w-full'} ${length}`);
     rule.className = this.#look();

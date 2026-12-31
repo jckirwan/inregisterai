@@ -2174,8 +2174,11 @@ input[type='range'][data-ir-disabled] {
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);
     font-family: var(--ir-font-body);
-    font-size: var(--text-small);
     color: var(--color-text);
+    /* A row with a size of its own keeps it: the class of the step is weaker than this rule. */
+    &:where(:not([class*='ir-size-'])) {
+      font-size: var(--text-small);
+    }
     &:not([hidden]) {
       display: flex;
     }
@@ -2183,6 +2186,11 @@ input[type='range'][data-ir-disabled] {
     &:is(:hover, [aria-selected='true']:not([data-ir-picked]), [data-ir-active]) {
       background-color: var(--highlight-surface);
     }
+  }
+  & ir-option + ir-option[ruled='true'] {
+    border-block-start: var(--rule-width) solid var(--color-line);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
   /* A named group of options: its rows stand as close as the rest, and words placed in it line up with them as its title. */
   & > ir-option-group {

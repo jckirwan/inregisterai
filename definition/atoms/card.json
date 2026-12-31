@@ -43,8 +43,8 @@
       "description": "A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing."
     },
     "kind?": {
-      "enum": ["article", "status"],
-      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Left out, a named card is a group."
+      "enum": ["article", "status", "alert", "log"],
+      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Alert: a message said at once as it arrives, for what cannot wait. Log: a named run of entries with new ones added at the end, such as the messages of a chat, said as they arrive; it needs a name. Left out, a named card is a group."
     },
     "gap?": "scale:space",
     "padding?": "scale:space per screen",
@@ -73,6 +73,11 @@
       "if": { "kind": "status" },
       "needs": ["label", "labelledby"],
       "why": "A status with no name does not say what it is about."
+    },
+    {
+      "if": { "kind": "log" },
+      "needs": ["label", "labelledby"],
+      "why": "A log with no name does not say what it records."
     },
     {
       "if": { "tone": ["info", "success", "warning", "danger"] },
