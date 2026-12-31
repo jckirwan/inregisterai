@@ -32,6 +32,8 @@
       "description": "Draws the symbol in a soft square or circle, in the brand's avatar shape. For a symbol that leads a message, a figure or an empty page. wash fills it with a tint or, with solid, one flat fill of the action colour (action follows the brand's action wash, which may run to a second colour), fill with a full data colour, and the frame's size is the brand's --icon-frame-size."
     },
     "wash?": "scale:wash",
+    "round?": "scale:radius",
+    "controlsize?": "scale:controlsize",
     "fill?": "scale:fill",
     "cardhover?": {
       "enum": ["none", "nudge", "action"],
@@ -39,6 +41,12 @@
     }
   },
   "together": [
+    { "if": "round", "needs": { "framed": true }, "why": "It shapes the frame, and an unframed symbol has none." },
+    {
+      "if": "controlsize",
+      "needs": { "framed": true },
+      "why": "It sizes the frame. An unframed symbol is sized by iconsize."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
     { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },

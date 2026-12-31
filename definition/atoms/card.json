@@ -23,6 +23,7 @@
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
     },
+    "fill?": "scale:fill",
     "boxwidth?": "scale:extent",
     "boxheight?": "scale:extent",
     "emphasis?": {
@@ -58,6 +59,22 @@
   },
   "together": [
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
+    { "if": "fill", "refuses": "wash", "why": "Both fill the card." },
+    {
+      "if": "fill",
+      "refuses": "tone",
+      "why": "A tone draws the card as a message on the page's surface, which a full data fill would cover."
+    },
+    {
+      "if": "fill",
+      "refuses": "picked",
+      "why": "A picked card is drawn with the pick colours, which a fill would hide."
+    },
+    {
+      "if": "fill",
+      "refuses": { "emphasis": ["picked", "tip"] },
+      "why": "The pick and tip looks bring their own fill and words."
+    },
     {
       "if": "wash",
       "refuses": "picked",

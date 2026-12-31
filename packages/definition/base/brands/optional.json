@@ -2775,6 +2775,32 @@
     "default": "var(--color-action)",
     "kind": "colour"
   },
+  "--wash-faint": {
+    "purpose": "The fill of the faint wash, a very light tint that keeps the page's own words, muted words and tones, such as a side bar or a quiet panel. Where a page draws it, words, muted words and tones are held at 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))"
+  },
+  "--wash-faint-text": {
+    "purpose": "The words on the faint wash. At least 4.5 against --wash-faint.",
+    "default": "var(--color-text)"
+  },
+  "--wash-faint-edge": {
+    "purpose": "The edge that matches the faint wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--wash-edge-width": {
+    "purpose": "How wide the edge of washedge is drawn, such as 2px round a selected card. Left unset it is as wide as the brand's rule, and a card keeps the width of its own edge.",
+    "default": "initial",
+    "kind": "length",
+    "least": "1px",
+    "most": "8px",
+    "step": "1px"
+  },
+  "--tree-selected-surface": {
+    "purpose": "The fill of a selected item in a tree, such as a pale tint of the action colour. The words on it are held at 4.5. Left unset it is --highlight-surface. A selected item is also drawn with heavier words.",
+    "default": "initial",
+    "kind": "colour"
+  },
   "--wash-success-edge": {
     "purpose": "The edge that matches the success wash, drawn by washedge. At least 3 against the page.",
     "default": "var(--color-success)",

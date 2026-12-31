@@ -450,6 +450,11 @@
 --wash-data-8-text: var(--color-text);
 --wash-info-edge: var(--color-text);
 --wash-pale-edge: var(--color-text);
+--wash-faint: color-mix(in srgb, var(--color-muted) 3%, var(--color-surface));
+--wash-faint-text: var(--color-text);
+--wash-faint-edge: var(--color-text);
+--wash-edge-width: 2px;
+--tree-selected-surface: color-mix(in srgb, var(--color-action) 8%, var(--color-surface));
 --wash-success-edge: var(--color-text);
 --wash-warning-edge: var(--color-text);
 --wash-danger-edge: var(--color-text);

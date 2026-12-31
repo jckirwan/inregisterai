@@ -509,6 +509,7 @@ export function buttonStateRules(tones?: Scale, onRequest = false): string {
     }),
     ...pageToneRules(tones),
     ...areaToggleRules(tones),
+    ...areaClearRules(),
     // The action wash from one colour to another (0111). The product writes the gradient, in sRGB so it is the mix the check
     // measured. With no second colour set the whole value is nothing, so the wash stays flat. Forced colours draw no fill.
     '@media (forced-colors:none){.ir-wash-action{background-image:linear-gradient(var(--wash-action-direction) in srgb,var(--wash-action),var(--wash-action-end))}}',
@@ -557,6 +558,19 @@ function areaToggleRules(tones: Scale | undefined): string[] {
   ];
 }
 
+/**
+ * A button with a clear wash has no fill of its own, so in a filled area or an inverse panel its words and symbol take the
+ * area's words, in every state. Under a pointer a line of that colour rings it, so the change is not of colour alone.
+ */
+function areaClearRules(): string[] {
+  const clear = ':is(.ir\\:ir-area) :is(.ir-frame-button,.ir\\:ir-frame-button).ir-wash-clear:not([aria-disabled="true"])';
+  return [
+    `${clear}{color:var(--ir-area-words);background-color:transparent}`,
+    `${clear} [class*="ir-icontone-"]{color:inherit}`,
+    `@media (hover:hover){${clear}:hover{color:var(--ir-area-words);background-color:transparent;box-shadow:inset 0 0 0 var(--rule-width) currentColor}}`,
+  ];
+}
+
 /** The emphasis steps whose fill no dark area swaps, so the tones the check lets them take are read on their own fill. */
 const OWN_FILL = ':where(.ir-emphasis-secondary,.ir-emphasis-quiet,.ir-emphasis-text)';
 
@@ -596,6 +610,8 @@ function handedSteps(definition: Definition): string {
     }),
     ...each(definition.scales['space'], (step, setting) => `.ir-pickroom-${step}{--ir-pick-room:var(${setting})}`),
     ...each(definition.scales['wash'], (step, setting) => (step === 'clear' ? '' : `.ir\\:ir-filled.ir-wash-${step}{--ir-area-fill:var(${setting}${step === 'scrim' ? '-color' : ''});--ir-area-words:var(${setting}-text)}`)),
+    // The same for a box filled with a data colour in full.
+    ...each(definition.scales['fill'], (step, setting) => `.ir\\:ir-filled.ir-fill-${step}{--ir-area-fill:var(${setting});--ir-area-words:var(${setting}-text)}`),
     '',
   ].filter((rule, index, all) => rule !== '' || index === all.length - 1).join('\n');
 }

@@ -101,9 +101,15 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   tree: 'ir:ir-tree-items',
 };
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`. Slot: `items` (its children). */
+/** Where a side or a rail has its line: down its end edge as the look draws it, nowhere, or down its start edge, for a strip on the other side. */
+const EDGE_CLASSES = { line: '', none: 'ir:border-e-0', start: 'ir:border-e-0 ir:border-s-(length:--rule-width)' } as const;
+
+/** The soft fill of a whole stack under a pointer, as a table's row takes it. It says nothing a person needs. */
+const ROW_HOVER = 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-hover-tint),transparent)]';
+
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'fill', 'rowhover'] as const;
 
   declare gap: string;
   declare push: string;
@@ -137,7 +143,9 @@ export class IrStack extends IrBlock {
     const wash = this.scaleStep('wash', '');
     // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
     // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
-    const filled = FILLING_WASHES.includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
+    // A full data colour is as strong as the action fill, so what is in it takes its words too.
+    const fill = this.scaleStep('fill', '');
+    const filled = fill !== '' || FILLING_WASHES.includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
     // A surface of its own takes the place of the wash's colours.
     const surface = this.scaleStep('surface', '');
     // The step is a variable that does not pass down, so what the stack holds keeps its own shadow.
@@ -150,7 +158,7 @@ export class IrStack extends IrBlock {
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
     this.#place(look);
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${this.flag('rowhover') ? ROW_HOVER : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`);
   }
 }
 

@@ -11,6 +11,7 @@ import { menuFloors } from './menu-floors.ts';
 import { navFloors } from './nav-floors.ts';
 import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
+import { faintAsked, fillFloors } from './fill-floors.ts';
 import { rowFloors, toggleHoverFloors } from './row-floors.ts';
 import { checkButtonFills } from './button-floors.ts';
 import { pressFloors } from './press-floors.ts';
@@ -103,7 +104,7 @@ export function checkBrands(definition: Definition): Problem[] {
 /** What the floors of every brand are read from, worked out once for a definition. */
 function floorsRead(definition: Definition) {
   const rows = rowFloors(definition);
-  return { rows, menus: menuFloors(definition), fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
+  return { faint: faintAsked(definition), rows, menus: menuFloors(definition), fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
 }
 
 /** A tint of a tone or a data colour (0184). */
@@ -133,7 +134,7 @@ interface BrandFloor {
 
 /** Every floor one brand is held to, each with the settings it is read in. */
 function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<typeof floorsRead>): { readonly floors: readonly BrandFloor[]; readonly hover: ReturnType<typeof toggleHoverFloors> } {
-  const { rows, menus, fields, ticks, rowLooks } = read;
+  const { faint, rows, menus, fields, ticks, rowLooks } = read;
   const shared = definition.sharedTokens;
   const hover = toggleHoverFloors(definition, tokens);
   const onRows = { ...tokens, ...rows.tints };
@@ -141,7 +142,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const press = pressFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
-    ...at(tokens, [...definition.floors.filter(floor => !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fields, ...menus]),
+    ...at(tokens, [...definition.floors.filter(floor => !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fillFloors(definition, tokens, faint), ...fields, ...menus]),
     ...at(tokens, definition.floors.filter(floor => mixedTint(definition, tokens, floor)), true),
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),

@@ -1,4 +1,5 @@
 import { TICKS } from './tick-floors.ts';
+import { faintAsked } from './fill-floors.ts';
 import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import { leastFor } from './contrast.ts';
 import type { Bind, CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
@@ -583,7 +584,7 @@ export function checkDataText(definition: Definition): Problem[] {
     const setting = stepSetting(tone, step);
     const failing: string[] = [];
     for (const [id, tokens] of Object.entries(definition.brands)) {
-      for (const surface of TEXT_SURFACES) {
+      for (const surface of surfaces) {
         const text = resolveToken(setting, tokens, definition.sharedTokens);
         const under = resolveToken(surface, tokens, definition.sharedTokens);
         if (text === undefined || under === undefined) continue;
@@ -594,6 +595,8 @@ export function checkDataText(definition: Definition): Problem[] {
     }
     return failing;
   };
+  // A data colour written inside the faint wash is read on it too.
+  const surfaces = faintAsked(definition) ? [...TEXT_SURFACES, '--wash-faint'] : TEXT_SURFACES;
   const toneSettings = settingsWith(setting => setting.scale === 'tone');
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
@@ -614,14 +617,14 @@ export function checkDataText(definition: Definition): Problem[] {
         if (value === undefined) continue;
         const at = `${base}.${name}`;
         // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
-        // So is the box or the track of a tick or a switch.
-        const shape = (block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone')) || (name === 'tone' && TICKS.includes(block?.name ?? ''));
+        // So is the box or the track of a tick or a switch. Every `icontone` colours a symbol, and a divider's tone a line.
+        const shape = name === 'icontone' || (block?.name === 'toggle-button' && name === 'pressedtone') || (name === 'tone' && (TICKS.includes(block?.name ?? '') || block?.name === 'divider'));
         const least = leastFor(definition, shape ? 3 : 4.5);
         if (isBind(value)) {
           const bad = boundSteps(visit.scope, value, dataSteps).filter(step => fails(step, least).length > 0);
           if (bad.length > 0) {
             const chosen = value.via === 'tone-for' ? 'a tone chosen by "tone-for", which' : `the tone at "${value.$bind}", which`;
-            out.push(error('IR513', `"${card.name}" colours words with ${chosen} can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use data colours on a fill (a badge, an avatar, a dot) where every one is allowed, offer only tones such as "text", "muted" or "action" here, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
+            out.push(error('IR513', `"${card.name}" colours words with ${chosen} can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not ${shape ? 'seen as a shape' : 'readable as words'} in every brand.`, at, 'Use data colours on a fill (a badge, an avatar, a dot) where every one is allowed, offer only tones such as "text", "muted" or "action" here, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
           }
           continue;
         }

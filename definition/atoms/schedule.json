@@ -53,6 +53,10 @@
       "enum": ["quarter", "half", "hour"],
       "description": "The step a drag, a key or a button moves by. Half an hour, unless said."
     },
+    "tint?": {
+      "type": "boolean",
+      "description": "Events are drawn as a pale tint of their data colour, with its own words and an edge in that colour, in place of the full colour."
+    },
     "edit?": {
       "type": "boolean",
       "description": "Events can be moved, made longer or shorter and made. Without it they can only be opened."

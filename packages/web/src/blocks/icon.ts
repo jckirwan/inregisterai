@@ -24,7 +24,7 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
  * `iconsize` and `icontone` are steps of the icon and tone scales for this one use: a smaller symbol, or one in a quieter colour such as the muted tone. A step of the tone scale is held readable on the brand's surfaces.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'fill', 'cardhover', 'washedge'] as const;
+  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'fill', 'cardhover', 'washedge', 'round', 'controlsize'] as const;
 
   declare label: string;
   declare name: string;
@@ -45,7 +45,10 @@ export class IrIcon extends IrBlock {
     // `wash` is a soft or an action fill and `fill` a full data colour, each with a colour of its own for the symbol.
     const filled = this.looks(['wash', 'fill']);
     const edge = this.flag('washedge') ? 'ir-washedge ir:box-border' : '';
-    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ir:size-(--icon-frame-size) ir:items-center ir:justify-center ir:rounded-ir-avatar ir:align-middle ${filled === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `${filled} ${edge} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
+    // The corner and the size of the frame for this one use, else the avatar shape at the brand's frame size.
+    const corner = this.space(['round']) || 'ir:rounded-ir-avatar';
+    const sized = this.scaleStep('controlsize', '') === '' ? 'ir:size-(--icon-frame-size)' : `ir:size-(--control-height) ${this.looks(['controlsize'])}`;
+    box.className = this.getAttribute('framed') === 'true' ? `ir:inline-flex ${sized} ir:items-center ir:justify-center ${corner} ir:align-middle ${filled === '' ? 'ir:bg-ir-highlight ir:text-ir-ink' : `${filled} ${edge} ir:[print-color-adjust:exact]`}` : 'ir:inline-flex ir:align-middle';
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
