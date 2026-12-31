@@ -36,6 +36,7 @@
       "type": "boolean",
       "description": "With fade, the words also fade below the start of the box, until it is scrolled back to the start."
     },
+    "thickness?": "scale:thickness",
     "scrollbar?": {
       "enum": ["thin", "auto", "hover"],
       "description": "The browser's own scroll bar. Thin, the default. Auto is the browser's usual width. Hover is thin and seen only under a pointer or with focus inside; the box still scrolls by keyboard and touch."

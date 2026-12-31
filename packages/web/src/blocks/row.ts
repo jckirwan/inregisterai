@@ -171,7 +171,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['react', 'spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
 
   declare spread: string;
   declare align: string;
@@ -221,6 +221,8 @@ export class IrRow extends IrBlock {
   }
 
   protected override update(): void {
+    // A focus ring round the whole box while something in it has focus, as on a card.
+    this.classList.toggle('ir:ir-card-ring', this.getAttribute('react') === 'ring');
     this.#draw();
     holdBox(this, this.space(['boxwidth']), this.space(['boxheight']));
   }

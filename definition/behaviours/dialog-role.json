@@ -1,15 +1,25 @@
 {
   "name": "dialog-role",
   "kind": "behaviour",
-  "purpose": "Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it.",
-  "aliases": ["non-modal-dialog", "popover-dialog", "panel-role"],
+  "purpose": "Makes the atom a dialog that does not hold the page, such as the panel a popover opens, so a screen reader says what it is and what names it. It is named by the button that opens it, and focus may rest on it when it holds nothing to press. It moves no focus itself: put focus-restore with into beside it. With alert it is an alert dialog, a question that waits for its answer, such as a note in a corner of the screen: name it with title and give focus-restore with into, so focus goes to it.",
+  "aliases": ["non-modal-dialog", "popover-dialog", "panel-role", "alert-dialog-role"],
   "targets": { "web": "../../packages/web/src/behaviours/dialog-role.ts" },
   "reads": {
-    "by": { "type": "handle", "press": true, "description": "The part that names the dialog, as @handle.name: the button that opens it." }
+    "by": { "type": "handle", "press": true, "description": "The part that names the dialog, as @handle.name: the button that opens it." },
+    "alert": {
+      "type": "boolean",
+      "description": "It is an alertdialog: a question the person is asked to answer. Give it a way to answer that is a button."
+    },
+    "title": { "type": "handle", "description": "The words that name it, as @handle.name, in place of by, such as the question itself." },
+    "describedby": { "type": "handle", "description": "The words that say more, as @handle.name, read after the name." }
   },
-  "aria": { "control": ["role", "aria-labelledby", "tabindex"] },
+  "aria": { "control": ["role", "aria-labelledby", "tabindex", "aria-describedby"] },
   "wcag": [
     { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The panel says it is a dialog, named by its button." },
-    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus can rest on the panel itself, so opening it can move focus into it in order." }
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "Focus can rest on the panel itself, so opening it can move focus into it in order."
+    }
   ]
 }

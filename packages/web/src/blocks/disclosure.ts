@@ -226,6 +226,8 @@ export class IrDisclosure extends IrBlock {
   /** A person pressed the heading's button: the new setting, told to the page, and the others of its group closed. */
   #turn(open: boolean): void {
     if (this.dataset.irStarted === undefined) this.dataset.irStarted = this.getAttribute('open') ?? '';
+    // Only a part a person pressed open is uncovered with motion, never one drawn open.
+    this.#box!.setAttribute('data-ir-turned', '');
     this.#show(open);
     this.#applied = String(open);
     this.setAttribute('open', this.#applied);

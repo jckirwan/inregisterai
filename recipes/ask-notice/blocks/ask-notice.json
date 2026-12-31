@@ -1,0 +1,79 @@
+{
+  "name": "ask-notice",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A note in a corner of the screen that waits for an answer, such as \"Keep this session open?\". It is an alert dialog: focus goes to it as it shows, a screen reader says the question, and it stays until one of its two buttons is pressed, so nothing is lost by being slow. The page behind it stays usable, and focus goes back where it was once it is answered. Use the toast for news that needs no answer, and the alert window for a question that must be answered before anything else.",
+  "aliases": ["toast-with-answer", "confirm-toast", "alertdialog-notice"],
+  "props": {
+    "shown?": { "type": "boolean", "description": "Whether it shows. The page owns it: it sets it back to false when it hears answer." }
+  },
+  "text": {
+    "question": { "shape": "plain", "required": true, "purpose": "What is asked. It names the note." },
+    "description": { "shape": "plain", "required": false, "purpose": "What happens with each answer." },
+    "accept": { "shape": "plain", "required": true, "purpose": "The words of the yes button." },
+    "decline": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the no button. Focus goes here first, so a press by mistake changes nothing."
+    }
+  },
+  "events": { "answer": { "accepted": "boolean" } },
+  "print": "hidden",
+  "composition": [
+    {
+      "stack": {
+        "look": "notices",
+        "gap": 2,
+        "children": [
+          {
+            "card": {
+              "emphasis": "overlay",
+              "padding": 3,
+              "when": "@props.shown",
+              "behaviours": [
+                { "dialog-role": { "alert": true, "title": "@handle.question", "describedby": "@handle.more" } },
+                { "focus-restore": { "active": "@props.shown", "into": true } }
+              ],
+              "children": [
+                {
+                  "stack": {
+                    "gap": 2,
+                    "children": [
+                      { "text": { "handle": "question", "size": "small", "weight": "medium", "text": "@text.question" } },
+                      {
+                        "text": {
+                          "handle": "more",
+                          "size": "small",
+                          "tone": "muted",
+                          "text": "@text.description",
+                          "when": "@text.description"
+                        }
+                      },
+                      {
+                        "row": {
+                          "gap": 2,
+                          "narrow": "wrap",
+                          "children": [
+                            {
+                              "button": {
+                                "emphasis": "secondary",
+                                "focusfirst": true,
+                                "label": "@text.decline",
+                                "on press": { "raise": { "answer": { "accepted": false } } }
+                              }
+                            },
+                            { "button": { "label": "@text.accept", "on press": { "raise": { "answer": { "accepted": true } } } } }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

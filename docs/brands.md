@@ -470,7 +470,7 @@ Motion is a brand setting, so a brand can make everything snappier or calmer.
 
 A node may also arrive when it first comes into view (`enterOn: view`), and the items of one `each` may arrive one after another (`stagger`, a step of the stagger scale). The a11y gate proves that a person who asked for less motion sees every item at once, still.
 
-Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
+Motion runs only for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move in browsers that support `@starting-style`. Accordions and disclosures are uncovered from the top, and covered again, in browsers that support `::details-content`; what follows takes its place at once. Elsewhere they simply appear. The blocks take their motion from shared utilities in `packages/web/src/styles.css` (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 
 ## Icons
 

@@ -5,6 +5,15 @@
   "purpose": "Three parts one above another with a handle between each pair, such as a preview over a log. Each handle sets the height of the part above it, as a share of the window, by drag or by the Up and Down keys, between limits, and a button on each side does the same. One button, or Enter on a handle, gives the parts their starting heights.",
   "aliases": ["vertical-splitter", "stacked-splitter"],
   "drag": { "does": "share the room between the parts", "instead": "button" },
+  "props": {
+    "firststart?": { "type": "number", "description": "The starting size of the first part, out of 100. Left out, 30." },
+    "secondstart?": {
+      "type": "number",
+      "description": "The starting size of the second part, out of 100. Left out, 30."
+    },
+    "least?": { "type": "number", "description": "The smallest a sized part may be, out of 100. Left out, 15." },
+    "most?": { "type": "number", "description": "The largest a sized part may be, out of 100. Left out, 70." }
+  },
   "text": {
     "firstlabel": {
       "shape": "plain",
@@ -44,8 +53,16 @@
   },
   "slots": ["first", "second", "third"],
   "local": {
-    "first": { "shape": "number", "start": 30, "purpose": "The first part's size, out of 100." },
-    "second": { "shape": "number", "start": 30, "purpose": "The second part's size, out of 100." }
+    "first": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "The first part's size, out of 100. 0 until a person sizes it, and then what the use gives is used."
+    },
+    "second": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "The second part's size, out of 100. 0 until a person sizes it, and then what the use gives is used."
+    }
   },
   "composition": [
     {
@@ -66,7 +83,27 @@
                     "emphasis": "text",
                     "tap": "compact",
                     "label": "@text.firstlesslabel",
-                    "on press": { "set": { "local.first": { "@local.first": "plus", "by": -5, "least": 15 } } }
+                    "on press": [
+                      {
+                        "set": {
+                          "local.first": {
+                            "@local.first": "match",
+                            "to": 0,
+                            "then": { "@props.firststart": "or", "else": 30 },
+                            "else": "@local.first"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.first": {
+                            "@local.first": "plus",
+                            "by": -5,
+                            "least": { "@props.least": "or", "else": 15 }
+                          }
+                        }
+                      }
+                    ]
                   }
                 },
                 {
@@ -80,10 +117,15 @@
                       {
                         "resize-parts": {
                           "part": "@handle.first",
-                          "size": "@local.first",
-                          "least": 15,
-                          "most": 70,
-                          "reset": 30,
+                          "size": {
+                            "@local.first": "match",
+                            "to": 0,
+                            "then": { "@props.firststart": "or", "else": 30 },
+                            "else": "@local.first"
+                          },
+                          "least": { "@props.least": "or", "else": 15 },
+                          "most": { "@props.most": "or", "else": 70 },
+                          "reset": { "@props.firststart": "or", "else": 30 },
                           "down": true
                         }
                       }
@@ -98,7 +140,27 @@
                     "emphasis": "text",
                     "tap": "compact",
                     "label": "@text.firstmorelabel",
-                    "on press": { "set": { "local.first": { "@local.first": "plus", "by": 5, "most": 70 } } }
+                    "on press": [
+                      {
+                        "set": {
+                          "local.first": {
+                            "@local.first": "match",
+                            "to": 0,
+                            "then": { "@props.firststart": "or", "else": 30 },
+                            "else": "@local.first"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.first": {
+                            "@local.first": "plus",
+                            "by": 5,
+                            "most": { "@props.most": "or", "else": 70 }
+                          }
+                        }
+                      }
+                    ]
                   }
                 }
               ]
@@ -118,7 +180,27 @@
                     "emphasis": "text",
                     "tap": "compact",
                     "label": "@text.secondlesslabel",
-                    "on press": { "set": { "local.second": { "@local.second": "plus", "by": -5, "least": 15 } } }
+                    "on press": [
+                      {
+                        "set": {
+                          "local.second": {
+                            "@local.second": "match",
+                            "to": 0,
+                            "then": { "@props.secondstart": "or", "else": 30 },
+                            "else": "@local.second"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.second": {
+                            "@local.second": "plus",
+                            "by": -5,
+                            "least": { "@props.least": "or", "else": 15 }
+                          }
+                        }
+                      }
+                    ]
                   }
                 },
                 {
@@ -132,10 +214,15 @@
                       {
                         "resize-parts": {
                           "part": "@handle.second",
-                          "size": "@local.second",
-                          "least": 15,
-                          "most": 70,
-                          "reset": 30,
+                          "size": {
+                            "@local.second": "match",
+                            "to": 0,
+                            "then": { "@props.secondstart": "or", "else": 30 },
+                            "else": "@local.second"
+                          },
+                          "least": { "@props.least": "or", "else": 15 },
+                          "most": { "@props.most": "or", "else": 70 },
+                          "reset": { "@props.secondstart": "or", "else": 30 },
                           "down": true
                         }
                       }
@@ -150,7 +237,27 @@
                     "emphasis": "text",
                     "tap": "compact",
                     "label": "@text.secondmorelabel",
-                    "on press": { "set": { "local.second": { "@local.second": "plus", "by": 5, "most": 70 } } }
+                    "on press": [
+                      {
+                        "set": {
+                          "local.second": {
+                            "@local.second": "match",
+                            "to": 0,
+                            "then": { "@props.secondstart": "or", "else": 30 },
+                            "else": "@local.second"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.second": {
+                            "@local.second": "plus",
+                            "by": 5,
+                            "most": { "@props.most": "or", "else": 70 }
+                          }
+                        }
+                      }
+                    ]
                   }
                 },
                 {
@@ -160,7 +267,7 @@
                     "emphasis": "text",
                     "tap": "compact",
                     "label": "@text.resetlabel",
-                    "on press": [{ "set": { "local.first": 30 } }, { "set": { "local.second": 30 } }]
+                    "on press": [{ "set": { "local.first": 0 } }, { "set": { "local.second": 0 } }]
                   }
                 }
               ]

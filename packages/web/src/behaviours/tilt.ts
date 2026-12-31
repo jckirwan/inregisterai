@@ -5,7 +5,8 @@ const TURNS: Readonly<Record<string, number>> = { slight: 6, regular: 12 };
 
 /**
  * `tilt`: the atom turns a little toward a mouse or pen over it, and lies flat again as it leaves. With `glare`, a soft light
- * follows the pointer. It is decoration only: nothing is shown, said or done by it, so a keyboard or a finger misses nothing. It
+ * follows the pointer. With `depth`, what the atom holds stands out from it, each further than the one before, and no light is
+ * drawn, since the edge a light is clipped to would press the parts flat. It is decoration only: nothing is shown, said or done by it, so a keyboard or a finger misses nothing. It
  * does nothing for a person who asked for less motion.
  */
 export const behaviour: Behaviour = {
@@ -38,8 +39,9 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         most = TURNS[text(reads['amount'])] ?? TURNS['regular']!;
-        glare = truth(reads['glare']);
-        setAttr(control, 'data-ir-tilt', glare ? 'glare' : '');
+        const depth = truth(reads['depth']);
+        glare = truth(reads['glare']) && !depth;
+        setAttr(control, 'data-ir-tilt', depth ? 'depth' : glare ? 'glare' : '');
       },
       detach() {
         control.removeEventListener('pointermove', onMove);
