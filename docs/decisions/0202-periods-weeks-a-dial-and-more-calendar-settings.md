@@ -16,7 +16,7 @@ A rebuild of other kits' date parts from settings alone could not pick a month, 
 - **Named settings:** `weekdaynames: two`, `notes` (words in a day, also heard), `promptunseen` and `fullwidth`.
 - **Brand settings:** `--day-range-line`, `--day-range-radius`, `--day-refused-text`, `--day-weekend-text` and `--day-today-decoration`, with floors. A closed day stays struck through.
 - **`segment-field` takes `separator`** (slash, dot, hyphen, space) and words for each empty part. An error marks every part as not valid.
-- **A new atom, `dial`:** a slider drawn round, as a ring, a ring of hues or a clock face. No composition can read an angle from a press. The arrow keys, Home, End and Page keys move it, a press sets it, and a drag is never the only way.
+- **A new atom, `dial`:** a slider drawn round, as a ring or a clock face. Its one control is the browser's range input. A ring of hues is `colour-area` (0214). No composition can read an angle from a press. The arrow keys, Home, End and Page keys move it, a press sets it, and a drag is never the only way.
 - **A recipe, `moment-range`:** days, two times, ready ranges and a summary.
 
 ## What stays left out

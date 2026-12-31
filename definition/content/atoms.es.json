@@ -160,9 +160,9 @@
       "name": "colour-field",
       "what": "Elige un color."
     },
-    "colour-panel": {
-      "name": "colour-panel",
-      "what": "Un color con controles y texto.",
+    "colour-area": {
+      "name": "colour-area",
+      "what": "Una forma de elegir parte de un color.",
       "hue": "Tono"
     },
     "field-label": {

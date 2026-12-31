@@ -1,0 +1,7 @@
+{
+  "name": "colour-panel",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "MUI X and Mantine colour pickers and React Aria's colour parts are the nearest matches. It is several colour-area atoms with a text field, the browser's colour control and ready swatches, joined by the block's own state. Put it in a popover to open it from a button. Other channels are more colour-area strips."
+}

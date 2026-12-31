@@ -2,11 +2,10 @@
   "name": "dial",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A value picked round a circle: an angle, a hue, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, and time-field for a time in a form, which a phone shows its own picker for.",
-  "aliases": ["angle-slider", "clock-face", "time-clock", "hue-wheel", "colour-wheel", "circular-slider", "knob"],
+  "purpose": "A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.",
+  "aliases": ["angle-slider", "clock-face", "time-clock", "circular-slider", "knob"],
   "targets": { "web": "../../packages/web/src/blocks/dial.ts" },
-  "control": "div",
-  "alsoMakes": { "input": "A hidden input sends the value with a form, since a circle is no control of the browser's." },
+  "control": "input",
   "props": {
     "field": {
       "type": "string",
@@ -26,8 +25,8 @@
       "description": "Past the greatest comes back to the least, as an angle or a clock does. A clock face always does."
     },
     "look?": {
-      "enum": ["ring", "hues", "clock"],
-      "description": "A plain ring, the default, a ring of hues to pick a hue from 0 to 359, or a clock face with numbers and a hand."
+      "enum": ["ring", "clock"],
+      "description": "A plain ring, the default, or a clock face with numbers and a hand."
     },
     "every?": {
       "type": "number",
@@ -61,5 +60,6 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
-  "print": "hidden"
+  "print": "hidden",
+  "drag": { "does": "turn the thumb round; one press on the face sets it too", "instead": "change" }
 }

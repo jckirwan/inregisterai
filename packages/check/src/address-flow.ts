@@ -266,7 +266,7 @@ function comparedWhole(bind: Bind, shape: (path: string) => Schema | undefined, 
 }
 
 /** The product's controls with an input that a person sets by pressing or picking, never by typing. */
-const PICKED: readonly string[] = ['checkbox', 'radio', 'switch', 'slider', 'colour-field', 'colour-panel'];
+const PICKED: readonly string[] = ['checkbox', 'radio', 'switch', 'slider', 'colour-field', 'colour-area'];
 
 /** Does a person type in this block? A company's own block with an input counts, since its card cannot say otherwise. */
 const types = (card: BlockCard): boolean => (card.control === 'input' || card.control === 'textarea') && !PICKED.includes(card.name);

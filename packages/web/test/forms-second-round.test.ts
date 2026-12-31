@@ -28,7 +28,7 @@ describe('fields and choices, the second round (0214)', () => {
   test('gradient stops are added and taken away, never under two', () => {
     expect(seen.started).toEqual([2, '#000000 0, #ffffff 100']);
     expect(seen.added).toEqual([3, '#000000 0, #808080 50, #ffffff 100']);
-    expect(seen.removed).toEqual([2, true]);
+    expect(seen.removed).toEqual([2, '#000000 0, #ffffff 100']);
   });
   test('a round field, a toned slider and a weighted toggle that is not pressed', () => {
     expect(seen.looks).toEqual({ round: true, tone: 'var(--color-success)', weight: [true, false] });

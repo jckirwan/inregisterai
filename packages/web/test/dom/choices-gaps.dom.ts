@@ -40,7 +40,9 @@ const toggled = block('switch', { label: 'Sound', name: 'sound', onwords: 'On', 
 const slider = block('slider', { field: 'level', name: 'level', min: '0', max: '100', value: '20', nofill: 'true', bigstep: '10' });
 input(slider).dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true }) as unknown as Event);
 
-const panel = block('colour-panel', { name: 'shade', value: '#336699', parts: '["hue","typed","swatches"]', huelabel: 'Hue', typedlabel: 'Value', badwords: 'Not a colour', label: 'Ready colours', swatches: '[{"value":"#ff0000","label":"Red"},{"value":"javascript:1","label":"No"}]', format: 'rgb' });
+const panel = block('colour-area', { value: '#336699', shape: 'strip', label: 'Hue', format: 'rgb' });
+const chip2 = block('colour-area', { value: 'javascript:1', shape: 'chip', label: '', badwords: 'Not a colour' });
+const system = block('colour-field', { name: 'system', field: 'system', value: 'rgb(51, 102, 153)' });
 
 await wait();
 
@@ -53,9 +55,10 @@ console.log(
     toggled: { words: [...toggled.querySelectorAll('[data-ir-trackwords]')].map(one => one.textContent), ring: input(toggled).className.includes('ir-switch-ring') },
     slider: { value: input(slider).value, paint: input(slider).style.getPropertyValue('--ir-paint') },
     panel: {
-      sent: panel.querySelector<HTMLInputElement>('input[type="hidden"]')?.value,
-      hue: panel.querySelector('input[type="range"]')?.getAttribute('aria-valuetext'),
-      swatches: panel.querySelectorAll('[data-ir-swatches] input').length,
+      now: panel.querySelector('[role="slider"]')?.getAttribute('aria-valuetext'),
+      controls: panel.querySelectorAll('input, button, select').length,
+      bad: chip2.querySelector('[role="alert"]')?.textContent,
+      system: system.querySelector('input')?.value,
     },
   }),
 );

@@ -69,21 +69,23 @@ const disabled = { says: off?.getAttribute('aria-disabled'), chosen: off?.queryS
 (target.querySelector('input[type="radio"]') as HTMLInputElement).dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
 await tick();
 
-const panel = made('ir-colour-panel', { parts: '["wheel"]', huelabel: 'Hue', value: '#ff0000' });
+const panel = made('ir-colour-area', { shape: 'ring', label: 'Hue', value: '#ff0000' });
 await tick();
 const ring = panel.querySelector('[role="slider"]');
 press(ring, 'ArrowRight');
 const wheel = { now: ring?.getAttribute('aria-valuenow') };
 
-const gradient = made('ir-gradient-field', { label: 'G', stoplabel: 'Stop', addlabel: 'Add', removelabel: 'Remove', name: 'g' });
+const gradient = made('ir-gradient-field', { label: 'G', stoplabel: 'Stop' });
+let words = '';
+for (const type of ['ir-change', 'change']) gradient.addEventListener(type, event => (words = (event as CustomEvent<{ value: string }>).detail?.value ?? words));
 await tick();
-const sliders = (): number => gradient.querySelectorAll('input[type="range"]').length;
-const sent = (): string => (gradient.querySelector('input[type="hidden"]') as HTMLInputElement).value;
-const started = [sliders(), sent()];
-([...gradient.querySelectorAll('button')].find(one => one.textContent === 'Add') as HTMLButtonElement).click();
-const added = [sliders(), sent()];
-(gradient.querySelector('button[aria-label="Remove Stop 3"]') as HTMLButtonElement).click();
-const removed = [sliders(), (gradient.querySelector('button[aria-label="Remove Stop 1"]') as HTMLButtonElement).hidden];
+const thumbs = (): Element[] => [...gradient.querySelectorAll('[role="slider"]')];
+const started = [thumbs().length, words];
+press(thumbs()[0], 'Insert');
+const added = [thumbs().length, words];
+press(thumbs()[1], 'Delete');
+press(thumbs()[1], 'Delete');
+const removed = [thumbs().length, words];
 
 const field = made('ir-text-field', { label: 'Search', round: 'round' });
 const slider = made('ir-slider', { name: 's', field: 's', tone: 'success' });

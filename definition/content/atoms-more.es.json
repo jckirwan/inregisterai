@@ -97,7 +97,7 @@
     "colourValue": "Valor del color",
     "fillColour": "Color de relleno",
     "lineColour": "Color de línea",
-    "colourPanel": "colour-panel",
+    "colourArea": "colour-area",
     "fieldLabel": "field-label",
     "fieldHint": "field-hint",
     "fieldError": "field-error",

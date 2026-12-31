@@ -15,7 +15,7 @@ A site may say where each screen step starts: `screens` in `inregister.json`, in
 **New atoms**
 
 - `data-tree` draws a tree of any depth from nested data or a JSON object, in rows or columns, with a search field, ticks, moves and rows fetched when opened ([0198](docs/decisions/0198-a-tree-drawn-from-data-is-one-atom.md)). It takes a slot `ends` with `endrows` for blocks at the end of a row ([0216](docs/decisions/0216-marks-rows-and-clocks-take-the-rest.md)). Ticking raises `picked` too.
-- `colour-panel` picks a colour by area, strips, wheel, channels, typed words or swatches ([0195](docs/decisions/0195-choices-sliders-and-colours.md), [0214](docs/decisions/0214-fields-and-choices-second-round.md)). `gradient-field` edits a gradient. Recipe `gradient-editor`.
+- `colour-area` picks part of a colour as a square, a ring of hues or a strip for one channel, and `gradient-field` holds the stops of a gradient on one track ([0214](docs/decisions/0214-fields-and-choices-second-round.md)). Recipes `colour-panel` and `gradient-editor` join them to typed fields, swatches and buttons.
 - `dial`, a value set round a ring, such as an hour or a minute ([0202](docs/decisions/0202-periods-weeks-a-dial-and-more-calendar-settings.md)).
 - `qr-code` and `watermark` ([0204](docs/decisions/0204-bars-rings-spinners-placeholders-a-qr-code-and-a-watermark.md)).
 - `embed` frames another site's content, sandboxed, from the hosts listed in `frameHosts`. IR295 refuses an entry that is not a plain host name ([0209](docs/decisions/0209-slides-pictures-frames-and-files.md)).
@@ -133,7 +133,7 @@ Some asks were left out on purpose. Each record says which, and these come up mo
 
 - Take the release, run `generate` again, and run the check. The registry goes first, then the site.
 - **Settings that fight are refused by every way they can meet** (IR136): through a variant, a setting handed to a composition, or a `match` bind. These passed before. Take one of the two off the use, or ask for another variant. The migration tool does not do this for you.
-- **The names of the new atoms are taken.** A site's own atom or block called `data-tree`, `colour-panel`, `gradient-field`, `dial`, `qr-code`, `watermark`, `embed` or `rich-text-editor` stops the definition from loading, as does its own behaviour with the name of a new one. The check refuses its own helper with the name of a new one (IR319). Rename the site's.
+- **The names of the new atoms are taken.** A site's own atom or block called `data-tree`, `colour-area`, `gradient-field`, `dial`, `qr-code`, `watermark`, `embed` or `rich-text-editor` stops the definition from loading, as does its own behaviour with the name of a new one. The check refuses its own helper with the name of a new one (IR319). Rename the site's.
 - **A page node now has `window`, `pace`, `ease`, `delay`, `keepmounted`, `focusfirst` and `reveal`.** A site's own block with a setting of one of these names must rename it.
 - **A brand is held to new floors.** `--color-text` and `--color-muted` must stand at 4.5 to 1 on `--watermark-ink`. Where a brand is near that on the page, set a fainter `--watermark-ink`. The check names any other setting that fails.
 - A brand file that lists every setting by hand needs `--thickness-hairline`, `--thickness-thin`, `--thickness-thick` and `--thickness-heavy` (IR501). One made of a base and its own changes needs nothing.
