@@ -35,6 +35,15 @@ describe('the least sizes a brand may set (0029, 0030)', () => {
     }
   });
 
+  test('the words of a controlsize step a site adds are held too (0206)', () => {
+    const problems = checkWith(d => {
+      const scale = d.scales['controlsize'] as { steps: (string | number)[] };
+      scale.steps = [...scale.steps, 'xl'];
+      for (const id of ['a', 'b', 'c']) Object.assign(d.brands[id] as Record<string, string>, { '--controlsize-xl': '60px', '--controlsize-text-xl': '10px' });
+    });
+    expect(problems.filter(problem => problem.code === 'IR512').map(problem => problem.where)).toContain('brands/a.css: --controlsize-text-xl');
+  });
+
   test('the floors are the product\'s, held in the check', () => {
     expect(Object.fromEntries(Object.entries(LEAST_SETTINGS).map(([name, least]) => [name, least.pixels]))).toEqual({ '--tap-min': 24, '--text-body': 14, '--text-small': 12, '--controlsize-text-small': 12, '--button-height': 24, '--field-height': 24, '--tip-size': 12, '--row-height': 24, '--tab-height': 24, '--pages-size': 24, '--bar-item-height': 24, '--disclosure-summary-height': 24, '--text-tag': 12, '--button-size-compact': 12, '--text-badge': 12, '--button-size': 12, '--menu-row-size': 12, '--disclosure-size': 12 });
   });

@@ -6,9 +6,7 @@
   "aliases": ["range"],
   "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
   "control": "input",
-  "together": [
-    {"if": "controlsize", "refuses": "tap", "why": "Both set how large the control is."}
-  ],
+  "together": [{ "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." }],
   "props": {
     "controlsize?": "scale:controlsize",
     "bigstep?": {

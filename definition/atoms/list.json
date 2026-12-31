@@ -33,7 +33,11 @@
     "gap?": "scale:space"
   },
   "together": [
-    {"if": "controlsize", "needs": {"look": "pages"}, "why": "It sizes the squares of the pages look. Other lists take size for their words."},
+    {
+      "if": "controlsize",
+      "needs": { "look": "pages" },
+      "why": "It sizes the squares of the pages look. Other lists take size for their words."
+    },
     {
       "if": "markertone",
       "refuses": { "kind": ["bare", "inline"] },

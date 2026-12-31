@@ -69,9 +69,17 @@
     "paddingblock?": "scale:space per screen"
   },
   "together": [
-    {"if": "leastcolumn", "refuses": "min", "why": "Each says how the columns are laid out, so only one of them can."},
-    {"if": "leastcolumn", "refuses": "columns", "why": "Each says how the columns are laid out, so only one of them can."},
-    {"if": "leastcolumn", "refuses": "proportions", "why": "Each says how the columns are laid out, so only one of them can."},
+    { "if": "leastcolumn", "refuses": "min", "why": "Each says how the columns are laid out, so only one of them can." },
+    {
+      "if": "leastcolumn",
+      "refuses": "columns",
+      "why": "Each says how the columns are laid out, so only one of them can."
+    },
+    {
+      "if": "leastcolumn",
+      "refuses": "proportions",
+      "why": "Each says how the columns are laid out, so only one of them can."
+    },
     {
       "if": "sidewidth",
       "needs": { "proportions": ["side:rest", "rest:side"] },

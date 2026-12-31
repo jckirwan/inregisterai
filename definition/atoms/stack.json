@@ -82,8 +82,16 @@
   "slots": ["items"],
   "children": "free",
   "together": [
-    {"if": "boxwidth", "refuses": {"look": ["rail", "notices"]}, "why": "A rail narrows to its symbols and notices keep to the screen, so a width of its own would fight them."},
-    {"if": "boxheight", "refuses": {"height": ["auto", "screen"]}, "why": "Both say how tall the stack is, so only one of them can."},
+    {
+      "if": "boxwidth",
+      "refuses": { "look": ["rail", "notices"] },
+      "why": "A rail narrows to its symbols and notices keep to the screen, so a width of its own would fight them."
+    },
+    {
+      "if": "boxheight",
+      "refuses": { "height": ["auto", "screen"] },
+      "why": "Both say how tall the stack is, so only one of them can."
+    },
     {
       "if": "pin",
       "needs": { "look": "notices" },

@@ -48,9 +48,9 @@
     }
   },
   "together": [
-    {"if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together."},
-    {"if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together."},
-    {"if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together."},
+    { "if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together." },
+    { "if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together." },
+    { "if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together." },
     {
       "if": "fullwidth",
       "needs": "maxwidth",

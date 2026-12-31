@@ -17,7 +17,10 @@
   "targets": { "web": "../../packages/web/src/blocks/bar.ts" },
   "control": "self",
   "props": {
-    "layer?": {"enum": ["bar", "badge"], "description": "Where the bar stands over the page. bar, the default, is above the page and below badges. badge puts it level with badges, so one written after them covers them. Drawers, dialogs and toasts stay above it either way."},
+    "layer?": {
+      "enum": ["bar", "badge"],
+      "description": "Where the bar stands over the page. bar, the default, is above the page and below badges. badge puts it level with badges, so one written after them covers them. Drawers, dialogs and toasts stay above it either way."
+    },
     "at?": {
       "enum": ["end", "center", "start"],
       "description": "Where a bar with hug stands along its edge: with stick it names a corner or the middle of the top or the bottom. Start and end follow the reading direction. The default is end."

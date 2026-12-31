@@ -58,7 +58,11 @@
     "round?": "scale:radius per screen"
   },
   "together": [
-    {"if": "leastwidth", "refuses": "boxwidth", "why": "A box width is one width and a least width lets the card grow, so only one of them can."},
+    {
+      "if": "leastwidth",
+      "refuses": "boxwidth",
+      "why": "A box width is one width and a least width lets the card grow, so only one of them can."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     {
       "if": "wash",
