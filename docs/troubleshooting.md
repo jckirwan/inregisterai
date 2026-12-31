@@ -140,6 +140,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR242 | `"sales-chart-page" types the "rows" of a plot into the page, so the words in it are in no language's content.` | Put the rows, events or resources in the page's content, or take them from an answer, and bind them. See [0180](decisions/0180-one-plot-atom-draws-charts-from-numbers.md) |
 | IR243 | `"bookings-page" lets a schedule be edited with no button in "earlier", "later", "back", "forward", "shorter", "longer", so some of it can only be done by dragging or with keys.` | Put a button in each of the six slots. See [0182](decisions/0182-a-schedule-atom-for-events-by-the-hour.md) |
 | IR244 | `"two-lines-page" draws a series of a plot with no name, so its key and its table cannot say what it is.` | Give `nametwo`, and so on, from words or content, one for each series. |
+| IR283 | `"orders-page" lets a plot be zoomed with no button in "zoomin", "zoomout", "earlier", "later", so some of it can only be done by pinching, dragging or with keys.` | Put a button in each of the four slots. See [0203](decisions/0203-a-plot-draws-more-looks-and-can-be-zoomed.md) |
 
 ### Binding and helpers (IR3xx)
 

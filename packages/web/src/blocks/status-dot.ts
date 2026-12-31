@@ -9,13 +9,13 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
 };
 
 /**
- * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `ring`. Text slot: `label` (required).
+ * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `ring`, `fill`, `round`, which squares the mark, as for a key. Text slot: `label` (required).
  *
  * The three marks differ in shape: a filled dot, a ring, and a ring with a bar through it. Colour is never the only sign.
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring', 'motion'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring', 'motion', 'round'] as const;
 
   declare label: string;
   declare state: string;
@@ -24,6 +24,7 @@ export class IrStatusDot extends IrBlock {
   declare iconsize: string;
   declare ring: string;
   declare motion: string;
+  declare round: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -37,7 +38,7 @@ export class IrStatusDot extends IrBlock {
     const dot = this.inner('span');
     dot.setAttribute('role', 'img');
     dot.setAttribute('aria-label', label);
-    dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ir:rounded-full ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill'])}`;
+    dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ${this.hasAttribute('round') ? '' : 'ir:rounded-full'} ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill', 'round'])}`;
     // A step of the icon scale sizes the mark, and a tone colours it. A tone is held readable on the brand's surfaces.
     const size = this.scaleStep('iconsize', '');
     if (size !== '') {

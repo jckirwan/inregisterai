@@ -121,6 +121,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'chart-series-with-no-name.json': ['IR244'],
   'chart-series-handed-on-with-no-name.json': ['IR244'],
   'schedule-that-only-drags.json': ['IR243'],
+  'chart-that-only-pinches.json': ['IR283'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).

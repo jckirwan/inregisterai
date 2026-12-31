@@ -23,7 +23,8 @@
         "pulse"
       ],
       "description": "With pulse, a ring spreads from the mark while something is going on. Still for a person who asked for less motion."
-    }
+    },
+    "round?": "scale:radius"
   },
   "text": {
     "label": {
