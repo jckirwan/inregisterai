@@ -19,6 +19,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "tone?": "scale:tone",
     "size?": "scale:size",
     "weight?": "scale:weight",
@@ -41,6 +42,8 @@
     }
   },
   "together": [
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     { "if": { "look": "card" }, "refuses": "drawn", "why": "A card draws no dot, so there is no box to draw." },
     {
       "if": "padding",

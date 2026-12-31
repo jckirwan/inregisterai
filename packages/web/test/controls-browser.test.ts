@@ -91,3 +91,22 @@ describe('a disabled radio in a set', () => {
     await page.close();
   });
 });
+
+describe('a controlsize step', () => {
+  test('makes the whole control smaller or larger, never under 24px', async () => {
+    const page = await open();
+    const sizes = (id: string): Promise<number[]> =>
+      page.$eval(`#${id}`, box => {
+        const height = (selector: string): number => (box.querySelector(selector) as HTMLElement).getBoundingClientRect().height;
+        const style = (selector: string): CSSStyleDeclaration => getComputedStyle(box.querySelector(selector) as HTMLElement);
+        return [height('ir-button button'), height('ir-toggle-button button'), height('ir-checkbox label'), height('ir-checkbox input'), height('ir-radio input'), parseFloat(style('ir-switch input').width), parseFloat(style('ir-button button').fontSize), parseFloat(style('ir-checkbox label').fontSize)];
+      });
+    const [small, regular, large] = [await sizes('small'), await sizes('regular'), await sizes('large')];
+    for (let at = 0; at < regular.length; at += 1) {
+      expect(small[at] as number).toBeLessThan(regular[at] as number);
+      expect(large[at] as number).toBeGreaterThan(regular[at] as number);
+    }
+    for (const height of small.slice(0, 3)) expect(height).toBeGreaterThanOrEqual(24);
+    await page.close();
+  });
+});

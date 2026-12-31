@@ -27,6 +27,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason: beside it, or with iconalone in a box shown on focus, under a pointer or on a touch press. Not for a save under way: while the action a press runs is running, the button waits by itself."
     },
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "wash?": "scale:wash",
     "outline?": "scale:edge",
     "iconalone?": {
@@ -35,6 +36,8 @@
     }
   },
   "together": [
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "density", "why": "Both set how tall the control is." },
     {
       "if": { "mark": "filled" },
       "needs": "icon",

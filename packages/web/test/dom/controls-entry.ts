@@ -13,5 +13,9 @@ document.body.innerHTML = `
     <ir-radio id="two" name="pick" value="two" label="Two" disabled="true" reason="Sold out"></ir-radio>
     <ir-radio id="three" name="pick" value="three" label="Three"></ir-radio>
   </form>
+  ${['small', 'regular', 'large'].map(size => {
+    const step = size === 'regular' ? '' : `controlsize="${size}"`;
+    return `<div id="${size}"><ir-button label="Save" ${step}></ir-button><ir-toggle-button label="Bold" ${step}></ir-toggle-button><ir-checkbox label="Box" name="${size}" drawn="true" ${step}></ir-checkbox><ir-radio label="Dot" name="${size}r" value="1" ${step}></ir-radio><ir-switch label="On" name="${size}s" ${step}></ir-switch></div>`;
+  }).join('')}
 `;
 document.body.setAttribute('data-ready', '');

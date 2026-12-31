@@ -72,7 +72,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
 
   declare label: string;
   declare density: string;
@@ -170,7 +170,7 @@ export class IrButton extends IrBlock {
     // With padded, a text button takes the room the brand's buttons have, so only its look is a link's.
     const plain = bare && !this.flag('padded');
     const room = plain && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : plain ? `${NAV_ITEM} ${compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
-    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading'])} ${this.letterCase()}`;
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize'])} ${this.letterCase()}`;
     // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
     const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));
     control.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()}${emphasis === 'secondary' && this.flag('dashed') ? ' ir-edge-dashed' : ''} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
@@ -313,7 +313,7 @@ export class IrButton extends IrBlock {
     const button = this.#control();
     button.type = this.flag('submits') ? 'submit' : 'button';
     const emphasis = this.scaleStep('emphasis', '');
-    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round']);
+    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round', 'controlsize']);
     if (frame === 'square') {
       const bare = emphasis === 'text';
       button.className = `${bare ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`} ir:relative ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2 ${look}`.replace(/\s+/g, ' ').trim();

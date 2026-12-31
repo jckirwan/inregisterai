@@ -23,6 +23,7 @@
     "tracking?": "scale:tracking",
     "gap?": "scale:space",
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "tone?": "scale:tone",
     "track?": "scale:edge",
     "controlplace?": {
@@ -39,6 +40,10 @@
       "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."
     }
   },
+  "together": [
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." }
+  ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." },
     "reason": {

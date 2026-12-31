@@ -924,6 +924,38 @@
           "--ir-thumb": "var(--pick-surface)"
         }
       }
+    },
+    "controlsize": {
+      "purpose": "One control smaller or larger as a whole: its mark or track, its words, its symbol, the room inside it and its height, together. A use with no step is the brand's usual size. No step may be under 24px, the WCAG 2.2 AA floor (record 0029).",
+      "steps": [
+        "small",
+        "large"
+      ],
+      "reads": "--controlsize-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
+      "ramp": true,
+      "minPixels": 24,
+      "owns": [
+        "controlsize"
+      ],
+      "css": {
+        "controlsize": {
+          "--tap-min": "{setting}",
+          "--button-height": "{setting}",
+          "--control-height": "{setting}",
+          "--text-body": "var(--controlsize-text-{step})",
+          "--button-size": "var(--controlsize-text-{step})",
+          "--tick-size": "var(--controlsize-mark-{step})",
+          "--radio-size": "var(--controlsize-mark-{step})",
+          "--switch-width": "var(--controlsize-switch-width-{step})",
+          "--switch-height": "var(--controlsize-switch-height-{step})",
+          "--switch-thumb": "calc(var(--controlsize-switch-height-{step}) - var(--tier-border-width) * 2 - 4px)",
+          "--button-padding-inline": "var(--controlsize-padding-{step})",
+          "--icon-size": "var(--controlsize-icon-{step})"
+        }
+      }
     }
   },
   "renames": [

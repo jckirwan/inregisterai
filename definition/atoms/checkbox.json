@@ -24,6 +24,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "tone?": "scale:tone",
     "size?": "scale:size",
     "weight?": "scale:weight",
@@ -48,6 +49,10 @@
       "description": "The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size."
     }
   },
+  "together": [
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." }
+  ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the checkbox. Pressing the words ticks it too." },
     "reason": {
