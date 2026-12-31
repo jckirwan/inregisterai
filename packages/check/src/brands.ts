@@ -409,7 +409,8 @@ function checkKinds(definition: Definition, out: Problem[]): void {
       if (setting.kind !== undefined && !fromLibrary.has(name)) out.push(error('IR537', `The optional setting "${name}" says a kind, and the scale "${scale}" says it for the step that reads it, so the two could disagree.`, `brands/optional.json: ${name}`, `Take "kind", "least", "most" and "values" off "${name}". The scale "${scale}" holds it.`));
       continue;
     }
-    if (setting.kind === undefined && (fromLibrary.has(name) || readByLibraryScale(definition, name))) continue;
+    // A setting that kinds.json gives a kind, and optional.json a default, has one kind said once.
+    if (setting.kind === undefined && (fromLibrary.has(name) || Object.hasOwn(definition.settingKinds ?? {}, name) || readByLibraryScale(definition, name))) continue;
     const fault = kindFault(setting, definition);
     if (fault !== undefined) {
       out.push(error('IR537', `The optional setting "${name}" ${fault}, so any value could be written for it.`, `brands/optional.json: ${name}`, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));
@@ -419,7 +420,7 @@ function checkKinds(definition: Definition, out: Problem[]): void {
     const at = `brands/kinds.json: ${name}`;
     const scale = said.get(name);
     const optional = ownValue(definition.optionalSettings, name);
-    const where = scale !== undefined ? `the scale "${scale}"` : optional !== undefined && (optional.kind !== undefined || !fromLibrary.has(name)) ? 'brands/optional.json' : undefined;
+    const where = scale !== undefined ? `the scale "${scale}"` : optional?.kind !== undefined ? 'brands/optional.json' : undefined;
     const fault = kindFault(rule, definition, true);
     if (where !== undefined) out.push(error('IR537', `"${name}" has a kind in brands/kinds.json, and ${where} already says it, so the two could disagree.`, at, `Take "${name}" out of brands/kinds.json.`));
     else if (fault !== undefined) out.push(error('IR537', `The setting "${name}" ${fault}, so any value could be written for it.`, at, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));

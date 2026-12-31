@@ -1,0 +1,47 @@
+{
+  "name": "list-files",
+  "kind": "behaviour",
+  "purpose": "Tells the page what files a file field holds, each time that changes: each one's name and how much of it is sent. It raises list, and the page draws the list from blocks of its own, with a file-preview for a picture. A file larger than maxsize is taken out, and the event says how many were. No file is kept in state.",
+  "aliases": [
+    "chosen-files",
+    "upload-queue",
+    "max-file-size"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/list-files.ts"
+  },
+  "attachesTo": [
+    "input"
+  ],
+  "reads": {
+    "maxsize": {
+      "type": "number",
+      "description": "The largest each file may be, in megabytes of a million bytes. Left out, any size. The backend must check it again."
+    },
+    "sent": {
+      "type": "number",
+      "description": "How much of the whole send has gone, out of 100, when the site's own code uploads and knows. Each file is given its part of it by size, in turn. Left out, no file is said to be sending."
+    }
+  },
+  "raises": {
+    "list": {
+      "files": [
+        {
+          "key": "string",
+          "at": "number",
+          "name": "string",
+          "sending": "boolean",
+          "sent": "number"
+        }
+      ],
+      "refused": "number"
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "3.3.1",
+      "name": "Error Identification",
+      "how": "The event says how many files were too large, so the page can say so in words."
+    }
+  ]
+}

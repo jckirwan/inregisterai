@@ -21,7 +21,46 @@ Name the target in `inregister.json`:
 | `wordpress/words/<language>.json` | The words such HTML may have that are the definition's own |
 | `wordpress/saved-html.tests.json`, `wordpress/values-hash.tests.json`, `wordpress/signature.tests.json` | Cases for the plugin's own tests |
 
+## From a registry
+
+A registry serves the same files, so a plugin can follow a design instead of copying files by hand. Reading is open, as for pages and the stylesheet. A [project](registry.md#projects) asks for its key.
+
+```sh
+curl https://registry.example/wordpress/index.json
+# {"files":{"blocks.json":"3f2a...","themes/a.json":"9c01...", ...}}
+curl -H 'If-None-Match: "9c01..."' https://registry.example/wordpress/themes/a.json  # 304 while it is the same
+```
+
+- Fetch the list, then each file whose hash differs from the one you hold.
+- To hear of a change, follow the `wordpress` key on [`/live`](registry.md#routes). Its value is the list, and it is sent only when a file changed. A plugin in PHP with no socket asks for the list from a scheduled task.
+- A file fetched while a change lands may be newer than your list. Its `ETag` says which bytes you got. Fetch the list again until every tag matches.
+
 They need WordPress 6.6 or later, for version 3 of `theme.json`. That is a default, not a decision: which versions a plugin supports is still open.
+
+## Check and generate in a browser
+
+The release has the check and the generator as one file for a browser, `web/tools.js` (`@inregisterai/release/tools`). So a settings page of a plugin can check a definition and write these files with no Node on the machine ([record 0190](decisions/0190-the-check-and-the-generator-run-in-a-browser.md)).
+
+```js
+import { checkFiles, generateFiles } from '@inregister/release/tools';
+
+// Every file of the definition and of the release's library folder, by its path: text, or bytes for a font or a picture.
+const files = {
+  'definition/inregister.json': manifest, // its "library" is "../library"
+  'library/library.json': libraryNote,
+  // ...
+};
+const problems = checkFiles(files, { definition: 'definition' });
+const written = generateFiles(files, { definition: 'definition', out: 'generated' }); // [{ path, content }]
+```
+
+- It is the code the command line runs, so it says the same and writes the same bytes. A test compares every file in Chromium with Node's.
+- `generate` does not check. Check first, and keep nothing when there is an error.
+- It reads and writes nothing else and asks nothing of the network.
+- Serve the file from the page's own origin. It is about 2 MB, so load it only on the page that needs it.
+- A browser has no installed packages. So the release your definition names must be among the files.
+
+The words `wordpress/words/<language>.json` has for dates and numbers come from a fixed list in the product, not from the machine, so every machine writes the same file. It has the widely used languages. For one it does not have, a block that writes a date or a number is drawn by the reader's browser.
 
 ## Which compositions are offered
 
@@ -301,6 +340,12 @@ Then put your own content in each place, such as the paragraphs in a slot. That 
 
 On the page, call `drawBlocks` with the same values, language and region, as [using it in a site](using-in-a-site.md#blocks-in-a-page-of-your-own) shows. Write the values into the page with `wp_json_encode` and `JSON_HEX_TAG`, or a `</script>` in a word ends the script.
 
+**Read the page's data only from `script[id="..."]`, never with `getElementById`.** A writer can give any element of a post an `id`, and one with your data's `id` that stands first in the page is the one `getElementById` gives. Then the page draws from what the writer typed.
+
+```js
+const data = JSON.parse(document.querySelector('script[id="inregister-blocks"]').textContent);
+```
+
 ### Before you show any saved HTML
 
 1. Never lower the right. It is `unfiltered_html`, not `publish_posts` or `edit_posts`.
@@ -358,7 +403,7 @@ Ask from a scheduled task, never while a reader waits, and never with a post tha
 
 ## A brand in WordPress's own blocks
 
-`themes/<brand>.json` has the brand's colours, fonts, text sizes and spaces as presets, and the look of the page, headings, links and buttons. Each value is the live setting with this build's value behind it, such as `var(--color-action, #2447F9)`. So on a page that has the brand's stylesheet, a brand change and a dark side reach WordPress's own blocks with no new file.
+`themes/<brand>.json` has the brand's colours, fonts, text sizes and spaces as presets, and the look of the page, headings, links and buttons. Each value is the live setting with this build's value behind it, such as `var(--color-action, #2447F9)`. A font is read under the name the stylesheet writes it, such as `var(--ir-font-body, system-ui, sans-serif)`. So on a page that has the brand's stylesheet, a brand change and a dark side reach WordPress's own blocks with no new file.
 
 Use it as a style variation in a theme's `styles/` folder, or hand it to WordPress with the `wp_theme_json_data_theme` filter.
 

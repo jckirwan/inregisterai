@@ -24,7 +24,7 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options', 'notices', 'sections', 'label-resting', 'label-raised'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options', 'notices', 'sections', 'label-resting', 'label-raised', 'tree'] as const;
 
 /**
  * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
@@ -95,6 +95,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   sections: SECTIONS,
   'label-resting': RESTING,
   'label-raised': RAISED,
+  tree: 'ir:ir-tree-items',
 };
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`. Slot: `items` (its children). */

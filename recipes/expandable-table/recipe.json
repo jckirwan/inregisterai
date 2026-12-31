@@ -1,0 +1,7 @@
+{
+  "name": "expandable-table",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Rows that open in place. The button is in the row, so it is found by Tab."
+}

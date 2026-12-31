@@ -24,6 +24,7 @@ import { closestIn } from './lookup.ts';
  *       control that saves and cannot be held
  * IR159 the keys of a `shortcut` hold none of Mod, Control, Alt or Meta, or are not keys, so a letter typed on its own
  *       would press the button (WCAG 2.1.4)
+ * IR163 a behaviour is given chosen values without the setting that keeps them, or told Tab takes one of several
  * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
  *       as tabs without one panel per tab
  *
@@ -131,6 +132,15 @@ function partsByHandle(card: Card): ReadonlyMap<string, CompositionNode> {
   return found;
 }
 
+const LOOPS_PROPS = new WeakMap<Card, boolean>();
+
+/** Whether a loop on the card is called `props`, so a path starting so may be its item. Worked out once for each card. */
+function namesALoopProps(card: Card): boolean {
+  let found = LOOPS_PROPS.get(card);
+  if (found === undefined) LOOPS_PROPS.set(card, (found = [...nodesOf(card.composition ?? [])].some(one => one.as === 'props')));
+  return found;
+}
+
 /** The handle a bind points at, as `handle.<name>`. */
 const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && !isShaped(value) ? value.$bind.slice('handle.'.length) : undefined);
 
@@ -187,6 +197,7 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
       return;
     }
     checkFit(visit, atom, use, behaviour, here, out);
+    checkKept(card.name, use, behaviour, here, out);
     if (behaviour.name === 'skip-offscreen') checkSkipped(visit, atom, here, out);
     if (behaviour.name === 'hold-together') checkHeldTogether(visit, atom, here, out);
     if (behaviour.name === 'open-by-itself') checkByItself(visit, use, here, out);
@@ -212,6 +223,22 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
     }
     checkNeeds(visit, atom, use, behaviour, uses, here, out);
   });
+}
+
+/** A list of values a behaviour keeps, and the setting that makes it keep them. */
+const KEPT_BY: Readonly<Record<string, string>> = { chosen: 'multiple', selected: 'select', ticked: 'tick' };
+
+/** IR163: a list given without its setting is read by nothing, and Tab takes nothing where several may be chosen. */
+function checkKept(by: string, use: BehaviourUse, behaviour: BehaviourCard, here: string, out: Problem[]): void {
+  const given = use.with ?? {};
+  for (const [list, setting] of Object.entries(KEPT_BY)) {
+    if (behaviour.reads?.[list]?.type !== 'list' || !Object.hasOwn(given, list)) continue;
+    if (Object.hasOwn(given, setting) && ownValue(given, setting) !== false) continue;
+    out.push(error('IR163', `"${by}" gives "${behaviour.name}" "${list}" without "${setting}", so the list is never read.`, `${here}.with.${list}`, `Give "${behaviour.name}" "${setting}", or take "${list}" off.`));
+  }
+  if (ownValue(given, 'tabtakes') === true && ownValue(given, 'multiple') === true) {
+    out.push(error('IR163', `"${by}" gives "${behaviour.name}" both "tabtakes" and "multiple". Tab takes one choice, not several.`, `${here}.with.tabtakes`, 'Take "tabtakes" off.'));
+  }
 }
 
 /** The looks of a card that leave no room round what it holds, or draw a panel that opens over the page. */
@@ -404,7 +431,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
     if (isBind(value)) {
       const shape = bindShape(scope, value, at, out);
       const kind = shape?.type;
-      if (kind !== undefined && kind !== read.type && !(read.type === 'number' && kind === 'integer') && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
+      if (kind !== undefined && kind !== read.type && !(read.type === 'list' && kind === 'array') && !(read.type === 'number' && kind === 'integer') && !(read.type === 'string' && (kind === 'number' || kind === 'integer'))) out.push(error('IR151', `"${card.name}" hands "${behaviour.name}" the value at "${value.$bind}" as "${name}", which is a ${String(kind)}, not a ${read.type}.`, at, `Bind "${name}" to a ${read.type}.`));
       continue;
     }
     // A shared word fits a read of words: a string with no fixed list of values (#227). The text check finds a word that is missing.
@@ -413,7 +440,7 @@ function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: B
       continue;
     }
     const kind = typeof value;
-    const fits = read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
+    const fits = read.type === 'list' ? Array.isArray(value) && value.every(one => typeof one === 'string') : read.type === 'string' ? kind === 'string' && (read.enum === undefined || read.enum.includes(value as string)) : kind === read.type;
     if (fits && behaviour.name === 'shortcut' && name === 'keys' && !isShortcut(value as string)) out.push(error('IR159', `"${card.name}" gives "shortcut" the keys "${String(value)}", which do not hold Mod, Control, Alt or Meta with one other key. A key on its own would press the button while a person types or speaks.`, at, 'Write one of Mod, Control, Alt or Meta, then "+" and the key, such as "Mod+K". Mod is Control, or Command on a Mac.'));
     if (!fits) out.push(error('IR151', `"${card.name}" gives "${behaviour.name}" ${JSON.stringify(value)} as "${name}", which does not fit.`, at, read.enum !== undefined ? `Use one of ${quoteList(read.enum)}.` : `Give a ${read.type}, or bind it.`));
   }
@@ -470,7 +497,9 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     const setsFalse = isBind(value) && falseSetters(definition, card).has(value.$bind);
     // A value the page passes in is the page's to set back. A press inside that raises one of the composition's own events asks
     // the page to, as a toast's close button does (#226).
-    const asksPage = isBind(value) && value.$bind.startsWith('props.') && card.kind === 'composition' && card.level !== 'page' && [...nodesOf([node])].some(one => one !== node && stepsOf(one.on?.['press']).some(ref => typeof ref === 'object' && ref !== null && 'raise' in ref && ownValue(card.events, ref.raise) !== undefined));
+    // One of a list the page keeps is put away by the page taking it out of the list (0187), so it is on for as long as it is drawn.
+    const listed = value === true && isBind(node.each) && node.each.$bind.startsWith('props.');
+    const asksPage = (listed || (isBind(value) && value.$bind.startsWith('props.') && !namesALoopProps(card))) && card.kind === 'composition' && card.level !== 'page' && [...nodesOf([node])].some(one => one !== node && stepsOf(one.on?.['press']).some(ref => typeof ref === 'object' && ref !== null && 'raise' in ref && ownValue(card.events, ref.raise) !== undefined));
     if (!dismissed && !setsFalse && !asksPage) {
       out.push(
         error(

@@ -1,0 +1,27 @@
+{
+  "story": "An AI tool gave a list its chosen values but not \"multiple\", so the list never reads them.",
+  "entries": [
+    {
+      "name": "fruit-list",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A list of fruit.",
+      "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the list." } },
+      "composition": [
+        {
+          "use": "stack",
+          "slots": { "items": [
+            { "use": "text", "handle": "name", "text": { "text": { "$bind": "text.label" } } },
+            {
+              "use": "stack",
+              "behaviours": [
+                { "use": "pick-option", "with": { "labelledby": { "$bind": "handle.name" }, "chosen": ["a"] } },
+                { "use": "roving-focus" }
+              ]
+            }
+          ] }
+        }
+      ]
+    }
+  ]
+}

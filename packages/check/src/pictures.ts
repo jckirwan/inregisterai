@@ -3,6 +3,8 @@ import type { CompositionNode, Definition } from '@inregister/definition';
 import { isSitePath } from '@inregister/definition/address';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { feedsFor } from './feeds.ts';
+import type { Feed } from './feeds.ts';
 import { allCards } from './walk.ts';
 import type { Card } from './walk.ts';
 
@@ -129,6 +131,7 @@ export function checkPictures(definition: Definition): Problem[] {
   for (const card of allCards(definition)) {
     for (const use of imageUses(card)) checkUse(definition, use, hosts, out);
   }
+  checkHandedOn(definition, feedsFor(definition, (block, name) => name === 'picture' && PICTURE_BLOCKS.includes(block.name), out), hosts, out);
   return out;
 }
 
@@ -156,20 +159,54 @@ function checkUse(definition: Definition, use: Use, hosts: readonly string[], ou
     out.push(error('IR826', `"${use.card.name}" gives "${block}" a picture ${how}. A picture's address may come only from content (0031) or from the answer of a call the page names (0048).`, `${at}.picture`, 'Bind "picture" straight to content or to a call\'s answer, such as { "$bind": "content.photo" } or { "$bind": "data.member.photo" }, with no helper. In a composite, take it in a setting and let the page bind that setting.'));
     return;
   }
-  if (from.path === undefined || !isPage(use.card) || use.card.content === undefined || use.card.content.handedIn === true) return;
-  const key = use.card.content.key;
+  if (from.path !== undefined) checkContent(definition, use.card, from.path, hosts, out);
+}
+
+/** IR827 and IR828 on every picture a page's content holds at a path. */
+function checkContent(definition: Definition, card: Card, path: readonly string[], hosts: readonly string[], out: Problem[]): void {
+  if (!isPage(card) || card.content === undefined || card.content.handedIn === true) return;
+  const key = card.content.key;
   for (const language of definition.manifest.languages) {
     const file = `content/${key}.${language}.json`;
-    for (const found of valuesAt(ownValue(ownValue(definition.content, key), language), from.path)) {
+    for (const found of valuesAt(ownValue(ownValue(definition.content, key), language), path)) {
       if (typeof found.value !== 'object' || found.value === null) continue;
       const { src, alt } = found.value as { src?: unknown; alt?: unknown };
       const why = typeof src !== 'string' ? 'is missing' : isSitePath(src.trim()) ? undefined : pictureAddressProblem(src, hosts);
       if (why !== undefined) {
-        out.push(error('IR827', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has an address that ${why}.`, `${file}: ${found.at}.src`, hosts.length === 0 ? 'Use a path on this site that starts with one "/", add the picture\'s host to "pictureHosts" in inregister.json, or register the image and draw it by name.' : `Use a path on this site that starts with one "/", or an https: address on ${quoteList(hosts)}, or add the host to "pictureHosts" in inregister.json.`));
+        out.push(error('IR827', `The picture at "${found.at}" in the "${language}" content of "${card.name}" has an address that ${why}.`, `${file}: ${found.at}.src`, hosts.length === 0 ? 'Use a path on this site that starts with one "/", add the picture\'s host to "pictureHosts" in inregister.json, or register the image and draw it by name.' : `Use a path on this site that starts with one "/", or an https: address on ${quoteList(hosts)}, or add the host to "pictureHosts" in inregister.json.`));
       }
       if (typeof alt !== 'string' || alt.trim() === '') {
-        out.push(error('IR828', `The picture at "${found.at}" in the "${language}" content of "${use.card.name}" has no alt text.`, `${file}: ${found.at}.alt`, `Add "alt" beside "src": plain words in ${language} that say what the picture shows. A picture from content always has alt text.`));
+        out.push(error('IR828', `The picture at "${found.at}" in the "${language}" content of "${card.name}" has no alt text.`, `${file}: ${found.at}.alt`, `Add "alt" beside "src": plain words in ${language} that say what the picture shows. A picture from content always has alt text.`));
       }
     }
+  }
+}
+
+/** The same rules where a page hands a picture from its content to a card that draws it, or draws each of a list of them. */
+function checkHandedOn(definition: Definition, feedsOf: (card: Card) => readonly Feed[], hosts: readonly string[], out: Problem[]): void {
+  for (const card of allCards(definition)) {
+    if (!isPage(card)) continue;
+    const visit = (nodes: readonly CompositionNode[], loops: Readonly<Record<string, ContentPath>>): void => {
+      for (const node of nodes) {
+        let inner = loops;
+        if (isBind(node.each) && typeof node.as === 'string') {
+          const list = contentPath(node.each.$bind, loops);
+          const from = !isShaped(node.each) && SOURCES.includes(list.head) ? (list.head as Source) : undefined;
+          inner = { ...loops, [node.as]: from === undefined ? undefined : { head: from, path: list.path === undefined ? undefined : [...list.path, '[]'] } };
+        }
+        const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+        if (used !== undefined && !isPage(used)) {
+          for (const feed of feedsOf(used)) {
+            const [name = '', ...rest] = feed.path;
+            const value = ownValue(node.props, name);
+            if (!isBind(value) || isShaped(value)) continue;
+            const from = contentPath(value.$bind, inner);
+            if (from.head === 'content' && from.path !== undefined) checkContent(definition, card, [...from.path, ...rest], hosts, out);
+          }
+        }
+        for (const [, children] of childLists(node)) visit(children, inner);
+      }
+    };
+    visit(card.composition ?? [], {});
   }
 }

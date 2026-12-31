@@ -202,3 +202,16 @@ describe('a brand as theme.json data', () => {
     expect(sample<Theme>('themes/a.json').settings.spacing.spacingSizes.map(one => one.slug).slice(0, 4)).toEqual(['0', '1', '1-5', '2']);
   });
 });
+
+describe('a font in theme.json and in the stylesheet', () => {
+  test('is read in theme.json under the name the stylesheet writes it under', () => {
+    const css = String(generate({ ...SAMPLE, manifest: { ...SAMPLE.manifest, targets: ['web', 'wordpress'] } }).find(file => file.path === 'web/brands.css')?.content);
+    for (const id of SAMPLE.manifest.brands) {
+      const theme = JSON.stringify(sample<object>(`themes/${id}.json`));
+      expect(theme).not.toContain('var(--font-');
+      const read = [...new Set([...theme.matchAll(/var\((--ir-font-[a-z0-9-]+)/g)].map(match => match[1]!))];
+      expect(read).toContain('--ir-font-body');
+      for (const name of read) expect(css).toContain(`${name}:`);
+    }
+  });
+});

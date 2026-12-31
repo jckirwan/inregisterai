@@ -74,7 +74,8 @@ async function run(registry: StandIn | undefined) {
   const body = code.replace(/^import .*$/m, '');
   await new AsyncFunction('ir', 'document', 'fetch', 'setTimeout', body)(
     ir,
-    { getElementById: (id: string) => elements[id] },
+    // The guide asks by element name and id, such as `script[id="options"]`.
+    { querySelector: (selector: string) => elements[/\[id="([^"]+)"\]/.exec(selector)?.[1] ?? ''] },
     async () => ({ json: async () => built() }),
     (then: () => void) => void timers.push(then),
   );

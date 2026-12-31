@@ -5,9 +5,10 @@
  *
  * `written.json` is what each atom writes, read off its drawings by `bun run saved-html`. Nothing in it is typed by hand.
  */
-import { BREAKPOINT_NAMES, childLists } from '@inregister/definition';
+import { BREAKPOINT_NAMES, childLists, ownValue } from '@inregister/definition';
 import type { BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { webBundle } from './web.ts';
+import platformList from './platform-words.json';
 import written from './written.json';
 
 /** The same expression as `placementOf` in the web target's `saved-html.ts`. A test holds them to one. */
@@ -159,21 +160,18 @@ export function savedHtmlRules(definition: Definition, offered: readonly BlockCa
   };
 }
 
-/** Words the platform writes for a language: the names of months and days, large numbers, spans of time. */
-function platformWords(language: string, units: readonly string[]): string[] {
-  const texts: string[] = [];
-  const days = [...Array.from({ length: 12 }, (_, month) => Date.UTC(2024, month, 1, 9)), ...Array.from({ length: 7 }, (_, day) => Date.UTC(2024, 0, day + 1, 9))];
-  for (const style of ['long', 'short'] as const) {
-    for (const time of days) {
-      texts.push(new Intl.DateTimeFormat(language, { day: 'numeric', month: style, weekday: style, year: 'numeric', hour: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(time));
-      texts.push(new Intl.DateTimeFormat(language, { month: style, year: 'numeric', timeZone: 'UTC', calendar: 'gregory' }).format(time));
-    }
-    for (const size of [1e3, 2e3, 1e6, 2e6, 1e9, 2e9, 1e12, 2e12]) texts.push(new Intl.NumberFormat(language, { notation: 'compact', compactDisplay: style }).format(size));
-    for (const unit of ['second', 'minute', 'hour', 'day', 'week', 'month', 'quarter', 'year'] as const) for (const count of [-2, -1, 0, 1, 2]) texts.push(new Intl.RelativeTimeFormat(language, { numeric: 'auto', style }).format(count, unit));
-    for (const type of ['conjunction', 'disjunction'] as const) texts.push(new Intl.ListFormat(language, { type, style }).format(['1', '2', '3']));
-    for (const unit of ['hour', 'minute', ...units]) for (const count of [1, 2]) texts.push(new Intl.NumberFormat(language, { style: 'unit', unit, unitDisplay: style }).format(count));
-  }
-  return texts;
+/**
+ * Words the platform writes for a language: the names of months and days, large numbers, spans of time, and the units a
+ * formatter names. They come from a fixed list (0190) and never from the machine that runs this, so every machine writes
+ * the same file. A language the list does not have gets none, and its dates and numbers are drawn by the reader's browser.
+ */
+function platformWords(language: string, units: readonly string[]): string {
+  const known = ownValue(platformList as Readonly<Record<string, { base: string; per: string; units: Readonly<Record<string, string>> }>>, language.split('-')[0]?.toLowerCase() ?? '');
+  if (known === undefined) return '';
+  return [known.base, ...['hour', 'minute', ...units].flatMap(unit => {
+    const parts = unit.split('-per-');
+    return [...parts.map(part => ownValue(known.units, part) ?? ''), parts.length > 1 ? known.per : ''];
+  })].join(' ');
 }
 
 /** The definition's own texts for a language, and the platform's words. */
@@ -187,6 +185,6 @@ export function savedHtmlWords(definition: Definition, offered: readonly BlockCa
   const platform = new Set<string>();
   // A unit a use names itself, over its formatter, is not known here, so its block is drawn in the reader's browser.
   const units = Object.values(definition.formatters ?? {}).flatMap(one => (one.kind === 'unit' && one.unit !== undefined ? [one.unit] : []));
-  for (const text of platformWords(language, units)) for (const run of text.match(/[\p{L}\p{M}]+/gu) ?? []) platform.add(run);
+  for (const run of platformWords(language, units).split(' ')) if (run !== '') platform.add(run);
   return { texts: [...texts].sort(), platform: [...platform].sort() };
 }

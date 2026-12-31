@@ -1680,6 +1680,7 @@ ir-card.ir\:bg-ir-chosen-surface {
   color: var(--color-disabled);
   box-shadow: none;
   cursor: not-allowed;
+  --ir-cursor: not-allowed;
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
@@ -2008,7 +2009,7 @@ input[type='range'][data-ir-disabled] {
   & ir-option {
     min-height: var(--row-height);
     width: 100%;
-    cursor: pointer;
+    cursor: var(--ir-cursor, pointer);
     align-items: center;
     gap: var(--space-2);
     border-radius: var(--radius-control);
@@ -2019,7 +2020,8 @@ input[type='range'][data-ir-disabled] {
     &:not([hidden]) {
       display: flex;
     }
-    &:is(:hover, [aria-selected='true']) {
+    /* Where several may be chosen, the fill is the active choice and a tick says which are chosen. */
+    &:is(:hover, [aria-selected='true']:not([data-ir-picked]), [data-ir-active]) {
       background-color: var(--highlight-surface);
     }
   }
@@ -2029,6 +2031,34 @@ input[type='range'][data-ir-disabled] {
     & > ir-text {
       padding: var(--space-1) var(--space-2);
     }
+  }
+}
+
+/*
+ * The items of a tree that keeps what is selected or ticked (tree-keys), as the stack's tree look draws them. A selected one has
+ * the soft fill and heavier words. One that can be ticked has a box before its words: filled inside its edge when ticked, a bar
+ * when mixed. The box is pressed by the room before the words, at least 24px wide. Kept to four rules, for the sheet's budget.
+ */
+@utility ir-tree-items {
+  & [aria-selected='true'] {
+    background-color: var(--highlight-surface);
+    font-weight: 600;
+  }
+  & [aria-checked]::before {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: var(--tick-size);
+    height: var(--tick-size);
+    border: var(--tier-border-width) solid var(--pick-line);
+    border-radius: var(--tick-radius);
+  }
+  & [aria-checked='true']::before {
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--tier-border-width) var(--pick-surface);
+  }
+  & [aria-checked='mixed']::before {
+    background: linear-gradient(var(--color-action) 0 0) center / 60% var(--tick-mark-width) no-repeat;
   }
 }
 

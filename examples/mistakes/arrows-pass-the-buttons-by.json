@@ -1,0 +1,52 @@
+{
+  "story": "An AI tool made a tool row with arrow keys and wrapped each button in a row of its own, so the arrows reach none of them.",
+  "entries": [
+    {
+      "name": "format-bar",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Buttons that format words.",
+      "text": {
+        "bold": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Makes bold."
+        },
+        "italic": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Makes italic."
+        }
+      },
+      "composition": [
+        {
+          "stack": {
+            "behaviours": [
+              "roving-focus"
+            ],
+            "children": [
+              {
+                "row": [
+                  {
+                    "button": {
+                      "label": "@text.bold"
+                    }
+                  }
+                ]
+              },
+              {
+                "row": [
+                  {
+                    "button": {
+                      "label": "@text.italic"
+                    }
+                  }
+                ]
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

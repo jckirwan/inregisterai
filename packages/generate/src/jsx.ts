@@ -101,7 +101,7 @@ const REACT_VERSIONS = [
 export function jsxTypes(definition: Definition): string {
   const cards = Object.values(definition.entries)
     .filter(card => card.kind === 'coded')
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const lines: string[] = [
     `// ${GENERATED_NOTE}`,
     "import type { DetailedHTMLProps, HTMLAttributes } from 'react';",

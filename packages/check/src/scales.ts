@@ -1,11 +1,11 @@
 import { TICKS } from './tick-floors.ts';
 import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import { leastFor } from './contrast.ts';
-import type { CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
+import type { Bind, CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { allCards, walkCard } from './walk.ts';
-import type { Card } from './walk.ts';
+import { allCards, quietShape, walkCard } from './walk.ts';
+import type { Card, Scope } from './walk.ts';
 
 /**
  * Scales: the named steps a per-use look may take (0024).
@@ -556,6 +556,18 @@ const TEXT_SURFACES = ['--color-surface', '--field-surface', '--color-raised', '
 /** The data colours: the steps of the tone scale that are not text by default. */
 const isData = (step: string): boolean => /^data-\d+$/.test(step);
 
+/** The data colours a bound tone can give: what `tone-for` picks, what `match` and `or` were handed, or what its shape lists. */
+function boundSteps(scope: Scope, bind: Bind, data: readonly string[]): readonly string[] {
+  if (bind.via === 'tone-for') return data;
+  const handed = (value: unknown): readonly string[] => (isBind(value) ? boundSteps(scope, value, data) : data.filter(step => step === value));
+  if (bind.via === 'match') return [...new Set([...handed(bind.args?.['then']), ...handed(bind.args?.['else'])])];
+  if (bind.via === 'or') return [...new Set([...boundSteps(scope, { $bind: bind.$bind }, data), ...handed(bind.args?.['else'])])];
+  const shape = quietShape(scope, bind);
+  // A card's own setting that takes the tone scale is held where the card is used, with what the use writes.
+  if (shape?.enum === undefined || (bind.via === undefined && shape.scale === 'tone' && /^props\.[^.]+$/.test(bind.$bind))) return [];
+  return data.filter(step => shape.enum?.includes(step));
+}
+
 /**
  * IR513: a data colour used as words, or as a toggle button's symbol, where it is not readable. A data colour is always allowed as a fill with its own text colour.
  * As the colour of words it must reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand. A tone bound to data through `tone-for`
@@ -605,10 +617,10 @@ export function checkDataText(definition: Definition): Problem[] {
         const shape = (block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone')) || (name === 'tone' && TICKS.includes(block?.name ?? ''));
         const least = leastFor(definition, shape ? 3 : 4.5);
         if (isBind(value)) {
-          if (value.via !== 'tone-for') continue;
-          const bad = dataSteps.filter(step => fails(step, least).length > 0);
+          const bad = boundSteps(visit.scope, value, dataSteps).filter(step => fails(step, least).length > 0);
           if (bad.length > 0) {
-            out.push(error('IR513', `"${card.name}" colours words with a tone chosen by "tone-for", which can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use tone-for on a fill (a badge, an avatar, a dot) where every data colour is allowed, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
+            const chosen = value.via === 'tone-for' ? 'a tone chosen by "tone-for", which' : `the tone at "${value.$bind}", which`;
+            out.push(error('IR513', `"${card.name}" colours words with ${chosen} can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use data colours on a fill (a badge, an avatar, a dot) where every one is allowed, offer only tones such as "text", "muted" or "action" here, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
           }
           continue;
         }

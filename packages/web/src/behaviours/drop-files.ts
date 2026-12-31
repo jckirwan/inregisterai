@@ -26,7 +26,7 @@ export const behaviour: Behaviour = {
     const input = (): HTMLInputElement | undefined => {
       const part = partAt(element, field);
       const control = part === null ? undefined : context.controlOf(part);
-      return control instanceof HTMLInputElement && control.type === 'file' && !control.disabled ? control : undefined;
+      return control instanceof HTMLInputElement && control.type === 'file' && !control.disabled && control.getAttribute('aria-disabled') !== 'true' ? control : undefined;
     };
     const say = (now: boolean): void => {
       if (now === over) return;

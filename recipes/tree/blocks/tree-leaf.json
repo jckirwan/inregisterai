@@ -24,6 +24,7 @@
               "emphasis": "text",
               "align": "start",
               "icon": "@props.icon",
+              "value": "@props.value",
               "label": "@text.label",
               "on press": { "raise": { "pick": { "value": "@props.value" } } }
             }

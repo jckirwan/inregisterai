@@ -2,8 +2,8 @@
   "name": "combobox",
   "level": "block",
   "kind": "composition",
-  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.",
-  "aliases": ["typeahead", "autocomplete-field", "searchable-select", "no-results"],
+  "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. Page Up and Page Down move by a listful, and the list opens at its chosen choice. With multiple, several choices may be taken: the list stays open, each has a tick, chosen holds the values the page gives, and picks says every chosen value. With tabtakes, Tab takes the active choice. With openonfocus, the list opens as the field takes focus. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.",
+  "aliases": ["typeahead", "autocomplete-field", "searchable-select", "no-results", "multi-combobox"],
   "props": {
     "name": { "type": "string", "description": "The name the typed words are sent under." },
     "field?": {
@@ -18,6 +18,16 @@
     "autoselect?": {
       "type": "boolean",
       "description": "With true the first choice that fits is active while the person types, so Enter takes it without an arrow key, and a screen reader says it. Left out, Enter takes only a choice the arrow keys reached."
+    },
+    "multiple?": {
+      "type": "boolean",
+      "description": "Any number of choices may be taken. The list stays open and the field keeps what was typed."
+    },
+    "chosen?": ["string"],
+    "tabtakes?": { "type": "boolean", "description": "Tab takes the active choice and goes on. Only with one choice." },
+    "openonfocus?": {
+      "type": "boolean",
+      "description": "The list opens when the field takes focus. Leave it out unless the list is what a person comes to the field for."
     },
     "tap?": "scale:tap",
     "paddingblock?": "scale:space",
@@ -47,7 +57,7 @@
   },
   "slots": ["options"],
   "print": "hidden",
-  "events": { "change": { "value": "string" } },
+  "events": { "change": { "value": "string" }, "picks": { "values": ["string"] } },
   "local": {
     "open": {
       "shape": "boolean",
@@ -88,7 +98,11 @@
                   "active-descendant": {
                     "field": "@handle.field",
                     "autoselect": "@props.autoselect",
-                    "open": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" }
+                    "open": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" },
+                    "multiple": "@props.multiple",
+                    "chosen": "@props.chosen",
+                    "tabtakes": "@props.tabtakes",
+                    "openonfocus": "@props.openonfocus"
                   }
                 },
                 {
@@ -101,6 +115,7 @@
               ],
               "on filtered": { "set": { "local.count": "@event.count" } },
               "on open": { "set": { "local.open": "@event.open" } },
+              "on take": { "raise": { "picks": { "values": "@event.values" } } },
               "children": [{ "outlet": "options" }]
             }
           },
@@ -146,5 +161,9 @@
         ]
       }
     }
+  ],
+  "together": [
+    { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
+    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." }
   ]
 }

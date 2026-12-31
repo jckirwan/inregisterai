@@ -302,6 +302,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A rich text link opens a new window and no words say so (#352).
   'new-window-link-in-rich-text.json': ['IR224'],
   'disabled-without-reason.json': ['IR215'],
+  // A select's list is the browser's, and a chosen list is read only where several may be chosen.
+  'option-look-the-browser-cannot-show.json': ['IR162'],
+  'chosen-without-multiple.json': ['IR163'],
   // A plain tag raises no remove: the removable-tag recipe does (#268).
   'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
@@ -396,6 +399,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Declared with type and initial, as state is: refused, not a crash.
   'local-in-the-wrong-form.json': ['IR350'],
   // One of two settings, and a fold within a container (0055).
+  // What the check says and the page draws agree.
+  'distinct-from-not-a-list.json': ['IR404'],
+  'local-start-is-a-bind.json': ['IR358'],
+  'equals-another-kind.json': ['IR360'],
+  'list-edit-with-no-key.json': ['IR362'],
+  'settings-handed-on-too-far.json': ['IR359'],
+  'arrows-pass-the-buttons-by.json': ['IR361'],
   'announce-with-nothing-to-say.json': ['IR170'],
   'mark-current-twice.json': ['IR171'],
   'fold-with-no-container.json': ['IR172'],
@@ -405,6 +415,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'icon-button-with-no-symbol.json': ['IR222'],
   // A picture is a link only inside an outside-link, which a label or the picture's alt text names (#268, 0068).
   'link-with-no-name.json': ['IR223'],
+  'table-with-no-headers.json': ['IR247'],
+  'table-groups-that-do-not-fit.json': ['IR248'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

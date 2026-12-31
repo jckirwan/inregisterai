@@ -1,6 +1,6 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web. Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md)
+**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md)
 **Waits for:** the maintainer's yes to the list, and to the 12 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
@@ -128,6 +128,8 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `menubar-role` | A row is a bar of menus |
 | Behaviour `scroll-to-top` | A button goes back to the top of the page |
 | Behaviour `within-count` | A page past the end of a list goes back to the last one |
+| Behaviour `list-files` | Says which files a field holds, so a page can list them ([0186](0186-tables-disclosures-and-file-lists.md)) |
+| Behaviour `unpick-file` | A button takes one chosen file out ([0186](0186-tables-disclosures-and-file-lists.md)) |
 
 ## Consequences
 

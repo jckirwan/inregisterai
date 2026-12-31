@@ -1,0 +1,98 @@
+{
+  "name": "notices",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Short notes stacked in a corner of the screen, drawn from a list the page keeps in shared state, so any part of the site can raise one with its own words, change it and close it. It shows the first few, as many as limit, and the rest wait their turn. Each note goes by itself after a time, which waits while the pointer is over it or focus is in it and begins again when its message changes; a note may stay longer or until it is closed. Each has a close button. A screen reader says a note politely as it arrives, without moving focus. A note that must be answered is an alert or a dialog. The page hears close with the note's key, from its close button or its time, and takes the note out of the list; it hears act with the key when a note's own button is pressed.",
+  "aliases": ["toaster", "toast-stack", "notification-list", "snackbar-queue"],
+  "props": {
+    "notes": {
+      "type": "array",
+      "description": "The notes, the oldest first. Keep them in a state slice and change the slice with $put, $change and $drop.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "message": { "type": "string" },
+          "description": { "type": "string" },
+          "action": { "type": "string" },
+          "stay": { "enum": ["normal", "long", "longer", "until-closed"] }
+        },
+        "required": ["key", "message"]
+      }
+    },
+    "limit?": {
+      "type": "integer",
+      "description": "The most notes shown at once. The rest wait. The default is 3."
+    }
+  },
+  "text": {
+    "closelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for a note's close button, such as \"Dismiss\"."
+    }
+  },
+  "events": { "close": { "key": "string" }, "act": { "key": "string" } },
+  "print": "hidden",
+  "composition": [
+    {
+      "stack": {
+        "look": "notices",
+        "gap": 2,
+        "handle": "region",
+        "behaviours": ["live-region"],
+        "children": [
+          {
+            "card": {
+              "emphasis": "overlay",
+              "padding": 3,
+              "each": { "@props.notes": "taken", "count": { "@props.limit": "or", "else": 3 } },
+              "as": "note",
+              "key": "@note.key",
+              "behaviours": [{ "timed-dismiss": { "active": true, "stay": "@note.stay", "of": "@note.message" } }],
+              "on dismiss": { "raise": { "close": { "key": "@note.key" } } },
+              "children": [
+                {
+                  "row": {
+                    "grow": "first",
+                    "narrow": "keep",
+                    "align": "center",
+                    "gap": 3,
+                    "children": [
+                      {
+                        "stack": {
+                          "gap": 1,
+                          "align": "start",
+                          "children": [
+                            { "text": { "size": "small", "weight": "medium", "text": "@note.message" } },
+                            { "text": { "size": "small", "tone": "muted", "text": "@note.description", "when": "@note.description" } }
+                          ]
+                        }
+                      },
+                      {
+                        "button": {
+                          "emphasis": "secondary",
+                          "label": "@note.action",
+                          "when": "@note.action",
+                          "on press": { "raise": { "act": { "key": "@note.key" } } }
+                        }
+                      },
+                      {
+                        "button": {
+                          "iconframe": "square",
+                          "icon": "close",
+                          "label": "@text.closelabel",
+                          "on press": { "raise": { "close": { "key": "@note.key" } } }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
