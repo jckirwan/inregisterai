@@ -226,3 +226,29 @@ describe('the faults and settings of 0203', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('the ends of a funnel and a pyramid (0203)', () => {
+  test('each stage is as wide, and each layer as tall, as its figure says', async () => {
+    const page = await pages.open();
+    const rows = [{ month: 'Jan', sales: 180 }, { month: 'Feb', sales: 90 }];
+    const chart = { label: 'Stages', rows, x: 'month', series: [{ value: 'sales' }], nameone: 'Sales' };
+    const boxes = (): Promise<{ width: number; height: number }[]> => page.locator('ir-plot [role="application"] > svg > path:not([fill])').evaluateAll(paths => paths.map(path => { const box = (path as SVGPathElement).getBBox(); return { width: box.width, height: box.height }; }));
+    await put(page, 'ir-plot', { ...chart, look: 'funnel' });
+    const stages = await boxes();
+    expect(stages[1]!.width / stages[0]!.width).toBeCloseTo(0.5, 3);
+    await put(page, 'ir-plot', { ...chart, look: 'pyramid' });
+    const layers = await boxes();
+    expect(layers[0]!.height / layers[1]!.height).toBeCloseTo(2, 3);
+    await page.close();
+  }, 30_000);
+
+  test('a sunburst says every slice by its path', async () => {
+    const page = await pages.open();
+    const rows = [{ name: 'Food', under: [{ name: 'Fruit', spent: 3 }, { name: 'Bread', spent: 1 }] }, { name: 'Rent', spent: 6 }];
+    await put(page, 'ir-plot', { label: 'Spending', rows, x: 'name', within: 'under', look: 'sunburst', series: [{ value: 'spent' }], nameone: 'Spent' });
+    expect(await page.locator('ir-plot tbody th').allTextContents()).toEqual(['Food', 'Food – Fruit', 'Food – Bread', 'Rent']);
+    expect(await page.locator('ir-plot > ul li').allTextContents()).toEqual(['Food', 'Rent']);
+    expect(await axeFinds(page)).toEqual([]);
+    await page.close();
+  }, 30_000);
+});

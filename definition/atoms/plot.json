@@ -30,7 +30,8 @@
     "map",
     "geo-chart",
     "sankey-chart",
-    "matrix-chart"
+    "matrix-chart",
+    "sunburst-chart"
   ],
   "targets": { "web": "../../packages/web/src/blocks/plot.ts" },
   "control": "div",
@@ -137,9 +138,10 @@
         "tree",
         "waffle",
         "map",
-        "flows"
+        "flows",
+        "sunburst"
       ],
-      "description": "Marks on axes, the default. A pie or a donut shows each row's share of the first series. Cells are a grid with a line for each series. Radar draws a polygon for each series round a centre, and radial bars round a centre, or rings with across. A funnel, a pyramid, a tree of tiles and a waffle of a hundred squares show the rows of the first series. A map fills each row's shape by its figure. Flows draw a band from each row's source to its target."
+      "description": "Marks on axes, the default. A pie or a donut shows each row's share of the first series. Cells are a grid with a line for each series. Radar draws a polygon for each series round a centre, and radial bars round a centre, or rings with across. A funnel, a pyramid, a tree of tiles and a waffle of a hundred squares show the rows of the first series. A map fills each row's shape by its figure. Flows draw a band from each row's source to its target. A sunburst draws a ring for each level of nested rows."
     },
     "across?": {
       "type": "boolean",
@@ -225,113 +227,275 @@
     "projection?": { "enum": ["flat", "mercator"], "description": "How a map lays the round earth flat." },
     "source?": { "type": "string", "description": "The field in each row that names where its flow starts." },
     "target?": { "type": "string", "description": "The field in each row that names where its flow ends." },
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "within?": {
+      "type": "string",
+      "description": "The field in each row that holds the rows under it, for a sunburst. A row stands for their sum, or for its own figure when that is more."
+    }
   },
   "together": [
     {
       "if": "lines",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "endkind",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "xmin",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "xmax",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "grid",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "axes",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "scale",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "endscale",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "barwidth",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "xtitle",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "ytitle",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "bare",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+        "look": [
+          "pie",
+          "donut",
+          "cells",
+          "radar",
+          "radial",
+          "funnel",
+          "pyramid",
+          "tree",
+          "waffle",
+          "map",
+          "flows",
+          "sunburst"
+        ]
       },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "zoom",
       "refuses": {
-        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "flows"]
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "flows", "sunburst"]
       },
       "why": "Only rows along an axis, and a map, can be zoomed."
     },
     {
       "if": "across",
-      "refuses": { "look": ["pie", "donut", "cells", "radar", "funnel", "pyramid", "tree", "waffle", "map", "flows"] },
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "funnel", "pyramid", "tree", "waffle", "map", "flows", "sunburst"]
+      },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "min",
-      "refuses": { "look": ["pie", "donut", "funnel", "pyramid", "tree", "waffle", "flows"] },
+      "refuses": { "look": ["pie", "donut", "funnel", "pyramid", "tree", "waffle", "flows", "sunburst"] },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "max",
-      "refuses": { "look": ["pie", "donut", "funnel", "pyramid", "tree", "waffle", "flows"] },
+      "refuses": { "look": ["pie", "donut", "funnel", "pyramid", "tree", "waffle", "flows", "sunburst"] },
       "why": "It is about axes, and this look has none."
     },
     { "if": "zoom", "refuses": "bare", "why": "A bare plot has no room for buttons or a note of what is shown." },
@@ -355,6 +519,8 @@
     { "if": { "look": "flows" }, "needs": "target", "why": "A flow goes from a source to a target." },
     { "if": "source", "needs": { "look": "flows" }, "why": "Only flows have places." },
     { "if": "target", "needs": { "look": "flows" }, "why": "Only flows have places." },
+    { "if": { "look": "sunburst" }, "needs": "within", "why": "A sunburst draws the rows under each row." },
+    { "if": "within", "needs": { "look": "sunburst" }, "why": "Only a sunburst draws nested rows." },
     { "if": "middle", "needs": { "look": "donut" }, "why": "Only a donut has a hole to put words in." },
     { "if": "currency", "needs": { "kind": "money" }, "why": "A currency is only written for money." },
     { "if": "endcurrency", "needs": { "endkind": "money" }, "why": "A currency is only written for money." }

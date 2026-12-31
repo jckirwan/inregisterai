@@ -4,18 +4,19 @@ import { listOf, numberIn, seriesOf } from './plot-data.ts';
 import type { Row, Series } from './plot-data.ts';
 import { axes, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
 import type { Drawing, PlotGiven, RefLine } from './plot-draw.ts';
-import { BANDS, bandsOf, flows, funnel, map, placeOf, pyramid, radar, radial, tree, waffle } from './plot-shapes.ts';
+import { BANDS, bandsOf, branches, flows, funnel, map, placeOf, pyramid, radar, radial, sunburst, tree, waffle } from './plot-shapes.ts';
+import type { Branch } from './plot-shapes.ts';
 import { paint, shape } from './svg.ts';
 import { formatWith, type Settings } from '../format.ts';
 import { toText } from '../server/to-text.ts';
 
-const LOOKS = ['axes', 'pie', 'donut', 'cells', 'radar', 'radial', 'funnel', 'pyramid', 'tree', 'waffle', 'map', 'flows'] as const;
+const LOOKS = ['axes', 'pie', 'donut', 'cells', 'radar', 'radial', 'funnel', 'pyramid', 'tree', 'waffle', 'map', 'flows', 'sunburst'] as const;
 /** The looks where each row is a part of the first series, so the key names the rows. */
-const PARTS: readonly string[] = ['pie', 'donut', 'funnel', 'pyramid', 'tree', 'waffle'];
+const PARTS: readonly string[] = ['pie', 'donut', 'funnel', 'pyramid', 'tree', 'waffle', 'sunburst'];
 /** The parts whose note also says each one's share of the whole. */
-const SHARED_OUT: readonly string[] = ['pie', 'donut', 'pyramid', 'tree', 'waffle'];
+const SHARED_OUT: readonly string[] = ['pie', 'donut', 'pyramid', 'tree', 'waffle', 'sunburst'];
 /** The settings of a plot that only say how it is drawn, read off its attributes. */
-const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'zoom', 'maxwidth', 'xtitle', 'ytitle'] as const;
+const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle'] as const;
 /** The buttons a plot that can be zoomed takes, by the slot each is put in. */
 const TOOLS = ['zoomin', 'zoomout', 'earlier', 'later'] as const;
 type Tool = (typeof TOOLS)[number];
@@ -121,7 +122,10 @@ export class IrPlot extends IrBlock {
     if (server !== null) this.#id = /^(.*ir-plot-\d+)-/.exec(server.querySelector('pattern')?.id ?? this.querySelector(':scope > ul pattern')?.id ?? '')?.[1];
     const box = this.#frame(into);
     const look = this.choice('look', LOOKS, 'axes');
-    const every = listOf(this.rows);
+    const xkind = this.choice('xkind', XKINDS, 'words');
+    // A sunburst's nested rows are read as one list, so the note and the table say every slice.
+    this.#tree = look === 'sunburst' ? branches(listOf(this.rows), this.getAttribute('within') ?? '', seriesOf(this.series)[0]?.value ?? '', row => this.#labelOf(row, xkind)) : [];
+    const every = look === 'sunburst' ? this.#tree.map(one => one.row) : listOf(this.rows);
     const shown = this.hasAttribute('shown') ? this.#list('shown') : undefined;
     // A series that is not shown keeps its place, so every other one keeps its name, colour and pattern.
     const series = seriesOf(this.series).map(one => (shown !== undefined && !shown.includes(one.value) ? { ...one, value: '', from: '', size: '', axis: 'start' as const } : one));
@@ -133,10 +137,9 @@ export class IrPlot extends IrBlock {
     this.#seen = rows.length;
     const bare = this.flag('bare');
     const names = series.map((_, index) => this.getAttribute(NAMES[index] as string) ?? '');
-    const xkind = this.choice('xkind', XKINDS, 'words');
     const source = this.getAttribute('source') ?? '';
     const target = this.getAttribute('target') ?? '';
-    const labels = rows.map(row => (look === 'flows' ? `${placeOf(row, source)} – ${placeOf(row, target)}` : this.#labelOf(row, xkind)));
+    const labels = look === 'sunburst' ? this.#tree.map(one => one.path.join(' – ')) : rows.map(row => (look === 'flows' ? `${placeOf(row, source)} – ${placeOf(row, target)}` : this.#labelOf(row, xkind)));
     const lines: RefLine[] = listOf(this.lines)
       .slice(0, 4)
       .flatMap((line, index) => {
@@ -156,7 +159,7 @@ export class IrPlot extends IrBlock {
     if (zoomed) box.style.setProperty('touch-action', 'pan-y');
     else box.style.removeProperty('touch-action');
     const whole = PARTS.includes(look);
-    this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, SHARED_OUT.includes(look) ? rows : undefined));
+    this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, SHARED_OUT.includes(look) ? (look === 'sunburst' ? rows.filter((_, index) => this.#tree[index]?.depth === 0) : rows) : undefined));
     const note = box.querySelector<HTMLElement>(':scope > [role="status"]');
     if (this.getAttribute('note') === 'list') note?.style.setProperty('white-space', 'pre');
     else note?.style.removeProperty('white-space');
@@ -165,7 +168,10 @@ export class IrPlot extends IrBlock {
     const waits = willMeasure();
     if (!waits) this.#paintDrawing(box, told, server ?? box);
     const none = bare || look === 'flows' || (look === 'cells' && this.flag('nokey'));
+    // A sunburst's key names its top slices only, which give their colour to all under them.
+    const tops = this.#tree.filter(one => one.depth === 0).map(one => one.path[0]!);
     if (look === 'map') this.#bandKey(into, every, series[0]);
+    else if (look === 'sunburst') this.#legend(into, none ? [] : tops, tops.map((_, at) => (at % 8) + 1), undefined, false);
     else this.#legend(into, none ? [] : whole ? labels : names.map((name, index) => (series[index]?.value === '' ? '' : name)), whole ? rows.map((_, at) => ((at % 8) + 1)) : series.map(one => one.colour), whole ? undefined : series, look === 'cells');
     // A screen reader is given every row, also when the drawing is zoomed to some of them.
     const titles = [label, this.getAttribute('ytitle') ?? '', this.getAttribute('xtitle') ?? ''].filter(part => part !== '').join(', ');
@@ -444,6 +450,10 @@ export class IrPlot extends IrBlock {
     this.#kept = { ...this.#kept, drawing, width: sized.clientWidth, height: sized.clientHeight };
   }
 
+  #id: string | undefined;
+  /** The nested rows of a sunburst, as one list. */
+  #tree: readonly Branch[] = [];
+
   #drawn(look: (typeof LOOKS)[number], given: PlotGiven): Drawing {
     switch (look) {
       case 'pie':
@@ -463,6 +473,8 @@ export class IrPlot extends IrBlock {
         return tree(given);
       case 'waffle':
         return waffle(given);
+      case 'sunburst':
+        return sunburst(given, this.#tree);
       case 'map':
         return map(given, { shape: this.getAttribute('shape') ?? '', mercator: this.getAttribute('projection') === 'mercator', zoom: this.#near, centre: this.#centre });
       case 'flows':

@@ -10,7 +10,7 @@
 
 ## Decision
 
-- **Still one atom.** `look` adds `radar`, `radial`, `funnel`, `pyramid`, `tree`, `waffle`, `map` and `flows`. All draw from the same `rows` and `series`, keep the same table, note and keys, and tell parts apart by pattern as well as colour. No library.
+- **Still one atom.** `look` adds `radar`, `radial`, `funnel`, `pyramid`, `tree`, `waffle`, `map`, `flows` and `sunburst`. A sunburst reads nested rows, and its table and note say every slice by its path. All draw from the same `rows` and `series`, keep the same table, note and keys, and tell parts apart by pattern as well as colour. No library.
 - **A map** draws the GeoJSON each row holds, flat or Mercator, and fills it in four bands, each with its own pattern, strength and line in the key.
 - **Settings are named steps and closed lists**: bar width, corners, curves, dashes, grid, axes, log scale, where the key stands, what is written on the marks. No size, colour or angle is typed.
 - **A note may follow the pointer in one direction only.** It keeps its edge at the row, so the pointer can still go onto it (WCAG 1.4.13).
@@ -24,4 +24,4 @@
 
 ## What is not built
 
-Sunburst, a toolbar, an export and a press on a mark that raises an event. Map tiles from another site are not drawn: a map draws only the shapes it is given.
+A toolbar, an export and a press on a mark that raises an event. Map tiles from another site are not drawn: a map draws only the shapes it is given.

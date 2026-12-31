@@ -1,7 +1,7 @@
 /** The numbers behind a plot's ends, tiles, squares, bands and shapes (0203), with no page. */
 import { describe, expect, test } from 'bun:test';
 import { scaleOf, seriesOf, shareOf } from '../src/blocks/plot-data.ts';
-import { bandsOf, geometryOf, hundred, packed } from '../src/blocks/plot-shapes.ts';
+import { bandsOf, branches, geometryOf, hundred, packed, turns } from '../src/blocks/plot-shapes.ts';
 
 describe('the ends of an axis', () => {
   test('a given most is where the axis ends, and no mark is written past it', () => {
@@ -36,6 +36,12 @@ describe('the parts of a plot', () => {
     const rings = [[[0, 0], [1, 0], [1, 1], [0, 0]]];
     expect(geometryOf({ type: 'Feature', geometry: { type: 'Polygon', coordinates: rings } })).toEqual({ rings, closed: true } as never);
     expect(geometryOf('not a shape')).toBeUndefined();
+  });
+
+  test('nested rows are one list, each row the sum of what is under it, and each slice lies inside its own', () => {
+    const tree = branches([{ n: 'a', under: [{ n: 'b', v: 1 }, { n: 'c', v: 2 }] }, { n: 'd', v: 1 }], 'under', 'v', row => String(row['n']));
+    expect(tree.map(one => [one.path.join('/'), one.row['v'], one.top])).toEqual([['a', 3, 0], ['a/b', 1, 0], ['a/c', 2, 0], ['d', 1, 1]]);
+    expect(turns([3, 1, 2, 1], [0, 1, 1, 0])).toEqual([[0, 0.75], [0, 0.25], [0.25, 0.75], [0.75, 1]]);
   });
 
   test('figures fall in four bands', () => {
