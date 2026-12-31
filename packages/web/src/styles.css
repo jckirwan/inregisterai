@@ -1293,7 +1293,7 @@ ir-checkbox > .ir\:justify-between {
 }
 
 /* A row that takes a grid's stop (0205) is ringed as anything else in focus is. */
-ir-table tr[tabindex]:focus-visible {
+ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
   outline-offset: calc(var(--ir-focus-width) * -1);
 }
@@ -2883,12 +2883,12 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 [characters] {
   inline-size: fit-content;
 }
-[characters] > input {
+[data-ir-atom][characters] > input {
   field-sizing: fixed;
   inline-size: calc(var(--ir-characters) * 1ch + 2 * var(--field-padding-inline) + 2 * var(--rule-width));
   max-inline-size: 100%;
 }
-[characters] > [data-ir-field-box] {
+[data-ir-atom][characters] > [data-ir-field-box] {
   inline-size: fit-content;
   max-inline-size: 100%;
 }
@@ -3909,7 +3909,7 @@ ir-layer[atcircle='true'] > :is([data-ir-slot='top-end'], [data-ir-slot='bottom-
 }
 
 /* A stack of menu rows placed straight in a menu is a submenu open in line: no panel of its own, set in from its rows (0215). */
-ir-stack[look='menu'] > ir-stack[look='menu']:not([hidden]) {
+ir-stack[look='menu'][data-ir-atom] > ir-stack[look='menu']:not([hidden]) {
   max-height: none;
   overflow: visible;
   border: 0;
