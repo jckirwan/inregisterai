@@ -2,12 +2,23 @@ import { holdBox, inline } from './inline.ts';
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
+import { drawBetween, LINES_BETWEEN } from './between.ts';
 import { FILLED, FILLING_WASHES, surfaceClasses, tintWords } from './panel.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
 const PUSHES = ['none', 'last-down'] as const;
-const ALIGNS = ['start', 'center'] as const;
+const ALIGNS = ['start', 'center', 'end', 'fit'] as const;
+const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
+const SPREAD_CLASSES: Readonly<Record<(typeof SPREADS)[number], string>> = { start: 'ir:justify-start', center: 'ir:justify-center', end: 'ir:justify-end', apart: 'ir:justify-between', around: 'ir:justify-around', evenly: 'ir:justify-evenly' };
+const SPREAD_VALUES = { justify: { start: 'flex-start', center: 'center', end: 'flex-end', apart: 'space-between', around: 'space-around', evenly: 'space-evenly' } } as const;
+
+/** A line across between two items of a stack. It takes the stack's width, however the items line up. */
+const BETWEEN: Readonly<Record<(typeof LINES_BETWEEN)[number], string>> = {
+  solid: 'ir:ir-rule ir:self-stretch',
+  dashed: 'ir:ir-rule-dashed ir:self-stretch',
+  dotted: 'ir:ir-rule-dashed ir:border-dotted! ir:self-stretch',
+};
 const HEIGHTS = ['auto', 'screen', 'stays'] as const;
 const HEIGHT_CLASSES: Readonly<Record<(typeof HEIGHTS)[number], string>> = { auto: '', screen: 'ir:min-h-dvh', stays: 'ir:ir-stays' };
 
@@ -15,17 +26,20 @@ const HEIGHT_CLASSES: Readonly<Record<(typeof HEIGHTS)[number], string>> = { aut
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   start: '',
   center: 'ir:items-center ir:text-center ir:*:max-w-full',
+  // Each block at its own width, at the end side or the start side (0208). Start stretches, as it always has.
+  end: 'ir:items-end ir:text-end ir:*:max-w-full',
+  fit: 'ir:items-start ir:*:max-w-full',
 };
 
 /** What each value means at a later screen size (0102): start is how a stack is with no align, its blocks its whole width. */
-const PLACE_VALUES = { items: { start: 'normal', center: 'center' }, text: { start: 'start', center: 'center' } } as const;
+const PLACE_VALUES = { items: { start: 'normal', center: 'center', end: 'flex-end', fit: 'flex-start' }, text: { start: 'start', center: 'center', end: 'end', fit: 'start' } } as const;
 
 const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   none: '',
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options', 'notices', 'sections', 'label-resting', 'label-raised', 'tree'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options', 'notices', 'sections', 'label-resting', 'label-raised', 'tree', 'breakout'] as const;
 
 /**
  * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
@@ -99,6 +113,8 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   'label-resting': RESTING,
   'label-raised': RAISED,
   tree: 'ir:ir-tree-items',
+  // No look of its own: a container with breakout reads it, and lets this one reach its whole width.
+  breakout: '',
 };
 
 /** Where a side or a rail has its line: down its end edge as the look draws it, nowhere, or down its start edge, for a strip on the other side. */
@@ -107,9 +123,9 @@ const EDGE_CLASSES = { line: '', none: 'ir:border-e-0', start: 'ir:border-e-0 ir
 /** The soft fill of a whole stack under a pointer, as a table's row takes it. It says nothing a person needs. */
 const ROW_HOVER = 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-hover-tint),transparent)]';
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'rowhover', 'scrim', 'scrimfade', 'backdropblur'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'rowhover', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers'] as const;
 
   declare gap: string;
   declare push: string;
@@ -159,15 +175,25 @@ export class IrStack extends IrBlock {
     const height = this.choice('height', HEIGHTS, 'auto');
     const align = placeByScreen(this, 'align', ALIGNS, PLACE_VALUES);
     // Blocks that sit in the middle at any screen size are held to the stack's width. Start at the smallest says so when a later size differs.
-    const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
+    const centred = (align.first ?? 'start') !== 'start' || /center|end|fit/.test(this.getAttribute('align') ?? '');
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
+    const spread = placeByScreen(this, 'spread', SPREADS, SPREAD_VALUES);
+    // The least height one use names, a step of the brand's boxheight scale, so spread has room to share (0208).
+    const least = this.space(['boxheight']);
+    inline(this, { 'min-block-size': least === '' ? '' : 'var(--ir-box-height)' });
+    const dividers = (): void => {
+      const line = this.choice('dividers', ['', ...LINES_BETWEEN] as const, '');
+      drawBetween(this, line, line === '' ? '' : BETWEEN[line]);
+    };
+    dividers();
+    if (this.hasAttribute('dividers')) this.watchChildren(dividers);
     // The sections look takes its room from the brand's rhythm, not a step.
     this.#place(look);
     // A scrim of the light kind, one that runs to solid at an end, and a blur of what is behind: each on this stack alone.
     const fade = this.choice('scrimfade', ['none', 'up', 'down'] as const, 'none');
     const blur = this.scaleStep('backdropblur', '');
     const cover = [this.getAttribute('scrim') === 'light' ? 'ir:ir-scrim-light' : '', fade === 'up' ? 'ir:ir-scrim-fade-up' : fade === 'down' ? 'ir:ir-scrim-fade-down' : '', blur === '' || blur === 'none' ? '' : `ir-backdropblur-${blur} ir:ir-blur-behind`].join(' ');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${this.flag('rowhover') ? ROW_HOVER : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${this.flag('rowhover') ? ROW_HOVER : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover}`);
   }
 }
 

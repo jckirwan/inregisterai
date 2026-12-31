@@ -8,6 +8,17 @@ const LOOKS = ['none', 'trail', 'pages', 'steps'] as const;
 
 const EDGES = ['words', 'icon-only', 'icon-only-narrow'] as const;
 
+const MARKERS = ['disc', 'circle', 'square'] as const;
+const MARKER_CLASSES: Readonly<Record<(typeof MARKERS)[number], string>> = { disc: 'ir:list-disc', circle: 'ir:list-[circle]', square: 'ir:list-[square]' };
+/** The room for a step's number: the badge's height as it is, or the least size a person presses, or half as much again. */
+const MARKER_SIZES = ['small', 'regular', 'large'] as const;
+const MARKER_SIZE_CLASSES: Readonly<Record<(typeof MARKER_SIZES)[number], string>> = {
+  small: '',
+  regular: 'ir:[--badge-height:2rem]',
+  large: 'ir:[--badge-height:2.625rem]',
+};
+const LABEL_PLACES = ['beside', 'below'] as const;
+
 /**
  * An inline list: the items run on in one line that wraps, each item's own blocks kept on one line, with the separator after
  * every item but the last. The separator is drawn by CSS from `--ir-separator`, with empty alternative text, so a screen
@@ -62,13 +73,15 @@ const SEPARATOR = 'irSeparator';
  * separator on a list that is not inline (IR136).
  *
  * With the `steps` look the items are the steps of a task, each a button; a button that is done says so itself (0087).
+ * `markersize` is how large the number's ring is, `labelplace` below puts the words under it, and `fullwidth` lets the lines
+ * between the steps take the room. `marker` is the kind of bullet; `start` and `reversed` are for a numbered list (0208).
  *
  * `look` gives a look to what is placed in it, from a closed list (0055). With `trail` the list is a trail of links: in one
  * line, with the brand's `next` symbol after every item but the last. The symbols are the list's own, marked
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth'] as const;
 
   declare kind: string;
   declare size: string;
@@ -173,7 +186,22 @@ export class IrList extends IrBlock {
     }
   }
 
+  /**
+   * With `start` or `reversed`, the numbers begin at that number or count down to 1, by the browser's own list counter.
+   * A reversed list with no `start` begins at the number of its items.
+   */
+  #count(): void {
+    const numbered = this.getAttribute('kind') === 'numbered';
+    const reversed = numbered && this.flag('reversed');
+    const given = Number(this.getAttribute('start') ?? '');
+    const start = numbered && this.hasAttribute('start') && Number.isInteger(given) ? given : undefined;
+    const items = this.#items();
+    this.style.setProperty('counter-reset', reversed ? `list-item ${(start ?? items.length) + 1}` : start === undefined ? '' : `list-item ${start - 1}`);
+    for (const item of items) item.style.setProperty('counter-increment', reversed ? 'list-item -1' : '');
+  }
+
   #keep(): void {
+    if (this.hasAttribute('start') || this.hasAttribute('reversed') || this.style.getPropertyValue('counter-reset') !== '') this.#count();
     this.#mirror();
     this.#separate();
     this.#chevrons();
@@ -198,6 +226,13 @@ export class IrList extends IrBlock {
     this.#inside.observe(this, { childList: true, subtree: true });
   }
 
+  /** The steps look with its settings: how large the number's ring is, where the words sit, and whether the lines fill the width. */
+  #steps(): string {
+    const size = MARKER_SIZE_CLASSES[this.choice('markersize', MARKER_SIZES, 'small')];
+    const below = this.choice('labelplace', LABEL_PLACES, 'beside') === 'below' ? 'ir:ir-steps-below' : '';
+    return `${STEPS} ${size} ${below} ${this.flag('fullwidth') ? 'ir:ir-steps-full' : ''}`;
+  }
+
   protected override update(): void {
     const look = this.choice('look', LOOKS, 'none');
     const trail = look === 'trail';
@@ -205,7 +240,7 @@ export class IrList extends IrBlock {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
     const marker = this.space(['markertone']);
-    const marks = look === 'steps' ? STEPS : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
+    const marks = look === 'steps' ? this.#steps() : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : MARKER_CLASSES[this.choice('marker', MARKERS, 'disc')]}`;
     const size = this.scaleStep('size', '');
     const room = this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1';
     const leading = this.space(['leading']);

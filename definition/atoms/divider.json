@@ -13,27 +13,74 @@
     "timeline-line",
     "connector"
   ],
-  "targets": { "web": "../../packages/web/src/blocks/divider.ts" },
+  "targets": {
+    "web": "../../packages/web/src/blocks/divider.ts"
+  },
   "control": "hr",
   "props": {
     "length?": "scale:space",
     "tone?": "scale:tone",
     "line?": {
-      "enum": ["solid", "dashed", "gradient"],
+      "enum": [
+        "solid",
+        "dashed",
+        "gradient",
+        "dotted"
+      ],
       "description": "How the line is drawn. Dashed is a solid line cut into dashes. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid."
     },
     "direction?": {
-      "enum": ["across", "down"],
-      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. A screen reader skips a line that runs down, since what is beside it says what it parts."
+      "enum": [
+        "across",
+        "down"
+      ],
+      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. With length it is that long and stands in the middle, such as a short line beside words. A screen reader skips a line that runs down, since what is beside it says what it parts."
     },
-    "thickness?": "scale:thickness"
+    "thickness?": "scale:thickness",
+    "align?": {
+      "enum": [
+        "start",
+        "center",
+        "end"
+      ],
+      "description": "With label, where the words sit in the line. With length, the line at that side is that long. The default is center."
+    }
   },
   "together": [
-    { "if": { "direction": "down" }, "refuses": "length", "why": "A line that runs down is as tall as its place." },
     {
-      "if": { "direction": "down" },
-      "refuses": { "line": "gradient" },
+      "if": {
+        "direction": "down"
+      },
+      "refuses": {
+        "line": "gradient"
+      },
       "why": "The gradient is drawn along a line that runs across."
+    },
+    {
+      "if": "align",
+      "needs": "label",
+      "why": "It places the words."
+    },
+    {
+      "if": {
+        "direction": "down"
+      },
+      "refuses": "label",
+      "why": "Words are drawn in a line that runs across."
+    },
+    {
+      "if": "label",
+      "refuses": {
+        "line": "gradient"
+      },
+      "why": "The gradient is one line, not one each side of words."
     }
-  ]
+  ],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Words in the middle of the line, such as a day or \"New\". A screen reader says them once, as the name of the break."
+    }
+  }
 }

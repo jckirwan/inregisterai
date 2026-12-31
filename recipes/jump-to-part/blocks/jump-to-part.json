@@ -1,0 +1,94 @@
+{
+  "name": "jump-to-part",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A box of words that scrolls, with a button that goes back to its end and a place it can be sent to.",
+  "aliases": [
+    "message-scroller",
+    "scroll-to-message"
+  ],
+  "props": {
+    "key?": {
+      "type": "string",
+      "description": "The key of the entry to show."
+    },
+    "entries": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "What the box holds, each with a key and words."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the box."
+    },
+    "endlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says, such as \"Newest\"."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "scroll-box": {
+              "label": "@text.label",
+              "handle": "box",
+              "behaviours": [
+                {
+                  "scroll-to": {
+                    "key": "@props.key",
+                    "keeps": true
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "text": {
+                    "each": "@props.entries as one",
+                    "key": "@one.key",
+                    "text": "@one.label"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "button": {
+              "emphasis": "secondary",
+              "label": "@text.endlabel",
+              "behaviours": [
+                {
+                  "scroll-to-top": {
+                    "box": "@handle.box",
+                    "edge": "end",
+                    "after": "start"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

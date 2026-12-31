@@ -1,11 +1,26 @@
 {
   "name": "mark-in-view",
   "kind": "behaviour",
-  "purpose": "In a list of links to parts of the same page, marks the link to the part being read, as the page scrolls. That is the last part whose start has come near the top of the window, or the first when none has. It moves neither the page nor focus, and says nothing aloud.",
-  "aliases": ["scroll-spy", "table-of-contents", "current-section"],
-  "targets": { "web": "../../packages/web/src/behaviours/mark-in-view.ts" },
-  "reads": {},
-  "aria": { "items": ["aria-current"] },
+  "purpose": "In a list of links to parts of the same page, marks the link to the part being read, as the page scrolls. That is the last part whose start has come near the top of the window, or the first when none has. It moves neither the page nor focus, and says nothing aloud. change is raised with the id of the part when another comes to be the one read.",
+  "aliases": [
+    "scroll-spy",
+    "table-of-contents",
+    "current-section"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/mark-in-view.ts"
+  },
+  "reads": {
+    "box": {
+      "type": "handle",
+      "description": "A box that scrolls with the parts in it, as @handle.name. Left out, the page."
+    }
+  },
+  "aria": {
+    "items": [
+      "aria-current"
+    ]
+  },
   "wcag": [
     {
       "criterion": "4.1.2",
@@ -17,5 +32,10 @@
       "name": "Multiple Ways",
       "how": "A person sees where they are in a long page, and goes to any part of it with one press."
     }
-  ]
+  ],
+  "raises": {
+    "change": {
+      "part": "string"
+    }
+  }
 }
