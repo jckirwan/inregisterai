@@ -715,9 +715,16 @@ It is for small work on what a page already has. It cannot loop, multiply, or ma
 
 #### An icon picked by data
 
-An icon's name is never read from data. The registry checks that every brand has every icon a page can draw, and a release carries only those, so it must know each name first ([0015](decisions/0015-agnostic-icon-atom.md), IR806). A type of `string:icon` on a field of state or of a call does not change that: the value arrives later.
+A free icon name is never read from data. The registry checks that every brand has every icon a page can draw, and a release carries only those, so it must know each name first ([0015](decisions/0015-agnostic-icon-atom.md), IR806). A type of `string:icon` on a field of state or of a call does not change that: the value arrives later.
 
-Read the data, and type every name it can pick. For two or three, nest `match`:
+A closed list is enough. Where the shape the name is read from lists its values, the name can be bound, and every brand is held to each of them ([0212](decisions/0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md)). The shape may be a setting of the card, a field of the items a list repeats, the page's content or a call's answer:
+
+```json
+"props": { "places": [{ "id": "string", "icon": "house | search | user" }] }
+"icon": { "each": "@props.places as place", "key": "@place.id", "name": "@place.icon" }
+```
+
+Otherwise read the data, and type every name it can pick. For two or three, nest `match`:
 
 ```json
 "icon": { "name": { "@task.status": "match", "to": "done", "then": "circle-check",

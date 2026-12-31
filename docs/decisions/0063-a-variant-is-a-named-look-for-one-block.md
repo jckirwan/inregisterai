@@ -1,6 +1,6 @@
 # 0063. A variant is a named look for one block, made only of brand settings and steps
 
-**Status:** Accepted, 2026-12-16, with the merge of #242. Decided by the maintainer in #241. Builds on [0024](0024-per-use-looks-are-named-steps.md) (looks are steps) and [0062](0062-the-product-ships-atoms-and-recipes.md) (recipes). [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md) holds. Narrowed by [0070](0070-a-variant-is-asked-for-within-its-sets-name.md): how a use names a variant, and when two sets clash.
+**Status:** Accepted, 2026-12-16, with the merge of #242. Decided by the maintainer in #241. Builds on [0024](0024-per-use-looks-are-named-steps.md) (looks are steps) and [0062](0062-the-product-ships-atoms-and-recipes.md) (recipes). [0059](0059-a-brand-is-a-whole-look-never-one-per-part.md) holds. Narrowed by [0070](0070-a-variant-is-asked-for-within-its-sets-name.md): how a use names a variant, and when two sets clash. Changed by [0212](0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md).
 **Box:** Components: atoms, the block registry; UI config and brand: the scales
 
 ## Context
