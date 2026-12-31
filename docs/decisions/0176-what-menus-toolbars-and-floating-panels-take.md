@@ -1,6 +1,7 @@
 # 0176. What menus, toolbars and floating panels take
 
-**Status:** Proposed, 2026-12-31 **Waits for:** the maintainer's yes, at the merge
+**Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer's yes, at the merge
 **Box:** Components: behaviours and the behaviour registry, and atoms. Widens [0165](0165-the-whole-list-of-behaviours.md)
 
 ## Context

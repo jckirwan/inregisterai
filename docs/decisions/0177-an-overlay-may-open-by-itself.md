@@ -1,6 +1,7 @@
 # 0177. An overlay may open by itself
 
-**Status:** Proposed, 2026-12-31 **Waits for:** the maintainer's yes, at the merge
+**Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer's yes, at the merge
 **Box:** Components: behaviours and the behaviour registry. State: effects and timing
 
 ## Context
