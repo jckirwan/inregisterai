@@ -1,0 +1,78 @@
+{
+  "name": "atoms-screen-page",
+  "level": "page",
+  "kind": "composition",
+  "route": "/atoms-screen",
+  "purpose": "Shows fixed bars and a waiting state over the whole screen, which would cover any other page.",
+  "content": {
+    "key": "atoms-screen",
+    "shape": {
+      "title": "string",
+      "lede": "string",
+      "back": "string",
+      "more": "string",
+      "top": "string",
+      "corner": "string",
+      "show": "string",
+      "stop": "string",
+      "waiting": "string",
+      "body": "string"
+    }
+  },
+  "composition": [
+    {
+      "page-shell": [
+        {
+          "band": {
+            "tone": "plain",
+            "anchor": "top",
+            "children": [
+              {
+                "container": {
+                  "max": "md",
+                  "children": [
+                    {
+                      "stack": {
+                        "gap": 4,
+                        "children": [
+                          {
+                            "bar": {
+                              "fixed": true,
+                              "stick": "top",
+                              "children": [{ "text": { "text": "@content.top" } }]
+                            }
+                          },
+                          { "heading": { "rank": 1, "text": "@content.title" } },
+                          { "text": { "size": "lede", "text": "@content.lede" } },
+                          { "link": { "to": "/atoms-more", "label": "@content.back" } },
+                          {
+                            "atoms-cover": {
+                              "body": "@content.body",
+                              "show": "@content.show",
+                              "waiting": "@content.waiting",
+                              "stop": "@content.stop"
+                            }
+                          },
+                          {
+                            "bar": {
+                              "fixed": true,
+                              "stick": "bottom",
+                              "layer": "badge",
+                              "hug": true,
+                              "at": "end",
+                              "children": [{ "text": { "text": "@content.corner" } }]
+                            }
+                          }
+                        ]
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

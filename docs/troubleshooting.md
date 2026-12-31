@@ -184,6 +184,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR328 | A `field-group` is `required` and holds checkboxes or switches and no radio. A set can require only one choice of its radios, so its mark would hold nobody to anything | Take `required` off the set. Give a box that must be ticked its own `required`, or give the set `invalid` words, such as "Tick at least one." |
 | IR329 | `"deep-page" names a path of 65 parts, and a path has at most 64.` | Shorten the path. To reach deep into data, hand a group inside it to a block as one setting, and read from that. Only the first 64 parts are read, so what is said of the cut path goes once it is short |
 | IR330 | `"notes-page" shows rich text with struck words in the "en" content, and gives no "strucklabel", so nobody who cannot see the line is told.` | Give the `rich-text` its `strucklabel` word, such as "Removed", or take `"strike": true` off the part. See [0210](decisions/0210-text-code-marks-and-an-editor.md) |
+| IR373 | `A table in "long-levels" has "window" on its rows and "levels" on the table.` Or `spans`, or `detail`. Such a table is not windowed | Take `window` off the row, or take that setting off the table. See [0213](decisions/0213-long-rows-mount-only-what-is-near.md) |
 
 ### Duplicates (IR4xx)
 

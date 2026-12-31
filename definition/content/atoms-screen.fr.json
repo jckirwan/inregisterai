@@ -1,0 +1,12 @@
+{
+  "title": "Les atomes qui couvrent l’écran",
+  "lede": "Les barres fixes et l’écran d’attente prennent toute la page, ils ont donc une page à eux.",
+  "back": "Retour aux autres réglages",
+  "more": "Barres fixes et écran d’attente",
+  "top": "Une barre fixée en haut",
+  "corner": "Une barre fixée dans un coin",
+  "show": "Afficher l’écran d’attente",
+  "stop": "Arrêter d’attendre",
+  "waiting": "Enregistrement des changements",
+  "body": "La page sous un écran d’attente est hors d’atteinte jusqu’à la fin."
+}

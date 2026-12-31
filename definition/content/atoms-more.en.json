@@ -189,9 +189,28 @@
     "styledReferenceLines": "Styled reference lines",
     "richText": "rich-text",
     "allDayAndInOrder": "All day and in order",
+    "valueOfMaxFiles": "{value} of {max} files",
+    "gradient": "Gradient",
+    "stop": "Stop",
+    "addAStop": "Add a stop",
+    "removeTheStop": "Remove the stop",
+    "gradientField": "gradient-field",
+    "wheelColour": "Wheel colour",
+    "menu": "Menu",
+    "noteWithAThickBar": "Note with a thick bar",
+    "rowsWithTheirOwnEnds": "Rows with their own ends",
+    "groupsOverGroups": "Groups over groups",
+    "aButtonShownOnIts": "A button shown on its head",
+    "thickDonut": "Thick donut",
+    "thickRadialBars": "Thick radial bars",
+    "namesInBarsAcross": "Names in bars across",
+    "namesInUprightBars": "Names in upright bars",
+    "datesOverColumns": "Dates over columns",
+    "shortMonth": "Short month",
     "whatElseTheAtomsDraw": "What else the atoms draw",
     "moreSettingsAndLooksAtom": "More settings and looks, atom by atom. Switch the brand or the language and each one follows.",
-    "backToEveryAtom": "Back to every atom"
+    "backToEveryAtom": "Back to every atom",
+    "fixedBarsAndAWaiting": "Fixed bars and a waiting screen"
   },
   "d": {
     "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
@@ -487,6 +506,50 @@
         "after": [
           "a"
         ]
+      }
+    ],
+    "stops": [
+      {
+        "at": 0,
+        "colour": "#336699"
+      },
+      {
+        "at": 100,
+        "colour": "#993366"
+      }
+    ],
+    "endrows": [
+      "Design"
+    ],
+    "columns2": [
+      [
+        "2025",
+        "Who"
+      ],
+      [
+        "2025",
+        "Cost"
+      ],
+      [
+        "2025",
+        "Cost"
+      ]
+    ],
+    "days": [
+      {
+        "day": "2026-05-25",
+        "count": 2,
+        "first": true
+      },
+      {
+        "day": "2026-06-01",
+        "count": 5,
+        "first": true
+      },
+      {
+        "day": "2026-06-02",
+        "count": 3,
+        "first": false
       }
     ]
   }

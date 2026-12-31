@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool asked for a long table to be windowed, and gave it levels as well.",
+  "entries": [
+    {
+      "name": "long-levels",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "props": { "people": [{ "key": "string", "name": "string" }] },
+      "composition": [
+        {
+          "table": {
+            "caption": "#nav.pricing",
+            "levels": [1],
+            "headers": [{ "text": { "text": "#nav.pricing" } }],
+            "cells": [{ "text": { "each": "@props.people as person", "key": "@person.key", "window": true, "text": "@person.name" } }]
+          }
+        }
+      ]
+    }
+  ]
+}

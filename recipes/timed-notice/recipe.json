@@ -1,0 +1,7 @@
+{
+  "name": "timed-notice",
+  "matches": [],
+  "parity": null,
+  "reason": "the libraries compared draw no notice with a running bar and a pause button, so there is no pair to measure",
+  "notes": ""
+}

@@ -83,6 +83,7 @@
     "../recipes/stage/blocks",
     "../recipes/tag-field/blocks",
     "../recipes/time-limit/blocks",
+    "../recipes/timed-notice/blocks",
     "../recipes/tree/blocks",
     "../recipes/zoom-picture/blocks",
     "../recipes/media-strip/blocks",

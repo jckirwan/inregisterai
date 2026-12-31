@@ -45,7 +45,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## The sets that ship
 
-34 of the 80 atoms have a set. `shadcn` and `mui` name the library whose looks a set gives. `ir` is for the product's own looks, where no library has a name for them.
+34 of the 81 atoms have a set. `shadcn` and `mui` name the library whose looks a set gives. `ir` is for the product's own looks, where no library has a name for them.
 
 | Atom | Looks |
 |---|---|
@@ -86,7 +86,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## Atoms with no set, and why
 
-A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 46 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
+A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 47 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
 
 | Atom | Why no set |
 |---|---|
@@ -111,6 +111,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `file-field` | Drawn as a button it takes a step of the emphasis, which is a named look already. Drawn as a field the browser draws it. |
 | `file-preview` | It is a small picture of a chosen file, and the card has no look to set. |
 | `form` | It draws nothing of its own. |
+| `gradient-field` | The brand draws its line and its stops, and the card has no look to set. |
 | `highlight` | The brand draws every mark alike, so a mark means one thing. |
 | `inline-code` | Its one look setting is its weight, and the steps name that already. |
 | `key` | The brand draws every key alike, and the card has no look to set. |

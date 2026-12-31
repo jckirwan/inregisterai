@@ -192,7 +192,7 @@
     },
     "valueplace?": {
       "enum": ["inside", "outside"],
-      "description": "A pie or donut writes on its slices, or outside them with a line to each. On plain bars across, inside writes each row's name and figure in its bar."
+      "description": "A pie or donut writes on its slices, or outside them with a line to each. On plain bars, inside writes each row's name and figure in its bar. On upright bars they are written only where they fit, level or on their side, and a bar too small keeps them outside."
     },
     "shown?": {
       "type": "array",

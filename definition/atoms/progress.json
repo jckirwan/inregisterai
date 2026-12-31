@@ -77,46 +77,9 @@
   "together": [
     {
       "if": "width",
-      "needs": { "look": ["ring", "arc"] },
-      "why": "A straight bar takes the room it is given. Only a ring or an arc has a width of its own."
-    },
-    {
-      "if": "words",
-      "needs": { "look": ["ring", "arc"] },
-      "why": "Only a ring or an arc has a middle to put words in."
-    },
-    { "if": "tone", "refuses": "fill", "why": "Both colour the value. Pick one." },
-    {
-      "if": { "track": "none" },
-      "needs": { "look": ["ring", "arc"] },
-      "why": "A bar with no track does not show how much is left."
-    },
-    { "if": "finish", "refuses": { "look": ["ring", "arc"] }, "why": "A finish is drawn on a straight bar." },
-    {
-      "if": "upright",
-      "refuses": { "look": ["ring", "arc"] },
-      "why": "Only a straight bar stands upright. A ring has no direction."
-    },
-    { "if": "boxheight", "needs": "upright", "why": "A bar that lies flat is as tall as its thickness." },
-    { "if": "sections", "needs": { "look": ["ring", "arc"] }, "why": "Parts are drawn round a ring or an arc." },
-    { "if": "sweep", "needs": { "look": ["arc"] }, "why": "Only an arc stops short of the whole way round." },
-    { "if": "wordsplace", "needs": { "look": ["arc"] }, "why": "The words of a ring are in its middle." },
-    {
-      "if": "size",
-      "needs": { "look": ["ring", "arc"] },
-      "why": "It sizes the words in a ring or an arc. A bar holds none."
-    },
-    {
-      "if": "weight",
-      "needs": { "look": ["ring", "arc"] },
-      "why": "It draws the words in a ring or an arc. A bar holds none."
-    },
-    {
-      "if": "numbertone",
-      "needs": { "look": ["ring", "arc"] },
-      "why": "It colours the words in a ring or an arc. A bar holds none."
-    },
-    { "if": "turning", "needs": { "look": ["ring", "arc"] }, "why": "A bar does not turn." }
+      "refuses": "upright",
+      "why": "An upright bar is as tall as \"boxheight\" says and as wide as its line, so a width step would set nothing."
+    }
   ],
   "text": {
     "label": {
