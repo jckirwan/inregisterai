@@ -63,7 +63,7 @@
     },
     "groupkeys?": {
       "type": "array",
-      "description": "The group of each column, in order, as a word or a record whose group is read, so data says the row of groups: columns side by side with the same group are under one block of the groups slot. Used where groupspans is not given."
+      "description": "The group of each column, in order, as a word or a record whose group is read, so data says the row of groups: columns side by side with the same group are under one block of the groups slot. A group, or a key, may be a list of up to four names, the top one first: that draws a row of groups for each, with the blocks of the groups slot filling the top row first, and every cell lists the heads that name it in headers. The column-groups helper makes both from two or more fields of each column. Used where groupspans is not given."
     },
     "levels?": {
       "type": "array",

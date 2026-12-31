@@ -518,7 +518,138 @@ const RIGHT_TO_LEFT: ReadonlySet<string> = new Set(['Adlm', 'Arab', 'Hebr', 'Nko
  * The definition holds each helper's name, shapes and worked cases (`helpers.json`).
  * `satisfies` makes a helper with no code here a type error, and the test runs every worked case against this code.
  */
+/** The most fields `grouped-levels` and `column-groups` group by, and the most it adds up, so their work stays bounded. */
+const MOST_LEVELS = 4;
+const MOST_TOTALS = 12;
+
+/** A group's name in a key is this long at most, so a key does not grow with what the items say. */
+const MOST_IN_KEY = 64;
+
+/** The names a row of `grouped-levels` says of itself, which no total may take. */
+const ROW_NAMES: ReadonlySet<string> = new Set(['key', 'level', 'label', 'count', 'open']);
+
+/** A field name, or a list of them, as names: at most so many. */
+const fieldNames = (value: unknown, most: number): readonly string[] => namesOf(value).slice(0, most).map(nameOf).filter(name => name !== '');
+
+/** A field of an item as a group's name. What has none is named by empty words. */
+function groupName(item: unknown, field: string): string {
+  const held = fieldOf(item, field);
+  const name = missing(held) ? '' : nameOf(held);
+  spend(1 + (name.length >> 6));
+  return name;
+}
+
+/**
+ * Items grouped by several fields, as one flat list in the order a tree is drawn (0218): a row for each group, one level for
+ * each field, and under the last its items, a level deeper. Every row says its `level`, so the list is also a table's `levels`.
+ */
+function groupedLevels(value: unknown, args: Readonly<Record<string, unknown>>): readonly object[] {
+  const list = listOf(value);
+  const by = fieldNames(args['by'], MOST_LEVELS);
+  const totals = fieldNames(args['total'], MOST_TOTALS).filter(name => !ROW_NAMES.has(name));
+  const leaf = nameOf(args['leaf'] ?? '');
+  const leaves = args['leaves'] !== false;
+  const open = args['open'] === undefined ? by.length : Math.max(0, Math.trunc(asNumber(args['open'])) || 0);
+  interface Group {
+    readonly items: unknown[];
+    readonly under: Map<string, Group>;
+  }
+  const root: Group = { items: [], under: new Map() };
+  for (const item of list) {
+    let group = root;
+    for (const field of by) {
+      const name = groupName(item, field);
+      let next = group.under.get(name);
+      if (next === undefined) group.under.set(name, (next = { items: [], under: new Map() }));
+      group = next;
+      group.items.push(item);
+    }
+    if (by.length === 0) group.items.push(item);
+  }
+  spend(list.length * totals.length);
+  const rows: object[] = [];
+  const taken = new Set<string>();
+  /** A key not used before: two long names may be cut to the same one. */
+  const fresh = (wanted: string): string => {
+    let key = wanted;
+    for (let next = 2; taken.has(key); next += 1) key = `${wanted} ${next}`;
+    taken.add(key);
+    return key;
+  };
+  const places = new Map<unknown, number>();
+  if (leaves) list.forEach((item, index) => places.set(item, index + 1));
+  const leafRow = (item: unknown, level: number): void => {
+    const fields = typeof item === 'object' && item !== null && !Array.isArray(item) ? (item as Record<string, unknown>) : {};
+    spend(4);
+    const key = keyOf(item) ?? `row-${places.get(item)}`;
+    rows.push({ ...fields, key, level, ...(leaf === '' ? {} : { label: words(fieldOf(item, leaf)) }) });
+  };
+  const walk = (group: Group, level: number, path: string): void => {
+    if (level > by.length) {
+      if (leaves) for (const item of group.items) leafRow(item, level);
+      return;
+    }
+    // What has no name comes last, as `grouped` puts it.
+    const unnamed = group.under.get('');
+    const named = [...group.under].filter(([name]) => name !== '');
+    for (const [name, under] of unnamed === undefined ? named : [...named, ['', unnamed] as const]) {
+      const key = fresh(`${path}/${name.slice(0, MOST_IN_KEY)}`);
+      // Each total walks the group once, so the work is the items times the levels times the totals.
+      spend(under.items.length * totals.length);
+      const row: Record<string, unknown> = { key, level, label: name, count: under.items.length };
+      for (const total of totals) Object.defineProperty(row, total, { value: sumOf(under.items, total), enumerable: true, writable: true, configurable: true });
+      // Closed below the levels that start open, where there is something under it.
+      if (level > open && (level < by.length || leaves)) row['open'] = false;
+      rows.push(row);
+      walk(under, level + 1, key);
+    }
+  };
+  if (by.length === 0) {
+    if (leaves) for (const item of list) leafRow(item, 1);
+    return rows;
+  }
+  walk(root, 1, '');
+  return rows;
+}
+
+/**
+ * The groups over a table's columns, from two or more fields of each column (0218): a run is columns side by side that share
+ * that field and every field before it. `part: keys` gives each column's names, for the table's `groupkeys`.
+ */
+function columnGroups(value: unknown, args: Readonly<Record<string, unknown>>): readonly unknown[] {
+  const columns = listOf(value);
+  const by = fieldNames(args['by'], MOST_LEVELS);
+  spend(columns.length * by.length);
+  const names = columns.map(column => by.map(field => groupName(column, field)));
+  if (args['part'] === 'keys') return names;
+  const runs: { key: string; level: number; label: string; span: number }[] = [];
+  by.forEach((_, depth) => {
+    let run: (typeof runs)[number] | undefined;
+    let before: readonly string[] = [];
+    names.forEach((column, at) => {
+      spend(depth + 1);
+      const name = column[depth] as string;
+      if (name === '') run = undefined;
+      else if (run !== undefined && column.slice(0, depth + 1).every((one, index) => one === before[index])) run.span += 1;
+      else runs.push((run = { key: `${depth + 1}-${at + 1}`, level: depth + 1, label: name, span: 1 }));
+      before = column;
+    });
+  });
+  return runs;
+}
+
+/** The key of the first of the last `count` items, such as the first message not yet read. Empty when there is none. */
+function firstUnread(value: unknown, args: Readonly<Record<string, unknown>>): string {
+  const list = listOf(value);
+  const count = Math.trunc(asNumber(args['count'])) || 0;
+  if (count < 1 || list.length === 0) return '';
+  return keyOf(list[Math.max(0, list.length - count)]) ?? '';
+}
+
 export const HELPERS = {
+  'grouped-levels': groupedLevels,
+  'column-groups': columnGroups,
+  'first-unread': firstUnread,
   equals: (value, args) => same(value, args['to']),
   // The same hash on every platform: multiply by 31 and add each character's code, in 32 bits, then take the remainder of 8.
   'tone-for': value => {

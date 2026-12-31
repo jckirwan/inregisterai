@@ -4750,8 +4750,10 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   }
   :hover > [data-ir-reveal='hover'],
   :focus-within > [data-ir-reveal='hover'],
-  tr:hover [data-ir-reveal='hover'],
-  tr:focus-within [data-ir-reveal='hover'],
+  tr:not(thead > tr):hover [data-ir-reveal='hover'],
+  tr:not(thead > tr):focus-within [data-ir-reveal='hover'],
+  th:hover [data-ir-reveal='hover'],
+  th:focus-within [data-ir-reveal='hover'],
   .ir\:ir-group:hover [data-ir-reveal='hover'],
   .ir\:ir-group:focus-within [data-ir-reveal='hover'],
   [data-ir-reveal='hover']:focus-within,

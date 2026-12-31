@@ -95,6 +95,11 @@ export const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'val
   'date-test': { how: 'none' },
   'date-part': { how: 'none' },
   'date-days': { how: 'none' },
+  // The operations of 0218. Each item once, with a copy of the field that labels it; a group's name is cut in keys.
+  'grouped-levels': { how: 'all', of: ['value'], times: 3 },
+  // Each column's names once as words and once in a run.
+  'column-groups': { how: 'all', of: ['value'], times: 2 },
+  'first-unread': { how: 'value' },
   // The operations of 0211.
   appended: { how: 'all', of: ['value', 'item'] },
   // The first item with the key takes the fields.

@@ -44,6 +44,9 @@ function standsOf(rows: readonly (readonly HTMLTableCellElement[])[]): ReadonlyM
  * press of Enter or Space works it. The header of the column the rows are sorted by says which way, in `aria-sort`; with
  * `sortable` every other header says none.
  *
+ * A second control in a column head that opens something or waits for the pointer, such as a column menu, is no Tab stop:
+ * Control with Enter on the head presses it.
+ *
  * The table draws its rows again when its content changes, so the behaviour watches it and puts its ARIA back each time.
  */
 export const behaviour: Behaviour = {
@@ -69,6 +72,12 @@ export const behaviour: Behaviour = {
     const grid = (): readonly (readonly HTMLTableCellElement[])[] => context.cells().filter(row => row.length > 0 && row[0]?.parentElement?.hidden !== true);
     const lineOf = (row: readonly HTMLTableCellElement[] | undefined): HTMLElement | null => (row?.[0]?.parentElement as HTMLElement | null | undefined) ?? null;
     const inBody = (row: readonly HTMLTableCellElement[] | undefined): boolean => lineOf(row)?.parentElement?.localName === 'tbody';
+    /**
+     * The other controls of a column head that open something or wait for the pointer, such as a column menu: no Tab stop of
+     * their own, and Control with Enter on the head presses the first of them.
+     */
+    const extras = (cell: HTMLTableCellElement): HTMLElement[] =>
+      cell.localName !== 'th' || cell.getAttribute('scope') === 'row' ? [] : [...cell.querySelectorAll<HTMLElement>(CONTROL)].slice(1).filter(one => one.closest('[aria-haspopup], [popovertarget], [data-ir-reveal]') !== null);
     /** What takes focus in a cell: the control in it, or the cell itself. */
     const target = (cell: HTMLTableCellElement): HTMLElement => cell.querySelector<HTMLElement>(CONTROL) ?? cell;
 
@@ -122,6 +131,9 @@ export const behaviour: Behaviour = {
             const focusable = target(cell);
             // The stop is on the control in the cell when there is one, so the cell itself is passed over.
             if (focusable !== cell) cell.removeAttribute('tabindex');
+            const more = extras(cell);
+            for (const one of more) if (one.getAttribute('tabindex') !== '-1') one.setAttribute('tabindex', '-1');
+            if (more.length > 0) focusable.setAttribute('aria-keyshortcuts', 'Control+Enter');
             const value = holds ? 0 : -1;
             if (focusable.tabIndex !== value || !focusable.hasAttribute('tabindex')) focusable.tabIndex = value;
           });
@@ -217,6 +229,13 @@ export const behaviour: Behaviour = {
       const from = rows.findIndex(row => row.some(cell => cell.contains(event.target as Node)));
       if (from < 0) return;
       const column = rows[from]?.findIndex(cell => cell.contains(event.target as Node)) ?? -1;
+      const held = rows[from]?.[column];
+      const more = event.key === 'Enter' && event.ctrlKey && held !== undefined ? extras(held)[0] : undefined;
+      if (more !== undefined) {
+        event.preventDefault();
+        more.click();
+        return;
+      }
       // A field in a cell keeps its own arrow keys.
       if (event.target instanceof HTMLInputElement && event.target.type !== 'checkbox' && event.target.type !== 'radio') return;
       const backwards = context.rightToLeft();
