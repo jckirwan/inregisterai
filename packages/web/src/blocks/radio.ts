@@ -11,7 +11,7 @@ import { IrTick } from './tick.ts';
  * Radios with the same `name` work as a set: the browser lets one be chosen, and the arrow keys move between them.
  */
 export class IrRadio extends IrTick {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding', 'required'] as const;
 
   declare label: string;
   declare name: string;
@@ -57,6 +57,10 @@ export class IrRadio extends IrTick {
     input?.focus();
     // A disabled one ignores the press, so it is reached and not chosen.
     input?.click();
+  }
+
+  protected override dress(input: HTMLInputElement): void {
+    if (this.closest('ir-field-group[required="true"]') !== null) input.required = true;
   }
 
   protected override chosen(input: HTMLInputElement): void {

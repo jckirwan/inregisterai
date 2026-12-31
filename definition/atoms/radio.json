@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
   "control": "input",
   "props": {
+    "required?": {
+      "type": "boolean",
+      "description": "One radio of its set must be chosen before the form is sent. For a whole set, say it once on a field-group around them."
+    },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value": { "type": "string", "description": "What is sent when this one is chosen." },
     "checked?": { "type": "boolean", "description": "Whether it starts chosen." },

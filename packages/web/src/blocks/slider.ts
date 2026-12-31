@@ -148,7 +148,8 @@ export class IrSlider extends IrInputField {
         one.className = `ir:absolute ir:whitespace-nowrap ir:flex ir:items-center ${upright ? 'ir:flex-row ir:gap-ir-1' : 'ir:flex-col'}`;
         if (!upright) one.style.inlineSize = '6em';
         const tick = document.createElement('span');
-        Object.assign(tick.style, { display: 'block', background: 'var(--pick-line)', inlineSize: upright ? '0.375em' : '1px', blockSize: upright ? '1px' : '0.375em' });
+        tick.className = 'ir:block ir:bg-[var(--pick-line)]';
+        Object.assign(tick.style, { inlineSize: upright ? '0.375em' : '1px', blockSize: upright ? '1px' : '0.375em' });
         one.append(tick, mark.label ?? this.#written(mark.value));
         placeAlong(one, this.#share(input, mark.value), upright);
         scale.append(one);
@@ -200,7 +201,7 @@ export class IrSlider extends IrInputField {
     Object.assign(input.style, { writingMode: upright ? 'vertical-lr' : '', direction: upright ? 'rtl' : '', inlineSize: upright ? 'var(--slider-length)' : '', blockSize: upright ? 'var(--tap-min)' : '' });
     if (upright) input.style.setProperty('--ir-way', 'to top');
     else input.style.removeProperty('--ir-way');
-    input.style.cursor = this.flag('readonly') ? 'default' : '';
+    input.classList.toggle('ir:cursor-default', this.flag('readonly'));
     this.#dress(input);
     this.#fill(input);
   }

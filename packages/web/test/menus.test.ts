@@ -267,6 +267,6 @@ test('a button says its hint also when it has a second line, a count or a fuller
     }
     return names;
   });
-  expect(said).toEqual(['Save Ctrl S', 'Save Ctrl S, 2 copies', 'Save this file Ctrl S']);
+  expect(said).toEqual(['Save, Ctrl S', 'Save, Ctrl S, 2 copies', 'Save this file, Ctrl S']);
   await page.close();
 }, 30_000);

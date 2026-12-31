@@ -694,7 +694,8 @@ export class IrTable extends IrBlock {
     let next = 0;
     let line = 0;
     for (; next < this.#foot.length; line += 1) {
-      const row = footer.rows[line] ?? footer.appendChild(document.createElement('tr'));
+      // By its children: a server's document has no list of rows.
+      const row = (footer.children[line] as HTMLTableRowElement | undefined) ?? footer.appendChild(document.createElement('tr'));
       let index = 0;
       for (let at = 0; at < columns; index += 1) {
         const across = Math.min(columns - at, Math.max(1, Math.trunc(wide[next] || 1)));
@@ -707,7 +708,7 @@ export class IrTable extends IrBlock {
       }
       while (row.children.length > index) row.lastElementChild?.remove();
     }
-    while (footer.rows.length > line) footer.lastElementChild?.remove();
+    while (footer.children.length > line) footer.lastElementChild?.remove();
   }
 }
 

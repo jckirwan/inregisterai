@@ -149,7 +149,8 @@ export abstract class IrTick extends IrBlock {
     input.required = this.flag('required');
     if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
     else input.removeAttribute('aria-readonly');
-    input.style.cursor = this.flag('readonly') ? 'default' : '';
+    if (this.flag('readonly')) input.classList.replace('ir:cursor-pointer', 'ir:cursor-default');
+    else input.classList.replace('ir:cursor-default', 'ir:cursor-pointer');
     this.dress(input);
     wireControl(input, this.getAttribute('field') ?? '');
     // The setting says how it starts. After that, what the person chose is kept.
@@ -167,7 +168,7 @@ export abstract class IrTick extends IrBlock {
       line.textContent = text;
       this.#words.replaceChildren(line, second);
     } else this.#words.textContent = text;
-    markRequired(line, input.required);
+    markRequired(line, this.flag('required'));
     describeBy(input, second);
     const spoken = spokenName(this, text);
     if (second === undefined && spoken === text) input.removeAttribute('aria-label');

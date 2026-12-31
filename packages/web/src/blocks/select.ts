@@ -1,8 +1,7 @@
 import { reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
-import { FIELD_CLASSES, IrField, fieldLook, floatingLabel, markRequired, reaches } from './field.ts';
+import { FIELD_CLASSES, IrField, fieldLook, inBox, moveKept, reaches } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
-import { focusedIn } from './root.ts';
 
 /**
  * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
@@ -34,12 +33,15 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     // With nothing picked it shows its first choice, as it does when it is first drawn.
     const select = this.control();
     if (select.selectedIndex < 0 && (value === undefined || value === null || value === '')) select.selectedIndex = 0;
-    this.#lift(select);
+    this.lift();
   }
 
   #drawn = false;
   #chevron: HTMLElement | undefined;
-  #label: HTMLLabelElement | undefined;
+  /** Holds the select and its arrow together, where a label above or a box means the arrow cannot be placed against the block. */
+  #mid: HTMLSpanElement | undefined;
+  /** The choices last drawn, so one shown or taken away later is seen. */
+  #choices: readonly Element[] = [];
 
   protected override make(): HTMLSelectElement {
     const select = document.createElement('select');
@@ -47,60 +49,45 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       event.stopPropagation();
       this.redraw();
     });
-    for (const name of ['change', 'focus', 'blur']) select.addEventListener(name, () => this.#lift(select));
     this.#drawn = false;
     return select;
   }
 
   protected override place(select: HTMLSelectElement): void {
     // A select drawn on a server already holds one, with its arrow. This one takes their place (issue 421).
-    for (const drawn of this.querySelectorAll(':scope > select, :scope > label, :scope > [data-ir-icon]')) if (drawn !== select && drawn !== this.#chevron && drawn !== this.#label) drawn.remove();
+    for (const drawn of this.querySelectorAll(':scope > select, :scope > [data-ir-mid], :scope > [data-ir-icon]:not([data-ir-slot])')) if (drawn !== select && drawn !== this.#chevron) drawn.remove();
     this.prepend(select);
   }
 
-  /** The label inside the box rests while the choice that cannot be picked is shown, and lifts for any other, and on focus. */
-  #lift(select: HTMLSelectElement): void {
-    const label = this.#label;
-    if (label === undefined) return;
+  /** The label inside the box rests while the choice that cannot be picked is shown, and lifts for any other. */
+  protected override filled(select: HTMLSelectElement): boolean {
     // With nothing chosen at all, as `value: ""` with no placeholder draws it, the label rests too.
     const picked = select.selectedOptions[0];
-    const lifted = this.getAttribute('labelplace') === 'raised' || (picked !== undefined && !picked.disabled) || focusedIn(select) === select;
-    label.className = floatingLabel(lifted);
+    return picked !== undefined && !picked.disabled;
   }
 
-  /** Draws the label inside the box, or takes it away. */
-  #name(select: HTMLSelectElement): void {
-    const text = this.getAttribute('label') ?? '';
-    const place = this.getAttribute('labelplace');
-    if (text === '' || (place !== 'inside' && place !== 'raised')) {
-      this.#label?.remove();
-      this.#label = undefined;
-      return;
-    }
-    if (this.#label === undefined) {
-      // A select drawn on a server already holds its label.
-      for (const drawn of this.querySelectorAll(':scope > label')) drawn.remove();
-      this.#label = document.createElement('label');
-    }
-    if (this.#label.parentElement !== this) this.prepend(this.#label);
-    this.#label.htmlFor = this.getAttribute('field') ?? '';
-    this.#label.textContent = text;
-    markRequired(this.#label, this.flag('required'));
-    this.#lift(select);
+  /** A `when` or a list may add or take away a choice after the first draw, and the native list follows. */
+  #watchChoices(): void {
+    this.watchChildren(() => {
+      const now = this.querySelectorAll(':scope > ir-option');
+      const changed = now.length !== this.#choices.length || [...now].some((one, index) => one !== this.#choices[index]);
+      if (changed || this.querySelector(':scope > [data-ir-slot="start"], :scope > [data-ir-slot="end"]') !== null) this.redraw();
+    });
   }
 
   protected override update(): void {
-    this.paint(`ir:relative ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.#watchChoices();
+    this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const select = this.control();
     const size = this.looks(['size']);
-    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.getAttribute('labelplace') === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     const arrow = this.getAttribute('arrowicon') || 'down';
-    if (this.#chevron === undefined || this.#chevron.parentElement !== this || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
+    if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
       this.#chevron?.remove();
       this.#chevron = drawIcon(arrow);
       this.#chevron.classList.add('ir:pointer-events-none', 'ir:absolute', 'ir:end-ir-3', 'ir:top-1/2', 'ir:-translate-y-1/2', 'ir:text-ir-ink');
-      this.append(this.#chevron);
+      (select.parentElement ?? this).append(this.#chevron);
     }
     // Drawing the choices again must not lose the one a person picked.
     const picked = select.value;
@@ -118,6 +105,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       first.defaultSelected = true;
       lead.push(first);
     }
+    this.#choices = [...this.querySelectorAll(':scope > ir-option')];
     select.replaceChildren(...lead, ...nativeOptions(this));
     if (this.#drawn && [...select.options].some(option => option.value === picked)) select.value = picked;
     else {
@@ -127,7 +115,23 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     }
     this.#drawn = true;
     this.applyValue(select);
-    this.#name(select);
+    const wrapped = this.labelPlace() === 'above' || this.querySelector('[data-ir-slot="start"], [data-ir-slot="end"]') !== null;
+    let middle: HTMLElement = select;
+    if (wrapped) {
+      this.#mid ??= document.createElement('span');
+      this.#mid.setAttribute('data-ir-mid', '');
+      this.#mid.className = 'ir:relative ir:flex ir:min-w-0 ir:flex-1';
+      if (!this.contains(this.#mid)) this.insertBefore(this.#mid, select.parentElement === this ? select : null);
+      if (select.parentElement !== this.#mid) moveKept(this.#mid, select);
+      if (this.#chevron.parentElement !== this.#mid) this.#mid.append(this.#chevron);
+      middle = this.#mid;
+    } else if (this.#mid !== undefined && this.contains(this.#mid)) {
+      // As it is drawn with neither: the select and its arrow straight in the block.
+      moveKept(this, select, this.#mid);
+      this.append(this.#chevron);
+      this.#mid.remove();
+    }
+    if (this.furnish(select, middle)) select.className = inBox(select.className);
   }
 }
 

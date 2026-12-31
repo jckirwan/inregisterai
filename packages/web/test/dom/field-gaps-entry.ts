@@ -1,69 +1,41 @@
-/** The page `field-gaps.test.ts` loads in Chromium: the field looks of issue 375, each on its own element. */
+/** The page `field-gaps.test.ts` loads in Chromium: fields with things at their ends, shaped fields and a set with one error. */
+import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
+import { probeOf } from '../../../../tools/saved-html/mixes.ts';
+import { definition } from '../../src/definition.ts';
 import { defineBlocks } from '../../src/index.ts';
+import { drawBlock } from '../../src/render/draw-block.ts';
+import { renderBlockToHtml } from '../../src/server/render-html.ts';
+import { arrange } from '../../src/render/arrange.ts';
 
+registerOwnBlocks();
 defineBlocks();
 
-const make = (tag: string, id: string, settings: Record<string, string>): HTMLElement => {
-  const element = document.createElement(tag);
-  element.id = id;
-  for (const [name, value] of Object.entries(settings)) element.setAttribute(name, value);
+/** Draws an atom as a server would, then takes it over as a browser does. */
+const takeOver = async (name: string, props: Readonly<Record<string, unknown>>, text: Readonly<Record<string, string>>): Promise<void> => {
+  const card = (definition.entries as unknown as Record<string, Parameters<typeof probeOf>[1]>)[name] as Parameters<typeof probeOf>[1];
+  const given = { definition: probeOf(definition, card), id: 'zq', block: 'zq-probe', props, text: { ...text, inside: 'kg' }, language: 'en' };
+  const main = document.createElement('main');
+  document.body.replaceChildren(main);
+  main.innerHTML = renderBlockToHtml(given);
+  drawBlock(main.firstElementChild as HTMLElement, given);
+  await new Promise(resolve => setTimeout(resolve, 0));
+};
+
+const block = (tag: string, attributes: Readonly<Record<string, string>> = {}, children: readonly Element[] = [], slot?: string): HTMLElement => {
+  const element = document.createElement(`ir-${tag}`);
+  for (const [name, value] of Object.entries(attributes)) element.setAttribute(name, value);
+  if (slot !== undefined) element.dataset.irSlot = slot;
+  element.append(...children);
   return element;
 };
 
-document.body.append(make('ir-switch', 'quiet-switch', { label: 'Notify Ada', labelunseen: 'true', name: 'notify' }));
-
-document.body.append(
-  make('ir-text-field', 'needed', { label: 'Email', name: 'email', required: 'true' }),
-  make('ir-text-field', 'optional', { label: 'Phone', name: 'phone' }),
-  make('ir-checkbox', 'terms', { label: 'Accept the terms', name: 'terms', required: 'true' }),
-  make('ir-field-label', 'named', { text: 'Country', for: 'country', required: 'true' }),
-);
-
-const select = (id: string, settings: Record<string, string>): HTMLElement => {
-  const element = make('ir-select', id, { field: `${id}-field`, name: id, labelplace: 'inside', ...settings });
-  for (const [value, label] of [['nz', 'New Zealand'], ['au', 'Australia']]) element.append(make('ir-option', `${id}-${value}`, { value: value ?? '', label: label ?? '' }));
-  return element;
+/** Takes every part off the page and puts these in one `main`, so a test starts clean. Gives the `main`. */
+const show = (...parts: HTMLElement[]): HTMLElement => {
+  const main = document.createElement('main');
+  main.append(...parts);
+  document.body.replaceChildren(main);
+  return main;
 };
-document.body.append(select('unpicked', { label: 'Country', placeholder: 'Choose one' }), select('picked', { label: 'Region', placeholder: 'Choose one', value: 'au' }), select('plain', { label: 'Island' }));
-for (const [id, resting] of [['resting-stack', 'label-resting'], ['raised-stack', 'label-raised']] as const) {
-  const stack = make('ir-stack', id, { look: resting, gap: '0' });
-  stack.append(make('ir-text', `${id}-name`, { text: 'Fruit' }), make('ir-button', `${id}-button`, { label: 'Pick a fruit', emphasis: 'secondary', fieldheight: 'true' }));
-  document.body.append(stack);
-}
 
-/** A field with things in its box, each given its slot as the page drawer gives it. */
-const held = (id: string, settings: Record<string, string>, parts: [string, HTMLElement][]): HTMLElement => {
-  const element = make('ir-text-field', id, { label: id, name: id, ...settings });
-  for (const [slot, part] of parts) {
-    part.dataset['irSlot'] = slot;
-    element.append(part);
-  }
-  return element;
-};
-const show = make('ir-button', 'show', { label: 'Show password', icon: 'add', iconframe: 'square', emphasis: 'text' });
-show.addEventListener('press', () => {
-  document.body.dataset['shown'] = 'true';
-  document.getElementById('secret')?.setAttribute('kind', 'text');
-});
-document.body.append(
-  held('search', {}, [['start', make('ir-icon', 'glass', { name: 'add' })]]),
-  held('price', { labelplace: 'inside' }, [['start', make('ir-text', 'dollar', { text: '$' })]]),
-  held('secret', { kind: 'password' }, [['end', show]]),
-  held('off', { disabled: 'true', reason: 'Sign in first' }, [['end', make('ir-button', 'help', { label: 'Help', icon: 'add', iconframe: 'square' })]]),
-);
-// What the page shows later goes in the same box.
-const late = held('late', {}, []);
-document.body.append(late);
-queueMicrotask(() => {
-  const unit = make('ir-text', 'unit', { text: 'kg' });
-  unit.dataset['irSlot'] = 'end';
-  late.append(unit);
-});
-
-setTimeout(() => {
-  // The markup of a drawn field, as a server sends it, parsed again.
-  const holder = document.createElement('div');
-  holder.innerHTML = document.getElementById('price')!.outerHTML.replace('id="price"', 'id="served"');
-  document.body.append(holder);
-  setTimeout(() => (document.body.dataset.ready = 'true'), 0);
-}, 0);
+Object.assign(window, { block, show, arrange, takeOver });
+document.body.setAttribute('data-ready', '');

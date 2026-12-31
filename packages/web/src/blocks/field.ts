@@ -1,6 +1,7 @@
 import { ownValue } from '../own.ts';
 import { IrBlock } from './base.ts';
-import { rootOf } from './root.ts';
+import { nextId } from './ids.ts';
+import { focusedIn, rootOf } from './root.ts';
 
 /** The look every typed field shares. Each value is a brand setting. */
 export const FIELD_BASE =
@@ -51,6 +52,114 @@ export function markRequired(label: HTMLElement, required: boolean): void {
   if (label.lastChild !== mark) label.append(mark);
 }
 
+/** The two ends of a field's box. */
+export const ENDS = ['start', 'end'] as const;
+type End = (typeof ENDS)[number];
+
+/**
+ * A field drawn as a box round its control and what stands at its ends: the box takes the field's edge, surface and ring, and
+ * the control inside has none of its own. The `data-ir-field-box` rules in the stylesheet follow the control's own state.
+ */
+export const BOX = 'ir:ir-frame-field ir:flex ir:w-full ir:min-w-0 ir:min-h-ir-field ir:items-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:has-[[data-ir-affix=end]_button]:pe-ir-1';
+
+/** A control's classes once it is in the box: the box draws the edge, so the control takes none of its own. */
+export const inBox = (classes: string): string => `${classes.replace(/ir:(ir-focus|ir-frame-field|rounded-ir-control|bg-ir-field-surface|px-ir-field-x|min-h-ir-field|w-full)(?= |$)/g, '')} ir:flex-1 ir:self-stretch ir:border-0 ir:bg-transparent ir:px-0 ir:outline-none`;
+
+/** What the page put in each end, where it is now: beside the control's parts, or already in the box. */
+export function held(host: HTMLElement, end: End): HTMLElement[] {
+  return [...host.querySelectorAll<HTMLElement>(`:scope > [data-ir-slot="${end}"], :scope > [data-ir-field-box] > [data-ir-affix] > [data-ir-slot="${end}"]`)];
+}
+
+/**
+ * Moves a node without losing the focus and the caret inside it. Where the browser can move a node without taking it off the
+ * page it does. Elsewhere the focus and the selection are put back after.
+ */
+export function moveKept(parent: Element, node: Element, before: Node | null = null): void {
+  const active = focusedIn(node);
+  const kept = active !== null && node.contains(active) ? (active as HTMLInputElement) : undefined;
+  const move = (parent as { moveBefore?: (node: Node, before: Node | null) => void }).moveBefore;
+  if (kept !== undefined && move !== undefined && node.isConnected && parent.isConnected) {
+    move.call(parent, node, before);
+    return;
+  }
+  const [from, to] = [kept?.selectionStart, kept?.selectionEnd];
+  parent.insertBefore(node, before);
+  if (kept === undefined) return;
+  kept.focus({ preventScroll: true });
+  if (typeof from === 'number' && typeof to === 'number') kept.setSelectionRange(from, to);
+}
+
+/** What a press is for itself, in a field's box. Anywhere else in the box, a press is a press on the field. */
+const PRESSED = 'a, button, input, select, textarea, label, summary, [tabindex], [popover], [role]:not([role="img"], [role="presentation"])';
+
+/** Marks the control a box is drawn round, or what wraps it, for the stylesheet: `data-ir-framed`. */
+function framed(middle: HTMLElement | undefined, on: boolean): void {
+  (middle?.firstElementChild?.localName === 'select' ? middle.firstElementChild : middle)?.toggleAttribute('data-ir-framed', on);
+}
+
+/** The box of one field, made when something first stands at an end and kept. */
+export class FieldBox {
+  readonly box = document.createElement('div');
+  readonly #ends: Record<End, HTMLSpanElement>;
+
+  constructor(control: () => HTMLElement | undefined) {
+    this.box.setAttribute('data-ir-field-box', '');
+    this.box.addEventListener('pointerdown', event => {
+      const pressed = (event.target as Element).closest(PRESSED);
+      if (pressed !== null && this.box.contains(pressed)) return;
+      event.preventDefault();
+      control()?.focus();
+    });
+    const made = (name: End): HTMLSpanElement => {
+      const span = document.createElement('span');
+      span.setAttribute('data-ir-affix', name);
+      span.className = 'ir:flex ir:shrink-0 ir:items-center ir:gap-ir-1 ir:text-ir-muted ir:empty:hidden';
+      return span;
+    };
+    this.#ends = { start: made('start'), end: made('end') };
+  }
+
+  /**
+   * Puts the box on the page, the control and what goes with it in its middle, and what each end holds in its place. Nothing
+   * that stays where it is is touched, and the control keeps the focus as it goes in.
+   */
+  frame(host: HTMLElement, middle: readonly HTMLElement[], step: string): void {
+    const given = { start: held(host, 'start'), end: held(host, 'end') };
+    const first = middle[0];
+    framed(first, true);
+    if (this.box.parentElement !== host) host.insertBefore(this.box, first?.parentElement === host ? first : null);
+    const { start, end } = this.#ends;
+    if (start.parentElement !== this.box) this.box.prepend(start);
+    if (end.parentElement !== this.box) this.box.append(end);
+    for (const node of middle) if (node.parentElement !== this.box) moveKept(this.box, node, end);
+    for (const name of ENDS) {
+      for (const one of given[name]) {
+        if (one.parentElement !== this.#ends[name]) this.#ends[name].append(one);
+        // Words and icons describe the field; a button says its own name.
+        if (one.localName === 'ir-button' || one.localName === 'ir-toggle-button') continue;
+        if (one.id === '') one.id = nextId('ir-affix');
+        one.setAttribute('data-ir-said', '');
+      }
+    }
+    // A box a server drew goes: what was in it is held again now.
+    for (const old of host.querySelectorAll(':scope > [data-ir-field-box]')) if (old !== this.box) old.remove();
+    // The box is the field a person sees, so a density step is its height. The base sets it on the control, which the box holds.
+    this.box.className = step === '' ? BOX : `${BOX} ir-density-${step}`;
+  }
+
+  /** Takes the box away once nothing is left in either end, and puts the control back. */
+  unframe(host: HTMLElement, middle: HTMLElement): void {
+    if (this.box.parentElement !== host) return;
+    framed(middle, false);
+    moveKept(host, middle, this.box);
+    this.box.remove();
+  }
+}
+
+/** Where a field's own label sits. */
+export const PLACES = ['above', 'inside', 'raised'] as const;
+const ABOVE = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
+
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
 export function typedFace(control: HTMLElement, face: string): void {
   for (const name of [...control.classList]) if (name.startsWith('ir-face-')) control.classList.remove(name);
@@ -77,7 +186,7 @@ export function wireControl(control: HTMLElement, field: string): void {
   if (field === '') {
     control.removeAttribute('id');
     control.removeAttribute('aria-describedby');
-    control.removeAttribute('aria-invalid');
+    mark(control, false);
     return;
   }
   control.id = field;
@@ -85,12 +194,29 @@ export function wireControl(control: HTMLElement, field: string): void {
   const page = rootOf(control);
   const notes: string[] = (['hint', 'error'] as const).map(kind => noteId(field, kind)).filter(id => page.getElementById(id) !== null);
   // What stands in the field's box with it, such as a unit, is read with it.
-  for (const held of control.parentElement?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(held.id);
+  const around = control.parentElement;
+  const box = around?.hasAttribute('data-ir-mid') === true ? around.parentElement : around;
+  for (const said of box?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(said.id);
   // Why it is off is tied by its block, which does not draw again when a hint or an error arrives, so it is kept.
   for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (id.startsWith('ir-desc') || page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
-  if ((page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '') control.setAttribute('aria-invalid', 'true');
+  const wrong = erred(page, field);
+  if (control.localName !== 'fieldset') {
+    mark(control, wrong);
+    return;
+  }
+  // A group's one error is every field's in it (0172). The set itself takes no `aria-invalid`: its controls do.
+  control.toggleAttribute('data-ir-wrong', wrong);
+  for (const one of control.querySelectorAll<HTMLElement>('input, select, textarea')) mark(one, erred(page, one.id));
+}
+
+/** Whether an error with words is written for this field. */
+const erred = (page: Document | ShadowRoot, field: string): boolean => field !== '' && (page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '';
+
+/** Marks a control as not valid, for an error of its own or of the group it stands in. */
+function mark(control: HTMLElement, own: boolean): void {
+  if (own || control.closest('fieldset[data-ir-wrong]') !== null) control.setAttribute('aria-invalid', 'true');
   else control.removeAttribute('aria-invalid');
 }
 
@@ -125,9 +251,77 @@ export abstract class IrField<C extends Control> extends IrBlock {
     return control.value;
   }
 
-  /** Puts a new control into the block. */
+  /** Puts a new control into the block. What the page put at its ends stays; anything drawn before, such as a server's parts, goes. */
   protected place(control: C): void {
-    this.replaceChildren(control);
+    for (const child of [...this.children]) if (!child.hasAttribute('data-ir-slot') && !child.hasAttribute('data-ir-field-box')) child.remove();
+    this.prepend(control);
+  }
+
+  #box: FieldBox | undefined;
+  #label: HTMLLabelElement | undefined;
+  #watched: C | undefined;
+
+  /** Where the block's own label sits, or nothing when it has none and a `field-label` names it. */
+  protected labelPlace(): (typeof PLACES)[number] | undefined {
+    return (this.getAttribute('label') ?? '') === '' ? undefined : this.choice('labelplace', PLACES, 'above');
+  }
+
+  /** The classes of the block itself, for where its label sits. */
+  protected shape(): string {
+    const place = this.labelPlace();
+    return place === undefined ? 'ir:block' : place === 'above' ? 'ir:flex ir:flex-col ir:gap-ir-2' : 'ir:relative ir:block';
+  }
+
+  /**
+   * Draws what a field may hold besides its control: its own label, and a box with what the page put at its start and end
+   * (0172). A field with neither is left exactly as it is. `middle` is what stands in the box: the control, or what wraps it.
+   * Says whether the control is in a box.
+   */
+  protected furnish(control: C, middle: HTMLElement = control): boolean {
+    const boxed = held(this, 'start').length + held(this, 'end').length > 0;
+    this.watchChildren(() => {
+      if (this.querySelector(':scope > [data-ir-slot="start"], :scope > [data-ir-slot="end"]') !== null) this.redraw();
+    });
+    if (boxed) {
+      this.#box ??= new FieldBox(() => this.#watched);
+      this.#box.frame(this, [middle], this.scaleStep('density', ''));
+    } else this.#box?.unframe(this, middle);
+    const place = this.labelPlace();
+    if (place === undefined) {
+      this.#label?.remove();
+      this.#label = undefined;
+    } else {
+      // A field drawn on a server already holds its label.
+      this.#label ??= this.querySelector<HTMLLabelElement>(':scope > label') ?? document.createElement('label');
+      if (this.firstChild !== this.#label) this.prepend(this.#label);
+      this.#label.htmlFor = this.getAttribute('field') ?? '';
+      this.#label.textContent = this.getAttribute('label');
+      markRequired(this.#label, this.flag('required'));
+    }
+    if (this.#watched !== control) {
+      this.#watched = control;
+      for (const name of ['focus', 'blur', 'input', 'change']) control.addEventListener(name, () => this.lift());
+    }
+    // What stands in the box is read with the control, once it is there.
+    wireControl(control, this.getAttribute('field') ?? '');
+    this.lift();
+    return boxed;
+  }
+
+  /** Whether the control shows something with nothing typed, so a label inside must not rest on it. */
+  protected filled(control: C): boolean {
+    // A date or a time field always shows its parts.
+    return control.value !== '' || control.type === 'date' || control.type === 'time';
+  }
+
+  /** A label inside the field rests in it, and lifts onto its border while the field has focus or something in it. */
+  protected lift(): void {
+    const label = this.#label;
+    const control = this.#watched;
+    const place = this.labelPlace();
+    if (label === undefined || control === undefined || place === undefined) return;
+    const lifted = place === 'raised' || focusedIn(control) === control || this.filled(control) || held(this, 'start').length > 0;
+    label.className = place === 'above' ? ABOVE : floatingLabel(lifted);
   }
 
   /** The real control, made once and kept in step with the shared settings. */
@@ -170,6 +364,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     if (control === undefined) return;
     control.value = value === undefined || value === null ? '' : String(value);
     this.#shown = control.value;
+    this.lift();
   }
 
   /** Back to how it started, after its form was reset. */
@@ -207,7 +402,7 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
 
   protected override update(): void {
     // A maxwidth step stops the field short of its row, at the brand's step (issue 228). With none it takes the whole width.
-    this.paint(`ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${this.shape()} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const input = this.control();
     input.className = this.drawnAs;
     // The room above and below and the size of the typed words are steps, as a text field's are. A field with no such setting keeps its look.
@@ -223,7 +418,13 @@ export abstract class IrInputField extends IrField<HTMLInputElement> {
     }
     for (const name of this.passed) this.pass(input, name, this.getAttribute(name));
     this.applyValue(input);
+    this.dress(input);
+    // Last, so a label inside the field never sits on a value the page gave.
+    if (this.furnish(input)) input.className = inBox(input.className);
   }
+
+  /** Lets a field change how its input looks, before it goes into a box. */
+  protected dress(_input: HTMLInputElement): void {}
 }
 
 /**

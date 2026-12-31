@@ -149,13 +149,13 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
  */
 const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly names: Readonly<Record<string, readonly string[] | true>> }[]>> = {
   'ir-badge': [{ names: {} }],
-  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled'] } }],
+  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field', 'description'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled', 'waiting'], 'aria-busy': ['waiting'] } }],
   'ir-disclosure': [{ names: { name: true, open: true } }],
-  'ir-field-group': [{ names: {} }],
+  'ir-field-group': [{ names: { id: ['field'], 'aria-describedby': ['field'] } }],
   'ir-figure': [{ names: {} }],
-  'ir-form': [{ names: {} }],
+  'ir-form': [{ names: { id: ['name'] } }],
   'ir-icon': [{ names: { role: true, 'aria-label': true } }],
-  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true } }],
+  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'], 'aria-describedby': ['description'] } }],
   'ir-overlay': [
     { names: { open: true, tabindex: true, 'aria-label': true, 'aria-labelledby': ['labelledby'], 'aria-describedby': ['describedby'], role: true } },
     { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
@@ -163,7 +163,7 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
     { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
   ],
   'ir-text': [{ names: { 'aria-hidden': true } }],
-  'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'] } }],
+  'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'], 'aria-label': ['spokenlabel', 'description'], 'aria-describedby': ['description'] } }],
 };
 
 /** Takes off the elements an atom keeps what it does not write there. One look at the names of one element, for nearly every atom. */
@@ -228,7 +228,7 @@ const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly
   'ir-option': [{ own: 'span' }],
   'ir-overlay': [{}, { at: ':scope > dialog', own: '[data-ir-part]' }, { at: ':scope > dialog > [data-ir-part]' }],
   'ir-region': [{}, { at: WRAP }],
-  'ir-select': [{ own: 'select,label,[data-ir-icon]' }],
+  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box]' }],
   'ir-spacer': [{}],
   'ir-suggestions': [{ own: 'datalist' }],
   'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],

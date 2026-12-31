@@ -15,6 +15,14 @@
   },
   "slots": ["body"],
   "props": {
+    "field?": {
+      "type": "string",
+      "description": "The name of the set on the page. A field-hint or field-error with the same \"for\" is the whole set's, and an error marks every field in it as not valid."
+    },
+    "required?": {
+      "type": "boolean",
+      "description": "The set's title takes the brand's required mark, and one of its radios must be chosen. A checkbox says its own required."
+    },
     "look?": {
       "enum": ["framed", "bare"],
       "description": "How the set is drawn. Framed, the default, has a frame and room inside it. Bare has neither, and its title is small and muted, the first space step over its fields, as a group in a filter panel. The words are still the legend of a fieldset."

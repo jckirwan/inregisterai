@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/time-field.ts" },
   "control": "input",
   "props": {
+    "labelplace?": {
+      "enum": ["above", "inside", "raised"],
+      "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words."
+    },
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
@@ -34,14 +38,22 @@
     "size?": "scale:size per screen"
   },
   "together": [
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",
       "needs": "maxwidth",
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     }
   ],
+  "slots": ["start", "end"],
+  "children": "free",
   "events": { "change": { "value": "string" } },
   "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the field, drawn by the field itself, where labelplace says. Left out, name it with a field-label."
+    },
     "reason": {
       "shape": "plain",
       "required": false,

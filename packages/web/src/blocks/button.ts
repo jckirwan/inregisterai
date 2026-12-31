@@ -272,7 +272,7 @@ export class IrButton extends IrBlock {
     describeBy(control, second);
     // The name is the words, fuller ones if given, and not the second line, which describes it.
     const hint = this.getAttribute('hint') ?? '';
-    if (second !== undefined || spokenName(this, this.getAttribute('label') ?? '') !== this.getAttribute('label')) control.setAttribute('aria-label', [this.#heard(), done ? (this.getAttribute('donelabel') ?? '') : ''].filter(one => one !== '').join(' '));
+    if (second !== undefined || spokenName(this, this.getAttribute('label') ?? '') !== this.getAttribute('label')) control.setAttribute('aria-label', [this.#heard(), done ? (this.getAttribute('donelabel') ?? '') : ''].filter(one => one !== '').join(', '));
     // Quiet words or a key at the far end, such as a menu row's shortcut: part of the button, and so of its name.
     if (hint !== '') {
       const far = document.createElement('span');
@@ -337,9 +337,9 @@ export class IrButton extends IrBlock {
     else control.setAttribute('aria-labelledby', `${labelId(field)} ${field}`);
   }
 
-  /** What a screen reader says for the words shown: the fuller name if one is given, then the hint, which is seen too (2.5.3). */
+  /** What a screen reader says for the words shown: the fuller name if one is given, then the hint, which is seen too (2.5.3). A comma parts them, as saved HTML is held to. */
   #heard(): string {
-    return [spokenName(this, this.getAttribute('label') ?? ''), this.getAttribute('hint') ?? ''].filter(one => one !== '').join(' ');
+    return [spokenName(this, this.getAttribute('label') ?? ''), this.getAttribute('hint') ?? ''].filter(one => one !== '').join(', ');
   }
 
   /**

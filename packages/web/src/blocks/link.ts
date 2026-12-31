@@ -151,7 +151,7 @@ export class IrLink extends IrBlock {
     // The name is the words, fuller ones if given, with what else the link says after them, and not the second line.
     const spoken = spokenName(this, this.getAttribute('label') ?? '');
     if (second === undefined && spoken === this.getAttribute('label')) link.removeAttribute('aria-label');
-    else link.setAttribute('aria-label', [spoken, ...(counted ? [new Intl.NumberFormat(this.locale()).format(count), said] : []), ...(fresh ? [this.getAttribute('newwindowlabel') ?? ''] : [])].join(' '));
+    else link.setAttribute('aria-label', [spoken, ...(counted ? [new Intl.NumberFormat(this.locale()).format(count), said] : []), ...(fresh ? [this.getAttribute('newwindowlabel') ?? ''] : [])].filter(one => one !== '').join(', '));
     const first = this.#watched !== link;
     this.#watched = link;
     this.#mark();

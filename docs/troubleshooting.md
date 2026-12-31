@@ -129,6 +129,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR226 | `The constraint "signup.web" has no words to say when it is not met: neither "constraint.signup.web" nor "constraint.url" is in "en".` | Add `constraint.<rule>` for every use of the rule, or `constraint.<name>` for this one, in every language. The product has a word for every rule in English, Spanish and French ([0139](decisions/0139-the-base-of-words-is-the-products.md)), so this is met with in another language |
 | IR227 | `The word "constraint.signup.web" has "{company}", which the rule "url" does not fill.` | Use only the rule's arguments as blanks: `{length}`, `{min}` or `{max}` |
 | IR228 | `"UK" is not a region, so dates, money and numbers cannot be written for it.` Or `The region "NZ" is listed twice.` Or `"regions"` is not a list | Two capital letters, such as `GB` or `NZ`, or the three digits of a wider area, such as `419`. List each once ([regions](definition-format.md#regions)) |
+| IR230 | A text-field's `mask` has no place to type, or has a letter of its own (`"contact-page" gives a text-field the mask "Phone ###", which has a letter or a symbol of its own.`) | Write `#` for a digit, `A` for a letter and `*` for either, with only spaces, punctuation and fixed digits between. Words go in the label or a hint |
 | IR229 | `The default region "AU" is not one of "regions".` | Add it to `regions` in `inregister.json`, or use one that is there |
 | IR235 | `"button" is heard as "Pricing details" and shows "Read more" in "en". A person who speaks to their computer says what they see.` | Put the words shown in the fuller name, such as at its start: `Read more about pricing` (WCAG 2.5.3) |
 | IR236 | `"volume-page" puts a mark at 200 on a slider from 0 to 100.` | Put each mark between `min` and `max`, or widen them |
@@ -178,6 +179,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR325 | `A worked case of the helper "stock.tone" gives "success", but its card says "warning".` | Correct the steps if the card is right, or the case if the steps are |
 | IR326 | `The helper "low-stock" is your own, but its name has no dot, so a later release could ship a helper of that name.` | Name it for what it is about and what it does, such as `stock.tone` |
 | IR327 | `The helper "shelf.tone" has the same steps as "stock.tone", so one thing would have two names.` | Use the first, and take the second out |
+| IR328 | A `field-group` is `required` and holds checkboxes or switches and no radio. A set can require only one choice of its radios, so its mark would hold nobody to anything | Take `required` off the set. Give a box that must be ticked its own `required`, or say "choose at least one" in the set's words and hold it with a constraint |
 
 ### Duplicates (IR4xx)
 

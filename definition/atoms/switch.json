@@ -3,11 +3,20 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Something that is on or off, and takes effect at once. Space and Enter both flip it. Enter never submits a form from a switch, as on a switch drawn as a button, and a held or composing Enter does nothing. With tone its track is that colour while on.",
-  "aliases": ["toggle", "settings-row", "setting-switch"],
-  "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
+  "aliases": [
+    "toggle",
+    "settings-row",
+    "setting-switch"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/blocks/switch.ts"
+  },
   "control": "input",
   "props": {
-    "value?": { "type": "string", "description": "What is sent when it is on. The default is \"on\"." },
+    "value?": {
+      "type": "string",
+      "description": "What is sent when it is on. The default is \"on\"."
+    },
     "waiting?": {
       "type": "boolean",
       "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
@@ -16,8 +25,14 @@
       "type": "boolean",
       "description": "It cannot be changed, and says so. It is drawn as usual, stays in the Tab order and is sent with its form."
     },
-    "name": { "type": "string", "description": "The name the value is sent under." },
-    "checked?": { "type": "boolean", "description": "Whether it starts on." },
+    "name": {
+      "type": "string",
+      "description": "The name the value is sent under."
+    },
+    "checked?": {
+      "type": "boolean",
+      "description": "Whether it starts on."
+    },
     "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
@@ -36,7 +51,10 @@
     "tone?": "scale:tone",
     "track?": "scale:edge",
     "controlplace?": {
-      "enum": ["start", "end"],
+      "enum": [
+        "start",
+        "end"
+      ],
       "description": "Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same \"for\", placed after it, is the line of help under the label. The default is start."
     },
     "icon?": {
@@ -47,12 +65,28 @@
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."
+    },
+    "required?": {
+      "type": "boolean",
+      "description": "It must be on before the form is sent."
     }
   },
   "together": [
-    { "if": "description", "refuses": "labelunseen", "why": "Words that are not drawn have no second line." },
-    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
-    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." }
+    {
+      "if": "description",
+      "refuses": "labelunseen",
+      "why": "Words that are not drawn have no second line."
+    },
+    {
+      "if": "controlsize",
+      "refuses": "tap",
+      "why": "Both set how large the control is."
+    },
+    {
+      "if": "controlsize",
+      "refuses": "size",
+      "why": "Both set the size of the words."
+    }
   ],
   "text": {
     "spokenlabel": {
@@ -65,13 +99,21 @@
       "required": false,
       "purpose": "A second line under the words, such as what a plan holds. It is read after the name, as the control's description."
     },
-    "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." },
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the switch. Pressing the words flips it too."
+    },
     "reason": {
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
-  "events": { "change": { "value": "boolean" } },
+  "events": {
+    "change": {
+      "value": "boolean"
+    }
+  },
   "print": "hidden"
 }
