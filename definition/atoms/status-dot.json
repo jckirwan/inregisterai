@@ -11,10 +11,7 @@
     "fill?": "scale:fill",
     "tone?": "scale:tone",
     "iconsize?": "scale:icon",
-    "motion?": {
-      "enum": ["none", "pulse"],
-      "description": "With pulse a ring spreads from the mark three times and stops. It does not run for a person who asked for less motion."
-    }
+    "ring?": "scale:ring"
   },
   "text": {
     "label": {

@@ -25,7 +25,7 @@ export function badgeIcon(name: string): HTMLElement {
  * A `paddingblock` step sets the room above and below, so the height then follows the words.
  * `step` reads a setting as a scale step, or gives an empty string.
  */
-export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badge-height)' | 'ir:min-h-(--tag-height)'): string {
+export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badge-height)' | 'ir:min-h-(--badge-height)' | 'ir:min-h-(--tag-height)'): string {
   const words = height === 'ir:min-h-(--tag-height)' ? 'ir:text-(length:--text-tag)' : 'ir:text-(length:--text-badge)';
   const face = step('face');
   const size = step('size');
@@ -47,11 +47,12 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
 
 /** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slots: `label`, and `spokenlabel`, what a screen reader says in place of the letters. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'tone', 'case', 'icon'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'tone', 'icon', 'maxwidth', 'ring'] as const;
 
   declare label: string;
   declare tone: string;
-  declare case: string;
+  declare maxwidth: string;
+  declare ring: string;
   declare icon: string;
   declare fill: string;
   declare wash: string;
@@ -72,7 +73,9 @@ export class IrBadge extends IrBlock {
     // A fill or a wash brings its own words colour, so a tone counts only with neither.
     const tone = this.scaleStep('fill', '') === '' && this.scaleStep('wash', '') === '' ? this.looks(['tone']) : '';
     const icon = this.getAttribute('icon') ?? '';
-    badge.className = `${tone === '' ? BADGE_LOOK : `${TONE_LOOK} ${tone}`} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:whitespace-nowrap ${inline} ${icon === '' ? '' : 'ir:gap-ir-1'} ${this.letterCase()} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed' : ''} ${this.flag('washedge') ? 'ir-washedge' : ''}`.replace(/\s+/g, ' ').trim();
+    // With a widest width its words wrap, so it grows taller and nothing is cut.
+    const wide = this.scaleStep('maxwidth', '') === '';
+    badge.className = `${tone === '' ? BADGE_LOOK : `${TONE_LOOK} ${tone}`} ${badgeSteps(name => this.scaleStep(name, ''), wide ? 'ir:h-(--badge-height)' : 'ir:min-h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ${wide ? 'ir:whitespace-nowrap' : 'ir:text-center'} ${this.looks(['maxwidth', 'ring'])} ${this.hasAttribute('ring') ? 'ir:[box-shadow:var(--ir-ring)]' : ''} ${inline} ${icon === '' ? '' : 'ir:gap-ir-1'} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed' : ''} ${this.flag('washedge') ? 'ir-washedge' : ''}`.replace(/\s+/g, ' ').trim();
     const letters = this.getAttribute('label') ?? '';
     const spoken = this.getAttribute('spokenlabel') ?? '';
     const symbol = icon === '' ? [] : [badgeIcon(icon)];

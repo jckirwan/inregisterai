@@ -30,6 +30,7 @@ describe('buttons, links, tags, badges, keys and dots (0196)', () => {
     expect(seen['tag']).toEqual({ off: true, reason: 'Sold out' });
     expect(seen['badge']).toEqual({ tone: true, symbol: true });
     expect(seen['key']).toEqual({ words: 'Command', unseen: true });
-    expect(seen['dot']).toEqual(['ir-iconsize-large', 'ir-dot-tone', 'ir-dot-pulse']);
+    expect(seen['dot']).toEqual(['ir-iconsize-large', 'ir-dot-tone', 'ir-ring-thin']);
+    expect([seen['apart'], seen['edge']]).toEqual([true, true]);
   });
 });

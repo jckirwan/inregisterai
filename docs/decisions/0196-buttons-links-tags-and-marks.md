@@ -1,7 +1,7 @@
 # 0196. Buttons, links, tags, keys and marks take a few more settings
 
 **Status:** Proposed, 2027-01-01
-**Box:** Components: atoms (`button`, `link`, `outside-link`, `tag`, `badge`, `key`, `status-dot`, `toggle-button`); UI config and brand: three brand settings
+**Box:** Components: atoms (`button`, `link`, `outside-link`, `tag`, `badge`, `key`, `status-dot`, `toggle-button`, `layer`, `region`); UI config and brand: three brand settings
 
 ## Context
 
@@ -17,13 +17,16 @@ Rebuilding the controls of other kits from config alone fell short in small ways
 - **A picture can be the whole of a button.** `button` takes one `image` in a `picture` slot, as `outside-link` does, and is named by its `label`. Other blocks are still refused: a control cannot hold controls.
 - **A waiting button may keep its words.** `waitingplace: beside` puts the spinner after them. This adds to [0173](0173-a-button-or-switch-may-be-put-into-waiting-from-outside.md). A waiting link with no icon now hides its words under the spinner, as it was meant to.
 - **A tag can be off, short or tall.** `tag` takes `disabled` with `reason`, `density` (brand settings `--tag-height-compact` and `--tag-height-roomy`) and `case`.
-- **A badge takes `tone`, `case` and `icon`.**
+- **A badge takes `tone`, `icon`, `ring` and `maxwidth`.** With a widest width its words wrap, so nothing is cut.
 - **A key can be dressed.** `key` takes `size`, `face`, `weight`, `tone`, `wash`, `washedge`, `round`, `edge`, `icon` and `iconalone`. The lower edge is the brand setting `--key-edge-foot`.
-- **A mark can be any tone and size.** `status-dot` takes `tone`, `iconsize` and `motion: pulse`. The pulse runs three times and stops, so it needs no pause (WCAG 2.2.2).
+- **A mark can be any tone and size.** `status-dot` takes `tone`, `iconsize` and `ring`.
+- **A mark can sit on the middle of a side.** `layer overhang` moves `top`, `bottom`, `start` and `end` too, and `inset` brings it in.
+- **A current bar may stand apart.** `region currentmark: bar`, with the side look, draws a straight bar beside the row.
+- **A key reads in a tooltip.** There it takes the note's words colour, with no fill of its own.
+- **The frame of an icon alone takes `paddinginline` and `paddingblock`,** such as the small box of a folded trail.
 - **Smaller ones.** `button` takes `fullwidth`. `link` takes `badgeplace: start`. `outside-link` takes `spokenlabel`. A brand may move a pressed button with `--button-press-shift`.
 
 ## Turned down
 
 - **A link with no line on regular words.** Colour would be all that marks it.
 - **Any blocks inside a button.** A screen reader says a button as one name, and a control inside it cannot be reached.
-- **A pulse that never stops.** It would need a way to pause it.

@@ -26,9 +26,11 @@ const composition = [
   { use: 'button', props: { current: true, waitingplace: 'beside', fullwidth: true }, text: { label: 'Today' } },
   { use: 'button', slots: { picture: [{ use: 'image', props: { name: 'logo' } }] }, text: { label: 'Open the picture' } },
   { use: 'tag', props: { disabled: true, density: 'compact' }, text: { label: 'Red', reason: 'Sold out' } },
-  { use: 'badge', props: { icon: 'info', tone: 'accent', case: 'upper' }, text: { label: 'new' } },
+  { use: 'badge', props: { icon: 'info', tone: 'accent', maxwidth: 'short', ring: 'thin' }, text: { label: 'new' } },
   { use: 'key', props: { icon: 'info', iconalone: true, weight: 'bold' }, text: { label: 'Command' } },
-  { use: 'status-dot', props: { state: 'online', tone: 'accent', iconsize: 'large', motion: 'pulse' }, text: { label: 'Unread' } },
+  { use: 'region', props: { kind: 'side', look: 'side', currentmark: 'bar' }, slots: { body: [] } },
+  { use: 'layer', props: { overhang: true }, slots: { top: [{ use: 'badge', text: { label: 'New' } }] } },
+  { use: 'status-dot', props: { state: 'online', tone: 'accent', iconsize: 'large', ring: 'thin' }, text: { label: 'Unread' } },
 ];
 const page = { name: 'button-looks-test', level: 'page', kind: 'composition', route: '/button-looks-test', purpose: 'Test page.', frame: 'plain', composition };
 const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
@@ -51,6 +53,8 @@ const seen = {
   tag: { off: classes(target.querySelector('ir-tag > span')).includes('ir-tag-off'), reason: target.querySelector('ir-tag > [data-ir-reason]')?.textContent },
   badge: { tone: classes(target.querySelector('ir-badge > span')).includes('ir-tone-accent'), symbol: target.querySelector('ir-badge [data-ir-icon]') !== null },
   key: { words: target.querySelector('ir-key kbd')?.textContent, unseen: target.querySelector('ir-key kbd span.ir\\:sr-only') !== null },
-  dot: classes(target.querySelector('ir-status-dot span')).filter(name => ['ir-iconsize-large', 'ir-dot-tone', 'ir-dot-pulse'].includes(name)),
+  apart: classes(target.querySelector('ir-region')).includes('ir-current-apart'),
+  edge: classes(target.querySelector('ir-layer > ir-badge')).includes('ir:left-1/2'),
+  dot: classes(target.querySelector('ir-status-dot span')).filter(name => ['ir-iconsize-large', 'ir-dot-tone', 'ir-ring-thin'].includes(name)),
 };
 console.log(JSON.stringify({ seen, errors }));

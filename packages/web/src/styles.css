@@ -1573,21 +1573,6 @@ ir-checkbox > .ir\:justify-between {
   --ir-dot: currentColor;
 }
 
-/* A ring that spreads from a mark three times and stops, under five seconds in all, so nothing needs a pause (WCAG 2.2.2). */
-@keyframes ir-dot-pulse {
-  from {
-    box-shadow: 0 0 0 0 color-mix(in srgb, var(--ir-dot, var(--color-action)) 60%, transparent);
-  }
-  to {
-    box-shadow: 0 0 0 var(--space-2) transparent;
-  }
-}
-@media (prefers-reduced-motion: no-preference) {
-  .ir-dot-pulse {
-    animation: ir-dot-pulse 1.5s ease-out 3;
-  }
-}
-
 /* A ring that turns while something loads. It stands still for people who ask for less motion. */
 @utility ir-ring {
   /*
@@ -1689,6 +1674,27 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   border: var(--tier-border-width) dashed var(--color-disabled);
   background: var(--color-surface);
   color: var(--color-disabled);
+}
+
+/* A key in a tooltip: see-through, edged in the note's own words colour, which is held readable on the note. A wash keeps its fill. */
+.ir-tip-note kbd:not([class*='ir-wash-']) {
+  background-color: transparent;
+  border-color: currentColor;
+}
+
+/* The straight bar of a side navigation's current link, standing apart from its row. A border, so forced colours keep it. */
+.ir-current-apart {
+  padding-inline-start: var(--space-2);
+}
+.ir-current-apart.ir-current-apart a[aria-current='page'] {
+  box-shadow: none;
+}
+.ir-current-apart a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--space-2));
+  border-inline-start: 3px solid var(--nav-current-mark, var(--color-action));
 }
 
 /* A dashed second button, as a dashed card: at least the rule width, so a brand with no button edge still shows the dashes. */

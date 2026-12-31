@@ -9,20 +9,20 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
 };
 
 /**
- * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `motion`. Text slot: `label` (required).
+ * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `ring`. Text slot: `label` (required).
  *
  * The three marks differ in shape: a filled dot, a ring, and a ring with a bar through it. Colour is never the only sign.
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'motion'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring'] as const;
 
   declare label: string;
   declare state: string;
   declare fill: string;
   declare tone: string;
   declare iconsize: string;
-  declare motion: string;
+  declare ring: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -45,7 +45,7 @@ export class IrStatusDot extends IrBlock {
     }
     const tone = this.scaleStep('tone', '');
     if (tone !== '') dot.classList.add(`ir-tone-${tone}`, 'ir-dot-tone');
-    if (this.choice('motion', ['none', 'pulse'] as const, 'none') === 'pulse') dot.classList.add('ir-dot-pulse');
+    if (this.hasAttribute('ring')) dot.classList.add(...this.looks(['ring']).split(' ').filter(name => name !== ''), 'ir:[box-shadow:var(--ir-ring)]');
   }
 }
 
