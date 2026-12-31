@@ -39,6 +39,10 @@
       "enum": ["none", "info", "success", "warning", "danger"],
       "description": "Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none."
     },
+    "toneedge?": {
+      "enum": ["start", "around", "dashed"],
+      "description": "Where a card with a tone draws the tone's colour: a wide edge down its start side, a thin edge all round, such as a file that failed, or that edge dashed, such as a place to drop into. The default is start. Words or an icon inside still say the tone."
+    },
     "labelledby?": {
       "type": "string",
       "description": "A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing."
@@ -58,6 +62,11 @@
     "round?": "scale:radius per screen"
   },
   "together": [
+    {
+      "if": "toneedge",
+      "needs": { "tone": ["info", "success", "warning", "danger"] },
+      "why": "It places the tone's edge, so there must be a tone."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     { "if": "fill", "refuses": "wash", "why": "Both fill the card." },
     {

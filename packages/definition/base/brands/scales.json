@@ -896,7 +896,7 @@
       }
     },
     "wash": {
-      "purpose": "A fill with its own words colour: a pale tint in the info tone (info), of the action colour (pale) or of a data colour (data-1 to data-8), the brand's muted wash, a very light tint that keeps the page's words and muted words (faint), a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), or a see-through layer that keeps words readable over any picture (scrim). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, solid or scrim also points the colours of what is in it at that pair.",
+      "purpose": "A fill with its own words colour: a pale tint in the info tone (info), of the action colour (pale) or of a data colour (data-1 to data-8), the brand's muted wash, a very light tint that keeps the page's words and muted words (faint), a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), a see-through layer that keeps words readable over any picture (scrim), or a full fill of the success, warning, danger, info or secondary colour (success-solid and the rest). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, scrim or any solid step also points the colours of what is in it at that pair.",
       "steps": [
         "muted",
         "danger",
@@ -916,7 +916,12 @@
         "data-6",
         "data-7",
         "data-8",
-        "faint"
+        "faint",
+        "success-solid",
+        "warning-solid",
+        "danger-solid",
+        "info-solid",
+        "secondary-solid"
       ],
       "reads": "--wash-{step}",
       "kind": "colour",

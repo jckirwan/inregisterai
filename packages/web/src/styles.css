@@ -1766,10 +1766,10 @@ ir-card.ir\:bg-ir-chosen-surface {
  */
 .ir-washline.ir-washline,
 .ir-washedge.ir-washedge {
-  border-style: solid;
   border-color: var(--ir-wash-edge, var(--color-line));
 }
 .ir-washedge.ir-washedge {
+  border-style: solid;
   border-width: max(1px, var(--wash-edge-width, var(--rule-width)));
 }
 /* A brand's own edge width over a block's edge: drawn inside it as an outline, which is nothing while the setting is unset. */

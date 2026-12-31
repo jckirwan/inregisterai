@@ -2775,6 +2775,71 @@
     "default": "var(--color-action)",
     "kind": "colour"
   },
+  "--wash-success-solid": {
+    "purpose": "The fill of the success-solid wash, a full fill in the success colour. Words on it use --wash-success-solid-text, at least 4.5 against it.",
+    "default": "var(--color-success)"
+  },
+  "--wash-success-solid-text": {
+    "purpose": "The words on the success-solid wash. At least 4.5 against --wash-success-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-success-solid-edge": {
+    "purpose": "The edge that matches the success-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-success)",
+    "kind": "colour"
+  },
+  "--wash-warning-solid": {
+    "purpose": "The fill of the warning-solid wash, a full fill in the warning colour. Words on it use --wash-warning-solid-text, at least 4.5 against it.",
+    "default": "var(--color-warning)"
+  },
+  "--wash-warning-solid-text": {
+    "purpose": "The words on the warning-solid wash. At least 4.5 against --wash-warning-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-warning-solid-edge": {
+    "purpose": "The edge that matches the warning-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-warning)",
+    "kind": "colour"
+  },
+  "--wash-danger-solid": {
+    "purpose": "The fill of the danger-solid wash, a full fill in the danger colour. Words on it use --wash-danger-solid-text, at least 4.5 against it.",
+    "default": "var(--color-danger)"
+  },
+  "--wash-danger-solid-text": {
+    "purpose": "The words on the danger-solid wash. At least 4.5 against --wash-danger-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-danger-solid-edge": {
+    "purpose": "The edge that matches the danger-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-danger)",
+    "kind": "colour"
+  },
+  "--wash-info-solid": {
+    "purpose": "The fill of the info-solid wash, a full fill in the info colour. Words on it use --wash-info-solid-text, at least 4.5 against it.",
+    "default": "var(--color-muted)"
+  },
+  "--wash-info-solid-text": {
+    "purpose": "The words on the info-solid wash. At least 4.5 against --wash-info-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-info-solid-edge": {
+    "purpose": "The edge that matches the info-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--wash-secondary-solid": {
+    "purpose": "The fill of the secondary-solid wash, a full fill in the secondary colour. Words on it use --wash-secondary-solid-text, at least 4.5 against it.",
+    "default": "var(--color-secondary)"
+  },
+  "--wash-secondary-solid-text": {
+    "purpose": "The words on the secondary-solid wash. At least 4.5 against --wash-secondary-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-secondary-solid-edge": {
+    "purpose": "The edge that matches the secondary-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-secondary)",
+    "kind": "colour"
+  },
   "--wash-faint": {
     "purpose": "The fill of the faint wash, a very light tint that keeps the page's own words, muted words and tones, such as a side bar or a quiet panel. Where a page draws it, words, muted words and tones are held at 4.5 against it.",
     "default": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))"

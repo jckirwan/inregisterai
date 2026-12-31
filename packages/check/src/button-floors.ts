@@ -36,6 +36,9 @@ const UNSWAPPED = [...TONED, 'danger', 'success', 'warning'];
 
 type Use = { readonly emphasis: string; readonly tone: string; readonly min: number; readonly where: string };
 
+/** The full fills of a status or a tone colour. */
+const SOLIDS = ['success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid'];
+
 /** The areas that are filled with a colour of their own, and what shows through a see-through fill inside each. */
 const AREAS = [
   { key: 'inverse', under: '--inverse-panel', where: 'inside an inverse panel' },
@@ -43,6 +46,7 @@ const AREAS = [
   { key: 'solid', under: '--wash-solid', where: 'inside a stack with "wash": "solid"' },
   // The scrim lets its picture through too, so a fill on it is measured with anything behind (0107).
   { key: 'scrim', under: '--wash-scrim', where: 'inside a stack with "wash": "scrim"', behind: true },
+  ...SOLIDS.map(step => ({ key: step, under: `--wash-${step}`, where: `inside a stack with "wash": "${step}"` })),
   // A box filled with a data colour in full is as dark an area as any.
   ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => ({ key: `fill-data-${step}`, under: `--data-${step}`, where: `inside a box with "fill": "data-${step}"` })),
 ];
@@ -127,7 +131,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       const keys = new Set<Area>();
       // Only a wash written in: one from a value may draw no fill at all.
       const washes = sets.flatMap(({ block, props }) => [
-        ...(block === 'stack' && (['action', 'solid', 'scrim'].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [`stack with "wash": "${String(props['wash'])}"`] : []),
+        ...(block === 'stack' && (['action', 'solid', 'scrim', ...SOLIDS].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [`stack with "wash": "${String(props['wash'])}"`] : []),
         ...((block === 'stack' || block === 'card') && typeof props['fill'] === 'string' ? [`${block} with "fill": "${props['fill']}"`] : []),
       ]);
       for (const { block, props, at } of sets) {
@@ -138,6 +142,7 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
           if (given === undefined || given.includes('action')) keys.add('filled');
           if (given === undefined || given.includes('solid')) keys.add('solid');
           if (given === undefined || given.includes('scrim')) keys.add('scrim');
+          for (const step of SOLIDS) if (given === undefined || given.includes(step)) keys.add(step);
           const fill = props['fill'];
           if (typeof fill === 'string') keys.add(`fill-${fill}`);
           else if (isBind(fill)) for (const area of AREAS) if (area.key.startsWith('fill-')) keys.add(area.key);

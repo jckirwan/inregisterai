@@ -11,6 +11,8 @@ A rebuild of other kits' components could not fill a side bar with a very light 
 ## Decision
 
 - **A faint wash.** The wash step `faint` keeps the page's words, muted words and tones. Where a page draws it, or a brand sets `--wash-faint`, each is held at 4.5 on it, and a field's and a tick's edge at 3.
+- **Solid washes.** `success-solid`, `warning-solid`, `danger-solid`, `info-solid` and `secondary-solid`, each with its words at 4.5. A stack filled with one is an area as the action wash is.
+- **A message's edge all round.** A card with a tone may draw it all round or dashed (`toneedge`).
 - **A full data fill on a box.** `fill: data-1` to `data-8` on a stack and a card. It is an area as the action wash is: everything inside takes the colour's own words, and see-through buttons are checked on it (IR528). It is not a tint, so it is not a second way to draw one.
 - **A clear button takes the area's words.** A button with `wash: clear` in a filled area or an inverse panel has the area's words colour, and a line rings it under a pointer. Its emphasis fill is not drawn there, so it is not measured there. A `match` that picks a wash is checked for the washes it can pick, not for all of them.
 - **A symbol and a line are shapes.** A data colour on `icontone`, or on a divider's `tone`, is held at 3, not the 4.5 of words.

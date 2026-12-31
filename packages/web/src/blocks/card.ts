@@ -47,6 +47,13 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
   danger: 'ir:border-s-ir-danger',
 };
 
+const TONE_LINES: typeof TONE_EDGES = {
+  info: 'ir:border-ir-muted',
+  success: 'ir:border-(--color-success)',
+  warning: 'ir:border-(--color-warning)',
+  danger: 'ir:border-ir-danger',
+};
+
 /**
  * `ir-card`: a framed surface that holds other blocks. Props: `emphasis`, `picked`, `react`, `tone`, `labelledby`, `gap`, `padding`,
  * `paddinginline`, `paddingblock`, `shadow` (a step of the shadow scale, issue 235), `round` (a step of the radius scale, in place of the brand's own corner). Slot: `body` (its children).
@@ -71,7 +78,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'wash', 'washedge', 'fill'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'wash', 'washedge', 'fill', 'toneedge'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -90,7 +97,7 @@ export class IrCard extends IrBlock {
     const react = this.choice('react', REACTS, 'none');
     const tone = this.choice('tone', TONES, 'none');
     const tip = tone === 'none' && emphasis === 'tip';
-    const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
+    const frame = tone !== 'none' ? this.#message(tone) : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
     const corners = this.space(['round']) || (tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : tone === 'none' && emphasis === 'raised' ? '' : 'ir:rounded-ir-card');
     this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.#shadow(tone === 'none' && (emphasis === 'normal' || emphasis === 'overlay' || emphasis === 'menu'))} ${this.#box(tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu'))} ${this.#tint(tone === 'none' && (emphasis === 'bare' || emphasis === 'raised'))} ${this.#filled()}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
@@ -104,6 +111,13 @@ export class IrCard extends IrBlock {
       this.pass(this, 'aria-labelledby', labelledby);
     }
     this.#named = named;
+  }
+
+  /** A message's frame: a wide start edge in the tone's colour, or a thin edge all round in it, solid or dashed. */
+  #message(tone: Exclude<(typeof TONES)[number], 'none'>): string {
+    const edge = this.choice('toneedge', ['start', 'around', 'dashed'] as const, 'start');
+    if (edge === 'start') return `${TONE_FRAME} ${TONE_EDGES[tone]}`;
+    return `${TONE_FRAME.replace(' ir:border-s-[length:max(4px,var(--rule-width))]', '').replace('ir:border-ir-line', TONE_LINES[tone])} ${edge === 'dashed' ? 'ir:border-dashed!' : ''}`;
   }
 
   /** A wash in place of the card's surface, and the edge that matches it, drawn round a card with none of its own. */

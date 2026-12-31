@@ -55,6 +55,11 @@ describe('fills and washes (0207)', () => {
     expect(buttonProblems([node('stack', { wash }, [quiet()])])).toEqual([]);
   });
 
+  test('each solid wash is drawn and passes with the sample brands', () => {
+    for (const wash of ['success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid']) expect(codes(checkPage([node('stack', { wash }, [])]))).toEqual([]);
+    expect(codes(checkPage([node('card', { toneedge: 'around' }, [])]))).toContain('IR136');
+  });
+
   test('the frame settings of an icon need the frame, and a field look needs a field button', () => {
     expect(codes(checkPage([node('icon', { name: 'check', round: 'none' })]))).toContain('IR136');
     const button = { use: 'button', props: { look: 'filled' }, text: { label: word } } as unknown as CompositionNode;
