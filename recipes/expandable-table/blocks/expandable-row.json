@@ -1,0 +1,41 @@
+{
+  "name": "expandable-row",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One row of a table that opens for detail: a button, a name, a value and the detail. Place it in the cells of a table with detail set, one for each record. The button says whether the row is open.",
+  "aliases": ["detail-row", "row-detail"],
+  "props": {
+    "name": "string",
+    "value": "string",
+    "more": { "type": "string", "description": "What shows when the row is opened." }
+  },
+  "text": {
+    "showlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says before the row's name, such as \"Details of\"."
+    }
+  },
+  "local": { "open": { "shape": "boolean", "start": false, "purpose": "Whether the detail shows." } },
+  "composition": [
+    {
+      "button": {
+        "iconframe": "padded",
+        "icon": "chevron-down",
+        "emphasis": "text",
+        "tap": "compact",
+        "label": { "@text.showlabel": "join", "with": "@props.name" },
+        "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.more" } }],
+        "on expand": { "set": { "local.open": "@event.open" } }
+      }
+    },
+    { "text": { "text": "@props.name" } },
+    { "text": { "text": "@props.value" } },
+    {
+      "stack": {
+        "handle": "more",
+        "children": [{ "text": { "size": "small", "tone": "muted", "text": "@props.more" } }]
+      }
+    }
+  ]
+}

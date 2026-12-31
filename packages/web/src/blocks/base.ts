@@ -309,7 +309,7 @@ export abstract class IrBlock extends ElementBase {
   /** What the box with the reason opens beside: the button, the tick with its words, or the field's own control. */
   #pressed(): HTMLElement | null {
     const tick = this.querySelector(':scope > label > input')?.parentElement;
-    return this.querySelector<HTMLElement>(':scope > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
+    return this.querySelector<HTMLElement>(':scope > button, :scope > div > :is(h2, h3, h4) > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
   }
 
   /**

@@ -1,8 +1,10 @@
 import { IrBlock, reflect } from './base.ts';
 import { drawIcon, withIcon } from './icons.ts';
+import { nextId } from './ids.ts';
+import { rootOf } from './root.ts';
 
 /**
- * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`. Text slot: `summary` (required). Slot: `body` (its children).
+ * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`, `rank`. Text slots: `summary` (required), `detail`. Slot: `body` (its children).
  *
  * It draws the browser's own `<details>` and `<summary>`. So the keyboard, the screen reader and the
  * open and closed state all come from the browser, with no script. The summary is the one thing that is pressed.
@@ -10,6 +12,8 @@ import { drawIcon, withIcon } from './icons.ts';
  * `group` is the browser's own `name` for a `<details>`: disclosures with the same group open one at a time.
  * `open` can be changed by the page at any time. The person opening or closing it sets it too and the block raises `change` with `{ open }`.
  * Children: `stable`.
+ * With `rank` it is a heading of that rank holding a button, so a person finds each part by moving through the headings (0186).
+ * `detail` is a second line under the words.
  * With no summary nothing is drawn, so there is never a control with no name.
  */
 /** Each section under the brand's rule, the rule of the last one its own. A brand that draws raised sections sets a surface, a shadow and a radius, and no rules. */
@@ -22,15 +26,23 @@ const WORDS = 'ir:text-(length:--disclosure-size) ir:leading-(--disclosure-leadi
 const SUMMARY = `ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
 const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir:pb-(--disclosure-padding-end) ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
 // Which way the arrow points, closed and open, is the brand's. Closed it is mirrored right to left, so a right arrow points left.
-const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-arrow-turn) ir:group-open:rotate-(--disclosure-arrow-open-turn) ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
+const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-arrow-turn) ir:group-open:rotate-(--disclosure-arrow-open-turn) ir:group-data-open:rotate-(--disclosure-arrow-open-turn) ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
+
+/** A button in a heading fills it and takes the summary's look: the browser's own button look is taken off. */
+const PRESS = `${SUMMARY} ir:w-full ir:border-0 ir:bg-transparent ir:text-start`;
+/** The second line under the words. */
+const DETAIL = 'ir:block ir:text-ir-size-small ir:font-(weight:--weight-regular) ir:text-ir-muted';
+const RANKS = ['2', '3', '4'] as const;
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'detail'] as const;
 
   declare summary: string;
   declare open: string;
   declare group: string;
   declare icon: string;
+  declare rank: string;
+  declare detail: string;
 
   #details: HTMLDetailsElement | undefined;
   #words: HTMLElement | undefined;
@@ -73,9 +85,88 @@ export class IrDisclosure extends IrBlock {
     return details;
   }
 
+  /**
+   * With a `rank`, the accordion pattern of the ARIA practices: a heading of that rank holds a button that says whether the part
+   * is open. A heading inside a `<summary>` is lost to some screen readers, so no `<details>` is drawn here.
+   */
+  #head(rank: (typeof RANKS)[number]): void {
+    let box = this.#box;
+    if (box === undefined) {
+      const drawn = [...this.children].find((child): child is HTMLDivElement => child.localName === 'div' && child.className === SECTION);
+      box = drawn ?? document.createElement('div');
+      box.className = SECTION;
+      const body = (drawn?.querySelector(':scope > div') as HTMLDivElement | null | undefined) ?? document.createElement('div');
+      const arrow = drawIcon('down');
+      arrow.classList.add(...ARROW.split(' '));
+      const words = document.createElement('span');
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = PRESS;
+      button.append(words, arrow);
+      body.id = body.id === '' ? nextId('ir-disclosure') : body.id;
+      button.setAttribute('aria-controls', body.id);
+      if (drawn === undefined) {
+        body.append(...this.childNodes);
+        box.append(body);
+      } else {
+        drawn.querySelector(':scope > :is(h2, h3, h4)')?.remove();
+        this.#applied = this.getAttribute('open');
+      }
+      button.addEventListener('click', () => this.#turn(!this.#isOpen()));
+      this.guardChildren(() => [this.#box]);
+      this.#box = box;
+      this.#words = words;
+      this.#button = button;
+      this.#body = body;
+      this.#open = drawn?.hasAttribute('data-open') ?? false;
+    }
+    let heading = this.#button!.parentElement;
+    if (heading?.localName !== `h${rank}`) {
+      heading?.remove();
+      heading = document.createElement(`h${rank}`);
+      heading.className = 'ir:m-0';
+      heading.append(this.#button!);
+      box.prepend(heading);
+    }
+  }
+
+  #box: HTMLDivElement | undefined;
+  #button: HTMLButtonElement | undefined;
+  #body: HTMLDivElement | undefined;
+  #open = false;
+
+  #isOpen(): boolean {
+    return this.#box === undefined ? (this.#details?.open ?? false) : this.#open;
+  }
+
+  #show(open: boolean): void {
+    this.#open = open;
+    this.#box!.toggleAttribute('data-open', open);
+    this.#button!.setAttribute('aria-expanded', String(open));
+    // A closed body is out of the way of the keyboard and a screen reader, so it has no class that would draw it.
+    this.#body!.hidden = !open;
+    this.#body!.className = open ? BODY : '';
+  }
+
+  /** A person pressed the heading's button: the new setting, told to the page, and the others of its group closed. */
+  #turn(open: boolean): void {
+    if (this.dataset.irStarted === undefined) this.dataset.irStarted = this.getAttribute('open') ?? '';
+    this.#show(open);
+    this.#applied = String(open);
+    this.setAttribute('open', this.#applied);
+    this.raise('change', { open });
+    const group = this.getAttribute('group');
+    if (!open || group === null) return;
+    for (const other of rootOf(this).querySelectorAll('ir-disclosure')) {
+      if (other !== this && other.getAttribute('group') === group && other instanceof IrDisclosure && other.#box !== undefined && other.#open) other.#turn(false);
+    }
+  }
+
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
-    const details = this.#details ?? this.#build();
+    const rank = RANKS.find(one => one === this.getAttribute('rank'));
+    if (rank !== undefined) this.#head(rank);
+    const details = this.#box ?? this.#details ?? this.#build();
     const summary = this.getAttribute('summary') ?? '';
     if (summary === '') {
       details.remove();
@@ -85,18 +176,34 @@ export class IrDisclosure extends IrBlock {
     delete this.dataset.irMissing;
     if (details.parentElement !== this) this.append(details);
     const icon = this.getAttribute('icon') ?? '';
+    const detail = this.getAttribute('detail') ?? '';
     if (this.#words !== undefined) {
-      this.pass(this.#words, 'class', icon === '' ? null : 'ir:flex ir:items-center ir:gap-ir-2');
-      this.fillWith(this.#words, withIcon(summary, icon, 'start'));
+      this.pass(this.#words, 'class', icon === '' ? (detail === '' ? null : 'ir:block ir:min-w-0') : 'ir:flex ir:items-center ir:gap-ir-2');
+      this.fillWith(this.#words, detail === '' ? withIcon(summary, icon, 'start') : lines(summary, detail, icon));
     }
-    this.pass(details, 'name', this.getAttribute('group'));
+    if (this.#box === undefined) this.pass(details, 'name', this.getAttribute('group'));
     // `open` follows the page when it changes. A person's own choice is kept when another setting changes.
     const open = this.getAttribute('open');
     if (open !== this.#applied) {
       this.#applied = open;
-      details.open = this.flag('open');
-    }
+      if (this.#box === undefined) (details as HTMLDetailsElement).open = this.flag('open');
+      else this.#show(this.flag('open'));
+    } else if (this.#box !== undefined) this.#show(this.#open);
   }
+}
+
+/** The words and the second line under them, after the icon when there is one. */
+function lines(words: string, detail: string, icon: string): Node[] {
+  const first = document.createElement('span');
+  first.textContent = words;
+  const second = document.createElement('span');
+  second.className = DETAIL;
+  second.textContent = detail;
+  if (icon === '') return [first, second];
+  const both = document.createElement('span');
+  both.className = 'ir:block ir:min-w-0';
+  both.append(first, second);
+  return [drawIcon(icon), both];
 }
 
 reflect(IrDisclosure);

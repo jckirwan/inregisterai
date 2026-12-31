@@ -26,6 +26,7 @@ import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkVariants } from './variants.ts';
 import { checkStructure } from './structure.ts';
+import { checkTables } from './tables.ts';
 import { checkText } from './text.ts';
 import { checkUnusedAssets } from './unused-assets.ts';
 
@@ -62,6 +63,7 @@ export const RULES: readonly Rule[] = [
   { run: checkBehaviours, readsBrands: true },
   { run: checkOneOf },
   { run: checkPicks },
+  { run: checkTables },
   { run: checkOwn },
   { run: checkFields },
   { run: checkReach },
