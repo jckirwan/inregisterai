@@ -46,8 +46,9 @@ export class IrRadio extends IrTick {
     });
   }
 
-  /** From a disabled radio the arrows go on to the next of the set and choose it, as from any radio, so it is no trap. */
+  /** From a disabled radio the arrows go on to the next of the set and choose it, as from any radio, so it is no trap. In a menu the menu moves focus, and an arrow picks nothing. */
   protected override arrowFrom(key: string): void {
+    if (this.querySelector('input')?.getAttribute('role') === 'menuitemradio') return;
     const set = this.mates();
     const rtl = getComputedStyle(this).direction === 'rtl';
     const back = key === 'ArrowUp' || key === (rtl ? 'ArrowRight' : 'ArrowLeft');
