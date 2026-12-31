@@ -51,6 +51,8 @@
       "format": "icon",
       "description": "The icon drawn as the arrow at the end, by name from the brand's icon set, such as a filled triangle, in place of the brand's down symbol."
     },
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
     "labelplace?": {
       "enum": ["above", "inside", "raised"],
       "description": "Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it."

@@ -5,7 +5,7 @@ import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { onAddress } from './address-watch.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
-import { drawIcon, withIcon } from './icons.ts';
+import { drawIcon, stepIcon, withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
@@ -33,11 +33,13 @@ const REACHES = ['tap', 'words'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon', 'iconsize', 'icontone'] as const;
 
   declare label: string;
   declare iconalone: string;
   declare currenticon: string;
+  declare iconsize: string;
+  declare icontone: string;
   declare badgecount: string;
   declare badgelabel: string;
   declare badgeplace: string;
@@ -132,6 +134,9 @@ export class IrLink extends IrBlock {
       filled.dataset.irWhen = 'current';
       words.splice(at + 1, 0, filled);
     }
+    const big = this.scaleStep('iconsize', '');
+    const toned = this.scaleStep('icontone', '');
+    for (const part of words) if (part instanceof HTMLElement && part.hasAttribute('data-ir-icon')) stepIcon(part, big, toned);
     // A second line stands under the words, in one column with them.
     const second = descriptionOf(this);
     if (second !== undefined) {

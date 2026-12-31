@@ -7,7 +7,8 @@ import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
-import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
+import { checkTogetherRules, handedOnProblems, nodeTogetherProblems, togetherProblems } from './together.ts';
+import { variantSettings } from './variants.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
@@ -770,7 +771,9 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   if (used.name === 'select' || used.name === 'suggestions') checkNativeOptions(used.name, node, card.name, where, out);
   const optional = optionalSettings(card);
   const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && !Object.hasOwn(visit.scope.loops, 'props') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
-  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
+  const looksOf = (block: string, asked: unknown): Readonly<Record<string, unknown>> | undefined => variantSettings(visit.definition, block, asked);
+  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut, looksOf(used.name, ownValue(given, 'variant'))));
+  if (used.composition !== undefined) out.push(...handedOnProblems(visit.definition, used, node, where, card.name, mayBeLeftOut, looksOf));
   for (const name of used.props?.required ?? []) {
     if (Object.hasOwn(given, name)) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));

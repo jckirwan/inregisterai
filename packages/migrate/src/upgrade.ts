@@ -163,6 +163,9 @@ const BECAME: Readonly<Record<string, { readonly atom: string; readonly adds: Js
 const LINKED_IMAGE_TAKES = new Set(['name', 'opens', 'newwindowlabel', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'each', 'key', 'when']);
 const OLD_LEVELS = new Set(['molecule', 'organism', 'template']);
 
+/** A value written out in the card: not a bind, a word or a helper's answer, and not nothing. */
+const typed = (value: Json): boolean => typeof value === 'string' && value !== '' && !value.startsWith('@') && !value.startsWith('#');
+
 /** Rewrites each use of an atom that became another atom, and lists what the new release asks a person to decide. */
 function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, linkedImage: boolean): { card: JsonObject; done: string[]; left: string[] } {
   const done: string[] = [];
@@ -189,11 +192,15 @@ function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, li
         }
         left.push(`${file}: an image with fullsize, opens or newwindowlabel. The image no longer draws a link. ${fits ? 'Register the linked-image recipe and use it with the same settings' : 'Use the linked-image recipe for a registered picture, or put the image inside an outside-link whose href is the picture\'s file'}, as the check's fix for IR105 says.`);
       }
-      // A tag with a tone and no fill never drew its wash, and the two are now refused together (0184).
+      // A tag with a typed tone and no fill never drew its wash, and the two are now refused together (0184). A bound tone
+      // may hold nothing, and the wash is drawn then, so both are kept and a person is told.
       if (name === 'tag' && !own.has(name) && use['tone'] !== undefined && use['wash'] !== undefined && use['fill'] === undefined && use['removelabel'] === undefined && use['on remove'] === undefined && use['tap'] === undefined) {
-        const { wash: _wash, ...rest } = use;
-        done.push(`${file}: a tag with a tone no longer takes wash, which it never drew`);
-        return { tag: walkUse(rest) };
+        if (typed(use['tone'])) {
+          const { wash: _wash, ...rest } = use;
+          done.push(`${file}: a tag with a tone no longer takes wash, which it never drew`);
+          return { tag: walkUse(rest) };
+        }
+        left.push(`${file}: a tag with a bound tone and a wash. The wash is drawn when the tone holds nothing, so both are kept. The check takes them only when both can never hold a value, such as two "match" binds on one value with an empty other side; otherwise use two tags, one with the tone and one with the wash, each with its own "when".`);
       }
       if (name === 'tag' && (use['removelabel'] !== undefined || use['on remove'] !== undefined || use['tap'] !== undefined)) left.push(`${file}: a tag with a remove button. The tag no longer draws one. Register the removable-tag recipe and use it, with "label", "removelabel" and "on remove".`);
     }

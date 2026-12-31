@@ -58,6 +58,8 @@
       "format": "icon",
       "description": "The icon drawn in place of icon while the link is the current one (aria-current), by name from the brand's icon set, such as the filled form of the same symbol. Give it with icon."
     },
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone",
     "badgecount?": {
       "type": "number",
       "description": "A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as \"Inbox 3 unread\". With 0 nothing is shown."
@@ -77,6 +79,8 @@
     { "if": "description", "refuses": "iconalone", "why": "A link drawn as its icon alone has no second line." },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
+    { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
+    { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
     { "if": "currenticon", "needs": "icon", "why": "It takes the place of an icon, so there must be one." },
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },

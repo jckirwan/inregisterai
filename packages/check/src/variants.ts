@@ -1,5 +1,6 @@
-import { parseScreenSteps, validate, variantKey, ownValue } from '@inregister/definition';
+import { parseScreenSteps, validate, variantKey, variantKeys, ownValue } from '@inregister/definition';
 import type { Definition, Schema } from '@inregister/definition';
+import { fightsWithin } from './together.ts';
 import { FIELDS } from './field-look-floors.ts';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -13,6 +14,8 @@ import { isTypedInLook } from './scales.ts';
  *       `antd.default` and `default` are two names)
  * IR175 a variant holds a value that is not a step of the setting's scale: a typed-in colour, length, shadow or any CSS, or a name
  *       the scale does not have. A variant points only at brand settings and steps, so the brand still owns every value.
+ *
+ * IR136 two settings of one variant fight by the block's own rules (0212).
  *
  * A use that names a variant the block does not have is IR105, because the loader gives the block a `variant` setting whose steps are its variant names.
  */
@@ -29,6 +32,28 @@ const LOOK_FLAGS: ReadonlySet<string> = new Set(['drawn']);
 const FIELD_LOOKS: readonly string[] = ['outlined', 'filled', 'underlined'];
 
 const isFieldLook = (block: string, name: string): boolean => name === 'look' && FIELDS.includes(block);
+
+/**
+ * Fixed choices that change how a block is drawn and nothing else (0212): a button as its symbol alone, whose words stay as
+ * its name, and a toggle button without the tick, which the block's own rules still hold to more than colour.
+ */
+const LOOK_CHOICES: Readonly<Record<string, Readonly<Record<string, readonly string[]>>>> = {
+  button: { iconframe: ['square', 'padded'] },
+  'toggle-button': { mark: ['none'] },
+};
+
+const isLookChoice = (block: string, name: string, value: unknown): boolean => ownValue(ownValue(LOOK_CHOICES, block), name)?.includes(String(value)) === true;
+
+/** The settings of the variant a use asks for, or nothing: a bound name is the page's to say. */
+export function variantSettings(definition: Definition, block: string, asked: unknown): Readonly<Record<string, unknown>> | undefined {
+  if (typeof asked !== 'string') return undefined;
+  for (const set of Object.values(definition.variants ?? {})) {
+    if (set.block !== block) continue;
+    const at = variantKeys(set).indexOf(asked);
+    if (at >= 0) return Object.values(set.variants)[at]?.settings;
+  }
+  return undefined;
+}
 
 export function checkVariants(definition: Definition): Problem[] {
   const out = problemList();
@@ -70,12 +95,15 @@ export function checkVariants(definition: Definition): Problem[] {
           out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "look" the value "${String(value)}", which a variant may not give a field.`, place, `Use one of ${quoteList(FIELD_LOOKS)}. A bare field needs a placeholder, so say "look": "bare" on the use.`));
           continue;
         }
-        if (wanted.scale === undefined && !(wanted.type === 'boolean' && LOOK_FLAGS.has(name)) && !isFieldLook(set.block, name)) {
+        if (wanted.scale === undefined && !(wanted.type === 'boolean' && LOOK_FLAGS.has(name)) && !isFieldLook(set.block, name) && !isLookChoice(set.block, name, value)) {
           out.push(error('IR175', `The variant "${variant}" of "${set.block}" sets "${name}", which does not take a step. A variant sets looks only: settings that take a scale step, the look of a field, and flags that change only how the block is drawn.`, place, `Leave "${name}" out of the variant.`));
           continue;
         }
         const issues = validate(value, wanted, name);
         if (issues.length > 0) out.push(error('IR175', `The variant "${variant}" of "${set.block}" gives "${name}" a value that does not fit: ${issues.join('; ')}.`, place, wanted.enum === undefined ? `Give "${name}" a value that "${set.block}" accepts.` : `Use one of ${quoteList(wanted.enum.map(String))}.`));
+      }
+      for (const fought of fightsWithin(block, body.settings ?? {})) {
+        out.push(error('IR136', `The variant "${variant}" of "${set.block}" gives both ${fought.first} and ${fought.other}, which fight. ${fought.why}`, `${here}.settings`, `Keep one of ${fought.first} and ${fought.other} in the variant.`));
       }
     }
   }

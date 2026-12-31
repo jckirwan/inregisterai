@@ -1,6 +1,6 @@
 # 0015. An agnostic Icon atom over registered icon sets
 
-**Status:** Accepted, 2026-12-12
+**Status:** Accepted, 2026-12-12. Changed by [0212](0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md): a name may come from data with a fixed list of values
 **Box:** Components: atoms; UI config and brand: assets registry
 
 ## Context

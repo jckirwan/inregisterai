@@ -309,6 +309,12 @@ describe('a tag with a tone and a wash (0184)', () => {
     expect(done.length).toBe(1);
   });
 
+  test('keeps the wash of a tag whose tone is bound, which may hold nothing', () => {
+    const { changed, left } = block({ tone: '@props.tone', wash: '@props.wash', label: 'x' });
+    expect(changed.size).toBe(0);
+    expect(left.some(line => line.includes('bound tone'))).toBe(true);
+  });
+
   test('keeps a wash that is drawn', () => {
     expect(block({ wash: 'muted', label: 'x' }).changed.size).toBe(0);
   });

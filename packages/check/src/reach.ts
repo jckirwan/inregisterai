@@ -4,6 +4,7 @@ import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { checkSettingValue } from './structure.ts';
 import { togetherProblems } from './together.ts';
+import { variantSettings } from './variants.ts';
 import { allCards, walkCard } from './walk.ts';
 import type { Card, Visit } from './walk.ts';
 
@@ -135,8 +136,9 @@ function checkHandle(visit: Visit, used: Card, handle: string, settings: unknown
       return given === undefined ? [] : [[name, given]];
     }),
   );
-  const before = new Set(togetherProblems(block as BlockCard, { ...part, props: literal }, at, card.name).map(problem => problem.message));
-  for (const problem of togetherProblems(block as BlockCard, { ...part, props: { ...literal, ...valid } }, at, card.name)) {
+  const problems = (props: Record<string, unknown>): Problem[] => togetherProblems(block as BlockCard, { ...part, props }, at, card.name, undefined, variantSettings(visit.definition, block.name, ownValue(props, 'variant')));
+  const before = new Set(problems(literal).map(problem => problem.message));
+  for (const problem of problems({ ...literal, ...valid })) {
     if (!before.has(problem.message)) out.push({ ...problem, where: problem.where.replace(`${at}.props.`, () => `${at}.`) });
   }
 }

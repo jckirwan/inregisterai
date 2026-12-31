@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A six digit code from a message, sent as soon as it is full, with no press. Words under the field say beforehand that it sends by itself, and a button sends it too.",
-  "aliases": ["one-time-code", "verification-code", "auto-submit-code"],
+  "aliases": ["auto-submit-code"],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Code\"." },
     "hint": { "shape": "plain", "required": true, "purpose": "Says that it is sent when full, such as \"It is sent when the sixth digit is in\"." },
