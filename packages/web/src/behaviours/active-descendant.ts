@@ -7,9 +7,9 @@ type Typed = HTMLInputElement | HTMLTextAreaElement;
 /** What keeps focus: a field you type in, or a button, as the select-only combobox pattern has it. */
 type Held = Typed | HTMLButtonElement;
 
-const heldIn = (control: HTMLElement | undefined): Held | null => (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement || control instanceof HTMLButtonElement ? control : null);
+const heldIn = (control: HTMLElement | undefined): Held | null => (control !== undefined && ['input', 'textarea', 'button'].includes(control.localName) ? (control as Held) : null);
 /** The words typed into the field. A button has none. */
-const typedWords = (field: Held | null): string => (field === null || field instanceof HTMLButtonElement ? '' : field.value);
+const typedWords = (field: Held | null): string => (field === null || field.localName === 'button' ? '' : field.value);
 
 /** How long letters typed on a button add up, as type-ahead keeps them. */
 const TYPING = 700;
@@ -154,7 +154,7 @@ export const behaviour: Behaviour = {
     };
     const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
     const settle = (words: string): void => {
-      if (field === null || field instanceof HTMLButtonElement) return;
+      if (field === null || field.localName === 'button') return;
       field.value = words;
       // The field hears this as it hears a person finishing typing, and raises its own `change`.
       field.dispatchEvent(new Event('change', { bubbles: true }));
@@ -181,7 +181,7 @@ export const behaviour: Behaviour = {
       if (field === null) return;
       const list = shownItems();
       const at = list.findIndex(item => item.control === active);
-      const button = field instanceof HTMLButtonElement;
+      const button = field.localName === 'button';
       if (button && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
         event.preventDefault();
         const now = Date.now();
@@ -259,7 +259,7 @@ export const behaviour: Behaviour = {
       if (stays || autoselect) setTimeout(ready);
     };
     const onClick = (): void => {
-      if (field !== null && !(field instanceof HTMLButtonElement) && field.value === '' && !shown()) ask(true);
+      if (field !== null && field.localName !== 'button' && field.value === '' && !shown()) ask(true);
     };
     const onFocus = (): void => {
       if (openOnFocus && !shown()) ask(true);
@@ -324,12 +324,12 @@ export const behaviour: Behaviour = {
       if (!visible || (active !== null && !shownItems().some(item => item.control === active))) active = null;
       if (field !== null) {
         setAttr(field, 'role', 'combobox');
-        if (field instanceof HTMLButtonElement) setAttr(field, 'aria-labelledby', name);
+        if (field.localName === 'button') setAttr(field, 'aria-labelledby', name);
         else setAttr(field, 'aria-autocomplete', 'list');
         setAttr(field, 'aria-controls', element.id || undefined);
         setAttr(field, 'aria-expanded', String(visible));
         // The browser's own history of what was typed would sit on top of the list.
-        if (!(field instanceof HTMLButtonElement)) setAttr(field, 'autocomplete', 'off');
+        if (field.localName !== 'button') setAttr(field, 'autocomplete', 'off');
       }
       if (!multiple && starts !== '' && starts !== started && field !== null) {
         const first = listedIn(context).find(item => valueOf(item) === starts);
@@ -345,7 +345,7 @@ export const behaviour: Behaviour = {
         queueMicrotask(() => {
           const first = chosenIn(shownItems());
           // A button has no words to move from, so its list opens with a choice active.
-          if (field instanceof HTMLButtonElement && active === null) activate(first ?? shownItems()[0], false);
+          if (field?.localName === 'button' && active === null) activate(first ?? shownItems()[0], false);
           if (first !== undefined) bringIn(element, first.element);
         });
       }

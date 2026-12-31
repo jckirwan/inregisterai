@@ -1,4 +1,5 @@
 /** Fields and the behaviours that help them (0193), drawn in a fake DOM. Run by `entry-fields.test.ts`. Prints one JSON line. */
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Window } from 'happy-dom';
 
@@ -15,7 +16,15 @@ const ROOT = join(import.meta.dir, '..', '..', '..', '..');
 ((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
 (await import('../../src/blocks/define.ts')).defineBlocks();
 const { drawPage } = await import('../../src/render/render-page.ts');
-const { definition } = await import('../../src/definition.ts');
+const { definition: bundle } = await import('../../src/definition.ts');
+const { expandCardComposition, expandCardShapes } = await import('../../../definition/src/shorthand.ts');
+// Recipes are not part of the sample, so they are put in as a site that registered them would have them.
+const recipe = (name: string): [string, unknown] => {
+  const written = JSON.parse(readFileSync(join(ROOT, 'recipes', name, 'blocks', `${name}.json`), 'utf8'));
+  return [name, expandCardComposition(expandCardShapes(written, []) as never, bundle.entries as never, [])];
+};
+const definition = { ...bundle, entries: { ...bundle.entries, ...Object.fromEntries(['checked-address', 'clearing-search', 'message-box'].map(recipe)) } };
+(await import('../../src/defaults.ts')).useDefinition(definition as never);
 
 const wait = (ms = 20): Promise<void> => new Promise(done => setTimeout(done, ms));
 let heard: string[] = [];

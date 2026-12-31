@@ -346,10 +346,10 @@ export class IrTextField extends IrBlock {
     return words.replace(this.flag('letters') ? /[^\p{L}0-9]/gu : this.flag('digits') ? /[^0-9]/g : /(?!)/g, '');
   }
 
-  /** Typing where a box is filled replaces what is in it. */
+  /** A full code has no room left, so typing over a box replaces what is in it. */
   #over(input: HTMLInputElement): void {
     const at = input.selectionStart;
-    if (at !== null && at === input.selectionEnd && at < input.value.length) input.setSelectionRange(at, at + 1);
+    if (at !== null && at === input.selectionEnd && at < input.value.length && input.value.length >= (this.count('maxlength') ?? 1)) input.setSelectionRange(at, at + 1);
   }
 
   /** The placeholder of a code: one of its characters in each empty box, the first where it is shorter than the code. */

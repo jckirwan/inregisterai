@@ -109,18 +109,19 @@ function words(text: unknown): string[] {
     .filter(word => word !== '');
 }
 
-function scoreName(wanted: readonly string[], joined: string, name: string): number {
-  if (name === joined) return 100;
+/** `whole` is the question with its small words, so a name such as `check-in-check-out` is met by the words it is made of. */
+function scoreName(wanted: readonly string[], joined: string, name: string, whole = joined): number {
+  if (name === joined || name === whole) return 100;
   const parts = words(name);
   const shared = wanted.filter(word => parts.includes(word)).length;
   if (shared > 0) return 40 + (30 * shared) / Math.max(parts.length, wanted.length);
   return wanted.some(word => word.length >= 3 && name.includes(word)) ? 30 : 0;
 }
 
-function scoreEntry(wanted: readonly string[], entry: SharedListEntry): { score: number; matched: Found['matched'] } {
+function scoreEntry(wanted: readonly string[], entry: SharedListEntry, whole: string): { score: number; matched: Found['matched'] } {
   const joined = wanted.join('-');
-  const byName = scoreName(wanted, joined, entry.name);
-  const byAlias = Math.max(0, ...entry.aliases.filter(alias => typeof alias === 'string').map(alias => scoreName(wanted, joined, alias))) * 0.95;
+  const byName = scoreName(wanted, joined, entry.name, whole);
+  const byAlias = Math.max(0, ...entry.aliases.filter(alias => typeof alias === 'string').map(alias => scoreName(wanted, joined, alias, whole))) * 0.95;
   const purpose = words(entry.purpose);
   const told = wanted.filter(word => word.length >= 3 && purpose.some(part => part === word || part === `${word}s`)).length;
   // Three words or more, and the purpose has each: that says more than a name that shares one of them.
@@ -153,7 +154,7 @@ export function find(list: SharedList, query: string): FindResult {
   const behaviours = new Map((list.behaviours ?? []).map(one => [one.name, one]));
   const asEntries: SharedListEntry[] = [...behaviours.values()].map(one => ({ name: one.name, aliases: one.aliases, level: 'behaviour', purpose: one.purpose, kind: 'coded', targets: list.targets, text: [], props: one.reads, slots: [], events: one.raises, print: 'hidden' }));
   const found = [...list.entries, ...asEntries]
-    .map(entry => ({ entry, ...scoreEntry(wanted, entry) }))
+    .map(entry => ({ entry, ...scoreEntry(wanted, entry, asked.join('-')) }))
     .filter(candidate => candidate.score > 0)
     .sort((a, b) => b.score - a.score || a.entry.name.localeCompare(b.entry.name, 'en'))
     .slice(0, MAX_FOUND)

@@ -42,7 +42,7 @@ export class IrFileField extends IrInputField {
   #box: HTMLSpanElement | undefined;
   #words: HTMLSpanElement | undefined;
   #chosen: HTMLSpanElement | undefined;
-  #face: Face | undefined;
+  #kind: Face | undefined;
   #hint: HTMLSpanElement | undefined;
   /** The symbol on the button, and the name it was drawn from. */
   #icon: HTMLElement | undefined;
@@ -51,7 +51,7 @@ export class IrFileField extends IrInputField {
   protected override read(input: HTMLInputElement): unknown {
     const name = [...(input.files ?? [])].map(file => file.name).join(', ');
     // In a box the names stand where the placeholder was, and are part of the control's name from there.
-    if (this.#face === 'box') this.#say(name);
+    if (this.#kind === 'box') this.#say(name);
     else if (this.#chosen !== undefined) this.#chosen.textContent = name;
     return name;
   }
@@ -61,7 +61,7 @@ export class IrFileField extends IrInputField {
     if (this.#box === undefined) this.replaceChildren(input);
     else {
       this.#box.append(input);
-      this.replaceChildren(this.#box, ...(this.#face === 'box' ? [] : [this.#chosen!]));
+      this.replaceChildren(this.#box, ...(this.#kind === 'box' ? [] : [this.#chosen!]));
     }
   }
 
@@ -75,8 +75,8 @@ export class IrFileField extends IrInputField {
   protected override update(): void {
     const drawn = this.getAttribute('drawn');
     const face = FACES.find(one => one === drawn);
-    if (face !== this.#face) {
-      this.#face = face;
+    if (face !== this.#kind) {
+      this.#kind = face;
       this.#box = undefined;
     }
     if (face !== undefined && this.#box === undefined) {
