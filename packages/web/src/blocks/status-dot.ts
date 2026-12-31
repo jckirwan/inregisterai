@@ -15,11 +15,12 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'motion'] as const;
 
   declare label: string;
   declare state: string;
   declare fill: string;
+  declare motion: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -29,7 +30,7 @@ export class IrStatusDot extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('ir:inline-flex ir:items-center ir:align-middle');
+    this.paint(`ir:inline-flex ir:items-center ir:align-middle${this.getAttribute('motion') === 'pulse' ? ' ir:ir-ping' : ''}`);
     const dot = this.inner('span');
     dot.setAttribute('role', 'img');
     dot.setAttribute('aria-label', label);

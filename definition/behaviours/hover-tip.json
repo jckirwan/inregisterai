@@ -10,7 +10,10 @@
       "type": "handle",
       "required": true,
       "description": "The part the note is about, as @handle.name: pointing at it or giving it focus shows the note."
-    }
+    },
+    "wait": { "type": "string", "enum": ["none", "short", "normal", "long"], "description": "How long a resting pointer waits before the note shows: not at all, a short time, the brand's --tip-wait, or a long time. Left out, normal." },
+    "linger": { "type": "string", "enum": ["short", "normal", "long"], "description": "How long the note stays once the pointer leaves, so it can be moved onto. There is no none, since a note must be able to be pointed at. Left out, normal, the brand's --tip-wait." },
+    "warm": { "type": "boolean", "description": "Shows at once while another note is shown or has just gone, so a row of notes is read without waiting at each." }
   },
   "raises": { "show": { "open": "boolean" } },
   "aria": { "control": ["role", "hidden"], "trigger": ["aria-describedby"] },

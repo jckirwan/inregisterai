@@ -129,6 +129,11 @@ const NODE_RULES: readonly Together[] = [
   { if: 'stagger', needs: 'each', why: 'Each item of the list starts a step after the one before, so with no list there is nothing to stagger.' },
   { if: 'stagger', needs: 'enter', why: 'It staggers the "enter" step, so with no step nothing arrives.' },
   { if: { enter: 'none' }, refuses: 'stagger', why: 'It staggers the "enter" step, and "none" plays nothing.' },
+  { if: 'pace', needs: ['enter', 'leave'], why: 'It times the "enter" and "leave" steps, so with neither there is nothing to time.' },
+  { if: 'ease', needs: ['enter', 'leave'], why: 'It paces the "enter" and "leave" steps, so with neither there is nothing to pace.' },
+  { if: 'delay', needs: ['enter', 'leave'], why: 'It makes the "enter" and "leave" steps wait, so with neither there is nothing to wait for.' },
+  { if: 'keepmounted', needs: 'when', why: 'It keeps what "when" hides, so with no "when" nothing is ever hidden.' },
+  { if: 'keepmounted', refuses: 'otherwise', why: 'What is kept and what is drawn in its place would both sit there, one of them unseen.' },
 ];
 
 /** IR136 on a node's own fields: `otherwise` needs `when`, `enterOn` needs `enter`, and `stagger` needs `each` and `enter`. */

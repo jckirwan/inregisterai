@@ -121,6 +121,15 @@ export class IrOutsideLink extends IrBlock {
   #pictures: ChildNode[] | undefined;
 
   /** What the page put inside the link. A link drawn on a server already holds its anchor: what is in it there is the page's. */
+  #heard = new WeakSet<HTMLAnchorElement>();
+
+  /** Raises `press` when the link is followed, so a menu that holds it can close. */
+  #tell(link: HTMLAnchorElement): void {
+    if (this.#heard.has(link)) return;
+    this.#heard.add(link);
+    link.addEventListener('click', () => this.raise('press', {}));
+  }
+
   #given(): ChildNode[] {
     const drawn = this.querySelector(':scope > a');
     const from = drawn === null ? [...this.childNodes] : [...drawn.childNodes];
@@ -143,6 +152,7 @@ export class IrOutsideLink extends IrBlock {
     const frame = look === 'button' && icon !== '' ? ICON_FRAMES.find(one => one === this.getAttribute('iconframe')) : undefined;
     this.paint(look === 'button' && !bare && frame === undefined ? 'ir:block' : short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
+    this.#tell(link);
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
     else {
@@ -200,6 +210,7 @@ export class IrOutsideLink extends IrBlock {
   #drawPicture(): void {
     this.paint('ir:inline-block ir:max-w-full');
     const link = this.inner('a');
+    this.#tell(link);
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
     else {

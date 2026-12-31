@@ -107,6 +107,12 @@ export function tabbable(inside: Element): HTMLElement[] {
   return [...inside.querySelectorAll<HTMLElement>(FOCUSABLE)].filter(one => one.tabIndex >= 0 && one.closest('[inert],[hidden]') === null && (!laidOut || one.getClientRects().length > 0));
 }
 
+/** The first thing to press in what a node marked `focusfirst` drew (0201), when something inside holds such a node. */
+export function markedFirst(inside: Element): HTMLElement | undefined {
+  const marked = inside.querySelector('[data-ir-focus-first]');
+  return marked === null ? undefined : tabbable(marked)[0];
+}
+
 /** Sets an attribute only when it says something new, so nothing that watches the element is told of a change that is none. */
 export function setAttr(element: Element, name: string, value: string | undefined): void {
   if (value === undefined) {

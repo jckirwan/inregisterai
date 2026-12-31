@@ -22,6 +22,10 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "motion?": {
+      "enum": ["none", "swap"],
+      "description": "With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion."
+    },
     "waiting?": {
       "type": "boolean",
       "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
@@ -156,6 +160,7 @@
     }
   },
   "together": [
+    { "if": "motion", "needs": "icon", "why": "It moves the icon, so it needs one." },
     { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
     {
       "if": "description",

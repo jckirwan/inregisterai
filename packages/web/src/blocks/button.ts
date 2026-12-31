@@ -79,7 +79,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'motion'] as const;
 
   declare label: string;
   declare value: string;
@@ -188,7 +188,15 @@ export class IrButton extends IrBlock {
     this.#listen();
   }
 
+  declare motion: string;
+
+  /** The icon last asked for, so one that changes can turn in (0201). */
+  #iconAsked: string | undefined;
+
   protected override update(): void {
+    const asked = this.getAttribute('icon') ?? '';
+    if (this.getAttribute('motion') === 'swap' && this.#iconAsked !== undefined && this.#iconAsked !== asked) queueMicrotask(() => this.querySelector('[data-ir-icon]')?.classList.add('ir:ir-swap-in'));
+    this.#iconAsked = asked;
     this.#hold.outside(this.flag('waiting'));
     this.#draw();
     this.#carry();

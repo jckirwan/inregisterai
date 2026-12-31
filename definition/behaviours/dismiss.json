@@ -11,6 +11,7 @@
     "web": "../../packages/web/src/behaviours/dismiss.ts"
   },
   "reads": {
+    "stays": { "type": "boolean", "description": "A panel opened by a button stays open when focus moves on, unless what takes focus is wholly under it. Escape and a press outside still put it away." },
     "active": {
       "type": "boolean",
       "required": true,

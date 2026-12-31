@@ -18,6 +18,10 @@
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "control": "self",
   "props": {
+    "motion?": {
+      "enum": ["none", "beam"],
+      "description": "With beam, a light goes twice round the card's edge as it is first drawn, then stops. Not for a person who asked for less motion. The default is none."
+    },
     "wash?": "scale:wash",
     "washedge?": {
       "type": "boolean",
@@ -31,8 +35,8 @@
     },
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
     "react?": {
-      "enum": ["none", "lift"],
-      "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none."
+      "enum": ["none", "lift", "ring"],
+      "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. With ring, the focus ring is drawn round the card while something in it has focus. The default is none."
     },
     "tone?": {
       "enum": ["none", "info", "success", "warning", "danger"],

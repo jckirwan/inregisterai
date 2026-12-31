@@ -189,6 +189,8 @@ export class IrSlider extends IrInputField {
         }, true);
       }
       input.addEventListener('input', () => this.#fill(input));
+      // While it is dragged, where `change` waits for the end.
+      input.addEventListener('input', () => this.raise('slide', { value: Number(input.value) }));
     }
     if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
     else input.removeAttribute('aria-readonly');

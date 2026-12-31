@@ -24,12 +24,13 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   raised: 'ir:bg-ir-raised',
 };
 
-const REACTS = ['none', 'lift'] as const;
+const REACTS = ['none', 'lift', 'ring'] as const;
 
 /** How a card answers hover, focus and a press. Every look is a brand setting, in the `ir-card-lift` utility. */
 const REACT_CLASSES: Readonly<Record<(typeof REACTS)[number], string>> = {
   none: '',
   lift: 'ir:ir-card-lift',
+  ring: 'ir:ir-card-ring',
 };
 
 const TONES = ['none', 'info', 'success', 'warning', 'danger'] as const;
@@ -71,7 +72,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'wash', 'washedge'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'wash', 'washedge', 'motion'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -79,6 +80,7 @@ export class IrCard extends IrBlock {
   declare emphasis: string;
   declare picked: string;
   declare react: string;
+  declare motion: string;
   declare tone: string;
   declare labelledby: string;
   declare kind: string;
@@ -92,7 +94,7 @@ export class IrCard extends IrBlock {
     const tip = tone === 'none' && emphasis === 'tip';
     const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
     const corners = this.space(['round']) || (tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : tone === 'none' && emphasis === 'raised' ? '' : 'ir:rounded-ir-card');
-    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.#shadow(tone === 'none' && (emphasis === 'normal' || emphasis === 'overlay' || emphasis === 'menu'))} ${this.#box(tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu'))} ${this.#tint(tone === 'none' && (emphasis === 'bare' || emphasis === 'raised'))}`);
+    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.#shadow(tone === 'none' && (emphasis === 'normal' || emphasis === 'overlay' || emphasis === 'menu'))} ${this.#box(tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu'))} ${this.#tint(tone === 'none' && (emphasis === 'bare' || emphasis === 'raised'))}${this.getAttribute('motion') === 'beam' ? ' ir:ir-beam' : ''}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';
     const labelledby = this.getAttribute('labelledby') ?? '';

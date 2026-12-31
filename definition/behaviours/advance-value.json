@@ -1,0 +1,38 @@
+{
+  "name": "advance-value",
+  "kind": "behaviour",
+  "purpose": "A value that moves on by itself while something of unknown length goes on, such as a page loading. It raises advance with a value that nears 90 in smaller and smaller steps, then, when active turns false, with 100, and a moment later done.",
+  "aliases": [
+    "nprogress",
+    "auto-advance",
+    "trickle"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/advance-value.ts"
+  },
+  "raises": {
+    "advance": {
+      "value": "number"
+    },
+    "done": {}
+  },
+  "reads": {
+    "active": {
+      "type": "boolean",
+      "description": "Whether the work is going on.",
+      "required": true
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "2.2.2",
+      "name": "Pause, Stop, Hide",
+      "how": "It moves only while work goes on, and stops by itself before the end."
+    },
+    {
+      "criterion": "4.1.3",
+      "name": "Status Messages",
+      "how": "A value that changes often is not read aloud. The bar's name says what is loading."
+    }
+  ]
+}

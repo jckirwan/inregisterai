@@ -16,6 +16,18 @@
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
   "props": {
+    "line?": {
+      "enum": ["thin", "regular", "thick"],
+      "description": "How thick the symbol's lines are, against the brand's --icon-line. The default is regular."
+    },
+    "turn?": {
+      "enum": ["none", "quarter", "half", "three-quarters"],
+      "description": "Draws the symbol turned by that much. The default is none."
+    },
+    "motion?": {
+      "enum": ["none", "spin", "pulse", "swap"],
+      "description": "What the symbol does: turns, or grows and shrinks, while work goes on, or with swap turns in when its name changes. Still for a person who asked for less motion. The default is none."
+    },
     "washedge?": {
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
@@ -39,6 +51,7 @@
     }
   },
   "together": [
+    { "if": "turn", "refuses": { "motion": "spin" }, "why": "A spinning symbol has no one way up." },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
     { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },

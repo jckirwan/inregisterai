@@ -15,6 +15,10 @@
     }
   },
   "props": {
+    "motion?": {
+      "enum": ["none", "pulse"],
+      "description": "With pulse, a ring spreads from the badge while something is going on. The words stay as they are. Still for a person who asked for less motion."
+    },
     "washedge?": {
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."

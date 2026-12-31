@@ -426,6 +426,21 @@ export interface CompositionNode {
   readonly enter?: MotionStep;
   /** How it goes when `when` turns false. The same steps as `enter`. */
   readonly leave?: MotionStep;
+  /** How long `enter` and `leave` take: the brand's quick or steady motion time, or twice the steady one. Only with one of them (0201). */
+  readonly pace?: MotionPace;
+  /** The pace curve of `enter` and `leave`: the brand's, or a named one. Only with one of them (0201). */
+  readonly ease?: MotionEase;
+  /** How long `enter` and `leave` wait before they start. A wait is time, not motion, so an arrival waits for everybody (0201). */
+  readonly delay?: MotionDelay;
+  /** With `when`: what the node draws stays on the page, out of sight and out of reach, so what was typed in it is kept (0201). */
+  readonly keepmounted?: boolean;
+  /** Where focus goes first when a behaviour moves focus into something that holds this node (0201). */
+  readonly focusfirst?: boolean;
+  /**
+   * `hover` keeps what the node draws unseen until the area it sits in is pointed at or has focus. It stays in the Tab order and
+   * is read out, and is always seen where there is no pointer to hover with (0201).
+   */
+  readonly reveal?: Reveal;
   /**
    * What is drawn in this node's place while its `when` is false (0040). Only with `when`. The same kind of list as a slot.
    * When `when` reads shared state, the two take turns as it changes.
@@ -614,11 +629,22 @@ export const PRINT_DEFAULTS = ['prints', 'hidden'] as const;
 export type PrintDefault = (typeof PRINT_DEFAULTS)[number];
 
 /** The steps of motion a node may arrive or leave with. Fixed by the product. */
-export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide'] as const;
+export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide', 'slide-end', 'drop', 'scale', 'pop', 'unfold', 'widen', 'turn', 'skew'] as const;
 export type MotionStep = (typeof MOTION_STEPS)[number];
 
 /** When a node's `enter` step plays: each time it is drawn, or the first time it comes into view. Fixed by the product. */
 export const ENTER_ONS = ['draw', 'view'] as const;
+
+/** Named times, paces and waits for one node's `enter` and `leave` (0201). The times behind them are the brand's or the product's. */
+export const MOTION_PACES = ['quick', 'steady', 'slow'] as const;
+export type MotionPace = (typeof MOTION_PACES)[number];
+export const MOTION_EASES = ['brand', 'linear', 'in', 'out', 'spring'] as const;
+export type MotionEase = (typeof MOTION_EASES)[number];
+export const MOTION_DELAYS = ['short', 'regular', 'long'] as const;
+export type MotionDelay = (typeof MOTION_DELAYS)[number];
+/** When a node kept out of sight until its area is pointed at or focused comes back (0201). */
+export const REVEALS = ['hover'] as const;
+export type Reveal = (typeof REVEALS)[number];
 export type EnterOn = (typeof ENTER_ONS)[number];
 
 /** A block's card: everything known about it without its code. */

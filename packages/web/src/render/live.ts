@@ -162,6 +162,7 @@ function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Dra
   if (kind === 'part') return part(node, scope, drawing);
   if (kind === 'wait') return gate(node, scope, drawing, (at, where) => (waitsFor(at, where).length > 0 ? 'wait' : 'go'), (shown, at, where) => (shown === 'wait' ? NOTHING : held(at, where, drawing, 2)));
   if (kind === 'each') return each(node, scope, drawing);
+  if (kind === 'when' && node.keepmounted === true) return kept(node, scope, drawing);
   if (kind === 'when') {
     // While `when` is false, what the node says to draw otherwise is drawn in its place, in the same scope.
     return gate(node, scope, drawing, (at, where) => (resolveValue(at.when, where) ? 'yes' : 'no'), (shown, at, where) => (shown === 'yes' ? held(at, where, drawing, 4) : otherwise(at, where, drawing)));
@@ -222,6 +223,59 @@ function gate(node: CompositionNode, scope: Scope, drawing: Drawing, test: (node
     },
   };
 }
+
+/**
+ * A node with `when` and `keepmounted` (0201): drawn once and kept. While `when` is false its elements are marked away, so they
+ * are neither seen nor reached, and what was typed in them stays. It plays `leave` as it goes, and `enter` again as it comes
+ * back, since an element the browser shows again starts its animation over.
+ */
+function kept(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  const inside = held(node, scope, drawing, 4);
+  let shown = Boolean(resolveValue(node.when, scope));
+  const away = (next: CompositionNode, now: boolean, moving: boolean): void => {
+    for (const one of inside.nodes()) {
+      if (!(one instanceof Element)) continue;
+      if (now) {
+        for (const name of ['data-ir-away', 'data-ir-leave', 'data-ir-leaving', 'inert', 'aria-hidden']) one.removeAttribute(name);
+        continue;
+      }
+      const gone = (): void => {
+        if (shown) return;
+        one.removeAttribute('data-ir-leave');
+        one.removeAttribute('data-ir-leaving');
+        one.setAttribute('data-ir-away', '');
+      };
+      one.setAttribute('inert', '');
+      wrote(one, 'inert', 'data-ir-away');
+      if (!moving || next.leave === undefined || next.leave === 'none' || lessMotion()) {
+        gone();
+        continue;
+      }
+      one.setAttribute('aria-hidden', 'true');
+      one.setAttribute('data-ir-leaving', '');
+      one.setAttribute('data-ir-leave', next.leave);
+      one.addEventListener('animationend', gone, { once: true });
+      // One that never plays the animation still goes.
+      setTimeout(gone, LEAVE_AT_MOST);
+    }
+  };
+  if (!shown) away(node, false, false);
+  return {
+    nodes: () => inside.nodes(),
+    update(next, at) {
+      inside.update(next, at);
+      const now = Boolean(resolveValue(next.when, at));
+      const turned = now !== shown;
+      shown = now;
+      // Told again while hidden, since what is inside may have drawn new elements.
+      if (turned) away(next, now, true);
+      else if (!now) away(next, false, false);
+    },
+  };
+}
+
+/** The longest a leaving part is waited for: the longest wait, then the slowest pace, with room over (0201). */
+const LEAVE_AT_MOST = 2500;
 
 /** The node itself, from a stage on, kept as one piece while it stays the same kind of thing. */
 function held(node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage): Body {
@@ -772,6 +826,21 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
       wrote(one, CONTAINER_ATTRIBUTE);
       if (name !== '') wrote(one, 'style:container', 'style:container-type', 'style:container-name');
     }
+    if (node.focusfirst === true) {
+      setAttribute(one, 'data-ir-focus-first', '');
+      wrote(one, 'data-ir-focus-first');
+    }
+    if (node.reveal !== undefined) {
+      setAttribute(one, 'data-ir-reveal', node.reveal);
+      wrote(one, 'data-ir-reveal');
+    }
+    if (first) {
+      for (const [name, step] of [['data-ir-pace', node.pace], ['data-ir-ease', node.ease], ['data-ir-delay', node.delay]] as const) {
+        if (step === undefined) continue;
+        one.setAttribute(name, step);
+        wrote(one, name);
+      }
+    }
     if (first && node.enter !== undefined && node.enter !== 'none') {
       one.setAttribute('data-ir-enter', node.enter);
       wrote(one, 'data-ir-enter');
@@ -950,5 +1019,5 @@ function goOut(element: Element, step: MotionStep): void {
   const done = (): void => element.remove();
   element.addEventListener('animationend', done, { once: true });
   // A block that never plays the animation is still taken out.
-  setTimeout(done, 800);
+  setTimeout(done, LEAVE_AT_MOST);
 }

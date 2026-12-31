@@ -1,0 +1,171 @@
+{
+  "name": "shared-panels",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Two buttons that each open a panel, where the panel seems to move and change size from one to the other, as the menus of a site's top bar. Made of buttons with disclose and cards with anchor-position, share-box and dismiss.",
+  "aliases": [
+    "navigation-viewport",
+    "mega-menu-viewport"
+  ],
+  "local": {
+    "open1": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether this panel is open."
+    },
+    "open2": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether this panel is open."
+    }
+  },
+  "text": {
+    "label1": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The first button."
+    },
+    "words1": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What its panel says."
+    },
+    "label2": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The second button."
+    },
+    "words2": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What its panel says."
+    }
+  },
+  "composition": [
+    {
+      "row": {
+        "gap": 2,
+        "children": [
+          {
+            "button": {
+              "label": "@text.label1",
+              "handle": "button1",
+              "behaviours": [
+                {
+                  "disclose": {
+                    "open": "@local.open1",
+                    "panel": "@panel1",
+                    "motion": "fade"
+                  }
+                }
+              ],
+              "on expand": {
+                "set": {
+                  "local.open1": "@event.open",
+                  "local.open2": false
+                }
+              }
+            }
+          },
+          {
+            "button": {
+              "label": "@text.label2",
+              "handle": "button2",
+              "behaviours": [
+                {
+                  "disclose": {
+                    "open": "@local.open2",
+                    "panel": "@panel2",
+                    "motion": "fade"
+                  }
+                }
+              ],
+              "on expand": {
+                "set": {
+                  "local.open2": "@event.open",
+                  "local.open1": false
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "card": {
+        "emphasis": "overlay",
+        "handle": "panel1",
+        "behaviours": [
+          {
+            "anchor-position": {
+              "anchor": "@button1",
+              "active": "@local.open1"
+            }
+          },
+          {
+            "share-box": {
+              "active": "@local.open1",
+              "group": "site-panels"
+            }
+          },
+          {
+            "dismiss": {
+              "active": "@local.open1",
+              "besides": "@button1"
+            }
+          }
+        ],
+        "on dismiss": {
+          "set": {
+            "local.open1": false
+          }
+        },
+        "children": [
+          {
+            "text": {
+              "text": "@text.words1"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "card": {
+        "emphasis": "overlay",
+        "handle": "panel2",
+        "behaviours": [
+          {
+            "anchor-position": {
+              "anchor": "@button2",
+              "active": "@local.open2"
+            }
+          },
+          {
+            "share-box": {
+              "active": "@local.open2",
+              "group": "site-panels"
+            }
+          },
+          {
+            "dismiss": {
+              "active": "@local.open2",
+              "besides": "@button2"
+            }
+          }
+        ],
+        "on dismiss": {
+          "set": {
+            "local.open2": false
+          }
+        },
+        "children": [
+          {
+            "text": {
+              "text": "@text.words2"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

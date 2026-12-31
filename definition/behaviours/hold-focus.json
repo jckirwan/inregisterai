@@ -1,0 +1,35 @@
+{
+  "name": "hold-focus",
+  "kind": "behaviour",
+  "purpose": "A press with a mouse, pen or finger on the button leaves focus in the part it points at, with the caret where it was, such as a button that shows a password inside its field. A press by key leaves focus on the button.",
+  "aliases": [
+    "keep-focus-on-press",
+    "no-focus-steal"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/hold-focus.ts"
+  },
+  "attachesTo": [
+    "button"
+  ],
+  "focus": "Stays in the part, or goes to it, on a press by pointer.",
+  "reads": {
+    "to": {
+      "type": "handle",
+      "required": true,
+      "description": "The part that keeps or takes focus, as @handle.name."
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "The button stays a stop for the Tab key, and a press by key moves focus nowhere."
+    },
+    {
+      "criterion": "3.2.2",
+      "name": "On Input",
+      "how": "It moves focus only to the part it was given, on a press the person made."
+    }
+  ]
+}

@@ -25,6 +25,7 @@
   ],
   "targets": { "web": "../../packages/web/src/blocks/outside-link.ts" },
   "control": "a",
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
   "slots": ["picture"],
   "children": "stable",
   "props": {
