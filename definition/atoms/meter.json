@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A reading within a known range, such as storage used.",
-  "aliases": ["gauge", "ring-meter", "semi-circle-meter"],
+  "aliases": ["gauge", "ring-meter", "semi-circle-meter", "radial-bar", "nested-rings", "section-gauge"],
   "targets": { "web": "../../packages/web/src/blocks/meter.ts" },
   "control": "meter",
   "props": {
@@ -16,9 +16,56 @@
     "fill?": "scale:fill",
     "look?": {
       "enum": ["bar", "ring", "arc"],
-      "description": "A straight bar, the default, a whole ring, or an arc over the top half. The line's thickness is the brand setting --meter-height."
+      "description": "A straight bar, the default, a whole ring, or an arc over the top. The line's thickness is a thickness step, or the brand setting --meter-height."
     },
-    "width?": "scale:media"
+    "width?": "scale:media",
+    "tone?": "scale:tone",
+    "thickness?": "scale:thickness",
+    "round?": "scale:radius",
+    "track?": {
+      "enum": ["line", "pale", "none"],
+      "description": "What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or, on a ring or an arc, nothing."
+    },
+    "finish?": {
+      "enum": ["flat", "stripes", "flowing", "gloss", "shine"],
+      "description": "How a bar's fill is drawn. Flat, the default, diagonal stripes, stripes that move, a still gloss, or a shine that sweeps along it. Nothing moves for a person who asked for less motion, or once the bar is full."
+    },
+    "upright?": {
+      "type": "boolean",
+      "description": "The bar stands upright and fills from the bottom. It is as tall as the boxheight step, or the thumbnail's width."
+    },
+    "boxheight?": "scale:extent",
+    "sections?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "number", "description": "How large this part is, in the same units as max." },
+          "fill": {
+            "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+            "description": "Its data colour. Left out, the parts take them in turn."
+          },
+          "ring": {
+            "type": "number",
+            "description": "Which ring it is on: 0, the default, is the outer one, and 1 to 3 lie inside it. Parts on one ring follow each other."
+          },
+          "name": { "type": "string", "description": "What it is called, which a screen reader hears." }
+        },
+        "required": ["value"]
+      },
+      "description": "Parts of a ring or an arc, each in its own colour, on up to four rings, one inside another. The value, when there is one, is a mark across the outer ring. Say in words beside it which colour is which, such as a list, since a colour alone says nothing."
+    },
+    "sweep?": {
+      "enum": ["half", "wide", "three-quarters"],
+      "description": "How far round an arc goes, the same each side of the top: a half circle, the default, 220 degrees or 270."
+    },
+    "size?": "scale:size",
+    "weight?": "scale:weight",
+    "numbertone?": "scale:tone",
+    "wordsplace?": {
+      "enum": ["foot", "middle"],
+      "description": "Where the words sit in an arc: at its foot, the default, or in its middle."
+    }
   },
   "together": [
     {
@@ -30,6 +77,37 @@
       "if": "words",
       "needs": { "look": ["ring", "arc"] },
       "why": "Only a ring or an arc has a middle to put words in."
+    },
+    { "if": "tone", "refuses": "fill", "why": "Both colour the value. Pick one." },
+    {
+      "if": { "track": "none" },
+      "needs": { "look": ["ring", "arc"] },
+      "why": "A bar with no track does not show how much is left."
+    },
+    { "if": "finish", "refuses": { "look": ["ring", "arc"] }, "why": "A finish is drawn on a straight bar." },
+    {
+      "if": "upright",
+      "refuses": { "look": ["ring", "arc"] },
+      "why": "Only a straight bar stands upright. A ring has no direction."
+    },
+    { "if": "boxheight", "needs": "upright", "why": "A bar that lies flat is as tall as its thickness." },
+    { "if": "sections", "needs": { "look": ["ring", "arc"] }, "why": "Parts are drawn round a ring or an arc." },
+    { "if": "sweep", "needs": { "look": ["arc"] }, "why": "Only an arc stops short of the whole way round." },
+    { "if": "wordsplace", "needs": { "look": ["arc"] }, "why": "The words of a ring are in its middle." },
+    {
+      "if": "size",
+      "needs": { "look": ["ring", "arc"] },
+      "why": "It sizes the words in a ring or an arc. A bar holds none."
+    },
+    {
+      "if": "weight",
+      "needs": { "look": ["ring", "arc"] },
+      "why": "It draws the words in a ring or an arc. A bar holds none."
+    },
+    {
+      "if": "numbertone",
+      "needs": { "look": ["ring", "arc"] },
+      "why": "It colours the words in a ring or an arc. A bar holds none."
     }
   ],
   "text": {

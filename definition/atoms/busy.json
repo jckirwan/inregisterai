@@ -6,7 +6,19 @@
   "aliases": ["spinner", "loader", "loading"],
   "targets": { "web": "../../packages/web/src/blocks/busy.ts" },
   "control": "div",
-  "props": { "tone?": "scale:tone", "size?": "scale:icon" },
+  "props": {
+    "tone?": "scale:tone",
+    "size?": "scale:icon",
+    "look?": {
+      "enum": ["ring", "dots", "bars", "square"],
+      "description": "A turning ring, the default, three dots or three bars that take turns, or four dots in a square that turns. They stand still for a person who asked for less motion."
+    },
+    "thickness?": "scale:thickness",
+    "track?": {
+      "enum": ["pale", "none"],
+      "description": "What a ring turns over: a pale whole ring, the default, or nothing, so three quarters of a ring turn."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -14,5 +26,13 @@
       "purpose": "What a screen reader says. Required, because nothing else names it."
     }
   },
-  "print": "hidden"
+  "print": "hidden",
+  "together": [
+    {
+      "if": "thickness",
+      "refuses": { "look": ["dots", "bars", "square"] },
+      "why": "Only a ring is a line with a thickness."
+    },
+    { "if": "track", "refuses": { "look": ["dots", "bars", "square"] }, "why": "Only a ring turns over a track." }
+  ]
 }

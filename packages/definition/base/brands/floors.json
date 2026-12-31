@@ -1124,5 +1124,26 @@
   { "text": "--wash-data-5-text", "on": "--wash-data-5", "min": 4.5, "kind": "text", "why": "The words on the data-5 wash must be readable on it." },
   { "text": "--wash-data-6-text", "on": "--wash-data-6", "min": 4.5, "kind": "text", "why": "The words on the data-6 wash must be readable on it." },
   { "text": "--wash-data-7-text", "on": "--wash-data-7", "min": 4.5, "kind": "text", "why": "The words on the data-7 wash must be readable on it." },
-  { "text": "--wash-data-8-text", "on": "--wash-data-8", "min": 4.5, "kind": "text", "why": "The words on the data-8 wash must be readable on it." }
+  { "text": "--wash-data-8-text", "on": "--wash-data-8", "min": 4.5, "kind": "text", "why": "The words on the data-8 wash must be readable on it." },
+  {
+    "text": "--qr-ink",
+    "on": "--qr-paper",
+    "min": 7,
+    "kind": "non-text",
+    "why": "A camera has to tell the dark of a QR code from its light."
+  },
+  {
+    "text": "--color-text",
+    "on": "--watermark-ink",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words over a watermark must still be readable."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--watermark-ink",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter words over a watermark must still be readable."
+  }
 ]

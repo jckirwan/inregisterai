@@ -2,7 +2,7 @@
   "name": "placeholder",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A grey shape that stands in for content still loading.",
+  "purpose": "A shape that stands in for content still loading.",
   "aliases": ["skeleton", "shimmer"],
   "targets": { "web": "../../packages/web/src/blocks/placeholder.ts" },
   "control": "div",
@@ -10,8 +10,14 @@
     "boxwidth?": "scale:extent",
     "boxheight?": "scale:extent",
     "shape?": {
-      "enum": ["line", "block", "circle", "row"],
-      "description": "The shape: a line of words, a block, a circle, or a row as tall as the brand's placeholder height, so a page does not move when its rows arrive. The default is line."
+      "enum": ["line", "block", "circle", "row", "cover"],
+      "description": "The shape: a line of words, a block, a circle, a row as tall as the brand's placeholder height, so a page does not move when its rows arrive, or cover, as large as what it lies over in a layer. The default is line."
+    },
+    "round?": "scale:radius",
+    "wash?": "scale:wash",
+    "motion?": {
+      "enum": ["pulse", "sweep", "still"],
+      "description": "How it shows that something is coming: it fades in and out, the default, a shine sweeps over it, or it stands still. It always stands still for a person who asked for less motion."
     }
   },
   "together": [
@@ -19,6 +25,8 @@
       "if": "boxheight",
       "refuses": { "shape": "circle" },
       "why": "A circle is as tall as it is wide. Name its size with boxwidth."
-    }
+    },
+    { "if": "round", "refuses": { "shape": "circle" }, "why": "A circle is round." },
+    { "if": "boxheight", "refuses": { "shape": "cover" }, "why": "A cover is as tall as what it lies over." }
   ]
 }

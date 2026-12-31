@@ -202,6 +202,8 @@
       "name": "placeholder",
       "what": "Una forma gris que ocupa el lugar del contenido que aún se carga."
     },
+    "qr-code": {"name": "qr-code", "what": "Un código que lee la cámara de un teléfono, dibujado a partir de un valor."},
+    "watermark": {"name": "watermark", "what": "Palabras inclinadas y repetidas detrás de lo que marcan."},
     "status-dot": {
       "name": "status-dot",
       "what": "Una marca pequeña para en línea, ausente y desconectado. Nunca solo con color."
@@ -312,6 +314,8 @@
     }
   },
   "samples": {
+    "codeLabel": "Código que abre una página de ejemplo",
+    "draft": "Borrador",
     "plot": "Ventas por mes",
     "plotSales": "Ventas",
     "plotCosts": "Costes",

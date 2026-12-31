@@ -550,6 +550,26 @@
     "default": "transparent",
     "kind": "colour"
   },
+  "--rule-gradient-middle": {
+    "purpose": "A colour in the middle of a gradient divider, for a line of three colours. The default is half way between its two ends, which draws as two colours do.",
+    "default": "color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))",
+    "kind": "colour"
+  },
+  "--qr-ink": {
+    "purpose": "The dark of a QR code. Keep it far darker than --qr-paper: a camera reads dark on light.",
+    "default": "#000000",
+    "kind": "colour"
+  },
+  "--qr-paper": {
+    "purpose": "The light of a QR code and of the margin round it.",
+    "default": "#FFFFFF",
+    "kind": "colour"
+  },
+  "--watermark-ink": {
+    "purpose": "The colour of a watermark's words, usually a faint share of the text colour. Words over it are held readable.",
+    "default": "color-mix(in srgb, var(--color-text) 6%, transparent)",
+    "kind": "colour"
+  },
   "--panel-small": {
     "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
     "default": "24rem"
