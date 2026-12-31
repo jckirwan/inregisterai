@@ -518,7 +518,11 @@
     },
     { "if": { "shade": "tint" }, "refuses": { "cellsize": "small" }, "why": "A small cell has no room for its figure." },
     { "if": "valueplace", "needs": "values", "why": "It places what is written." },
-    { "if": "thickness", "needs": { "look": ["donut", "radial"] }, "why": "Only a ring has a thickness. Radial bars are rings with across." },
+    {
+      "if": "thickness",
+      "needs": { "look": ["donut", "radial"] },
+      "why": "Only a ring has a thickness. Radial bars are rings with across."
+    },
     { "if": "columntop", "needs": { "look": "cells" }, "why": "Only a grid has columns to write over." },
     { "if": { "look": "map" }, "needs": "shape", "why": "A map draws the shapes of its rows." },
     { "if": "shape", "needs": { "look": "map" }, "why": "Only a map draws shapes." },

@@ -114,7 +114,11 @@
     }
   },
   "together": [
-    { "if": "endrows", "refuses": "drop", "why": "In a field the keys stay on the field, so a control in a row could not be reached." },
+    {
+      "if": "endrows",
+      "refuses": "drop",
+      "why": "In a field the keys stay on the field, so a control in a row could not be reached."
+    },
     { "if": "data", "refuses": "items", "why": "The rows come from one of the two." },
     { "if": "tick", "refuses": "select", "why": "A row is ticked or selected, not both." },
     { "if": "selected", "needs": "select", "why": "Selected values are kept only where rows can be selected." },

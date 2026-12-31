@@ -1,6 +1,6 @@
 # 0204. Bars, rings and waiting signs take more settings, and there are atoms for a QR code and a watermark
 
-**Status:** Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01. Changed by [0216](0216-marks-rows-and-clocks-take-the-rest.md), which gives a straight bar a width
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms. UI config and brand: one scale and four settings. Changes [0181](0181-a-ring-look-and-slices-of-a-whole.md), which left out several rings one inside another
 

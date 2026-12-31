@@ -128,7 +128,7 @@ export const behaviour: Behaviour = {
           active = false;
           clearTimeout(timer);
           timer = undefined;
-        } else run();
+        } else if (left > 0) run();
       },
       detach() {
         clearTimeout(timer);

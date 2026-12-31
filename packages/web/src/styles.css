@@ -820,6 +820,17 @@
   }
 }
 
+/* A line of an event cut to one line, whole again while the event is under the pointer or has focus. */
+@utility ir-cut-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  [data-ir-event]:is(:hover, :focus) & {
+    overflow: visible;
+    white-space: normal;
+  }
+}
+
 /* The button inside a file field, drawn as a quiet button. The file's name beside it is the muted text of the field. */
 @utility ir-file-button {
   color: var(--color-muted);

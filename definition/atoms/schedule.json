@@ -98,6 +98,11 @@
       "enum": ["plain", "number"],
       "description": "How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today."
     },
+    "boxheight?": "scale:extent",
+    "cut?": {
+      "type": "boolean",
+      "description": "Each event's title and time are one line, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it."
+    },
     "size?": {
       "enum": ["regular", "large", "xlarge"],
       "description": "How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines."
@@ -106,6 +111,11 @@
   "together": [
     { "if": "resources", "refuses": "days", "why": "A column is a day or a resource, never both." },
     { "if": "edit", "needs": "hint", "why": "A person must be told what the keys do." },
+    {
+      "if": "boxheight",
+      "needs": { "view": "month" },
+      "why": "Only the weeks of a month share a height. An hour takes its height from size."
+    },
     { "if": "span", "needs": { "view": "days" }, "why": "Only the days view has a span of days." },
     {
       "if": "headlook",
