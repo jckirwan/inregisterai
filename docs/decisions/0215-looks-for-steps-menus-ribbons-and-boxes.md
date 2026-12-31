@@ -14,7 +14,7 @@ Rebuilding navigation and boxes from config alone still fell short in small plac
 - **Numbers in a line.** A list takes `kind: inline-numbered`.
 - **Lists of options.** A stack with the options look may drop its panel (`edge: none`) and fill the chosen option (`chosenfill`, `chosentone`).
 - **Boxes.** A stack takes `unseen` (drawn while focus is inside, so focus is always seen), `foldcorner`, and `hoverwash`. Under a hover or focus every word inside takes the wash's words, which the floors already hold on it, and the check reads the hover wash as an area like the resting one.
-- **Marks.** A layer takes `oncircle`, so a mark sits on the edge of a round picture.
+- **Marks.** A layer takes `circlemarks`, so a mark sits on the edge of a round picture.
 - **One way to size an icon frame.** It is `boxwidth`, as on an avatar and every other box. `controlsize` on an icon, which was never released, is taken out. The symbol is sized by `iconsize`, and a site may add steps to it (0127).
 - **Joined upright.** A row with the joined look takes `upright`.
 - **Menus and side bars.** A stack with the menu look placed straight in a menu is a submenu open in line, and the arrows run through its rows while it shows. It is shown and hidden with `hidden`, as `disclose` does. `mark-current` marks the link in a current row that also holds another control.

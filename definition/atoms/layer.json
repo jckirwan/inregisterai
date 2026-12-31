@@ -46,14 +46,14 @@
       "type": "boolean",
       "description": "A block at a corner or the middle of a side (top, bottom, start, end) is moved so its middle sits on that corner or edge, as a count sits on the corner of an icon, instead of sitting inside it. With inset too, it stands that step in from there, as a mark on the edge of a round picture does."
     },
-    "oncircle?": {
+    "circlemarks?": {
       "type": "boolean",
       "description": "With overhang, a block at a corner has its middle on the edge of a circle that fills the place, as a status mark sits on a round picture, whatever their sizes."
     }
   },
   "together": [
-    { "if": "oncircle", "needs": "overhang", "why": "It places the middle of an overhanging mark." },
-    { "if": "oncircle", "refuses": "inset", "why": "Both say how far in the mark stands." },
+    { "if": "circlemarks", "needs": "overhang", "why": "It places the middle of an overhanging mark." },
+    { "if": "circlemarks", "refuses": "inset", "why": "Both say how far in the mark stands." },
     { "if": "wholescreen", "needs": "waiting", "why": "Only a cover over what waits covers the screen." }
   ],
   "children": "free",
