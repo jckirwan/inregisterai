@@ -402,18 +402,18 @@ export class IrDataTree extends IrBlock {
     for (const row of rows) {
       const value = row.dataset['value'] ?? '';
       const block = this.#endOf(value);
-      const drawn = row.querySelector<HTMLElement>(':scope > [data-ir-end]');
-      if (block === undefined) {
-        // What a server drew at a row's end stays until the drawer has said what the slot holds.
-        if (this.#ends.has(value) || this.held !== undefined) drawn?.remove();
-        continue;
-      }
-      let box = this.#ends.get(value) ?? drawn ?? undefined;
-      if (box === undefined) {
-        box = document.createElement('span');
-        box.setAttribute('data-ir-end', '');
-        box.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
-      }
+      // A server's page may hold anything under the mark, so only a box that is the one made here, on a row that has an end,
+      // is taken over, and every other goes.
+      const made = document.createElement('span');
+      made.setAttribute('data-ir-end', '');
+      made.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
+      const ends = [...row.querySelectorAll<HTMLElement>(':scope > [data-ir-end]')];
+      const ours = this.#ends.get(value);
+      const drawn = this.#endValues.includes(value) ? ends.find(one => one.cloneNode(false).isEqualNode(made)) : undefined;
+      // Until the drawer has said what the slot holds, a server's end stays as it is.
+      const box = block === undefined ? (ours === undefined && this.held === undefined ? drawn : undefined) : (ours ?? drawn ?? made);
+      for (const one of ends) if (one !== box) one.remove();
+      if (block === undefined || box === undefined) continue;
       this.#ends.set(value, box);
       if (box.firstChild !== block || box.childNodes.length !== 1) box.replaceChildren(block);
       if (box.parentNode !== row) row.append(box);

@@ -55,8 +55,10 @@ let mix: Reason['mix'];
 const behaved = new Map<string, ReadonlySet<string>>();
 const atoms: Record<string, Atom> = {};
 const sheets = new Set<string>();
+/** Atoms no saved HTML may hold: an editor draws a box that can be typed in, so a saved block with one is refused. */
+const NEVER_SAVED = new Set(['rich-text-editor']);
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
-const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')));
+const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')).filter(name => !NEVER_SAVED.has(name)));
 
 /** What puts an element somewhere else on the page. Its value is kept as it was, so no other place can be said. */
 const MOVES = /^(?:inset|margin|transform|translate|scale|z-index)/;

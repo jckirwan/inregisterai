@@ -26,7 +26,7 @@ describe('looks for steps, lists of options, ribbons and marks (0215)', () => {
     ['list', { overflow: 'scroll' }],
     ['stack', { chosenfill: true }],
     ['stack', { foldcorner: 'end' }],
-    ['layer', { oncircle: true }],
+    ['layer', { atcircle: true }],
     ['icon', { framed: true, controlsize: 'small', name: 'info' }],
   ] as const)('%s refuses %p', (use, props) => {
     expect(codes(checkPage([node(use, props)]))).not.toEqual([]);

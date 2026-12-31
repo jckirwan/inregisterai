@@ -3895,16 +3895,16 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 }
 
 /* A mark whose middle sits on the edge of a round picture, at 45 degrees, not on the corner of its box (0215). */
-ir-layer[oncircle='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='top-end']) {
+ir-layer[atcircle='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='top-end']) {
   inset-block-start: 14.645%;
 }
-ir-layer[oncircle='true'] > :is([data-ir-slot='bottom-start'], [data-ir-slot='bottom-end']) {
+ir-layer[atcircle='true'] > :is([data-ir-slot='bottom-start'], [data-ir-slot='bottom-end']) {
   inset-block-end: 14.645%;
 }
-ir-layer[oncircle='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='bottom-start']) {
+ir-layer[atcircle='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='bottom-start']) {
   inset-inline-start: 14.645%;
 }
-ir-layer[oncircle='true'] > :is([data-ir-slot='top-end'], [data-ir-slot='bottom-end']) {
+ir-layer[atcircle='true'] > :is([data-ir-slot='top-end'], [data-ir-slot='bottom-end']) {
   inset-inline-end: 14.645%;
 }
 

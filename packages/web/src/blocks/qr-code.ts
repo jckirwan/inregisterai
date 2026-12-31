@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { sizeBox } from './inline.ts';
+import { inline, sizeBox } from './inline.ts';
 import { qrModules } from './qr-encode.ts';
 import { paint, shape } from './svg.ts';
 
@@ -33,13 +33,14 @@ export class IrQrCode extends IrBlock {
     const made = this.#made;
     if (label === '' || made === undefined) {
       this.replaceChildren();
+      sizeBox(this, false, false);
       this.dataset.irMissing = label === '' ? 'label' : 'value';
       return;
     }
     delete this.dataset.irMissing;
     const width = this.space(['boxwidth']);
     this.paint(`ir:block ir:min-w-0 ir:max-w-full ${width}`);
-    if (width === '') this.style.setProperty('inline-size', 'var(--media-thumb)', 'important');
+    if (width === '') inline(this, { 'inline-size': 'var(--media-thumb)', 'max-inline-size': '' });
     else sizeBox(this, true, false);
     const svg = shape('svg', { viewBox: `0 0 ${made.size} ${made.size}`, 'shape-rendering': 'crispEdges' });
     // A faded code is not for reading: it stands behind what says why.

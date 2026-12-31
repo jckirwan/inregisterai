@@ -137,6 +137,7 @@ export class IrImage extends IrBlock {
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
     if ('missing' in drawn) {
       this.replaceChildren();
+      sizeBox(this, false, false);
       this.dataset.irMissing = drawn.missing;
       if ('why' in drawn) console.warn(`InRegisterAi: image left out a picture ${drawn.why}.`);
       return;

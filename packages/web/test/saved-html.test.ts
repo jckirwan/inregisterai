@@ -118,6 +118,13 @@ describe('saved HTML (0170)', () => {
     expect(savedHtmlProblem({ ...saved, rules })).toBeDefined();
   });
 
+  test('no setting or word of an atom starts as a handler does, since saved HTML may hold no such attribute', () => {
+    const definition = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+    const names = Object.values(definition.entries).flatMap(card => (card.kind === 'coded' ? [...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.text ?? {})].map(name => `${card.name}.${name}`) : []));
+    expect(names.length).toBeGreaterThan(500);
+    expect(names.filter(name => /\.on/.test(name))).toEqual([]);
+  });
+
   test('nothing listed runs, embeds, sends a form elsewhere or is a style a browser fetches with', () => {
     const files = new Map(wordpressFiles(loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'))).map(file => [file.path, String(file.content)]));
     const rules = JSON.parse(files.get('wordpress/saved-html.json') ?? '{}') as SavedHtmlRules;

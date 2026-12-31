@@ -35,7 +35,7 @@ const sent = [...new FormData(form).keys()];
 const chip = block('radio', { label: 'Small', name: 'size', look: 'chip' });
 const card = block('radio', { label: 'Pro', name: 'tier', look: 'card', controlplace: 'end' });
 const star = block('radio', { label: '1 star', name: 'stars', markicon: 'star', labelunseen: 'true', upto: 'true' });
-const toggled = block('switch', { label: 'Sound', name: 'sound', onwords: 'On', offwords: 'Off', knob: 'ring' });
+const toggled = block('switch', { label: 'Sound', name: 'sound', checkedwords: 'On', uncheckedwords: 'Off', knob: 'ring' });
 
 const slider = block('slider', { field: 'level', name: 'level', min: '0', max: '100', value: '20', nofill: 'true', bigstep: '10' });
 input(slider).dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true }) as unknown as Event);
