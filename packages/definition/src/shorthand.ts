@@ -67,7 +67,7 @@ const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** A value shown by a named formatter (0067): `@order.total as money`. */
 const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
+const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'window', 'leave', 'pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
 /**
  * The slot `children` fills: a block's only slot, or the only one that is not a field's end. So a select's options stay its
@@ -412,7 +412,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, OnSteps> = {};
   const reach: Record<string, Record<string, Json>> = {};
-  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; pace?: MotionPace; ease?: MotionEase; delay?: MotionDelay; keepmounted?: boolean; focusfirst?: boolean; reveal?: Reveal; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; window?: Json; leave?: MotionStep; pace?: MotionPace; ease?: MotionEase; delay?: MotionDelay; keepmounted?: boolean; focusfirst?: boolean; reveal?: Reveal; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -432,6 +432,11 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       // A step of the brand's stagger scale. The check says when the scale has no such step (IR105).
       if (typeof value === 'string') rest.stagger = value;
       else problems.push(`${at}: "stagger" is the name of a step of the stagger scale, such as "regular"`);
+    }
+    else if (key === 'window') {
+      const known = typeof value === 'boolean' || (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).every(name => name === 'current' || name === 'words'));
+      if (!known) problems.push(`${at}: "window" is true, false, or an object of "current" and "words"`);
+      else rest.window = typeof value === 'boolean' ? value : Object.fromEntries(Object.entries(value as Record<string, Json>).map(([name, one]) => [name, expandValue(one)]));
     }
     else if (key === 'container') rest.container = value;
     // Kept as written: the check says when it is not show, hide or only (IR140), with a fix, as for any other setting.
@@ -554,6 +559,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.enter !== undefined) body['enter'] = node.enter;
   if (node.enterOn !== undefined) body['enterOn'] = node.enterOn;
   if (node.stagger !== undefined) body['stagger'] = node.stagger;
+  if (node.window !== undefined) body['window'] = typeof node.window === 'boolean' ? node.window : Object.fromEntries(Object.entries(node.window).map(([name, one]) => [name, shortenValue(one as Json)]));
   if (node.leave !== undefined) body['leave'] = node.leave;
   for (const key of ['pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal'] as const) if (node[key] !== undefined) body[key] = node[key];
   if (node.print !== undefined) body['print'] = node.print;

@@ -1,3 +1,4 @@
+import { rowAt } from '../blocks/windowed.ts';
 import { choicesOf, type Behaviour, type Item } from './behaviour.ts';
 
 /**
@@ -32,6 +33,22 @@ export const behaviour: Behaviour = {
       const wanted = typed.toLowerCase();
       // One letter looks from the next item on; more letters look from the one focused, so "ed" stays on "Edit".
       const start = from + (typed.length === 1 ? 1 : 0);
+      // A long list mounts only some rows (0213), so the words are looked for in its data, and the row found is mounted.
+      const place = rowAt(items[from]!.element);
+      if (place !== undefined) {
+        const first = place.index + (typed.length === 1 ? 1 : 0);
+        for (let step = 0; step < place.rows.count; step += 1) {
+          const index = (first + step) % place.rows.count;
+          if (!place.rows.words(index).toLowerCase().startsWith(wanted)) continue;
+          const row = place.rows.reveal(index);
+          const found = choicesOf(context).find(item => item.element === row);
+          if (found === undefined) return;
+          event.preventDefault();
+          found.control.focus();
+          return;
+        }
+        return;
+      }
       for (let step = 0; step < items.length; step += 1) {
         const item = items[(start + step) % items.length];
         if (item === undefined || !wordsOf(item).toLowerCase().startsWith(wanted)) continue;

@@ -276,6 +276,10 @@ const NODE_RULES: readonly Together[] = [
   { if: 'pace', needs: ['enter', 'leave'], why: 'It times the "enter" and "leave" steps, so with neither there is nothing to time.' },
   { if: 'ease', needs: ['enter', 'leave'], why: 'It paces the "enter" and "leave" steps, so with neither there is nothing to pace.' },
   { if: 'delay', needs: ['enter', 'leave'], why: 'It makes the "enter" and "leave" steps wait, so with neither there is nothing to wait for.' },
+  { if: 'window', needs: 'each', why: 'It mounts only the rows of a list that are near what is seen, so with no list there are no rows.' },
+  { if: 'window', needs: 'key', why: 'A row that leaves the page and comes back is known by its key, and a chosen row is found by it.' },
+  { if: 'window', refuses: 'stagger', why: 'Rows are mounted as a person scrolls, so there is no first arrival to stagger.' },
+  { if: 'window', refuses: 'leave', why: 'A row taken off because it is far from view has not gone, so it plays no way out.' },
   { if: 'keepmounted', needs: 'when', why: 'It keeps what "when" hides, so with no "when" nothing is ever hidden.' },
   { if: 'keepmounted', refuses: 'otherwise', why: 'What is kept and what is drawn in its place would both sit there, one of them unseen.' },
 ];

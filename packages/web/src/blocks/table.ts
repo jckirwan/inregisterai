@@ -694,7 +694,7 @@ export class IrTable extends IrBlock {
     this.#footer = table.tFoot ?? undefined;
     this.#group = table.querySelector<HTMLTableColElement>(':scope > colgroup') ?? undefined;
     const all = [...(this.#body?.children ?? [])] as HTMLTableRowElement[];
-    const rows = all.filter(row => !row.hasAttribute('data-ir-detail'));
+    const rows = all.filter(row => !row.hasAttribute('data-ir-detail') && !row.hasAttribute('data-ir-gap'));
     for (const row of rows) {
       const under = row.nextElementSibling as HTMLTableRowElement | null;
       if (under?.hasAttribute('data-ir-detail') === true) this.#details.set(row, under);

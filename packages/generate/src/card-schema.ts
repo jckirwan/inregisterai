@@ -76,6 +76,8 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
       enter: { enum: ['none', 'fade', 'rise', 'slide', 'slide-end', 'drop', 'scale', 'pop', 'unfold', 'widen', 'turn', 'skew'] },
       enterOn: { enum: ['draw', 'view'] },
       stagger: { type: 'string' },
+      // Only the rows near what is seen are on the page (0213).
+      window: { anyOf: [{ type: 'boolean' }, { type: 'object', additionalProperties: false, properties: { current: { anyOf: [BIND, WRITTEN_OUT] }, words: { anyOf: [BIND, WRITTEN_OUT] } } }] },
       pace: { enum: ['quick', 'steady', 'slow'] },
       ease: { enum: ['brand', 'linear', 'in', 'out', 'spring'] },
       delay: { enum: ['short', 'regular', 'long'] },
