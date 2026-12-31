@@ -1,6 +1,6 @@
 # 0175. Lists take several choices, and a tree keeps what is chosen
 
-**Status:** Proposed, 2026-12-31
+**Status:** Proposed, 2026-12-31. Changed by [0198](0198-a-tree-drawn-from-data-is-one-atom.md): a coded atom now draws a tree from data.
 **Waits for:** the maintainer's yes at the merge.
 **Box:** Components: behaviours, the atom `option`, recipes
 

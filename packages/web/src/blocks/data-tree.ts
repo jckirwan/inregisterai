@@ -1,0 +1,725 @@
+import { isSafeAddress } from '../address.ts';
+import { IrBlock, reflect } from './base.ts';
+import { asData, byValue, chainOf, columnsOf, listIn, move, parse, rowsOfData, shown, tickStates, toggleTick, type Shown, type Tick, type TreeNode } from './data-tree-model.ts';
+import { FIELD_CLASSES, fieldLook, markRequired, reaches, wireControl } from './field.ts';
+import { drawIcon } from './icons.ts';
+import { nextId } from './ids.ts';
+import { focusedIn } from './root.ts';
+
+const ROW = 'ir:ir-tree-row ir:ir-focus-inset ir:rounded-ir-control';
+const QUIET = 'ir:text-ir-size-small ir:text-ir-muted';
+
+/**
+ * `ir-data-tree`: a tree of any depth drawn from nested data, as rows or as columns, standing on the page or opened from a
+ * field. It is one stop of the Tab key: the arrows go through the rows, open and fold them, Enter chooses and Space ticks.
+ * With `move`, Alt and the arrows move a row, as do dragging it, and pressing its grip and then another row.
+ *
+ * In a field (`drop`) focus stays on the field and `aria-activedescendant` names the row the keys are on. It holds a
+ * person's own choice, ticks, open rows and moves until the page gives new ones. It raises `select`, `tick`, `open` and
+ * `move`. With no label nothing is drawn.
+ */
+export class IrDataTree extends IrBlock {
+  static readonly observedAttributes = [
+    'label', 'items', 'data', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'drop', 'search', 'shows', 'name', 'required', 'invalid', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
+    'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
+  ] as const;
+
+  declare label: string;
+  declare items: unknown;
+  declare data: unknown;
+  declare selected: unknown;
+  declare ticked: unknown;
+  declare open: unknown;
+
+  #roots: TreeNode[] = [];
+  #all = new Map<string, TreeNode>();
+  #source: readonly unknown[] = [];
+  /** What the page last gave for each list, so a person's own choice holds until it gives a new one. */
+  #given: Record<string, string> = {};
+  #selected: string[] = [];
+  #ticked: string[] = [];
+  #open = new Set<string>();
+  /** The row the keys are on. */
+  #active = '';
+  /** The open row whose column was opened last. */
+  #column = '';
+  #up = false;
+  /** What has been typed in the field to look rows up. */
+  #typed = '';
+  /** The row picked up to be moved by pressing another. */
+  #carried = '';
+  #heard = new Set<string>();
+  #parts = new Map<string, HTMLElement>();
+  /** The rows drawn, by value, and the columns, so what stays is not taken out: focus stays, and a link pressed still goes. */
+  #rows = new Map<string, HTMLElement>();
+  #groups: HTMLElement[] = [];
+  #id = '';
+
+  #part<K extends keyof HTMLElementTagNameMap>(name: string, tag: K): HTMLElementTagNameMap[K] {
+    let part = this.#parts.get(name);
+    if (part === undefined || part.localName !== tag) {
+      const next = document.createElement(tag);
+      next.dataset['irPart'] = name;
+      // What a server drew is taken over.
+      const drawn = this.querySelector(`[data-ir-part="${name}"]`);
+      if (drawn !== null) drawn.remove();
+      part?.remove();
+      this.#parts.set(name, (part = next));
+    }
+    return part as HTMLElementTagNameMap[K];
+  }
+
+  #is(name: string): boolean {
+    return this.getAttribute(name) === 'true';
+  }
+
+  #says(name: string): string {
+    return this.getAttribute(name) ?? '';
+  }
+
+  #take(name: 'selected' | 'ticked' | 'open', now: string[]): string[] {
+    const value: unknown = this[name];
+    const list = listIn(value).map(String);
+    const key = JSON.stringify(list);
+    if (this.#given[name] === key) return now;
+    this.#given[name] = key;
+    return list;
+  }
+
+  /** Reads the rows and the lists the page gives. */
+  #read(): void {
+    const data: unknown = this.data;
+    const items: unknown = this.items;
+    const bounds = { first: this.#says('first'), last: this.#says('last'), outside: this.#says('outside') };
+    const key = JSON.stringify([bounds, typeof data === 'string' ? data : '', typeof items === 'string' ? items : '']);
+    const source = [items, data, key];
+    if (source.some((one, index) => one !== this.#source[index])) {
+      this.#source = source;
+      this.#roots = parse(data === '' ? items : rowsOfData(data), bounds);
+      this.#all = byValue(this.#roots);
+    }
+    this.#selected = this.#take('selected', this.#selected);
+    this.#ticked = this.#take('ticked', this.#ticked);
+    const open = this.#take('open', [...this.#open]);
+    if (open.length !== this.#open.size || open.some(one => !this.#open.has(one))) {
+      this.#open = new Set(open);
+      this.#column = open.at(-1) ?? this.#column;
+    }
+    if (this.#active === '' || !this.#all.has(this.#active)) {
+      const first = this.#all.get(this.#selected[0] ?? '') ?? this.#roots[0];
+      this.#active = first?.value ?? '';
+      // The way to a chosen row is open when the tree is first drawn.
+      for (const node of chainOf(first).slice(0, -1)) this.#open.add(node.value);
+      if (first?.parent !== undefined) this.#column = first.parent.value;
+    }
+  }
+
+  protected override update(): void {
+    const label = this.#says('label');
+    if (label === '') {
+      this.replaceChildren();
+      this.dataset['irMissing'] = 'label';
+      return;
+    }
+    delete this.dataset['irMissing'];
+    const drop = this.#is('drop');
+    this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
+    // What a server drew from rows handed to it is left until they are handed over here.
+    if (this.#parts.size === 0 && this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) return;
+    this.#read();
+    this.#id = this.#id || nextId('ir-datatree');
+
+    const name = this.#part('label', 'span');
+    name.id = `${this.#id}-label`;
+    name.className = this.#is('labelunseen') ? 'ir:sr-only' : 'ir:text-ir-size-small ir:font-medium';
+    this.setText(name, label);
+    markRequired(name, drop && this.#is('required'));
+
+    const tree = this.#part('tree', 'div');
+    tree.id = `${this.#id}-tree`;
+    const none = this.#part('none', 'p');
+    none.className = `${QUIET} ir:m-0`;
+    const status = this.#part('said', 'span');
+    status.className = 'ir:sr-only';
+    status.setAttribute('role', 'status');
+    const parts: HTMLElement[] = [name];
+    if (drop) parts.push(this.#field(name.id, tree.id));
+    const panel = this.#part('panel', 'div');
+    const box = `${this.space(['boxheight'])} ir:overflow-auto ir:min-w-0`;
+    panel.className = drop
+      ? `ir:absolute ir:top-full ir:start-0 ir:z-30 ir:min-w-full ir:max-h-[60dvh] ir:ir-frame-field ir:rounded-ir-control ir:bg-ir-field-surface ir:p-ir-1 ${box}`
+      : box;
+    panel.hidden = drop && !this.#up;
+    this.fillWith(panel, [tree, none]);
+    // Under the field, which the panel hangs from.
+    if (drop) {
+      const holder = this.#part('holder', 'div');
+      holder.className = 'ir:relative';
+      this.fillWith(holder, [parts.pop()!, panel]);
+      parts.push(holder);
+    } else parts.push(panel);
+    const hint = this.#says('hint');
+    if (this.#is('move') && hint !== '') {
+      const note = this.#part('hint', 'span');
+      note.id = `${this.#id}-hint`;
+      note.className = 'ir:sr-only';
+      this.setText(note, hint);
+      parts.push(note);
+    }
+    parts.push(status);
+    // The reason a disabled block shows is the base's, and stays last.
+    const note = this.querySelector(':scope > [data-ir-reason]');
+    this.fillWith(this, note === null ? parts : [...parts, note]);
+    this.#draw();
+    this.#listen();
+  }
+
+  /** The field a tree opens from: a button, or with `search` a box to type in. It keeps the focus, and names the row in hand. */
+  #field(labelled: string, tree: string): HTMLElement {
+    const row = this.#part('field', 'div');
+    row.className = 'ir:flex ir:items-center ir:gap-ir-1';
+    const search = this.#is('search');
+    const control = this.#part('control', search ? 'input' : 'button') as HTMLInputElement | HTMLButtonElement;
+    const density = this.scaleStep('density', '');
+    control.className = `${FIELD_CLASSES} ir:flex ir:flex-wrap ir:items-center ir:gap-ir-1 ir:text-start ir:cursor-pointer ${density === '' ? '' : `ir-density-${density}`}`;
+    const text = this.#words();
+    const placeholder = this.#says('placeholder');
+    if (control instanceof HTMLInputElement) {
+      control.type = 'text';
+      control.autocomplete = 'off';
+      control.setAttribute('aria-autocomplete', 'list');
+      const value = this.#up ? this.#typed : text.join(', ');
+      if (control.value !== value) control.value = value;
+      control.placeholder = this.#up ? text.join(', ') || placeholder : placeholder;
+      control.readOnly = this.#is('readonly') || this.#is('disabled');
+    } else {
+      control.type = 'button';
+      const many = this.#is('tick') || this.#says('select') === 'many';
+      const words = (text.length === 0 ? [placeholder] : many ? text : [text.join(', ')]).map((one, index) => {
+        const chip = document.createElement('span');
+        chip.className = text.length === 0 ? 'ir:text-ir-muted' : many ? 'ir:ir-tree-chip ir:rounded-ir-control ir:px-ir-2 ir:text-ir-size-small' : 'ir:min-w-0 ir:wrap-anywhere';
+        chip.textContent = one;
+        if (index > 0) chip.dataset['irNext'] = '';
+        return chip;
+      });
+      const arrow = drawIcon(this.#says('arrowicon') || 'down');
+      arrow.classList.add('ir:ms-auto');
+      this.fillWith(control, [...words, arrow]);
+    }
+    control.id = control.id || `${this.#id}-control`;
+    control.setAttribute('role', 'combobox');
+    control.setAttribute('aria-haspopup', 'tree');
+    control.setAttribute('aria-controls', tree);
+    control.setAttribute('aria-expanded', String(this.#up));
+    control.setAttribute('aria-labelledby', labelled);
+    this.pass(control, 'aria-required', this.#is('required') ? 'true' : null);
+    this.pass(control, 'aria-invalid', this.#is('invalid') ? 'true' : null);
+    this.pass(control, 'aria-readonly', this.#is('readonly') ? 'true' : null);
+    const field = this.#says('name');
+    if (field !== '') wireControl(control, field);
+    const parts: HTMLElement[] = [control];
+    const clear = this.#says('clear');
+    // Always there when the tree can be cleared, so showing it never moves the field and loses its focus.
+    if (clear !== '') {
+      const button = this.#part('clear', 'button');
+      button.type = 'button';
+      button.className = 'ir:ir-focus ir:ir-tree-hit ir:rounded-ir-control ir:bg-transparent ir:border-0 ir:cursor-pointer ir:text-ir-muted';
+      button.setAttribute('aria-label', clear);
+      if (button.childElementCount === 0) button.append(drawIcon('close'));
+      button.hidden = text.length === 0 || this.#is('readonly') || this.#is('disabled');
+      parts.push(button);
+    }
+    if (field !== '') {
+      const sent = this.#part('value', 'input');
+      sent.type = 'hidden';
+      sent.name = field;
+      sent.value = (this.#is('tick') ? this.#ticked : this.#selected).join(',');
+      parts.push(sent);
+    }
+    this.fillWith(row, parts);
+    return row;
+  }
+
+  /** The words of what is chosen or ticked, as the field shows them: of a ticked branch, the branch alone. */
+  #words(): string[] {
+    const path = this.#says('shows') === 'path';
+    const words = (node: TreeNode): string => (path ? chainOf(node).map(one => one.label).join(' / ') : node.label);
+    if (!this.#is('tick')) return this.#selected.flatMap(value => this.#all.get(value) ?? []).map(words);
+    const states = tickStates(this.#roots, new Set(this.#ticked));
+    return [...states].filter(([node, state]) => state === 'true' && (node.parent === undefined || states.get(node.parent) !== 'true')).map(([node]) => words(node));
+  }
+
+  /** The rows, made anew. A row that says the same as the one drawn is kept, so nothing on the page changes. */
+  #draw(): void {
+    const tree = this.#parts.get('tree');
+    if (tree === undefined) return;
+    const columns = this.#says('layout') === 'columns';
+    const find = this.#is('drop') ? this.#typed : this.#says('find');
+    const rows: Shown[][] = columns && find.trim() === '' ? columnsOf(this.#roots, this.#all.get(this.#column)) : [shown(this.#roots, this.#open, find)];
+    const flat = rows.flat();
+    if (flat.length > 0 && !flat.some(one => one.node.value === this.#active)) {
+      // A row folded over the one in hand takes it.
+      this.#active = chainOf(this.#all.get(this.#active)).reverse().find(node => flat.some(one => one.node === node))?.value ?? flat[0]!.node.value;
+    }
+    const states = this.#is('tick') ? tickStates(this.#roots, new Set(this.#ticked)) : undefined;
+    const held = focusedIn(this);
+    const had = held !== null && tree.contains(held as Node);
+    const made = flat.map(one => this.#keep(this.#row(one, states)));
+    this.#rows = new Map(made.map(row => [row.dataset['value'] ?? '', row]));
+    if (columns) {
+      let at = 0;
+      this.#groups.length = rows.length;
+      const groups = rows.map((column, index) => {
+        const group = (this.#groups[index] ??= document.createElement('div'));
+        group.setAttribute('role', 'group');
+        group.className = 'ir:flex ir:flex-col ir:min-w-40 ir:shrink-0';
+        const above = column[0]?.node.parent;
+        this.pass(group, 'aria-label', index > 0 ? above?.label : null);
+        this.#place(group, made.slice(at, (at += column.length)));
+        return group;
+      });
+      tree.className = 'ir:flex ir:gap-ir-2 ir:overflow-x-auto';
+      this.#place(tree, groups);
+    } else {
+      tree.className = 'ir:flex ir:flex-col';
+      this.#place(tree, made);
+    }
+    tree.setAttribute('role', 'tree');
+    tree.setAttribute('aria-labelledby', `${this.#id}-label`);
+    this.pass(tree, 'aria-multiselectable', this.#says('select') === 'many' ? 'true' : null);
+    tree.hidden = flat.length === 0;
+    const none = this.#parts.get('none')!;
+    none.hidden = flat.length > 0 || this.#says('none') === '';
+    this.setText(none, flat.length > 0 ? '' : this.#says('none'));
+    const active = this.#rowOf(this.#active);
+    if (this.#is('drop')) {
+      const control = this.#parts.get('control');
+      if (control !== undefined) this.pass(control, 'aria-activedescendant', this.#up && active !== undefined ? active.id : null);
+      if (this.#up) active?.scrollIntoView?.({ block: 'nearest' });
+    } else if (had && active !== focusedIn(this)) active?.focus();
+  }
+
+  /** The row already drawn, saying what the new one says. */
+  #keep(made: HTMLElement): HTMLElement {
+    const old = this.#rows.get(made.dataset['value'] ?? '');
+    if (old === undefined || old.localName !== made.localName) return made;
+    for (const name of old.getAttributeNames()) if (!made.hasAttribute(name)) old.removeAttribute(name);
+    for (const name of made.getAttributeNames()) this.pass(old, name, made.getAttribute(name));
+    this.fillWith(old, [...made.childNodes]);
+    return old;
+  }
+
+  /** Puts these in this order, moving only what is out of place. */
+  #place(container: HTMLElement, nodes: readonly HTMLElement[]): void {
+    nodes.forEach((node, index) => {
+      if (container.childNodes[index] !== node) container.insertBefore(node, container.childNodes[index] ?? null);
+    });
+    while (container.childNodes.length > nodes.length) container.lastChild!.remove();
+  }
+
+  #row({ node, level, place, size, goesOn }: Shown, states: Map<TreeNode, Tick> | undefined): HTMLElement {
+    const branch = node.children.length > 0 || node.more;
+    const open = branch && (this.#says('layout') === 'columns' ? chainOf(this.#all.get(this.#column)).includes(node) : this.#open.has(node.value) || (this.#word() !== '' && node.children.length > 0));
+    const link = node.href !== '' && !node.off && isSafeAddress(node.href);
+    const row = document.createElement(link ? 'a' : 'div') as HTMLElement;
+    if (link) row.setAttribute('href', node.href);
+    const drop = this.#is('drop');
+    row.id = `${this.#id}-row-${encodeURIComponent(node.value)}`;
+    row.dataset['value'] = node.value;
+    row.className = link ? `${ROW} ir:no-underline ir:text-ir-ink` : ROW;
+    row.setAttribute('role', 'treeitem');
+    row.setAttribute('aria-level', String(level));
+    row.setAttribute('aria-posinset', String(place));
+    row.setAttribute('aria-setsize', String(size));
+    if (branch) row.setAttribute('aria-expanded', String(open));
+    if (this.#says('select') !== '') row.setAttribute('aria-selected', String(this.#selected.includes(node.value)));
+    if (states !== undefined) row.setAttribute('aria-checked', states.get(node) ?? 'false');
+    if (node.off) row.setAttribute('aria-disabled', 'true');
+    const waiting = open && node.more && node.children.length === 0;
+    if (waiting) row.setAttribute('aria-busy', 'true');
+    if (drop) {
+      if (this.#up && node.value === this.#active) row.dataset['active'] = '';
+    } else row.tabIndex = node.value === this.#active ? 0 : -1;
+
+    const mark = (at: string, child?: Node): HTMLElement => {
+      const span = document.createElement('span');
+      span.dataset['at'] = at;
+      span.setAttribute('aria-hidden', 'true');
+      if (child !== undefined) span.append(child);
+      return span;
+    };
+    const columns = this.#says('layout') === 'columns';
+    if (!columns) {
+      const lines = this.#is('lines');
+      for (let step = 1; step < level; step += 1) {
+        const guide = mark('guide');
+        if (lines) guide.dataset['line'] = step === level - 1 ? (goesOn[step] ? 'tee' : 'end') : goesOn[step] ? 'pass' : '';
+        row.append(guide);
+      }
+      // Before the box: the arrow, turned down when open.
+      const arrow = mark('arrow', branch ? drawIcon(open ? 'down' : 'next') : undefined);
+      row.append(arrow);
+    }
+    if (states !== undefined) row.append(mark('box'));
+    const icon = this.#says(branch ? (open && this.#says('openicon') !== '' ? 'openicon' : 'branchicon') : 'leaficon');
+    if (icon !== '') row.append(drawIcon(icon));
+    const words = document.createElement('span');
+    words.className = 'ir:min-w-0 ir:wrap-anywhere';
+    words.textContent = node.label;
+    row.append(words);
+    if (node.detail !== '') {
+      const detail = document.createElement('span');
+      const tone = /^[a-z][a-z0-9-]*$/.test(node.tone) ? `ir-tone-${node.tone}` : 'ir:text-ir-muted';
+      detail.className = `ir:text-ir-size-small ir:wrap-anywhere ${tone}`;
+      detail.textContent = node.detail;
+      row.append(detail);
+    }
+    const after = this.#says('aftericon');
+    if (after !== '') row.append(drawIcon(after));
+    if (waiting && this.#says('loading') !== '') {
+      const loading = document.createElement('span');
+      loading.className = QUIET;
+      loading.textContent = this.#says('loading');
+      row.append(loading);
+    }
+    if (node.off && node.reason !== '') {
+      const why = document.createElement('span');
+      why.className = QUIET;
+      why.textContent = node.reason;
+      row.append(why);
+    }
+    if (columns && branch) {
+      const arrow = mark('arrow', drawIcon('next'));
+      arrow.classList.add('ir:ms-auto');
+      row.append(arrow);
+    }
+    if (this.#is('move') && !drop && !node.off) {
+      // A grip to drag by, or to press and then press where the row goes.
+      const grip = mark('grip', drawIcon('menu'));
+      grip.classList.add('ir:ms-auto');
+      if (this.#carried === node.value) row.dataset['carried'] = '';
+      row.append(grip);
+      row.draggable = !this.#is('readonly');
+      if (this.#says('hint') !== '') row.setAttribute('aria-describedby', `${this.#id}-hint`);
+    }
+    return row;
+  }
+
+  #word(): string {
+    return (this.#is('drop') ? this.#typed : this.#says('find')).trim();
+  }
+
+  #rowOf(value: string): HTMLElement | undefined {
+    return [...(this.#parts.get('tree')?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])].find(row => row.dataset['value'] === value);
+  }
+
+  #nodeAt(target: EventTarget | null): TreeNode | undefined {
+    const row = target instanceof Element ? target.closest<HTMLElement>('[role="treeitem"]') : null;
+    return row !== null && this.contains(row) ? this.#all.get(row.dataset['value'] ?? '') : undefined;
+  }
+
+  /** Opens or folds a row. A row with rows still to come asks the page for them. */
+  #unfold(node: TreeNode, open: boolean): void {
+    if (node.children.length === 0 && !node.more) return;
+    const was = this.#says('layout') === 'columns' ? chainOf(this.#all.get(this.#column)).includes(node) : this.#open.has(node.value);
+    if (was === open) return;
+    if (open) this.#open.add(node.value);
+    else this.#open.delete(node.value);
+    this.#column = open ? node.value : (node.parent?.value ?? '');
+    this.#draw();
+    this.raise('open', { value: node.value, open });
+  }
+
+  #tick(node: TreeNode): void {
+    if (node.off || this.#is('readonly')) return;
+    this.#ticked = toggleTick(this.#roots, new Set(this.#ticked), node);
+    this.#redrawn();
+    this.raise('tick', { value: node.value, values: [...this.#ticked] });
+  }
+
+  #choose(node: TreeNode): void {
+    if (node.off || this.#is('readonly')) return;
+    const select = this.#says('select') || (this.#is('drop') ? 'one' : '');
+    if (select === 'many') this.#selected = this.#selected.includes(node.value) ? this.#selected.filter(one => one !== node.value) : [...this.#selected, node.value];
+    else if (select === 'one') this.#selected = [node.value];
+    this.#redrawn();
+    this.raise('select', { value: node.value, values: select === '' ? [node.value] : [...this.#selected] });
+  }
+
+  /** What a press or Enter does with a row. A link goes by itself. */
+  #act(node: TreeNode): void {
+    this.#active = node.value;
+    if (node.off) return this.#draw();
+    const branch = node.children.length > 0 || node.more;
+    const columns = this.#says('layout') === 'columns';
+    const isOpen = columns ? chainOf(this.#all.get(this.#column)).includes(node) : this.#open.has(node.value);
+    if (this.#is('tick')) {
+      if (branch) this.#unfold(node, columns || !isOpen);
+      else this.#tick(node);
+      return this.#draw();
+    }
+    const select = this.#says('select') || (this.#is('drop') ? 'one' : '');
+    // By the arrow alone, a press on a branch's words chooses it and folds nothing.
+    const chooses = !branch || this.#says('foldby') === 'arrow' || (!this.#is('drop') && select === 'one');
+    if (branch && this.#says('foldby') !== 'arrow') this.#unfold(node, columns || !isOpen);
+    if (chooses) {
+      this.#choose(node);
+      if (this.#is('drop') && select === 'one' && !branch) this.#show(false);
+    }
+    this.#draw();
+  }
+
+  /** Draws again what a choice changes: the field's words and the rows. */
+  #redrawn(): void {
+    if (this.#is('drop')) this.redraw();
+    else this.#draw();
+  }
+
+  #show(up: boolean): void {
+    if (this.#up === up || this.#is('disabled')) return;
+    this.#up = up;
+    this.#typed = '';
+    this.redraw();
+  }
+
+  #go(value: string | undefined): void {
+    if (value === undefined) return;
+    this.#active = value;
+    this.#draw();
+    if (!this.#is('drop')) this.#rowOf(value)?.focus();
+  }
+
+  #moveRow(node: TreeNode, parent: TreeNode | undefined, index: number): void {
+    this.#carried = '';
+    if (this.#is('readonly') || !move(this.#roots, node, parent, index)) return this.#draw();
+    if (parent !== undefined) {
+      this.#open.add(parent.value);
+      this.#column = parent.value;
+    }
+    this.#active = node.value;
+    this.#draw();
+    this.#rowOf(node.value)?.focus();
+    const status = this.#parts.get('said');
+    if (status !== undefined && this.#says('moved') !== '') status.textContent = `${node.label}: ${this.#says('moved')}`;
+    const siblings = parent?.children ?? this.#roots;
+    this.raise('move', { value: node.value, parent: parent?.value ?? '', place: siblings.indexOf(node) + 1, items: asData(this.#roots) });
+  }
+
+  #onKey = (event: KeyboardEvent): void => {
+    const drop = this.#is('drop');
+    const control = this.#parts.get('control');
+    const fromField = drop && event.target === control;
+    if (event.defaultPrevented || event.ctrlKey || event.metaKey || (!fromField && this.#nodeAt(event.target) === undefined)) return;
+    const rtl = this.closest('[dir]')?.getAttribute('dir') === 'rtl';
+    const [into, out] = rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
+    const typing = fromField && control?.localName === 'input';
+    const { key } = event;
+    if (fromField && !this.#up) {
+      if (key === 'ArrowDown' || key === 'ArrowUp' || (!typing && (key === 'Enter' || key === ' '))) {
+        event.preventDefault();
+        this.#show(true);
+      }
+      return;
+    }
+    if (fromField && (key === 'Escape' || key === 'Tab')) {
+      if (key === 'Escape') {
+        event.preventDefault();
+        event.stopPropagation();
+      }
+      return this.#show(false);
+    }
+    const node = fromField ? this.#all.get(this.#active) : this.#nodeAt(event.target);
+    if (node === undefined) return;
+    if (event.altKey) {
+      if (!this.#is('move') || drop) return;
+      const siblings = node.parent?.children ?? this.#roots;
+      const at = siblings.indexOf(node);
+      if (key === 'ArrowUp' && at > 0) this.#moveRow(node, node.parent, at - 1);
+      else if (key === 'ArrowDown' && at < siblings.length - 1) this.#moveRow(node, node.parent, at + 2);
+      else if (key === out && node.parent !== undefined) this.#moveRow(node, node.parent.parent, (node.parent.parent?.children ?? this.#roots).indexOf(node.parent) + 1);
+      else if (key === into && at > 0) this.#moveRow(node, siblings[at - 1], siblings[at - 1]!.children.length);
+      else if (key !== into && key !== out && key !== 'ArrowUp' && key !== 'ArrowDown') return;
+      event.preventDefault();
+      return;
+    }
+    const columns = this.#says('layout') === 'columns';
+    const rows = [...(this.#parts.get('tree')?.querySelectorAll<HTMLElement>('[role="treeitem"]') ?? [])];
+    // In columns, Up and Down stay in their column.
+    const near = columns ? rows.filter(row => this.#all.get(row.dataset['value'] ?? '')?.parent === node.parent) : rows;
+    const at = near.findIndex(row => row.dataset['value'] === node.value);
+    const branch = node.children.length > 0 || node.more;
+    const open = columns ? chainOf(this.#all.get(this.#column)).includes(node) : this.#open.has(node.value);
+    if (key === 'ArrowDown') this.#go(near[at + 1]?.dataset['value']);
+    else if (key === 'ArrowUp') this.#go(near[at - 1]?.dataset['value']);
+    else if (key === 'Home' && !typing) this.#go(near[0]?.dataset['value']);
+    else if (key === 'End' && !typing) this.#go(near.at(-1)?.dataset['value']);
+    else if (key === into) {
+      if (branch && !open && !node.off) this.#unfold(node, true);
+      else if (open) this.#go(node.children[0]?.value);
+      else if (typing) return;
+    } else if (key === out) {
+      if (open && !columns) this.#unfold(node, false);
+      else if (node.parent !== undefined) {
+        if (columns) this.#unfold(node.parent, true);
+        this.#go(node.parent.value);
+      } else if (columns && open) this.#unfold(node, false);
+      else if (typing) return;
+    } else if (key === 'Enter') {
+      if (this.#carried !== '') this.#land(node, 'into');
+      else if (!drop && node.href !== '' && !node.off) return;
+      else if (drop && this.#is('tick') && !branch) this.#tick(node);
+      else this.#act(node);
+    } else if (key === ' ' && !typing) {
+      if (this.#is('tick')) this.#tick(node);
+      // A link is not pressed by Space by itself, and its press does the rest.
+      else if (!drop && node.href !== '' && !node.off) this.#rowOf(node.value)?.click();
+      else this.#act(node);
+    } else if (key === 'Escape' && this.#carried !== '') {
+      this.#carried = '';
+      this.#draw();
+    } else if (key.length === 1 && !typing) {
+      const letter = key.toLocaleLowerCase();
+      const found = [...near.slice(at + 1), ...near.slice(0, at)].find(row => this.#all.get(row.dataset['value'] ?? '')?.label.toLocaleLowerCase().startsWith(letter));
+      if (found === undefined) return;
+      this.#go(found.dataset['value']);
+    } else return;
+    event.preventDefault();
+  };
+
+  /** Puts the carried row into the one pressed, or before or after it. */
+  #land(on: TreeNode, where: 'into' | 'before' | 'after'): void {
+    const node = this.#all.get(this.#carried);
+    this.#carried = '';
+    if (node === undefined || node === on) return this.#draw();
+    const branch = on.children.length > 0 || 'items' in on.raw;
+    if (where === 'into' && branch) return this.#moveRow(node, on, on.children.length);
+    const siblings = on.parent?.children ?? this.#roots;
+    this.#moveRow(node, on.parent, siblings.indexOf(on) + (where === 'before' ? 0 : 1));
+  }
+
+  #onClick = (event: MouseEvent): void => {
+    const target = event.target as Element;
+    if (this.#is('drop')) {
+      if (this.#parts.get('clear')?.contains(target)) {
+        this.#selected = [];
+        this.#ticked = [];
+        this.redraw();
+        this.#parts.get('control')?.focus();
+        this.raise(this.#is('tick') ? 'tick' : 'select', { value: '', values: [] });
+        return;
+      }
+      if (this.#parts.get('control')?.contains(target)) return this.#show(this.#is('search') ? true : !this.#up);
+    }
+    const node = this.#nodeAt(target);
+    if (node === undefined) return;
+    const at = target.closest<HTMLElement>('[data-at]')?.dataset['at'];
+    if (this.#carried !== '') {
+      event.preventDefault();
+      return this.#land(node, at === 'grip' ? 'after' : 'into');
+    }
+    if (at === 'grip' && !this.#is('readonly')) {
+      event.preventDefault();
+      this.#carried = node.value;
+      this.#active = node.value;
+      return this.#draw();
+    }
+    if (at === 'arrow' && this.#says('layout') !== 'columns') {
+      event.preventDefault();
+      this.#active = node.value;
+      if (!node.off) this.#unfold(node, !this.#open.has(node.value));
+      return this.#draw();
+    }
+    if (at === 'box') {
+      event.preventDefault();
+      this.#active = node.value;
+      return this.#tick(node);
+    }
+    this.#act(node);
+  };
+
+  /** Where a dragged row would go: before or after a row, or into it over its middle. */
+  #where(event: DragEvent): 'into' | 'before' | 'after' {
+    const row = (event.target as Element).closest('[role="treeitem"]')!;
+    const box = row.getBoundingClientRect();
+    const part = box.height === 0 ? 0.5 : (event.clientY - box.top) / box.height;
+    return part < 0.3 ? 'before' : part > 0.7 ? 'after' : 'into';
+  }
+
+  #listen(): void {
+    const add = <K extends keyof HTMLElementEventMap>(key: string, type: K, run: (event: HTMLElementEventMap[K]) => void): void => {
+      if (this.#heard.has(key)) return;
+      this.#heard.add(key);
+      this.addEventListener(type, run);
+    };
+    add('keydown', 'keydown', this.#onKey);
+    add('click', 'click', this.#onClick);
+    add('focusin', 'focusin', event => {
+      const node = this.#nodeAt(event.target);
+      if (node === undefined || this.#is('drop') || node.value === this.#active) return;
+      this.#active = node.value;
+      this.#draw();
+    });
+    if (this.#is('drop')) {
+      add('focusout', 'focusout', event => {
+        if (!(event.relatedTarget instanceof Node && this.contains(event.relatedTarget))) this.#show(false);
+      });
+      // A press in the list leaves the focus on the field.
+      add('mousedown', 'mousedown', event => {
+        if (this.#parts.get('panel')?.contains(event.target as Node)) event.preventDefault();
+      });
+      add('input', 'input', event => {
+        event.stopPropagation();
+        const control = this.#parts.get('control') as HTMLInputElement;
+        // Typed over a closed field, only the new letter is looked for, not the chosen words.
+        this.#typed = this.#up ? control.value : ((event as InputEvent).data ?? '');
+        this.#up = true;
+        this.redraw();
+      });
+      // The box's own `select`, for text marked in it, is not the tree's.
+      add('select', 'select', event => {
+        if (event.target === this.#parts.get('control')) event.stopPropagation();
+      });
+      add('change', 'change', event => {
+        if (event.target !== this) event.stopPropagation();
+      });
+    }
+    // Hover opens a branch where the use asks for it, as well as a press and the arrows do.
+    if (this.#says('openon') === 'hover') {
+      add('pointerover', 'pointerover', event => {
+        if (event.pointerType !== 'mouse' || this.#says('openon') !== 'hover') return;
+        const node = this.#nodeAt(event.target);
+        if (node !== undefined && !node.off) this.#unfold(node, true);
+      });
+    }
+    if (this.#is('move')) {
+      add('dragstart', 'dragstart', event => {
+        const node = this.#nodeAt(event.target);
+        if (node === undefined || node.off || this.#is('readonly') || this.#is('disabled')) return event.preventDefault();
+        this.#carried = node.value;
+        event.dataTransfer?.setData('text/plain', node.label);
+      });
+      add('dragover', 'dragover', event => {
+        if (this.#carried === '' || this.#nodeAt(event.target) === undefined) return;
+        event.preventDefault();
+        const row = (event.target as Element).closest<HTMLElement>('[role="treeitem"]')!;
+        const where = this.#where(event);
+        if (row.dataset['drop'] === where) return;
+        for (const one of this.querySelectorAll('[data-drop]')) one.removeAttribute('data-drop');
+        row.dataset['drop'] = where;
+      });
+      add('drop', 'drop', event => {
+        const node = this.#nodeAt(event.target);
+        if (node === undefined || this.#carried === '') return;
+        event.preventDefault();
+        this.#land(node, this.#where(event));
+      });
+      add('dragend', 'dragend', () => {
+        this.#carried = '';
+        this.#draw();
+      });
+    }
+  }
+}
+
+reflect(IrDataTree);

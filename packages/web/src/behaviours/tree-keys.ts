@@ -23,9 +23,12 @@ interface Entry {
  * first button names it, is pressed by Enter and Space, and the other controls are not items: Tab reaches those of the row
  * that holds the stop.
  *
+ * A link in the tree is an item as a button is.
+ *
  * With `select`, the tree keeps which items are selected, one or many; with `tick`, which are ticked. An item's value is its
  * button's `value`, or its words. It holds a person's own choice until the page gives a new one. Ticking a branch ticks all
- * that is in it, and a branch with only some ticked says it is mixed.
+ * that is in it, and a branch with only some ticked says it is mixed. A branch is ticked when all in it that can be ticked are,
+ * and ticking passes over a disabled item and what is in it.
  *
  * It keeps the tree's roles true: `tree` on the atom, `treeitem` on each item with its level and its place among its siblings,
  * and `group` on each branch's part. Folding is the branch's own: a key presses it, so the page answers as it answers a press.
@@ -49,27 +52,57 @@ export const behaviour: Behaviour = {
     const partOf = (button: HTMLElement): HTMLElement | null => partAt(element, button.getAttribute('aria-controls'));
     const valueOf = (entry: Entry): string => entry.main.closest('ir-button')?.getAttribute('value') ?? (entry.main.textContent ?? '').trim();
     const offOf = (entry: Entry): boolean => entry.main.getAttribute('aria-disabled') === 'true';
-    const within = (entry: Entry): Entry[] => {
-      const part = entry.main.hasAttribute('aria-expanded') ? partOf(entry.main) : null;
-      return part === null ? [] : entries.filter(one => part.contains(one.host));
+    /** Each item's branch, and each branch's items, as they stood when last collected. */
+    const up = new Map<Entry, Entry>();
+    const down = new Map<Entry, Entry[]>();
+    const within = (entry: Entry): Entry[] => (down.get(entry) ?? []).flatMap(one => [one, ...within(one)]);
+    /** The branches an item is in, the outermost first. */
+    const above = (entry: Entry): Entry[] => {
+      const branch = up.get(entry);
+      return branch === undefined ? [] : [...above(branch), branch];
     };
-    const above = (entry: Entry): Entry[] => entries.filter(one => within(one).includes(entry));
-    const tickOf = (entry: Entry): 'true' | 'false' | 'mixed' => {
-      if (ticked.includes(valueOf(entry)) || above(entry).some(one => ticked.includes(valueOf(one)))) return 'true';
-      return within(entry).some(one => ticked.includes(valueOf(one))) ? 'mixed' : 'false';
+    /** Whether an item cannot be ticked: it is disabled, or a branch above it is. */
+    const barred = (entry: Entry): boolean => offOf(entry) || above(entry).some(offOf);
+    /**
+     * How every item is ticked, in one walk. An item is ticked when it is named, when a branch above it is, or when all in it
+     * that can be ticked is. A disabled one, and what is in it, only when it is named itself.
+     */
+    const tickStates = (): Map<Entry, 'true' | 'false' | 'mixed'> => {
+      const states = new Map<Entry, 'true' | 'false' | 'mixed'>();
+      const named = new Set(ticked);
+      const walk = (entry: Entry, over: boolean, barredAbove: boolean): boolean => {
+        const off = barredAbove || offOf(entry);
+        const own = named.has(valueOf(entry)) || (!off && over);
+        const inside = down.get(entry) ?? [];
+        let some = false;
+        for (const one of inside) some = walk(one, !off && own, off) || some;
+        const open = off ? [] : inside.filter(one => !offOf(one));
+        const all = open.length > 0 && open.every(one => states.get(one) === 'true');
+        const state = own || all ? 'true' : some ? 'mixed' : 'false';
+        states.set(entry, state);
+        return state !== 'false';
+      };
+      for (const entry of entries) if (!up.has(entry)) walk(entry, false, false);
+      return states;
     };
 
-    /** The items: each button, or the row it shares with other controls. */
+    /** Whether a row holds several items, one under another in a column of it, such as a branch beside its guide line. */
+    const holdsMany = (row: HTMLElement, shared: readonly HTMLElement[]): boolean =>
+      [...row.querySelectorAll('ir-stack')].some(column => shared.filter(one => column.contains(one)).length > 1);
+
+    /** The items: each button or link, or the row it shares with other controls. */
     const collect = (): Entry[] => {
       const found: Entry[] = [];
       const rows = new Set<HTMLElement>();
-      for (const button of element.querySelectorAll<HTMLElement>('button')) {
-        const row = button.closest<HTMLElement>('ir-row');
+      for (const control of element.querySelectorAll<HTMLElement>('button, a[href]')) {
+        const row = control.closest<HTMLElement>('ir-row');
         const shared = row !== null && element.contains(row) ? [...row.querySelectorAll<HTMLElement>(CONTROLS)] : [];
-        if (row === null || shared.length < 2) found.push({ host: button, main: button, extras: [] });
+        if (row === null || shared.length < 2 || holdsMany(row, shared)) found.push({ host: control, main: control, extras: [] });
         else if (!rows.has(row)) {
           rows.add(row);
-          found.push({ host: row, main: button, extras: shared.filter(one => one !== button) });
+          // The row's first button names it, and folds it. With none, its first link does.
+          const main = shared.find(one => one.localName === 'button') ?? control;
+          found.push({ host: row, main, extras: shared.filter(one => one !== main) });
         }
       }
       return found;
@@ -91,8 +124,15 @@ export const behaviour: Behaviour = {
         return undefined;
       };
       const siblings = new Map<HTMLElement | undefined, Entry[]>();
+      up.clear();
+      down.clear();
       for (const entry of entries) {
         const holder = holderOf(entry);
+        const branch = holder === undefined ? undefined : parts.get(holder);
+        if (branch !== undefined) {
+          up.set(entry, branch);
+          down.set(branch, [...(down.get(branch) ?? []), entry]);
+        }
         const list = siblings.get(holder) ?? [];
         siblings.set(holder, list);
         list.push(entry);
@@ -121,11 +161,12 @@ export const behaviour: Behaviour = {
           shownNow().find(one => one.main.hasAttribute('aria-current'))?.host ??
           shown[0];
       }
+      const states = ticks ? tickStates() : undefined;
       for (const entry of entries) {
         const { host, main } = entry;
         setAttr(host, 'tabindex', host === stop ? '0' : '-1');
         setAttr(host, 'aria-selected', select === '' ? undefined : String(selected.includes(valueOf(entry))));
-        setAttr(host, 'aria-checked', ticks ? tickOf(entry) : undefined);
+        setAttr(host, 'aria-checked', states?.get(entry));
         if (host === main) continue;
         // The row is the item, so its button names it and is not a stop of its own.
         if (main.id === '') main.id = nextId('ir-treerow');
@@ -154,18 +195,21 @@ export const behaviour: Behaviour = {
     };
 
     const tick = (entry: Entry): void => {
-      if (offOf(entry)) return;
-      const on = tickOf(entry) !== 'true';
+      if (barred(entry)) return;
+      const states = tickStates();
+      const on = states.get(entry) !== 'true';
       // Each ticked item stands in the list by itself, so one below a ticked branch can be taken out of it.
       const now = new Set(ticked);
-      for (const one of entries) if (tickOf(one) === 'true') now.add(valueOf(one));
+      for (const one of entries) if (states.get(one) === 'true') now.add(valueOf(one));
       for (const one of [entry, ...within(entry)]) {
+        if (barred(one)) continue;
         if (on) now.add(valueOf(one));
         else now.delete(valueOf(one));
       }
       // A branch is ticked when all that is in it is, the nearest first.
       for (const branch of above(entry).reverse()) {
-        if (within(branch).every(one => now.has(valueOf(one)))) now.add(valueOf(branch));
+        if (barred(branch)) continue;
+        if (within(branch).every(one => barred(one) || now.has(valueOf(one)))) now.add(valueOf(branch));
         else now.delete(valueOf(branch));
       }
       ticked = [...now];
@@ -200,7 +244,8 @@ export const behaviour: Behaviour = {
       } else if (event.key === ' ' && takesSpace()) {
         if (ticks) tick(entry);
         else choose(entry);
-      } else if ((event.key === 'Enter' || event.key === ' ') && host !== main) {
+      } else if (((event.key === 'Enter' || event.key === ' ') && host !== main) || (event.key === ' ' && main.localName === 'a')) {
+        // A link is not pressed by Space by itself.
         main.click();
       } else if (event.key.length === 1 && event.key !== ' ') {
         const letter = event.key.toLocaleLowerCase();

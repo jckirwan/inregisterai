@@ -22,6 +22,7 @@
       "name": "plot",
       "what": "Gráficos a partir de cifras: barras, líneas, puntos y porciones, con una tabla que lee un lector de pantalla."
     },
+    "dataTree": { "name": "árbol de datos", "what": "Un árbol de cualquier profundidad a partir de datos anidados, en filas o columnas." },
     "schedule": {
       "name": "schedule",
       "what": "Eventos colocados por hora, en varios días o varias salas."
@@ -321,6 +322,8 @@
     "plotCosts": "Costes",
     "schedule": "Reservas",
     "plotRows": [{"month": "Abril", "sales": 120, "costs": 90}, {"month": "Mayo", "sales": 180, "costs": 110}, {"month": "Junio", "sales": 150, "costs": 130}],
+    "dataTree": "Carpetas",
+    "dataTreeItems": [{"label": "Diseño", "items": [{"label": "Logotipos"}, {"label": "Colores"}]}, {"label": "Notas", "items": [{"label": "Junio"}]}],
     "scheduleEvents": [{"id": "a", "title": "Planificación", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Revisión", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Vacío",
     "starredBy": "Sam lo ha destacado",
