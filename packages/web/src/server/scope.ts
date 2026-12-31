@@ -17,6 +17,7 @@ const NAMES = [
   'customElements',
   'HTMLElement',
   'HTMLInputElement',
+  'HTMLButtonElement',
   'HTMLSelectElement',
   'HTMLTextAreaElement',
   'Element',

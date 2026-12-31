@@ -1,3 +1,4 @@
+import type { IrBlock } from './base.ts';
 /**
  * Places and sizes one block from its own style attribute, where a class for each would grow every page's stylesheet. Every
  * value is a brand setting read by name, never a typed length. An empty value takes the property off again. The atoms' own
@@ -13,12 +14,11 @@ export function inline(element: HTMLElement, styles: Readonly<Record<string, str
  * `boxwidth` and `boxheight` on a stack or a row (0206): the classes of the steps, then the size. The width never passes the
  * room and the height is the least it is. A block that names neither, and never did, is not touched.
  */
-export function holdBox(element: HTMLElement, width: string, height: string): void {
+export function holdBox(element: IrBlock, width: string, height: string): void {
   const names = `${width} ${height}`.split(' ').filter(name => name !== '');
   // Only a block that was given a box has a style to take back.
   if (names.length === 0 && !element.hasAttribute('style')) return;
-  for (const one of [...element.classList]) if (/^ir-box(width|height)-/.test(one) && !names.includes(one)) element.classList.remove(one);
-  if (names.length > 0) element.classList.add(...names);
+  element.holdClasses('box', names.join(' '));
   sizeBox(element, width !== '', height !== '', true);
 }
 

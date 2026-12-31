@@ -198,8 +198,7 @@ export class IrSlider extends IrInputField {
     super.update();
     // One slider's thumb and row at a step of the controlsize scale (0206).
     const sized = this.space(['controlsize']);
-    for (const one of [...this.classList]) if (one.startsWith('ir-controlsize-') && one !== sized) this.classList.remove(one);
-    if (sized !== '') this.classList.add(sized);
+    this.holdClasses('controlsize', sized);
     // `tone` colours the filled part. It is handed down, so a disabled slider's own colour and a filled part set on the input win.
     const tone = this.scaleStep('tone', '');
     if (tone !== '') this.style.setProperty('--ir-range', `var(--color-${tone})`);

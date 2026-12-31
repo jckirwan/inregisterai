@@ -2,15 +2,13 @@
  * Windows, panes and disclosures (0200): the atoms drawn alone in a fake DOM (happy-dom), and each behaviour attached with a
  * stand-in for what it is handed. Run in its own process by `windows.test.ts`. Prints one JSON line with what it saw.
  */
-import { join } from 'node:path';
 import { Window } from 'happy-dom';
 
 const window = new Window({ url: 'http://localhost/', width: 1000, height: 800 });
-const names = ['window', 'document', 'navigator', 'HTMLElement', 'HTMLImageElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLDialogElement', 'SVGElement', 'DocumentFragment', 'matchMedia'] as const;
+const names = ['window', 'document', 'navigator', 'HTMLElement', 'HTMLImageElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLButtonElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLDialogElement', 'SVGElement', 'DocumentFragment', 'matchMedia'] as const;
 for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
 
-const ROOT = join(import.meta.dir, '..', '..', '..', '..');
-((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
+(await import('../../src/blocks/define.ts')).defineBlocks();
 const { createOverlayStack } = await import('../../src/contract/overlays.ts');
 const resize = (await import('../../src/behaviours/resize-parts.ts')).behaviour;
 const move = (await import('../../src/behaviours/move-panel.ts')).behaviour;
@@ -82,9 +80,17 @@ const attach = (behaviour: typeof resize, reads: Record<string, unknown>): { but
 
 // A sheet rests at its points: Up goes to the next one.
 sheet.id = 'sheet';
+// This fake DOM keeps no `dvh`, so what is asked of the window's style is noted as it is asked.
+const asked: Record<string, string> = {};
+const style = dialogOf(sheet).style;
+const setOn = style.setProperty.bind(style);
+style.setProperty = (name: string, value: string | null, priority?: string): void => {
+  asked[name] = value ?? '';
+  setOn(name, value as string, priority as string);
+};
 const snap = attach(resize, { part: 'sheet', size: 30, points: ['30', '60', '90'] });
 key(snap.button, 'ArrowUp');
-seen['points'] = { raised: snap.raised, height: dialogOf(sheet).style.height };
+seen['points'] = { raised: snap.raised, height: asked['height'] ?? '' };
 
 // A part folded away is out of reach, and Enter folds it.
 const pane = make('div', { id: 'pane' });
