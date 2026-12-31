@@ -2372,7 +2372,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 - **Web element:** `<ir-segment-field>`, exported as `IrSegmentField`
 - **Other names:** `segmented-input`, `date-input-group`, `date-segments`, `time-segments`, `date-time-field`, `datetime-input`, `date-range-field`, `time-range-field`
 - **Drawn by:** web
-- **Control:** `<input>`, made once and kept; made again when `holds` or `range` changes
+- **Control:** `<input>`, made once and kept
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/atoms/segment-field.json`
 

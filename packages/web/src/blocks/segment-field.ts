@@ -46,6 +46,7 @@ export class IrSegmentField extends IrBlock {
   #shape: Shape = { holds: 'date', seconds: false, twelve: false };
   #built = '';
   #order: readonly Part[] = [];
+  readonly #sends: HTMLInputElement[] = [];
   /** What the page last gave, so what a person typed is kept until it gives something new. */
   #given: readonly (string | null)[] = [];
   #typed = '';
@@ -165,21 +166,10 @@ export class IrSegmentField extends IrBlock {
         segments.set(piece.part, segment);
         box.append(segment);
       }
-      const send = document.createElement('input');
+      const send = this.#sent(which);
       send.type = this.#shape.holds === 'date-time' ? 'datetime-local' : this.#shape.holds;
       if (this.#shape.seconds) send.step = '1';
-      send.tabIndex = -1;
-      send.setAttribute('aria-hidden', 'true');
-      send.className = 'ir:sr-only';
-      // The browser says what is wrong with it, in its own words, under the field.
-      send.addEventListener('invalid', event => {
-        event.preventDefault();
-        this.#complain(send.validationMessage);
-        // Only the first end that is wrong takes focus: its first empty part, or its first where all are filled.
-        const wanted = needed(this.#shape);
-        const empty = this.#order.find(part => wanted.includes(part) && this.#ends[which]?.filled[part] === undefined);
-        if (!this.contains(document.activeElement)) (this.#ends[which]?.segments.get(empty ?? (this.#order[0] as Part)))?.focus();
-      });
+      else send.removeAttribute('step');
       return { filled: {}, box, send, segments };
     });
     const first = this.#ends[0] as End;
@@ -228,6 +218,27 @@ export class IrSegmentField extends IrBlock {
     this.#group = group;
     this.#problem = problem;
     this.replaceChildren(group, ...this.#ends.map(end => end.send), problem);
+  }
+
+  /** The input an end is sent by. It is made once and kept, whatever its parts become (0053). */
+  #sent(which: number): HTMLInputElement {
+    const kept = this.#sends[which];
+    if (kept !== undefined) return kept;
+    const send = document.createElement('input');
+    send.tabIndex = -1;
+    send.setAttribute('aria-hidden', 'true');
+    send.className = 'ir:sr-only';
+    // The browser says what is wrong with it, in its own words, under the field.
+    send.addEventListener('invalid', event => {
+      event.preventDefault();
+      this.#complain(send.validationMessage);
+      // Only the first end that is wrong takes focus: its first empty part, or its first where all are filled.
+      const wanted = needed(this.#shape);
+      const empty = this.#order.find(part => wanted.includes(part) && this.#ends[which]?.filled[part] === undefined);
+      if (!this.contains(document.activeElement)) (this.#ends[which]?.segments.get(empty ?? (this.#order[0] as Part)))?.focus();
+    });
+    this.#sends[which] = send;
+    return send;
   }
 
   /** Every part of both ends, in the order they are read. */
