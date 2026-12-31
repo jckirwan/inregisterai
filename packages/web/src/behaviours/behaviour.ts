@@ -209,7 +209,14 @@ export function isChoice(control: HTMLElement): boolean {
  */
 export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>): Item[] {
   return context.items().flatMap((item): Item[] => {
-    if (item.element.localName !== 'ir-option-group') return isChoice(item.control) ? [item] : [];
+    if (item.element.localName !== 'ir-option-group') {
+      if (isChoice(item.control)) return [item];
+      // A button or link with a tooltip stands in a row drawn to fit it: the one control in that row is the choice (0199).
+      if (item.element.localName !== 'ir-row' || !item.element.hasAttribute('fit')) return [];
+      const [one, more] = [...item.element.querySelectorAll<HTMLElement>('ir-button, ir-link')];
+      const control = one === undefined || more !== undefined ? undefined : context.controlOf(one);
+      return control !== undefined && isChoice(control) ? [{ element: item.element, control, key: item.key }] : [];
+    }
     return [...item.element.children].flatMap((one, index): Item[] => {
       if (!(one instanceof HTMLElement) || !one.localName.startsWith('ir-')) return [];
       const control = context.controlOf(one);

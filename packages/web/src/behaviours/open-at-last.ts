@@ -72,7 +72,7 @@ export const behaviour: Behaviour = {
         onfocus = truth(reads['onfocus']);
         setAttr(context.control(), 'aria-haspopup', POPUPS.find(one => one === text(reads['popup'])) ?? 'menu');
         // After every behaviour has run, so the part is shown before focus moves into it.
-        if (open && !was && !byFocus) queueMicrotask(focusItem);
+        if (open && !was && !byFocus && !element.hasAttribute('data-ir-rested')) queueMicrotask(focusItem);
         if (open) byFocus = false;
         else last = false;
       },

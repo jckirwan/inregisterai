@@ -9,6 +9,10 @@
     "size?": "scale:size",
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
+    "backdrop?": {
+      "enum": ["dim", "solid", "none"],
+      "description": "What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen; it is still out of reach. The default is dim."
+    },
     "titlesize?": "scale:size per screen",
     "titleleading?": "scale:leading per screen",
     "titleweight?": "scale:weight",
@@ -62,6 +66,11 @@
   },
   "together": [
     {
+      "if": { "backdrop": "none" },
+      "refuses": { "edge": "none" },
+      "why": "With nothing behind it dimmed, a window with no edge cannot be told from the page."
+    },
+    {
       "if": { "width": "full" },
       "refuses": "height",
       "why": "A dialog at the full width already fills the whole screen, so a height step has nothing to set."
@@ -99,6 +108,7 @@
         "height": "@props.height",
         "size": "@props.size",
         "backdropblur": "@props.backdropblur",
+        "backdrop": "@props.backdrop",
         "padding": "@props.padding",
         "footerbar": "@props.footerbar",
         "round": "@props.round",

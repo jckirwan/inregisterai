@@ -28,8 +28,8 @@
       "description": "Where the list lines up along its button: with its start, its middle or its end. The default is start."
     },
     "side?": {
-      "enum": ["below", "end"],
-      "description": "Where the list opens. Below, under its button, as a menu does. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below."
+      "enum": ["below", "above", "end"],
+      "description": "Where the list opens. Below, under its button, as a menu does. Above, over it. End, beside its button, as a submenu placed among another menu's items does: the arrow toward the end opens it and the arrow toward the start puts it away. The default is below."
     },
     "badgecount?": {
       "type": "number",
@@ -47,6 +47,12 @@
     "ticks?": {
       "enum": ["box", "bare"],
       "description": "How a checkbox or a radio among the items is drawn. Box is as anywhere else. Bare draws only the mark when it is ticked. The default is box."
+    },
+    "alignoffset?": "scale:space",
+    "edgepadding?": "scale:space",
+    "openonhover?": {
+      "type": "boolean",
+      "description": "With true a mouse that rests on the menu's button also opens it. A press and the keyboard work as before."
     }
   },
   "text": {
@@ -81,7 +87,7 @@
         "label": "@text.label",
         "handle": "trigger",
         "behaviours": [
-          { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
+          { "disclose": { "open": "@local.open", "panel": "@handle.panel", "hover": "@props.openonhover" } },
           {
             "open-at-last": {
               "open": "@local.open",
@@ -105,7 +111,9 @@
               "active": "@local.open",
               "side": "@props.side",
               "align": "@props.align",
-              "gap": "panel"
+              "gap": "panel",
+              "alignoffset": "@props.alignoffset",
+              "edgepadding": "@props.edgepadding"
             }
           },
           { "dismiss": { "active": "@local.open", "besides": "@handle.trigger", "side": "@props.side" } },

@@ -48,8 +48,10 @@ export const behaviour: Behaviour = {
       cancel();
       timer = setTimeout(() => ask(wanted), wait());
     };
-    const onEnter = (): void => (open ? cancel() : later(true));
-    const onLeave = (): void => (open ? later(false) : cancel());
+    /** With focusonly, a pointer passing or resting neither shows the note nor puts it away. */
+    let focusonly = false;
+    const onEnter = (): void => (open ? cancel() : focusonly ? undefined : later(true));
+    const onLeave = (): void => (focusonly ? undefined : open ? later(false) : cancel());
     const onFocus = (): void => ask(true);
     const onBlur = (): void => ask(false);
     const onKey = (event: KeyboardEvent): void => {
@@ -79,6 +81,7 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         open = truth(reads['open']);
+        focusonly = truth(reads['focusonly']);
         const part = partAt(element, reads['trigger']);
         if (part !== trigger) {
           listen(trigger, false);

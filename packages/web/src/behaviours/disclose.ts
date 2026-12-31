@@ -12,6 +12,11 @@ const SCREENS: Readonly<Record<string, string>> = { sm: '40rem', md: '48rem', lg
  * How it starts (0057): with `startfolded`, it asks once, when first drawn, for that; with `wide`, it asks once to be open at
  * or above that screen step and folded under it. After that it follows `open`, which the person changes with the button. With
  * `escape`, Escape in the open part or on the button asks to fold it and puts focus back on the button.
+ *
+ * With `hover`, a mouse that rests on the button also opens it, and with `onfocus`, keyboard focus does; neither takes focus in.
+ * A press still opens and closes it, so nothing is reached only by pointing. What opened it that way goes again when the mouse
+ * has left the button and the part for the brand's `--tip-wait` and focus is not in them, or at Escape (WCAG 1.4.13). `from`
+ * names a part, such as a field, that opens it too: a press in it, or Alt with the Down arrow.
  */
 export const behaviour: Behaviour = {
   name: 'disclose',
@@ -22,8 +27,73 @@ export const behaviour: Behaviour = {
     let escape = false;
     let panel: HTMLElement | null = null;
     let started = false;
+    const doc = element.ownerDocument;
+    /** Opened by a resting pointer or by focus, and not by a press. What it opens takes no focus and holds no page. */
+    let rested = false;
+    let pressedByPointer = false;
+    let hover = false;
+    let onfocus = false;
+    let from: HTMLElement | null = null;
+    let hovered: HTMLElement | null = null;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const still = (): void => clearTimeout(timer);
+    const onPageKey = (event: KeyboardEvent): void => {
+      if (!open || event.key !== 'Escape' || event.defaultPrevented) return;
+      event.preventDefault();
+      context.raise('expand', { open: false });
+    };
+    const rest = (on: boolean): void => {
+      if (on === rested) return;
+      rested = on;
+      for (const one of [element, panel]) one?.toggleAttribute('data-ir-rested', on);
+      doc[on ? 'addEventListener' : 'removeEventListener']('keydown', onPageKey as EventListener);
+    };
+    const softly = (): void => {
+      rest(true);
+      context.raise('expand', { open: true });
+    };
+    const holds = (): boolean => {
+      const at = doc.activeElement;
+      return at instanceof Element && (panel?.contains(at) === true || (element.contains(at) && at.matches(':focus-visible')));
+    };
+    const onEnter = (event: PointerEvent): void => {
+      if (!hover || event.pointerType !== 'mouse') return;
+      still();
+      if (!open && !context.control().hasAttribute('data-ir-disabled')) timer = setTimeout(softly, context.time('tip-wait', 300));
+    };
+    const onLeave = (event: PointerEvent): void => {
+      if (event.pointerType !== 'mouse') return;
+      still();
+      if (open && rested) timer = setTimeout(() => void (holds() || context.raise('expand', { open: false })), context.time('tip-wait', 300));
+    };
+    const onDown = (): void => void (pressedByPointer = true);
+    const onFocus = (event: FocusEvent): void => {
+      const control = context.control();
+      if (!onfocus || open || control.hasAttribute('data-ir-disabled') || !(event.target instanceof Element) || !event.target.matches(':focus-visible')) return;
+      // Focus coming back out of the part does not open it again.
+      if (event.relatedTarget instanceof Node && panel?.contains(event.relatedTarget) === true) return;
+      softly();
+    };
+    const hear = (part: HTMLElement | null, on: boolean): void => {
+      part?.[on ? 'addEventListener' : 'removeEventListener']('pointerenter', onEnter as EventListener);
+      part?.[on ? 'addEventListener' : 'removeEventListener']('pointerleave', onLeave as EventListener);
+    };
+    const onFrom = (event: Event): void => {
+      if (open || from === null) return;
+      const field = context.controlOf(from);
+      if (!(event.target instanceof Node && field.contains(event.target)) || field.matches(':disabled, [aria-disabled="true"], [readonly]')) return;
+      if (event instanceof KeyboardEvent && !(event.altKey && event.key === 'ArrowDown')) return;
+      if (event instanceof KeyboardEvent) event.preventDefault();
+      context.raise('expand', { open: true });
+    };
     const onPress = (event: Event): void => {
       if (event.target !== element) return;
+      still();
+      // A press with the pointer on a button whose part a resting pointer opened keeps it open, as a press opens it.
+      const keep = rested && open && pressedByPointer;
+      pressedByPointer = false;
+      rest(false);
+      if (keep) return;
       context.raise('expand', { open: !open });
     };
     const onKey = (event: KeyboardEvent): void => {
@@ -33,7 +103,6 @@ export const behaviour: Behaviour = {
       context.raise('expand', { open: false });
       context.control().focus();
     };
-    const doc = element.ownerDocument;
     element.addEventListener('press', onPress);
     doc.addEventListener('keydown', onKey);
     /** How it starts, when the reads say: `startfolded` first, then the screen against `wide`. Nothing when neither is given. */
@@ -52,6 +121,31 @@ export const behaviour: Behaviour = {
         escape = truth(reads['escape']);
         const control = context.control();
         panel = partAt(element, reads['panel']);
+        const soft = truth(reads['hover']);
+        onfocus = truth(reads['onfocus']);
+        const next = soft ? panel : null;
+        if (soft !== hover || next !== hovered) {
+          hear(hover ? element : null, false);
+          hear(hovered, false);
+          hover = soft;
+          hovered = next;
+          hear(hover ? element : null, true);
+          hear(hovered, true);
+          element[hover ? 'addEventListener' : 'removeEventListener']('pointerdown', onDown);
+        }
+        element[onfocus ? 'addEventListener' : 'removeEventListener']('focusin', onFocus as EventListener);
+        const also = partAt(element, reads['from']);
+        if (also !== from) {
+          from?.removeEventListener('click', onFrom);
+          from?.removeEventListener('keydown', onFrom);
+          from = also;
+          from?.addEventListener('click', onFrom);
+          from?.addEventListener('keydown', onFrom);
+        }
+        if (!open && was) {
+          still();
+          rest(false);
+        }
         setAttr(control, 'aria-expanded', String(open));
         setAttr(control, 'aria-controls', panel?.id);
         if (!started) {
@@ -72,6 +166,14 @@ export const behaviour: Behaviour = {
         if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
       },
       detach() {
+        still();
+        rest(false);
+        hear(element, false);
+        hear(hovered, false);
+        element.removeEventListener('pointerdown', onDown);
+        element.removeEventListener('focusin', onFocus as EventListener);
+        from?.removeEventListener('click', onFrom);
+        from?.removeEventListener('keydown', onFrom);
         element.removeEventListener('press', onPress);
         doc.removeEventListener('keydown', onKey);
       },

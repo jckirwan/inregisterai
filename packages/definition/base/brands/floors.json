@@ -637,6 +637,27 @@
     "why": "The label of a button drawn as words alone must be readable on the button under a pointer."
   },
   {
+    "text": "--button-bare-hover-text",
+    "on": "--menubar-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a menu bar's button must be readable under a pointer."
+  },
+  {
+    "text": "--button-bare-press-text",
+    "on": "--menubar-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a menu bar's button must be readable while pressed."
+  },
+  {
+    "text": "--button-bare-text",
+    "on": "--menubar-open-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a menu bar's button must be readable while its menu is open."
+  },
+  {
     "text": "--button-bare-press-text",
     "on": "--button-bare-press-surface",
     "min": 4.5,

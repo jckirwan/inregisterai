@@ -1,0 +1,77 @@
+{
+  "story": "An AI tool dimmed the page round a title to point at it, and left the dimmed page in reach of the keyboard.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "handle": "title",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "card",
+                "behaviours": [
+                  {
+                    "use": "anchor-position",
+                    "with": {
+                      "anchor": {
+                        "$bind": "handle.title"
+                      },
+                      "spotlight": true
+                    }
+                  }
+                ],
+                "slots": {
+                  "body": [
+                    {
+                      "use": "text",
+                      "text": {
+                        "text": {
+                          "$bind": "content.intro"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

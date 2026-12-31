@@ -940,6 +940,14 @@
     "purpose": "The fill of a button drawn as words alone under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
     "default": "var(--button-bare-surface)"
   },
+  "--menubar-hover-surface": {
+    "purpose": "The fill of a menu bar's button under a pointer, where it is drawn as words alone. The default is what any such button takes.",
+    "default": "var(--button-bare-hover-surface)"
+  },
+  "--menubar-open-surface": {
+    "purpose": "The fill of a menu bar's button while its menu is open, where it is drawn as words alone. The default is its fill at rest.",
+    "default": "var(--button-bare-surface)"
+  },
   "--button-bare-press-surface": {
     "purpose": "The fill of a button drawn as words alone while it is pressed. The default is its fill under a pointer.",
     "default": "var(--button-bare-hover-surface)"

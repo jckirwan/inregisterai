@@ -31,6 +31,12 @@ export const behaviour: Behaviour = {
       const [to] = event.composedPath();
       inside = event.composedPath().includes(element);
       if (to instanceof HTMLElement && !inside) lastOutside = to;
+      // A box a resting pointer opened noted nothing: it goes back to where focus came into it from.
+      const from = event.relatedTarget;
+      if (active && inside && back === null && from instanceof HTMLElement && !element.contains(from)) {
+        back = from;
+        spot = spotOf(from);
+      }
     };
     doc.addEventListener('focusin', onFocusIn, true);
     /** The atom's own part, once it is in one: the document is not told of focus that moves inside a part. */
@@ -58,8 +64,10 @@ export const behaviour: Behaviour = {
           const before = heldBefore.get(doc);
           const hidden = before instanceof HTMLElement && !before.isConnected ? before : null;
           back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : (hidden ?? lastOutside);
+          const rested = element.hasAttribute('data-ir-rested');
+          if (rested) back = null;
           spot = back === null ? undefined : spotOf(back);
-          if (truth(reads['into'])) {
+          if (truth(reads['into']) && !rested) {
             // Once every behaviour on the atom has run, so the atom is shown and placed before focus goes in.
             queueMicrotask(() => {
               if (element.hidden || holdsFocus(element)) return;

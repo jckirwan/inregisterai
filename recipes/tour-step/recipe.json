@@ -1,0 +1,7 @@
+{
+  "name": "tour-step",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Wrap each part a tour points at in one, and open one at a time from the page's own state, so a tour has as many steps as the page names."
+}

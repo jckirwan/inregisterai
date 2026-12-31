@@ -23,11 +23,13 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
  *
  * With `hug` it is only as wide as what it holds, at the reading end, with no line unless `edge` says one: a button or link
  * that stays at a corner of the screen (0113). It still takes its own room at the end of the page, so it covers nothing there.
+ *
+ * With `fixed` it is held to the screen itself and not to what it sits in (0199). The page gets the room it takes at that end.
  */
 export class IrBar extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock', 'at', 'offset'] as const;
+  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock', 'at', 'offset', 'fixed'] as const;
 
   declare stick: string;
 
@@ -36,6 +38,8 @@ export class IrBar extends IrBlock {
    * measured after another one's write had the browser do so twice, about 80 ms each on a slow phone (issue 441).
    */
   static #watch: ResizeObserver | undefined;
+  /** What each bar on the page takes, so two hugging bars on one edge ask for the taller room, not the last one's. */
+  static readonly #rooms = new Map<IrBar, { edge: string; room: number; fixed: boolean }>();
   #edge: (typeof STICKS)[number] = 'top';
 
   protected override update(): void {
@@ -50,7 +54,8 @@ export class IrBar extends IrBlock {
     const tinted = wash === '' ? '' : `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`;
     const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : tinted || surfaceClasses(step, 'ir:bg-ir-surface');
     // Off a phone's own strips: the one at the side when it hugs a corner, and the one at the bottom when it is there.
-    const placed = hug && (this.hasAttribute('at') || this.hasAttribute('offset'));
+    const fixed = this.flag('fixed');
+    const placed = hug && (fixed || this.hasAttribute('at') || this.hasAttribute('offset'));
     const offset = hug ? this.space(['offset']) : '';
     const corner = !hug ? '' : placed ? `ir:w-fit ir:max-w-full ${offset}` : 'ir:ms-auto ir:w-fit ir:max-w-full ir:ir-off-side';
     const foot = hug && this.#edge === 'bottom';
@@ -58,13 +63,18 @@ export class IrBar extends IrBlock {
     // Where `at` and `offset` say (0183): its end unless it says another, and its distance from the edge in place of the edge.
     const at = placed ? this.choice('at', ['end', 'center', 'start'] as const, 'end') : '';
     const away = (side: string): string => `calc(var(--ir-offset, 0px) + env(safe-area-inset-${side}, 0px))`;
+    // A fixed bar stands against the screen's sides, where a sticky one is pushed along its line by its margins.
+    const middle = fixed && at === 'center';
     inline(this, {
-      'margin-inline-start': at === '' ? '' : at === 'start' ? away('left') : 'auto',
-      'margin-inline-end': at === '' ? '' : at === 'end' ? away('right') : 'auto',
+      'margin-inline-start': at === '' ? '' : fixed ? (middle ? 'auto' : '') : at === 'start' ? away('left') : 'auto',
+      'margin-inline-end': at === '' ? '' : fixed ? (middle ? 'auto' : '') : at === 'end' ? away('right') : 'auto',
+      'inset-inline-start': !fixed || at === 'end' ? '' : at === 'start' ? away('left') : '0',
+      'inset-inline-end': !fixed || at === 'start' ? '' : at === 'end' ? away('right') : '0',
       'inset-block-start': offset !== '' && !foot ? 'var(--ir-offset)' : '',
       'inset-block-end': offset !== '' && foot ? away('bottom') : '',
     });
-    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${foot ? stick?.replace('ir:[inset-block-end:0]', 'ir:ir-off-foot') : stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
+    const held = fixed ? `ir:fixed ir:max-h-[70dvh] ir:overflow-y-auto ir:overscroll-contain ${hug ? '' : 'ir:[inset-inline:0]'}` : 'ir:sticky';
+    this.paint(`${held} ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${foot ? stick?.replace('ir:[inset-block-end:0]', 'ir:ir-off-foot') : stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
       IrBar.#watch ??= new ResizeObserver(entries => {
         const bars = entries.map(one => one.target as IrBar).filter(bar => bar.isConnected);
@@ -90,18 +100,29 @@ export class IrBar extends IrBlock {
   }
 
   /** Tells the page that room. */
-  #tell(room: string): void {
+  #tell(taken: string): void {
+    IrBar.#rooms.set(this, { edge: this.#edge, room: Number.parseFloat(taken), fixed: this.flag('fixed') });
+    this.#share(this.#edge);
+  }
+
+  /** Writes the most any bar on an edge takes, and says whether one of them is fixed to the screen. */
+  #share(edge: string): void {
+    const on = [...IrBar.#rooms.values()].filter(one => one.edge === edge);
+    document.documentElement.toggleAttribute(`data-ir-fixed-${edge}`, on.some(one => one.fixed));
     const page = document.documentElement.style;
+    if (on.length === 0) return void page.removeProperty(`--ir-bar-${edge}`);
+    const room = `${Math.max(...on.map(one => one.room))}px`;
     // Every element inherits this, so it is written only when it changes.
-    if (page.getPropertyValue(`--ir-bar-${this.#edge}`) === room) return;
-    page.setProperty(`--ir-bar-${this.#edge}`, room);
+    if (page.getPropertyValue(`--ir-bar-${edge}`) === room) return;
+    page.setProperty(`--ir-bar-${edge}`, room);
     passComing();
   }
 
   /** Gives the room back when the bar leaves or moves to the other edge. */
   #release(): void {
     IrBar.#watch?.unobserve(this);
-    document.documentElement.style.removeProperty(`--ir-bar-${this.#edge}`);
+    IrBar.#rooms.delete(this);
+    this.#share(this.#edge);
   }
 }
 
