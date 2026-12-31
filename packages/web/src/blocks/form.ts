@@ -1,3 +1,4 @@
+import type { Sent } from '../contract/fields.ts';
 import { IrBlock, reflect } from './base.ts';
 import { IrButton } from './button.ts';
 import { blockTag } from './register.ts';
@@ -43,6 +44,8 @@ export class IrForm extends IrBlock {
       event.stopPropagation();
       // A second send while the action runs does nothing.
       if (this.#running) return;
+      // Its button is read with the fields, which may be after a wait.
+      (form as Sent).irSubmitter = (event as SubmitEvent).submitter;
       const run = this.raiseAndWait('submit', {});
       if (run === undefined) return;
       this.#running = true;
@@ -59,6 +62,7 @@ export class IrForm extends IrBlock {
     });
     form.addEventListener('reset', event => {
       event.stopPropagation();
+      (form as Sent).irSubmitter = null;
       // After the browser's own reset, each field is put back to how it started, wherever on the page it stands.
       setTimeout(() => {
         for (const control of form.elements) startAgain(control);

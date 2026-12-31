@@ -498,6 +498,25 @@ export function traceValues(definition: Definition): Trace {
     return union(holds, ...keys.map(key => ties.read(key, '')));
   };
 
+  /** The forms each drawn `form` may be, by where it is drawn, and every name a control was joined to (`join-form`). */
+  const formNames = new Map<string, readonly string[]>();
+  const joinedTo = new Set<string>();
+  /**
+   * The boxes of a node whose controls join a form elsewhere (`join-form`): the form is one more box for all it holds. Such a
+   * box stands before the page, so the last one is still the nearest.
+   */
+  const joining = (node: CompositionNode, env: Env, boxes: readonly string[]): readonly string[] => {
+    const names = (node.behaviours ?? []).flatMap(one => (one.use === 'join-form' ? (possible(one.with?.['form'], env) ?? ['*']) : [])).filter(name => name !== '');
+    for (const name of names) joinedTo.add(name);
+    return names.length === 0 ? boxes : [...new Set([...names.map(name => `join ${name}`), ...boxes])];
+  };
+  /** What a press in a box is given: its own named fields, and for a form those joined to it from elsewhere on the page. */
+  const fieldsOf = (box: string, ties: Places): readonly (readonly [string, Marks])[] => {
+    const names = formNames.get(box) ?? [];
+    const also = names.flatMap(name => (name === '*' ? [...joinedTo] : [name, '*']));
+    return [box, ...new Set(also.map(name => `join ${name}`))].flatMap(one => ties.entries(`fields ${one}`));
+  };
+
   // What a page shows: every node, each composition opened where it is used.
   const walk = (nodes: readonly CompositionNode[], env: Env, at: string, scope: Drawn): Marks => union(...nodes.map((node, index) => visit(node, env, `${at}.${index}`, scope)));
 
@@ -522,7 +541,10 @@ export function traceValues(definition: Definition): Trace {
     const password = !isComposition && secretField(node.use, settings) ? marked('secret', 'what is typed in a password field') : NONE;
     let holds = union(items, ...reads.map(value => valueOf(value, env)), given?.marks ?? NONE, ...Object.values(reached).map(one => one.marks), password);
     // A press collects the named fields of its nearest form or card, those of boxes inside it included, or of the whole page.
-    const boxed: Drawn = node.use === 'form' || node.use === 'card' ? { ...scope, boxes: [...scope.boxes, at] } : scope;
+    const own = node.use === 'form' || node.use === 'card' ? [...scope.boxes, at] : scope.boxes;
+    if (node.use === 'form' && Object.hasOwn(settings, 'name')) formNames.set(at, settings['name'] ?? ['*']);
+    const boxes = joining(node, env, own);
+    const boxed: Drawn = boxes === scope.boxes ? scope : { ...scope, boxes };
     // Slot content is walked where it is drawn, in the boxes it lands in, and once for each set of boxes. Walking it once
     // more up front would double the work at every composition nested in a slot.
     const drawings = Object.entries(node.slots ?? {}).map(([name, children]) => {
@@ -594,7 +616,7 @@ export function traceValues(definition: Definition): Trace {
       for (const step of stepsOf(steps)) {
         if (isActionRef(step)) {
           for (const [arg, value] of Object.entries(step.args ?? {})) places.write(`args ${step.action}`, arg, valueOf(value, heard));
-          for (const [field, marks] of scope.ties.entries(`fields ${boxed.boxes.at(-1) ?? ''}`)) {
+          for (const [field, marks] of fieldsOf(boxed.boxes.at(-1) ?? '', scope.ties)) {
             places.write(`args ${step.action}`, field, marks);
             places.write(`asked ${step.action}`, '', marks);
           }

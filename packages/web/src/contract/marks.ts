@@ -3,6 +3,8 @@
  * the browser shows them, reads them out and moves focus as it does for its own rules. They come off as soon as anything in
  * the same box changes, since one rule may look at two fields, and when the visitor who was typing leaves.
  */
+import { formOf } from './controls.ts';
+
 type Markable = Pick<HTMLInputElement, 'setCustomValidity'>;
 
 /** A `field-error`, as far as the layer knows one. */
@@ -52,14 +54,20 @@ export function markInputs(scope: Element, marks: readonly (readonly [Markable, 
       inNote.delete(input);
     }
     for (const note of notes) note.refuse();
-    scope.removeEventListener('input', off, true);
-    scope.removeEventListener('change', off, true);
+    for (const at of heard) {
+      at.removeEventListener('input', off, true);
+      at.removeEventListener('change', off, true);
+    }
     until?.removeEventListener('abort', off);
     marked.delete(scope);
   };
   until?.addEventListener('abort', off);
-  // Heard first, before a field's own block judges what was typed.
-  scope.addEventListener('input', off, true);
-  scope.addEventListener('change', off, true);
+  // Heard first, before a field's own block judges what was typed. A control joined to a form from elsewhere is in the same box.
+  const form = typeof scope.querySelector === 'function' ? formOf(scope) : null;
+  const heard: EventTarget[] = [scope, ...(form === null ? [] : [...form.elements].filter(one => !scope.contains(one)))];
+  for (const at of heard) {
+    at.addEventListener('input', off, true);
+    at.addEventListener('change', off, true);
+  }
   marked.set(scope, off);
 }
