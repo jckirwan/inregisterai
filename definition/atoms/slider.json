@@ -7,6 +7,33 @@
   "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
   "control": "input",
   "props": {
+    "bigstep?": {
+      "type": "number",
+      "description": "How far Page Up and Page Down move. Left out, the browser moves a tenth of the line."
+    },
+    "upright?": {
+      "type": "boolean",
+      "description": "The line stands upright, with more upwards, at the brand's --slider-length."
+    },
+    "marks?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "number", "description": "Where on the line it stands." },
+          "label": {
+            "type": "string",
+            "description": "Words at the mark, from content, such as Cold. Left out, the number is written."
+          }
+        },
+        "required": ["value"]
+      },
+      "description": "Ticks drawn at their own values, each with its number or its words. On a mark with words, a screen reader hears them after the number."
+    },
+    "showvalue?": {
+      "type": "boolean",
+      "description": "Writes the value over the thumb, in the page's way of writing numbers. It is always shown, not only under a pointer."
+    },
     "readonly?": {
       "type": "boolean",
       "description": "It cannot be changed, and says so. It is drawn as usual, stays in the Tab order and is sent with its form."

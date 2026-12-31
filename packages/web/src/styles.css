@@ -1707,6 +1707,130 @@ input[role='switch'][aria-busy='true']::after {
   }
 }
 
+/*
+ * A slider that stands upright: the same control, written top to bottom and read from the bottom, so up is more. Its length
+ * is the brand's, and it is as wide as the tap size.
+ */
+.ir\:ir-slider.ir\:ir-slider-upright {
+  writing-mode: vertical-lr;
+  direction: rtl;
+  inline-size: var(--slider-length);
+  block-size: var(--tap-min);
+}
+.ir\:ir-slider.ir\:ir-slider-upright::-webkit-slider-runnable-track {
+  background: linear-gradient(to top, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+}
+
+/*
+ * The marks of a slider and the value over its thumb. A thumb's middle goes from half a thumb in to half a thumb from the
+ * end, and --ir-at, from 0 to 1, places each along that way.
+ */
+[data-ir-scale] {
+  --ir-along: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
+  display: block;
+  position: relative;
+}
+[data-ir-scale][data-ir-shown] {
+  padding-block-start: 1.75em;
+}
+[data-ir-bubble] {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
+  translate: -50% 0;
+}
+[dir='rtl'] [data-ir-bubble],
+[dir='rtl'] [data-ir-marks] > span {
+  translate: 50% 0;
+}
+[data-ir-marks] {
+  display: block;
+  position: relative;
+  block-size: 1.75em;
+}
+[data-ir-marks] > span {
+  position: absolute;
+  inset-inline-start: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
+  translate: -50% 0;
+  white-space: nowrap;
+}
+/* The tick of a mark, over its words. */
+[data-ir-marks] > span::before {
+  content: '';
+  display: block;
+  inline-size: 1px;
+  block-size: 0.375em;
+  margin-inline: auto;
+  background: var(--pick-line);
+}
+[data-ir-scale][data-ir-upright] {
+  display: inline-block;
+  padding: 0;
+  padding-inline: 0 3.5em;
+}
+[data-ir-scale][data-ir-upright][data-ir-shown] {
+  padding-inline-start: 3.5em;
+}
+[data-ir-upright] > [data-ir-bubble] {
+  inset-block-start: auto;
+  inset-block-end: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
+  inset-inline-start: 0;
+  translate: 0 50%;
+}
+[data-ir-upright] > [data-ir-marks] {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-end: 0;
+  inline-size: 3.5em;
+  block-size: auto;
+}
+[data-ir-upright] > [data-ir-marks] > span {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  inset-inline-start: 0;
+  inset-block-end: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
+  translate: 0 50%;
+}
+[data-ir-upright] > [data-ir-marks] > span::before {
+  inline-size: 0.375em;
+  block-size: 1px;
+  margin: 0;
+}
+
+/*
+ * Several sliders on one track (the one-track behaviour). They lie in one place, only their thumbs take the pointer, and the
+ * first one's track is drawn filled from the lowest thumb to the highest.
+ */
+[data-ir-one-track] {
+  display: grid;
+}
+[data-ir-one-track] > * {
+  grid-area: 1 / 1;
+}
+[data-ir-one-track] input[type='range'] {
+  pointer-events: none;
+}
+[data-ir-one-track] input[type='range']::-webkit-slider-thumb {
+  pointer-events: auto;
+}
+[data-ir-one-track] input[type='range']::-moz-range-thumb {
+  pointer-events: auto;
+}
+[data-ir-one-track] input[data-ir-thumb]::-webkit-slider-runnable-track {
+  background: transparent;
+}
+[data-ir-one-track] input[data-ir-thumb]::-moz-range-track,
+[data-ir-one-track] input[data-ir-thumb]::-moz-range-progress {
+  background: transparent;
+}
+[data-ir-one-track] input[data-ir-thumb='first']::-webkit-slider-runnable-track {
+  background: linear-gradient(var(--ir-track-way, to right), var(--slider-rail) var(--ir-from, 0%), var(--color-action) var(--ir-from, 0%), var(--color-action) var(--ir-to, 0%), var(--slider-rail) var(--ir-to, 0%));
+}
+[data-ir-one-track] input[data-ir-thumb='first']::-moz-range-track {
+  background: linear-gradient(var(--ir-track-way, to right), var(--slider-rail) var(--ir-from, 0%), var(--color-action) var(--ir-from, 0%), var(--color-action) var(--ir-to, 0%), var(--slider-rail) var(--ir-to, 0%));
+}
+
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
 input[type='range'][data-ir-disabled] {
   --ir-range: var(--color-disabled);

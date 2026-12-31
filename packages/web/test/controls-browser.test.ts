@@ -189,7 +189,8 @@ describe('read only and waiting', () => {
     await page.keyboard.press('Space');
     await terms.click();
     expect([await terms.isChecked(), await terms.getAttribute('aria-readonly')]).toEqual([true, 'true']);
-    const slider = page.getByRole('slider');
+    const slider = page.locator('#size');
+    await slider.scrollIntoViewIfNeeded();
     await slider.focus();
     await page.keyboard.press('ArrowRight');
     await page.keyboard.press('End');
@@ -210,6 +211,72 @@ describe('read only and waiting', () => {
     expect(await button.getAttribute('aria-disabled')).toBe('true');
     await page.evaluate(() => document.querySelector('#page ir-button[waiting]')?.removeAttribute('waiting'));
     expect([await button.getAttribute('aria-busy'), await page.locator('#page button [data-ir-ring]').count()]).toEqual([null, 0]);
+    await page.close();
+  });
+});
+
+describe('a slider', () => {
+  const middle = async (locator: import('playwright').Locator): Promise<{ x: number; y: number }> => {
+    const box = (await locator.boundingBox())!;
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+
+  test('takes the larger step by Page Up, shows its value and says the words of a mark', async () => {
+    const page = await open();
+    const volume = page.getByRole('slider', { name: 'Volume' });
+    await volume.focus();
+    await page.keyboard.press('PageDown');
+    expect([await volume.inputValue(), await volume.getAttribute('aria-valuetext')]).toEqual(['15', null]);
+    await page.keyboard.press('ArrowRight');
+    for (let at = 0; at < 9; at += 1) await page.keyboard.press('ArrowRight');
+    expect([await volume.inputValue(), await volume.getAttribute('aria-valuetext')]).toEqual(['25', '25, Quiet']);
+    expect(await page.locator('[data-ir-bubble]').first().textContent()).toBe('25');
+    const quiet = await middle(page.locator('[data-ir-marks] > span', { hasText: 'Quiet' }).first());
+    const bubble = await middle(page.locator('[data-ir-bubble]').first());
+    expect(Math.abs(quiet.x - bubble.x)).toBeLessThan(2);
+    await page.close();
+  });
+
+  test('stands upright, with more upwards', async () => {
+    const page = await open();
+    const height = page.getByRole('slider', { name: 'Height' });
+    await height.scrollIntoViewIfNeeded();
+    const box = (await height.boundingBox())!;
+    expect(box.height).toBeGreaterThan(box.width);
+    expect(await height.getAttribute('aria-orientation')).toBe('vertical');
+    // The mark for more is over the mark for less, at the two ends of the line.
+    const [low, high] = await page.locator('[data-ir-upright] [data-ir-marks] > span').evaluateAll(marks => marks.map(mark => mark.getBoundingClientRect().top));
+    expect((low as number) - (high as number)).toBeGreaterThan(box.height / 2);
+    await height.focus();
+    await page.keyboard.press('ArrowUp');
+    expect(await height.inputValue()).toBe('76');
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
+    expect(Number(await height.inputValue())).toBeLessThan(10);
+    await page.close();
+  });
+
+  test('several share one track, never pass each other, and a press moves the nearest', async () => {
+    const page = await open();
+    const [low, mid, high] = ['low', 'mid', 'high'].map(name => page.getByRole('slider', { name, exact: true })) as [import('playwright').Locator, import('playwright').Locator, import('playwright').Locator];
+    const all = async (): Promise<number[]> => Promise.all([low, mid, high].map(async one => Number(await one.inputValue())));
+    const boxes = await Promise.all([low, mid, high].map(async one => (await one.boundingBox())!.y));
+    expect(new Set(boxes).size).toBe(1);
+    await mid.focus();
+    await page.keyboard.press('End');
+    expect(await all()).toEqual([20, 75, 80]);
+    await page.keyboard.press('Home');
+    expect(await all()).toEqual([20, 25, 80]);
+    await low.scrollIntoViewIfNeeded();
+    const box = (await low.boundingBox())!;
+    await page.mouse.click(box.x + box.width * 0.95, box.y + box.height / 2);
+    const after = await all();
+    expect(after[2] as number).toBeGreaterThan(90);
+    // A drag of a thumb works, since only the thumbs take the pointer.
+    await page.mouse.move(box.x + box.width * 0.2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(box.x + box.width * 0.6, box.y + box.height / 2, { steps: 5 });
+    await page.mouse.up();
+    expect((await all())[0]).toBe(20);
     await page.close();
   });
 });

@@ -571,6 +571,23 @@ A menu that picks a sort order can show only its value. Give the button, or the 
 
 A screen reader says "Sort by Newest": the label, then what the button shows, so the visible words are part of the name (WCAG 2.5.3). Pressing the label presses the button. The check refuses a `field` with no label, and a label with no field.
 
+## What a control can say and do
+
+| Setting or behaviour | On | What it does |
+|---|---|---|
+| `controlsize` | checkbox, radio, switch, button, toggle-button | The whole control `small` or `large` |
+| `spokenlabel` | button, link, toggle-button, checkbox, radio, switch | A fuller spoken name that holds the words shown (IR235) |
+| `description` | the same | A second line, read after the name |
+| `iconplace: top` | button, link | The icon above the words |
+| `readonly` | checkbox, switch, slider | Read, sent with the form, not changed |
+| `waiting` | button, switch, outside-link | Waiting on work a press did not start ([0173](decisions/0173-a-button-or-switch-may-be-put-into-waiting-from-outside.md)) |
+| `name`, `value` | button, switch | What is sent with the form |
+| `resets` | button | Puts every field of its form back |
+| `join-form` | any atom | Its controls belong to a form elsewhere |
+| `send-when-full` | form | Sends when a code is complete |
+| `one-track` | a stack of sliders | One track with a thumb each |
+| `upright`, `marks`, `showvalue`, `bigstep` | slider | Standing, ticks at their values, the value over the thumb, a larger step |
+
 ## A small mark that stays pressed
 
 `toggle-button` draws a star, a thumbs-down and the like. `mark: "filled"` draws the symbol's filled form while pressed, so pressed is never told by colour alone. The check refuses a use where only colour would change. Every value below is a step or a brand setting.

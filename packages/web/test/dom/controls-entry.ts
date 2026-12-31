@@ -56,6 +56,12 @@ const page = {
       { use: 'text', handle: 'note', text: { text: 'Sends by itself at four digits' } },
     ] } }] } },
     { use: 'button', props: { waiting: true }, text: word('Export') },
+    { use: 'field-label', props: { for: 'volume' }, text: { text: 'Volume' } },
+    { use: 'slider', props: { field: 'volume', name: 'volume', value: 40, bigstep: 25, showvalue: true, marks: [{ value: 0 }, { value: 25, label: 'Quiet' }, { value: 100, label: 'Loud' }] } },
+    { use: 'field-label', props: { for: 'height' }, text: { text: 'Height' } },
+    { use: 'slider', props: { field: 'height', name: 'height', value: 75, upright: true, marks: [{ value: 0 }, { value: 100 }], showvalue: true } },
+    ...['low', 'mid', 'high'].map(id => ({ use: 'field-label', props: { for: id }, text: { text: id } })),
+    { use: 'stack', behaviours: [{ use: 'one-track', with: { gap: 5 } }], slots: { items: ['low', 'mid', 'high'].map((id, at) => ({ use: 'slider', props: { field: id, name: id, value: [20, 50, 80][at], min: 0, max: 100 } })) } },
     { use: 'busy', props: { tone: 'danger' }, text: word('Loading') },
   ],
 };

@@ -1,0 +1,43 @@
+{
+  "name": "side-actions-form",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A form with its Save and Start again buttons outside it, such as in the foot of a card. Enter in a field sends it, Save sends it from where it stands, and Start again puts every field back. Put the fields in the fields place.",
+  "aliases": ["footer-save-form", "external-submit"],
+  "props": {
+    "name": { "type": "string", "description": "The name of the form, its own on the page." }
+  },
+  "text": {
+    "save": { "shape": "plain", "required": true, "purpose": "What the sending button says." },
+    "again": { "shape": "plain", "required": true, "purpose": "What the button that puts the fields back says." }
+  },
+  "slots": ["fields"],
+  "print": "hidden",
+  "events": { "submit": {} },
+  "composition": [
+    {
+      "stack": {
+        "gap": 4,
+        "children": [
+          {
+            "form": {
+              "name": "@props.name",
+              "on submit": { "raise": { "submit": {} } },
+              "children": [{ "stack": { "gap": 3, "children": [{ "outlet": "fields" }] } }]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "behaviours": [{ "join-form": { "form": "@props.name" } }],
+              "children": [
+                { "button": { "submits": true, "label": "@text.save" } },
+                { "button": { "resets": true, "emphasis": "secondary", "label": "@text.again" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

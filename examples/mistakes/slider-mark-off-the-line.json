@@ -1,0 +1,23 @@
+{
+  "story": "An AI tool marked 200 on a volume slider that stops at 100, so the mark would have been drawn at the end and read as 100.",
+  "entries": [
+    {
+      "name": "volume-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/volume",
+      "purpose": "Sets how loud.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              { "use": "field-label", "props": { "for": "volume" }, "text": { "text": { "$word": "plans.choose" } } },
+              { "use": "slider", "props": { "field": "volume", "name": "volume", "min": 0, "max": 100, "marks": [{ "value": 0 }, { "value": 200 }] } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

@@ -16,6 +16,7 @@ import { closestIn } from './lookup.ts';
  * IR122 a setting with the format "columns" is given a count of columns that cannot be read
  * IR137 a setting with the format "path" is given something that is not a path on this site
  * IR176 a setting with the format "column-steps" has a word that is not a step of the column scale, such as a bare number
+ * IR236 a mark of a slider stands off its line: under `min` or over `max`
  * IR181 a setting with the format "changing" is typed in, or bound to a value nothing on its card or page sets
  * IR124 a count of columns follows a named container that no page or composite names
  *
@@ -148,6 +149,18 @@ export function checkLiteralFormat(visit: Visit, used: Card, name: string, value
               ? columnStepsProblem(visit, used, name, value, at)
               : undefined;
   if (problem !== undefined) out.push(problem);
+}
+
+/** IR236: every mark of a slider is a place on its line. Only numbers typed into the node are known before the page is drawn. */
+export function checkMarks(visit: Visit, used: Card, out: Problem[]): void {
+  const marks = used.name === 'slider' ? visit.node.props?.['marks'] : undefined;
+  if (!Array.isArray(marks)) return;
+  const [min, max] = [visit.node.props?.['min'] ?? 0, visit.node.props?.['max'] ?? 100];
+  marks.forEach((mark, index) => {
+    const value = (mark as { value?: unknown } | null)?.value;
+    if (typeof value !== 'number' || ((typeof min !== 'number' || value >= min) && (typeof max !== 'number' || value <= max))) return;
+    out.push(error('IR236', `"${visit.card.name}" puts a mark at ${value} on a slider from ${String(min)} to ${String(max)}.`, `${visit.where}.props.marks[${index}]`, 'Put each mark between min and max, or widen them.'));
+  });
 }
 
 /**

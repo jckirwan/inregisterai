@@ -2556,5 +2556,13 @@
     "least": "0px",
     "most": "160px",
     "step": "1px"
+  },
+  "--slider-length": {
+    "purpose": "How long an upright slider is.",
+    "default": "10rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "800px",
+    "step": "8px"
   }
 }

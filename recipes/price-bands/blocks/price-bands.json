@@ -1,0 +1,84 @@
+{
+  "name": "price-bands",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A lowest and a highest number on one track, filled between, such as a price range. Neither thumb passes the other. Each thumb has its own name, is moved by a drag, a press on the track or the arrow keys, and Page Up and Page Down take a larger step. It raises change with both.",
+  "aliases": ["two-thumb-track", "range-track"],
+  "props": {
+    "lowname": { "type": "string", "description": "The name the lower number is sent under." },
+    "highname": { "type": "string", "description": "The name the higher number is sent under." },
+    "low": { "type": "number", "description": "The lower number it starts with." },
+    "high": { "type": "number", "description": "The higher number it starts with." },
+    "min": { "type": "number", "description": "The smallest number." },
+    "max": { "type": "number", "description": "The largest number." },
+    "step?": { "type": "number", "description": "How far one press of an arrow key moves. Left out, 1." },
+    "bigstep?": { "type": "number", "description": "How far Page Up and Page Down move." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the pair, such as \"Price\"." },
+    "lowlabel": { "shape": "plain", "required": true, "purpose": "Names the lower thumb, such as \"Lowest\"." },
+    "highlabel": { "shape": "plain", "required": true, "purpose": "Names the higher thumb, such as \"Highest\"." }
+  },
+  "print": "hidden",
+  "events": { "change": { "low": "number", "high": "number" } },
+  "local": {
+    "lowest": { "shape": "number", "start": 0, "purpose": "The lower number now." },
+    "highest": { "shape": "number", "start": 0, "purpose": "The higher number now." }
+  },
+  "composition": [
+    {
+      "field-group": {
+        "look": "bare",
+        "legend": "@text.label",
+        "children": [
+          {
+            "row": {
+              "gap": 3,
+              "justify": "between",
+              "children": [
+                { "field-label": { "for": "@handle.from", "text": "@text.lowlabel" } },
+                { "field-label": { "for": "@handle.to", "text": "@text.highlabel" } }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "behaviours": ["one-track"],
+              "on pair": { "set": { "local.lowest": "@event.low", "local.highest": "@event.high" } },
+              "children": [
+                {
+                  "slider": {
+                    "field": "@handle.from",
+                    "name": "@props.lowname",
+                    "value": "@props.low",
+                    "min": "@props.min",
+                    "max": "@props.max",
+                    "step": "@props.step",
+                    "bigstep": "@props.bigstep",
+                    "showvalue": true,
+                    "handle": "from",
+                    "on change": { "raise": { "change": { "low": "@local.lowest", "high": "@local.highest" } } }
+                  }
+                },
+                {
+                  "slider": {
+                    "field": "@handle.to",
+                    "name": "@props.highname",
+                    "value": "@props.high",
+                    "min": "@props.min",
+                    "max": "@props.max",
+                    "step": "@props.step",
+                    "bigstep": "@props.bigstep",
+                    "showvalue": true,
+                    "handle": "to",
+                    "on change": { "raise": { "change": { "low": "@local.lowest", "high": "@local.highest" } } }
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
