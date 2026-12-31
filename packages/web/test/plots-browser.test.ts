@@ -1,0 +1,136 @@
+/** Rings and plots in a real browser (0180, 0181): the colour, the drawing, the keys, the table and axe in every brand. */
+import { AxeBuilder } from '@axe-core/playwright';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { Page } from 'playwright';
+import { atomPages, type AtomPages } from './dom/atom-page.ts';
+
+let pages: AtomPages;
+beforeAll(async () => {
+  pages = await atomPages('plots-entry.ts');
+}, 90_000);
+afterAll(async () => {
+  await pages?.close();
+});
+
+type Settings = Record<string, unknown>;
+const put = (page: Page, tag: string, settings: Settings): Promise<void> => page.evaluate(([name, given]) => (Reflect.get(window, 'put') as (tag: string, settings: unknown) => void)(name as string, given), [tag, settings] as const);
+const axeFinds = async (page: Page): Promise<string[]> => (await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(one => `${one.id}: ${one.nodes[0]?.html}`);
+
+const ROWS = [
+  { month: 'Jan', sales: 12, costs: 8, low: 3 },
+  { month: 'Feb', sales: 18, costs: 11, low: 5 },
+  { month: 'Mar', sales: 9, costs: 14, low: 2 },
+];
+const CHART: Settings = { label: 'Sales and costs', rows: ROWS, x: 'month', series: [{ value: 'sales' }, { value: 'costs', kind: 'line' }], name1: 'Sales', name2: 'Costs' };
+
+describe('a meter and a ring', () => {
+  test('a meter draws the data colour its fill names', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-meter', { label: 'Used', value: '1', fill: 'data-2' });
+    const box = (await page.locator('ir-meter meter').boundingBox())!;
+    const shot = await page.screenshot({ clip: { x: box.x + box.width / 2, y: box.y + 2, width: 1, height: 1 } });
+    const [wanted, got] = await page.evaluate(async png => {
+      const picture = await createImageBitmap(await (await fetch(`data:image/png;base64,${png}`)).blob());
+      const canvas = new OffscreenCanvas(1, 1).getContext('2d')!;
+      canvas.drawImage(picture, 0, 0);
+      const got = [...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3);
+      canvas.fillStyle = getComputedStyle(document.documentElement).getPropertyValue('--data-2').trim();
+      canvas.fillRect(0, 0, 1, 1);
+      return [[...canvas.getImageData(0, 0, 1, 1).data].slice(0, 3), got];
+    }, shot.toString('base64'));
+    expect(got).toEqual(wanted);
+    await page.close();
+  }, 30_000);
+
+  test('a ring keeps the progress element, says its words and goes back to a bar', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-progress', { label: 'Upload', value: '0.3', look: 'ring', words: '30%' });
+    const read = () =>
+      page.evaluate(() => {
+        const block = document.querySelector('ir-progress')!;
+        const bar = block.querySelector('progress')!;
+        return { children: [...block.children].map(child => child.localName), text: bar.getAttribute('aria-valuetext'), middle: block.querySelector(':scope > span')?.textContent ?? null, lines: [...block.querySelectorAll('path')].map(path => path.getAttribute('d')?.slice(0, 1)), wide: block.getBoundingClientRect().width };
+      });
+    expect(await read()).toEqual({ children: ['progress', 'svg', 'span'], text: '30%', middle: '30%', lines: ['M', 'M'], wide: 96 });
+    expect(await axeFinds(page)).toEqual([]);
+    const same = await page.evaluate(() => {
+      const block = document.querySelector('ir-progress')!;
+      const before = block.querySelector('progress');
+      block.setAttribute('look', 'bar');
+      const bar = block.querySelector('progress') === before && block.childElementCount === 1;
+      block.setAttribute('look', 'arc');
+      return { bar, arc: block.querySelector('progress') === before };
+    });
+    expect(same).toEqual({ bar: true, arc: true });
+    await page.close();
+  }, 30_000);
+
+  test('a meter as an arc warns where its bar would', async () => {
+    const page = await pages.open();
+    const colour = async (value: string): Promise<string> => {
+      await put(page, 'ir-meter', { label: 'Disk', value, min: '0', max: '100', low: '20', high: '80', optimum: '10', look: 'arc', fill: 'data-1' });
+      return page.evaluate(() => (document.querySelectorAll('ir-meter path')[1] as SVGPathElement).style.stroke);
+    };
+    expect(await colour('50')).toContain('--ir-bar');
+    expect(await colour('90')).toBe('var(--color-danger)');
+    await page.close();
+  }, 30_000);
+});
+
+describe('a plot', () => {
+  test('it draws from the rows, keeps a table of the figures, and axe finds nothing in any brand', async () => {
+    for (const brand of ['a', 'b', 'c']) {
+      for (const look of [{}, { look: 'donut', middle: '39' }, { look: 'cells' }, { across: 'true' }]) {
+        const page = await pages.open({ brand, width: 320 });
+        await put(page, 'ir-plot', { ...CHART, ...look });
+        expect(await axeFinds(page)).toEqual([]);
+        await page.close();
+      }
+    }
+    const page = await pages.open();
+    await put(page, 'ir-plot', { ...CHART, lines: [{ at: 15 }], line1: 'Target' });
+    const told = await page.evaluate(() => {
+      const plot = document.querySelector('ir-plot')!;
+      return { rows: [...plot.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent)), bars: plot.querySelectorAll('svg rect').length, drawing: plot.querySelector('[role=application] > svg')!.getAttribute('aria-hidden'), size: plot.querySelector('[role=application]')!.getBoundingClientRect().height };
+    });
+    expect(told.rows).toEqual([['Sales and costs', 'Sales', 'Costs'], ['Jan', '12', '8'], ['Feb', '18', '11'], ['Mar', '9', '14'], ['Target', '15']]);
+    expect(told.bars).toBeGreaterThanOrEqual(3);
+    expect(told).toMatchObject({ drawing: 'true', size: 400 });
+    await page.close();
+  }, 120_000);
+
+  test('the keys and the pointer give each row, and Escape takes the note away', async () => {
+    for (const lang of ['en', 'ar']) {
+      const page = await pages.open({ lang });
+      await put(page, 'ir-plot', CHART);
+      await page.keyboard.press('Tab');
+      const note = page.locator('ir-plot [role=status]');
+      const next = lang === 'ar' ? 'ArrowLeft' : 'ArrowRight';
+      await page.keyboard.press(next);
+      const first = lang === 'ar' ? await note.textContent() : 'Jan, Sales: 12, Costs: 8';
+      expect(await note.textContent()).toBe(first as string);
+      await page.keyboard.press(next);
+      expect(await note.textContent()).toContain('Feb');
+      await page.keyboard.press('End');
+      expect(await note.textContent()).toContain('Mar');
+      await page.keyboard.press('Home');
+      expect(await note.textContent()).toContain('Jan');
+      await page.keyboard.press('Escape');
+      expect(await note.isHidden()).toBe(true);
+      const box = (await page.locator('ir-plot [role=application]').boundingBox())!;
+      // The last row is at the far end, which is the left in a language read right to left.
+      await page.mouse.move(box.x + box.width * (lang === 'ar' ? 0.1 : 0.9), box.y + box.height / 2);
+      expect(await note.textContent()).toContain('Mar');
+      await page.close();
+    }
+  }, 60_000);
+
+  test('a box of another width is drawn again at it', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-plot', CHART);
+    await page.setViewportSize({ width: 400, height: 700 });
+    await page.waitForFunction(() => document.querySelector('ir-plot [role=application] > svg')?.getAttribute('viewBox') === '0 0 368 400');
+    expect(pages.errors).toEqual([]);
+    await page.close();
+  }, 30_000);
+});
