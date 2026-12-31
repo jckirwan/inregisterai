@@ -1,5 +1,5 @@
 import { reflect } from './base.ts';
-import { drawIcon } from './icons.ts';
+import { drawIcon, stepIcon } from './icons.ts';
 import { FIELD_CLASSES, IrField, fieldLook, inBox, moveKept, reaches } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
 
@@ -17,13 +17,15 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'iconsize', 'icontone'] as const;
 
   declare field: string;
   declare name: string;
   declare value: string;
   declare required: string;
   declare arrowicon: string;
+  declare iconsize: string;
+  declare icontone: string;
 
   /** The setting that says what is picked, and the way the page drawer shows it again after a save that did not work (0093). */
   readonly turns = 'value';
@@ -83,10 +85,17 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     const arrow = this.getAttribute('arrowicon') || 'down';
-    if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
+    const big = this.scaleStep('iconsize', '');
+    const toned = this.scaleStep('icontone', '');
+    // The words keep clear of the arrow at whatever size it is drawn.
+    if (big !== '') select.style.setProperty('padding-inline-end', `calc(var(--space-3) + var(--icon-size-${big}) + var(--space-2))`);
+    else if (select.style.getPropertyValue('padding-inline-end') !== '') select.style.removeProperty('padding-inline-end');
+    const look = `${arrow} ${big} ${toned}`;
+    if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-arrow') !== look) {
       this.#chevron?.remove();
-      this.#chevron = drawIcon(arrow);
-      this.#chevron.classList.add('ir:pointer-events-none', 'ir:absolute', 'ir:end-ir-3', 'ir:top-1/2', 'ir:-translate-y-1/2', 'ir:text-ir-ink');
+      this.#chevron = stepIcon(drawIcon(arrow), big, toned);
+      this.#chevron.setAttribute('data-ir-arrow', look);
+      this.#chevron.classList.add('ir:pointer-events-none', 'ir:absolute', 'ir:end-ir-3', 'ir:top-1/2', 'ir:-translate-y-1/2', ...(toned === '' ? ['ir:text-ir-ink'] : []));
       (select.parentElement ?? this).append(this.#chevron);
     }
     // Drawing the choices again must not lose the one a person picked.

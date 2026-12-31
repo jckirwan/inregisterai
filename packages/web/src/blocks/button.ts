@@ -206,7 +206,8 @@ export class IrButton extends IrBlock {
     // A button that opens a box beside it says so with `expands` (a composition, 0053) or `data-ir-opens` (a coded block).
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
     // A button that opens something hugs its words, unless it is given a width step: then it is that wide, never wider than its place.
-    const wide = opens && !bare && this.scaleStep('maxwidth', '') !== '';
+    // A button of words alone takes the width too when its arrow is asked to the far end, such as a group's row in a side bar.
+    const wide = opens && (!bare || this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end') && this.scaleStep('maxwidth', '') !== '';
     this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     const control = this.#control();
@@ -304,6 +305,8 @@ export class IrButton extends IrBlock {
       // The arrow is drawn at the brand's arrow size, which is the icon size unless the brand sets its own.
       arrow.classList.remove('ir:size-ir-icon');
       arrow.classList.add('ir:ir-motion-turn', 'ir:size-(--arrow-size)');
+      // With no icon of its own, `icontone` is the arrow's: a muted arrow beside words in their own colour.
+      if (iconName === '') stepIcon(arrow, '', this.scaleStep('icontone', ''));
       // The outset is past the button's side room, and a button of words alone has none, so it keeps its arrow where it is.
       if (!bare) arrow.classList.add('ir:-me-[var(--arrow-outset)]');
       // Given a width, the arrow rests at the far end and the words at the start.
