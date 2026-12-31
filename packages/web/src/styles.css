@@ -2221,6 +2221,101 @@ input[type='range'][data-ir-disabled] {
   }
 }
 
+/*
+ * A row of the data tree (ir-data-tree): its marks, its tick box, the guide lines with their elbows, and where a dragged row
+ * would go.
+ */
+@utility ir-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding-inline: var(--space-2);
+  cursor: pointer;
+  &[aria-selected='true'] {
+    background-color: var(--highlight-surface);
+    font-weight: 600;
+  }
+  &[aria-disabled='true'] {
+    color: var(--color-muted);
+    cursor: default;
+  }
+  &[data-active] {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: calc(var(--ir-focus-width) * -1);
+  }
+  &[data-carried] {
+    border: var(--tier-border-width) dashed var(--color-line-strong);
+  }
+  &[data-drop='into'] {
+    outline: var(--ir-focus-width) dashed var(--ir-focus-colour);
+  }
+  &[data-drop='before'] {
+    box-shadow: inset 0 var(--ir-focus-width) var(--ir-focus-colour);
+  }
+  &[data-drop='after'] {
+    box-shadow: inset 0 calc(var(--ir-focus-width) * -1) var(--ir-focus-colour);
+  }
+  & > :where([data-at='arrow'], [data-at='box'], [data-at='grip']) {
+    display: inline-flex;
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+  }
+  & > [data-at='box']::before {
+    content: "";
+    width: var(--tick-size);
+    height: var(--tick-size);
+    border: var(--tier-border-width) solid var(--pick-line);
+    border-radius: var(--tick-radius);
+  }
+  &[aria-checked='true'] > [data-at='box']::before {
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--tier-border-width) var(--pick-surface);
+  }
+  &[aria-checked='mixed'] > [data-at='box']::before {
+    background: linear-gradient(var(--color-action) 0 0) center / 60% var(--tick-mark-width) no-repeat;
+  }
+  & > [data-at='guide'] {
+    position: relative;
+    flex: none;
+    align-self: stretch;
+    inline-size: var(--space-4);
+  }
+  & > [data-line='pass']::before,
+  & > [data-line='tee']::before,
+  & > [data-line='end']::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    border-inline-start: var(--rule-width) solid var(--color-line-strong);
+  }
+  & > [data-line='end']::before {
+    inset-block-end: 50%;
+  }
+  & > [data-line='tee']::after,
+  & > [data-line='end']::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 50% 0;
+    border-block-start: var(--rule-width) solid var(--color-line-strong);
+  }
+}
+
+/* A target of at least 24px, and one chosen row's words shown in a tree's field. */
+@utility ir-tree-hit {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+@utility ir-tree-chip {
+  background-color: var(--highlight-surface);
+}
+
 /* A box that keeps its shape lets what is inside fill it. */
 @utility ir-fill-children {
   & > * {

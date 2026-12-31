@@ -22,6 +22,7 @@
       "name": "plot",
       "what": "Charts from numbers: bars, lines, points and slices, with a table a screen reader reads."
     },
+    "dataTree": { "name": "data tree", "what": "A tree of any depth from nested data, as rows or columns." },
     "schedule": {
       "name": "schedule",
       "what": "Events placed by the hour, over some days or some rooms."
@@ -317,6 +318,8 @@
     "plotCosts": "Costs",
     "schedule": "Bookings",
     "plotRows": [{"month": "April", "sales": 120, "costs": 90}, {"month": "May", "sales": 180, "costs": 110}, {"month": "June", "sales": 150, "costs": 130}],
+    "dataTree": "Folders",
+    "dataTreeItems": [{"label": "Design", "items": [{"label": "Logos"}, {"label": "Colours"}]}, {"label": "Notes", "items": [{"label": "June"}]}],
     "scheduleEvents": [{"id": "a", "title": "Planning", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Review", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Empty",
     "starredBy": "Sam starred this",

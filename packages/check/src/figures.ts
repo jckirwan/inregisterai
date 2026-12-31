@@ -5,7 +5,7 @@ import type { Problem } from './problem.ts';
 import { allCards, walkCard } from './walk.ts';
 
 /** The atoms whose lists hold words as well as figures (0180, 0182), and the settings those lists are given in. */
-const BOUND: Readonly<Record<string, readonly string[]>> = { plot: ['rows'], schedule: ['events', 'resources'] };
+const BOUND: Readonly<Record<string, readonly string[]>> = { plot: ['rows'], schedule: ['events', 'resources'], 'data-tree': ['items', 'data'] };
 const NAMES = ['nameone', 'nametwo', 'namethree', 'namefour', 'namefive', 'namesix', 'nameseven', 'nameeight'] as const;
 const TOOLS = ['earlier', 'later', 'back', 'forward', 'shorter', 'longer'] as const;
 

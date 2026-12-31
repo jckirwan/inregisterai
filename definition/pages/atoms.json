@@ -100,7 +100,8 @@
         "overlay": { "name": "string", "what": "string" },
         "option-group": { "name": "string", "what": "string" },
         "plot": { "name": "string", "what": "string" },
-        "schedule": { "name": "string", "what": "string" }
+        "schedule": { "name": "string", "what": "string" },
+        "dataTree": { "name": "string", "what": "string" }
       },
       "samples": {
         "empty": "string",
@@ -292,7 +293,9 @@
         "plotCosts": "string",
         "schedule": "string",
         "plotRows": [{ "month": "string", "sales": "number", "costs": "number" }],
-        "scheduleEvents": [{ "id": "string", "title": "string", "start": "string", "end": "string" }]
+        "scheduleEvents": [{ "id": "string", "title": "string", "start": "string", "end": "string" }],
+        "dataTree": "string",
+        "dataTreeItems": [{ "label": "string", "items!": [{ "label": "string" }] }]
       },
       "lines": ["string"],
       "molecules": {
@@ -2127,6 +2130,21 @@
                                           "from": 8,
                                           "to": 12,
                                           "label": "@content.samples.schedule"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.dataTree.name",
+                                    "what": "@content.atoms.dataTree.what",
+                                    "children": [
+                                      {
+                                        "data-tree": {
+                                          "items": "@content.samples.dataTreeItems",
+                                          "lines": true,
+                                          "label": "@content.samples.dataTree"
                                         }
                                       }
                                     ]

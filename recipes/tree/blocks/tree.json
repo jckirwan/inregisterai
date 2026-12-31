@@ -2,7 +2,7 @@
   "name": "tree",
   "level": "block",
   "kind": "composition",
-  "purpose": "A tree of things inside things, such as folders and files or the pages of a guide. Put tree-branch and tree-leaf in it. It is one stop for the Tab key: the arrow keys go through what is shown, open a branch and fold it, and a letter goes to the next one that starts with it. With select it keeps which rows are selected, one or many, and with tick which are ticked, a branch ticking all that is in it; picks and ticked say every value. A row with a link, a button or a field beside its button is made of a row holding them, and only the button names the tree item. The page nests branches to any depth; a block cannot draw itself from data of any depth. A tree made of atoms and the tree-keys behaviour.",
+  "purpose": "A tree of things inside things, such as folders and files or the pages of a guide. Put tree-branch and tree-leaf in it. It is one stop for the Tab key: the arrow keys go through what is shown, open a branch and fold it, and a letter goes to the next one that starts with it. With select it keeps which rows are selected, one or many, and with tick which are ticked, a branch ticking all that is in it; picks and ticked say every value. A row with a link, a button or a field beside its button is made of a row holding them, and only the button names the tree item. The page nests branches to any depth; a block cannot draw itself from data of any depth, so for rows that come as data use the data-tree atom. A tree made of atoms and the tree-keys behaviour.",
   "aliases": ["tree-view", "file-tree", "nested-list", "folder-tree"],
   "props": {
     "select?": { "enum": ["one", "many"], "description": "Whether rows can be selected, and how many." },
