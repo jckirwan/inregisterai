@@ -3440,7 +3440,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     position: absolute;
     inset: -50%;
     pointer-events: none;
-    background: radial-gradient(closest-side, color-mix(in srgb, white 18%, transparent), transparent);
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--color-surface) 40%, transparent), transparent);
     translate: var(--ir-glare-x, 0) var(--ir-glare-y, 0);
     opacity: 0;
   }

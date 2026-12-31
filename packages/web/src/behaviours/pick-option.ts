@@ -132,11 +132,11 @@ export const behaviour: Behaviour = {
       }
       const button = partAt(element, reads['by']);
       // A press on the words that name the button puts focus on it, as a press on a select's label does.
-      const words_ = button === null ? null : partAt(element, reads['labelledby']);
-      if (words_ !== labelled) {
+      const caption = button === null ? null : partAt(element, reads['labelledby']);
+      if (caption !== labelled) {
         labelled?.removeEventListener('click', onLabel);
-        words_?.addEventListener('click', onLabel);
-        labelled = words_;
+        caption?.addEventListener('click', onLabel);
+        labelled = caption;
       }
       if (button !== null) {
         by = button;
