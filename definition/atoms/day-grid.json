@@ -89,6 +89,7 @@
   "together": [
     { "if": "end", "needs": { "pick": "range" }, "why": "Only a range has a last day." },
     { "if": "days", "needs": { "pick": "several" }, "why": "Only several days are a list." },
+    { "if": "start", "refuses": { "pick": "several" }, "why": "Several days are given in days." },
     {
       "if": "weeknumbers",
       "needs": "weekheading",

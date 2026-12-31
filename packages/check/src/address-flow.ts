@@ -153,7 +153,7 @@ interface Env {
 }
 
 /** The args of each operation that name a field to read (0074), or to put in, which a compare then reads. `where` names one in each of its tests. */
-const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = { at: ['key'], grouped: ['by', 'total'], sorted: ['by'], total: ['of'], values: ['field'], 'with-field': ['key'] };
+const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = { at: ['key'], average: ['of'], grouped: ['by', 'total'], least: ['of'], most: ['of'], sorted: ['by'], total: ['of'], values: ['field'], 'with-field': ['key'] };
 
 /** Every field one test of `where` reads: `field`, and those in `also`. A list that is bound is kept whole, so it is not known. */
 const testFields = (test: Readonly<Record<string, unknown>>): readonly unknown[] => {

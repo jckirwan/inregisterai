@@ -1,6 +1,7 @@
 # 0178. Helpers for sums and for plain days
 
 **Status:** Proposed, 2026-12-31.
+**Waits for:** the maintainer to accept it at the merge.
 **Box:** State: derivations; Content, language and region: formatters
 
 ## Context

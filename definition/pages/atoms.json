@@ -55,6 +55,7 @@
         "slider": { "name": "string", "what": "string" },
         "day-grid": { "name": "string", "what": "string" },
         "date-field": { "name": "string", "what": "string" },
+        "segment-field": { "name": "string", "what": "string" },
         "time-field": { "name": "string", "what": "string" },
         "file-field": { "name": "string", "what": "string" },
         "colour-field": { "name": "string", "what": "string" },
@@ -99,6 +100,7 @@
         "option-group": { "name": "string", "what": "string" }
       },
       "samples": {
+        "empty": "string",
         "starredBy": "string",
         "initial": "string",
         "star": "string",
@@ -1647,6 +1649,24 @@
                                           "month": "@state.atoms.month",
                                           "start": "2026-05-07",
                                           "on month": { "atoms.showMonth": { "month": "@event.month" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.segment-field.name",
+                                    "what": "@content.atoms.segment-field.what",
+                                    "children": [
+                                      { "field-label": { "for": "atoms-parts", "text": "@content.samples.date" } },
+                                      {
+                                        "segment-field": {
+                                          "field": "atoms-parts",
+                                          "name": "arrival",
+                                          "value": "2026-12-07",
+                                          "maxwidth": "narrow",
+                                          "emptylabel": "@content.samples.empty"
                                         }
                                       }
                                     ]

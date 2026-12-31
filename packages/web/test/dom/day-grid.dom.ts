@@ -106,7 +106,7 @@ for (const language of ['en', 'es', 'fr']) {
     corner: head[0]?.getAttribute('aria-label'),
     weeks: [...grid.querySelectorAll('th[scope=row]')].map(one => one.textContent).join(' '),
     first: cells()[0]?.dataset['irDay'],
-    quiet: cells()[0]?.hasAttribute('data-ir-out'),
+    quiet: cells()[0]?.classList.contains('ir:text-ir-muted'),
     weekend: cells().filter((one, index) => index < 7 && one.hasAttribute('data-ir-weekend')).length,
   };
   press(grid, 'Home');

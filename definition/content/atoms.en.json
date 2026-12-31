@@ -126,6 +126,10 @@
       "name": "day-grid",
       "what": "The days of a month. The buttons beside it are its own blocks; the calendar and date-range recipes join them."
     },
+    "segment-field": {
+      "name": "segment-field",
+      "what": "A date typed part by part, in the order the language writes it."
+    },
     "time-field": {
       "name": "time-field",
       "what": "A time."
@@ -296,6 +300,7 @@
     }
   },
   "samples": {
+    "empty": "Empty",
     "starredBy": "Sam starred this",
     "initial": "S",
     "star": "Star",

@@ -9,11 +9,7 @@
       "enum": ["one", "range", "several"],
       "description": "What a person picks: one day, the default, a first and a last day, or several separate days."
     },
-    "days?": {
-      "type": "array",
-      "items": { "type": "string" },
-      "description": "The days picked with pick: several."
-    },
+    "days?": { "type": "array", "items": { "type": "string" }, "description": "The days picked with pick: several." },
     "start?": { "type": "string", "description": "The day picked, or the first day of a range, such as 2026-12-07." },
     "end?": { "type": "string", "description": "The last day of a range, such as 2026-12-14." },
     "min?": { "type": "string", "description": "The first day that can be picked." },
@@ -105,7 +101,11 @@
       "required": false,
       "purpose": "What a screen reader says for the column of week numbers, such as \"Week\". Needed with weeknumbers."
     },
-    "monthlabel": { "shape": "plain", "required": false, "purpose": "The label of the list of months, such as \"Month\"." },
+    "monthlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The label of the list of months, such as \"Month\"."
+    },
     "yearlabel": { "shape": "plain", "required": false, "purpose": "The label of the list of years, such as \"Year\"." },
     "previouslabel": {
       "shape": "plain",
@@ -139,12 +139,14 @@
     }
   },
   "print": "hidden",
-  "events": {
-    "change": { "start": "string", "end": "string", "days": { "type": "array", "items": { "type": "string" } } }
-  },
+  "events": { "change": { "start": "string", "end": "string", "days": ["string"] } },
   "local": {
     "year": { "shape": "string", "start": "", "purpose": "The year shown, for the list of years." },
-    "monthofyear": { "shape": "string", "start": "", "purpose": "The month of the year shown, such as 03, for the list of months." },
+    "monthofyear": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The month of the year shown, such as 03, for the list of months."
+    },
     "month": { "shape": "string", "start": "", "purpose": "The month shown. Empty until the days say which." },
     "previous": {
       "shape": "string",
@@ -182,54 +184,82 @@
                 },
                 {
                   "row": {
-                    "when": "@props.monthoptions",
                     "narrow": "keep",
                     "gap": 2,
-                    "children": [
-                {
-                  "select": {
-                    "field": { "@props.name": "join", "with": "month", "between": "hyphen" },
-                    "name": { "@props.name": "join", "with": "month", "between": "hyphen" },
-                    "value": "@local.monthofyear",
-                    "labelplace": "inside",
-                    "label": "@text.monthlabel",
-                    "children": [
-                      { "option": { "each": "@props.monthoptions", "as": "one", "key": "@one.key", "value": "@one.key", "label": "@one.label" } }
-                    ],
-                    "on change": { "set": { "local.monthofyear": "@event.value", "local.month": { "@local.year": "join", "with": "@event.value", "between": "hyphen" } } }
-                  }
-                },
-                {
-                  "select": {
-                    "when": "@props.yearoptions",
-                    "field": { "@props.name": "join", "with": "year", "between": "hyphen" },
-                    "name": { "@props.name": "join", "with": "year", "between": "hyphen" },
-                    "value": "@local.year",
-                    "labelplace": "inside",
-                    "label": "@text.yearlabel",
-                    "children": [
-                      { "option": { "each": "@props.yearoptions", "as": "one", "key": "@one.key", "value": "@one.key", "label": "@one.label" } }
-                    ],
-                    "on change": { "set": { "local.year": "@event.value", "local.month": { "@event.value": "join", "with": "@local.monthofyear", "between": "hyphen" } } }
-                  }
-                }
-                    ],
+                    "when": "@props.monthoptions",
                     "otherwise": [
-                {
-                  "stack": {
-                    "gap": 0,
-                    "behaviours": ["live-region"],
-                    "children": [
                       {
-                        "date-time": {
-                          "value": { "@local.month": "or", "else": "@props.start" },
-                          "show": "month",
-                          "weight": "medium"
+                        "stack": {
+                          "gap": 0,
+                          "behaviours": ["live-region"],
+                          "children": [
+                            {
+                              "date-time": {
+                                "value": { "@local.month": "or", "else": "@props.start" },
+                                "show": "month",
+                                "weight": "medium"
+                              }
+                            }
+                          ]
                         }
                       }
-                    ]
-                  }
-                }
+                    ],
+                    "children": [
+                      {
+                        "select": {
+                          "field": { "@props.name": "join", "with": "month", "between": "hyphen" },
+                          "name": { "@props.name": "join", "with": "month", "between": "hyphen" },
+                          "value": "@local.monthofyear",
+                          "labelplace": "inside",
+                          "label": "@text.monthlabel",
+                          "on change": {
+                            "set": {
+                              "local.monthofyear": "@event.value",
+                              "local.month": { "@local.year": "join", "with": "@event.value", "between": "hyphen" }
+                            }
+                          },
+                          "children": [
+                            {
+                              "option": {
+                                "value": "@one.key",
+                                "label": "@one.label",
+                                "each": "@props.monthoptions as one",
+                                "key": "@one.key"
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "select": {
+                          "field": { "@props.name": "join", "with": "year", "between": "hyphen" },
+                          "name": { "@props.name": "join", "with": "year", "between": "hyphen" },
+                          "value": "@local.year",
+                          "labelplace": "inside",
+                          "label": "@text.yearlabel",
+                          "when": "@props.yearoptions",
+                          "on change": {
+                            "set": {
+                              "local.year": "@event.value",
+                              "local.month": {
+                                "@event.value": "join",
+                                "with": "@local.monthofyear",
+                                "between": "hyphen"
+                              }
+                            }
+                          },
+                          "children": [
+                            {
+                              "option": {
+                                "value": "@one.key",
+                                "label": "@one.label",
+                                "each": "@props.yearoptions as one",
+                                "key": "@one.key"
+                              }
+                            }
+                          ]
+                        }
+                      }
                     ]
                   }
                 },
@@ -277,7 +307,9 @@
                   "local.monthofyear": "@event.monthofyear"
                 }
               },
-              "on change": { "raise": { "change": { "start": "@event.start", "end": "@event.end", "days": "@event.days" } } }
+              "on change": {
+                "raise": { "change": { "start": "@event.start", "end": "@event.end", "days": "@event.days" } }
+              }
             }
           }
         ]

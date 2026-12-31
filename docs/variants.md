@@ -119,6 +119,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `region` | Its links take a closed `look` of their own. What is left is room. |
 | `row` | What it holds takes a closed `look` of its own. What is left is room and place. |
 | `scroll-box` | Framed or bare is its own `look`. What is left says what it fades into and how wide its content is. |
+| `segment-field` | Its looks are the brand's field settings and `look`, shared with the other fields. No kit has a look of its own for the parts |
 | `skip-link` | One link a page, drawn by the brand. Its one setting is its tap size. |
 | `slider` | The brand draws its line and its thumb. It sets only its width and its tap size. |
 | `spacer` | It draws nothing. Its size is a step already. |

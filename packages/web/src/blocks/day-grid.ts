@@ -354,8 +354,9 @@ export class IrDayGrid extends IrBlock {
           if (number !== undefined) this.setText(number, empty ? '' : String(isoWeek(addDays(day, (4 - first + DAYS) % DAYS))));
         }
         if (!drawn) {
-          for (const name of ['data-ir-day', 'data-ir-pick', 'data-ir-off', 'data-ir-out', 'data-ir-weekend', 'aria-label', 'aria-selected', 'aria-current', 'aria-disabled', 'tabindex']) pass(cell, name, undefined);
+          for (const name of ['data-ir-day', 'data-ir-pick', 'data-ir-off', 'data-ir-weekend', 'aria-label', 'aria-selected', 'aria-current', 'aria-disabled', 'tabindex']) pass(cell, name, undefined);
           this.setText(cell, '');
+          cell.classList.remove('ir:text-ir-muted');
           return;
         }
         const reach = this.#hold(day) === day;
@@ -365,7 +366,8 @@ export class IrDayGrid extends IrBlock {
         pass(cell, 'data-ir-day', day);
         pass(cell, 'data-ir-pick', !picked ? undefined : several || from === to ? 'only' : day === from ? 'first' : day === to ? 'last' : 'between');
         pass(cell, 'data-ir-off', !reach || off ? 'outside' : why === undefined ? undefined : 'refused');
-        pass(cell, 'data-ir-out', inside ? undefined : 'true');
+        // A day of another month is quieter. What is picked or refused is drawn over that.
+        cell.classList.toggle('ir:text-ir-muted', !inside);
         pass(cell, 'data-ir-weekend', weekend.includes(weekdayOf(day)) ? 'true' : undefined);
         pass(cell, 'aria-label', why === undefined ? fullDay(language, day) : `${fullDay(language, day)}, ${why}`);
         pass(cell, 'aria-selected', String(chosen));

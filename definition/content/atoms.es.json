@@ -126,6 +126,10 @@
       "name": "day-grid",
       "what": "Los días de un mes. Los botones de al lado son bloques aparte; las recetas calendar y date-range los unen."
     },
+    "segment-field": {
+      "name": "segment-field",
+      "what": "Una fecha escrita parte por parte, en el orden del idioma."
+    },
     "time-field": {
       "name": "time-field",
       "what": "Una hora."
@@ -296,6 +300,7 @@
     }
   },
   "samples": {
+    "empty": "Vacío",
     "starredBy": "Sam lo ha destacado",
     "initial": "S",
     "star": "Destacar",

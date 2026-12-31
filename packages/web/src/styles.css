@@ -567,18 +567,22 @@
  * An end of the picked range is filled and edged as a chosen control and heavier, the days between are washed, today is
  * underlined and a refused day is struck through, so nothing rests on colour alone.
  */
+/* One part of a date or a time typed part by part (0179): its own target of at least 24px, with no caret in it. */
+@utility ir-part {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+  text-align: center;
+  caret-color: transparent;
+}
+
 @utility ir-days {
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0 var(--rule-width);
-  --ir-day-width: max(var(--tap-min), var(--day-size, var(--field-height)));
-  inline-size: calc(7 * var(--ir-day-width));
+  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))));
   max-inline-size: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  &:has(th[scope='row']) {
-    inline-size: calc(8 * var(--ir-day-width));
-  }
   & th {
     padding: 0 0 var(--space-1);
     font-weight: 400;
@@ -592,7 +596,7 @@
     border-radius: var(--day-radius, var(--radius-control));
   }
   /* A weekend is tinted only where the grid asks for it. What is picked or under a pointer is drawn over the tint. */
-  & :is(td, th)[data-ir-weekend] {
+  & [data-ir-weekend] {
     background-color: var(--day-weekend-surface, var(--highlight-surface));
   }
   & td[tabindex] {
@@ -606,9 +610,6 @@
     text-decoration-thickness: calc(var(--rule-width) * 2);
     text-underline-offset: 0.25em;
     box-shadow: inset 0 0 0 calc(var(--rule-width) * 2) var(--day-today-line, transparent);
-  }
-  & td[data-ir-out] {
-    color: var(--color-muted);
   }
   & td[data-ir-off='outside'] {
     color: var(--color-disabled);
