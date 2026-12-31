@@ -135,6 +135,47 @@ describe('a table', () => {
   });
 });
 
+describe('HTML that was drawn before', () => {
+  /** Puts a copy of what is drawn in its place, as a server's page arrives: the blocks in it wake over what is there. */
+  const again = async (page: Page): Promise<void> => {
+    await page.evaluate(() => {
+      const main = document.querySelector('main')!;
+      const html = main.innerHTML;
+      main.innerHTML = '';
+      main.insertAdjacentHTML('afterbegin', html);
+    });
+    await page.waitForTimeout(150);
+  };
+
+  test('a table with groups, spans, a detail row and a foot is taken over, not drawn twice', async () => {
+    const page = await open([
+      {
+        use: 'table',
+        props: { groupspans: '2', footspans: '2', detail: true, spans: [{ row: 1, column: 1, across: 2 }] },
+        text: { caption: 'Totals' },
+        slots: { groups: [words('Sales')], headers: [words('Units'), words('Value')], cells: ['all', 'more', '3', '4', 'less'].map(words), foot: [words('sum')] },
+      },
+    ]);
+    const shape = () => page.locator('ir-table table').evaluate(table => table.outerHTML.replace(/ (class|style|id|lang|data-ir-atom)="[^"]*"/g, ''));
+    const before = await shape();
+    await again(page);
+    expect(await shape()).toBe(before);
+    expect(await page.locator('ir-table table').count()).toBe(1);
+    await page.close();
+  });
+
+  test('a disclosure with a rank has one heading and one button, which works', async () => {
+    const page = await open([{ use: 'disclosure', props: { rank: 3 }, text: { summary: 'Delivery' }, slots: { body: [words('Inside')] } }]);
+    await again(page);
+    expect(await page.getByRole('heading', { level: 3 }).count()).toBe(1);
+    const button = page.getByRole('button', { name: 'Delivery' });
+    await button.click();
+    expect(await button.getAttribute('aria-expanded')).toBe('true');
+    expect(await page.getByText('Inside').isVisible()).toBe(true);
+    await page.close();
+  });
+});
+
 describe('several files', () => {
   const file = (name: string, size: number, mimeType = 'text/plain') => ({ name, mimeType, buffer: Buffer.alloc(size, 1) });
 

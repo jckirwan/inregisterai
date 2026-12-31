@@ -57,6 +57,7 @@
         "date-field": { "name": "string", "what": "string" },
         "time-field": { "name": "string", "what": "string" },
         "file-field": { "name": "string", "what": "string" },
+        "file-preview": { "name": "string", "what": "string" },
         "colour-field": { "name": "string", "what": "string" },
         "field-label": { "name": "string", "what": "string" },
         "field-hint": { "name": "string", "what": "string" },
@@ -1672,6 +1673,13 @@
                                       { "field-label": { "for": "atoms-file", "text": "@content.samples.file" } },
                                       { "file-field": { "field": "atoms-file", "name": "photo", "accept": "image/*" } }
                                     ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.file-preview.name",
+                                    "what": "@content.atoms.file-preview.what",
+                                    "children": [{ "file-preview": { "from": "atoms-file", "at": 0 } }]
                                   }
                                 },
                                 {

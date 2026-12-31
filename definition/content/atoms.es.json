@@ -134,6 +134,10 @@
       "name": "file-field",
       "what": "Elige un archivo para enviar."
     },
+    "file-preview": {
+      "name": "file-preview",
+      "what": "Una imagen pequeña de un archivo elegido."
+    },
     "colour-field": {
       "name": "colour-field",
       "what": "Elige un color."

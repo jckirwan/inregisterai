@@ -466,6 +466,8 @@ export class IrTable extends IrBlock {
     this.#groups = top.length > 1 ? inside(top[0]?.children ?? []) : [];
     this.#cells = inside(all.flatMap(row => [...row.children]));
     this.#foot = inside([...(this.#footer?.rows ?? [])].flatMap(row => [...row.children]));
+    // The list of spans reaches the table after it wakes, so until then they are read from what was drawn, and no cell moves.
+    if (this.spans === undefined) this.#spans = drawnSpans(rows, top[top.length - 1]?.children.length ?? 0);
     if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, table)).observe(table, { attributes: true, attributeFilter: ['role'] });
   }
 
@@ -707,6 +709,23 @@ export class IrTable extends IrBlock {
     }
     while (footer.rows.length > line) footer.lastElementChild?.remove();
   }
+}
+
+/** The cells of a drawn body that run across or down, as `spans` lists them. Nothing when none does. */
+function drawnSpans(rows: readonly HTMLTableRowElement[], columns: number): readonly object[] | undefined {
+  const found: object[] = [];
+  const covered = new Array<number>(columns).fill(0);
+  rows.forEach((row, line) => {
+    let at = 0;
+    for (const cell of row.cells) {
+      while ((covered[at] ?? 0) > 0) at += 1;
+      if (cell.colSpan > 1 || cell.rowSpan > 1) found.push({ row: line + 1, column: at + 1, across: cell.colSpan, down: cell.rowSpan });
+      covered.fill(cell.rowSpan, at, at + cell.colSpan);
+      at += cell.colSpan;
+    }
+    for (let column = 0; column < columns; column += 1) if ((covered[column] as number) > 0) covered[column] = (covered[column] as number) - 1;
+  });
+  return found.length > 0 ? found : undefined;
 }
 
 /** The cell at a place in a row, a `th` for the row where it heads it, made once and kept. */

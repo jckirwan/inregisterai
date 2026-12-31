@@ -22,8 +22,9 @@ export class IrFilePreview extends IrBlock {
 
   protected override update(): void {
     this.paint('ir:block ir:shrink-0');
-    const input = rootOf(this).getElementById(this.getAttribute('from') ?? '');
-    const file = input instanceof HTMLInputElement && input.type === 'file' ? input.files?.[this.count('at') ?? -1] : undefined;
+    // Asked of the element, not of a class of the browser's: a server's document has none.
+    const input = rootOf(this).getElementById(this.getAttribute('from') ?? '') as HTMLInputElement | null;
+    const file = input?.type === 'file' ? input.files?.[this.count('at') ?? -1] : undefined;
     if (file === this.#shown) return;
     this.#shown = file;
     if (file === undefined || !file.type.startsWith('image/')) {
