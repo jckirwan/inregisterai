@@ -18,6 +18,7 @@ A rebuild of other kits' components could not say how a calendar looks or behave
 
 - Each part is a spin button with its name from `Intl`, the keys of the ARIA Authoring Practices, typed figures that move on, and Backspace. A pasted date fills every part. A part can be edited, so a phone shows its keyboard of figures.
 - The order, the marks and the 12 or 24 hour clock come from the page's language and region. `order`, `hourcycle`, `seconds` and `step` are named choices, never a typed format.
+- Each part is as large as the brand's tap size, as anything a person presses is, so a long field wraps on a narrow screen. A use may name `tap`.
 - What is sent is a hidden input of the browser's own kind, so forms, `required`, `min`, `max` and reset work. The browser words what is wrong.
 - It needs an atom: no composition can take typed figures apart, and the browser's field cannot be drawn apart.
 

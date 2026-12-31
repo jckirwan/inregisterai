@@ -40,10 +40,11 @@
     "weeknumbers?": { "type": "boolean", "description": "A first column gives each week's number." },
     "months?": { "enum": ["1", "2"], "description": "How many months side by side." },
     "readonly?": { "type": "boolean", "description": "The days picked are shown and cannot be changed." },
-    "name?": {
+    "monthfield?": {
       "type": "string",
-      "description": "Starts the names of the two lists of the jump, so two calendars on a page differ."
+      "description": "The name of the list of months of the jump, such as arrive-month. Two calendars on a page differ."
     },
+    "yearfield?": { "type": "string", "description": "The name of the list of years of the jump, such as arrive-year." },
     "monthoptions?": {
       "type": "array",
       "items": {
@@ -71,7 +72,8 @@
     { "if": "weeknumbers", "needs": "weekheading", "why": "The column of week numbers must be named." },
     { "if": "monthoptions", "needs": "yearoptions", "why": "A jump needs a month and a year." },
     { "if": "yearoptions", "needs": "monthoptions", "why": "A jump needs a month and a year." },
-    { "if": "monthoptions", "needs": "name", "why": "The two lists need names of their own." },
+    { "if": "monthoptions", "needs": "monthfield", "why": "The two lists need names of their own." },
+    { "if": "monthoptions", "needs": "yearfield", "why": "The two lists need names of their own." },
     { "if": "monthoptions", "needs": "monthlabel", "why": "The list of months needs a label." },
     { "if": "monthoptions", "needs": "yearlabel", "why": "The list of years needs a label." },
     {
@@ -207,8 +209,8 @@
                     "children": [
                       {
                         "select": {
-                          "field": { "@props.name": "join", "with": "month", "between": "hyphen" },
-                          "name": { "@props.name": "join", "with": "month", "between": "hyphen" },
+                          "field": "@props.monthfield",
+                          "name": "@props.monthfield",
                           "value": "@local.monthofyear",
                           "labelplace": "inside",
                           "label": "@text.monthlabel",
@@ -232,8 +234,8 @@
                       },
                       {
                         "select": {
-                          "field": { "@props.name": "join", "with": "year", "between": "hyphen" },
-                          "name": { "@props.name": "join", "with": "year", "between": "hyphen" },
+                          "field": "@props.yearfield",
+                          "name": "@props.yearfield",
                           "value": "@local.year",
                           "labelplace": "inside",
                           "label": "@text.yearlabel",

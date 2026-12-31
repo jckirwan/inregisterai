@@ -110,8 +110,13 @@ export class IrSegmentField extends IrBlock {
     });
     this.#given = given;
     this.#told = this.#now();
-    const room = this.scaleStep('size', '');
-    group.className = `ir:flex ir:flex-wrap ir:items-center ir:tabular-nums ${FIELD_BASE} ir:py-ir-1 ${room === '' ? '' : this.looks(['size'])}`;
+    group.className = `ir:flex ir:flex-wrap ir:items-center ir:tabular-nums ${FIELD_BASE}`;
+    // The parts take the size of the group's words. A step, or a step per screen, takes the place of the body size.
+    const sized = this.looks(['size']).split(' ').filter(name => name !== '');
+    if (sized.length > 0) {
+      group.classList.remove('ir:text-ir-size-body');
+      group.classList.add(...sized);
+    }
     const field = this.getAttribute('field') ?? '';
     wireControl(group as unknown as HTMLInputElement, field);
     this.pass(group, 'aria-labelledby', field === '' ? null : labelId(field));
@@ -126,20 +131,23 @@ export class IrSegmentField extends IrBlock {
     this.#given = [];
     const group = document.createElement('div');
     group.setAttribute('role', 'group');
+    // A part is replaced by what is typed, so a caret in it would point at nothing.
+    group.style.setProperty('caret-color', 'transparent');
     const made: readonly Piece[] = layout(locale, this.#shape, this.getAttribute('order') ?? '');
     this.#order = made.flatMap(one => ('part' in one ? [one.part] : []));
     const names = new Intl.DisplayNames(locale, { type: 'dateTimeField' });
     this.#ends = Array.from({ length: two ? 2 : 1 }, (_, which) => {
       const box = document.createElement('div');
-      box.className = 'ir:flex ir:items-center';
+      box.className = 'ir:flex ir:flex-wrap ir:items-center';
       if (two) box.setAttribute('role', 'group');
       const segments = new Map<Part, HTMLElement>();
       for (const piece of made) {
         if ('mark' in piece) {
           const mark = document.createElement('span');
           mark.setAttribute('aria-hidden', 'true');
-          mark.className = 'ir:text-ir-muted ir:whitespace-pre';
-          mark.textContent = piece.mark;
+          mark.className = 'ir:text-ir-muted';
+          // Hard spaces: the parts are laid in a row, where a plain space at the edge of a box is not drawn.
+          mark.textContent = piece.mark.replaceAll(' ', '\u00a0');
           box.append(mark);
           continue;
         }
@@ -152,7 +160,8 @@ export class IrSegmentField extends IrBlock {
         segment.tabIndex = 0;
         segment.dataset['irSeg'] = piece.part;
         segment.dataset['irOf'] = String(which);
-        segment.className = 'ir:ir-part ir:ir-focus-inset ir:rounded-ir-control';
+        // A part is a target of the brand's tap size, as anything a person presses is (0029).
+        segment.className = 'ir:inline-flex ir:items-center ir:justify-center ir:min-w-ir-tap ir:min-h-ir-tap ir:ir-focus-inset ir:rounded-ir-control';
         segments.set(piece.part, segment);
         box.append(segment);
       }
@@ -195,12 +204,19 @@ export class IrSegmentField extends IrBlock {
     });
     group.addEventListener('paste', event => this.#onPaste(event));
     group.addEventListener('drop', event => event.preventDefault());
+    // A part can be edited only while a person is in it, so a phone shows its keyboard of figures, and no saved or
+    // server-drawn page holds an editable element (0170). It is made so before focus arrives, or a phone shows none.
+    group.addEventListener('pointerdown', event => this.#edit(event.target));
     group.addEventListener('focusin', event => {
+      this.#edit(event.target);
       this.#typed = '';
       const note = group.getAttribute('aria-describedby');
       this.pass(event.target as Element, 'aria-describedby', note);
     });
-    group.addEventListener('focusout', event => this.#settleDay(event.target));
+    group.addEventListener('focusout', event => {
+      this.#at(event.target)?.segment.removeAttribute('contenteditable');
+      this.#settleDay(event.target);
+    });
     // A press beside the parts goes to the first of them.
     group.addEventListener('click', event => {
       if (this.#at(event.target) === undefined) this.#focus(0);
@@ -239,6 +255,11 @@ export class IrSegmentField extends IrBlock {
     this.setText(this.#problem as Node, message);
     if (message !== '') this.#group?.setAttribute('aria-invalid', 'true');
     this.#tie();
+  }
+
+  #edit(target: EventTarget | null): void {
+    const segment = this.#at(target)?.segment;
+    if (segment !== undefined && !this.#fixed) segment.setAttribute('contenteditable', 'true');
   }
 
   get #fixed(): boolean {
@@ -285,7 +306,7 @@ export class IrSegmentField extends IrBlock {
         this.pass(segment, 'aria-readonly', fixed ? 'true' : null);
         this.pass(segment, 'aria-disabled', off ? 'true' : null);
         this.pass(segment, 'aria-required', this.flag('required') ? 'true' : null);
-        this.pass(segment, 'contenteditable', off || fixed ? null : 'true');
+        if (off || fixed) segment.removeAttribute('contenteditable');
       }
     }
   }
