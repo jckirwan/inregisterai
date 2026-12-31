@@ -14,10 +14,13 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * placeholder is picked, and lifted onto the border once there is a choice.
  * With `labelplace: raised` it stays lifted, whatever is picked.
  *
+ * With `multiple` it is the browser's standing list, `rows` choices tall, with `chosen` picked to start with. `change` then
+ * gives `value`, the first picked, and `values`, all of them.
+ *
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows'] as const;
 
   declare field: string;
   declare name: string;
@@ -27,6 +30,35 @@ export class IrSelect extends IrField<HTMLSelectElement> {
 
   /** The setting that says what is picked, and the way the page drawer shows it again after a save that did not work (0093). */
   readonly turns = 'value';
+
+  /** The `chosen` setting last put on the list, so what a person picked since is kept. */
+  #given: string | undefined;
+
+  protected override said(select: HTMLSelectElement): Readonly<Record<string, unknown>> {
+    return select.multiple ? { value: select.value, values: [...select.selectedOptions].map(one => one.value) } : super.said(select);
+  }
+
+  /** The `chosen` setting, as a list or as JSON in the attribute. */
+  #chosen(): readonly string[] {
+    let given: unknown = (this as unknown as { chosen: unknown }).chosen;
+    if (typeof given === 'string') {
+      try {
+        given = given.trim() === '' ? [] : (JSON.parse(given) as unknown);
+      } catch {
+        given = [];
+      }
+    }
+    return Array.isArray(given) ? given.map(String) : [];
+  }
+
+  #pick(select: HTMLSelectElement, values: readonly string[]): void {
+    for (const option of select.options) option.selected = values.includes(option.value);
+  }
+
+  override startAgain(): void {
+    if (this.flag('multiple')) this.#pick(this.control(), this.#chosen());
+    else super.startAgain();
+  }
 
   putBack(value: unknown): void {
     this.show(value);
@@ -79,11 +111,18 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     this.#watchChoices();
     this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const select = this.control();
+    const several = this.flag('multiple');
+    const picks = [...select.selectedOptions].map(one => one.value);
+    select.multiple = several;
+    this.pass(select, 'size', several ? this.count('rows') : null);
     const size = this.looks(['size']);
     select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    // A standing list is the browser's own, with no arrow and no room for one.
+    if (several) select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:cursor-pointer`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     const arrow = this.getAttribute('arrowicon') || 'down';
-    if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
+    if (several) this.#chevron?.remove();
+    else if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
       this.#chevron?.remove();
       this.#chevron = drawIcon(arrow);
       this.#chevron.classList.add('ir:pointer-events-none', 'ir:absolute', 'ir:end-ir-3', 'ir:top-1/2', 'ir:-translate-y-1/2', 'ir:text-ir-ink');
@@ -114,7 +153,14 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       this.forgetValue();
     }
     this.#drawn = true;
-    this.applyValue(select);
+    if (several) {
+      const given = JSON.stringify(this.#chosen());
+      this.#pick(select, given === this.#given ? picks : this.#chosen());
+      this.#given = given;
+    } else {
+      this.#given = undefined;
+      this.applyValue(select);
+    }
     const wrapped = this.labelPlace() === 'above' || this.querySelector('[data-ir-slot="start"], [data-ir-slot="end"]') !== null;
     let middle: HTMLElement = select;
     if (wrapped) {
@@ -123,12 +169,12 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       this.#mid.className = 'ir:relative ir:flex ir:min-w-0 ir:flex-1';
       if (!this.contains(this.#mid)) this.insertBefore(this.#mid, select.parentElement === this ? select : null);
       if (select.parentElement !== this.#mid) moveKept(this.#mid, select);
-      if (this.#chevron.parentElement !== this.#mid) this.#mid.append(this.#chevron);
+      if (!several && this.#chevron !== undefined && this.#chevron.parentElement !== this.#mid) this.#mid.append(this.#chevron);
       middle = this.#mid;
     } else if (this.#mid !== undefined && this.contains(this.#mid)) {
       // As it is drawn with neither: the select and its arrow straight in the block.
       moveKept(this, select, this.#mid);
-      this.append(this.#chevron);
+      if (!several && this.#chevron !== undefined) this.append(this.#chevron);
       this.#mid.remove();
     }
     if (this.furnish(select, middle)) select.className = inBox(select.className);

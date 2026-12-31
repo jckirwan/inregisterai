@@ -19,6 +19,16 @@
       "type": "string",
       "description": "The value of the option picked to start with. With \"\", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder."
     },
+    "multiple?": {
+      "type": "boolean",
+      "description": "Several choices may be picked, in the browser's own standing list. The change event gives them all in values, and a form sends them all. Say in a field-hint how to pick more than one, such as holding Control or Command."
+    },
+    "chosen?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "With multiple, the values of the choices picked to start with."
+    },
+    "rows?": { "type": "number", "description": "With multiple, how many choices show at once." },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "density?": "scale:density",
     "disabled?": {
@@ -47,6 +57,16 @@
     }
   },
   "together": [
+    { "if": "chosen", "needs": "multiple", "why": "One choice is given as value." },
+    { "if": "rows", "needs": "multiple", "why": "A list that drops down shows as many as fit." },
+    { "if": "multiple", "refuses": "value", "why": "Several choices are given as chosen." },
+    {
+      "if": "multiple",
+      "refuses": "placeholder",
+      "why": "A standing list shows its choices, with nothing to stand in their place."
+    },
+    { "if": "multiple", "refuses": "labelplace", "why": "A label inside would lie over the choices." },
+    { "if": "multiple", "refuses": "arrowicon", "why": "A standing list has no arrow." },
     {
       "if": "fullwidth",
       "needs": "maxwidth",
@@ -61,7 +81,7 @@
   ],
   "slots": ["options", "start", "end"],
   "children": "free",
-  "events": { "change": { "value": "string" } },
+  "events": { "change": { "value": "string", "values": ["string"] } },
   "text": {
     "label": {
       "shape": "plain",

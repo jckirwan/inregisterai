@@ -252,6 +252,11 @@ export abstract class IrField<C extends Control> extends IrBlock {
     return control.value;
   }
 
+  /** What the `change` event carries. */
+  protected said(control: C): Readonly<Record<string, unknown>> {
+    return { value: this.read(control) };
+  }
+
   /** Puts a new control into the block. What the page put at its ends stays; anything drawn before, such as a server's parts, goes. */
   protected place(control: C): void {
     for (const child of [...this.children]) if (!child.hasAttribute('data-ir-slot') && !child.hasAttribute('data-ir-field-box')) child.remove();
@@ -335,12 +340,13 @@ export abstract class IrField<C extends Control> extends IrBlock {
       made.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
-        const value = this.read(made);
+        const detail = this.said(made);
+        const value = detail['value'];
         // An emptied number field has no number to give.
         if (typeof value === 'number' && Number.isNaN(value)) return;
         this.earlier = this.#shown;
         this.#shown = made.value;
-        this.raise('change', { value });
+        this.raise('change', detail);
       });
       this.place(made);
       this.#control = made;

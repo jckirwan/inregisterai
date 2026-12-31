@@ -67,8 +67,11 @@ import { behaviour as tickRange } from './tick-range.ts';
 import { behaviour as timeLeft } from './time-left.ts';
 import { behaviour as toolbarRole } from './toolbar-role.ts';
 import { behaviour as treeKeys } from './tree-keys.ts';
+import { behaviour as checkOnLeave } from './check-on-leave.ts';
+import { behaviour as fieldHelper } from './field-helper.ts';
+import { behaviour as sendOnEnter } from './send-on-enter.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, listFiles, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, unpickFile, withinCount, openByItself, toolbarRole];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, listFiles, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, unpickFile, withinCount, openByItself, toolbarRole, checkOnLeave, fieldHelper, sendOnEnter];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

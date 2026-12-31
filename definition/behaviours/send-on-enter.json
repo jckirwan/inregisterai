@@ -1,0 +1,16 @@
+{
+  "name": "send-on-enter",
+  "kind": "behaviour",
+  "purpose": "For a field of several lines that writes a message. Enter sends its form and Shift with Enter makes a new line. An empty field sends nothing. Keep a button that submits beside it, for a keyboard with no Shift and for a person who does not know the keys.",
+  "aliases": ["enter-to-send", "chat-composer", "composer-keys"],
+  "targets": { "web": "../../packages/web/src/behaviours/send-on-enter.ts" },
+  "attachesTo": ["textarea"],
+  "reads": {
+    "notice": { "type": "handle", "description": "Words that say how the keys work, such as a field-hint, as @handle.name. They are read with the field." }
+  },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Enter sends and Shift with Enter makes a line.", "alternative": "A button that submits beside the field." },
+    { "criterion": "3.2.2", "name": "On Input", "how": "Typing sends nothing. Enter is the person asking for the send." },
+    { "criterion": "3.3.1", "name": "Error Identification", "how": "The form checks its fields before it sends, and says what does not fit." }
+  ]
+}

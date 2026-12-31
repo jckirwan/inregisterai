@@ -1,0 +1,31 @@
+{
+  "name": "checked-address",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A field for an email address that says it is wrong as soon as it is left.",
+  "aliases": ["validated-email", "email-checked-on-leave"],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Email\"." },
+    "wrong": { "shape": "plain", "required": true, "purpose": "What is said of a wrong address." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "children": [
+          {
+            "text-field": {
+              "name": "email",
+              "field": "email",
+              "kind": "email",
+              "label": "@text.label",
+              "invalid": "@text.wrong",
+              "behaviours": [{ "check-on-leave": { "error": "@handle.wrong" } }]
+            }
+          },
+          { "field-error": { "handle": "wrong", "for": "email" } }
+        ]
+      }
+    }
+  ]
+}

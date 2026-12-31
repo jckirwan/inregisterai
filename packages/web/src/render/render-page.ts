@@ -239,7 +239,7 @@ function changedSince(input: Control): boolean {
  * its controls held as they woke, for one that woke while another page was drawn.
  */
 export function keepTyped(target: HTMLElement, served = false, given?: Typed['values']): Typed {
-  const values = new Map<string, { value: string; checked: boolean | undefined }>();
+  const values = new Map<string, { value: string; checked: boolean | undefined; picked?: readonly string[] }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
     // A file control cannot be given its file back, so it is left alone.
@@ -250,7 +250,7 @@ export function keepTyped(target: HTMLElement, served = false, given?: Typed['va
     const checked = input instanceof HTMLInputElement ? input.checked : undefined;
     const woke = given?.get(key);
     if (served && (woke === undefined ? !changedSince(input) : woke.value === input.value && woke.checked === checked)) continue;
-    values.set(key, { value: input.value, checked });
+    values.set(key, { value: input.value, checked, ...(input instanceof HTMLSelectElement && input.multiple ? { picked: Array.from(input.selectedOptions, one => one.value) } : {}) });
   }
   return { values, focused };
 }
@@ -260,7 +260,8 @@ export function restoreTyped(target: HTMLElement, typed: Typed, newer?: WeakSet<
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
     if (kept !== undefined && newer?.has(input) !== true) {
-      input.value = kept.value;
+      if (kept.picked !== undefined && input instanceof HTMLSelectElement) for (const one of input.options) one.selected = kept.picked.includes(one.value);
+      else input.value = kept.value;
       if (input instanceof HTMLInputElement && kept.checked !== undefined) input.checked = kept.checked;
     }
     if (key === typed.focused) input.focus();
