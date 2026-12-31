@@ -97,7 +97,7 @@
     "colourValue": "Valeur de la couleur",
     "fillColour": "Couleur de fond",
     "lineColour": "Couleur de trait",
-    "colourPanel": "colour-panel",
+    "colourArea": "colour-area",
     "fieldLabel": "field-label",
     "fieldHint": "field-hint",
     "fieldError": "field-error",

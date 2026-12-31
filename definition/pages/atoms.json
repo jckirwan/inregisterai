@@ -62,7 +62,7 @@
         "file-field": { "name": "string", "what": "string" },
         "file-preview": { "name": "string", "what": "string" },
         "colour-field": { "name": "string", "what": "string" },
-        "colour-panel": { "name": "string", "what": "string", "hue": "string" },
+        "colour-area": { "name": "string", "what": "string", "hue": "string" },
         "field-label": { "name": "string", "what": "string" },
         "field-hint": { "name": "string", "what": "string" },
         "field-error": { "name": "string", "what": "string" },
@@ -1775,15 +1775,14 @@
                                 },
                                 {
                                   "atom-example": {
-                                    "name": "@content.atoms.colour-panel.name",
-                                    "what": "@content.atoms.colour-panel.what",
+                                    "name": "@content.atoms.colour-area.name",
+                                    "what": "@content.atoms.colour-area.what",
                                     "children": [
                                       {
-                                        "colour-panel": {
-                                          "name": "shade",
+                                        "colour-area": {
                                           "value": "\\#336699",
-                                          "parts": ["hue"],
-                                          "huelabel": "@content.atoms.colour-panel.hue"
+                                          "shape": "strip",
+                                          "label": "@content.atoms.colour-area.hue"
                                         }
                                       }
                                     ]

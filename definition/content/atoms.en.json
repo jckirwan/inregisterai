@@ -160,9 +160,9 @@
       "name": "colour-field",
       "what": "Pick a colour."
     },
-    "colour-panel": {
-      "name": "colour-panel",
-      "what": "A colour from sliders and typed words.",
+    "colour-area": {
+      "name": "colour-area",
+      "what": "One way of picking part of a colour.",
       "hue": "Hue"
     },
     "field-label": {

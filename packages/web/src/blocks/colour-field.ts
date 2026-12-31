@@ -1,3 +1,4 @@
+import { readColour, writeColour } from '../colour.ts';
 import { reflect } from './base.ts';
 import { IrInputField } from './field.ts';
 
@@ -13,6 +14,18 @@ export class IrColourField extends IrInputField {
   declare value: string;
 
   protected override readonly type = 'color';
+  #read: string | null = null;
+
+  /** The browser's control takes six hex digits only, so a colour written another way, such as hsl(), is turned into them. */
+  protected override applyValue(input: HTMLInputElement): void {
+    super.applyValue(input);
+    const value = this.getAttribute('value');
+    if (value === this.#read) return;
+    this.#read = value;
+    const found = value === null ? undefined : readColour(value);
+    if (found !== undefined) this.show(writeColour(found, 'hex'));
+  }
+
   protected override dress(input: HTMLInputElement): void {
     input.classList.add(...this.looks(['controlsize']).split(' ').filter(name => name !== ''));
   }

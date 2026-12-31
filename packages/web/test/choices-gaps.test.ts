@@ -9,7 +9,7 @@ interface Seen {
   star: { marks: number };
   toggled: { words: string[]; ring: boolean };
   slider: { value: string; paint: string };
-  panel: { sent: string; hue: string; swatches: number };
+  panel: { now: string; controls: number; bad: string; system: string };
 }
 
 let seen: Seen;
@@ -29,7 +29,7 @@ describe('choices, sliders and colours', () => {
   test('a symbol stands for the box, empty and filled', () => expect(seen.star.marks).toBe(2));
   test('a switch holds its words and draws its knob as asked', () => expect(seen.toggled).toEqual({ words: ['On', 'Off'], ring: true }));
   test('Shift with an arrow takes the larger step, and nofill paints the rail alone', () => expect(seen.slider).toEqual({ value: '30', paint: 'var(--slider-rail)' }));
-  test('a colour panel sends the value as asked and draws only colours it can read', () => expect(seen.panel).toEqual({ sent: 'rgb(51, 102, 153)', hue: '210°', swatches: 1 }));
+  test('a colour area is one slider, says bad words and hands the browser control six digits', () => expect(seen.panel).toEqual({ now: '210°', controls: 0, bad: 'Not a colour', system: '#336699' }));
 
   test('a colour is read and written, and other words are no colour', () => {
     const colour = readColour('#33669980');

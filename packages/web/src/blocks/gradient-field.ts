@@ -13,42 +13,60 @@ interface Stop {
 /** A gradient needs two colours. */
 const LEAST = 2;
 
+/** The two stops of one nobody has given: the darkest and the lightest. */
+const ends = (): readonly { at: number; colour: string }[] => [
+  { at: 0, colour: writeColour({ h: 0, s: 0, v: 0, a: 1 }, 'hex') },
+  { at: 100, colour: writeColour({ h: 0, s: 0, v: 1, a: 1 }, 'hex') },
+];
+
+/** A colour as this block writes it, or nothing where the words are none. */
+function written(words: unknown): string | undefined {
+  const found = typeof words === 'string' ? readColour(words) : undefined;
+  return found === undefined ? undefined : writeColour(found, found.a < 1 ? 'hexa' : 'hex');
+}
+
 /**
- * `ir-gradient-field`: the colour stops of a gradient, added, moved and removed (0214). Props: `field`, `name`, `value`, `colour`,
- * `disabled`, `reason`, `readonly`. Text slots: `label`, `stoplabel`, `addlabel`, `removelabel`. Events: `change` with
- * `{ value, stops }`, `pick` with `{ colour }`.
+ * `ir-gradient-field`: the colour stops of a gradient on one track (0214). Props: `field`, `value`, `colour`, `disabled`,
+ * `reason`, `readonly`. Text slots: `label`, `stoplabel`. Events: `change` and `pick`, each with `{ value, stops, key, colour, more }`.
  *
- * Each stop is one of the browser's own sliders under a strip that shows the gradient, so arrows, Home, End and Page keys move it
- * and nothing needs a drag. The stop last focused or pressed is the one in hand; `colour` paints it, so a `colour-panel` beside
- * it picks its colour. Colours are read as numbers and never taken as written.
+ * Each stop is a slider of the ARIA Authoring Practices on the track: arrows, Page keys, Home and End move it, Insert adds one in
+ * the widest gap and Delete takes it away. One press on the track moves the stop in hand, so nothing needs a drag. The buttons
+ * that add and remove, the colour picker and the words a form sends are other blocks, joined by the `gradient-editor` recipe:
+ * `more` is the list holding the stop an add would make, and `key` names the stop in hand.
  */
 export class IrGradientField extends IrBlock {
-  static readonly observedAttributes = ['field', 'name', 'value', 'colour', 'disabled', 'reason', 'readonly', 'label', 'stoplabel', 'addlabel', 'removelabel'] as const;
+  static readonly observedAttributes = ['field', 'value', 'colour', 'disabled', 'reason', 'readonly', 'label', 'stoplabel'] as const;
 
   declare value: unknown;
   declare colour: string;
 
   #stops: Stop[] = [];
   #held = '';
-  #made = 0;
+  #count = 0;
   #given: string | undefined;
   #painted: string | null = null;
-  #set: HTMLFieldSetElement | undefined;
-  #legend: HTMLElement | undefined;
-  #strip: HTMLElement | undefined;
-  #rows: HTMLElement | undefined;
-  #add: HTMLButtonElement | undefined;
-  #sent: HTMLInputElement | undefined;
-
-  #word(name: string): string {
-    return this.getAttribute(name) ?? '';
-  }
+  #track: HTMLElement | undefined;
 
   #locked(): boolean {
     return this.flag('readonly') || this.flag('disabled');
   }
 
-  #take(given: unknown): void {
+  #ordered(of: readonly Stop[] = this.#stops): Stop[] {
+    return [...of].sort((one, two) => one.at - two.at);
+  }
+
+  #nextKey(): string {
+    do this.#count += 1;
+    while (this.#stops.some(stop => stop.key === `s${this.#count}`));
+    return `s${this.#count}`;
+  }
+
+  #words(): string {
+    return this.#ordered().map(one => `${one.colour} ${one.at}`).join(', ');
+  }
+
+  /** The stops the page gives. True where they are not the ones held already. */
+  #take(given: unknown): boolean {
     let list: unknown = given;
     if (typeof list === 'string') {
       try {
@@ -59,185 +77,197 @@ export class IrGradientField extends IrBlock {
       }
     }
     const read = (Array.isArray(list) ? list : []).flatMap(one => {
-      const { at, colour } = (one ?? {}) as { at?: unknown; colour?: unknown };
-      const found = typeof colour === 'string' ? readColour(colour) : undefined;
-      return found === undefined ? [] : [{ at: Math.min(100, Math.max(0, Math.round(Number(at) || 0))), colour: writeColour(found, found.a < 1 ? 'hexa' : 'hex') }];
+      const { at, colour, key } = (one ?? {}) as { at?: unknown; colour?: unknown; key?: unknown };
+      const found = written(colour);
+      return found === undefined ? [] : [{ at: Math.min(100, Math.max(0, Math.round(Number(at) || 0))), colour: found, key: typeof key === 'string' ? key : '' }];
     });
-    if (read.length < LEAST) read.splice(0, read.length, { at: 0, colour: '#000000' }, { at: 100, colour: '#ffffff' });
-    this.#stops = read.map(one => ({ ...one, key: `${(this.#made += 1)}` }));
-    this.#held = this.#stops[0]?.key ?? '';
+    // Fewer than two is no gradient: what is held stays, and the page is told again.
+    if (read.length < LEAST && this.#stops.length >= LEAST) return true;
+    const before = this.#words();
+    const held = this.#ordered().findIndex(stop => stop.key === this.#held);
+    const known = new Set(this.#stops.map(stop => stop.key));
+    this.#stops = [];
+    for (const one of read.length < LEAST ? ends().map(end => ({ ...end, key: '' })) : read) this.#stops.push({ ...one, key: /^[a-z0-9-]+$/i.test(one.key) && !this.#stops.some(stop => stop.key === one.key) ? one.key : this.#nextKey() });
+    const added = known.size === 0 ? undefined : this.#stops.find(stop => !known.has(stop.key));
+    const stays = this.#stops.find(stop => stop.key === this.#held);
+    this.#held = (added ?? stays ?? this.#ordered()[Math.max(0, Math.min(held, this.#stops.length - 1))] as Stop).key;
+    return before !== this.#words();
   }
 
-  #ordered(): Stop[] {
-    return [...this.#stops].sort((one, two) => one.at - two.at);
+  /** The stop an add would make: half way along the widest gap, in the colour half way between. */
+  #between(): Stop {
+    const order = this.#ordered();
+    let [low, high] = [order[0] as Stop, order[1] as Stop];
+    for (let at = 1; at < order.length - 1; at += 1) if ((order[at + 1] as Stop).at - (order[at] as Stop).at > high.at - low.at) [low, high] = [order[at] as Stop, order[at + 1] as Stop];
+    const half = (part: number): number => Math.round((parseInt(low.colour.slice(1 + part * 2, 3 + part * 2), 16) + parseInt(high.colour.slice(1 + part * 2, 3 + part * 2), 16)) / 2);
+    const colour = `#${[0, 1, 2].map(part => half(part).toString(16).padStart(2, '0')).join('')}`;
+    let key = 1;
+    while (this.#stops.some(stop => stop.key === `n${key}`)) key += 1;
+    return { at: Math.round((low.at + high.at) / 2), colour, key: `n${key}` };
   }
 
-  #tell(): void {
-    const stops = this.#ordered().map(({ at, colour }) => ({ at, colour }));
-    this.raise('change', { value: stops.map(one => `${one.colour} ${one.at}`).join(', '), stops });
+  #tell(event: 'change' | 'pick'): void {
+    const stops = this.#ordered().map(({ at, colour, key }) => ({ at, colour, key }));
+    const colour = this.#stops.find(stop => stop.key === this.#held)?.colour ?? '';
+    this.raise(event, { value: this.#words(), stops, key: this.#held, colour, more: [this.#between()] });
   }
 
   #hold(stop: Stop): void {
     if (this.#held === stop.key) return;
     this.#held = stop.key;
     this.#paint();
-    this.raise('pick', { colour: stop.colour });
+    this.#tell('pick');
   }
 
-  /** A new stop in the widest gap, in the colour half way along it. */
-  #append(): void {
+  #thumbOf(key: string): HTMLElement | null {
+    return this.#track?.querySelector<HTMLElement>(`[data-ir-stop="${key}"]`) ?? null;
+  }
+
+  #move(stop: Stop, at: number): void {
+    stop.at = Math.min(100, Math.max(0, Math.round(at)));
+    this.#paint();
+  }
+
+  #key(stop: Stop, event: KeyboardEvent): void {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+    const to: Partial<Record<string, number>> = { ArrowRight: stop.at + 1, ArrowUp: stop.at + 1, ArrowLeft: stop.at - 1, ArrowDown: stop.at - 1, PageUp: stop.at + 10, PageDown: stop.at - 10, Home: 0, End: 100 };
+    const found = to[event.key];
+    if (found === undefined && !['Insert', 'Delete', 'Backspace'].includes(event.key)) return;
+    event.preventDefault();
     if (this.#locked()) return;
-    const order = this.#ordered();
-    let [low, high] = [order[0] as Stop, order[1] as Stop];
-    for (let at = 1; at < order.length - 1; at += 1) if ((order[at + 1] as Stop).at - (order[at] as Stop).at > high.at - low.at) [low, high] = [order[at] as Stop, order[at + 1] as Stop];
-    const [one, two] = [readColour(low.colour), readColour(high.colour)];
-    const half = (from: string, to: string): string => Array.from({ length: 3 }, (_, part) => Math.round((parseInt(from.slice(1 + part * 2, 3 + part * 2), 16) + parseInt(to.slice(1 + part * 2, 3 + part * 2), 16)) / 2).toString(16).padStart(2, '0')).join('');
-    const colour = one !== undefined && two !== undefined ? `#${half(writeColour(one, 'hex'), writeColour(two, 'hex'))}` : low.colour;
-    const stop = { at: Math.round((low.at + high.at) / 2), colour, key: `${(this.#made += 1)}` };
-    this.#stops.push(stop);
-    this.#hold(stop);
+    if (found !== undefined) {
+      this.#move(stop, event.shiftKey && event.key.startsWith('Arrow') ? stop.at + (found - stop.at) * 10 : found);
+      return this.#tell('change');
+    }
+    if (event.key === 'Insert') {
+      const made = this.#between();
+      const added = { ...made, key: this.#nextKey() };
+      this.#stops.push(added);
+      this.#held = added.key;
+    } else {
+      if (this.#stops.length <= LEAST) return;
+      const at = this.#ordered().indexOf(stop);
+      this.#stops.splice(this.#stops.indexOf(stop), 1);
+      this.#held = (this.#ordered()[Math.min(at, this.#stops.length - 1)] as Stop).key;
+    }
     this.#paint();
-    this.#rows?.querySelector<HTMLInputElement>(`[data-ir-stop="${stop.key}"] input`)?.focus();
-    this.#tell();
-  }
-
-  #remove(stop: Stop): void {
-    if (this.#locked() || this.#stops.length <= LEAST) return;
-    const at = this.#stops.indexOf(stop);
-    this.#stops.splice(at, 1);
-    const next = this.#stops[Math.min(at, this.#stops.length - 1)] as Stop;
-    this.#hold(next);
-    this.#paint();
-    // Focus goes to the stop beside the one taken away, never lost with it.
-    this.#rows?.querySelector<HTMLInputElement>(`[data-ir-stop="${next.key}"] input`)?.focus();
-    this.#tell();
-  }
-
-  #button(): HTMLButtonElement {
-    const button = document.createElement('button');
-    button.type = 'button';
-    button.className = 'ir:ir-focus ir:ir-frame-tier ir:min-h-ir-tap ir:min-w-ir-tap ir:cursor-pointer ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-3 ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
-    return button;
-  }
-
-  #row(stop: Stop): HTMLElement {
-    const row = document.createElement('div');
-    row.dataset['irStop'] = stop.key;
-    row.className = 'ir:flex ir:items-center ir:gap-ir-2';
-    const input = document.createElement('input');
-    input.type = 'range';
-    input.min = '0';
-    input.max = '100';
-    input.step = '1';
-    input.className = 'ir:ir-focus ir:ir-slider ir:min-h-ir-tap ir:flex-1 ir:min-w-0';
-    input.addEventListener('focus', () => this.#hold(stop));
-    input.addEventListener('pointerdown', () => this.#hold(stop));
-    input.addEventListener('input', event => {
-      event.stopPropagation();
-      if (!this.#locked()) stop.at = input.valueAsNumber;
-      this.#paint();
-    });
-    input.addEventListener('change', event => {
-      event.stopPropagation();
-      if (!this.#locked()) this.#tell();
-    });
-    const off = this.#button();
-    off.addEventListener('click', () => this.#remove(stop));
-    row.append(input, off);
-    return row;
+    // Focus goes to the stop added, or the one beside the one taken away, never lost with it.
+    this.#thumbOf(this.#held)?.focus();
+    this.#tell('change');
   }
 
   #build(): void {
-    const set = document.createElement('fieldset');
-    set.className = 'ir:m-0 ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:border-0 ir:p-0';
-    const legend = document.createElement('legend');
-    legend.className = 'ir:p-0 ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
-    const strip = document.createElement('span');
-    strip.setAttribute('aria-hidden', 'true');
-    // The strip and the sliders run the same way in every language, as a colour square does.
-    strip.dir = 'ltr';
-    strip.className = 'ir:block ir:min-h-ir-tap ir:rounded-ir-control';
-    const rows = document.createElement('div');
-    rows.dir = 'ltr';
-    rows.className = 'ir:flex ir:flex-col ir:gap-ir-1';
-    const add = this.#button();
-    add.classList.add('ir:self-start');
-    add.addEventListener('click', () => this.#append());
-    const sent = document.createElement('input');
-    sent.type = 'hidden';
-    set.append(legend, strip, rows, add, sent);
-    [this.#set, this.#legend, this.#strip, this.#rows, this.#add, this.#sent] = [set, legend, strip, rows, add, sent];
-    this.replaceChildren(set);
-    this.closest('form')?.addEventListener('reset', () => {
-      this.#given = undefined;
-      queueMicrotask(() => this.update());
+    const track = document.createElement('div');
+    track.setAttribute('role', 'group');
+    track.setAttribute('data-ir-track', '');
+    // The track runs the same way in every language, as a colour square does.
+    track.dir = 'ltr';
+    track.className = 'ir:min-h-ir-tap ir:rounded-ir-control';
+    let pressed: Stop | undefined;
+    const along = (event: PointerEvent): number => {
+      const box = track.getBoundingClientRect();
+      return ((event.clientX - box.left) / box.width) * 100;
+    };
+    track.addEventListener('pointerdown', event => {
+      if (event.button !== 0) return;
+      const key = (event.target as Element).closest<HTMLElement>('[data-ir-stop]')?.dataset['irStop'];
+      const on = this.#stops.find(stop => stop.key === key);
+      if (on !== undefined) this.#hold(on);
+      pressed = this.#locked() ? undefined : (on ?? this.#stops.find(stop => stop.key === this.#held));
+      if (pressed === undefined) return;
+      event.preventDefault();
+      track.setPointerCapture?.(event.pointerId);
+      this.#thumbOf(pressed.key)?.focus({ preventScroll: true });
+      // A press beside the stops brings the one in hand there; a press on a stop only takes it.
+      if (on === undefined) this.#move(pressed, along(event));
     });
+    track.addEventListener('pointermove', event => {
+      if (pressed !== undefined) this.#move(pressed, along(event));
+    });
+    track.addEventListener('pointerup', () => {
+      if (pressed === undefined) return;
+      pressed = undefined;
+      this.#tell('change');
+    });
+    track.addEventListener('pointercancel', () => (pressed = undefined));
+    this.#track = track;
+    this.prepend(track);
+  }
+
+  /** Tab goes along the track. The thumb in focus is not moved, since that would take its focus: the others go round it. */
+  #sort(thumbs: readonly HTMLElement[]): void {
+    const track = this.#track as HTMLElement;
+    if (thumbs.every((thumb, at) => track.children[at] === thumb)) return;
+    const focus = thumbs.indexOf(this.ownerDocument.activeElement as HTMLElement);
+    for (const thumb of thumbs.slice(0, Math.max(0, focus))) track.insertBefore(thumb, thumbs[focus] as HTMLElement);
+    for (const thumb of thumbs.slice(focus + 1)) track.append(thumb);
   }
 
   #paint(): void {
-    const rows = this.#rows as HTMLElement;
+    const track = this.#track as HTMLElement;
     const order = this.#ordered();
-    this.#strip?.style.setProperty('background', `linear-gradient(to right, ${order.map(one => `${one.colour} ${one.at}%`).join(', ')})`);
-    for (const row of [...rows.children] as HTMLElement[]) if (!this.#stops.some(stop => stop.key === row.dataset['irStop'])) row.remove();
-    this.#stops.forEach((stop, at) => {
-      let row = rows.querySelector<HTMLElement>(`:scope > [data-ir-stop="${stop.key}"]`);
-      if (row === null) {
-        row = this.#row(stop);
-        rows.append(row);
+    track.style.background = `linear-gradient(to right, ${order.map(one => `${one.colour} ${one.at}%`).join(', ')})`;
+    for (const thumb of [...track.children] as HTMLElement[]) if (!this.#stops.some(stop => stop.key === thumb.dataset['irStop'])) thumb.remove();
+    order.forEach((stop, at) => {
+      let thumb = this.#thumbOf(stop.key);
+      if (thumb === null) {
+        thumb = document.createElement('span');
+        thumb.dataset['irStop'] = stop.key;
+        thumb.tabIndex = 0;
+        thumb.setAttribute('role', 'slider');
+        thumb.className = 'ir:ir-focus';
+        thumb.addEventListener('focus', () => {
+          const now = this.#stops.find(one => one.key === stop.key);
+          if (now !== undefined) this.#hold(now);
+        });
+        thumb.addEventListener('keydown', event => {
+          const now = this.#stops.find(one => one.key === stop.key);
+          if (now !== undefined) this.#key(now, event);
+        });
+        track.append(thumb);
       }
-      const input = row.firstElementChild as HTMLInputElement;
-      const off = row.lastElementChild as HTMLButtonElement;
-      const name = `${this.#word('stoplabel')} ${new Intl.NumberFormat(this.locale()).format(at + 1)}`;
-      if (input.valueAsNumber !== stop.at) input.value = String(stop.at);
-      input.setAttribute('aria-label', name);
-      input.setAttribute('aria-valuetext', `${stop.at}%, ${stop.colour}`);
-      input.setAttribute('aria-readonly', String(this.flag('readonly')));
-      // The stop in hand is said and drawn: a ring round its row, not a colour alone.
-      if (stop.key === this.#held) row.setAttribute('data-ir-held', '');
-      else row.removeAttribute('data-ir-held');
-      input.setAttribute('aria-current', String(stop.key === this.#held));
-      row.classList.toggle('ir:outline', stop.key === this.#held);
-      input.style.setProperty('--ir-range', 'transparent');
-      input.style.setProperty('--slider-thumb-surface', stop.colour);
-      input.style.setProperty('--slider-thumb-hover', stop.colour);
-      off.textContent = this.#word('removelabel');
-      off.setAttribute('aria-label', `${this.#word('removelabel')} ${name}`);
-      // With two left there is nothing to take away, so no button is drawn.
-      off.hidden = this.#stops.length <= LEAST || this.#locked();
+      thumb.style.insetInlineStart = `${stop.at}%`;
+      thumb.style.setProperty('--ir-colour', stop.colour);
+      thumb.setAttribute('aria-label', `${this.getAttribute('stoplabel') ?? ''} ${new Intl.NumberFormat(this.locale()).format(at + 1)}`);
+      thumb.setAttribute('aria-valuemin', '0');
+      thumb.setAttribute('aria-valuemax', '100');
+      thumb.setAttribute('aria-valuenow', String(stop.at));
+      thumb.setAttribute('aria-valuetext', `${stop.at}%, ${stop.colour}`);
+      thumb.setAttribute('aria-readonly', String(this.flag('readonly')));
+      thumb.setAttribute('aria-disabled', String(this.flag('disabled')));
+      // The stop in hand is said, and drawn larger: not by colour alone.
+      thumb.setAttribute('aria-current', String(stop.key === this.#held));
     });
-    const add = this.#add as HTMLButtonElement;
-    add.textContent = this.#word('addlabel');
-    add.hidden = this.flag('readonly');
-    const sent = this.#sent as HTMLInputElement;
-    sent.name = this.#word('name');
-    sent.value = order.map(one => `${one.colour} ${one.at}`).join(', ');
-    sent.disabled = this.flag('disabled');
+    this.#sort(order.map(stop => this.#thumbOf(stop.key) as HTMLElement));
   }
 
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
-    if (this.#set === undefined) this.#build();
+    if (this.#track === undefined || this.#track.parentElement !== this) this.#build();
+    const track = this.#track as HTMLElement;
     const given = this.getAttribute('value') ?? JSON.stringify(this.value ?? []);
+    const first = this.#given === undefined;
+    let changed = false;
     if (given !== this.#given) {
       this.#given = given;
-      this.#take(given);
+      changed = this.#take(given) && !first;
     }
     const colour = this.getAttribute('colour');
-    let painted = false;
     if (colour !== this.#painted) {
       this.#painted = colour;
-      const found = colour === null ? undefined : readColour(colour);
       const stop = this.#stops.find(one => one.key === this.#held);
-      const next = found === undefined ? undefined : writeColour(found, found.a < 1 ? 'hexa' : 'hex');
+      const next = written(colour);
       if (stop !== undefined && next !== undefined && next !== stop.colour && !this.#locked()) {
         stop.colour = next;
-        painted = true;
+        changed = true;
       }
     }
-    (this.#legend as HTMLElement).textContent = this.#word('label');
+    track.setAttribute('aria-label', this.getAttribute('label') ?? '');
     this.#paint();
-    wireControl(this.#set as HTMLFieldSetElement, this.#word('field'));
-    if (painted) queueMicrotask(() => this.#tell());
+    wireControl(track, this.getAttribute('field') ?? '');
+    // What is beside it learns the stop in hand and the words once, without a person having to touch it.
+    if (changed) queueMicrotask(() => this.#tell('change'));
+    else if (first) queueMicrotask(() => this.#tell('pick'));
   }
 }
 

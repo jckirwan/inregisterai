@@ -62,9 +62,9 @@ const seen: Record<string, unknown> = {};
 
 {
   const dial = await make('ir-dial', { field: 'angle', name: 'angle', label: 'Angle', max: '359', wrap: 'true', value: '359' });
-  const face = dial.querySelector('[role=slider]') as HTMLElement;
+  const face = dial.querySelector('input[type=range]') as HTMLElement;
   press(face, 'ArrowRight');
-  seen['dial'] = { now: face.getAttribute('aria-valuenow'), name: face.getAttribute('aria-label'), sent: (dial.querySelector('input') as HTMLInputElement).value, heard: [...heard] };
+  seen['dial'] = { now: (face as HTMLInputElement).value, name: face.getAttribute('aria-label'), sent: (dial.querySelector('input') as HTMLInputElement).value, heard: [...heard] };
 }
 
 console.log(JSON.stringify(seen));

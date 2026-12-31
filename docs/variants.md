@@ -96,12 +96,12 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `busy` | Its size and thickness are steps, and its marks are one closed `look`. No kit has a named set of those. |
 | `code-sample` | The brand draws it, and the card has no look to set. |
 | `colour-field` | The browser draws it. Its one setting is its tap size, which the steps name already. |
-| `colour-panel` | Which parts it shows is what is asked for, not a look. Its one size is a step already. |
+| `colour-area` | Its shape says which part of a colour it picks, not how it looks. |
 | `columns` | It sets room and place, which belong to the page that lays them out. |
 | `container` | It sets a width and room, which belong to the page. |
 | `data-tree` | Its looks are the ones of the field it opens from, and `layout` and `density` are each one step. A named set would only rename them. |
 | `day-grid` | The brand draws the days. Its one setting is its tap size, which the steps name already. |
-| `dial` | It has one closed `look` for what it is, a ring, hues or a clock. No kit has a named set of those. |
+| `dial` | It has one closed `look` for what it is, a ring or a clock. No kit has a named set of those. |
 | `disclosure` | The brand draws its words, its arrow and its room. Its one setting is its tap size. |
 | `embed` | What it shows is another site's. Its shape and corner are the steps already. |
 | `field-error` | The brand draws every error alike, so a person knows one at sight. |

@@ -805,6 +805,11 @@
     mask: radial-gradient(farthest-side, #0000 calc(100% - var(--space-1) * 4), #000 calc(100% - var(--space-1) * 4 + 1px));
     forced-color-adjust: none;
   }
+  /* The face shows the focus of the range input inside it. */
+  &:has(:focus-visible) {
+    outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
+    outline-offset: 2px;
+  }
   &[data-ir-off] {
     color: var(--color-disabled);
     cursor: not-allowed;
@@ -5230,23 +5235,11 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 }
 
 /*
- * The parts of a colour panel (0195): a column of the area, the sliders and the rest. The colours drawn are the value's own,
- * set by the block as custom properties. Black and white here are the two ends of a colour, not a look. A chosen swatch has a
- * ring and a tick, so it never rests on colour.
+ * A colour area and the stops of a gradient (0214). The colours drawn are the value's own, set by the block as custom
+ * properties. Black and white here are the two ends of a colour, not a look. Each handle is a tap target across.
  */
-[data-ir-panel] {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  min-inline-size: min(16rem, 100%);
-}
-[data-ir-opens] {
-  display: inline-block;
-}
-@utility ir-colour-track {
+ir-colour-area {
   --ir-checks: repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
-  --slider-thumb-ring: var(--color-text);
-  --slider-thumb-ring-width: 2px;
 }
 [data-ir-area] {
   position: relative;
@@ -5259,7 +5252,22 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   touch-action: none;
   forced-color-adjust: none;
 }
-[data-ir-knob] {
+[data-ir-strip],
+[data-ir-track] {
+  position: relative;
+  display: block;
+  min-block-size: var(--tap-min);
+  margin-inline: calc(var(--tap-min) / 2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  touch-action: none;
+  forced-color-adjust: none;
+}
+[data-ir-strip] > [role='slider'] {
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+}
+[data-ir-knob],
+[data-ir-track] > [data-ir-stop] {
   position: absolute;
   box-sizing: border-box;
   inline-size: var(--tap-min);
@@ -5270,27 +5278,30 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   box-shadow: 0 0 0 1px black;
   background: var(--ir-colour);
 }
-[data-ir-swatches] {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  & > label {
-    position: relative;
-    display: inline-flex;
-    cursor: pointer;
-  }
-  & input:checked + [data-ir-chip] {
-    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--pick-line);
-  }
-  & input:checked + [data-ir-chip]::after {
-    content: "\2713";
-    color: var(--ir-mark);
-    font-weight: 700;
-  }
-  & input:focus-visible + [data-ir-chip] {
-    outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
-    outline-offset: 5px;
-  }
+[data-ir-strip] [data-ir-knob],
+[data-ir-track] > [data-ir-stop] {
+  inset-block-start: 50%;
+}
+/* The knob of a strip is drawn over its slider and lets the press through. */
+[data-ir-strip] [data-ir-knob] {
+  pointer-events: none;
+}
+/* The stop in hand is larger and has a second ring: not told by colour alone. */
+[data-ir-track] > [data-ir-stop][aria-current='true'] {
+  scale: 1.25;
+  box-shadow:
+    0 0 0 1px black,
+    0 0 0 3px var(--color-surface),
+    0 0 0 5px var(--color-text);
+}
+ir-colour-area [data-ir-chip] {
+  display: inline-block;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  border-radius: calc(var(--radius-control) * 99);
+  background: linear-gradient(var(--ir-colour), var(--ir-colour)), var(--ir-checks);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+  forced-color-adjust: none;
 }
 [data-ir-chip] {
   display: inline-flex;

@@ -105,7 +105,7 @@
         "colourValue": "string",
         "fillColour": "string",
         "lineColour": "string",
-        "colourPanel": "string",
+        "colourArea": "string",
         "fieldLabel": "string",
         "fieldHint": "string",
         "fieldError": "string",
@@ -1979,14 +1979,10 @@
                                               }
                                             },
                                             {
-                                              "dial": {
+                                              "colour-area": {
                                                 "field": "am-dial-u",
-                                                "name": "am-hue",
-                                                "value": 200,
-                                                "max": 359,
-                                                "look": "hues",
-                                                "wrap": true,
-                                                "width": "card",
+                                                "value": "\\#2299dd",
+                                                "shape": "ring",
                                                 "label": "@content.w.hue"
                                               }
                                             },
@@ -2289,56 +2285,33 @@
                                           "gap": 3,
                                           "children": [
                                             {
-                                              "heading": {
-                                                "rank": 3,
-                                                "size": "small",
-                                                "text": "@content.w.colourPanel"
-                                              }
+                                              "heading": { "rank": 3, "size": "small", "text": "@content.w.colourArea" }
                                             },
                                             {
-                                              "colour-panel": {
-                                                "name": "am-panel",
+                                              "colour-area": {
+                                                "field": "am-panel",
                                                 "value": "\\#336699cc",
                                                 "format": "hexa",
-                                                "parts": ["area", "hue", "alpha", "typed"],
-                                                "swatches": "@content.d.swatches",
-                                                "field": "am-panel",
-                                                "label": "@content.w.fillColour",
-                                                "arealabel": "@content.w.saturationAndBrightness",
-                                                "huelabel": "@content.w.hue",
-                                                "alphalabel": "@content.w.opacity",
-                                                "typedlabel": "@content.w.colourValue",
-                                                "badwords": "@content.w.checkThisValue"
+                                                "label": "@content.w.saturationAndBrightness",
+                                                "saturationlabel": "@content.w.saturationAndBrightness",
+                                                "brightnesslabel": "@content.w.saturationAndBrightness"
                                               }
                                             },
                                             {
-                                              "colour-panel": {
-                                                "name": "am-panel2",
-                                                "value": "\\#993366",
-                                                "opens": true,
-                                                "controlsize": "small",
-                                                "parts": ["hue"],
+                                              "colour-area": {
                                                 "field": "am-panel2",
-                                                "label": "@content.w.lineColour",
-                                                "arealabel": "@content.w.saturationAndBrightness",
-                                                "huelabel": "@content.w.hue",
-                                                "alphalabel": "@content.w.opacity",
-                                                "typedlabel": "@content.w.colourValue",
-                                                "badwords": "@content.w.checkThisValue"
+                                                "value": "\\#993366",
+                                                "shape": "strip",
+                                                "channel": "alpha",
+                                                "label": "@content.w.opacity"
                                               }
                                             },
                                             {
-                                              "colour-panel": {
-                                                "name": "am-panel3",
+                                              "colour-area": {
                                                 "field": "am-panel3",
                                                 "value": "\\#336699",
-                                                "parts": ["wheel", "area", "typed"],
-                                                "label": "@content.w.wheelColour",
-                                                "arealabel": "@content.w.saturationAndBrightness",
-                                                "huelabel": "@content.w.hue",
-                                                "alphalabel": "@content.w.opacity",
-                                                "typedlabel": "@content.w.colourValue",
-                                                "badwords": "@content.w.checkThisValue"
+                                                "shape": "chip",
+                                                "label": "@content.w.wheelColour"
                                               }
                                             }
                                           ]
@@ -2493,12 +2466,9 @@
                                             {
                                               "gradient-field": {
                                                 "field": "am-gradient",
-                                                "name": "am-gradient",
                                                 "value": "@content.d.stops",
                                                 "label": "@content.w.gradient",
-                                                "stoplabel": "@content.w.stop",
-                                                "addlabel": "@content.w.addAStop",
-                                                "removelabel": "@content.w.removeTheStop"
+                                                "stoplabel": "@content.w.stop"
                                               }
                                             }
                                           ]

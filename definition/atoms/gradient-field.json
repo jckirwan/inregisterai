@@ -2,22 +2,14 @@
   "name": "gradient-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "The colour stops of a gradient: a strip that shows it, one slider for each stop, a button that adds a stop in the widest gap and one on each stop that takes it away. Every part is reached and moved with the keyboard and nothing needs a drag. The stop last focused or pressed is in hand: it raises pick with its colour, and colour paints it, so a colour-panel beside it picks its colour. It raises change with the stops in order and the same as words.",
-  "aliases": ["gradient-editor", "gradient-picker", "colour-stops", "color-stops"],
+  "purpose": "The colour stops of a gradient on one track that shows it. Each stop is moved with the arrow keys or one press on the track, added with Insert and taken away with Delete. It raises change with the stops, the stop in hand and the stop an add would make, so buttons and a colour picker beside it can act on them: the gradient-editor recipe joins them. It sends nothing with a form.",
+  "aliases": ["gradient-picker", "colour-stops", "color-stops"],
   "targets": { "web": "../../packages/web/src/blocks/gradient-field.ts" },
-  "control": "fieldset",
-  "alsoMakes": {
-    "input": "Each stop is a slider of the one value, and the value is sent by a hidden input.",
-    "button": "The buttons add and take away the stops of this one value."
-  },
+  "control": "div",
   "props": {
-    "field": {
+    "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
-    },
-    "name": {
-      "type": "string",
-      "description": "The name the stops are sent under, as words such as \"#000000 0, #ffffff 100\"."
     },
     "value?": {
       "type": "array",
@@ -25,7 +17,11 @@
         "type": "object",
         "properties": {
           "at": { "type": "number", "description": "How far along, from 0 to 100." },
-          "colour": { "type": "string", "description": "Its colour, as #336699, rgb(), hsl() or hsb()." }
+          "colour": { "type": "string", "description": "Its colour, as #336699, rgb(), hsl() or hsb()." },
+          "key": {
+            "type": "string",
+            "description": "Names the stop, in letters, digits and hyphens. Left out, one is made."
+          }
         },
         "required": ["at", "colour"]
       },
@@ -49,12 +45,23 @@
       "required": true,
       "purpose": "What each stop is called before its number, such as \"Stop\"."
     },
-    "addlabel": { "shape": "plain", "required": true, "purpose": "What the button that adds a stop says." },
-    "removelabel": { "shape": "plain", "required": true, "purpose": "What the button that takes a stop away says." },
     "reason": { "shape": "plain", "required": false, "purpose": "Why it cannot be used. Needed with disabled." }
   },
   "events": {
-    "change": { "value": "string", "stops": [{ "at": "number", "colour": "string" }] },
-    "pick": { "colour": "string" }
-  }
+    "change": {
+      "value": "string",
+      "stops": [{ "at": "number", "colour": "string", "key": "string" }],
+      "key": "string",
+      "colour": "string",
+      "more": [{ "at": "number", "colour": "string", "key": "string" }]
+    },
+    "pick": {
+      "value": "string",
+      "stops": [{ "at": "number", "colour": "string", "key": "string" }],
+      "key": "string",
+      "colour": "string",
+      "more": [{ "at": "number", "colour": "string", "key": "string" }]
+    }
+  },
+  "drag": { "does": "move a stop; one press on the track moves the stop in hand there", "instead": "change" }
 }
