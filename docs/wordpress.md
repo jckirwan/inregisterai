@@ -37,6 +37,31 @@ curl -H 'If-None-Match: "9c01..."' https://registry.example/wordpress/themes/a.j
 
 They need WordPress 6.6 or later, for version 3 of `theme.json`. That is a default, not a decision: which versions a plugin supports is still open.
 
+## Check and generate in a browser
+
+The release has the check and the generator as one file for a browser, `web/tools.js` (`@inregisterai/release/tools`). So a settings page of a plugin can check a definition and write these files with no Node on the machine ([record 0190](decisions/0190-the-check-and-the-generator-run-in-a-browser.md)).
+
+```js
+import { checkFiles, generateFiles } from '@inregister/release/tools';
+
+// Every file of the definition and of the release's library folder, by its path: text, or bytes for a font or a picture.
+const files = {
+  'definition/inregister.json': manifest, // its "library" is "../library"
+  'library/library.json': libraryNote,
+  // ...
+};
+const problems = checkFiles(files, { definition: 'definition' });
+const written = generateFiles(files, { definition: 'definition', out: 'generated' }); // [{ path, content }]
+```
+
+- It is the code the command line runs, so it says the same and writes the same bytes. A test compares every file in Chromium with Node's.
+- `generate` does not check. Check first, and keep nothing when there is an error.
+- It reads and writes nothing else and asks nothing of the network.
+- Serve the file from the page's own origin. It is about 2 MB, so load it only on the page that needs it.
+- A browser has no installed packages. So the release your definition names must be among the files.
+
+The words `wordpress/words/<language>.json` has for dates and numbers come from a fixed list in the product, not from the machine, so every machine writes the same file. It has the widely used languages. For one it does not have, a block that writes a date or a number is drawn by the reader's browser.
+
 ## Which compositions are offered
 
 Each one an editor can use by itself. It is worked out from the card, so there is no list to keep. These are left out, and `blocks.json` says why for each:

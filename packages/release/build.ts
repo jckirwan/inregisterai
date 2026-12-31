@@ -9,6 +9,7 @@ import { copyFileSync, existsSync, mkdtempSync, readdirSync, readFileSync, rmSyn
 import { tmpdir } from 'node:os';
 import { dirname, join, resolve } from 'node:path';
 import { holdFolder } from './src/hold-folder.ts';
+import { inBrowser } from './src/in-browser/plugin.ts';
 
 const here = import.meta.dir;
 const root = resolve(here, '..', '..');
@@ -43,11 +44,12 @@ async function bundled(): Promise<string[]> {
       [join(entries, 'server.ts'), 'node'],
       [join(entries, 'draw-worker.ts'), 'node'],
       [join(entries, 'gateway.ts'), 'node'],
+      [join(entries, 'tools.ts'), 'browser'],
       [join(here, 'src', 'node-cli.ts'), 'node'],
     ];
     for (const [index, [entry, target]] of builds.entries()) {
       const outdir = join(scratch, String(index));
-      const built = await Bun.build({ entrypoints: [entry], outdir, target, format: 'esm', sourcemap: 'external', external: ['react', 'react-dom'] });
+      const built = await Bun.build({ entrypoints: [entry], outdir, target, format: 'esm', sourcemap: 'external', external: ['react', 'react-dom'], plugins: entry.endsWith('tools.ts') ? [inBrowser] : [] });
       if (!built.success) throw new AggregateError(built.logs, `${entry} did not build.`);
       for (const map of new Bun.Glob('**/*.map').scanSync(outdir)) {
         const file = join(outdir, map);
