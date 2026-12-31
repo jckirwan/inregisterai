@@ -17,6 +17,35 @@
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": "string",
+    "rows?": {
+      "type": "number",
+      "description": "How many lines tall it starts, and never gets lower than. With 1 it starts as one line and grows as words are typed. Left out, its least height is the brand's --text-area-min."
+    },
+    "maxrows?": {
+      "type": "number",
+      "description": "The most lines tall it gets, as words are typed or as it is dragged. Past them it scrolls."
+    },
+    "resize?": {
+      "enum": ["none", "vertical"],
+      "description": "Whether it has a handle to drag it taller. Vertical always shows it, none never does. Left out, it has one only where the browser cannot grow it itself."
+    },
+    "paddingblock?": "scale:space",
+    "readonly?": {
+      "type": "boolean",
+      "description": "The words can be read, selected and copied, and not changed, and are still sent. Disabled is for a control that cannot be used at all."
+    },
+    "minlength?": {
+      "type": "number",
+      "description": "The fewest characters that may be typed. The browser refuses fewer when the form is sent, and says the invalid words. It needs them."
+    },
+    "maxlength?": {
+      "type": "number",
+      "description": "The most characters that may be typed. The browser stops typing there."
+    },
+    "format?": {
+      "enum": ["json"],
+      "description": "What the words are. Json must read as JSON: the field refuses other words with the invalid words, and on leaving sets good ones out on lines, changing only the space between them."
+    },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "disabled?": {
       "type": "boolean",
@@ -35,6 +64,8 @@
     }
   },
   "together": [
+    { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "format", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",
@@ -60,6 +91,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "A short example shown in the empty box. It is not the name of the field: a field-label names it."
+    },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the person is told when what they typed does not fit the field: too short, or not JSON."
     },
     "reason": {
       "shape": "plain",

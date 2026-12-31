@@ -1861,7 +1861,7 @@ input[type='range'][data-ir-disabled] {
   }
   > input {
     width: calc(100% + var(--ir-pitch));
-    padding-left: calc((var(--ir-pitch) - var(--space-2) - 1ch) / 2);
+    padding-left: calc((var(--ir-pitch) - var(--ir-gap, var(--space-2)) - 1ch) / 2);
     letter-spacing: calc(var(--ir-pitch) - 1ch);
     /* Forced colours put a plate behind words, which would cover the sides of the boxes. The words keep the person's own colour. */
     @media (forced-colors: active) {
@@ -1871,6 +1871,61 @@ input[type='range'][data-ir-disabled] {
   }
   &:has(> [aria-invalid='true']) > span {
     border-color: var(--color-danger);
+  }
+}
+
+/*
+ * A code's boxes joined into a strip, or in groups parted by a short line (0193). Each box of a group's two ends gives up a
+ * little of its width to the parting, so the characters stay where the input puts them.
+ */
+[data-ir-code][data-ir-joined] > span {
+  &:not(:last-child, [data-ir-group-end]) {
+    border-inline-end-width: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  & + span:not([data-ir-group-start]) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+[data-ir-code] > span[data-ir-group-start] {
+  margin-inline-start: var(--space-1);
+}
+[data-ir-code] > span[data-ir-group-end] {
+  position: relative;
+  margin-inline-end: var(--space-1);
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + (var(--ir-gap, var(--space-2)) + var(--space-2) - var(--space-1)) / 2);
+    inline-size: var(--space-1);
+    border-block-start: var(--rule-width) solid var(--color-line-strong);
+  }
+}
+
+/* What is typed in a field that is not valid, in the danger colour too, where the field asks for it. The error's words say it. */
+input[data-ir-invalid-tone='danger'][aria-invalid='true'] {
+  color: var(--color-danger);
+}
+
+/* A text area counted in lines (`rows`, `maxrows`): its lines and the room above and below them. */
+textarea[data-ir-rows] {
+  min-block-size: max(var(--field-height), calc(var(--ir-rows) * 1lh + var(--ir-pad, var(--space-3)) * 2 + var(--rule-width) * 2));
+}
+textarea[data-ir-maxrows] {
+  max-block-size: calc(var(--ir-maxrows) * 1lh + var(--ir-pad, var(--space-3)) * 2 + var(--rule-width) * 2);
+  overflow-y: auto;
+}
+
+/* A field whose own button clears it shows no second cross of the browser's. Its button may wait for the pointer or focus. */
+input[data-ir-own-clear]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+@media (hover: hover) {
+  [data-ir-field-box]:not(:hover, :focus-within) [data-ir-quiet-helper] {
+    opacity: 0;
   }
 }
 

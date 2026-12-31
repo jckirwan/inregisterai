@@ -96,7 +96,7 @@ export function tookPlace(element: HTMLElement): void {
 
 /** The product's behaviours that write on their own atom and on named parts alone. Any other, a company's own too, may write on what is inside its atom. */
 const ALONE: ReadonlySet<string> = new Set(
-  'anchor-position copy-text count-left dialog-role disclose dismiss drop-files edit-keys focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
+  'anchor-position check-on-leave copy-text count-left dialog-role disclose dismiss drop-files edit-keys field-helper focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top send-on-enter share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
 );
 
 /** Notes an atom taken over, with the behaviours on it, and draws what its slots hold. */

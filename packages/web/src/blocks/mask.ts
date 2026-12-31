@@ -3,6 +3,8 @@
  * words and gives the plain value, so nothing else has to take the marks out again. A shape is data from a card, never code.
  */
 export interface Shape {
+  /** The shape is put on as the field is left, not as it is typed, such as a date read from words. */
+  readonly later?: boolean;
   /** The plain value of what is in the box. What does not fit is left out. */
   read(shown: string): string;
   /** How a plain value is shown. */
@@ -137,6 +139,10 @@ export function shaped(input: HTMLInputElement, shape: () => Shape | undefined):
     const now = shape();
     // An input method is still putting a character together.
     if (now === undefined || (event as InputEvent | undefined)?.isComposing === true) return;
+    if (now.later === true) {
+      plain = now.read(input.value);
+      return;
+    }
     const shown = input.value;
     const caret = input.selectionStart ?? shown.length;
     let next = now.read(shown);

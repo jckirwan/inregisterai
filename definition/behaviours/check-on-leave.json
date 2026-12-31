@@ -1,0 +1,15 @@
+{
+  "name": "check-on-leave",
+  "kind": "behaviour",
+  "purpose": "Says what is wrong with a field as soon as a person leaves it, such as a wrong address or too short a text, and not only when the form is sent. The words are the field's own invalid words, or the browser's, drawn by a field-error. They go once the field is right. A field left empty is not told off until the form is sent.",
+  "aliases": ["validate-on-blur", "validate-when-left", "check-on-blur"],
+  "targets": { "web": "../../packages/web/src/behaviours/check-on-leave.ts" },
+  "attachesTo": ["input", "textarea"],
+  "reads": {
+    "error": { "type": "handle", "required": true, "description": "The field-error of this field, as @handle.name. Give its \"for\" the field's name." }
+  },
+  "wcag": [
+    { "criterion": "3.3.1", "name": "Error Identification", "how": "The words name what is wrong, are tied to the field, and are announced as they appear." },
+    { "criterion": "3.2.1", "name": "On Focus", "how": "Leaving a field moves focus nowhere and sends nothing." }
+  ]
+}

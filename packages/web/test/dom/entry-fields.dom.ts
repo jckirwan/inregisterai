@@ -1,0 +1,97 @@
+/** Fields and the behaviours that help them (0193), drawn in a fake DOM. Run by `entry-fields.test.ts`. Prints one JSON line. */
+import { join } from 'node:path';
+import { Window } from 'happy-dom';
+
+const window = new Window({ url: 'http://localhost/here', width: 1024, height: 768 });
+const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLButtonElement', 'HTMLTextAreaElement', 'HTMLSelectElement', 'HTMLFormElement', 'SVGElement', 'DocumentFragment'] as const;
+for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
+Reflect.set(globalThis, 'matchMedia', () => ({ matches: false, addEventListener() {}, removeEventListener() {} }));
+
+const errors: string[] = [];
+console.warn = (...words: unknown[]) => void errors.push(words.map(String).join(' '));
+console.error = console.warn;
+
+const ROOT = join(import.meta.dir, '..', '..', '..', '..');
+((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
+(await import('../../src/blocks/define.ts')).defineBlocks();
+const { drawPage } = await import('../../src/render/render-page.ts');
+const { definition } = await import('../../src/definition.ts');
+
+const wait = (ms = 20): Promise<void> => new Promise(done => setTimeout(done, ms));
+let heard: string[] = [];
+const draw = async (composition: readonly object[]): Promise<HTMLElement> => {
+  heard = [];
+  const host = document.createElement('div');
+  document.body.replaceChildren(host);
+  const page = { name: 'entry-fields', level: 'page', kind: 'composition', route: '/here', purpose: 'Test page.', frame: 'plain', composition };
+  drawPage(host, { definition: { ...definition, entries: { ...definition.entries, 'entry-fields': page } } as never, page: 'entry-fields', onAction: ({ action }) => void heard.push(action) });
+  await wait();
+  return host;
+};
+const key = async (on: Element, name: string, more: object = {}): Promise<void> => {
+  on.dispatchEvent(new window.KeyboardEvent('keydown', { key: name, bubbles: true, composed: true, cancelable: true, ...more }) as never);
+  await wait();
+};
+const type = async (one: HTMLInputElement | HTMLTextAreaElement, words: string): Promise<void> => {
+  one.focus();
+  one.value = words;
+  one.dispatchEvent(new window.Event('input', { bubbles: true }) as never);
+  await wait();
+};
+const seen: Record<string, unknown> = {};
+
+{
+  const host = await draw([{ use: 'text-area', props: { name: 'a', field: 'a', rows: 2, maxrows: 6, readonly: true, resize: 'vertical' }, text: { label: 'A' } }]);
+  const area = host.querySelector('textarea') as HTMLTextAreaElement;
+  seen['area'] = { rows: area.getAttribute('rows'), lines: area.style.getPropertyValue('--ir-rows'), most: area.style.getPropertyValue('--ir-maxrows'), readonly: area.readOnly, resize: area.classList.contains('ir:resize-y') };
+}
+{
+  const host = await draw([{ use: 'text-field', props: { name: 'c', boxes: true, letters: true, maxlength: 6, boxgroup: 3 }, text: { label: 'Code', placeholder: '0', invalid: 'Six' } }]);
+  const input = host.querySelector('input') as HTMLInputElement;
+  const boxes = [...host.querySelectorAll('[data-ir-code] > span')];
+  seen['code'] = { boxes: boxes.length, marks: boxes.map(one => one.textContent).join(''), groupEnds: boxes.filter(one => one.hasAttribute('data-ir-group-end')).length, pattern: input.getAttribute('pattern'), own: input.getAttribute('placeholder') };
+}
+{
+  const choices = ['a', 'b', 'c'].map(value => ({ use: 'option', props: { value }, text: { label: value } }));
+  const host = await draw([{ use: 'select', props: { name: 's', field: 's', multiple: true, chosen: ['a', 'c'] }, slots: { options: choices } }]);
+  const select = host.querySelector('select') as HTMLSelectElement;
+  seen['several'] = { multiple: select.multiple, picked: [...select.options].filter(one => one.selected).map(one => one.value), values: [...select.options].map(one => one.value) };
+}
+{
+  const host = await draw([{ use: 'clearing-search', text: { label: 'Search', clearlabel: 'Clear' } }]);
+  const input = host.querySelector('input') as HTMLInputElement;
+  const button = host.querySelector('button') as HTMLButtonElement;
+  await type(input, 'abc');
+  await key(input, 'Escape');
+  seen['helper'] = { tab: button.getAttribute('tabindex'), own: input.hasAttribute('data-ir-own-clear'), after: input.value };
+}
+{
+  const host = await draw([{ use: 'message-box', text: { label: 'Message', hint: 'Enter sends', sendlabel: 'Send' } }]);
+  const area = host.querySelector('textarea') as HTMLTextAreaElement;
+  const form = host.querySelector('form') as HTMLFormElement;
+  let sends = 0;
+  form.requestSubmit = () => void (sends += 1);
+  area.focus();
+  await key(area, 'Enter');
+  const empty = sends;
+  await type(area, 'hello');
+  await key(area, 'Enter', { shiftKey: true });
+  const shifted = sends;
+  await key(area, 'Enter');
+  seen['send'] = { empty, shifted, sent: sends };
+}
+{
+  const host = await draw([{ use: 'checked-address', text: { label: 'Email', wrong: 'Not an address' } }]);
+  const input = host.querySelector('input') as HTMLInputElement;
+  const note = (): string => host.querySelector('ir-field-error p')?.textContent?.trim() ?? '';
+  await type(input, 'a');
+  input.dispatchEvent(new window.FocusEvent('focusout', { bubbles: true }) as never);
+  await wait();
+  const said = note();
+  const invalid = input.getAttribute('aria-invalid');
+  await type(input, 'a@b.nz');
+  seen['leave'] = { said, invalid, right: note() };
+}
+
+console.log(JSON.stringify({ ...seen, errors }));
+process.exit(0);

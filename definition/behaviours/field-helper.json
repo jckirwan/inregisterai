@@ -1,0 +1,19 @@
+{
+  "name": "field-helper",
+  "kind": "behaviour",
+  "purpose": "For a button that helps a field, such as one that clears it, opens its list or steps its number. The button is taken out of the Tab order because a key does the same from the field, and a press leaves focus in the field. With repeat it presses again and again while held.",
+  "aliases": ["clear-button", "step-button", "repeat-button", "press-and-hold"],
+  "targets": { "web": "../../packages/web/src/behaviours/field-helper.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "field": { "type": "handle", "required": true, "description": "The field it helps, as @handle.name." },
+    "key": { "type": "string", "enum": ["escape", "up", "down"], "required": true, "description": "The key that presses it from the field: escape for a clear button, up or down for a step button or one that opens a list. A field that opens its own list with the arrows keeps them, and nothing is added." },
+    "repeat": { "type": "boolean", "description": "Held down, by a pointer or by its key, it presses again and again, as a step button does." },
+    "quiet": { "type": "boolean", "description": "It shows only while the pointer or focus is on the field. A touch screen always shows it." }
+  },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Its key does from the field what a press does, so leaving the Tab order takes nothing from a keyboard." },
+    { "criterion": "2.5.2", "name": "Pointer Cancellation", "how": "One press acts as the pointer is lifted. Only a held press repeats, and it stops as the pointer leaves or is lifted." },
+    { "criterion": "1.4.13", "name": "Content on Hover or Focus", "how": "A quiet one stays while the pointer or focus is on the field, and touch screens show it always." }
+  ]
+}

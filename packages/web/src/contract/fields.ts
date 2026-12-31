@@ -110,5 +110,6 @@ export function chosenFiles(origin: Element, takes: Schema | undefined): Files {
 
 /** What these fields would send, by name: the plain value of one with a mask or a format (0171). */
 export function valuesOf(inputs: readonly Control[]): Readonly<Record<string, string>> {
-  return Object.fromEntries(inputs.filter(sends).map(input => [input.name, plainOf(input)]));
+  // A list with several choices gives every one of them, as a list.
+  return Object.fromEntries(inputs.filter(sends).map(input => [input.name, input.localName === 'select' && (input as HTMLSelectElement).multiple ? ([...(input as HTMLSelectElement).selectedOptions].map(one => one.value) as unknown as string) : plainOf(input)]));
 }

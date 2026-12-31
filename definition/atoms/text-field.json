@@ -73,19 +73,34 @@
     },
     "digits?": {
       "type": "boolean",
-      "description": "Only the digits 0 to 9 may be typed, and a phone shows its number keys. For a code or a number that is not counted with, such as six digits with minlength and maxlength both 6. It needs the invalid words."
+      "description": "Only the digits 0 to 9 may be typed, and a phone shows its number keys. For a code or a number that is not counted with, such as six digits with minlength and maxlength both 6. With kind password a PIN is hidden. It needs the invalid words."
+    },
+    "letters?": {
+      "type": "boolean",
+      "description": "For a code in boxes: letters and the digits 0 to 9 may be typed, and nothing else. It needs the invalid words."
     },
     "boxes?": {
       "type": "boolean",
-      "description": "Draws a code in one box for each digit, such as six for maxlength 6, up to 12. It is still one field: a paste lands whole, a phone offers the code from the message, the arrows and Backspace move as in any field, and a screen reader hears one field with one name. Give it autocomplete one-time-code. For the code as each digit is typed, add the live-value behaviour."
+      "description": "Draws a code in one box for each character, with digits or letters, such as six for maxlength 6, up to 12. It is still one field: a paste lands whole, a phone offers the code from the message, the arrows and Backspace move as in any field, and a screen reader hears one field with one name. Give it autocomplete one-time-code. A placeholder is drawn a character in each empty box, or its first one in all of them. Kind password hides what is typed. Typing on a filled box replaces it, a paste replaces the code, and Control or Command with Backspace clears every box. For the code as each character is typed, add the live-value behaviour."
+    },
+    "boxgroup?": {
+      "type": "number",
+      "description": "How many boxes stand together, such as 3 for a code read as two threes. A short line parts the groups."
+    },
+    "joined?": { "type": "boolean", "description": "The boxes of a code touch, as one strip with a line between each." },
+    "boxgap?": "scale:space",
+    "boxwidth?": "scale:extent",
+    "invalidtone?": {
+      "enum": ["danger"],
+      "description": "What is typed in a field that is not valid is drawn in the brand's danger colour too, such as the dots of a password. The field-error still says what is wrong."
     },
     "mask?": {
       "type": "string",
       "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
     },
     "format?": {
-      "enum": ["thousands"],
-      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start."
+      "enum": ["thousands", "date"],
+      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, and sends it as 2027-01-31. It needs the invalid words."
     },
     "suggestions?": {
       "type": "string",
@@ -169,6 +184,11 @@
       "why": "An address or a password is not shaped."
     },
     {
+      "if": { "format": "date" },
+      "needs": "invalid",
+      "why": "Words that are not a day are refused, and need words that say it."
+    },
+    {
       "if": "format",
       "refuses": "digits",
       "why": "It counts or changes the shown words, and the marks are not the value."
@@ -208,7 +228,14 @@
       "needs": "placeholder",
       "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
     },
-    { "if": "boxes", "needs": "digits", "why": "Digits are all one width, so each can sit in the middle of its box." },
+    { "if": "boxes", "needs": ["digits", "letters"], "why": "It says what goes in a box." },
+    { "if": "letters", "needs": "boxes", "why": "It says what goes in the boxes of a code." },
+    { "if": "letters", "refuses": "digits", "why": "Each says what may be typed." },
+    { "if": "boxgroup", "needs": "boxes", "why": "Only a code has boxes to group." },
+    { "if": "joined", "needs": "boxes", "why": "Only a code has boxes to join." },
+    { "if": "joined", "refuses": "boxgap", "why": "Joined boxes have no room between them." },
+    { "if": "boxgap", "needs": "boxes", "why": "Only a code has room between boxes." },
+    { "if": "boxwidth", "needs": "boxes", "why": "It is how wide the row of a code is. A field takes maxwidth." },
     {
       "if": "boxes",
       "needs": { "maxlength": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
@@ -218,11 +245,6 @@
       "if": { "look": "bare" },
       "refuses": "labelunseen",
       "why": "Once words are typed the placeholder has gone, so nothing on the screen would say what the field is."
-    },
-    {
-      "if": "boxes",
-      "refuses": "placeholder",
-      "why": "The boxes are drawn empty, one digit wide, so there is no room for an example."
     },
     { "if": "boxes", "refuses": "tracking", "why": "The digits are set one in each box, and this would move them out." },
     {
@@ -243,11 +265,8 @@
     },
     { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "digits", "needs": "invalid", "why": "A rule needs words that say it." },
-    {
-      "if": "digits",
-      "refuses": { "kind": ["email", "url", "password"] },
-      "why": "An address or a password is not digits alone."
-    },
+    { "if": "letters", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "digits", "refuses": { "kind": ["email", "url"] }, "why": "An address is not digits alone." },
     {
       "if": "labelunseen",
       "refuses": { "labelplace": ["inside", "raised"] },
