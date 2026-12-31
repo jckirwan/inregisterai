@@ -106,6 +106,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'redeclared-helper.json': ['IR319'],
   'helper-sets-wrong-shape.json': ['IR311'],
   'unknown-formatter.json': ['IR314'],
+  // Charts and schedules (0180, 0182).
+  'chart-figures-typed-in.json': ['IR242'],
+  'chart-series-with-no-name.json': ['IR244'],
+  'schedule-that-only-drags.json': ['IR243'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).

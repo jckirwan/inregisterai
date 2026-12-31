@@ -1,0 +1,29 @@
+{
+  "name": "chart-card",
+  "matches": [
+    {
+      "library": "shadcn",
+      "component": "ChartContainer",
+      "importFrom": "@/components/ui/chart",
+      "parity": null,
+      "reason": "no page compares this component yet, so it is not measured"
+    },
+    {
+      "library": "mui-x",
+      "component": "BarChart",
+      "importFrom": "@mui/x-charts/BarChart",
+      "parity": null,
+      "reason": "no page compares this component yet, so it is not measured"
+    },
+    {
+      "library": "mui-x",
+      "component": "LineChart",
+      "importFrom": "@mui/x-charts/LineChart",
+      "parity": null,
+      "reason": "no page compares this component yet, so it is not measured"
+    }
+  ],
+  "parity": null,
+  "reason": "no page compares it yet, so it is not measured",
+  "notes": "Not measured yet. The plot draws the chart. It has no toolbar, zoom or export."
+}

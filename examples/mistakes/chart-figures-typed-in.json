@@ -1,0 +1,57 @@
+{
+  "story": "An AI tool typed the figures of a chart into a page, with the months as words, so they are in one language only.",
+  "entries": [
+    {
+      "name": "sales-chart-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/sales-chart-page",
+      "purpose": "Shows sales by month.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$word": "plans.choose"
+                  }
+                }
+              },
+              {
+                "use": "plot",
+                "props": {
+                  "rows": [
+                    {
+                      "month": "January",
+                      "sales": 3
+                    }
+                  ],
+                  "x": "month",
+                  "series": [
+                    {
+                      "value": "sales"
+                    }
+                  ]
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  },
+                  "name1": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
