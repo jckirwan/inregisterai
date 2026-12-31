@@ -93,7 +93,10 @@ export function checkStructure(definition: Definition): Problem[] {
     checkParts(definition, card, fieldSettings, out);
     checkHandles(card, out);
     checkSpacerRuns(card, out);
-    walkCard(definition, card, visit => checkNode(visit, out));
+    walkCard(definition, card, visit => {
+      holdOff(visit.node);
+      checkNode(visit, out);
+    });
   }
   return out;
 }
@@ -731,6 +734,16 @@ function checkNativeOptions(holder: string, node: CompositionNode, by: string, w
   }
 }
 
+/** Nodes in a `field-group` that is off and says why. Its reason is theirs, so none needs one of its own. */
+const offWithReason = new WeakSet<CompositionNode>();
+
+/** Marks what a node holds, when it is such a set or is held by one. A walk meets a node before what it holds. */
+function holdOff(node: CompositionNode): void {
+  const set = node.use === 'field-group' && node.props?.['disabled'] !== undefined && node.props['disabled'] !== false && node.text?.['reason'] !== undefined;
+  if (!set && !offWithReason.has(node)) return;
+  for (const [, children] of childLists(node)) for (const child of children) offWithReason.add(child);
+}
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
@@ -763,7 +776,7 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     if (isBind(value)) checkBoundProp(visit, used, name, value, wanted, out);
     else checkLiteralProp(visit, used, name, value, wanted, out);
   }
-  if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
+  if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined && !offWithReason.has(node)) {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).

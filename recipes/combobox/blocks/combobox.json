@@ -31,7 +31,9 @@
     },
     "tap?": "scale:tap",
     "paddingblock?": "scale:space",
-    "size?": "scale:size per screen"
+    "size?": "scale:size per screen",
+    "iconsize?": "scale:icon",
+    "icontone?": "scale:tone"
   },
   "text": {
     "label": {
@@ -81,6 +83,8 @@
               "paddingblock": "@props.paddingblock",
               "size": "@props.size",
               "expands": true,
+              "iconsize": "@props.iconsize",
+              "icontone": "@props.icontone",
               "label": "@text.label",
               "handle": "field",
               "behaviours": [{ "live-value": { "value": "@props.value" } }],

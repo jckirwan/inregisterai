@@ -1882,6 +1882,122 @@ input[type='range'][data-ir-disabled] {
   box-shadow: inset 0 calc(-1 * var(--rule-width)) var(--color-line-strong);
 }
 
+/*
+ * A field that is not right, as a brand may also show it (0192). The edge stays in the error colour and the error's words say
+ * it: a ring round it (`--field-wrong-ring`, its width) and a share of the error colour in the typed words
+ * (`--field-wrong-words`) are added to those. Unset, neither is drawn.
+ */
+.ir\:ir-frame-field[aria-invalid='true'],
+[data-ir-field-box]:has([data-ir-framed][aria-invalid='true']) {
+  box-shadow: 0 0 0 var(--field-wrong-ring, 0px) color-mix(in srgb, var(--color-danger) 30%, transparent);
+}
+:is(input, textarea)[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]) {
+  color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), var(--color-text));
+}
+select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(option:checked:disabled)) {
+  color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), var(--color-text));
+}
+/* The arrow of a wrong select, list button or searched field takes the same share, unless the use gives it a tone. */
+:is(select[aria-invalid='true'] ~ [data-ir-icon], input[aria-invalid='true'] ~ [data-ir-icon], button[aria-invalid='true'] > [data-ir-icon].ir\:ir-motion-turn):not([class*='ir-icontone-']) {
+  color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), currentColor);
+}
+/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). */
+:is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
+[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+  background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
+}
+
+/* A label `within` the box lifts over the typed words, so they start lower. */
+[labelplace='within'] :is(input, textarea, select):is(.ir\:ir-frame-field, [data-ir-framed]),
+[labelplace='within'] [data-ir-parts] {
+  padding-block: 1.25em 0;
+}
+
+/* The parts of a date wait under a label that rests on them (0192). They keep their places and can be pressed. */
+[data-ir-resting] > :is(div, span) {
+  opacity: 0;
+}
+
+/* A field as wide as a number of characters (`characters`), at any face. */
+[characters] {
+  inline-size: fit-content;
+}
+[characters] > input {
+  field-sizing: fixed;
+  inline-size: calc(var(--ir-characters) * 1ch + 2 * var(--field-padding-inline) + 2 * var(--rule-width));
+  max-inline-size: 100%;
+}
+[characters] > [data-ir-field-box] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+[characters] [data-ir-framed] {
+  flex: none;
+  field-sizing: fixed;
+  inline-size: calc(var(--ir-characters) * 1ch);
+}
+
+/* What stands at a field's ends parted from what is typed by a line (`endlook: ruled`), or stacked with lines between (`column`). */
+:is([endlook='ruled'], [endlook='column']) > [data-ir-field-box] {
+  > [data-ir-affix]:not(:empty) {
+    align-self: stretch;
+    border: 0 solid var(--field-line);
+  }
+  > [data-ir-affix='start']:not(:empty) {
+    border-inline-end-width: max(1px, var(--rule-width));
+    padding-inline-end: var(--space-2);
+  }
+  > [data-ir-affix='end']:not(:empty) {
+    border-inline-start-width: max(1px, var(--rule-width));
+    padding-inline-start: var(--space-1);
+  }
+  &:has(> [data-ir-affix='end']:not(:empty)) {
+    padding-inline-end: var(--space-1);
+  }
+}
+[endlook='column'] > [data-ir-field-box] > [data-ir-affix='end']:not(:empty) {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  > [data-ir-slot] ~ [data-ir-slot] {
+    border-block-start: max(1px, var(--rule-width)) solid var(--field-line);
+  }
+}
+
+/* A number field too narrow for its digits and what stands at its ends puts the ends on a line of their own, not over the digits. */
+[data-ir-field-box]:has(> input[type='number']) {
+  flex-wrap: wrap;
+}
+[data-ir-field-box] > input[type='number'] {
+  min-inline-size: 4ch;
+}
+
+/* A text area with what goes with it over and under what is typed, in the one frame (`slotplace: around`), such as a count. */
+[slotplace='around'] > [data-ir-field-box] {
+  flex-direction: column;
+  align-items: stretch;
+  padding-block: var(--space-2);
+  > [data-ir-affix] {
+    flex-wrap: wrap;
+  }
+  > [data-ir-affix='end'] {
+    justify-content: flex-end;
+  }
+}
+
+/* A ticked box in a set that is off still shows what was chosen, as one that is off by itself does. */
+ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked, :indeterminate) {
+  border-color: var(--color-disabled);
+  background-color: var(--color-disabled);
+  --button-text: var(--color-surface);
+}
+
+/* A required mark placed before the words (`markplace: start`). */
+[data-ir-required='start']::after {
+  margin-inline: 0 0.125em;
+}
+
 /* The mark on a required field's label, when the brand has one (`--required-mark`). Its span is hidden from a screen reader. */
 [data-ir-required]::after {
   content: var(--ir-required-mark, none);

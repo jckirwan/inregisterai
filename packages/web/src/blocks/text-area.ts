@@ -7,7 +7,7 @@ import { FIELD_BASE, IrField, fieldLook, inBox, reaches } from './field.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'description', 'slotplace'] as const;
 
   declare field: string;
   declare name: string;

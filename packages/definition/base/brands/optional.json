@@ -2685,6 +2685,28 @@
     "least": "0%",
     "most": "100%"
   },
+  "--field-wrong-ring": {
+    "purpose": "How wide a soft ring stands round a field that is not right, beside its edge in the error colour and the words of its error. Left unset, there is none.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "8px",
+    "step": "0.5px"
+  },
+  "--field-wrong-words": {
+    "purpose": "How much of the error colour the words typed or chosen in a field that is not right take, and the arrow of a select or a list, from 0% to 100%. Its error's words still say what is wrong. Left unset, they stay the text colour.",
+    "default": "initial",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--field-disabled-tint": {
+    "purpose": "How much of the text colour tints the fill of a disabled field, under its dashed edge, from 0% to 6%. Left unset, it is the surface colour.",
+    "default": "initial",
+    "kind": "share",
+    "least": "0%",
+    "most": "6%"
+  },
   "--wash-info": {
     "purpose": "The fill of the info wash, a pale tint of the info tone (the muted colour). Words on it use --wash-info-text, at least 4.5 against it.",
     "default": "color-mix(in srgb, var(--color-muted) 8%, var(--color-surface))"

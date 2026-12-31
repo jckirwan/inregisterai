@@ -3,7 +3,7 @@ import { IrNote } from './field.ts';
 
 /** `ir-field-hint`: a line of help under a field. Prop: `for`. Text slot: `text`. It is read out with the field. */
 export class IrFieldHint extends IrNote {
-  static readonly observedAttributes = ['text', 'for'] as const;
+  static readonly observedAttributes = ['text', 'for', 'size'] as const;
 
   declare text: string;
   declare for: string;

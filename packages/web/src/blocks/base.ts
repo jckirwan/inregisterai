@@ -294,6 +294,9 @@ export abstract class IrBlock extends ElementBase {
    */
   protected readonly handsOn: boolean = false;
 
+  /** Whether `disabled` on this block is for every control it holds, placed in a slot or not, as a set of fields is (0192). */
+  protected readonly holdsAll: boolean = false;
+
   #guarded = false;
   #dressed = false;
   #reasonId = '';
@@ -327,10 +330,18 @@ export abstract class IrBlock extends ElementBase {
     return this.hasAttribute('data-ir-made') ? nodes.filter(node => node instanceof Element && node.hasAttribute('data-ir-made')) : [...nodes];
   }
 
+  /** Under a block that holds all, a control that its own block has off stays as that block has it. */
+  #offAlone(control: Element): boolean {
+    if (!this.holdsAll) return false;
+    const off = control.closest('[disabled="true"]');
+    return off !== null && off !== this && this.contains(off);
+  }
+
   #tap = '';
 
   /** Whether something is, or is in, what the page placed in a slot of this block: that is its own block, with its own settings. */
   #placed(node: EventTarget | null): boolean {
+    if (this.holdsAll) return false;
     const slot = node instanceof Element ? node.closest('[data-ir-slot]') : null;
     return slot !== null && slot !== this && this.contains(slot);
   }
@@ -363,7 +374,7 @@ export abstract class IrBlock extends ElementBase {
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
-    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control));
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control) && !this.#offAlone(control));
     if (own.density) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);

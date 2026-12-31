@@ -1,6 +1,6 @@
 # 0172. Every field may hold things in its edge and name itself, and a set of fields has one error
 
-**Status:** Proposed, 2026-12-31. Widens [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): what `text-field` did, every field does
+**Status:** Proposed, 2026-12-31. Widens [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): what `text-field` did, every field does. Changed by [0192](0192-fields-edges-labels-and-notes.md): a required set of checkboxes may give `invalid` words.
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms
 

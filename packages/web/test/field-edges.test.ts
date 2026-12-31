@@ -1,0 +1,178 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import type { Browser, Page } from 'playwright';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** Edges, labels, ends and notes of a field (record 0192), in Chromium. */
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+const SET = { '--max-width-regular': '250px', '--text-small': '14px', '--button-size': '14px', '--small-leading': '1.43', '--reason-place': 'beside' };
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+let plainSheet: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'field-edges-'));
+  const built = Bun.spawnSync(['bun', 'build', join(ROOT, 'tools', 'keys', 'entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const atoms = await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
+  const site = structuredClone(definition);
+  Object.assign(site.brands['a'] ?? {}, SET);
+  plainSheet = brandStylesheet(definition);
+  const sheets: Record<string, string> = { '/atoms.css': atoms, '/plain.css': plainSheet, '/set.css': brandStylesheet(site) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      const brands = url.searchParams.get('brands') === 'set' ? 'set' : 'plain';
+      return new Response(`<!doctype html><html lang="en" dir="${url.searchParams.get('dir') ?? 'ltr'}"><head><meta charset="utf-8"><title>Fields</title><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/${brands}.css"><style>*{transition:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>`, { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+async function mount(page: Page, composition: unknown[], brands = 'plain', dir = 'ltr'): Promise<void> {
+  await page.goto(`http://localhost:${server.port}/?brands=${brands}&dir=${dir}`);
+  await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+  await page.evaluate(one => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(one), { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition });
+  await page.waitForSelector('[data-ir-atom]', { state: 'attached' });
+}
+
+async function open(composition: unknown[], { brands = 'plain', width = 800, dir = 'ltr' } = {}): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 600 } });
+  await mount(page, composition, brands, dir);
+  return page;
+}
+
+const style = (page: Page, selector: string, property: string) => page.$eval(selector, (element, name) => getComputedStyle(element).getPropertyValue(name), property);
+const one = (use: string, props: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => ({ use, props, ...more });
+const button = (label: string, props: Record<string, unknown> = {}) => one('button', props, { text: { label } });
+const form = (...body: unknown[]) => one('form', {}, { slots: { body } });
+const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
+const run = <T>(page: Page, script: string): Promise<T> => page.evaluate(script) as Promise<T>;
+
+describe('field faults', () => {
+  test('a reset puts a one-line field back to its start value', async () => {
+    const page = await open([form(one('text-field', { name: 'n', value: 'start' }, { text: { label: 'Name' } }), button('Reset', { resets: true }))]);
+    await page.fill('ir-text-field input', 'typed');
+    await page.click('button[type=reset]');
+    await page.waitForFunction(() => document.querySelector<HTMLInputElement>('ir-text-field input')!.value === 'start');
+    await page.close();
+  }, 30_000);
+
+  test('a field-label beside an unseen label names the field once', async () => {
+    const page = await open(row(one('field-label', { for: 'w' }, { text: { text: 'Width' } }), one('text-field', { name: 'w', field: 'w', labelunseen: true }, { text: { label: 'Width' } })));
+    expect(await run<number>(page, "document.getElementById('w').labels.length")).toBe(1);
+    await page.getByRole('textbox', { name: 'Width', exact: true }).waitFor();
+    await page.dblclick('ir-field-label label');
+    expect(await run<string>(page, 'document.activeElement.id')).toBe('w');
+    await page.close();
+  }, 30_000);
+
+  test("a disabled select's arrow stays in the middle of the select", async () => {
+    const page = await open([one('field-label', { for: 's' }, { text: { text: 'Size' } }), one('select', { name: 's', field: 's', disabled: true }, { text: { reason: 'Not yet' }, slots: { options: [option('A')] } })]);
+    const [select, arrow] = [await box(page, 'ir-select select'), await box(page, 'ir-select [data-ir-icon]')];
+    expect(Math.abs(select.y + select.height / 2 - (arrow.y + arrow.height / 2))).toBeLessThan(2);
+    await page.close();
+  }, 30_000);
+
+  test('two buttons at the end of a tiny number field leave room for the digits', async () => {
+    const page = await open([one('number-field', { name: 'n', field: 'n', maxwidth: 'tiny' }, { text: { label: 'Count' }, slots: { end: [button('Less'), button('More')] } })]);
+    expect((await box(page, 'ir-number-field input')).width).toBeGreaterThan(24);
+    await page.close();
+  }, 30_000);
+});
+
+describe('field settings', () => {
+  test('description stands between the label and the box, and is read with the field', async () => {
+    const page = await open([one('text-field', { name: 'n' }, { text: { label: 'Name', description: 'As on the card.' } })]);
+    const [label, line, input] = [await box(page, 'ir-text-field label'), await box(page, '[data-ir-description]'), await box(page, 'ir-text-field input')];
+    expect(line.y).toBeGreaterThan(label.y);
+    expect(input.y).toBeGreaterThan(line.y);
+    expect(await run<boolean>(page, "document.querySelector('input').getAttribute('aria-describedby').includes(document.querySelector('[data-ir-description]').id)")).toBe(true);
+    await page.close();
+  }, 30_000);
+
+  test('a label within a filled field lifts inside the box', async () => {
+    const page = await open([one('text-field', { name: 'n', look: 'filled', labelplace: 'within', value: 'x' }, { text: { label: 'Name' } })]);
+    const [label, input] = [await box(page, 'ir-text-field label'), await box(page, 'ir-text-field input')];
+    expect(label.y).toBeGreaterThanOrEqual(input.y - 1);
+    await page.close();
+  }, 30_000);
+
+  test('characters, markplace, and the symbol of an error', async () => {
+    const page = await open([
+      one('text-field', { name: 'y', characters: '4' }, { text: { label: 'Year' } }),
+      one('field-label', { for: 'f', required: true, markplace: 'start' }, { text: { text: 'Code' } }),
+      one('text-field', { name: 'f', field: 'f', labelunseen: true }, { text: { label: 'Code' } }),
+      one('field-error', { for: 'f', iconunseen: true }, { text: { text: 'Too short.' } }),
+    ]);
+    expect((await box(page, 'ir-text-field input')).width).toBeLessThan(120);
+    expect(await run<boolean>(page, "document.querySelector('ir-field-label label').firstChild.hasAttribute('data-ir-required')")).toBe(true);
+    expect(await run<number>(page, "document.querySelectorAll('ir-field-error [data-ir-icon]').length")).toBe(0);
+    await page.close();
+  }, 30_000);
+
+  test('atsend says the error only after a send, under its field', async () => {
+    const page = await open([form(one('text-field', { name: 'n', field: 'n', required: true }, { text: { label: 'Name' } }), one('field-error', { for: 'n', atsend: true }, { text: { text: 'Say a name.' } }), button('Send', { submits: true }))]);
+    expect(await page.textContent('ir-field-error')).toBe('');
+    await page.click('button[type=submit]');
+    await page.waitForFunction(() => document.querySelector('ir-field-error')!.textContent === 'Say a name.');
+    expect(await run<string>(page, 'document.activeElement.id')).toBe('n');
+    await page.fill('ir-text-field input', 'A');
+    await page.waitForFunction(() => document.querySelector('ir-field-error')!.textContent === '');
+    await page.close();
+  }, 30_000);
+
+  test('a required set of checkboxes with invalid words asks for one', async () => {
+    const page = await open([one('field-group', { required: true }, { text: { legend: 'Days', invalid: 'Tick at least one.' }, slots: { body: [one('checkbox', { name: 'a' }, { text: { label: 'Monday' } }), one('checkbox', { name: 'b' }, { text: { label: 'Tuesday' } })] } })]);
+    expect(await run<string>(page, "document.querySelector('input[type=checkbox]').validationMessage")).toBe('Tick at least one.');
+    await page.getByLabel('Tuesday').check();
+    expect(await run<string>(page, "document.querySelector('input[type=checkbox]').validationMessage")).toBe('');
+    await page.close();
+  }, 30_000);
+
+  test('a segment field takes a label inside, a button in its edge and the words of its ends', async () => {
+    const page = await open([one('segment-field', { name: 's', field: 's', range: true, endsnamed: true, divider: 'arrow', labelplace: 'inside' }, { text: { label: 'Stay', emptylabel: 'Empty', startlabel: 'Start', endlabel: 'End' }, slots: { end: [button('Open')] } })]);
+    await page.getByRole('group', { name: 'Stay' }).waitFor();
+    expect(await run<boolean>(page, "document.querySelector('[data-ir-field-box] [data-ir-slot=end]') !== null")).toBe(true);
+    expect(await run<string>(page, "getComputedStyle(document.querySelector('[data-ir-parts] > div')).opacity")).toBe('0');
+    await page.click('ir-segment-field label');
+    expect(await run<string>(page, "getComputedStyle(document.querySelector('[data-ir-parts] > div')).opacity")).toBe('1');
+    expect(await page.textContent('[data-ir-end-name]')).toBe('Start');
+    await page.close();
+  }, 30_000);
+
+  test('slotplace around puts the end under the text area, in one frame', async () => {
+    const page = await open([one('text-area', { name: 't', field: 't', slotplace: 'around' }, { text: { label: 'Note' }, slots: { end: [one('text', {}, { text: { text: '0 of 200' } })] } })]);
+    const [area, count] = [await box(page, 'ir-text-area textarea'), await box(page, '[data-ir-affix=end]')];
+    expect(count.y).toBeGreaterThanOrEqual(area.y + area.height - 1);
+    await page.close();
+  }, 30_000);
+
+  test('a set that is off ties its one reason to every control in it', async () => {
+    const page = await open([one('field-group', { disabled: true }, { text: { legend: 'Days', reason: 'Closed this week.' }, slots: { body: [one('checkbox', { name: 'a' }, { text: { label: 'Monday' } }), button('All')] } })]);
+    for (const selector of ['input[type=checkbox]', 'button']) {
+      expect(await run<boolean>(page, `(() => { const one = document.querySelector('${selector}'); return one.getAttribute('aria-disabled') === 'true' && one.getAttribute('aria-describedby').includes(document.querySelector('ir-field-group > [data-ir-reason]').id); })()`)).toBe(true);
+    }
+    expect(await page.locator('[data-ir-reason]').count()).toBe(1);
+    await page.close();
+  }, 30_000);
+});

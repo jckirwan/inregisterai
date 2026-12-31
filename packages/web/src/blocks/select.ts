@@ -17,7 +17,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'description', 'endlook'] as const;
 
   declare field: string;
   declare name: string;
@@ -80,7 +80,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const select = this.control();
     const size = this.looks(['size']);
-    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' || this.labelPlace() === 'within' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     const arrow = this.getAttribute('arrowicon') || 'down';
     if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-icon') !== arrow) {
@@ -115,7 +115,10 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     }
     this.#drawn = true;
     this.applyValue(select);
-    const wrapped = this.labelPlace() === 'above' || this.querySelector('[data-ir-slot="start"], [data-ir-slot="end"]') !== null;
+    // The reason drawn under a disabled select, and a description over it, make the block taller than the select, so the arrow
+    // is then placed against the select alone.
+    const taller = (this.flag('disabled') && (this.getAttribute('reason') ?? '') !== '') || (this.getAttribute('description') ?? '') !== '';
+    const wrapped = taller || this.labelPlace() === 'above' || this.querySelector('[data-ir-slot="start"], [data-ir-slot="end"]') !== null;
     let middle: HTMLElement = select;
     if (wrapped) {
       this.#mid ??= document.createElement('span');

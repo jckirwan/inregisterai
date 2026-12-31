@@ -424,6 +424,9 @@
 --extent-4xl: 30rem;
 --extent-full: 99%;
 --focus-ring-width: 3px;
+  --field-wrong-ring: 3px;
+  --field-wrong-words: 100%;
+  --field-disabled-tint: 6%;
 --focus-ring-color: var(--color-text);
 --focus-ring-softness: 10%;
 
