@@ -308,6 +308,84 @@ export function waffle(given: PlotGiven): Drawing {
   };
 }
 
+/** One slice of a sunburst: its row with the figure it stands for, how deep it lies and which top slice it is in. */
+export interface Branch {
+  readonly row: Row;
+  readonly depth: number;
+  /** The names from the top slice down to this one. */
+  readonly path: readonly string[];
+  readonly top: number;
+}
+
+/**
+ * Nested rows as one list, each before the rows under it. A row stands for the sum of what is under it, or for its own figure
+ * when that is more, which leaves part of the ring under it open. No deeper than eight levels.
+ */
+export function branches(rows: readonly Row[], within: string, field: string, name: (row: Row) => string): readonly Branch[] {
+  const walk = (list: readonly Row[], depth: number, path: readonly string[], top: number | undefined): Branch[] =>
+    list.flatMap((row, at) => {
+      const held = Object.hasOwn(row, within) && depth < 7 ? row[within] : undefined;
+      const under = Array.isArray(held) ? held.filter((one): one is Row => typeof one === 'object' && one !== null) : [];
+      const own = [...path, name(row)];
+      const below = walk(under, depth + 1, own, top ?? at);
+      const sum = below.reduce((total, one) => total + (one.depth === depth + 1 ? Math.max(numberIn(one.row, field) ?? 0, 0) : 0), 0);
+      const value = Math.max(numberIn(row, field) ?? 0, sum, 0);
+      return [{ row: { ...row, [field]: value }, depth, path: own, top: top ?? at }, ...below];
+    });
+  return walk(rows, 0, [], undefined);
+}
+
+/** Where each slice of a sunburst starts and ends, in turns: each inside the one above it, after the ones before it. */
+export function turns(values: readonly number[], depths: readonly number[]): readonly (readonly [number, number])[] {
+  const total = values.reduce((sum, one, at) => sum + (depths[at] === 0 ? one : 0), 0);
+  const cursor: number[] = [0];
+  return values.map((value, at) => {
+    const depth = depths[at]!;
+    const from = cursor[depth] ?? 0;
+    const to = from + (total === 0 ? 0 : value / total);
+    cursor[depth] = to;
+    cursor[depth + 1] = from;
+    return [from, to];
+  });
+}
+
+/** Slices of a whole on several levels, a ring for each level. A slice keeps the colour and pattern of the top one it is in. */
+export function sunburst(given: PlotGiven, tree: readonly Branch[]): Drawing {
+  const { width, height, em, id } = given;
+  const values = parted(given);
+  const cx = round(width / 2);
+  const cy = round(height / 2);
+  const outer = Math.max(Math.min(width, height) / 2 - 2, 1);
+  const hole = outer * 0.25;
+  const deep = (outer - hole) / (Math.max(0, ...tree.map(one => one.depth)) + 1);
+  const spans = turns(values, tree.map(one => one.depth));
+  const parts: SVGElement[] = [patterns(id, 8)];
+  const over: SVGElement[] = [];
+  const spots = tree.map((branch, at) => {
+    const [from, to] = spans[at]!;
+    const near = round(hole + branch.depth * deep);
+    const far = round(hole + (branch.depth + 1) * deep);
+    const mid = (from + to) / 2;
+    const [x, y] = onCircle(cx, cy, (near + far) / 2, mid);
+    if (to > from) {
+      parts.push(...part(sector(cx, cy, far, near, from, to), id, branch.top));
+      over.push(...written(given, at, values[at]!, x, y, (to - from) * Math.PI * (near + far), Math.max(deep, em * 1.2)));
+    }
+    return { x, y };
+  });
+  parts.push(...over);
+  return {
+    parts,
+    spots,
+    nearest: (x, y) => {
+      const depth = Math.floor((Math.hypot(x - cx, y - cy) - hole) / deep);
+      const turn = (Math.atan2(y - cy, x - cx) / (2 * Math.PI) + 1.25) % 1;
+      const found = spans.findIndex(([from, to], at) => tree[at]!.depth === depth && turn >= from && turn < to);
+      return found < 0 ? undefined : found;
+    },
+  };
+}
+
 type Spot2 = readonly [number, number];
 /** A shape on a map: rings of an area, a line, or one point. */
 interface Geometry {
