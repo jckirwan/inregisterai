@@ -395,7 +395,10 @@ export class IrTable extends IrBlock {
    */
   #take(): void {
     const from = this.held ?? [...this.children];
-    const given = (slot: string): HTMLElement[][] => inCells(from.filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot));
+    // Sorted by slot in one pass: a long table holds thousands, and is drawn again on each letter typed.
+    const slots: Record<string, HTMLElement[]> = { headers: [], cells: [], groups: [], foot: [] };
+    for (const child of from) if (child instanceof HTMLElement) slots[child.getAttribute('data-ir-slot') ?? '']?.push(child);
+    const given = (slot: string): HTMLElement[][] => inCells(slots[slot] ?? []);
     const heads = given('headers');
     const cells = given('cells');
     const groups = given('groups');
