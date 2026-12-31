@@ -37,7 +37,7 @@ describe('a meter fills its track', () => {
 
 describe('a placeholder with a width in a row', () => {
   test('the width is the block own, so the row gives it room', () => {
-    expect(seen['wide']).toMatchObject({ host: expect.stringContaining('ir-boxwidth-md'), width: 'min(var(--ir-box-width), 100%)', shape: '100%' });
+    expect(seen['wide']).toMatchObject({ host: expect.stringContaining('ir-boxwidth-md'), width: 'min(var(--ir-box-width), 100vw)', shape: '100%' });
   });
   test('round, wash and motion are steps and names', () => {
     expect(seen['dressed']).toContain('ir-wash-muted');

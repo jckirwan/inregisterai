@@ -546,7 +546,8 @@ function groupName(item: unknown, field: string): string {
 function groupedLevels(value: unknown, args: Readonly<Record<string, unknown>>): readonly object[] {
   const list = listOf(value);
   const by = fieldNames(args['by'], MOST_LEVELS);
-  const totals = fieldNames(args['total'], MOST_TOTALS).filter(name => !ROW_NAMES.has(name));
+  // Each group row says each total's name again, so a long one is left out, as a long name is for a new field.
+  const totals = fieldNames(args['total'], MOST_TOTALS).filter(name => name.length <= MOST_IN_KEY && !ROW_NAMES.has(name));
   const leaf = nameOf(args['leaf'] ?? '');
   const leaves = args['leaves'] !== false;
   const open = args['open'] === undefined ? by.length : Math.max(0, Math.trunc(asNumber(args['open'])) || 0);

@@ -218,7 +218,8 @@ export class IrSchedule extends IrBlock {
 
   /** The first day shown, at midnight. */
   #first(): number {
-    return floorDay(readMoment(this.getAttribute('start') ?? '') ?? Date.now() / 60_000);
+    // With no start it is the day the visitor's own clock is on, as the line for now is.
+    return floorDay(readMoment(this.getAttribute('start') ?? '') ?? clockNow());
   }
 
   #columns(): readonly Column[] {
@@ -428,9 +429,9 @@ export class IrSchedule extends IrBlock {
         tile.className = EVENT;
         const where = turned ? (column.resource === '' ? (view === 'timeline' ? column.name : '') : column.name) : column.name;
         // Where no column heads a day, the day is said with the hours.
-        const dated = day && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? `${this.#date(item.start)}, ` : '';
-        const said = `${dated}${this.#when(item)}`;
-        tile.setAttribute('aria-label', `${item.title === '' ? '' : `${item.title} `}${said}${where === '' ? '' : `, ${where}`}`);
+        const dated = day && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? this.#date(item.start) : '';
+        // The name starts with the words the tile shows, its title and then its time, so it can be asked for by them.
+        tile.setAttribute('aria-label', `${item.title === '' ? '' : `${item.title} `}${this.#when(item)}${dated === '' ? '' : `, ${dated}`}${where === '' ? '' : `, ${where}`}`);
         const follows = this.getAttribute('follows');
         const before = follows ? item.after.flatMap(id => items.find(one => one.id === id)?.title ?? []) : [];
         this.#hinted(tile, before.length > 0 ? `${follows} ${before.join(', ')}` : '');

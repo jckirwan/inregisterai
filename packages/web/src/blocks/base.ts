@@ -32,6 +32,9 @@ export const holdsHanded = (element: Element, name: string): boolean => handed.g
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
 
+/** Whether a word can name a step: as the check takes it (IR515), so `2xl` is one, and a typed length such as `20px` is none. */
+const stepName = (word: string): boolean => /^[a-z0-9][a-z0-9-]*$/.test(word) && !/^\d+(-\d+)?(px|pt|em|rem|ch|ex|vh|vw|dvh|dvw)$/.test(word);
+
 /**
  * The shared base for every coded block.
  *
@@ -507,8 +510,8 @@ export abstract class IrBlock extends ElementBase {
    */
   protected scaleStep(name: string, fallback: string): string {
     const value = this.getAttribute(name);
-    // The same names the check takes (IR515), so a step such as `2xl` is read.
-    return value !== null && /^[a-z0-9][a-z0-9-]*$/.test(value) ? value : fallback;
+    // The same names the check takes (IR515), so a step such as `2xl` is read. A typed length is no step's name.
+    return value !== null && stepName(value) ? value : fallback;
   }
 
   /**
@@ -560,10 +563,9 @@ export abstract class IrBlock extends ElementBase {
     if (written === null || !/\s/.test(written)) return '';
     const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
-    const plain = /^[a-z0-9][a-z0-9-]*$/;
-    if (rest.length === 0 || !plain.test(first)) return '';
-    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):([a-z0-9][a-z0-9-]*)$/.exec(part));
-    if (sized.some(match => match === null)) return '';
+    if (rest.length === 0 || !stepName(first)) return '';
+    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(.+)$/.exec(part));
+    if (sized.some(match => match === null || !stepName(match[2] ?? ''))) return '';
     return [`ir-${name}-${first}`, ...sized.map(match => `ir:${match?.[1] ?? ''}:ir-${name}-${match?.[2] ?? ''}`)].join(' ');
   }
 

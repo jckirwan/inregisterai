@@ -3059,6 +3059,10 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   block-size: calc(100dvh - var(--ir-bar-top, 0px) - var(--ir-bar-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A bar at the bottom that it holds itself, such as a composer, is inside it: the room that bar says is its own. */
+  &:has(> ir-bar[stick='bottom']) {
+    block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  }
   /* A bar in the column beside it, however deep, is not over this one, so it leaves no room for that bar. */
   &:has(~ * ir-bar:not([stick="bottom"])) {
     --ir-bar-top: 0px;
@@ -4608,12 +4612,13 @@ ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer
  * A plot has no width of its own: its drawing fills the box it is given. In a row it takes a share of the room, from the width
  * of its own middle height, and shrinks with the row. In a box that centres what it holds it takes the whole width.
  */
-ir-row > ir-plot {
+/* Named by the atom's mark: a rule of two element names alone is not kept for a row or a stack that no atom is round. */
+ir-row > ir-plot[data-ir-atom] {
   flex: 1 1 auto;
   inline-size: var(--media-height-regular);
 }
 
-ir-stack[align*='center'] > ir-plot {
+ir-stack[align*='center'] > ir-plot[data-ir-atom] {
   align-self: stretch;
 }
 
