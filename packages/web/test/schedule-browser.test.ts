@@ -56,6 +56,27 @@ describe('times and lanes', () => {
 });
 
 describe('a schedule', () => {
+  test('an event too short for its words shows them all while it has the focus or is pointed at', async () => {
+    const page = await open({ width: 320 });
+    await page.addStyleTag({ content: '*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important}' });
+    const cut = (): Promise<number> => page.$$eval('[data-ir-event]', all => all.filter(one => one.scrollHeight > one.clientHeight + 1).length);
+    const before = await cut();
+    expect(before).toBeGreaterThan(0);
+    const events = page.locator('[data-ir-event]');
+    for (let at = 0; at < (await events.count()); at += 1) {
+      const event = events.nth(at);
+      const whole = (): Promise<boolean> => event.evaluate(one => one.scrollHeight <= one.clientHeight + 1);
+      await event.focus();
+      expect(await whole()).toBe(true);
+      await event.evaluate(one => (one as HTMLElement).blur());
+      await event.hover({ force: true });
+      expect(await whole()).toBe(true);
+    }
+    await page.mouse.move(0, 0);
+    expect(await cut()).toBe(before);
+    await page.close();
+  });
+
   test('it places events by time, keeps one stop for Tab and axe finds nothing in any brand', async () => {
     for (const brand of ['a', 'b', 'c']) {
       for (const lang of ['en', 'ar']) {

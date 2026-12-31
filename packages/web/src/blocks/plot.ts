@@ -237,7 +237,7 @@ export class IrPlot extends IrBlock {
       middle: this.getAttribute('middle') ?? '',
     };
     const drawing = told.look === 'pie' || told.look === 'donut' ? slices(given, told.look === 'donut') : told.look === 'cells' ? cells(given) : axes(given);
-    const svg = shape('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height: '100%', 'aria-hidden': 'true', focusable: 'false' });
+    const svg = shape('svg', { viewBox: `0 0 ${width} ${height}`, width: '100%', height: '100%', fill: 'none', 'aria-hidden': 'true', focusable: 'false' });
     svg.setAttribute('class', 'ir:block ir:absolute ir:inset-0');
     // The drawing places its own words, so its direction is fixed. The browser still orders the letters of each.
     svg.style.setProperty('direction', 'ltr');
@@ -310,7 +310,7 @@ export class IrPlot extends IrBlock {
     const items = names.map((name, index) => {
       const item = document.createElement('li');
       item.className = 'ir:inline-flex ir:items-center ir:gap-ir-1';
-      const swatch = shape('svg', { viewBox: '-8 -8 16 16', focusable: 'false' });
+      const swatch = shape('svg', { viewBox: '-8 -8 16 16', fill: 'none', focusable: 'false' });
       swatch.style.setProperty('inline-size', '1em');
       swatch.style.setProperty('block-size', '1em');
       const colour = colours[index] as number;

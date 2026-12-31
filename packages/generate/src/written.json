@@ -6050,6 +6050,7 @@
     "attributes": {
      "aria-hidden": "plain",
      "class": "classes",
+     "fill": "plain",
      "focusable": "plain",
      "height": "plain",
      "style": "style",
@@ -7573,7 +7574,11 @@
      "ir:border-solid",
      "ir:cursor-pointer",
      "ir:flex",
+     "ir:focus:min-h-fit",
+     "ir:focus:z-10",
      "ir:gap-ir-1",
+     "ir:hover:min-h-fit",
+     "ir:hover:z-10",
      "ir:ir-clamp-1",
      "ir:ir-focus",
      "ir:min-w-0",
@@ -7588,10 +7593,12 @@
      "ir:text-ir-muted",
      "ir:text-start",
      "ir:w-full",
-     "ir:whitespace-nowrap"
+     "ir:whitespace-nowrap",
+     "ir:wrap-anywhere"
     ],
     "placements": [
-     "ir:absolute"
+     "ir:absolute",
+     "ir:absolute ir:focus:z-10 ir:hover:z-10"
     ],
     "needs": {
      "aria-description": [

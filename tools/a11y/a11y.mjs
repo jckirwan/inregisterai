@@ -241,8 +241,11 @@ const nonText = () => {
             if (seen < 4.5) bad.push({ sel: __sel(e), what: 'placeholder of a field with no edge', ratio: +seen.toFixed(2) });
             continue;
           }
-          const border = __edge(e, parent);
-          const fill = __cr(__over(__rgba(s.backgroundColor), parent), parent);
+          // A field of parts (0179) holds its value in a field nobody sees, and its own tag has the edge a person sees.
+          const whole = __srOnly(e) ? e.closest('ir-segment-field') : null;
+          const under = whole === null ? parent : __bg(whole.parentElement);
+          const border = __edge(whole ?? e, under);
+          const fill = __cr(__over(__rgba((whole === null ? s : getComputedStyle(whole)).backgroundColor), under), under);
           if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: 'field boundary (border/fill vs surface)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
         }
         for (const e of document.querySelectorAll('input[type=checkbox],input[type=radio]')) {
@@ -438,7 +441,7 @@ if (runs('checks')) {
       if (r.doc > 320) add({ sc: '1.4.10', route, brand, width: 320, what: `document scrollWidth ${r.doc} > 320`, offenders: r.bad });
       // text spacing at 320 as well
       await page.addStyleTag({ content: '*{line-height:1.5 !important;letter-spacing:.12em !important;word-spacing:.16em !important} p{margin-bottom:2em !important}' });
-      const clip = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e)) continue; const s = getComputedStyle(e); if (!['auto','scroll','visible'].includes(s.overflowY) && e.scrollHeight > e.clientHeight + 1) r.push({ sel: __sel(e), what: `clip y ${e.scrollHeight}>${e.clientHeight}` }); } return r; });
+      const clip = await page.evaluate(() => { const r = []; /* An event is as tall as its time (0182) and grows to show all its words with the focus, so it is measured with it. */ const cut = (e) => { if (e.scrollHeight <= e.clientHeight + 1) return false; if (e.matches('[data-ir-event]')) e.focus({ preventScroll: true }); return e.scrollHeight > e.clientHeight + 1; }; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e)) continue; const s = getComputedStyle(e); if (!['auto','scroll','visible'].includes(s.overflowY) && cut(e)) r.push({ sel: __sel(e), what: `clip y ${e.scrollHeight}>${e.clientHeight}` }); } return r; });
       for (const c of clip) add({ sc: '1.4.12', route, brand, width: 320, ...c });
       // target size at 320 (stacked layouts can change spacing)
       await ctx.close();
