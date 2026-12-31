@@ -111,8 +111,9 @@ function plainly(definition: Definition): string[] {
   });
 }
 
+/** What was said of two alike. IR404 is about how one card's own mark is written, and compares nothing. */
 const said = (problems: readonly Problem[]): string[] =>
-  problems.map(({ code, where, message }) => {
+  problems.filter(({ code }) => code !== 'IR404').map(({ code, where, message }) => {
     const names = [...message.matchAll(/"([^"]+)"/g)].map(match => match[1]);
     return [code, where, names[0], names[1], /(\d+)% alike/.exec(message)?.[1] ?? 100].join(' | ');
   });
