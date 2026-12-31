@@ -1,6 +1,7 @@
 # 0209. Slides, pictures, avatars, frames, and saving a part
 
 **Status:** Proposed, 2027-01-01. Adds to [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md), [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) and [0165](0165-the-whole-list-of-behaviours.md), whose row 76 it changes
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms, behaviours and the behaviour registry, recipes
 
 ## Context

@@ -1,6 +1,7 @@
 # 0218: data grouped by several fields, and a column menu from the keyboard
 
 **Status:** Proposed, 2027-01-01. Changes [0205](0205-tables-and-the-schedule-take-more-from-config.md) (one row of groups over the column heads, and no key for a second control in a head).
+**Waits for:** the maintainer to accept or refuse it at the merge.
 
 **Box:** state (named operations), with the table atom and the `grid-cells` behaviour.
 

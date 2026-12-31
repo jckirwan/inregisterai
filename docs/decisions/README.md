@@ -181,6 +181,33 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0189](0189-a-registry-serves-the-wordpress-files.md) | Proposed: a registry serves the WordPress files | State |
 | [0190](0190-the-check-and-the-generator-run-in-a-browser.md) | Proposed: the check and the generator run in a browser | Components |
 | [0191](0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md) | Proposed: what a page is not given, and how long a path may be | Components, the door |
+| [0192](0192-fields-edges-labels-and-notes.md) | Proposed: a field says its name once, holds more in its edge, and a set is off or asked for as one | Components: atoms |
+| [0193](0193-text-areas-codes-and-helpers-in-fields.md) | Proposed: text areas are counted in lines, a code takes letters, and a button may help a field from outside the Tab order | Components, State |
+| [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md) | Proposed: tags stand inside a field, with mentions, speech and fuller file fields | Components |
+| [0195](0195-choices-sliders-and-colours.md) | Proposed: choices, sliders and colours say more from config | Components |
+| [0196](0196-buttons-links-tags-and-marks.md) | Proposed: buttons, links, tags, keys and marks take a few more settings | Components, UI config and brand |
+| [0197](0197-lists-say-more-and-take-more-keys.md) | Proposed: lists, toolbars and scrolling boxes say more and take more keys | Components |
+| [0198](0198-a-tree-drawn-from-data-is-one-atom.md) | Proposed: a tree drawn from data is one atom | Components |
+| [0199](0199-what-opens-floats-and-stays-on-the-screen.md) | Proposed: what opens, floats and stays on the screen | Components, UI config and brand |
+| [0200](0200-windows-that-leave-the-page-usable.md) | Proposed: a window may leave the page usable, be sized and be moved | Components, UI config and brand |
+| [0201](0201-motion-focus-timing-and-showing-parts.md) | Proposed: motion, focus on opening, timing, and showing and hiding parts | Components |
+| [0202](0202-periods-weeks-a-dial-and-more-calendar-settings.md) | Proposed: a grid of periods, a week in one press, a dial and more calendar settings | Components, UI config and brand |
+| [0203](0203-a-plot-draws-more-looks-and-can-be-zoomed.md) | Proposed: a plot draws more looks, writes on its marks and can be zoomed | Components |
+| [0204](0204-bars-rings-spinners-placeholders-a-qr-code-and-a-watermark.md) | Proposed: bars, rings and waiting signs take more settings, with atoms for a QR code and a watermark | Components, UI config and brand |
+| [0205](0205-tables-and-the-schedule-take-more-from-config.md) | Proposed: tables and the schedule take more from config | Components |
+| [0206](0206-a-named-step-on-every-size-an-atom-reads.md) | Proposed: a named step on every size an atom reads | UI config and brand |
+| [0207](0207-fills-edges-and-words-on-a-fill.md) | Proposed: a box takes a faint tint or a full data colour, and what is in it stays readable | UI config and brand |
+| [0208](0208-rows-parts-joined-and-scrolling-to-a-place.md) | Proposed: rows, joined parts, and scrolling to a place | Components |
+| [0209](0209-slides-pictures-frames-and-files.md) | Proposed: slides, pictures, avatars, frames, and saving a part | Components |
+| [0210](0210-text-code-marks-and-an-editor.md) | Proposed: text is cut and marked, code is coloured and compared, and formatted text is typed | Components |
+| [0211](0211-more-named-operations-and-page-state.md) | Proposed: more named operations, formatter settings, early list edits and four behaviours | State; Content; Components |
+| [0212](0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md) | Proposed: a closed list names an icon from data, and settings that fight are found wherever they come from | Components, the door |
+| [0213](0213-long-rows-mount-only-what-is-near.md) | Proposed: long rows mount only what is near | Components: the page drawer |
+| [0214](0214-fields-and-choices-second-round.md) | Proposed: fields and choices, the second round | Components |
+| [0215](0215-looks-for-steps-menus-ribbons-and-boxes.md) | Proposed: looks for steps, menus, ribbons and boxes | Components |
+| [0216](0216-marks-rows-and-clocks-take-the-rest.md) | Proposed: bars, rings, plots, calendars and tree rows take what was left | Components |
+| [0217](0217-folding-by-clip-and-more-that-shows-and-takes-focus.md) | Proposed: folding by clip, and more that shows, moves and takes focus | Components |
+| [0218](0218-data-grouped-by-several-fields.md) | Proposed: data grouped by several fields, and a column menu from the keyboard | State, Components |
 
 ## Status
 

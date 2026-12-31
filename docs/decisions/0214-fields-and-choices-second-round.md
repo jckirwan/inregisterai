@@ -1,6 +1,7 @@
 # 0214. Fields and choices, the second round
 
-Status: Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 
 ## Context
 

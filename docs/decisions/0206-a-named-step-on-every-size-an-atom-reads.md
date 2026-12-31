@@ -1,6 +1,7 @@
 # 0206. A named step on every size an atom reads
 
 **Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** UI config and brand: base UI config and the UI config registry. Components: atoms.
 
 Adds to [0024](0024-per-use-looks-are-named-steps.md) and [0127](0127-scale-steps-apis-and-maps-register-through-the-door.md).

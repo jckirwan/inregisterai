@@ -1,7 +1,8 @@
 # 0201. Motion, focus on opening, timing, and showing and hiding parts
 
-- Status: Proposed, 2027-01-01, changed by [0217](0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)
-- Changes: [0040](0040-motion-at-page-level.md), [0165](0165-the-whole-list-of-behaviours.md), [0187](0187-toasts-that-stack-and-say-more.md)
+**Status:** Proposed, 2027-01-01, changed by [0217](0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)
+**Waits for:** the maintainer to accept or refuse it at the merge.
+- Changes: [0040](0040-layout-steps-per-screen-and-motion-on-view.md), [0165](0165-the-whole-list-of-behaviours.md), [0187](0187-notes-are-a-list-in-state-that-any-part-changes.md)
 
 ## Context
 

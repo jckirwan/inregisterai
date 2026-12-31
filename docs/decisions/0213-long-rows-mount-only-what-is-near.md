@@ -1,6 +1,7 @@
 # 0213. Long rows mount only what is near
 
-Status: Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 
 ## Context
 

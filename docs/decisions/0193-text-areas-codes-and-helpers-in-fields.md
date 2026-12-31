@@ -1,6 +1,7 @@
 # 0193. Text areas are counted in lines, a code takes letters, and a button may help a field from outside the Tab order
 
 **Status:** Proposed, 2027-01-01. Widens [0117](0117-looks-of-a-field-with-less-drawn.md), [0171](0171-a-field-may-shape-what-is-typed.md) and [0165](0165-the-whole-list-of-behaviours.md)
+**Waits for:** the maintainer to accept or refuse it at the merge.
 
 **Box:** Components: atoms, behaviours. State: constraints.
 
