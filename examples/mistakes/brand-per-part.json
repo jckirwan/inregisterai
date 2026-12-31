@@ -76,6 +76,8 @@
       "--motion-rise": "4px",
       "--motion-wait": "150ms",
       "--tip-wait": "300ms",
+      "--popup-wait-short": "15s",
+      "--popup-wait-long": "60s",
       "--menu-hold-page": "hold",
       "--select-hold-page": "hold",
       "--nav-link-line-colour": "currentColor",

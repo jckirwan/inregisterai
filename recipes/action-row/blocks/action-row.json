@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A row of actions that stays on one line. Those that do not fit go into a menu at its end, and come back when there is room. Give it the actions, each with a key and its words, the most used first. A press raises pick with the key, from the row or from the menu.",
-  "aliases": ["toolbar", "overflow-toolbar", "priority-actions", "responsive-actions"],
+  "aliases": ["overflow-toolbar", "priority-actions", "responsive-actions"],
   "props": {
     "entries": {
       "type": "array",

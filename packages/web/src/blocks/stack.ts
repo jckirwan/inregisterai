@@ -24,7 +24,7 @@ const PUSH_CLASSES: Readonly<Record<(typeof PUSHES)[number], string>> = {
   'last-down': 'ir:ir-push-last ir:grow',
 };
 
-const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 'sections', 'label-resting', 'label-raised', 'tree'] as const;
+const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'menu-ticks', 'options', 'notices', 'sections', 'label-resting', 'label-raised', 'tree'] as const;
 
 /**
  * The notices look (0055): the stack holds short notes, such as a toast's, fixed in the bottom corner at the reading end of the
@@ -89,6 +89,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
   rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit`,
   menu: MENU_ROWS,
+  'menu-ticks': `${MENU_ROWS} ir:ir-menu-ticks`,
   options: OPTION_ROWS,
   notices: NOTICES,
   sections: SECTIONS,

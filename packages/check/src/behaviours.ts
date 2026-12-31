@@ -28,6 +28,11 @@ import { closestIn } from './lookup.ts';
  * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
  *       as tabs without one panel per tab
  *
+ * IR192 an overlay that opens by itself answers `due` with anything but opening itself (0177)
+ * IR193 an overlay that opens by itself has no button or step that closes it
+ * IR194 an alert window opens by itself
+ * IR195 `open-by-itself` names no moment to open at, so it never would
+ *
  * IR109 (an event no block raises) counts the events the behaviours on a node raise; that is in structure.ts.
  */
 export function checkBehaviours(definition: Definition): Problem[] {
@@ -195,6 +200,7 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
     checkKept(card.name, use, behaviour, here, out);
     if (behaviour.name === 'skip-offscreen') checkSkipped(visit, atom, here, out);
     if (behaviour.name === 'hold-together') checkHeldTogether(visit, atom, here, out);
+    if (behaviour.name === 'open-by-itself') checkByItself(visit, use, here, out);
     // IR152: one owner per key and per ARIA attribute, on one atom.
     for (const key of behaviour.keys ?? []) {
       const earlier = keys.get(key);
@@ -355,6 +361,29 @@ function* savesUnheld(definition: Definition, nodes: readonly CompositionNode[],
     const passed = new Map([...passes, ...[...saves].filter(([event]) => !own.has(event))]);
     yield* savesUnheld(definition, used.composition ?? [], through, passed, [...within, used.name]);
   }
+}
+
+/**
+ * A window nobody asked for (0177): `due` may only open the overlay it is raised on, so nothing else can happen by itself. It
+ * needs a button or a step that closes it, it may not be an alert, which a person must answer, and it needs a moment to open at.
+ */
+function checkByItself(visit: Visit, use: BehaviourUse, here: string, out: Problem[]): void {
+  const { card, node, where } = visit;
+  const handle = node.handle;
+  const fail = (code: string, message: string, at: string, fix: string): void => void out.push(error(code, message, at, fix));
+  if (!['after', 'scrolled', 'leaving'].some(name => Object.hasOwn(use.with ?? {}, name))) {
+    fail('IR195', `"${card.name}" uses "open-by-itself" with no moment to open at, so it never opens.`, here, 'Give it "after", "scrolled" or "leaving", such as { "open-by-itself": { "scrolled": "half" } }.');
+  }
+  const alert = node.props?.['alert'];
+  if (alert !== undefined && alert !== false) fail('IR194', `"${card.name}" opens an alert window by itself. An alert is a question a person must answer.`, `${where}.props.alert`, 'Take "alert" off, or open the alert from a press.');
+  // With no handle, IR147 already says so.
+  if (typeof handle !== 'string') return;
+  const steps = stepsOf(node.on?.['due']);
+  if (steps.length !== 1 || JSON.stringify(steps[0]) !== JSON.stringify({ open: handle })) {
+    fail('IR192', `"${card.name}" answers "due" on "${handle}" with something other than opening it. Nothing else may happen without being asked.`, `${where}.on.due`, `Write "on due": { "open": "${handle}" } and nothing else.`);
+  }
+  const closes = [...nodesOf(card.composition ?? [])].some(one => Object.values(one.on ?? {}).flatMap(stepsOf).some(ref => typeof ref === 'object' && ref !== null && 'close' in ref && ref.close === handle));
+  if (!closes) fail('IR193', `"${card.name}" opens "${handle}" by itself, but nothing closes it. A person must always see a way out.`, where, `Put a button in it with "on press": { "close": "${handle}" }.`);
 }
 
 const HELD = new Set(['Mod', 'Control', 'Alt', 'Meta', 'Shift']);

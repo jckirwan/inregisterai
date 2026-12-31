@@ -66,6 +66,8 @@ export interface Attached {
   update(reads: Readonly<Record<string, unknown>>): void;
   /** Called before `update` when the atom's items changed, so the behaviour can keep its ARIA true. */
   itemsChanged?(change: ItemsChange): void;
+  /** Called before `detach` when the atom left the page while the page stays, so what was owed to a person is still done. */
+  leaving?(): void;
   detach(): void;
 }
 

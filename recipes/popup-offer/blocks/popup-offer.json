@@ -1,0 +1,79 @@
+{
+  "name": "popup-offer",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A window that opens by itself, once: after a time, once the page is scrolled a way, or when the mouse leaves the page, such as an offer or a sign-up. It has a title, a close button and a body. Escape, its close button and a press outside close it, and focus goes back where it was. It is shown once to a reader, then not again for days, never while a person types in a field and never over something already open. Say when: after, scrolled or leaving. Use a dialog for a window a person opens. It is made of an overlay with the open-by-itself, dismiss and trap-focus behaviours.",
+  "aliases": ["exit-popup", "newsletter-popup", "promo-window"],
+  "distinctFrom": [
+    {
+      "name": "dialog",
+      "reason": "A dialog opens when a person asks for it. This one opens by itself, so it keeps the rules for that."
+    }
+  ],
+  "props": {
+    "after?": {
+      "enum": ["short", "long"],
+      "description": "Opens after a time on the page: the brand's short or long wait."
+    },
+    "scrolled?": {
+      "enum": ["quarter", "half", "most"],
+      "description": "Opens once the page is scrolled this far down."
+    },
+    "leaving?": { "type": "boolean", "description": "Opens when the mouse leaves the page at its top." },
+    "days?": "number"
+  },
+  "text": {
+    "title": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The heading, which is also the name a screen reader gives the window."
+    },
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "slots": ["body"],
+  "composition": [
+    {
+      "overlay": {
+        "labelledby": "@handle.title",
+        "handle": "window",
+        "behaviours": [
+          {
+            "open-by-itself": {
+              "after": "@props.after",
+              "scrolled": "@props.scrolled",
+              "leaving": "@props.leaving",
+              "days": "@props.days",
+              "name": "@text.title"
+            }
+          },
+          { "dismiss": { "active": "@open.window" } },
+          { "trap-focus": { "active": "@open.window" } }
+        ],
+        "on due": { "open": "window" },
+        "top": [
+          {
+            "row": {
+              "grow": "first",
+              "align": "start",
+              "narrow": "keep",
+              "gap": 3,
+              "children": [
+                { "heading": { "rank": 2, "text": "@text.title", "handle": "title" } },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "close",
+                    "emphasis": "text",
+                    "label": "@text.closelabel",
+                    "on press": { "close": "window" }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "body": [{ "stack": { "gap": 3, "children": [{ "outlet": "body" }] } }]
+      }
+    }
+  ]
+}

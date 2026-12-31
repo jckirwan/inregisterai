@@ -27,7 +27,7 @@ function pixels(element: Element, setting: string): number {
  * screen: with no room on that side it takes the other, and along the edge it slides back in. It lines up with the part's start
  * unless `align` says its middle or its end. The gap between them is the brand's `space-2`, or its `--tip-offset` with `gap` tip and
  * its `--panel-offset` with `gap` panel. As it opens beside a button that opens it, that button is scrolled into view if any of
- * it is out of sight. With `samewidth` it is as wide as the part. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
+ * it is out of sight. With `samewidth` it is as wide as the part. `space` is a gap by a step of the space scale, `arrow` draws a small arrow that points at the part, and `atpointer` places it beside where the mouse or finger asked for it. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
  */
 export const behaviour: Behaviour = {
   name: 'anchor-position',
@@ -42,6 +42,27 @@ export const behaviour: Behaviour = {
     let sameWidth = false;
     let align: Align = 'start';
     let distance = '';
+    /** A step of the space scale, which wins over `gap`. */
+    let spaced = '';
+    let arrow = false;
+    /** Where the mouse or finger was when it asked, for a panel that opens at the pointer. Nothing after a key. */
+    let point: { x: number; y: number } | undefined;
+    let atPointer = false;
+    const onPoint = (event: PointerEvent | MouseEvent): void => {
+      // Once it is shown it stays put, so the pointer can reach it (1.4.13). A press on its own button places it there.
+      if (atPointer && !(active && was === true) && !(event.target instanceof Node && beside()?.contains(event.target) === true && event.type === 'pointerdown')) point = { x: event.clientX, y: event.clientY };
+      else if (event.type === 'pointerdown' && !(event.target instanceof Node && element.contains(event.target))) point = undefined;
+    };
+    const onKeyed = (): void => void (point = undefined);
+    let listening = false;
+    const listen = (on: boolean): void => {
+      if (on === listening) return;
+      listening = on;
+      const doc = element.ownerDocument;
+      const change = on ? doc.addEventListener.bind(doc) : doc.removeEventListener.bind(doc);
+      for (const name of ['pointerdown', 'pointermove', 'contextmenu']) change(name, onPoint as EventListener, true);
+      change('keydown', onKeyed, true);
+    };
     /**
      * While placed, the atom is in the browser's top layer where the browser has one (`popover="manual"`), so nothing on the
      * page clips it or draws over it, whatever it sits inside. Putting it away stays with the behaviours beside it.
@@ -88,6 +109,7 @@ export const behaviour: Behaviour = {
           if (active && anchor !== null) return;
           for (const name of ['position', 'top', 'left', 'right', 'bottom', 'margin', 'width', 'max-height', 'overflow-y', 'overscroll-behavior', '--ir-arrow-at']) element.style.removeProperty(name);
           delete element.dataset.irSide;
+          delete element.dataset.irArrow;
         };
         // A box fading out keeps its place until the fade ends, so it does not jump to the corner of the screen while it goes.
         const fading = typeof element.getAnimations === 'function' ? element.getAnimations({ subtree: false }) : [];
@@ -104,7 +126,8 @@ export const behaviour: Behaviour = {
       if (sameWidth) hold('width', `${Math.round(anchor.getBoundingClientRect().width)}px`);
       else element.style.removeProperty('width');
       const room = { width: view.innerWidth, height: view.innerHeight };
-      const at = anchor.getBoundingClientRect();
+      // At the pointer it sits beside a point, and there is no part to draw an arrow to.
+      const at = atPointer && point !== undefined ? new DOMRect(point.x, point.y, 0, 0) : anchor.getBoundingClientRect();
       // Never taller than the window: one that would be scrolls inside itself, so none of it is out of reach, at any zoom (WCAG 1.4.10).
       element.style.removeProperty('max-height');
       element.style.removeProperty('overflow-y');
@@ -116,7 +139,7 @@ export const behaviour: Behaviour = {
         hold('overscroll-behavior', 'contain');
       }
       const own = { width: natural.width, height: Math.min(natural.height, room.height) };
-      const gap = pixels(element, DISTANCES[distance] ?? '--space-2');
+      const gap = pixels(element, spaced !== '' ? `--space-${spaced}` : (DISTANCES[distance] ?? '--space-2'));
       const backwards = context.rightToLeft();
       // Start and end are the reading sides: in a language read right to left, start is on the right.
       const physical = (wanted: Side): Side => (wanted === 'start' || wanted === 'end') && backwards ? OTHER[wanted] : wanted;
@@ -149,6 +172,10 @@ export const behaviour: Behaviour = {
       // Where the atom sits, and where the part's middle falls along it, so a tip can draw an arrow that points at the part (the brand's --tip-arrow-size).
       const physicalUsed = physical(used);
       element.dataset.irSide = used;
+      const points = arrow && !(atPointer && point !== undefined);
+      element.toggleAttribute('data-ir-arrow', points);
+      // The arrow of a tip is what a pointed panel draws too.
+      if (points) element.classList.add('ir:ir-tip-arrow');
       const flat = physicalUsed === 'above' || physicalUsed === 'below';
       // Measured from the reading start, so the arrow lands right in a language read right to left too.
       const from = flat ? (backwards ? left + own.width - (at.left + at.width / 2) : at.left + at.width / 2 - left) : at.top + at.height / 2 - top;
@@ -167,6 +194,10 @@ export const behaviour: Behaviour = {
         const lined = text(reads['align']);
         align = (ALIGNS as readonly string[]).includes(lined) ? (lined as Align) : 'start';
         distance = text(reads['gap']);
+        spaced = text(reads['space']);
+        arrow = reads['arrow'] === true;
+        atPointer = reads['atpointer'] === true;
+        listen(atPointer);
         // Before it is placed, so it is placed beside where the button ends up.
         if (active && was === false) reveal();
         was = active;
@@ -174,6 +205,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         layer(false);
+        listen(false);
         view?.removeEventListener('scroll', follow, { capture: true });
         view?.removeEventListener('resize', follow);
       },

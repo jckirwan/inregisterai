@@ -24,6 +24,7 @@ export const behaviour: Behaviour = {
     let current = '';
     let orientation = 'horizontal';
     let wrap = true;
+    let silent = false;
     /** The stop the behaviour moved itself, until the page's `current` catches up. */
     let moved: string | undefined;
     const holder = (items: readonly Item[]): number => {
@@ -67,7 +68,7 @@ export const behaviour: Behaviour = {
       moved = item.key;
       apply(items);
       item.control.focus();
-      context.raise('move', { key: item.key, index: next + 1 });
+      if (!silent) context.raise('move', { key: item.key, index: next + 1 });
     };
     element.addEventListener('keydown', onKey);
     /** The key of the item that last had focus, so focus can follow when that item goes. */
@@ -106,6 +107,7 @@ export const behaviour: Behaviour = {
         if (moved === current || current !== was) moved = undefined;
         orientation = text(reads['orientation']) || 'horizontal';
         wrap = reads['wrap'] !== false;
+        silent = reads['silent'] === true;
         apply(choicesOf(context));
       },
       detach() {

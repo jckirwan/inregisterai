@@ -885,6 +885,8 @@
  * The arrow of a tip: a square turned a quarter, half of it hidden behind the note, in the note's own surface, so it points at the
  * part the note describes. The anchor-position behaviour says which side the note sits on and where the part's middle falls.
  * The brand's --tip-arrow-size is its width; 0 draws none. The note may not clip it, so it lets what it draws spill out.
+ * A panel asked to point at what opened it (0176) is given this class: its arrow is a space step wide, cut to the half that
+ * shows, with the panel's own surface and edge.
  */
 @utility ir-tip-arrow {
   overflow: visible;
@@ -897,7 +899,14 @@
     border-radius: calc(var(--radius-control) / 5);
     rotate: 45deg;
   }
+  &[data-ir-arrow]::after {
+    --tip-arrow-size: var(--space-3);
+    background: inherit;
+    border: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
   &[data-ir-side="above"]::after {
+    rotate: 225deg;
     inset-block-end: calc(var(--tip-arrow-size) / -2);
     inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
@@ -906,10 +915,12 @@
     inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
   &[data-ir-side="start"]::after {
+    rotate: 135deg;
     inset-inline-end: calc(var(--tip-arrow-size) / -2);
     inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
   &[data-ir-side="end"]::after {
+    rotate: -45deg;
     inset-inline-start: calc(var(--tip-arrow-size) / -2);
     inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
@@ -1984,11 +1995,27 @@ input[type='range'][data-ir-disabled] {
     letter-spacing: var(--tracking-normal) !important;
     text-transform: none !important;
     text-decoration-line: none !important;
-    color: var(--color-text) !important;
     box-shadow: none !important;
     &:is(:hover, :focus-visible) {
       background-color: var(--highlight-surface) !important;
     }
+  }
+  /* A row with a tone of its own, such as a delete in danger, keeps it. */
+  & button:where(:not([class*='ir-tone-'])) {
+    color: var(--color-text) !important;
+  }
+  & [data-ir-hint='words'] {
+    color: var(--color-muted);
+  }
+}
+
+/* The ticks of a menu drawn bare (0176): no box and no circle, only the mark when ticked. The row still says ticked. */
+@utility ir-menu-ticks {
+  & input {
+    appearance: none !important;
+    border: 0 !important;
+    background: none !important;
+    &:checked::after { content: "\2713"; }
   }
 }
 

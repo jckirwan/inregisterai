@@ -54,6 +54,7 @@ import { behaviour as keepApart } from './keep-apart.ts';
 import { behaviour as keepAwake } from './keep-awake.ts';
 import { behaviour as markInView } from './mark-in-view.ts';
 import { behaviour as moveBetween } from './move-between.ts';
+import { behaviour as openByItself } from './open-by-itself.ts';
 import { behaviour as openContext } from './open-context.ts';
 import { behaviour as panZoom } from './pan-zoom.ts';
 import { behaviour as removeItem } from './remove-item.ts';
@@ -62,9 +63,10 @@ import { behaviour as showAdded } from './show-added.ts';
 import { behaviour as tagEntry } from './tag-entry.ts';
 import { behaviour as tickRange } from './tick-range.ts';
 import { behaviour as timeLeft } from './time-left.ts';
+import { behaviour as toolbarRole } from './toolbar-role.ts';
 import { behaviour as treeKeys } from './tree-keys.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, withinCount];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, withinCount, openByItself, toolbarRole];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

@@ -6,6 +6,7 @@ import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { dayFloors } from './day-floors.ts';
 import { lineFloors } from './line-floors.ts';
+import { menuFloors } from './menu-floors.ts';
 import { navFloors } from './nav-floors.ts';
 import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
@@ -100,7 +101,7 @@ export function checkBrands(definition: Definition): Problem[] {
 /** What the floors of every brand are read from, worked out once for a definition. */
 function floorsRead(definition: Definition) {
   const rows = rowFloors(definition);
-  return { rows, fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
+  return { rows, menus: menuFloors(definition), fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
 }
 
 interface BrandFloor {
@@ -112,7 +113,7 @@ interface BrandFloor {
 
 /** Every floor one brand is held to, each with the settings it is read in. */
 function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<typeof floorsRead>): { readonly floors: readonly BrandFloor[]; readonly hover: ReturnType<typeof toggleHoverFloors> } {
-  const { rows, fields, ticks, rowLooks } = read;
+  const { rows, menus, fields, ticks, rowLooks } = read;
   const shared = definition.sharedTokens;
   const hover = toggleHoverFloors(definition, tokens);
   const onRows = { ...tokens, ...rows.tints };
@@ -120,7 +121,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const press = pressFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
-    ...at(tokens, [...definition.floors, ...fields]),
+    ...at(tokens, [...definition.floors, ...fields, ...menus]),
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),
     ...at(tokens, navFloors(definition, tokens)),

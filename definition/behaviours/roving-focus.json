@@ -8,6 +8,7 @@
   "reads": {
     "current": { "type": "string", "description": "The key of the item that holds the stop. Left out or not found, the chosen option of a list, else the first." },
     "orientation": { "type": "string", "enum": ["horizontal", "vertical", "both"], "description": "Which arrow keys move. Left out, horizontal." },
+    "silent": { "type": "boolean", "description": "With true moving raises nothing, so a set of tabs that would choose on the move chooses only on a press, Enter or Space." },
     "wrap": { "type": "boolean", "description": "Whether moving past an end goes round to the other. Left out, it does." }
   },
   "raises": { "move": { "key": "string", "index": "number" } },

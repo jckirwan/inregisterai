@@ -50,6 +50,18 @@ export const behaviour: Behaviour = {
       last = false;
       if (item !== undefined) moveFocus(item);
     };
+    // With onfocus, the list shows as soon as the button has keyboard focus, and focus stays on the button.
+    let onfocus = false;
+    let byFocus = false;
+    const onFocus = (event: FocusEvent): void => {
+      const control = context.control();
+      if (!onfocus || open || event.target !== control || control.hasAttribute('data-ir-disabled') || !control.matches(':focus-visible')) return;
+      // Focus coming back out of the list, as after Escape, does not open it again.
+      if (event.relatedTarget instanceof Node && partAt(element, panelId)?.contains(event.relatedTarget) === true) return;
+      byFocus = true;
+      context.raise('expand', { open: true });
+    };
+    element.addEventListener('focusin', onFocus);
     element.addEventListener('keydown', onKey);
     return {
       update(reads) {
@@ -57,12 +69,15 @@ export const behaviour: Behaviour = {
         open = truth(reads['open']);
         panelId = reads['panel'];
         beside = text(reads['side']) === 'end';
+        onfocus = truth(reads['onfocus']);
         setAttr(context.control(), 'aria-haspopup', POPUPS.find(one => one === text(reads['popup'])) ?? 'menu');
         // After every behaviour has run, so the part is shown before focus moves into it.
-        if (open && !was) queueMicrotask(focusItem);
-        if (!open) last = false;
+        if (open && !was && !byFocus) queueMicrotask(focusItem);
+        if (open) byFocus = false;
+        else last = false;
       },
       detach() {
+        element.removeEventListener('focusin', onFocus);
         element.removeEventListener('keydown', onKey);
       },
     };

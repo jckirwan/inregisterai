@@ -163,6 +163,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0173](0173-a-button-or-switch-may-be-put-into-waiting-from-outside.md) | Proposed: a button, switch or download link may be put into waiting from outside | State |
 | [0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md) | Proposed: controls do their form duties, share a track, take a size and say more than they show | Components |
 | [0175](0175-lists-take-several-choices-and-a-tree-keeps-them.md) | Proposed: lists take several choices, and a tree keeps what is chosen | Components |
+| [0176](0176-what-menus-toolbars-and-floating-panels-take.md) | Proposed: what menus, toolbars and floating panels take | Components |
+| [0177](0177-an-overlay-may-open-by-itself.md) | Proposed: an overlay may open by itself | Components |
 | [0178](0178-helpers-for-sums-and-plain-days.md) | Proposed: helpers for sums and for plain days | State |
 | [0179](0179-a-fuller-calendar-and-a-field-of-parts.md) | Proposed: a fuller calendar, and a date and time typed in parts | Components |
 | [0180](0180-one-plot-atom-draws-charts-from-numbers.md) | Proposed: one plot atom draws charts from numbers | Components |

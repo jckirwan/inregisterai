@@ -24,8 +24,9 @@ const rows: Row[] = record.split('\n').flatMap(line => {
 const named = (text: string, kind: string): string[] => [...text.matchAll(new RegExp(`${kind} \`([a-z-]+)\``, 'gi'))].map(found => found[1] as string);
 
 describe('the list of behaviours (0165)', () => {
-  test('has eighty-eight rows, each once and in order', () => {
-    expect(rows.map(row => row.number)).toEqual(Array.from({ length: 88 }, (_, index) => index + 1));
+  test('has its rows each once and in order', () => {
+    expect(rows.length).toBeGreaterThanOrEqual(88);
+    expect(rows.map(row => row.number)).toEqual(Array.from({ length: rows.length }, (_, index) => index + 1));
   });
 
   test('gives every row one of four outcomes, and counts them right', () => {

@@ -12,6 +12,9 @@ import { NAV_ITEM } from './nav-look.ts';
 export const BUTTON_FRAME =
   'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
 
+/** A keyboard key drawn inside a button, as `ir-key` draws one. */
+const KEY_LOOK = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
+
 /**
  * The room the arrow of a button that opens a box adds to the button's own gap, so its distance from the words is the brand's
  * `--arrow-gap` (0065). The button's gap is the second space step. A use that names a gap step of its own keeps that gap before
@@ -56,6 +59,8 @@ const MOVES = ['up', 'down'] as const;
  * surfaces, so it is not drawn on a filled button (primary, danger, success, warning, or no emphasis).
  * `wash` and `outline` are steps of the wash and edge scales: a soft fill with its own words, and the colour of the edge. With an outline and a second button, a button is drawn as a field, as a select's trigger is.
  * With `arrow` set to `none`, a button that opens a box draws no arrow after its words. With `arrowicon`, the arrow is that icon, by name from the assets registry, instead of the brand's down symbol.
+ * With `hint`, quiet words stand at the far end, or a key with `hintlook: key`, such as a menu row's shortcut. With `arrowplace: end`
+ * the arrow of a button that opens a box stands at the far end too.
  * With `fieldheight` the button stands at the brand's field height, not its button height: a button drawn as a field, such as a select's trigger.
  * With `iconalone` and an icon, only the icon shows: the label stays as the name a screen reader says, and a button that opens
  * something draws no arrow.
@@ -73,7 +78,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace'] as const;
 
   declare label: string;
   declare value: string;
@@ -266,8 +271,17 @@ export class IrButton extends IrBlock {
     const label: Node[] = icon === undefined ? [column] : place === 'end' ? [column, icon] : [icon, column];
     describeBy(control, second);
     // The name is the words, fuller ones if given, and not the second line, which describes it.
-    const heard = spokenName(this, this.getAttribute('label') ?? '');
-    if (second !== undefined || heard !== this.getAttribute('label')) control.setAttribute('aria-label', heard);
+    const hint = this.getAttribute('hint') ?? '';
+    if (second !== undefined || spokenName(this, this.getAttribute('label') ?? '') !== this.getAttribute('label')) control.setAttribute('aria-label', [this.#heard(), done ? (this.getAttribute('donelabel') ?? '') : ''].filter(one => one !== '').join(' '));
+    // Quiet words or a key at the far end, such as a menu row's shortcut: part of the button, and so of its name.
+    if (hint !== '') {
+      const far = document.createElement('span');
+      const look = this.choice('hintlook', ['words', 'key'] as const, 'words');
+      far.dataset.irHint = look;
+      far.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:text-ir-size-small';
+      far.textContent = hint;
+      label.push(document.createTextNode(' '), far);
+    }
     const badge = this.#counted(control);
     // A real space between them, so the words read as "Columns 2" and stay part of the name (2.5.3).
     if (badge !== undefined) label.push(document.createTextNode(' '), badge);
@@ -287,7 +301,8 @@ export class IrButton extends IrBlock {
       // The outset is past the button's side room, and a button of words alone has none, so it keeps its arrow where it is.
       if (!bare) arrow.classList.add('ir:-me-[var(--arrow-outset)]');
       // Given a width, the arrow rests at the far end and the words at the start.
-      if (this.scaleStep('maxwidth', '') !== '') arrow.classList.add('ir:ms-auto');
+      // Asked for at the far end, such as a submenu's chevron in a row of a menu, it goes there too.
+      if (this.scaleStep('maxwidth', '') !== '' || (this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end' && hint === '')) arrow.classList.add('ir:ms-auto');
       // The room between the words and the arrow is the brand's `--arrow-gap`. The button's own gap is already between them, so the
       // arrow adds only the difference, which is nothing while the brand keeps the default (the second space step).
       else if (this.scaleStep('gap', '') === '') arrow.classList.add(ARROW_GAP);
@@ -322,6 +337,11 @@ export class IrButton extends IrBlock {
     else control.setAttribute('aria-labelledby', `${labelId(field)} ${field}`);
   }
 
+  /** What a screen reader says for the words shown: the fuller name if one is given, then the hint, which is seen too (2.5.3). */
+  #heard(): string {
+    return [spokenName(this, this.getAttribute('label') ?? ''), this.getAttribute('hint') ?? ''].filter(one => one !== '').join(' ');
+  }
+
   /**
    * The count after the words, in a badge (issue 356). The button is then named by its words, the count and what it counts,
    * so what is seen stays part of what is heard (WCAG 2.5.3). With no count, a count of 0 or no words for it, nothing.
@@ -336,7 +356,7 @@ export class IrButton extends IrBlock {
     const tone = this.scaleStep('badgetone', '');
     badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     badge.textContent = shown;
-    control.setAttribute('aria-label', `${spokenName(this, this.getAttribute('label') ?? '')}, ${shown} ${said}`);
+    control.setAttribute('aria-label', `${this.#heard()}, ${shown} ${said}`);
     this.#badge = badge;
     return badge;
   }

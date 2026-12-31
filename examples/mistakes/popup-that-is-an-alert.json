@@ -1,0 +1,62 @@
+{
+  "story": "An AI tool opened an alert window by itself after a while, so a person was made to answer a question they never asked.",
+  "entries": [
+    {
+      "name": "alarm-popup",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A window that opens by itself.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Its name."
+        },
+        "close": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "The close button."
+        }
+      },
+      "composition": [
+        {
+          "overlay": {
+            "handle": "window",
+            "label": "@text.title",
+            "behaviours": [
+              {
+                "open-by-itself": {
+                  "scrolled": "half"
+                }
+              },
+              {
+                "dismiss": {
+                  "active": "@open.window"
+                }
+              },
+              {
+                "trap-focus": {
+                  "active": "@open.window"
+                }
+              }
+            ],
+            "on due": {
+              "open": "window"
+            },
+            "body": [
+              {
+                "button": {
+                  "label": "@text.close",
+                  "on press": {
+                    "close": "window"
+                  }
+                }
+              }
+            ],
+            "alert": true
+          }
+        }
+      ]
+    }
+  ]
+}
