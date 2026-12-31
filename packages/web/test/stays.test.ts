@@ -21,8 +21,13 @@ const LEFT: Readonly<Record<string, RegExp>> = {
 };
 /** Drawings of one atom. By hand give more, with `STAYS=60`. */
 const MOST = Number(process.env['STAYS'] ?? 8);
+/** To work on a few atoms or compositions, name them with `STAYS_ONLY=button,link`. The counts of what was looked at are then not asked. */
+const ONLY = process.env['STAYS_ONLY']?.split(',');
+const asked = (name: string): boolean => ONLY?.includes(name) ?? true;
 /** These differ most from one drawing to the next: what is held back, what is open, what is off. */
 const MORE = ['disclosure', 'field-group', 'image', 'overlay'];
+/** A plot measures its box and draws to that size. A site's brand gives the box its height; with none, the drawing would set the height it is drawn to. */
+const SITE = '<!doctype html><html lang="en"><style>:root{--media-height-short:100px;--media-height-regular:300px;--media-height-tall:500px;--tap-roomy:48px;--tap-compact:32px}</style><body></body></html>';
 /** Marks of the runtime's own, which say nothing by themselves: the way a press was answered before it woke, and where a page is scrolled to. */
 const MARKS = /data-ir-(?:early|early-open|early-close|at-top)=|popover=manual$|> input:0 value=on$/;
 
@@ -42,7 +47,7 @@ beforeAll(async () => {
   browser = await chromium.launch();
   page = await browser.newPage();
   // Nothing leaves this machine: the page is empty, and each picture is a small one.
-  await page.route(/^https?:/, route => (route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: '<!doctype html><html lang="en"><body></body></html>' }) : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>' })));
+  await page.route(/^https?:/, route => (route.request().resourceType() === 'document' ? route.fulfill({ contentType: 'text/html', body: SITE }) : route.fulfill({ contentType: 'image/svg+xml', body: '<svg xmlns="http://www.w3.org/2000/svg" width="4" height="4"/>' })));
   await page.goto('http://site.example/');
   await page.addScriptTag({ type: 'module', content: readFileSync(join(folder, 'stays.js'), 'utf8') });
   await page.waitForFunction(() => 'stays' in window);
@@ -54,10 +59,10 @@ afterAll(async () => {
 
 test('an atom taken over holds only what it draws, whatever its inside said', async () => {
   const names = (await page.evaluate(() => (window as unknown as Page).names())).filter(name => Object.hasOwn(written.atoms, `ir-${name}`));
-  expect(names.length).toBeGreaterThan(60);
+  if (!ONLY) expect(names.length).toBeGreaterThan(60);
   const left: string[] = [];
   let changed = 0;
-  for (const name of names) {
+  for (const name of names.filter(asked)) {
     const seen = await page.evaluate(([one, atoms, most]) => (window as unknown as Page).stays(one, atoms, most), [name, written.atoms, MORE.includes(name) ? 60 : MOST] as const);
     expect(seen.drawings).toBeGreaterThan(0);
     changed += seen.changed;
@@ -65,14 +70,14 @@ test('an atom taken over holds only what it draws, whatever its inside said', as
   }
   expect(left).toEqual([]);
   // Too few would prove nothing.
-  expect(changed).toBeGreaterThan(5_000);
+  if (!ONLY) expect(changed).toBeGreaterThan(5_000);
 }, 180_000);
 
 test('a composition taken over as it came is what this browser draws by itself, with its behaviours', async () => {
   const names = await page.evaluate(() => (window as unknown as Page).compositions());
-  expect(names.length).toBeGreaterThan(60);
+  if (!ONLY) expect(names.length).toBeGreaterThan(60);
   const differs: string[] = [];
-  for (const name of names) {
+  for (const name of names.filter(asked)) {
     const seen = await page.evaluate(one => (window as unknown as Page).taken(one, 2), name);
     expect(seen.drawings).toBeGreaterThan(0);
     differs.push(...seen.differs.filter(line => !MARKS.test(line)).map(line => `${name}: ${line}`));

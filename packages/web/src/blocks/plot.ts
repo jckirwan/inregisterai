@@ -74,8 +74,13 @@ export class IrPlot extends IrBlock {
     }
     delete this.dataset.irMissing;
     this.paint('ir:flex ir:flex-col ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink');
-    const box = this.#frame();
-    if (typeof ResizeObserver !== 'undefined') this.#watch(box);
+    // What a server drew: rows and series are handed over, and are not in the HTML, so one with figures is left as it is until they come.
+    const server = this.#box === undefined ? (this.firstElementChild as HTMLElement | null) : null;
+    if (server !== null && (!this.rows || !this.series) && this.querySelector(':scope table > tbody > tr') !== null) return;
+    // Over what a server drew, the whole plot is drawn off the page first, and only put there when the two differ (0170).
+    const into: HTMLElement = server === null ? this : document.createElement('div');
+    if (server !== null) this.#id = /^(.*ir-plot-\d+)-/.exec(server.querySelector('pattern')?.id ?? this.querySelector(':scope > ul pattern')?.id ?? '')?.[1];
+    const box = this.#frame(into);
     const look = this.choice('look', LOOKS, 'axes');
     const rows = listOf(this.rows);
     const series = seriesOf(this.series);
@@ -94,40 +99,79 @@ export class IrPlot extends IrBlock {
     if (bare) box.style.setProperty('block-size', 'var(--tap-roomy)');
     const whole = look === 'pie' || look === 'donut';
     this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, whole ? rows : undefined));
-    this.#draw = () => this.#paintDrawing(box, { rows, series, labels, names, lines, look, bare, xkind });
-    this.#draw();
-    this.#legend(bare ? [] : whole ? labels : names, whole ? rows.map((_, at) => ((at % 8) + 1)) : series.map(one => one.colour), whole || look === 'cells' ? undefined : series);
-    this.#table(label, rows, series, names, labels, lines);
+    const told = { rows, series, labels, names, lines, look, bare, xkind };
+    this.#paintDrawing(box, told, server ?? box);
+    this.#legend(into, bare ? [] : whole ? labels : names, whole ? rows.map((_, at) => ((at % 8) + 1)) : series.map(one => one.colour), whole || look === 'cells' ? undefined : series);
+    this.#table(into, label, rows, series, names, labels, lines);
     this.#show(this.#kept.at, false);
+    if (server !== null) this.#take(into, server);
+    const kept = this.#box!;
+    // A box put in place of the server's may be of another size than what was measured.
+    if (server !== null && kept !== server) this.#paintDrawing(kept, told);
+    this.#draw = () => this.#paintDrawing(kept, told);
+    if (typeof ResizeObserver !== 'undefined') this.#watch(kept);
+  }
+
+  /**
+   * Keeps each part a server drew that is just what was drawn now, and puts the new one where it is not, with the focus. The
+   * drawing is looked at apart from its box, since a box of another width has another drawing and nothing else changed.
+   */
+  #take(drawn: HTMLElement, server: HTMLElement): void {
+    const made = [...drawn.childNodes] as HTMLElement[];
+    const box = made[0] as HTMLDivElement;
+    const svg = box.querySelector(':scope > svg')!;
+    const old = server.querySelector(':scope > svg');
+    if (old !== null && !old.isEqualNode(svg)) {
+      // The two boxes are compared without their drawings, and the one kept takes the new one.
+      old.remove();
+      svg.remove();
+      const same = server.isEqualNode(box);
+      (same ? server : box).prepend(svg);
+      if (same) made[0] = server as HTMLDivElement;
+    } else if (server.isEqualNode(box)) made[0] = server as HTMLDivElement;
+    const focused = document.activeElement === server;
+    made.forEach((node, at) => {
+      const there = this.childNodes[at];
+      if (there === undefined) this.append(node);
+      else if (there !== node && !there.isEqualNode(node)) there.replaceWith(node);
+    });
+    while (this.childNodes.length > made.length) this.lastChild!.remove();
+    if (this.firstChild === server) {
+      this.#box = server as HTMLDivElement;
+      this.#listen(this.#box);
+      return;
+    }
+    if (focused) this.#box!.focus({ preventScroll: true });
   }
 
   /** The box a person moves into, and the note in it. Made once, and kept. */
-  #frame(): HTMLDivElement {
+  #frame(into: HTMLElement): HTMLDivElement {
     if (this.#box !== undefined) {
       if (this.#box.parentNode !== this) this.replaceChildren(this.#box);
       return this.#box;
     }
-    let box = this.querySelector<HTMLDivElement>(':scope > div[role="application"]');
-    if (box === null) {
-      box = document.createElement('div');
-      box.setAttribute('role', 'application');
-      box.tabIndex = 0;
-      box.className = 'ir:relative ir:block ir:w-full ir:ir-focus ir:rounded-ir-control';
-      const note = document.createElement('div');
-      note.setAttribute('role', 'status');
-      note.className = 'ir:absolute ir:whitespace-nowrap ir:bg-ir-surface ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line ir:rounded-ir-control ir:p-ir-2';
-      note.hidden = true;
-      box.append(note);
-      this.replaceChildren(box);
-    }
+    const box = document.createElement('div');
+    box.setAttribute('role', 'application');
+    box.tabIndex = 0;
+    box.className = 'ir:relative ir:block ir:w-full ir:ir-focus ir:rounded-ir-control';
+    const note = document.createElement('div');
+    note.setAttribute('role', 'status');
+    note.className = 'ir:absolute ir:whitespace-nowrap ir:bg-ir-surface ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line ir:rounded-ir-control ir:p-ir-2';
+    note.hidden = true;
+    box.append(note);
+    into.replaceChildren(box);
     this.#box = box;
+    this.#listen(box);
+    return box;
+  }
+
+  #listen(box: HTMLDivElement): void {
     box.addEventListener('keydown', event => this.#key(event));
     // A mouse that moves over, and a finger or a pen that taps. Nothing here is dragged.
     box.addEventListener('mousemove', event => this.#point(event));
     box.addEventListener('pointerdown', event => this.#point(event));
     box.addEventListener('mouseleave', () => !box.contains(document.activeElement) && this.#show(-1, false));
     box.addEventListener('blur', () => this.#show(-1, false));
-    return box;
   }
 
   /** Draws again when the box takes another size. Watching a box twice is watching it once. */
@@ -141,15 +185,17 @@ export class IrPlot extends IrBlock {
     sizes.observe(box);
   }
 
-  #paintDrawing(box: HTMLDivElement, told: { rows: readonly Row[]; series: readonly Series[]; labels: readonly string[]; names: readonly string[]; lines: PlotGiven['lines']; look: (typeof LOOKS)[number]; bare: boolean; xkind: string }): void {
+  #paintDrawing(box: HTMLDivElement, told: { rows: readonly Row[]; series: readonly Series[]; labels: readonly string[]; names: readonly string[]; lines: PlotGiven['lines']; look: (typeof LOOKS)[number]; bare: boolean; xkind: string }, sized: HTMLElement = box): void {
     // A server has no sizes: it draws at these, and the browser draws again at the box's own.
-    const width = box.clientWidth || 600;
-    const height = box.clientHeight || 300;
+    const width = sized.clientWidth || 600;
+    const height = sized.clientHeight || 300;
     const style = this.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(this) : undefined;
+    // With no size there is no type to measure by either, so a page never laid out gets what a server draws.
+    const laidOut = sized.clientWidth > 0;
     const given: PlotGiven = {
       width,
       height,
-      em: Number.parseFloat(style?.fontSize ?? '') || 14,
+      em: (laidOut && Number.parseFloat(style?.fontSize ?? '')) || 14,
       rtl: (style?.direction ?? this.closest('[dir]')?.getAttribute('dir')) === 'rtl',
       id: (this.#id ??= nextId('ir-plot')),
       rows: told.rows,
@@ -176,7 +222,7 @@ export class IrPlot extends IrBlock {
     const old = box.querySelector(':scope > svg');
     if (old === null) box.prepend(svg);
     else if (!old.isEqualNode(svg)) old.replaceWith(svg);
-    this.#kept = { ...this.#kept, drawing, width: box.clientWidth, height: box.clientHeight };
+    this.#kept = { ...this.#kept, drawing, width: sized.clientWidth, height: sized.clientHeight };
   }
 
   #id: string | undefined;
@@ -225,8 +271,8 @@ export class IrPlot extends IrBlock {
   }
 
   /** Says which colour, pattern and shape is which. A screen reader has the table's heads instead. */
-  #legend(names: readonly string[], colours: readonly number[], series: readonly Series[] | undefined): void {
-    let list = this.querySelector<HTMLUListElement>(':scope > ul');
+  #legend(into: HTMLElement, names: readonly string[], colours: readonly number[], series: readonly Series[] | undefined): void {
+    let list = into.querySelector<HTMLUListElement>(':scope > ul');
     if (names.every(name => name === '')) {
       list?.remove();
       return;
@@ -256,12 +302,12 @@ export class IrPlot extends IrBlock {
   }
 
   /** The same figures as a table, for a screen reader: a head for each series and a line for each row. */
-  #table(label: string, rows: readonly Row[], series: readonly Series[], names: readonly string[], labels: readonly string[], lines: PlotGiven['lines']): void {
-    let holder = this.querySelector<HTMLDivElement>(':scope > div:not([role])');
+  #table(into: HTMLElement, label: string, rows: readonly Row[], series: readonly Series[], names: readonly string[], labels: readonly string[], lines: PlotGiven['lines']): void {
+    let holder = into.querySelector<HTMLDivElement>(':scope > div:not([role])');
     if (holder === null) {
       holder = document.createElement('div');
       holder.className = 'ir:sr-only';
-      this.append(holder);
+      into.append(holder);
     }
     const table = document.createElement('table');
     const caption = document.createElement('caption');

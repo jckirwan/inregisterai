@@ -116,6 +116,7 @@ A test changes every element inside every atom in each way the list allows, puts
 | `tabindex="-1"` on the window of an overlay that is already open | Nothing a person meets. Tab does not stop there with it or without it |
 | A name, a role or a place in the Tab order on what a table holds, in a table that has a behaviour | Until the behaviour writes its own over it. One the behaviour never writes stays |
 | A mark that starts with `data-ir-`, and a style that starts with `--ir-` | Nothing by itself. A wrong one may make a press before the block wakes do nothing |
+| What a server drew in a plot with figures, a schedule with events, or a block of rich text, until the page hands over its rows, events or value | They are not in the HTML, so there is nothing to draw it again from. It stays as saved until they come |
 | Whatever a site's own coded atom keeps inside itself | Not known here. The check refuses each composition that has one |
 | An attribute that starts with `on`, on an element of a site's own whose code names it as a setting | Nothing, while no browser runs that name as a handler. The names they run are a closed list in the code, with every name that starts as a browser maker's own does (`onmoz`, `onms`, `onwebkit`). If a later browser runs a new one, with no property of that name on an element, it would stay until the list has it |
 
