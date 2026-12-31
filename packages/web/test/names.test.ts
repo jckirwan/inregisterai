@@ -1,8 +1,7 @@
 import { describe, expect, test } from 'bun:test';
-import { check } from '@inregister/check';
-import { applyOverlay } from '@inregister/definition';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
+import { applyOverlay, check } from '../../check/src/index.ts';
 import { SAMPLE } from '../../check/test/helpers.ts';
 
 const ROOT = join(import.meta.dir, '..', '..', '..');
