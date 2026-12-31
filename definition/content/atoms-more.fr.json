@@ -1,0 +1,493 @@
+{
+  "g": {
+    "words": "Les mots sur la page",
+    "press": "Ce sur quoi on appuie",
+    "fill": "Ce que l'on remplit",
+    "status": "État et retours",
+    "pictures": "Images et médias",
+    "layout": "Mise en page"
+  },
+  "w": {
+    "save": "Enregistrer",
+    "more": "Plus",
+    "name": "Nom",
+    "one": "Un",
+    "two": "Deux",
+    "three": "Trois",
+    "done": "Terminé",
+    "paused": "En pause",
+    "aShortNoteAboutThe": "Une courte note sur la visite.",
+    "thisSentenceIsLongEnough": "Cette phrase est assez longue pour occuper plus d’une ligne dans une carte étroite, afin de voir comment elle se coupe.",
+    "notReadyYet": "Pas encore prêt.",
+    "chooseOne": "Choisissez-en une",
+    "heading": "heading",
+    "text": "text",
+    "new": "nouveaux",
+    "link": "link",
+    "outsideLink": "outside-link",
+    "markedLine": "Ligne marquée",
+    "added": "Ajoutée",
+    "removed": "Retirée",
+    "codeSample": "code-sample",
+    "npmRunBuild": "npm run build",
+    "inlineCode": "inline-code",
+    "line": "ligne",
+    "highlight": "highlight",
+    "quote": "quote",
+    "search": "Rechercher",
+    "key": "key",
+    "list": "list",
+    "termList": "term-list",
+    "divider": "divider",
+    "amount": "amount",
+    "notes": "Notes",
+    "lockedNotes": "Notes verrouillées",
+    "reply": "Réponse",
+    "writeAReply": "Écrivez une réponse.",
+    "richTextEditor": "rich-text-editor",
+    "button": "button",
+    "toggleButton": "toggle-button",
+    "checkbox": "checkbox",
+    "colour": "Couleur",
+    "plan": "Formule",
+    "rating": "Note sur trois",
+    "radio": "radio",
+    "switch": "switch",
+    "amountx": "Montant",
+    "code": "Code postal",
+    "day": "Jour",
+    "startTime": "Heure de début",
+    "checkThisValue": "Vérifiez cette valeur.",
+    "joinCode": "Code d’accès",
+    "pairCode": "Code d’appairage",
+    "year": "Année",
+    "password": "Mot de passe",
+    "topics": "Sujets",
+    "textField": "text-field",
+    "numberField": "number-field",
+    "textArea": "text-area",
+    "select": "select",
+    "ctrlK": "Ctrl K",
+    "option": "option",
+    "slider": "slider",
+    "week": "Semaine",
+    "pickTheFirstDay": "Choisissez le premier jour.",
+    "pickTheLastDay": "Choisissez le dernier jour.",
+    "dayGrid": "day-grid",
+    "hue": "Teinte",
+    "level": "Niveau",
+    "dial": "dial",
+    "dateField": "date-field",
+    "timeField": "time-field",
+    "emptyx": "vide",
+    "yyyy": "aaaa",
+    "mm": "mm",
+    "dd": "jj",
+    "stay": "Séjour",
+    "from": "Du",
+    "to": "Au",
+    "segmentField": "segment-field",
+    "chooseAFile": "Choisir un fichier",
+    "dropAFileHere": "Déposez un fichier ici",
+    "photos": "Photos",
+    "fileField": "file-field",
+    "colourField": "colour-field",
+    "saturationAndBrightness": "Saturation et luminosité",
+    "opacity": "Opacité",
+    "colourValue": "Valeur de la couleur",
+    "fillColour": "Couleur de fond",
+    "lineColour": "Couleur de trait",
+    "colourPanel": "colour-panel",
+    "fieldLabel": "field-label",
+    "fieldHint": "field-hint",
+    "fieldError": "field-error",
+    "details": "Détails",
+    "fieldGroup": "field-group",
+    "badge": "badge",
+    "tag": "tag",
+    "statusDot": "status-dot",
+    "progress": "progress",
+    "meter": "meter",
+    "busy": "busy",
+    "placeholder": "placeholder",
+    "linkToTheExampleSite": "Lien vers le site d’exemple",
+    "qrCode": "qr-code",
+    "anaRuiz": "Anne Roux",
+    "avatar": "avatar",
+    "icon": "icon",
+    "image": "image",
+    "filePreview": "file-preview",
+    "healthReport": "Rapport de santé",
+    "embed": "embed",
+    "stack": "stack",
+    "row": "row",
+    "columns": "columns",
+    "container": "container",
+    "masonry": "masonry",
+    "activity": "Activité",
+    "card": "card",
+    "layer": "layer",
+    "sections": "Sections",
+    "region": "region",
+    "longNote": "Longue note",
+    "scrollBox": "scroll-box",
+    "thisOneStaysOpen": "Celle-ci reste ouverte.",
+    "disclosure": "disclosure",
+    "openOverALightVeil": "Ouvrir sur un voile clair",
+    "openWithNoBox": "Ouvrir sans boîte",
+    "openBesideThePage": "Ouvrir à côté de la page",
+    "openAGivingDrawer": "Ouvrir un tiroir souple",
+    "overlay": "overlay",
+    "groupedColumns": "Colonnes groupées",
+    "rowsInLevels": "Lignes par niveaux",
+    "tickARowToTint": "Cochez une ligne pour la teinter",
+    "headingsForAScreenReader": "En-têtes pour lecteur d’écran seul",
+    "table": "table",
+    "tintedWeek": "Semaine teintée",
+    "timeline": "Frise",
+    "fortnight": "Quinzaine",
+    "month": "Mois",
+    "schedule": "schedule",
+    "tickedFiles": "Fichiers cochés",
+    "dataAsATree": "Données en arbre",
+    "inColumns": "En colonnes",
+    "chooseFromAList": "Choisir dans une liste",
+    "altWithTheArrowsMoves": "Alt et les flèches déplacent une ligne.",
+    "moved": "Déplacé.",
+    "moveRows": "Déplacer des lignes",
+    "dataTree": "data-tree",
+    "sales": "Ventes",
+    "costs": "Coûts",
+    "radar": "Radar",
+    "radialBars": "Barres radiales",
+    "funnel": "Entonnoir",
+    "pyramid": "Pyramide",
+    "boxesByShare": "Cases par part",
+    "waffle": "Gaufre",
+    "flows": "Flux",
+    "sunburst": "Rayons",
+    "map": "Carte",
+    "target": "Objectif",
+    "withATargetLine": "Avec une ligne d’objectif",
+    "zoomIn": "Zoom avant",
+    "zoomOut": "Zoom arrière",
+    "earlier": "Avant",
+    "later": "Après",
+    "wideBarsWithRoomTo": "Barres larges avec zoom",
+    "cellsBySize": "Cellules par taille",
+    "plot": "plot",
+    "settings": "Réglages",
+    "halfMarks": "Demi-notes",
+    "narrowTree": "Arbre étroit",
+    "healthReportInABox": "Rapport de santé dans un cadre",
+    "logScale": "Échelle logarithmique",
+    "twoScales": "Deux échelles",
+    "shares": "Parts",
+    "smoothAndDashedLines": "Lignes lisses et pointillées",
+    "fadedArea": "Aire estompée",
+    "risesAndFalls": "Hausses et baisses",
+    "styledReferenceLines": "Lignes de repère stylées",
+    "richText": "rich-text",
+    "allDayAndInOrder": "Journée entière et dans l’ordre",
+    "whatElseTheAtomsDraw": "Ce que les atomes dessinent encore",
+    "moreSettingsAndLooksAtom": "D’autres réglages et aspects, atome par atome. Changez de marque ou de langue et chacun suit.",
+    "backToEveryAtom": "Retour à tous les atomes"
+  },
+  "d": {
+    "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
+    "codeWas": "const total = prices.reduce((sum, p) => sum + p);\nconsole.log(total);",
+    "terms": [
+      "note",
+      "visite"
+    ],
+    "rich": [
+      {
+        "heading": 4,
+        "parts": [
+          {
+            "text": "Visite"
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "text": "Arrivez avant dix heures."
+          }
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "date": "2026-06-09",
+        "label": "Complet"
+      }
+    ],
+    "swatches": [
+      {
+        "value": "#336699",
+        "label": "Bleu"
+      },
+      {
+        "value": "#993366",
+        "label": "Prune"
+      }
+    ],
+    "groupkeys": [
+      "Qui",
+      "Coût",
+      "Coût"
+    ],
+    "events": [
+      {
+        "id": "a",
+        "title": "Préparation",
+        "start": "2026-06-01T09:00",
+        "end": "2026-06-01T10:30"
+      },
+      {
+        "id": "b",
+        "title": "Bilan",
+        "start": "2026-06-02T10:00",
+        "end": "2026-06-02T11:00"
+      }
+    ],
+    "tree": [
+      {
+        "label": "Conception",
+        "items": [
+          {
+            "label": "Logos"
+          },
+          {
+            "label": "Couleurs"
+          }
+        ]
+      },
+      {
+        "label": "Notes"
+      }
+    ],
+    "object": {
+      "name": "Logos",
+      "count": 3
+    },
+    "rows": [
+      {
+        "month": "Avril",
+        "sales": 120,
+        "costs": 90,
+        "from": "Avril",
+        "to": "Nord"
+      },
+      {
+        "month": "Mai",
+        "sales": 180,
+        "costs": 110,
+        "from": "Mai",
+        "to": "Nord"
+      },
+      {
+        "month": "Juin",
+        "sales": 150,
+        "costs": 130,
+        "from": "Juin",
+        "to": "Nord"
+      }
+    ],
+    "sun": [
+      {
+        "name": "Maison",
+        "size": 8,
+        "parts": [
+          {
+            "name": "Pièces",
+            "size": 5
+          },
+          {
+            "name": "Jardin",
+            "size": 3
+          }
+        ]
+      },
+      {
+        "name": "Travail",
+        "size": 4
+      }
+    ],
+    "areas": [
+      {
+        "name": "Ouest",
+        "value": 3,
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "name": "Est",
+        "value": 7,
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                1.2,
+                0
+              ],
+              [
+                2.2,
+                0
+              ],
+              [
+                2.2,
+                1
+              ],
+              [
+                1.2,
+                1
+              ],
+              [
+                1.2,
+                0
+              ]
+            ]
+          ]
+        }
+      }
+    ],
+    "points": [
+      {
+        "x": 1,
+        "sales": 3,
+        "costs": 40
+      },
+      {
+        "x": 2,
+        "sales": 30,
+        "costs": 55
+      },
+      {
+        "x": 3,
+        "sales": 300,
+        "costs": 70
+      }
+    ],
+    "changes": [
+      {
+        "month": "Avril",
+        "change": 120
+      },
+      {
+        "month": "Mai",
+        "change": -40
+      },
+      {
+        "month": "Juin",
+        "change": 60
+      }
+    ],
+    "rich2": [
+      {
+        "parts": [
+          {
+            "text": "souligné",
+            "underline": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "barré",
+            "strike": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "npm",
+            "code": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Esc",
+            "key": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "marqué",
+            "mark": true,
+            "wash": "info"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "coloré",
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "quote": true,
+        "parts": [
+          {
+            "text": "souligné"
+          }
+        ]
+      },
+      {
+        "rule": true
+      },
+      {
+        "code": "const a = 1;",
+        "language": "javascript"
+      }
+    ],
+    "events2": [
+      {
+        "id": "a",
+        "title": "Salon",
+        "start": "2026-06-01",
+        "end": "2026-06-02",
+        "allday": true
+      },
+      {
+        "id": "b",
+        "title": "Rapport",
+        "start": "2026-06-03T09:00",
+        "end": "2026-06-03T11:00",
+        "after": [
+          "a"
+        ]
+      }
+    ]
+  }
+}
