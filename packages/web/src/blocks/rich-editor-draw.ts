@@ -64,7 +64,6 @@ function fill(element: HTMLElement, block: TextBlock): void {
 /** A picture, a rule or a table: shown, kept, and not typed in. */
 function other(block: Extract<Block, { kind: 'other' }>, at: number, language: string): HTMLElement {
   const box = document.createElement('div');
-  box.contentEditable = 'false';
   box.dataset['irOther'] = String(at);
   box.className = 'ir:min-w-0';
   const { raw } = block;

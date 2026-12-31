@@ -216,6 +216,7 @@ export function startEditing(host: EditingHost): Editing {
 
   const redraw = (at: Selected): void => {
     drawBlocks(surface, host.blocks(), host.language());
+    for (const kept of surface.querySelectorAll<HTMLElement>('[data-ir-other]')) kept.contentEditable = 'false';
     put(at);
   };
 
