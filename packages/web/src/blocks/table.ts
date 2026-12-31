@@ -3,6 +3,7 @@ import { stopWhenNeeded } from './tab-stop.ts';
 import { AFLOAT } from './floats.ts';
 import { CUT, CutWords } from './cut-words.ts';
 import { nextId } from './ids.ts';
+import { screenWidth } from '../behaviours/screens.ts';
 import { arrange } from '../render/arrange.ts';
 
 /** A head that is read aloud and not drawn (0205): its cells take no room, and what is in them shows while it holds the focus. */
@@ -94,8 +95,6 @@ const CLEAR_SIDE = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabi
 
 /** While the table fits, the page scrolls it: the box clips nothing, so the heads stop under the page's bar. */
 const PAGE_BOX = 'ir:ir-table-paged';
-/** The least width at which `pagescroll` lets the page scroll both ways: under it the box scrolls, so the page reflows (1.4.10). */
-const PAGE_SCROLLS = '(min-width: 48rem)';
 /** While it is wider than its room, the box scrolls both ways and is no taller than the screen between the bars. */
 const SCROLL_BOX = 'ir:ir-table-boxed';
 /** A control under the heads is scrolled clear of them when it takes focus, as of the page's bar (WCAG 2.4.11). */
@@ -122,7 +121,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * tints an untinted row under a pointer.
  * `stickyheads` keeps the column heads in view. While the table fits its room they stop at the top of the page, below a sticky
  * bar. While it is wider, the box scrolls both ways, no taller than the screen, and the heads stop at the top of the box.
- * `pagescroll`, with `stickyheads`, lets the page scroll both ways for a table wider than its room, from 48rem of width up:
+ * `pagescroll`, with `stickyheads`, lets the page scroll both ways for a table wider than its room, from the `md` screen step up:
  * the heads stop at the top of the window, below a sticky bar, and move sideways with their columns. Narrower than that the
  * box scrolls as it does without it, so no page has to be scrolled both ways on a phone or at 400% zoom (WCAG 1.4.10).
  * `headunseen` reads the column heads aloud and does not draw them, `headrule: none` leaves out the rule under them,
@@ -560,7 +559,7 @@ export class IrTable extends IrBlock {
     const head = `${this.#header?.offsetHeight ?? 0}px`;
     if (box.style.getPropertyValue('--ir-table-head') !== head) box.style.setProperty('--ir-table-head', head);
     // Where the page scrolls for a wide table, the table is treated as one that fits: the box clips nothing.
-    const paged = this.flag('pagescroll') && typeof matchMedia === 'function' && matchMedia(PAGE_SCROLLS).matches;
+    const paged = this.flag('pagescroll') && typeof matchMedia === 'function' && matchMedia(`(min-width: ${screenWidth('md')})`).matches;
     const wide = !paged && table.offsetWidth > box.clientWidth + 1;
     if (wide === this.#wide) return;
     this.#wide = wide;

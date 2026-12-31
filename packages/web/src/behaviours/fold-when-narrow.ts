@@ -1,6 +1,6 @@
 import { madeIn } from '../blocks/root.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
-import { SCREENS } from './screens.ts';
+import { isScreenStep, screenWidth, watchScreen } from './screens.ts';
 
 /** The container sizes it can fold under (0055), the same steps a container's own width is measured in. `styles.css` holds the rules. */
 const CONTAINERS: readonly string[] = ['sm', 'md', 'lg', 'xl', '2xl'];
@@ -27,7 +27,7 @@ export const behaviour: Behaviour = {
     let toggleId: unknown;
     let below = 'md';
     let within = 'screen';
-    let query: MediaQueryList | undefined;
+    let query: ReturnType<typeof watchScreen> | undefined;
     let folded: boolean | undefined;
     let marked: HTMLElement | null = null;
     const toggle = (): HTMLElement | null => partAt(element, toggleId);
@@ -37,13 +37,13 @@ export const behaviour: Behaviour = {
     };
     /** Whether the atom is folded now: by the screen, or, within a container, by whether its button is shown. */
     const foldedNow = (): boolean => {
-      if (within !== 'container') return query?.matches === true;
+      if (within !== 'container') return query?.matches() === true;
       const button = toggle();
       if (button === null) return false;
       return typeof getComputedStyle === 'function' ? getComputedStyle(button).display !== 'none' : true;
     };
     const applyScreen = (): void => {
-      const now = query?.matches === true;
+      const now = query?.matches() === true;
       const button = toggle();
       element.hidden = now && !open;
       if (button !== null) button.hidden = !now;
@@ -72,7 +72,7 @@ export const behaviour: Behaviour = {
     const apply = (): void => (within === 'container' ? applyContainer() : applyScreen());
     const onPress = (event: Event): void => {
       if (event.composedPath()[0] !== toggle()) return;
-      if (within === 'container' || query?.matches === true) context.raise('expand', { open: !open });
+      if (within === 'container' || query?.matches() === true) context.raise('expand', { open: !open });
     };
     const onKey = (event: KeyboardEvent): void => {
       if (event.key !== 'Escape' || !open || event.defaultPrevented || !foldedNow()) return;
@@ -82,11 +82,11 @@ export const behaviour: Behaviour = {
       control()?.focus();
     };
     const listen = (): void => {
-      query?.removeEventListener('change', apply);
+      query?.stop();
       query = undefined;
       if (within === 'container') return;
-      query = typeof view?.matchMedia === 'function' ? view.matchMedia(`(max-width: calc(${SCREENS[below] ?? SCREENS['md']} - 0.02px))`) : undefined;
-      query?.addEventListener('change', apply);
+      if (typeof view?.matchMedia !== 'function') return;
+      query = watchScreen(view, () => `(max-width: calc(${screenWidth(below) ?? screenWidth('md')} - 0.02px))`, apply);
     };
     /** Takes off every mark of the other way of folding, when `within` changes. */
     const clear = (): void => {
@@ -108,7 +108,7 @@ export const behaviour: Behaviour = {
         toggleId = reads['toggle'];
         const how = text(reads['within']) === 'container' ? 'container' : 'screen';
         const wanted = text(reads['below']);
-        const next = (how === 'container' ? CONTAINERS.includes(wanted) : Object.hasOwn(SCREENS, wanted)) ? wanted : how === 'container' ? '2xl' : 'md';
+        const next = (how === 'container' ? CONTAINERS.includes(wanted) : isScreenStep(wanted)) ? wanted : how === 'container' ? '2xl' : 'md';
         if (!started || next !== below || how !== within) {
           if (started && how !== within) clear();
           started = true;
@@ -119,7 +119,9 @@ export const behaviour: Behaviour = {
         apply();
       },
       detach() {
-        query?.removeEventListener('change', apply);
+        query?.stop();
+        query = undefined;
+        started = false;
         doc.removeEventListener('press', onPress, true);
         doc.removeEventListener('keydown', onKey);
         if (within === 'container') clear();
