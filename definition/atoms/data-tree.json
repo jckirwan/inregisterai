@@ -132,7 +132,7 @@
   ],
   "events": {
     "select": { "value": "string", "values": ["string"] },
-    "tick": { "value": "string", "values": ["string"] },
+    "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }] },
     "open": { "value": "string", "open": "boolean" },
     "move": { "value": "string", "parent": "string", "place": "number", "items!": [{ "[key]": {} }] }
   },

@@ -80,7 +80,11 @@
   ],
   "text": {
     "reason": { "shape": "plain", "required": false, "purpose": "Why the list cannot be used. Needed with disabled." },
-    "invalid": { "shape": "plain", "required": false, "purpose": "What is said when a required list has no choice. Left out, the browser's own words." },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What is said when a required list has no choice. Left out, the browser's own words."
+    },
     "label": {
       "shape": "plain",
       "required": true,
@@ -177,7 +181,9 @@
                           "field": "@props.field",
                           "multiple": "@props.multiple",
                           "chosen": "@props.chosen",
-                          "tabtakes": "@props.tabtakes", "required": "@props.required", "invalid": "@text.invalid"
+                          "tabtakes": "@props.tabtakes",
+                          "required": "@props.required",
+                          "invalid": "@text.invalid"
                         }
                       },
                       { "roving-focus": { "orientation": "vertical" } },

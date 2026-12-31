@@ -246,8 +246,13 @@ export class IrDataTree extends IrBlock {
     const path = this.#says('shows') === 'path';
     const words = (node: TreeNode): string => (path ? chainOf(node).map(one => one.label).join(' / ') : node.label);
     if (!this.#is('tick')) return this.#selected.flatMap(value => this.#all.get(value) ?? []).map(words);
+    return this.#tops().map(words);
+  }
+
+  /** The ticked rows, of a ticked branch the branch alone, so a list of them says each thing once. */
+  #tops(): TreeNode[] {
     const states = tickStates(this.#roots, new Set(this.#ticked));
-    return [...states].filter(([node, state]) => state === 'true' && (node.parent === undefined || states.get(node.parent) !== 'true')).map(([node]) => words(node));
+    return [...states].filter(([node, state]) => state === 'true' && (node.parent === undefined || states.get(node.parent) !== 'true')).map(([node]) => node);
   }
 
   /** The rows, made anew. A row that says the same as the one drawn is kept, so nothing on the page changes. */
@@ -435,7 +440,7 @@ export class IrDataTree extends IrBlock {
     if (node.off || this.#is('readonly')) return;
     this.#ticked = toggleTick(this.#roots, new Set(this.#ticked), node);
     this.#redrawn();
-    this.raise('tick', { value: node.value, values: [...this.#ticked] });
+    this.raise('tick', { value: node.value, values: [...this.#ticked], picked: this.#tops().map(one => ({ key: one.value, label: one.label })) });
   }
 
   #choose(node: TreeNode): void {

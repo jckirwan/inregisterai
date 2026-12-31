@@ -26,9 +26,7 @@
     "code-boxes",
     "borderless-input"
   ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/text-field.ts"
-  },
+  "targets": { "web": "../../packages/web/src/blocks/text-field.ts" },
   "control": "input",
   "alsoMakes": {
     "label": "The label and the input of a field are made once together and kept (0053), so a behaviour can write to both. The field-label atom is a separate element that is drawn again."
@@ -95,16 +93,11 @@
       "type": "number",
       "description": "How many boxes stand together, such as 3 for a code read as two threes. A short line parts the groups."
     },
-    "joined?": {
-      "type": "boolean",
-      "description": "The boxes of a code touch, as one strip with a line between each."
-    },
+    "joined?": { "type": "boolean", "description": "The boxes of a code touch, as one strip with a line between each." },
     "boxgap?": "scale:space",
     "boxwidth?": "scale:extent",
     "invalidtone?": {
-      "enum": [
-        "danger"
-      ],
+      "enum": ["danger"],
       "description": "What is typed in a field that is not valid is drawn in the brand's danger colour too, such as the dots of a password. The field-error still says what is wrong."
     },
     "wraps?": {
@@ -123,37 +116,22 @@
       "type": "number",
       "description": "With format thousands, the Up and Down keys move the number by this much, and it says it is a spin button."
     },
-    "min?": {
-      "type": "number",
-      "description": "The least the keys step to."
-    },
-    "max?": {
-      "type": "number",
-      "description": "The most the keys step to."
-    },
+    "min?": { "type": "number", "description": "The least the keys step to." },
+    "max?": { "type": "number", "description": "The most the keys step to." },
     "mask?": {
       "type": "string",
       "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
     },
     "format?": {
-      "enum": [
-        "thousands",
-        "date"
-      ],
+      "enum": ["thousands", "date"],
       "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words."
     },
     "dateshows?": {
-      "enum": [
-        "date",
-        "numeric"
-      ],
+      "enum": ["date", "numeric"],
       "description": "How a day is written once the field is left, as the date formatter names it: date with the month in letters, or numeric, such as 31/01/2027. Left out, the language's medium date. The value sent stays 2027-01-31."
     },
     "datedisplay?": {
-      "enum": [
-        "short",
-        "long"
-      ],
+      "enum": ["short", "long"],
       "description": "The month's name with dateshows date: short, the default, or long."
     },
     "suggestions?": {
@@ -185,12 +163,7 @@
       "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
     },
     "look?": {
-      "enum": [
-        "outlined",
-        "filled",
-        "underlined",
-        "bare"
-      ],
+      "enum": ["outlined", "filled", "underlined", "bare"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen."
     },
     "labelunseen?": {
@@ -205,79 +178,32 @@
     "size?": "scale:size per screen",
     "tracking?": "scale:tracking",
     "labelplace?": {
-      "enum": [
-        "above",
-        "inside",
-        "raised",
-        "within"
-      ],
+      "enum": ["above", "inside", "raised", "within"],
       "description": "Where the label sits. Above is the default. Inside draws it as a floating label in the field's own box, which lifts onto the border while the field has focus or words, so the field is as tall as the brand draws it and the label is still a real label tied to it. Raised is inside with the label kept on the border, over an empty field too, so its placeholder shows. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "endlook?": {
-      "enum": [
-        "ruled",
-        "column"
-      ],
+      "enum": ["ruled", "column"],
       "description": "What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons."
     },
     "characters?": {
-      "enum": [
-        "2",
-        "3",
-        "4",
-        "5",
-        "6",
-        "8",
-        "10",
-        "12",
-        "16",
-        "20"
-      ],
+      "enum": ["2", "3", "4", "5", "6", "8", "10", "12", "16", "20"],
       "description": "The field is as wide as this many characters, for a value of a known length such as a year or one part of a code."
     },
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone"
   },
   "together": [
-    {
-      "if": "controlsize",
-      "refuses": "tap",
-      "why": "A control size sets the height and the words together."
-    },
-    {
-      "if": "controlsize",
-      "refuses": "density",
-      "why": "A control size sets the height and the words together."
-    },
-    {
-      "if": "controlsize",
-      "refuses": "size",
-      "why": "A control size sets the height and the words together."
-    },
-    {
-      "if": "mask",
-      "needs": "invalid",
-      "why": "An unfinished one is refused, and needs words that say it."
-    },
-    {
-      "if": "dateshows",
-      "needs": {
-        "format": "date"
-      },
-      "why": "It says how a day is written."
-    },
+    { "if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together." },
+    { "if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together." },
+    { "if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together." },
+    { "if": "mask", "needs": "invalid", "why": "An unfinished one is refused, and needs words that say it." },
+    { "if": "dateshows", "needs": { "format": "date" }, "why": "It says how a day is written." },
     {
       "if": "datedisplay",
-      "needs": {
-        "dateshows": "date"
-      },
+      "needs": { "dateshows": "date" },
       "why": "Only a date with a month in letters has a short and a long name."
     },
-    {
-      "if": "mask",
-      "refuses": "format",
-      "why": "Each says how the words are shaped."
-    },
+    { "if": "mask", "refuses": "format", "why": "Each says how the words are shaped." },
     {
       "if": "mask",
       "refuses": "digits",
@@ -305,19 +231,11 @@
     },
     {
       "if": "mask",
-      "refuses": {
-        "kind": [
-          "email",
-          "url",
-          "password"
-        ]
-      },
+      "refuses": { "kind": ["email", "url", "password"] },
       "why": "An address or a password is not shaped."
     },
     {
-      "if": {
-        "format": "date"
-      },
+      "if": { "format": "date" },
       "needs": "invalid",
       "why": "Words that are not a day are refused, and need words that say it."
     },
@@ -348,13 +266,7 @@
     },
     {
       "if": "format",
-      "refuses": {
-        "kind": [
-          "email",
-          "url",
-          "password"
-        ]
-      },
+      "refuses": { "kind": ["email", "url", "password"] },
       "why": "An address or a password is not shaped."
     },
     {
@@ -363,87 +275,29 @@
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     },
     {
-      "if": {
-        "look": "bare"
-      },
+      "if": { "look": "bare" },
       "needs": "placeholder",
       "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
     },
+    { "if": "boxes", "needs": ["digits", "letters"], "why": "It says what goes in a box." },
+    { "if": "letters", "needs": "boxes", "why": "It says what goes in the boxes of a code." },
+    { "if": "letters", "refuses": "digits", "why": "Each says what may be typed." },
+    { "if": "boxgroup", "needs": "boxes", "why": "Only a code has boxes to group." },
+    { "if": "joined", "needs": "boxes", "why": "Only a code has boxes to join." },
+    { "if": "joined", "refuses": "boxgap", "why": "Joined boxes have no room between them." },
+    { "if": "boxgap", "needs": "boxes", "why": "Only a code has room between boxes." },
+    { "if": "boxwidth", "needs": "boxes", "why": "It is how wide the row of a code is. A field takes maxwidth." },
     {
       "if": "boxes",
-      "needs": [
-        "digits",
-        "letters"
-      ],
-      "why": "It says what goes in a box."
-    },
-    {
-      "if": "letters",
-      "needs": "boxes",
-      "why": "It says what goes in the boxes of a code."
-    },
-    {
-      "if": "letters",
-      "refuses": "digits",
-      "why": "Each says what may be typed."
-    },
-    {
-      "if": "boxgroup",
-      "needs": "boxes",
-      "why": "Only a code has boxes to group."
-    },
-    {
-      "if": "joined",
-      "needs": "boxes",
-      "why": "Only a code has boxes to join."
-    },
-    {
-      "if": "joined",
-      "refuses": "boxgap",
-      "why": "Joined boxes have no room between them."
-    },
-    {
-      "if": "boxgap",
-      "needs": "boxes",
-      "why": "Only a code has room between boxes."
-    },
-    {
-      "if": "boxwidth",
-      "needs": "boxes",
-      "why": "It is how wide the row of a code is. A field takes maxwidth."
-    },
-    {
-      "if": "boxes",
-      "needs": {
-        "maxlength": [
-          1,
-          2,
-          3,
-          4,
-          5,
-          6,
-          7,
-          8,
-          9,
-          10,
-          11,
-          12
-        ]
-      },
+      "needs": { "maxlength": [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12] },
       "why": "It is how many boxes there are, and more than 12 do not fit a phone."
     },
     {
-      "if": {
-        "look": "bare"
-      },
+      "if": { "look": "bare" },
       "refuses": "labelunseen",
       "why": "Once words are typed the placeholder has gone, so nothing on the screen would say what the field is."
     },
-    {
-      "if": "boxes",
-      "refuses": "tracking",
-      "why": "The digits are set one in each box, and this would move them out."
-    },
+    { "if": "boxes", "refuses": "tracking", "why": "The digits are set one in each box, and this would move them out." },
     {
       "if": "boxes",
       "refuses": "density",
@@ -454,110 +308,35 @@
       "refuses": "paddingblock",
       "why": "The boxes are as tall as the brand's fields, so this would do nothing."
     },
+    { "if": "boxes", "refuses": "expands", "why": "A code opens no list of choices." },
     {
       "if": "boxes",
-      "refuses": "expands",
-      "why": "A code opens no list of choices."
-    },
-    {
-      "if": "boxes",
-      "refuses": {
-        "labelplace": [
-          "inside",
-          "raised"
-        ]
-      },
+      "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A label inside would lie over the boxes."
     },
-    {
-      "if": "minlength",
-      "needs": "invalid",
-      "why": "A rule needs words that say it."
-    },
-    {
-      "if": "digits",
-      "needs": "invalid",
-      "why": "A rule needs words that say it."
-    },
-    {
-      "if": "letters",
-      "needs": "invalid",
-      "why": "A rule needs words that say it."
-    },
-    {
-      "if": "digits",
-      "refuses": {
-        "kind": [
-          "email",
-          "url"
-        ]
-      },
-      "why": "An address is not digits alone."
-    },
+    { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "digits", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "letters", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "digits", "refuses": { "kind": ["email", "url"] }, "why": "An address is not digits alone." },
     {
       "if": "labelunseen",
-      "refuses": {
-        "labelplace": [
-          "inside",
-          "raised"
-        ]
-      },
+      "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A floating label is a drawn label, so one that is not drawn has no place to sit."
     },
-    {
-      "if": "maskletters",
-      "needs": "mask",
-      "why": "Letters are limited in the places of a mask."
-    },
-    {
-      "if": "restore",
-      "needs": "mask",
-      "why": "Only a mask says when a value is unfinished."
-    },
+    { "if": "maskletters", "needs": "mask", "why": "Letters are limited in the places of a mask." },
+    { "if": "restore", "needs": "mask", "why": "Only a mask says when a value is unfinished." },
     {
       "if": "restore",
       "needs": "invalid",
       "why": "A value put back is said, in your words, so nothing changes unheard."
     },
-    {
-      "if": "decimals",
-      "needs": {
-        "format": "thousands"
-      },
-      "why": "Only a number has decimals."
-    },
-    {
-      "if": "step",
-      "needs": {
-        "format": "thousands"
-      },
-      "why": "Only a number steps."
-    },
-    {
-      "if": "min",
-      "needs": "step",
-      "why": "The ends hold what the Up and Down keys reach."
-    },
-    {
-      "if": "max",
-      "needs": "step",
-      "why": "The ends hold what the Up and Down keys reach."
-    },
-    {
-      "if": "labelunseen",
-      "refuses": "labelsize",
-      "why": "A label that is not drawn has no size."
-    },
-    {
-      "if": "labelunseen",
-      "refuses": "labelweight",
-      "why": "A label that is not drawn has no weight."
-    },
-    {
-      "if": "labelunseen",
-      "refuses": "labelleading",
-      "why": "A label that is not drawn has no line height."
-    },
+    { "if": "decimals", "needs": { "format": "thousands" }, "why": "Only a number has decimals." },
+    { "if": "step", "needs": { "format": "thousands" }, "why": "Only a number steps." },
+    { "if": "min", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
+    { "if": "max", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
+    { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
+    { "if": "labelunseen", "refuses": "labelweight", "why": "A label that is not drawn has no weight." },
+    { "if": "labelunseen", "refuses": "labelleading", "why": "A label that is not drawn has no line height." },
     {
       "if": "density",
       "refuses": "tap",
@@ -565,50 +344,20 @@
     },
     {
       "if": "description",
-      "refuses": {
-        "labelplace": [
-          "inside",
-          "raised",
-          "within"
-        ]
-      },
+      "refuses": { "labelplace": ["inside", "raised", "within"] },
       "why": "A label in the box is placed from the top of the field, where the description would stand."
     },
-    {
-      "if": "characters",
-      "refuses": "fullwidth",
-      "why": "Each says how wide the field is."
-    },
-    {
-      "if": "characters",
-      "refuses": "maxwidth",
-      "why": "Each says how wide the field is."
-    },
-    {
-      "if": "characters",
-      "refuses": "boxes",
-      "why": "The boxes say how wide the field is."
-    },
+    { "if": "characters", "refuses": "fullwidth", "why": "Each says how wide the field is." },
+    { "if": "characters", "refuses": "maxwidth", "why": "Each says how wide the field is." },
+    { "if": "characters", "refuses": "boxes", "why": "The boxes say how wide the field is." },
     {
       "if": "characters",
       "refuses": "expands",
       "why": "A field that opens a list is laid out in the width of its row."
     },
-    {
-      "if": "description",
-      "refuses": "expands",
-      "why": "A field that opens a list has no row for the line."
-    },
-    {
-      "if": "iconsize",
-      "needs": "expands",
-      "why": "It sizes the arrow, so it needs one."
-    },
-    {
-      "if": "icontone",
-      "needs": "expands",
-      "why": "It colours the arrow, so it needs one."
-    }
+    { "if": "description", "refuses": "expands", "why": "A field that opens a list has no row for the line." },
+    { "if": "iconsize", "needs": "expands", "why": "It sizes the arrow, so it needs one." },
+    { "if": "icontone", "needs": "expands", "why": "It colours the arrow, so it needs one." }
   ],
   "text": {
     "label": {
@@ -637,15 +386,8 @@
       "purpose": "A line of help between the field's own label and its box, read with the field. Where the label is a field-label, use a field-hint."
     }
   },
-  "slots": [
-    "start",
-    "end"
-  ],
+  "slots": ["start", "end"],
   "children": "free",
-  "events": {
-    "change": {
-      "value": "string"
-    }
-  },
+  "events": { "change": { "value": "string" } },
   "print": "hidden"
 }
