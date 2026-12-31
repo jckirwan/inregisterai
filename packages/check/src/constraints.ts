@@ -324,6 +324,14 @@ function checkCardFields(definition: Definition, card: Card, said: Set<string>, 
       if (at === undefined) return false;
     }
   };
+  /** Whether a field is joined to this form from outside it (`join-form`), by itself or by a part round it. */
+  const joins = (node: CompositionNode, box: CompositionNode | undefined): boolean => {
+    if (box?.use !== 'form' || typeof box.props?.['name'] !== 'string') return false;
+    for (let at: CompositionNode | undefined = node; at !== undefined; at = parents.get(at)) {
+      if (at.behaviours?.some(one => one.use === 'join-form' && one.with?.['form'] === box.props?.['name']) === true) return true;
+    }
+    return false;
+  };
   for (const node of parents.keys()) {
     const refs = Object.values(node.on ?? {}).flat().filter(isActionRef);
     if (refs.length === 0) continue;
@@ -334,7 +342,7 @@ function checkCardFields(definition: Definition, card: Card, said: Set<string>, 
       if (!isRecord(action?.must)) continue;
       for (const [field, where] of places) {
         const name = field.props?.['name'];
-        if (typeof name !== 'string' || !within(field, box)) continue;
+        if (typeof name !== 'string' || !(within(field, box) || joins(field, box))) continue;
         const names = ownValue(action.must, name);
         for (const wanted of Array.isArray(names) ? names : []) {
           const constraint = ownValue(definition.contract.constraints, wanted);

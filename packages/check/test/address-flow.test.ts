@@ -124,6 +124,38 @@ const own = (definition: Loose): void => {
 };
 const codeBox = (props: Loose): Loose => input(props, { use: 'code-box' });
 
+/** A password field that says nothing itself, so only what a press collects can carry it. */
+const secret = (more: Loose = {}): Loose => ({ use: 'text-field', props: { name: 'q', kind: 'password' }, text: { label: bind('content.title') }, ...more });
+const joins = (form: unknown): Loose => ({ behaviours: [{ use: 'join-form', with: { form } }] });
+const sends = { action: 'list.search' };
+const form = (name: string | undefined, slot: Loose[] = [], more: Loose = {}): Loose => ({ use: 'form', ...(name === undefined ? {} : { props: { name } }), on: { submit: sends }, slots: { body: slot }, ...more });
+const stack = (slot: Loose[], more: Loose = {}): Loose => ({ use: 'stack', slots: { items: slot }, ...more });
+const submit = button({ props: { submits: true } });
+const formWords = { type: 'object', properties: { word: { type: 'string' } } };
+/** The fields give what the action takes, so the page writes none of it. */
+const fromFields = (definition: Loose): void => void (definition['contract'].actions['list.search'].takes.required = []);
+
+describe('IR661 a secret joined to a form from elsewhere on the page reaches what the form sends (join-form)', () => {
+  const cases: [string, Given][] = [
+    ['a field that joins from beside the form', { nodes: [form('order', [submit]), secret(joins('order'))] }],
+    ['a field that stands before its form', { nodes: [secret(joins('order')), form('order', [submit])] }],
+    ['a field inside a part that joins', { nodes: [form('order', [submit]), stack([secret()], joins('order'))] }],
+    ['a field in a composition that a joined part holds', { cards: [composition('hidden', [secret({ text: { label: bind('text.go') } })])], nodes: [form('order', [submit]), stack([uses('hidden')], joins('order'))] }],
+    ['a field that joins another form from inside a card', { nodes: [form('order', [submit]), { use: 'card', slots: { body: [secret(joins('order'))] } }] }],
+    ['a press inside the form that does not send it', { nodes: [form('order', [button(press({}))], { on: {} }), secret(joins('order'))] }],
+    ['a form drawn by a composition', { cards: [composition('order-form', [{ use: 'form', props: { name: 'order' }, on: { submit: sends }, slots: { body: [inner({ props: { submits: true } })] } }])], nodes: [uses('order-form'), secret(joins('order'))] }],
+    ['a form name handed to a composition', { cards: [composition('joiner', [secret({ text: { label: bind('text.go') }, ...joins(bind('props.word')) })], { props: formWords })], nodes: [form('order', [submit]), uses('joiner', { props: { word: 'order' } })] }],
+    ['a form name the definition cannot work out', { nodes: [form('order', [submit]), secret(joins(bind('state.other.x')))] }],
+  ];
+  for (const [name, given] of cases) {
+    test(name, () => expect(refused({ ...given, change: fromFields }).join(' ')).toContain('password'));
+  }
+
+  test('a field joined to another form stays out of this one', () => {
+    expect(refused({ change: fromFields, nodes: [form('order', [submit]), form('other', [], { on: {} }), secret(joins('other'))] })).toEqual([]);
+  });
+});
+
 describe('IR661 a call\'s answer never reaches the address, however it travels', () => {
   const cases: [string, Given][] = [
     ['set straight from the answer', { actions: { 'list.load': { purpose: 'Loads.', call: 'me.save', sets: { 'list.q': bind('result.email') } } } }],

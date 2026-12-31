@@ -3,9 +3,21 @@ const FIELD_SCOPE = 'ir-form, form, ir-card';
 
 import type { Schema } from '@inregister/definition';
 import { fileFields, isFile } from '@inregister/definition/schema';
+import { plainOf } from '../blocks/mask.ts';
+import { controlsOf, formOf, type Control } from './controls.ts';
 import { clearMarks, report } from './marks.ts';
 
-export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
+export type { Control };
+
+/** A button that does not submit says here what it adds to its form's data. */
+export interface Adds {
+  irAdds?: () => readonly [string, string] | undefined;
+}
+
+/** A form block says here which button sent it, when one did. */
+export interface Sent {
+  irSubmitter?: HTMLElement | null;
+}
 
 /** The box whose fields belong to what was pressed, or the whole page when there is none. */
 export const scopeOf = (origin: Element): Element => origin.closest(FIELD_SCOPE) ?? origin.ownerDocument.body;
@@ -18,7 +30,8 @@ function sends(control: Control): boolean {
 }
 
 /**
- * Reads what was typed into the fields around the element that asked for an action.
+ * Reads what was typed into the fields around the element that asked for an action. A form also gives what is joined to it
+ * from elsewhere, and its buttons' names and values, as the browser would send them.
  *
  * Fields named in `required` must be filled. The browser's own validation does the checking and
  * shows its own message, so no words are needed here. Gives `undefined` when a field is not valid,
@@ -29,22 +42,37 @@ export function collectFields(
   origin: Element,
   required: readonly string[] = [],
   refused?: (name: string, message: string) => void,
-  judge?: (scope: Element, inputs: readonly Control[]) => void,
+  judge?: (scope: Element, inputs: readonly Control[], sent: Readonly<Record<string, string>>) => void,
 ): Readonly<Record<string, string>> | undefined {
   const scope = scopeOf(origin);
-  const inputs = [...scope.querySelectorAll<Control>('input[name], select[name], textarea[name]')].filter(control => control.name !== '');
+  const inputs = controlsOf(scope);
   // A field the call needs must be filled. A field the page itself marked as required stays required.
   for (const input of inputs) if (required.includes(input.name)) input.required = true;
   // Words another press left are not this one's.
   clearMarks(scope);
-  judge?.(scope, inputs);
+  const buttons = buttonsSent(scope, origin);
+  judge?.(scope, inputs, { ...valuesOf(inputs), ...buttons });
   const invalid = inputs.find(input => !input.checkValidity());
   if (invalid !== undefined) {
     refused?.(invalid.name, invalid.validationMessage);
     report(invalid);
     return undefined;
   }
-  return valuesOf(inputs);
+  return { ...valuesOf(inputs), ...buttons };
+}
+
+/** The names and values a form's buttons add: each named one that does not submit, and the one that sent the form. */
+function buttonsSent(scope: Element, origin: Element): Readonly<Record<string, string>> {
+  const form = formOf(scope);
+  if (form === null) return {};
+  const added = [...form.elements].flatMap(one => {
+    const said = (one as Adds).irAdds?.();
+    return said === undefined || one.matches(':disabled') ? [] : [said];
+  });
+  // The form's own send names its button. A press on a button that submits is that button.
+  const pressed = (origin === scope || origin === form ? (form as Sent).irSubmitter : origin.querySelector(':scope > button[type="submit"]')) as HTMLButtonElement | null | undefined;
+  if (pressed?.name) added.push([pressed.name, pressed.value]);
+  return Object.fromEntries(added);
 }
 
 type Files = Readonly<Record<string, unknown>>;
@@ -71,7 +99,7 @@ export function argsToJudge(args: Files): Files {
 export function chosenFiles(origin: Element, takes: Schema | undefined): Files {
   const wanted = fileFields(takes);
   if (wanted.length === 0) return {};
-  const inputs = fileControls([...scopeOf(origin).querySelectorAll<Control>('input[name]')]);
+  const inputs = fileControls(controlsOf(scopeOf(origin)));
   return Object.fromEntries(
     wanted.flatMap(field => {
       const files = [...(inputs.find(input => input.name === field)?.files ?? [])];
@@ -80,7 +108,7 @@ export function chosenFiles(origin: Element, takes: Schema | undefined): Files {
   );
 }
 
-/** What these fields would send, by name. */
+/** What these fields would send, by name: the plain value of one with a mask or a format (0171). */
 export function valuesOf(inputs: readonly Control[]): Readonly<Record<string, string>> {
-  return Object.fromEntries(inputs.filter(sends).map(input => [input.name, input.value]));
+  return Object.fromEntries(inputs.filter(sends).map(input => [input.name, plainOf(input)]));
 }

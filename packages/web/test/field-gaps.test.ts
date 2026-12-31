@@ -161,6 +161,73 @@ describe('a shaped field', () => {
   });
 });
 
+describe('what an action is sent', () => {
+  test('a shaped field gives its plain value, to the call and to its rules', async () => {
+    await open(`const phone = block('text-field', { label: 'Phone', name: 'phone', field: 'phone', mask: '(###) ###-####', invalid: 'Ten digits' });
+      const sum = block('text-field', { label: 'Sum', name: 'sum', field: 'sum', format: 'thousands' }); show(block('card', {}, [phone, sum])); window.phone = phone;
+      window.counted = []; count(phone, 12, window.counted);`);
+    await page.locator('#phone').pressSequentially('5551234567');
+    await page.locator('#sum').pressSequentially('1234567');
+    const plain = { phone: '5551234567', sum: '1234567' };
+    expect(await read<unknown>(`collectFields(window.phone)`)).toEqual(plain);
+    expect(await read<unknown>(`judgeInputs({ must: { phone: ['ten'] }, constraints: { ten: { rule: 'max-length', length: 10 } }, origin: window.phone, needed: [], args: {} })`)).toEqual({ fields: plain });
+    // An arg that gives the field's own value is still the field's to answer for.
+    await read(`document.activeElement.blur()`);
+    expect(await read<unknown>(`(judgeInputs({ must: { phone: ['short'] }, constraints: { short: { rule: 'max-length', length: 5 } }, origin: window.phone, needed: [], args: { phone: '5551234567' }, messageFor: () => 'Too long' }), document.querySelector('#phone').validationMessage)`)).toBe('Too long');
+    expect(await read<unknown>(`window.counted.at(-1).used`)).toBe(10);
+  });
+
+  /** A form with one field of its own, and controls elsewhere joined to it, as \`join-form\` does. */
+  const joined = `const form = block('form', { name: 'order' }, [block('text-field', { label: 'Item', name: 'item', field: 'item', value: 'fig' })]);
+    const side = document.createElement('aside');
+    side.append(block('text-field', { label: 'Note', name: 'note', field: 'note' }), block('file-field', { label: 'Proof', name: 'proof', field: 'proof' }),
+      block('button', { label: 'Save', name: 'intent', value: 'save', submits: 'true' }), block('button', { label: 'Drop', name: 'intent', value: 'drop', submits: 'true' }),
+      block('button', { label: 'Ripe', name: 'ripe', value: 'yes' }), block('button', { label: 'Sour', name: 'sour', value: 'yes', disabled: 'true' }));
+    show(form, side); window.form = form; join(side, 'order');
+    window.sent = []; form.addEventListener('submit', event => { window.sent.push(collectFields(event.target)); });`;
+
+  test('takes the fields and buttons joined to its form from elsewhere, and the button that sent it', async () => {
+    await open(joined);
+    await page.locator('#note').fill('soon');
+    await page.getByRole('button', { name: 'Drop' }).click();
+    await page.getByRole('button', { name: 'Save' }).click();
+    const sent = { item: 'fig', note: 'soon', ripe: 'yes' };
+    expect(await read<unknown>(`window.sent`)).toEqual([{ ...sent, intent: 'drop' }, { ...sent, intent: 'save' }]);
+    // Enter in a field presses the form's first button, as the browser does.
+    await page.locator('#note').press('Enter');
+    expect(await read<unknown>(`window.sent.at(-1)`)).toEqual({ ...sent, intent: 'save' });
+    // A send no button asked for carries no button's value.
+    await read(`document.querySelector('form').requestSubmit()`);
+    expect(await read<unknown>(`window.sent.at(-1)`)).toEqual(sent);
+  });
+
+  test('judges a joined field, shows its words there, and takes them off as it is typed in', async () => {
+    await open(joined);
+    const refused = `judgeInputs({ origin: window.form, needed: ['note'], args: {}, constraints: {} })`;
+    expect(await read<string>(`${refused}.field`)).toBe('note');
+    await page.locator('#note').fill('a long note');
+    await read(`judgeInputs({ must: { note: ['short'] }, constraints: { short: { rule: 'max-length', length: 3 } }, origin: window.form, needed: [], args: {}, messageFor: () => 'Too long' })`);
+    expect(await read<string>(`document.querySelector('#note').validationMessage`)).toBe('Too long');
+    await page.locator('#note').press('a');
+    expect(await read<string>(`document.querySelector('#note').validationMessage`)).toBe('');
+    await read(`showRefusal(window.form, { field: 'note', name: 'taken' }, () => 'Taken')`);
+    expect(await read<string>(`document.querySelector('#note').validationMessage`)).toBe('Taken');
+  });
+
+  test('takes a file chosen in a joined field', async () => {
+    await open(joined);
+    await page.locator('input[type=file]').setInputFiles({ name: 'a.txt', mimeType: 'text/plain', buffer: Buffer.from('a') });
+    expect(await read<unknown>(`chosenFiles(window.form, { type: 'object', properties: { proof: { type: 'file' } } }).proof?.name`)).toBe('a.txt');
+  });
+
+  test('keeps a form inside a form, and leaves out a field joined to another', async () => {
+    await open(`const input = (name, form) => { const one = document.createElement('input'); one.name = name; one.value = name; if (form) one.setAttribute('form', form); return one; };
+      const outer = document.createElement('form'); const inner = document.createElement('form'); inner.append(input('inner')); const other = document.createElement('form'); other.id = 'other';
+      outer.append(input('own'), inner, input('gone', 'other')); show(outer, other); window.outer = outer;`);
+    expect(await read<unknown>(`collectFields(window.outer)`)).toEqual({ own: 'own', inner: 'inner' });
+  });
+});
+
 describe('required and invalid', () => {
   test('one error marks every box of its set, and a required set holds its radios to it', async () => {
     await open(`const set = block('field-group', { legend: 'Ways', field: 'ways' }, [block('checkbox', { label: 'Post', field: 'post' }), block('checkbox', { label: 'Phone', drawn: 'true' })]);

@@ -363,6 +363,17 @@ function* savesUnheld(definition: Definition, nodes: readonly CompositionNode[],
   }
 }
 
+/** The handles a card has a step to close. Gathered once for each card, however many of its windows open by themselves. */
+const CLOSED = new WeakMap<Card, ReadonlySet<unknown>>();
+function closedBy(card: Card): ReadonlySet<unknown> {
+  let found = CLOSED.get(card);
+  if (found === undefined) {
+    const steps = [...nodesOf(card.composition ?? [])].flatMap(one => Object.values(one.on ?? {}).flatMap(stepsOf));
+    CLOSED.set(card, (found = new Set(steps.flatMap(ref => (typeof ref === 'object' && ref !== null && 'close' in ref ? [ref.close] : [])))));
+  }
+  return found;
+}
+
 /**
  * A window nobody asked for (0177): `due` may only open the overlay it is raised on, so nothing else can happen by itself. It
  * needs a button or a step that closes it, it may not be an alert, which a person must answer, and it needs a moment to open at.
@@ -382,8 +393,7 @@ function checkByItself(visit: Visit, use: BehaviourUse, here: string, out: Probl
   if (steps.length !== 1 || JSON.stringify(steps[0]) !== JSON.stringify({ open: handle })) {
     fail('IR192', `"${card.name}" answers "due" on "${handle}" with something other than opening it. Nothing else may happen without being asked.`, `${where}.on.due`, `Write "on due": { "open": "${handle}" } and nothing else.`);
   }
-  const closes = [...nodesOf(card.composition ?? [])].some(one => Object.values(one.on ?? {}).flatMap(stepsOf).some(ref => typeof ref === 'object' && ref !== null && 'close' in ref && ref.close === handle));
-  if (!closes) fail('IR193', `"${card.name}" opens "${handle}" by itself, but nothing closes it. A person must always see a way out.`, where, `Put a button in it with "on press": { "close": "${handle}" }.`);
+  if (!closedBy(card).has(handle)) fail('IR193', `"${card.name}" opens "${handle}" by itself, but nothing closes it. A person must always see a way out.`, where, `Put a button in it with "on press": { "close": "${handle}" }.`);
 }
 
 const HELD = new Set(['Mod', 'Control', 'Alt', 'Meta', 'Shift']);

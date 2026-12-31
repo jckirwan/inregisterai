@@ -141,6 +141,19 @@ describe('constraints (0125)', () => {
     expect(problems[0]!.message).toContain('maxlength');
   });
 
+  test('IR683 reads a field joined to the form from outside it', () => {
+    const problems = checkWith(d => {
+      constrain(d, 'signup.short-company', { rule: 'max-length', length: 40 }, 'company');
+      word(d, 'constraint.signup.short-company', 'At most {length}.');
+      const form = entry(d, 'signup-form').composition![0] as unknown as Record<string, unknown>;
+      entry(d, 'signup-form').composition = [
+        { ...form, props: { name: 'signup' } },
+        { use: 'text-field', props: { name: 'company', maxlength: 60 }, text: { label: { $bind: 'text.companyLabel' } }, behaviours: [{ use: 'join-form', with: { form: 'signup' } }] },
+      ] as never;
+    });
+    expect(codes(problems)).toContain('IR683');
+  });
+
   test('a constraint name starts with its owner, and has one owner', () => {
     expect(codes(checkWith(d => {
       constrain(d, 'team.odd', { rule: 'required' });

@@ -1,3 +1,4 @@
+import { plainOf } from '../blocks/mask.ts';
 import type { Behaviour } from './behaviour.ts';
 
 /**
@@ -15,10 +16,11 @@ export const behaviour: Behaviour = {
     const count = (): void => {
       const control = context.control();
       if (!(control instanceof HTMLTextAreaElement || control instanceof HTMLInputElement)) return;
-      const left = most - control.value.length;
+      const used = plainOf(control).length;
+      const left = most - used;
       if (left === said) return;
       said = left;
-      context.raise('count', { used: control.value.length, left, extra: Math.max(0, -left), near: left <= warn, over: left < 0 });
+      context.raise('count', { used, left, extra: Math.max(0, -left), near: left <= warn, over: left < 0 });
     };
     element.addEventListener('input', count);
     return {

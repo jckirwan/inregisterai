@@ -4,8 +4,10 @@
  */
 import { closedReason, ruleHolds } from '@inregister/definition/constraints';
 import type { Constraint, StateSlice } from '@inregister/definition';
+import { plainOf } from '../blocks/mask.ts';
 import { ownValue } from '../own.ts';
-import { argsToJudge, collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
+import { controlsOf } from './controls.ts';
+import { argsToJudge, collectFields, filesOf, scopeOf } from './fields.ts';
 import type { Control } from './fields.ts';
 import { markInputs, report } from './marks.ts';
 import { stateAt } from './store.ts';
@@ -76,9 +78,9 @@ export function judgeSlices(slices: Readonly<Record<string, StateSlice>>, constr
 /** Puts a refusal's words on the field of that name around the press, when there is one, as the browser shows its own. */
 export function showRefusal(origin: Element, refusal: Refusal, messageFor: MessageFor | undefined, until?: AbortSignal): void {
   const scope = scopeOf(origin);
-  const input = scope.querySelector<Control>(`[name="${refusal.field.replace(/["\\]/g, '\\$&')}"]`);
+  const input = controlsOf(scope).find(one => one.name === refusal.field);
   const words = refusal.said ?? messageFor?.(refusal.name, refusal.constraint);
-  if (input === null || typeof input.setCustomValidity !== 'function' || words === undefined || words === '') return;
+  if (input === undefined || words === undefined || words === '') return;
   markInputs(scope, [[input, words]], until);
   report(input);
 }
@@ -113,13 +115,13 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
           origin,
           needed,
           (field, reason) => (refused = { field, reason }),
-          (scope, inputs) => {
-            refusals = judge(must, constraints, { ...valuesOf(inputs), ...filesOf(inputs, must), ...argsToJudge(args) });
+          (scope, inputs, sent) => {
+            refusals = judge(must, constraints, { ...sent, ...filesOf(inputs, must), ...argsToJudge(args) });
             const marks = refusals.flatMap(refusal => {
               const input = inputs.find(one => one.name === refusal.field);
               const given = ownValue(args, refusal.field);
               // A value the args give in place of what the field holds is not the field's to answer for.
-              if (input === undefined || (given !== undefined && String(given) !== input.value)) return [];
+              if (input === undefined || (given !== undefined && String(given) !== plainOf(input))) return [];
               const words = refusal.said ?? messageFor?.(refusal.name, refusal.constraint);
               if (words === undefined || words === '' || input.willValidate === false) {
                 unshown ??= input;

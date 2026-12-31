@@ -1,3 +1,4 @@
+import type { Adds } from '../contract/fields.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { IrBlock, reflect } from './base.ts';
@@ -160,10 +161,15 @@ export class IrButton extends IrBlock {
    * it opens. It makes no field of its own: the browser asks, with the `formdata` event.
    */
   readonly #tell = (event: Event): void => {
-    const name = this.getAttribute('name') ?? '';
-    if (name === '' || this.flag('submits') || this.flag('disabled') || event.target !== this.#button?.form) return;
-    (event as FormDataEvent).formData.append(name, this.getAttribute('value') ?? '');
+    const added = this.#adds();
+    if (added !== undefined && event.target === this.#button?.form) (event as FormDataEvent).formData.append(...(added as [string, string]));
   };
+
+  /** What it adds to its form's data, which the contract layer asks its control for too. A button that submits adds its own as the browser does. */
+  #adds(): readonly [string, string] | undefined {
+    const name = this.getAttribute('name') ?? '';
+    return name === '' || this.flag('submits') || this.flag('disabled') ? undefined : [name, this.getAttribute('value') ?? ''];
+  }
 
   #listen(): void {
     const at = this.isConnected && this.hasAttribute('name') ? this.getRootNode() : undefined;
@@ -381,6 +387,7 @@ export class IrButton extends IrBlock {
         const run = this.raiseAndWait('press', {});
         if (run !== undefined) this.#hold.start(run);
       });
+      (button as Adds).irAdds = () => this.#adds();
       this.#button = button;
     }
     return this.#button;

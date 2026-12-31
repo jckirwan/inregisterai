@@ -1,4 +1,8 @@
 /** The page `field-gaps.test.ts` loads in Chromium: fields with things at their ends, shaped fields and a set with one error. */
+import { behaviour as countLeft } from '../../src/behaviours/count-left.ts';
+import { behaviour as joinForm } from '../../src/behaviours/join-form.ts';
+import { chosenFiles, collectFields } from '../../src/contract/fields.ts';
+import { judgeInputs, showRefusal } from '../../src/contract/judge.ts';
 import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
 import { probeOf } from '../../../../tools/saved-html/mixes.ts';
 import { definition } from '../../src/definition.ts';
@@ -37,5 +41,12 @@ const show = (...parts: HTMLElement[]): HTMLElement => {
   return main;
 };
 
-Object.assign(window, { block, show, arrange, takeOver });
+/** Puts what `element` holds into the form of this name, as the behaviour `join-form` does on a page. */
+const join = (element: Element, form: string): void => joinForm.attach({ element } as unknown as Parameters<typeof joinForm.attach>[0]).update({ form });
+
+/** Counts the room left in the field, and keeps what was raised. */
+const count = (element: HTMLElement, most: number, raised: unknown[]): void =>
+  countLeft.attach({ element, control: () => element.querySelector('input') as HTMLElement, raise: (_: string, detail: unknown) => raised.push(detail) } as unknown as Parameters<typeof countLeft.attach>[0]).update({ most });
+
+Object.assign(window, { block, show, arrange, takeOver, join, count, collectFields, chosenFiles, judgeInputs, showRefusal });
 document.body.setAttribute('data-ready', '');

@@ -25,6 +25,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'constraint-with-no-words.json': ['IR226'],
   'mask-with-words-in-it.json': ['IR230'],
   'required-set-of-boxes.json': ['IR328'],
+  'bind-path-too-long.json': ['IR302', 'IR329'],
   'constraint-word-with-a-blank-not-filled.json': ['IR227'],
   'field-rule-that-disagrees-with-its-constraint.json': ['IR683'],
   'hand-rolled-button.json': ['IR101'],

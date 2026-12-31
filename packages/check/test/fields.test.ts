@@ -83,3 +83,19 @@ describe('two fields with one field (issue 375)', () => {
     expect(codes(checkPage([choice('a', { when: shown }), choice('b', { when: shown, otherwise: [choice('c')] })]))).not.toContain('IR186');
   });
 });
+
+describe('a bind path', () => {
+  const deep = (parts: number): CompositionNode => ({ use: 'text', text: { text: { $bind: `content.title${'.a'.repeat(parts - 2)}` } } });
+
+  test('of more than 64 parts is refused, and nothing longer than that is followed', () => {
+    const problems = checkPage([deep(65)]);
+    const [refused] = problems.filter(problem => problem.code === 'IR329');
+    expect(refused?.message).toBe('A value in "test-page" is bound to a path of 65 parts, and a path has at most 64.');
+    expect(refused?.where).toContain('composition[0]');
+    expect(problems.every(problem => problem.message.length < 400)).toBe(true);
+  });
+
+  test('of 64 parts is read as any other', () => {
+    expect(codes(checkPage([deep(64)]))).not.toContain('IR329');
+  });
+});

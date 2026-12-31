@@ -1,0 +1,58 @@
+{
+  "story": "An AI tool wrote a bind path that runs far deeper than any data does.",
+  "entries": [
+    {
+      "name": "deep-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/deep-page",
+      "purpose": "Shows one title.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 2
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more.more"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$bind": "content.intro"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
