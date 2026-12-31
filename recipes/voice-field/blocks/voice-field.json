@@ -3,7 +3,7 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A text area a person may type in or speak into. The button starts listening and stops it, and says whether it is pressed. Words that show it is listening stand beside it. Where the browser cannot listen, the button is not shown.",
-  "aliases": ["voice-input", "dictation", "speak-to-type"],
+  "aliases": ["dictation-field", "dictation", "speak-to-type"],
   "props": {
     "name": { "type": "string", "description": "The name the words are sent under." },
     "field": { "type": "string", "description": "The name of the field on the page." }
