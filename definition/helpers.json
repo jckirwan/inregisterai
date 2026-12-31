@@ -69,7 +69,7 @@
     ]
   },
   "join": {
-    "purpose": "Words put together with a space between them, or with the separator named in between, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.",
+    "purpose": "Words put together with a space between them, or with the separator named in between, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed. A list is its items, each a part.",
     "takes": {
       "type": "object",
       "properties": {
@@ -78,8 +78,8 @@
         "last": { "description": "What comes last." },
         "between": {
           "type": "string",
-          "enum": ["space", "none", "hyphen", "comma", "slash", "dash", "dot"],
-          "description": "What is put between the parts: a space when left out, nothing, a hyphen, a comma and a space, a slash, a dash with spaces, or a middle dot with spaces."
+          "enum": ["space", "none", "hyphen", "comma", "slash", "dash", "dot", "colon"],
+          "description": "What is put between the parts: a space when left out, nothing, a hyphen, a comma and a space, a slash, a dash with spaces, or a middle dot with spaces, or a colon, as between hours and minutes."
         }
       },
       "required": ["with"]
@@ -95,7 +95,8 @@
       { "value": "9", "args": { "with": "17", "between": "dash" }, "gives": "9 – 17" },
       { "value": "a", "args": { "with": "", "then": "b", "between": "slash" }, "gives": "a/b" },
       { "value": 1, "args": { "with": 2, "between": "none" }, "gives": "12" },
-      { "value": "a", "args": { "with": "b", "between": "dot" }, "gives": "a · b" }
+      { "value": "a", "args": { "with": "b", "between": "dot" }, "gives": "a · b" },
+      { "value": ["Ada", "Grace"], "args": { "with": "", "between": "comma" }, "gives": "Ada, Grace" }
     ]
   },
   "moved": {
@@ -166,7 +167,15 @@
           "description": "Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off."
         },
         "run": { "description": "How many pages an end shows: 4 or 5. Left out, 5." },
-        "to": { "description": "The address of a page, with its number put after it, such as /list?page=." }
+        "to": { "description": "The address of a page, with its number put after it, such as /list?page=." },
+        "siblings": {
+          "type": "integer",
+          "description": "How many pages are drawn each side of the one shown, from 0 to 10. 1 when left out with boundaries given. Given, run is not used."
+        },
+        "boundaries": {
+          "type": "integer",
+          "description": "How many pages are drawn at each end, from 0 to 10. 1 when left out with siblings given."
+        }
       },
       "required": ["count", "part", "to"]
     },
@@ -347,11 +356,16 @@
       { "value": 2, "args": { "count": 5, "part": "next", "to": "list?page=" }, "gives": [] },
       { "value": 2, "args": { "count": 5, "part": "first", "to": "" }, "gives": [] },
       { "value": 2, "args": { "count": 5, "part": "previous", "to": "" }, "gives": [] },
-      { "value": 2, "args": { "count": 5, "part": "next", "to": "" }, "gives": [] }
+      { "value": 2, "args": { "count": 5, "part": "next", "to": "" }, "gives": [] },
+      {
+        "value": 10,
+        "args": { "count": 20, "part": "middle", "siblings": 0, "to": "/p?page=" },
+        "gives": [{ "key": "10", "label": 10, "page": 10, "to": "/p?page=10" }]
+      }
     ]
   },
   "grouped": {
-    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. With total set to a field, each group also has the sum of that field's numbers as its total, so the groups can be sorted by it.",
+    "purpose": "A list split into groups by one field: each group has the field's value as its key, and its items in the list's own order. Groups come in the order they are first met, so sort the list first for another order. Items with no value are one group with an empty key, last. A field that is a list or a group is no value. With total set to a field, each group also has the sum of that field's numbers as its total, so the groups can be sorted by it. With part, the field holds a day or a moment, and the items are grouped by its day or its month.",
     "value": "array",
     "takes": {
       "by": { "type": "string", "format": "field-of-value", "description": "The name of the field to group by." },
@@ -359,6 +373,11 @@
         "type": "string",
         "format": "field-of-value",
         "description": "The name of a number field to add up in each group. An item with no number there counts as nothing."
+      },
+      "part?": {
+        "type": "string",
+        "enum": ["day", "month"],
+        "description": "Groups by the day or the month of the moment the field holds, such as the day a message was sent."
       }
     },
     "returns": "array",
@@ -835,6 +854,11 @@
         "type": "string",
         "format": "field-of-value",
         "description": "The name of a number field of each item to add up, in place of the items themselves."
+      },
+      "times?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "A second field of each item, multiplied with the first before adding up, such as a price and a quantity."
       }
     },
     "returns": "number",
@@ -923,7 +947,7 @@
     "cases": [{ "value": true, "gives": false }, { "value": false, "gives": true }, { "value": null, "gives": true }]
   },
   "where": {
-    "purpose": "The items of a list that pass every test, or with pass set to any at least one, in the list's own order. Each test names a field of the items, with more in also to search several at once, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number.",
+    "purpose": "The items of a list that pass every test, or with pass set to any at least one, in the list's own order. Each test names a field of the items, with more in also to search several at once, one of a closed list in is, and what to compare with in to. at-least and at-most: the field is a number not below, or not above, to. equals: the field is the same as to. one-of and not-one-of: the field is, or is not, one of the names in to (one name or a list). has: the field is a list that holds every name in to (one name or a list). contains: the field holds the words of to, whatever the letter case. filled: the field holds something, when to is true. A test with nothing to compare with (to left out, null, empty words or an empty list) is off, so every item passes it, and so is a bound that is not a number. starts and ends: the field begins or ends with the words of to, whatever the letter case. empty: the field holds nothing, when to is true.",
     "value": "array",
     "keepsShape": true,
     "takes": {
@@ -948,7 +972,19 @@
               "description": "More fields the same test looks at, such as the other fields a search reads. It passes when any of them does."
             },
             "is": {
-              "enum": ["at-least", "at-most", "equals", "one-of", "not-one-of", "has", "contains", "filled"],
+              "enum": [
+                "at-least",
+                "at-most",
+                "equals",
+                "one-of",
+                "not-one-of",
+                "has",
+                "contains",
+                "filled",
+                "starts",
+                "ends",
+                "empty"
+              ],
               "description": "How the field stands to the other value."
             },
             "to": { "description": "What to compare with." }
@@ -1783,7 +1819,12 @@
           { "key": "c", "genre": "drama", "themes": [] }
         ]
       },
-      { "value": null, "args": { "tests": [{ "field": "pages", "is": "at-least", "to": 1 }] }, "gives": [] }
+      { "value": null, "args": { "tests": [{ "field": "pages", "is": "at-least", "to": 1 }] }, "gives": [] },
+      {
+        "value": [{ "title": "Dune" }, { "title": "Emma" }],
+        "args": { "tests": [{ "field": "title", "is": "starts", "to": "em" }] },
+        "gives": [{ "title": "Emma" }]
+      }
     ]
   },
   "sorted": {
@@ -2147,7 +2188,7 @@
     ]
   },
   "date-test": {
-    "purpose": "True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day.",
+    "purpose": "True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day. It also compares two times of day, such as 09:00 and 17:30, and two moments. With a time on only one of two, their days are compared.",
     "value": "string",
     "takes": {
       "is": {
@@ -2166,16 +2207,30 @@
       { "value": "2027-01-01", "args": { "is": "after", "than": "2026-12-31" }, "gives": true },
       { "value": "2026-12-07", "args": { "is": "on-or-after", "than": "2026-12-07" }, "gives": true },
       { "value": "", "args": { "is": "same", "than": "" }, "gives": false },
-      { "value": null, "args": { "is": "before", "than": "2026-12-07" }, "gives": false }
+      { "value": null, "args": { "is": "before", "than": "2026-12-07" }, "gives": false },
+      { "value": "17:00", "args": { "is": "before", "than": "09:00" }, "gives": false }
     ]
   },
   "date-part": {
-    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing.",
+    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.",
     "value": "string",
     "takes": {
       "part": {
         "type": "string",
-        "enum": ["year", "month", "month-of-year", "day", "weekday", "week"],
+        "enum": [
+          "year",
+          "month",
+          "month-of-year",
+          "day",
+          "weekday",
+          "week",
+          "quarter",
+          "date",
+          "time",
+          "hour",
+          "minute",
+          "second"
+        ],
         "description": "The part to give."
       }
     },
@@ -2191,14 +2246,19 @@
       { "value": "2026-12-28", "args": { "part": "week" }, "gives": "53" },
       { "value": "2027-01-04", "args": { "part": "week" }, "gives": "1" },
       { "value": "2026-03", "args": { "part": "day" }, "gives": "" },
-      { "value": null, "args": { "part": "year" }, "gives": "" }
+      { "value": null, "args": { "part": "year" }, "gives": "" },
+      { "value": "2026-06-15T09:30", "args": { "part": "time" }, "gives": "09:30" }
     ]
   },
   "date-days": {
-    "purpose": "The days of the week or of the month that holds a day, as a list, so a page can draw a week or a month of its own, such as a schedule. Each has date, such as 2026-12-07, the same as its key, and outside, true for a day of another month. A week starts on first, or else on the day the page's language and region start it. With whole, a month is filled out to full weeks. Anything that is not a day or a month gives an empty list.",
+    "purpose": "The days of the week or of the month that holds a day, as a list, so a page can draw a week or a month of its own, such as a schedule. Each has date, such as 2026-12-07, the same as its key, and outside, true for a day of another month. A week starts on first, or else on the day the page's language and region start it. With whole, a month is filled out to full weeks. Anything that is not a day or a month gives an empty list. It also gives a run of days from the day (of days, with count), the twelve months or four quarters of its year, each as its first day, or the ten years of its decade, each as its 1 January. With whole, a decade has a year either side. A year alone, such as 2026, is read too.",
     "value": "string",
     "takes": {
-      "of": { "type": "string", "enum": ["week", "month"], "description": "Which days to give." },
+      "of": {
+        "type": "string",
+        "enum": ["week", "month", "days", "months", "quarters", "decade"],
+        "description": "Which days to give."
+      },
       "first?": {
         "type": "string",
         "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
@@ -2207,7 +2267,8 @@
       "whole?": {
         "type": "boolean",
         "description": "Fills a month out to full weeks with days of the months either side."
-      }
+      },
+      "count?": { "type": "integer", "description": "For of days, how many days to give from the day, at most 400." }
     },
     "returns": [{ "key": "string", "date": "string", "outside": "boolean" }],
     "cases": [
@@ -2373,7 +2434,217 @@
         ]
       },
       { "value": "", "args": { "of": "week" }, "language": "en", "gives": [] },
-      { "value": null, "args": { "of": "month" }, "language": "en", "gives": [] }
+      { "value": null, "args": { "of": "month" }, "language": "en", "gives": [] },
+      {
+        "value": "2026",
+        "args": { "of": "quarters" },
+        "language": "en",
+        "gives": [
+          { "key": "2026-01-01", "date": "2026-01-01", "outside": false },
+          { "key": "2026-04-01", "date": "2026-04-01", "outside": false },
+          { "key": "2026-07-01", "date": "2026-07-01", "outside": false },
+          { "key": "2026-10-01", "date": "2026-10-01", "outside": false }
+        ]
+      }
     ]
+  },
+  "now": {
+    "purpose": "The day, the time or the moment on the reader's clock as it is asked, such as for a Today button or a Now link that sets a value. It takes no notice of the value handed to it. It is worked out when the value is, so it does not tick: a clock that runs is the time-left behaviour. A page drawn on a server shows the server's clock until it wakes.",
+    "takes": {
+      "part?": {
+        "type": "string",
+        "enum": ["date", "time", "moment"],
+        "description": "The day such as 2026-12-07, the time such as 09:30, or both. The day when left out."
+      },
+      "at?": { "type": "string", "description": "A day or a moment to read in place of the clock." }
+    },
+    "returns": "string",
+    "cases": [
+      { "value": null, "args": { "at": "2026-12-07T09:30" }, "gives": "2026-12-07" },
+      { "value": null, "args": { "at": "2026-12-07T09:30", "part": "time" }, "gives": "09:30" }
+    ]
+  },
+  "date-at": {
+    "purpose": "A day at a time of day, as one moment such as 2026-12-07T09:30, so a calendar and a time column can set one value. The value is a day, or a moment whose day is kept. With no time, the day alone. Split a moment with date-part, date and time.",
+    "takes": { "time?": { "type": "string", "description": "The time of day, such as 09:30." } },
+    "returns": "string",
+    "cases": [
+      { "value": "2026-12-07", "args": { "time": "09:30" }, "gives": "2026-12-07T09:30" },
+      { "value": "2026-12-07T09:30", "args": { "time": "17:00" }, "gives": "2026-12-07T17:00" },
+      { "value": null, "gives": "" }
+    ]
+  },
+  "date-gap": {
+    "purpose": "How many whole seconds, minutes, hours or days from one day or moment to another, such as the seconds left to hand to the time-left behaviour. Less than 0 when the other is earlier. 0 when either is not a day or a moment.",
+    "value": "string",
+    "takes": {
+      "to": { "type": "string", "description": "The later day or moment." },
+      "unit?": {
+        "type": "string",
+        "enum": ["seconds", "minutes", "hours", "days"],
+        "description": "What is counted. Seconds when left out."
+      }
+    },
+    "returns": "integer",
+    "cases": [
+      { "value": "2026-12-07T09:00", "args": { "to": "2026-12-07T10:30", "unit": "minutes" }, "gives": 90 },
+      { "value": "2026-12-07", "args": { "to": "2026-12-10", "unit": "days" }, "gives": 3 },
+      { "value": null, "args": { "to": "2026-12-10" }, "gives": 0 }
+    ]
+  },
+  "number-run": {
+    "purpose": "The whole numbers from the value to another, as a list, such as the years a list offers or the cells of a chart. Each has a number and the same number as its key. It runs down when the other is lower. At most 1000.",
+    "value": "integer",
+    "takes": {
+      "to": { "type": "integer", "description": "The last number." },
+      "step?": { "type": "integer", "description": "How far apart. 1 when left out." }
+    },
+    "returns": [{ "key": "string", "number": "integer" }],
+    "cases": [
+      {
+        "value": 2026,
+        "args": { "to": 2028 },
+        "gives": [
+          { "key": "2026", "number": 2026 },
+          { "key": "2027", "number": 2027 },
+          { "key": "2028", "number": 2028 }
+        ]
+      },
+      {
+        "value": null,
+        "args": { "to": 3 },
+        "gives": [
+          { "key": "0", "number": 0 },
+          { "key": "1", "number": 1 },
+          { "key": "2", "number": 2 },
+          { "key": "3", "number": 3 }
+        ]
+      }
+    ]
+  },
+  "appended": {
+    "purpose": "A list with a new item at the end, with a key no other item has, such as a new tab, row or message shown before a site answers. The item's own key is kept when it is free.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "type": "object",
+      "properties": { "item": { "description": "The fields of the new item." } },
+      "required": ["item"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a", "title": "One" }],
+        "args": { "item": { "title": "Two" } },
+        "gives": [{ "key": "a", "title": "One" }, { "title": "Two", "key": "new-2" }]
+      },
+      { "value": null, "args": { "item": { "title": "One" } }, "gives": [{ "title": "One", "key": "new-1" }] }
+    ]
+  },
+  "changed": {
+    "purpose": "A list with some fields of one item changed, the one with the given key, such as an edited event or row. Every other item and field is kept.",
+    "value": "array",
+    "keepsShape": true,
+    "takes": {
+      "type": "object",
+      "properties": {
+        "key": { "type": "string", "description": "The key of the item to change." },
+        "with": { "description": "The fields to change, by name." }
+      },
+      "required": ["key", "with"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a", "title": "One" }, { "key": "b", "title": "Two" }],
+        "args": { "key": "b", "with": { "title": "Three" } },
+        "gives": [{ "key": "a", "title": "One" }, { "key": "b", "title": "Three" }]
+      }
+    ]
+  },
+  "by-day": {
+    "purpose": "A list of events as one item for each day it is on, in the order of the days, with the field day, ready to be grouped by day. from names the field with the day or moment it starts, to the field it ends. every names a field holding day, week, month or year for one that repeats, until a field with its last day. first and last hold the list to the days shown, and a repeat with no last day of its own stops at last. Each keeps its fields, has its own key and, in of, the key of its event.",
+    "value": "array",
+    "takes": {
+      "from": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The field with the day or moment an event starts."
+      },
+      "to?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The field with the day or moment it ends."
+      },
+      "every?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The field that says how it repeats: day, week, month or year."
+      },
+      "until?": {
+        "type": "string",
+        "format": "field-of-value",
+        "description": "The field with the last day of a repeat."
+      },
+      "first?": { "type": "string", "description": "No day before this one." },
+      "last?": { "type": "string", "description": "No day after this one." }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "key": "a", "start": "2026-12-07", "end": "2026-12-08" }],
+        "args": { "from": "start", "to": "end" },
+        "gives": [
+          { "key": "a@2026-12-07", "start": "2026-12-07", "end": "2026-12-08", "of": "a", "day": "2026-12-07" },
+          { "key": "a@2026-12-08", "start": "2026-12-07", "end": "2026-12-08", "of": "a", "day": "2026-12-08" }
+        ]
+      },
+      { "value": null, "args": { "from": "start" }, "gives": [] }
+    ]
+  },
+  "computed": {
+    "purpose": "Each item of a list with one more field worked out from two of its fields, by one of a closed list of operations, such as a column a person adds to a table by picking two others. An item without both numbers is left as it is.",
+    "value": "array",
+    "takes": {
+      "first": { "type": "string", "format": "field-of-value", "description": "The first field." },
+      "second": { "type": "string", "format": "field-of-value", "description": "The second field." },
+      "is": { "type": "string", "enum": ["plus", "minus", "times", "divided"], "description": "The operation." },
+      "as?": { "type": "string", "description": "The name of the new field. result when left out." }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "price": 3, "count": 2 }],
+        "args": { "first": "price", "second": "count", "is": "times", "as": "line" },
+        "gives": [{ "price": 3, "count": 2, "line": 6 }]
+      },
+      { "value": null, "args": { "first": "a", "second": "b", "is": "plus" }, "gives": [] }
+    ]
+  },
+  "share-cells": {
+    "purpose": "Cells shared out among the items of a list by their amounts, such as the squares of a waffle chart. Each cell has its key, the key of its item and the item's place from 1, so a page can tone it. The cells add up to count.",
+    "value": "array",
+    "takes": {
+      "of?": { "type": "string", "format": "field-of-value", "description": "The field with each item's amount." },
+      "count?": { "type": "integer", "description": "How many cells. 100 when left out, at most 1000." }
+    },
+    "returns": [{ "key": "string", "item": "string", "place": "integer" }],
+    "cases": [
+      {
+        "value": [{ "key": "a", "n": 2 }, { "key": "b", "n": 1 }],
+        "args": { "of": "n", "count": 3 },
+        "gives": [
+          { "key": "1", "item": "a", "place": 1 },
+          { "key": "2", "item": "a", "place": 1 },
+          { "key": "3", "item": "b", "place": 2 }
+        ]
+      },
+      { "value": null, "gives": [] }
+    ]
+  },
+  "text-direction": {
+    "purpose": "Which way a language is written: ltr or rtl. The value is a language tag, and left out it is the page's language.",
+    "returns": "string",
+    "cases": [{ "value": "ar", "gives": "rtl" }, { "value": null, "language": "en", "gives": "ltr" }]
   }
 }

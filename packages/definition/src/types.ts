@@ -100,17 +100,32 @@ export interface PrecisionStep {
 
 /** The settings each kind of formatter takes, besides `purpose`, `kind` and `cases`. */
 export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[]>> = {
-  number: ['precision', 'steps'],
-  money: ['currency', 'precision', 'steps'],
-  percent: ['precision', 'steps'],
-  duration: ['unit', 'display'],
+  number: ['precision', 'steps', 'sign', 'grouping', 'marks'],
+  money: ['currency', 'precision', 'steps', 'sign', 'grouping', 'marks'],
+  percent: ['precision', 'steps', 'sign', 'grouping', 'marks'],
+  duration: ['unit', 'display', 'clock'],
   compact: ['precision', 'display'],
   ordinal: ['word'],
   list: ['join', 'display'],
   'relative-time': ['display'],
-  date: ['shows', 'display'],
-  unit: ['unit', 'display', 'precision', 'steps'],
+  date: ['shows', 'display', 'word', 'seconds', 'hours', 'am', 'pm'],
+  unit: ['unit', 'display', 'precision', 'steps', 'sign', 'grouping', 'marks'],
 };
+
+/** When a number is written with its sign: the minus of one below nothing, or a plus too (0211). */
+export const NUMBER_SIGNS = ['auto', 'always'] as const;
+export type NumberSign = (typeof NUMBER_SIGNS)[number];
+
+/**
+ * The marks between thousands and before the digits after the point, by name, for a figure that must read the same in every
+ * language, such as on an invoice kept in one country's way (0211). Left out, the page's language decides (0067).
+ */
+export const NUMBER_MARKS = ['comma-point', 'point-comma', 'space-comma', 'space-point', 'apostrophe-point'] as const;
+export type NumberMarks = (typeof NUMBER_MARKS)[number];
+
+/** The clock a time is written on: 12 or 24 hours. Left out, the language's own. */
+export const CLOCK_HOURS = ['12', '24'] as const;
+export type ClockHours = (typeof CLOCK_HOURS)[number];
 
 /** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
 export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time'] as const;
@@ -137,12 +152,18 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
  */
 const SHIPPED = [
   'added',
+  'appended',
   'at',
   'average',
+  'by-day',
+  'changed',
   'compare',
+  'computed',
   'count',
   'date-add',
+  'date-at',
   'date-days',
+  'date-gap',
   'date-part',
   'date-test',
   'day-refusal',
@@ -163,6 +184,8 @@ const SHIPPED = [
   'most',
   'moved',
   'not',
+  'now',
+  'number-run',
   'or',
   'ordered',
   'page-range',
@@ -172,8 +195,10 @@ const SHIPPED = [
   'place-of',
   'plus',
   'read-number',
+  'share-cells',
   'sorted',
   'taken',
+  'text-direction',
   'times',
   'toggled',
   'tone-for',
@@ -216,11 +241,29 @@ export interface Formatter {
    */
   readonly unit?: string;
   readonly display?: FormatterDisplay;
+  /** For a number: `always` writes a plus sign before one above nothing (0211). */
+  readonly sign?: NumberSign;
+  /** For a number: `false` writes no marks between thousands. */
+  readonly grouping?: boolean;
+  /** For a number: the marks used in place of the language's own. */
+  readonly marks?: NumberMarks;
+  /** For a duration: `true` writes it as a clock does, `1:02:03`, and not in words. */
+  readonly clock?: boolean;
+  /** For a time: `true` writes the seconds too. */
+  readonly seconds?: boolean;
+  /** For a time: a clock of 12 or of 24 hours. */
+  readonly hours?: ClockHours;
+  /** For a time on a 12 hour clock: the shared words written before and after noon, in place of the language's own. */
+  readonly am?: string;
+  readonly pm?: string;
   /** How a list's items are joined. `and` when left out. */
   readonly join?: ListJoin;
   /** What a date formatter writes. The default is `date`. */
   readonly shows?: DateShows;
-  /** For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. */
+  /**
+   * For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. A date
+   * formatter that names one writes the day of the month with it, as in June 15th (0211).
+   */
   readonly word?: string;
   readonly cases: readonly FormatterCase[];
 }

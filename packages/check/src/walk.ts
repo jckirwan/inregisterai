@@ -533,6 +533,11 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
   };
   if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);
   if (bind.via === 'added' && value.items !== undefined) hold('with', value);
+  // A new item may leave its key to the helper, and a change gives only the fields it changes (0211).
+  if (value.items !== undefined && (bind.via === 'appended' || bind.via === 'changed')) {
+    const { required, ...some } = value.items;
+    hold(bind.via === 'appended' ? 'item' : 'with', bind.via === 'appended' && required !== undefined ? { ...some, required: required.filter(name => name !== 'key') } : some);
+  }
   if (bind.via !== 'with-field' || value.type !== 'object' || !('to' in args)) return;
   const key = args['key'];
   // A key that may be any words does not say which field is set, so nothing can be held to it.

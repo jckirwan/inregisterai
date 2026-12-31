@@ -45,6 +45,43 @@ function digitsFor(value: number, settings: Settings): Intl.NumberFormatOptions 
   return precision === undefined ? {} : { minimumFractionDigits: precision, maximumFractionDigits: precision };
 }
 
+/** The signs each name of `marks` writes: between thousands, and before the digits after the point. */
+const MARKS: Readonly<Record<string, readonly [group: string, decimal: string]>> = {
+  'comma-point': [',', '.'],
+  'point-comma': ['.', ','],
+  'space-comma': ['\u00a0', ','],
+  'space-point': ['\u00a0', '.'],
+  'apostrophe-point': ['’', '.'],
+};
+
+/** A number written with the formatter's options, and its own sign, grouping and marks (0211). */
+function writeNumber(number: number, settings: Settings, options: Intl.NumberFormatOptions, locale: string): string {
+  const all: Intl.NumberFormatOptions = {
+    ...options,
+    ...(settings.sign === 'always' ? { signDisplay: 'exceptZero' as const } : {}),
+    ...(settings.grouping === false ? { useGrouping: false } : {}),
+  };
+  const format = numberFormat(locale, all);
+  const marks = settings.marks === undefined ? undefined : MARKS[settings.marks];
+  if (marks === undefined) return format.format(number);
+  return format
+    .formatToParts(number)
+    .map(part => (part.type === 'group' ? marks[0] : part.type === 'decimal' ? marks[1] : part.value))
+    .join('');
+}
+
+/** A place in an order, written with the forms of a word, such as 15th. */
+function placed(number: number, forms: PluralForms, locale: string): string | undefined {
+  const form = forms[new Intl.PluralRules(locale, { type: 'ordinal' }).select(number)] ?? forms.other;
+  return form?.replace(/\{count\}/g, numberFormat(locale).format(number));
+}
+
+/** A shared word that is one text, or nothing. */
+function wordOf(words: Words, key: string | undefined): string | undefined {
+  const word = key === undefined ? undefined : ownValue(words, key);
+  return typeof word === 'string' ? word : undefined;
+}
+
 /** The forms of a word, or none when the language does not have it as a word with forms. */
 function formsOf(words: Words, key: string | undefined): PluralForms | undefined {
   const word = key === undefined ? undefined : ownValue(words, key);
@@ -110,7 +147,7 @@ function dateParts(shows: string, display: Settings['display']): Intl.DateTimeFo
 const KINDS: Readonly<Record<FormatterKind, Code>> = {
   number: (value, settings, _args, { locale }) => {
     const number = numberOf(value);
-    return number === undefined ? undefined : numberFormat(locale, digitsFor(number, settings)).format(number);
+    return number === undefined ? undefined : writeNumber(number, settings, digitsFor(number, settings), locale);
   },
   money: (value, settings, args, { locale }) => {
     const number = numberOf(value);
@@ -118,18 +155,18 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const given = typeof args['currency'] === 'string' && args['currency'] !== '' ? args['currency'] : settings.currency;
     try {
       // Left out, the digits are the currency's own: two for most, none for yen.
-      if (given !== undefined) return numberFormat(locale, { style: 'currency', currency: given, ...digitsFor(number, settings) }).format(number);
+      if (given !== undefined) return writeNumber(number, settings, { style: 'currency', currency: given, ...digitsFor(number, settings) }, locale);
     } catch {
       // A currency code the platform does not know. Show the plain number.
     }
-    return numberFormat(locale, digitsFor(number, settings)).format(number);
+    return writeNumber(number, settings, digitsFor(number, settings), locale);
   },
   // A share of one: 0.25 is 25%. Up to two digits after the point unless the formatter says.
   percent: (value, settings, _args, { locale }) => {
     const number = numberOf(value);
     if (number === undefined) return undefined;
     const digits = digitsFor(number * 100, settings);
-    return numberFormat(locale, { style: 'percent', ...(Object.keys(digits).length === 0 ? { maximumFractionDigits: 2 } : digits) }).format(number);
+    return writeNumber(number, settings, { style: 'percent', ...(Object.keys(digits).length === 0 ? { maximumFractionDigits: 2 } : digits) }, locale);
   },
   // Hours and minutes, each written by the language, joined as the parts of one amount: "2 hr, 30 min".
   duration: (value, settings, _args, { locale }) => {
@@ -138,6 +175,13 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const total = Math.round(number * (MINUTES_IN[settings.unit ?? 'minutes'] ?? 1));
     const hours = Math.floor(total / 60);
     const minutes = total % 60;
+    // As a clock writes it, to the second: 1:02:03, or 02:03 under an hour.
+    if (settings.clock === true) {
+      const seconds = Math.round(number * (MINUTES_IN[settings.unit ?? 'minutes'] ?? 1) * 60);
+      const two = numberFormat(locale, { minimumIntegerDigits: 2 });
+      const whole = Math.floor(seconds / 3600);
+      return [...(whole > 0 ? [numberFormat(locale).format(whole)] : []), two.format(Math.floor(seconds / 60) % 60), two.format(seconds % 60)].join(':');
+    }
     const unitDisplay = settings.display ?? 'short';
     const part = (count: number, unit: 'hour' | 'minute'): string => numberFormat(locale, { style: 'unit', unit, unitDisplay }).format(count);
     const parts = [...(hours > 0 ? [part(hours, 'hour')] : []), ...(minutes > 0 || hours === 0 ? [part(minutes, 'minute')] : [])];
@@ -154,8 +198,7 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const number = numberOf(value);
     const forms = formsOf(words, settings.word);
     if (number === undefined || !Number.isInteger(number) || forms === undefined) return undefined;
-    const form = forms[new Intl.PluralRules(locale, { type: 'ordinal' }).select(number)] ?? forms.other;
-    return form?.replace(/\{count\}/g, numberFormat(locale).format(number));
+    return placed(number, forms, locale);
   },
   // Items joined as the language joins them: "a, b and c". A number among them is written as the language writes numbers.
   list: (value, settings, _args, { locale }) => {
@@ -169,20 +212,42 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
   // A day or a moment, written short: "25 Dec 2026", "Dec 25", "3:40 PM", or one part of it, such as its weekday. The parts
   // are asked for by name, since a language's own medium style may be all figures. A day with no time is the same day
   // everywhere. With `to`, both ends are written as the language writes a range.
-  date: (value, settings, args, { locale }) => {
+  date: (value, settings, args, { locale, words }) => {
     const shows = settings.shows ?? 'date';
-    const time = timeOf(value);
+    // A time of day alone, such as 15:40, is read for a formatter that shows only the time.
+    const alone = shows === 'time' && typeof value === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
+    const time = timeOf(alone ? `1970-01-01T${value as string}Z` : value);
     if (time === undefined) return undefined;
     // A month alone, such as 2026-12, is a value only for a formatter that shows no day.
     const whole = MONTHLY.has(shows) ? /^\d{4}-\d{2}(-\d{2})?$/ : /^\d{4}-\d{2}-\d{2}$/;
     const isDay = (one: unknown): boolean => typeof one === 'string' && whole.test(one);
     const day = isDay(value);
+    const clocked = shows === 'time' || shows === 'date-time';
+    const zoned = day || alone;
     // A day has no time to write.
     if ((shows === 'time' || shows === 'date-time') && day) return undefined;
-    const format = new Intl.DateTimeFormat(locale, { ...dateParts(shows, settings.display), ...(day ? { timeZone: 'UTC' } : {}) });
+    const format = new Intl.DateTimeFormat(locale, {
+      ...dateParts(shows, settings.display),
+      ...(clocked && settings.seconds === true ? { second: '2-digit' as const } : {}),
+      ...(clocked && settings.hours !== undefined ? { hourCycle: settings.hours === '12' ? ('h12' as const) : ('h23' as const) } : {}),
+      ...(zoned ? { timeZone: 'UTC' } : {}),
+    });
     const to = args['to'] === undefined || args['to'] === '' ? undefined : timeOf(args['to']);
     // Ends that are not the same kind of date would be read in different zones, so only the first is written.
-    return to === undefined || isDay(args['to']) !== day || to < time ? format.format(time) : format.formatRange(time, to);
+    const ends = to === undefined || isDay(args['to']) !== day || to < time ? undefined : to;
+    // The language's own words, unless the formatter writes the day of the month or the half of the day in its own (0211).
+    const forms = formsOf(words, settings.word);
+    const halves = [wordOf(words, settings.am), wordOf(words, settings.pm)] as const;
+    if (forms === undefined && halves[0] === undefined && halves[1] === undefined) return ends === undefined ? format.format(time) : format.formatRange(time, ends);
+    const parts: readonly (Intl.DateTimeFormatPart & { readonly source?: string })[] = ends === undefined ? format.formatToParts(time) : format.formatRangeToParts(time, ends);
+    return parts
+      .map(part => {
+        const at = new Date(part.source === 'endRange' && ends !== undefined ? ends : time);
+        if (part.type === 'day' && forms !== undefined) return placed(zoned ? at.getUTCDate() : at.getDate(), forms, locale) ?? part.value;
+        if (part.type === 'dayPeriod') return halves[(zoned ? at.getUTCHours() : at.getHours()) < 12 ? 0 : 1] ?? part.value;
+        return part.value;
+      })
+      .join('');
   },
   // A measure with its unit, "12 km" or "80 km/h". The number is written as it is handed: it is never turned into another unit.
   unit: (value, settings, args, { locale }) => {
@@ -190,7 +255,7 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const unit = typeof args['unit'] === 'string' && args['unit'] !== '' ? args['unit'] : settings.unit;
     // With no unit a bare number would read as something else, so it is missing instead. A unit the platform refuses throws.
     if (number === undefined || unit === undefined) return undefined;
-    return numberFormat(locale, { style: 'unit', unit, unitDisplay: settings.display ?? 'short', ...digitsFor(number, settings) }).format(number);
+    return writeNumber(number, settings, { style: 'unit', unit, unitDisplay: settings.display ?? 'short', ...digitsFor(number, settings) }, locale);
   },
   // How long ago or how soon, from now or from the time handed in as `now`: "3 days ago", "tomorrow".
   'relative-time': (value, settings, args, { locale }) => {

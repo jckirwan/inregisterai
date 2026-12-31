@@ -1,4 +1,4 @@
-import { DATE_SHOWS, DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD, ownValue } from '@inregister/definition';
+import { CLOCK_HOURS, DATE_SHOWS, DURATION_UNITS, FORMATTER_ARGS, FORMATTER_DISPLAYS, FORMATTER_KINDS, FORMATTER_SETTINGS, LIST_JOINS, MISSING_WORD, NUMBER_MARKS, NUMBER_SIGNS, ownValue } from '@inregister/definition';
 import type { Bind, Definition, Formatter, FormatterKind, Schema } from '@inregister/definition';
 import { error, quoteList, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
@@ -73,7 +73,7 @@ function checkCard(name: string, formatter: Formatter, out: Problem[]): void {
     if (!good) fail(`The steps of the formatter "${name}" are not a list of { "below", "precision" }.`, 'Give each step a size it applies below and a whole number of digits, such as { "below": 10, "precision": 1 }.', `${where}.steps`);
   }
   if (formatter.currency !== undefined && !knownCurrency(formatter.currency)) fail(`The formatter "${name}" names the currency ${JSON.stringify(formatter.currency)}, which is not a currency code.`, 'Give an ISO 4217 code in capitals, such as "NZD" or "EUR", or leave it out and hand "currency" in the bind\'s args.', `${where}.currency`);
-  const oneOf = (key: 'unit' | 'display' | 'join' | 'shows', allowed: readonly string[]): void => {
+  const oneOf = (key: 'unit' | 'display' | 'join' | 'shows' | 'sign' | 'marks' | 'hours', allowed: readonly string[]): void => {
     const value = formatter[key];
     if (value !== undefined && !allowed.includes(value)) fail(`The formatter "${name}" sets "${key}" to ${JSON.stringify(value)}.`, `Use one of ${quoteList(allowed)}.`, `${where}.${key}`);
   };
@@ -84,6 +84,12 @@ function checkCard(name: string, formatter: Formatter, out: Problem[]): void {
   oneOf('display', FORMATTER_DISPLAYS);
   oneOf('join', LIST_JOINS);
   oneOf('shows', DATE_SHOWS);
+  oneOf('sign', NUMBER_SIGNS);
+  oneOf('marks', NUMBER_MARKS);
+  oneOf('hours', CLOCK_HOURS);
+  for (const key of ['grouping', 'clock', 'seconds'] as const) {
+    if (formatter[key] !== undefined && typeof formatter[key] !== 'boolean') fail(`The formatter "${name}" sets "${key}" to ${JSON.stringify(formatter[key])}.`, 'Use true or false.', `${where}.${key}`);
+  }
   if (formatter.kind === 'ordinal' && (typeof formatter.word !== 'string' || formatter.word === '')) {
     fail(`The ordinal formatter "${name}" names no word.`, 'Add "word": the shared word whose forms place the number at {count}, one form for each ordinal rule of the language, such as { "one": "{count}st", "other": "{count}th" }.');
   }
@@ -191,7 +197,13 @@ export function wordsFormattersNeed(definition: Definition): { readonly plain: S
     needed.add(MISSING_WORD);
   }
   for (const [name, formatter] of Object.entries(definition.formatters ?? {})) {
-    if (formatter.kind !== 'ordinal' || typeof formatter.word !== 'string' || formatter.word === '') continue;
+    // The words a time is written with before and after noon.
+    for (const half of [formatter.am, formatter.pm]) {
+      if (typeof half !== 'string' || half === '') continue;
+      plain.add(half);
+      if (used.has(name)) needed.add(half);
+    }
+    if ((formatter.kind !== 'ordinal' && formatter.kind !== 'date') || typeof formatter.word !== 'string' || formatter.word === '') continue;
     if (!ordinal.has(formatter.word)) ordinal.set(formatter.word, name);
     if (used.has(name)) needed.add(formatter.word);
   }

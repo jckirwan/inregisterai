@@ -2,6 +2,9 @@ import { IrBlock, reflect } from './base.ts';
 import { formatWith } from '../format.ts';
 
 const KINDS = ['number', 'money', 'percent'] as const;
+const DECIMALS = ['0', '1', '2', '3', '4'] as const;
+// The names of `NUMBER_MARKS`, written here so the runtime takes no code from the definition package.
+const NUMBER_MARKS = ['comma-point', 'point-comma', 'space-comma', 'space-point', 'apostrophe-point'] as const;
 
 /**
  * `ir-amount`: a number or a sum of money, written the way the page's language writes it.
@@ -12,7 +15,7 @@ const KINDS = ['number', 'money', 'percent'] as const;
  * For `percent`, the value is a share of one, so 0.25 is shown as 25%.
  */
 export class IrAmount extends IrBlock {
-  static readonly observedAttributes = ['value', 'kind', 'currency', 'size', 'weight', 'face', 'tone', 'align', 'numbers'] as const;
+  static readonly observedAttributes = ['value', 'kind', 'currency', 'size', 'weight', 'face', 'tone', 'align', 'numbers', 'decimals', 'signed', 'marks'] as const;
 
   declare value: string;
   declare kind: string;
@@ -23,6 +26,9 @@ export class IrAmount extends IrBlock {
   declare tone: string;
   declare align: string;
   declare numbers: string;
+  declare decimals: string;
+  declare signed: boolean;
+  declare marks: string;
 
   protected override update(): void {
     this.paint('ir:inline');
@@ -43,7 +49,20 @@ export class IrAmount extends IrBlock {
   #format(value: number): string {
     const kind = this.choice('kind', KINDS, 'number');
     const currency = this.getAttribute('currency') ?? '';
-    return formatWith({ kind: kind === 'money' && currency === '' ? 'number' : kind, ...(currency === '' ? {} : { currency }) }, value, {}, { locale: this.locale(), words: {} });
+    const decimals = this.choice('decimals', DECIMALS, '');
+    const marks = this.choice('marks', NUMBER_MARKS, '');
+    return formatWith(
+      {
+        kind: kind === 'money' && currency === '' ? 'number' : kind,
+        ...(currency === '' ? {} : { currency }),
+        ...(decimals === '' ? {} : { precision: Number(decimals) }),
+        ...(this.getAttribute('signed') === 'true' ? { sign: 'always' as const } : {}),
+        ...(marks === '' ? {} : { marks }),
+      },
+      value,
+      {},
+      { locale: this.locale(), words: {} },
+    );
   }
 }
 
