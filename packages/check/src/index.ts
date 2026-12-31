@@ -29,6 +29,7 @@ import { checkScales } from './scales.ts';
 import { checkVariants } from './variants.ts';
 import { checkStructure } from './structure.ts';
 import { checkTables } from './tables.ts';
+import { checkFigures } from './figures.ts';
 import { checkText } from './text.ts';
 import { checkUnusedAssets } from './unused-assets.ts';
 
@@ -70,6 +71,7 @@ export const RULES: readonly Rule[] = [
   { run: checkFields },
   { run: checkReach },
   { run: checkText },
+  { run: checkFigures },
   { run: checkHelpers },
   { run: checkFormatters },
   { run: checkDuplicates },

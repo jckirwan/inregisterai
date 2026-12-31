@@ -1,0 +1,116 @@
+{
+  "name": "booking-schedule",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A week or a day of bookings that a person can move, lengthen and make: the schedule with a button for each thing a drag does. It raises move, make and open. The page keeps the list of events.",
+  "aliases": ["week-scheduler", "room-bookings", "editable-calendar"],
+  "props": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What tells the event from the others. It is given back with each change."
+          },
+          "title": { "type": "string", "description": "What the event is called." },
+          "start": {
+            "type": "string",
+            "description": "When it starts, as a clock on the wall says it, such as 2026-06-01T09:30."
+          },
+          "end": { "type": "string", "description": "When it ends. Left out, an hour after it starts." },
+          "fill": {
+            "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+            "description": "Its data colour. The first, unless said."
+          },
+          "resource": { "type": "string", "description": "The id of the resource it belongs to." }
+        },
+        "required": ["start"]
+      },
+      "description": "The events. Bind it to the page's content or an answer."
+    },
+    "start?": {
+      "type": "string",
+      "description": "The first day shown, such as 2026-06-01, or the day of the resources. Left out, today. Bind it to a value the page's buttons change."
+    },
+    "days?": { "enum": [1, 2, 3, 4, 5, 6, 7], "description": "How many days stand side by side. One, unless said." },
+    "resources?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string", "description": "Heads its column." } },
+        "required": ["id"]
+      },
+      "description": "Rooms, people or other things, a column for each on the day start."
+    },
+    "from?": { "type": "number", "description": "The first hour shown, 0 to 23. 8, unless said." },
+    "to?": { "type": "number", "description": "The hour the grid ends at, 1 to 24. 18, unless said." },
+    "step?": {
+      "enum": ["quarter", "half", "hour"],
+      "description": "The step a drag, a key or a button moves by. Half an hour, unless said."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the schedule." },
+    "hint": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says after an event: the keys that change it."
+    },
+    "earlier": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words on the button that starts the event in hand a step earlier."
+    },
+    "later": { "shape": "plain", "required": true, "purpose": "The words on the button that starts it a step later." },
+    "back": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words on the button that moves it to the column before."
+    },
+    "forward": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words on the button that moves it to the next column."
+    },
+    "shorter": { "shape": "plain", "required": true, "purpose": "The words on the button that ends it a step sooner." },
+    "longer": { "shape": "plain", "required": true, "purpose": "The words on the button that ends it a step later." }
+  },
+  "events": {
+    "move": { "id": "string", "start": "string", "end": "string", "resource": "string" },
+    "make": { "start": "string", "end": "string", "resource": "string" },
+    "open": { "id": "string" }
+  },
+  "composition": [
+    {
+      "schedule": {
+        "edit": true,
+        "events": "@props.events",
+        "start": "@props.start",
+        "days": "@props.days",
+        "resources": "@props.resources",
+        "from": "@props.from",
+        "to": "@props.to",
+        "step": "@props.step",
+        "label": "@text.label",
+        "hint": "@text.hint",
+        "on move": {
+          "raise": {
+            "move": { "id": "@event.id", "start": "@event.start", "end": "@event.end", "resource": "@event.resource" }
+          }
+        },
+        "on make": {
+          "raise": { "make": { "start": "@event.start", "end": "@event.end", "resource": "@event.resource" } }
+        },
+        "on open": { "raise": { "open": { "id": "@event.id" } } },
+        "earlier": [{ "button": { "emphasis": "quiet", "label": "@text.earlier" } }],
+        "later": [{ "button": { "emphasis": "quiet", "label": "@text.later" } }],
+        "back": [{ "button": { "emphasis": "quiet", "label": "@text.back" } }],
+        "forward": [{ "button": { "emphasis": "quiet", "label": "@text.forward" } }],
+        "shorter": [{ "button": { "emphasis": "quiet", "label": "@text.shorter" } }],
+        "longer": [{ "button": { "emphasis": "quiet", "label": "@text.longer" } }]
+      }
+    }
+  ]
+}

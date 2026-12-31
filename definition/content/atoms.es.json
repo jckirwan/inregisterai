@@ -18,6 +18,14 @@
     "layout": "Disposición"
   },
   "atoms": {
+    "plot": {
+      "name": "plot",
+      "what": "Gráficos a partir de cifras: barras, líneas, puntos y porciones, con una tabla que lee un lector de pantalla."
+    },
+    "schedule": {
+      "name": "schedule",
+      "what": "Eventos colocados por hora, en varios días o varias salas."
+    },
     "heading": {
       "name": "heading",
       "what": "Un título para una sección."
@@ -300,6 +308,12 @@
     }
   },
   "samples": {
+    "plot": "Ventas por mes",
+    "plotSales": "Ventas",
+    "plotCosts": "Costes",
+    "schedule": "Reservas",
+    "plotRows": [{"month": "Abril", "sales": 120, "costs": 90}, {"month": "Mayo", "sales": 180, "costs": 110}, {"month": "Junio", "sales": 150, "costs": 130}],
+    "scheduleEvents": [{"id": "a", "title": "Planificación", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Revisión", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "starredBy": "Sam lo ha destacado",
     "initial": "S",
     "star": "Destacar",
