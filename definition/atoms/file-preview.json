@@ -15,6 +15,10 @@
     "of?": {
       "type": "string",
       "description": "A key for that file, so the picture is drawn again when another file takes its place."
+    },
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The picture is a square as wide as what holds it, such as a card in a grid, in place of a small one."
     }
   },
   "print": "hidden"

@@ -1,5 +1,6 @@
 import { reflect } from './base.ts';
 import { FIELD_BASE, IrField, fieldLook, inBox, reaches } from './field.ts';
+import { Marks } from './marks.ts';
 
 /**
  * `ir-text-area`: several lines of typed input. Props: `field`, `name`, `value`, `required`. Text slot: `placeholder`. Event: `change` with `{ value }`.
@@ -7,12 +8,14 @@ import { FIELD_BASE, IrField, fieldLook, inBox, reaches } from './field.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'signs'] as const;
 
   declare field: string;
   declare name: string;
   declare value: string;
   declare required: string;
+
+  #marks: Marks | undefined;
 
   protected override make(): HTMLTextAreaElement {
     return document.createElement('textarea');
@@ -31,6 +34,15 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
       area.className = inBox(area.className);
       // What stands at the ends lines up with the first line of words.
       area.parentElement?.classList.add('ir:items-start');
+    }
+    const signs = this.getAttribute('signs') ?? '';
+    if (signs !== '') {
+      // The copy is placed by the box's own place, so what holds the box is what it is placed in.
+      area.parentElement?.classList.add('ir:relative');
+      (this.#marks ??= new Marks(area)).draw(signs);
+    } else {
+      this.#marks?.remove();
+      this.#marks = undefined;
     }
   }
 }

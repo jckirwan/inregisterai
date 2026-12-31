@@ -1,21 +1,62 @@
 {
   "name": "tag-entry",
   "kind": "behaviour",
-  "purpose": "Makes a one-line field gather several short entries, such as tags or addresses. Enter or a comma takes what is typed, and a paste of several takes each: add is raised with a list of them, and the field is emptied. Enter in an empty field still sends the form. Backspace in an empty field goes to the last entry in the part \"before\" points at, and takes nothing away by itself.",
-  "aliases": ["tags-input", "chips-input", "token-field"],
-  "targets": { "web": "../../packages/web/src/behaviours/tag-entry.ts" },
-  "attachesTo": ["input"],
-  "reads": {
-    "before": { "type": "handle", "description": "The part that holds the entries taken so far, which Backspace in an empty field goes to." }
+  "purpose": "Makes a one-line field gather several short entries, such as tags or addresses. Enter or a comma takes what is typed, and a paste of several takes each: add is raised with a list of them, and with each as an item with a key of its own, and the field is emptied. Enter in an empty field still sends the form. Backspace in an empty field, or the arrow toward the start with the caret at the start, goes to the last entry in the part \"before\" points at, and takes nothing away by itself. The arrows then move among the entries and back to the field. With split other characters end an entry, with leaving the words are taken as focus leaves the field, and with closed nothing typed is taken.",
+  "aliases": [
+    "tags-input",
+    "chips-input",
+    "token-field"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/tag-entry.ts"
   },
-  "raises": { "add": { "entries": ["string"] } },
+  "attachesTo": [
+    "input"
+  ],
+  "reads": {
+    "before": {
+      "type": "handle",
+      "description": "The part that holds the entries taken so far, which Backspace in an empty field goes to."
+    },
+    "split": {
+      "type": "string",
+      "description": "The characters that end an entry, in place of the comma and the semicolon, such as \" \" for a space. A new line and a tab always end one in a paste."
+    },
+    "leaving": {
+      "type": "boolean",
+      "description": "With true, what the person typed is taken as they leave the field too, so it is not lost."
+    },
+    "closed": {
+      "type": "boolean",
+      "description": "With true nothing typed is taken, by a key, a paste or on leaving. The entries come from a list of choices. The keys that go to the entries still work."
+    }
+  },
+  "raises": {
+    "add": {
+      "entries": [
+        "string"
+      ],
+      "items": [
+        {
+          "key": "string",
+          "label": "string"
+        }
+      ]
+    }
+  },
   "focus": "Stays in the field as entries are added. Backspace in an empty field goes to the last entry.",
-  "keys": ["Enter", ",", "Backspace"],
+  "keys": [
+    "Enter",
+    ",",
+    "Backspace",
+    "ArrowLeft",
+    "ArrowRight"
+  ],
   "wcag": [
     {
       "criterion": "2.1.1",
       "name": "Keyboard",
-      "how": "An entry is added with Enter, and the entries are reached with Backspace or Shift with Tab."
+      "how": "An entry is added with Enter, and the entries are reached with Backspace, the arrows or Shift with Tab."
     },
     {
       "criterion": "3.2.2",

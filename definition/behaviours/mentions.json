@@ -1,0 +1,29 @@
+{
+  "name": "mentions",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a list of names for a field you type in. Typing a sign, such as @, at the start of a word opens the list beside the caret, narrowed by what follows. The first name is ready: the Down and Up keys move, Enter or Tab puts it in as the sign, its value and a space, and Escape puts the list away. Backspace just after a mention, or Delete just before it, takes the whole of it. It raises search with what is typed after the sign, so a page can fetch names, and mention with the one put in. A value with a space in it is put in but is not taken away as one piece.",
+  "aliases": ["at-mention", "trigger-suggestions", "tag-people"],
+  "targets": { "web": "../../packages/web/src/behaviours/mentions.ts" },
+  "attachesTo": ["self"],
+  "items": true,
+  "reads": {
+    "field": { "type": "handle", "required": true, "description": "The text-area or text-field typed in, as @handle.name." },
+    "signs": { "type": "string", "description": "The characters that start a mention, such as \"@#\". Left out, @." }
+  },
+  "raises": {
+    "search": { "sign": "string", "query": "string", "open": "boolean" },
+    "mention": { "sign": "string", "value": "string", "words": "string" }
+  },
+  "aria": {
+    "control": ["role", "hidden", "aria-label"],
+    "items": ["role", "id", "aria-selected", "hidden"],
+    "field": ["aria-autocomplete", "aria-controls", "aria-activedescendant"]
+  },
+  "keys": ["ArrowDown", "ArrowUp", "Enter", "Tab", "Escape", "Backspace", "Delete"],
+  "focus": "Stays in the field. The active name is named by the field and read out, never focused itself.",
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every name is reached with the arrow keys and taken with Enter or Tab, from the field." },
+    { "criterion": "2.1.2", "name": "No Keyboard Trap", "how": "Escape puts the list away, and Tab then goes on from the field." },
+    { "criterion": "4.1.3", "name": "Status Messages", "how": "Each name is read out as it becomes the active one." }
+  ]
+}

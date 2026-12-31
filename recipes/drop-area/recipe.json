@@ -1,0 +1,7 @@
+{
+  "name": "drop-area",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A large area that opens the chooser on a press anywhere and takes dropped or pasted files, saying while a file is over it whether it will be taken."
+}

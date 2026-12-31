@@ -79,6 +79,28 @@
       "type": "boolean",
       "description": "Draws a code in one box for each digit, such as six for maxlength 6, up to 12. It is still one field: a paste lands whole, a phone offers the code from the message, the arrows and Backspace move as in any field, and a screen reader hears one field with one name. Give it autocomplete one-time-code. For the code as each digit is typed, add the live-value behaviour."
     },
+    "wraps?": {
+      "type": "boolean",
+      "description": "What stands in the start slot, such as tags or a row of them, shares lines with the typing and wraps inside the field. The field grows as they do."
+    },
+    "letters?": {
+      "type": "string",
+      "description": "With a mask, the only letters its A and * places take, in either case, such as abcdef. Digits are not held back."
+    },
+    "restore?": {
+      "type": "boolean",
+      "description": "An unfinished masked value goes back to the last finished one as the person leaves, and the invalid words are read out."
+    },
+    "decimals?": {
+      "type": "number",
+      "description": "With format thousands, how many decimals a number has. No more are typed, and they are filled in as the person leaves."
+    },
+    "step?": {
+      "type": "number",
+      "description": "With format thousands, the Up and Down keys move the number by this much, and it says it is a spin button."
+    },
+    "min?": { "type": "number", "description": "The least the keys step to." },
+    "max?": { "type": "number", "description": "The most the keys step to." },
     "mask?": {
       "type": "string",
       "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
@@ -253,6 +275,17 @@
       "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A floating label is a drawn label, so one that is not drawn has no place to sit."
     },
+    { "if": "letters", "needs": "mask", "why": "Letters are limited in the places of a mask." },
+    { "if": "restore", "needs": "mask", "why": "Only a mask says when a value is unfinished." },
+    {
+      "if": "restore",
+      "needs": "invalid",
+      "why": "A value put back is said, in your words, so nothing changes unheard."
+    },
+    { "if": "decimals", "needs": { "format": "thousands" }, "why": "Only a number has decimals." },
+    { "if": "step", "needs": { "format": "thousands" }, "why": "Only a number steps." },
+    { "if": "min", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
+    { "if": "max", "needs": "step", "why": "The ends hold what the Up and Down keys reach." },
     { "if": "labelunseen", "refuses": "labelsize", "why": "A label that is not drawn has no size." },
     { "if": "labelunseen", "refuses": "labelweight", "why": "A label that is not drawn has no weight." },
     { "if": "labelunseen", "refuses": "labelleading", "why": "A label that is not drawn has no line height." },

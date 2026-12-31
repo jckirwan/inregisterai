@@ -1,0 +1,7 @@
+{
+  "name": "mention-field",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Several lines of words with names offered at the caret after a sign. It uses the signs setting of text-area and the mentions behaviour."
+}

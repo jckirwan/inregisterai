@@ -17,6 +17,10 @@
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": "string",
+    "signs?": {
+      "type": "string",
+      "description": "Words that start with one of these characters are underlined as they are typed, such as \"@#\" for names and tags. The field stays plain text. Pair it with the mentions behaviour."
+    },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "disabled?": {
       "type": "boolean",
@@ -47,6 +51,9 @@
       "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
     }
   ],
+  "alsoMakes": {
+    "mark": "The underline lies under words being typed, in a copy a screen reader does not see, which the highlight atom cannot draw (0194)."
+  },
   "slots": ["start", "end"],
   "children": "free",
   "events": { "change": { "value": "string" } },

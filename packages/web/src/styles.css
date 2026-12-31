@@ -1848,6 +1848,76 @@ input[type='range'][data-ir-disabled] {
   background-color: transparent;
 }
 
+/* The browser's file control with its button as plain words, in the colour of the text (0194). */
+.ir-file-plain::file-selector-button {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+}
+
+/*
+ * A file field drawn as a face with the real input over it: the face shows that it is off or wrong, and the input stays unseen.
+ * Without the first rule the look of a disabled control would draw the browser's own words over the face.
+ */
+[data-ir-file-face] > input[data-ir-disabled][aria-disabled='true'] {
+  border: 0;
+  background-color: transparent;
+  color: transparent;
+}
+[data-ir-file-face]:has(> [data-ir-disabled]) {
+  border: var(--tier-border-width, 1px) dashed var(--color-disabled);
+  background-color: var(--color-surface);
+  color: var(--color-disabled);
+  box-shadow: none;
+}
+[data-ir-file-face]:has(> [data-ir-disabled]) * {
+  color: var(--color-disabled);
+}
+[data-ir-file-face]:has(> [aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+
+/*
+ * The underlines of a text area's signed words (0194): a copy of its words over it, with no letters drawn. The line is a
+ * border, so it shows with forced colours too.
+ */
+.ir-marks.ir-marks {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+}
+.ir-marks > mark {
+  color: transparent;
+  background: transparent;
+  border-block-end: 2px solid var(--color-action);
+}
+
+/*
+ * A field whose start wraps (0194), such as one of tags: the slot and a row in it give up their own boxes, so each tag and the
+ * input are items of one wrapping line.
+ */
+[data-ir-field-box][data-ir-wraps] {
+  flex-wrap: wrap;
+  padding-block: var(--space-1);
+}
+[data-ir-wraps] > [data-ir-affix='start'],
+[data-ir-wraps] > [data-ir-affix='start'] > ir-row[data-ir-slot] {
+  display: contents;
+}
+[data-ir-wraps] > input[data-ir-framed] {
+  flex: 1 1 8ch;
+  min-inline-size: 8ch;
+}
+
 /*
  * A one-time code in boxes (0117): one input laid over a row of empty boxes. Each digit has a box and the gap after it for its
  * room, so the letter spacing is that room less the digit. The input is one box longer than the row, so the last digit's room

@@ -1,0 +1,19 @@
+{
+  "name": "dictate",
+  "kind": "behaviour",
+  "purpose": "Makes a button write what a person says into a field. A press starts the browser's own speech recognition, which asks for the microphone, and another press or Escape stops it. Words go in at the caret. It raises listening, heard with each run of words, and failed when the browser could not listen. Where the browser has no speech recognition the button is not shown. Nothing is heard before a press. Some browsers send the sound to their maker to turn it into words, so say so where that matters.",
+  "aliases": ["speech-to-text", "voice-input", "microphone-button"],
+  "targets": { "web": "../../packages/web/src/behaviours/dictate.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "field": { "type": "handle", "required": true, "description": "The text-area or text-field the words go into, as @handle.name." }
+  },
+  "raises": { "listening": { "listening": "boolean" }, "heard": { "words": "string" }, "failed": {} },
+  "aria": { "control": ["aria-pressed", "hidden"] },
+  "keys": ["Escape"],
+  "focus": "Stays on the button.",
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The button starts and stops it with Enter or Space, and Escape stops it.", "alternative": "The field itself, typed in." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says whether it is pressed while it listens, and keeps one name." }
+  ]
+}

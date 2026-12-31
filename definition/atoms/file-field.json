@@ -2,7 +2,7 @@
   "name": "file-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Choose a file to send. It uses the browser's own file control. With drawn set to button it is a button with your words in place of the browser's field, such as Upload a picture, the chosen file's name after it.",
+  "purpose": "Choose a file to send. It uses the browser's own file control. With drawn set to button it is a button with your words in place of the browser's field, such as Upload a picture, the chosen file's name after it. It can also be drawn as a text field with a placeholder, or as a large area that takes a press anywhere.",
   "aliases": [
     "file-upload",
     "upload",
@@ -41,15 +41,17 @@
       "description": "No file can be chosen. It stays in the Tab order and says why, in its reason."
     },
     "drawn?": {
-      "enum": ["field", "button"],
-      "description": "How it is drawn. Field, the default, is the browser's own file control. Button draws a button with the button words in its place. It still is the file control, so a press, Enter and Space open the chooser."
+      "enum": ["field", "plain", "button", "box", "area"],
+      "description": "How it is drawn. Field, the default, is the browser's own file control. Plain is the same with its button drawn as plain words. Button draws a button with the button words in its place. Box draws a text field with the placeholder words until a file is chosen. Area draws a large dashed area with the button words and the hint, and a press anywhere in it opens the chooser. It still is the file control in each, so a press, Enter and Space open the chooser."
     },
     "emphasis?": "scale:emphasis",
+    "size?": "scale:size",
     "icon?": {
       "type": "string",
       "format": "icon",
-      "description": "An icon on the button, before its words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button."
+      "description": "An icon before the words, by name from the brand's icon set. It is hidden from a screen reader. Only with drawn set to button, box or area."
     },
+    "icontone?": "scale:tone",
     "iconalone?": {
       "type": "boolean",
       "description": "With an icon, only the icon shows, such as a paperclip to attach a file. The button words stay required: they are the control's name."
@@ -63,8 +65,22 @@
       "needs": "button",
       "why": "A button with no words says nothing, to the eye or to a screen reader."
     },
+    {
+      "if": { "drawn": "area" },
+      "needs": "button",
+      "why": "An area with no words says nothing, to the eye or to a screen reader."
+    },
+    {
+      "if": { "drawn": "box" },
+      "needs": "placeholder",
+      "why": "A box with no words looks like an empty field, and has no words for its name."
+    },
     { "if": "emphasis", "needs": { "drawn": "button" }, "why": "Only the button look has an emphasis." },
-    { "if": "icon", "needs": { "drawn": "button" }, "why": "Only the button look has a place for an icon." },
+    { "if": "size", "needs": { "drawn": "area" }, "why": "Only the area has words of a size to choose." },
+    { "if": "hint", "needs": { "drawn": "area" }, "why": "Only the area has a place for a second line." },
+    { "if": "placeholder", "needs": { "drawn": "box" }, "why": "Only the box has a place for a placeholder." },
+    { "if": "icon", "needs": "drawn", "why": "The browser's own field has no place for an icon." },
+    { "if": "icontone", "needs": "icon", "why": "A tone for an icon needs an icon." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
     { "if": "capture", "needs": "accept", "why": "A camera takes a picture or a video, so say which." },
     { "if": "disabled", "needs": "reason", "why": "A control that cannot be used says why." },
@@ -84,6 +100,16 @@
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    },
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the box shows until a file is chosen, such as Pick a file."
+    },
+    "hint": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line in the area, such as the kinds and sizes it takes. Read out with the field."
     }
   },
   "events": { "change": { "value": "string" } },

@@ -1,0 +1,62 @@
+{
+  "name": "drop-area",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A large area that takes files: a press anywhere in it opens the chooser, and files may be let go on it or pasted. While a file is carried over it, words say whether it will be taken, judged by its kind. A file over the largest size, or of a kind it does not take, is left out and said. It raises change with the names chosen. The backend must check every file again.",
+  "aliases": ["dropzone-area", "upload-dropzone"],
+  "drag": { "does": "give a file from another window", "instead": "file-field" },
+  "props": {
+    "name": { "type": "string", "description": "The name the files are sent under." },
+    "accept?": { "type": "string", "description": "The kinds it takes, such as \"image/*\"." },
+    "maxsize?": { "type": "number", "description": "The largest each file may be, in megabytes." },
+    "multiple?": { "type": "boolean", "description": "Several files may be given at once." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Photos\"." },
+    "button": { "shape": "plain", "required": true, "purpose": "The large words, such as \"Drop files here or choose them\"." },
+    "hint": { "shape": "plain", "required": true, "purpose": "The second line, such as the kinds and sizes taken." },
+    "takes": { "shape": "plain", "required": true, "purpose": "Said while a file that will be taken is over it, such as \"Let go to add it\"." },
+    "refuses": { "shape": "plain", "required": true, "purpose": "Said while a file that will not be taken is over it." },
+    "refused": { "shape": "plain", "required": true, "purpose": "Shown and read out when a file was left out." }
+  },
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "over": { "shape": "boolean", "start": false, "purpose": "Whether a file is carried over it." },
+    "fits": { "shape": "boolean", "start": false, "purpose": "Whether what is carried will be taken." },
+    "refused": { "shape": "boolean", "start": false, "purpose": "Whether a file was left out." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "behaviours": [{ "drop-files": { "field": "@handle.file" } }],
+        "on over": [{ "set": { "local.over": "@event.over" } }, { "set": { "local.fits": "@event.fits" } }],
+        "on refused": { "set": { "local.refused": true } },
+        "children": [
+          { "field-label": { "for": "@handle.file", "text": "@text.label" } },
+          {
+            "file-field": {
+              "drawn": "area",
+              "icon": "upload",
+              "field": "@handle.file",
+              "name": "@props.name",
+              "accept": "@props.accept",
+              "multiple": "@props.multiple",
+              "button": "@text.button",
+              "hint": "@text.hint",
+              "handle": "file",
+              "behaviours": [{ "list-files": { "maxsize": "@props.maxsize" } }],
+              "on list": { "set": { "local.refused": { "@event.refused": "match", "to": 0, "then": false, "else": true } } },
+              "on change": { "raise": { "change": { "value": "@event.value" } } }
+            }
+          },
+          { "text": { "size": "small", "text": "@text.takes", "when": { "@local.over": "match", "to": true, "then": "@local.fits", "else": false } } },
+          { "text": { "size": "small", "tone": "danger", "text": "@text.refuses", "when": { "@local.over": "match", "to": true, "then": { "@local.fits": "match", "to": false, "then": true, "else": false }, "else": false } } },
+          { "text": { "size": "small", "tone": "danger", "text": "@text.refused", "when": "@local.refused" } },
+          { "announce": { "text": { "@local.refused": "match", "to": true, "then": "@text.refused", "else": "" } } }
+        ]
+      }
+    }
+  ]
+}
