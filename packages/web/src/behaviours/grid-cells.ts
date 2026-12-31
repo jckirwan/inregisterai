@@ -57,6 +57,8 @@ export const behaviour: Behaviour = {
     /** The column Up and Down keep to, while they pass through cells that cover several. */
     let lane: number | undefined;
     let applying = false;
+    /** Whether a person has moved the stop, after which a starting cell no longer counts. */
+    let used = false;
 
     const grid = (): readonly (readonly HTMLTableCellElement[])[] => context.cells().filter(row => row.length > 0);
     /** What takes focus in a cell: the control in it, or the cell itself. */
@@ -105,6 +107,7 @@ export const behaviour: Behaviour = {
     const go = (row: number, index: number, column: number): void => {
       const cell = grid()[row]?.[index];
       if (cell === undefined) return;
+      used = true;
       at = { row, column: index };
       lane = undefined;
       apply();
@@ -163,6 +166,7 @@ export const behaviour: Behaviour = {
       const row = rows.findIndex(one => one.some(cell => cell.contains(event.target as Node)));
       if (row < 0) return;
       const column = rows[row]?.findIndex(cell => cell.contains(event.target as Node)) ?? 0;
+      used = true;
       if (row === at.row && column === at.column) return;
       at = { row, column };
       lane = undefined;
@@ -202,6 +206,9 @@ export const behaviour: Behaviour = {
         sortcolumn = typeof reads['sortcolumn'] === 'number' ? reads['sortcolumn'] : Number(reads['sortcolumn'] ?? 0) || 0;
         direction = text(reads['direction']) || 'none';
         sortable = reads['sortable'] === true;
+        const startRow = Number(reads['startrow'] ?? 0) || 0;
+        const startColumn = Number(reads['startcolumn'] ?? 0) || 0;
+        if (!used && (startRow > 0 || startColumn > 0)) at = { row: Math.max(0, startRow - 1), column: Math.max(0, startColumn - 1) };
         apply();
       },
       detach() {

@@ -79,9 +79,10 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'controls'] as const;
 
   declare label: string;
+  declare controls: string;
   declare value: string;
   declare density: string;
   declare emphasis: string;
@@ -246,6 +247,8 @@ export class IrButton extends IrBlock {
     said.textContent = this.getAttribute('label') ?? '';
     this.#words = said;
     this.#nameByLabel(control);
+    // The part this button works on, such as the field a show-password button reveals. A behaviour that opens a part says it itself.
+    if (this.hasAttribute('controls')) this.pass(control, 'aria-controls', this.getAttribute('controls'));
     // An icon beside the words is hidden from a screen reader, which reads the label (0020).
     // A done button is told so, and draws the brand's check as its icon.
     const done = this.flag('done');

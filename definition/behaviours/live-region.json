@@ -9,6 +9,11 @@
       "type": "string",
       "enum": ["polite", "assertive"],
       "description": "How soon a screen reader says what arrives. Polite waits until it is free; assertive says it at once. Left out, polite."
+    },
+    "kind": {
+      "type": "string",
+      "enum": ["status", "alert", "log"],
+      "description": "What the region is. A log is a run of entries with new ones added at the end, such as messages, and is said politely. An alert is said at once. Left out, a status, or an alert when urgency is assertive."
     }
   },
   "aria": { "control": ["role", "aria-live"] },

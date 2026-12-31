@@ -1,11 +1,19 @@
 import { sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
+import { stopWhenNeeded } from './tab-stop.ts';
 
 /** The look of the box. Every value is a brand setting. */
-const BOX = 'ir:min-w-0 ir:overflow-auto ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]';
+const BOX = 'ir:min-w-0 ir:overflow-auto';
 
 const LOOKS = ['framed', 'bare'] as const;
 const HEIGHTS = ['max', 'rest', 'all'] as const;
+const BARS = ['thin', 'auto', 'hover'] as const;
+/** The browser's own scroll bar: thin, at its usual width, or thin and seen only under a pointer or with focus inside. */
+const BAR_CLASSES: Readonly<Record<(typeof BARS)[number], string>> = {
+  thin: 'ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin]',
+  auto: 'ir:[scrollbar-color:var(--color-muted)_transparent]',
+  hover: 'ir:[scrollbar-width:thin] ir:[scrollbar-color:transparent_transparent] ir:hover:[scrollbar-color:var(--color-muted)_transparent] ir:focus-within:[scrollbar-color:var(--color-muted)_transparent]',
+};
 /** It takes what the others in its column leave, in place of growing to the brand's greatest height. */
 const REST = 'ir:ir-rest';
 
@@ -29,6 +37,11 @@ const FADE =
 /** A bare box has no room of its own to reach past, so its fade is as wide as what it holds and ends where that does, inside its ring when it has one. */
 const BARE_FADE = FADE.replace('ir:after:-bottom-ir-3 ir:after:-mx-ir-3', 'ir:after:bottom-0 ir:focus-visible:after:bottom-(--tier-border-width) ir:focus-visible:after:mx-(--tier-border-width)');
 
+/** The fade below the start, drawn as the one above the end is, and gone while the box is at its start. */
+const START_FADE =
+  "ir:before:pointer-events-none ir:before:sticky ir:before:-top-ir-3 ir:before:-mx-ir-3 ir:before:-mb-ir-5 ir:before:block ir:before:h-ir-5 ir:before:shrink-0 ir:before:bg-linear-to-b ir:before:from-(--ir-fade) ir:before:to-transparent ir:before:content-[''] ir:data-ir-start:before:invisible ir:forced-colors:before:hidden";
+const BARE_START_FADE = START_FADE.replace('ir:before:-top-ir-3 ir:before:-mx-ir-3', 'ir:before:top-0');
+
 /**
  * `ir-scroll-box`: an area that scrolls inside itself. Props: `look`, `height`, `contentwidth`, `follow`, `fade` (a step of the surface scale: the surface the box sits on, for a
  * fade above its end). Text slot: `label` (required). Slot: `body` (its children).
@@ -44,15 +57,24 @@ const BARE_FADE = FADE.replace('ir:after:-bottom-ir-3 ir:after:-mx-ir-3', 'ir:af
  * With `follow`, it starts scrolled to its end and stays there as what it holds grows, as a chat does, unless the person has
  * scrolled up; scrolling back to the end follows again.
  *
+ * With `tabstop: needed`, the box is a Tab stop only while it overflows and nothing in it can be reached with the keyboard.
+ * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus. With `fadestart` beside
+ * `fade`, the words fade at the start too.
+ *
  * With `fade`, the words fade out above the end of the box, to show there is more, in the colour of the surface named. The fade
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart'] as const;
 
   declare fade: string;
   declare label: string;
   declare follow: string;
+  declare tabstop: string;
+  declare scrollbar: string;
+  declare fadestart: string;
+
+  #needed: (() => void) | undefined;
 
   #listening = false;
 
@@ -60,6 +82,7 @@ export class IrScrollBox extends IrBlock {
   readonly #atEnd = (): void => {
     const end = this.scrollHeight - this.clientHeight - this.scrollTop <= 1;
     this.toggleAttribute('data-ir-end', end);
+    if (this.flag('fadestart')) this.toggleAttribute('data-ir-start', this.scrollTop <= 1);
   };
 
   /** Whether it stays at its end: true until a person scrolls up, and again once they scroll back down. */
@@ -115,10 +138,11 @@ export class IrScrollBox extends IrBlock {
     // A height of its own takes the place of the brand's greatest one.
     sizeBox(this, boxWidth !== '', boxHeight !== '');
     const own = `${boxWidth} ${boxHeight} `;
-    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' || boxHeight !== '' ? '' : 'ir:max-h-ir-scroll '}${own}${BOX}${height === 'rest' ? ` ${REST}` : ''}`;
+    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' || boxHeight !== '' ? '' : 'ir:max-h-ir-scroll '}${own}${BOX} ${BAR_CLASSES[this.choice('scrollbar', BARS, 'thin')]}${height === 'rest' ? ` ${REST}` : ''}`;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
     // The fade reaches past the room of the box to its edges.
-    this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? BARE_FADE : FADE}`);
+    const start = this.flag('fadestart') ? ` ${look === 'bare' ? BARE_START_FADE : START_FADE}` : '';
+    this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? BARE_FADE : FADE}${start}`);
     if (fade !== '' && !this.#listening) {
       this.#listening = true;
       this.addEventListener('scroll', this.#atEnd, { passive: true });
@@ -126,7 +150,10 @@ export class IrScrollBox extends IrBlock {
       this.watchChildren(this.#atEnd);
     }
     if (fade !== '') this.#atEnd();
-    else this.removeAttribute('data-ir-end');
+    else {
+      this.removeAttribute('data-ir-end');
+      this.removeAttribute('data-ir-start');
+    }
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
       this.dataset.irMissing = 'label';
@@ -139,7 +166,12 @@ export class IrScrollBox extends IrBlock {
     this.#follow(this.flag('follow'));
     this.setAttribute('role', 'region');
     this.setAttribute('aria-label', label);
-    this.tabIndex = 0;
+    if (this.choice('tabstop', ['always', 'needed'] as const, 'always') === 'needed') this.#needed ??= stopWhenNeeded(this);
+    else {
+      this.#needed?.();
+      this.#needed = undefined;
+      this.tabIndex = 0;
+    }
   }
 }
 

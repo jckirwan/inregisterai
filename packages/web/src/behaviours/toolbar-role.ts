@@ -18,6 +18,10 @@ export const behaviour: Behaviour = {
   attach(context) {
     const { element } = context;
     let down = false;
+    let both = false;
+    let wrap = true;
+    /** The part whose control holds the Tab stop until a person moves. */
+    let asked: unknown;
     /** The control that holds the Tab stop. */
     let current: HTMLElement | undefined;
     const apart = (one: Element): boolean => {
@@ -27,7 +31,10 @@ export const behaviour: Behaviour = {
     const controls = (): HTMLElement[] => [...element.querySelectorAll<HTMLElement>(CONTROLS)].filter(one => !one.matches(TYPED) && !apart(one));
     const apply = (): HTMLElement[] => {
       const all = controls();
-      if (current === undefined || !all.includes(current)) current = all[0];
+      if (current === undefined || !all.includes(current)) {
+        const part = partAt(element, asked);
+        current = all.find(one => part !== null && part.contains(one)) ?? all[0];
+      }
       for (const one of all) {
         const value = one === current ? 0 : -1;
         if (one.tabIndex !== value || !one.hasAttribute('tabindex')) one.tabIndex = value;
@@ -53,7 +60,14 @@ export const behaviour: Behaviour = {
       const from = all.indexOf(event.target as HTMLElement);
       if (from < 0) return;
       const back = context.rightToLeft();
+      // Space presses a link here, as it presses every other item of a toolbar.
+      if (event.key === ' ' && all[from]?.localName === 'a') {
+        event.preventDefault();
+        all[from]?.click();
+        return;
+      }
       const steps: Readonly<Record<string, number | undefined>> = {
+        ...(both ? { ArrowDown: from + 1, ArrowUp: from - 1 } : {}),
         [down ? 'ArrowDown' : back ? 'ArrowLeft' : 'ArrowRight']: from + 1,
         [down ? 'ArrowUp' : back ? 'ArrowRight' : 'ArrowLeft']: from - 1,
         Home: 0,
@@ -64,7 +78,7 @@ export const behaviour: Behaviour = {
       // The toolbar owns these keys: a group inside with keys of its own does not move as well.
       event.preventDefault();
       event.stopImmediatePropagation();
-      current = all[(to + all.length) % all.length];
+      current = all[wrap ? (to + all.length) % all.length : Math.max(0, Math.min(all.length - 1, to))];
       apply();
       current?.focus();
     };
@@ -86,6 +100,9 @@ export const behaviour: Behaviour = {
       },
       update(reads) {
         down = text(reads['orientation']) === 'vertical';
+        both = text(reads['orientation']) === 'both';
+        wrap = reads['wrap'] !== false;
+        asked = reads['current'];
         const control = context.control();
         const by = partAt(element, reads['labelledby'])?.id;
         const label = text(reads['label']);

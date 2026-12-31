@@ -24,6 +24,10 @@
   "targets": { "web": "../../packages/web/src/blocks/table.ts" },
   "control": "table",
   "props": {
+    "tabstop?": {
+      "enum": ["always", "needed"],
+      "description": "Whether the box that scrolls the table is a Tab stop. Always, the default. Needed: only while the table overflows it and nothing in it can be reached with the keyboard, so the first Tab lands on a sort button."
+    },
     "numeric?": {
       "type": "string",
       "description": "The columns that hold numbers, counted from 1 and written with spaces, such as \"2 3\". Their words sit at the end of the cell."
