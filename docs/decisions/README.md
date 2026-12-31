@@ -160,6 +160,18 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0165](0165-the-whole-list-of-behaviours.md) | Accepted, #489, built: the closed list of 88 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
 | [0166](0166-parity-is-measured-in-the-repository.md) | Accepted, #510, built as proposed: `bun run parity` measures every recipe's figures again in CI, with the libraries fetched when it runs and each fetched file pinned by its hash | Components: recipes |
 | [0170](0170-an-editor-draws-the-blocks-it-saves.md) | Accepted, #520, built: a block editor's browser draws the blocks of a post it saves, with the one drawer in a worker. The HTML is a copy of the values. A site shows it only from someone who may put any HTML on it already, and checks it against the values behind that. The service of 0149 stays for posts made without an editor | Components: block registry, the page drawer |
+| [0175](0175-lists-take-several-choices-and-a-tree-keeps-them.md) | Proposed: lists take several choices, and a tree keeps what is chosen | Components |
+| [0178](0178-helpers-for-sums-and-plain-days.md) | Proposed: helpers for sums and for plain days | State |
+| [0179](0179-a-fuller-calendar-and-a-field-of-parts.md) | Proposed: a fuller calendar, and a date and time typed in parts | Components |
+| [0180](0180-one-plot-atom-draws-charts-from-numbers.md) | Proposed: one plot atom draws charts from numbers | Components |
+| [0181](0181-a-ring-look-and-slices-of-a-whole.md) | Proposed: progress and meter take a ring look, and a plot draws slices | Components |
+| [0182](0182-a-schedule-atom-for-events-by-the-hour.md) | Proposed: a schedule atom for events by the hour | Components |
+| [0185](0185-resize-panes-and-table-columns.md) | Proposed: panes and table columns are resized by the same behaviour | Components |
+| [0186](0186-tables-disclosures-and-file-lists.md) | Proposed: tables span and open rows, a disclosure can head its part, and chosen files are listed | Components |
+| [0187](0187-notes-are-a-list-in-state-that-any-part-changes.md) | Proposed: notes are a list in state that any part changes | State |
+| [0188](0188-a-sites-own-block-may-sit-close-to-another.md) | Proposed: a site's own block may sit close to another | Components |
+| [0189](0189-a-registry-serves-the-wordpress-files.md) | Proposed: a registry serves the WordPress files | State |
+| [0190](0190-the-check-and-the-generator-run-in-a-browser.md) | Proposed: the check and the generator run in a browser | Components |
 
 ## Status
 
