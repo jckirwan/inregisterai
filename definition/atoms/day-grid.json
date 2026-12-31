@@ -183,14 +183,14 @@
     }
   ],
   "text": {
-    "quarter1": {
+    "firstquarter": {
       "shape": "plain",
       "required": false,
       "purpose": "What the first quarter's cell says, such as \"Q1\". Left out, its months are written."
     },
-    "quarter2": { "shape": "plain", "required": false, "purpose": "The same for the second quarter." },
-    "quarter3": { "shape": "plain", "required": false, "purpose": "The same for the third quarter." },
-    "quarter4": { "shape": "plain", "required": false, "purpose": "The same for the fourth quarter." },
+    "secondquarter": { "shape": "plain", "required": false, "purpose": "The same for the second quarter." },
+    "thirdquarter": { "shape": "plain", "required": false, "purpose": "The same for the third quarter." },
+    "fourthquarter": { "shape": "plain", "required": false, "purpose": "The same for the fourth quarter." },
     "weekheading": {
       "shape": "plain",
       "required": false,

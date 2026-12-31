@@ -39,8 +39,8 @@ export class IrQrCode extends IrBlock {
     delete this.dataset.irMissing;
     const width = this.space(['boxwidth']);
     this.paint(`ir:block ir:min-w-0 ir:max-w-full ${width}`);
+    sizeBox(this, width !== '', false);
     if (width === '') this.style.setProperty('inline-size', 'var(--media-thumb)', 'important');
-    else sizeBox(this, true, false);
     const svg = shape('svg', { viewBox: `0 0 ${made.size} ${made.size}`, 'shape-rendering': 'crispEdges' });
     // A faded code is not for reading: it stands behind what says why.
     if (this.flag('faded')) {

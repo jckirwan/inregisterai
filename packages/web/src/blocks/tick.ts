@@ -307,8 +307,8 @@ export abstract class IrTick extends IrBlock {
    * wrapped, once, only for a switch that asks for one of them.
    */
   #inTrack(input: HTMLInputElement): void {
-    const on = this.getAttribute('onwords') ?? '';
-    const off = this.getAttribute('offwords') ?? '';
+    const on = this.getAttribute('checkedwords') ?? '';
+    const off = this.getAttribute('uncheckedwords') ?? '';
     const icon = this.getAttribute('knobicon') ?? '';
     if (on === '' && off === '' && icon === '') {
       if (this.#track === undefined) return;

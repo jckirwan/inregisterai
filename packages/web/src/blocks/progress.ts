@@ -77,6 +77,8 @@ export class IrProgress extends IrBlock {
     } else {
       bar = this.#control ?? this.querySelector(':scope > progress') ?? document.createElement('progress');
       bar.className = 'ir:sr-only';
+      // Read and not seen, so it has no look of its own.
+      bar.removeAttribute('style');
       if (drawn) {
         dropRing(this);
         this.style.removeProperty('inline-size');
@@ -104,6 +106,8 @@ export class IrProgress extends IrBlock {
         });
       }
     }
+    // The control draws itself. Words written inside it would be a second reading of the value.
+    if (bar.firstChild !== null) bar.replaceChildren();
     this.#control = bar;
     bar.setAttribute('aria-label', label);
     // The page's words for a value, with the figures written into them: "{value} of {max} files".

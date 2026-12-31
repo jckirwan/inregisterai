@@ -10,7 +10,7 @@ import { IrTick } from './tick.ts';
  * Unless `onenter` says sends, Enter never submits a form from a switch (a switch drawn as a button does not either), and a held or composing Enter does nothing.
  */
 export class IrSwitch extends IrTick {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'value', 'waiting', 'readonly', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'track', 'labelunseen', 'controlplace', 'icon', 'tone', 'required', 'onwords', 'offwords', 'knobicon', 'knob', 'enter'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'value', 'waiting', 'readonly', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'track', 'labelunseen', 'controlplace', 'icon', 'tone', 'required', 'checkedwords', 'uncheckedwords', 'knobicon', 'knob', 'enter'] as const;
 
   declare label: string;
   declare name: string;

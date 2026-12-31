@@ -96,7 +96,8 @@ export class IrRichTextEditor extends IrBlock {
     surface.setAttribute('aria-multiline', 'true');
     surface.setAttribute('aria-labelledby', label.id);
     surface.tabIndex = 0;
-    surface.contentEditable = String(this.#editing !== undefined && this.#editable());
+    // Written once it can be edited: a server's HTML holds none.
+    if (this.#editing !== undefined) surface.contentEditable = String(this.#editable());
     for (const [name, on] of [['aria-readonly', this.flag('readonly')], ['aria-disabled', off], ['aria-required', this.flag('required')], ['aria-invalid', invalid]] as const) {
       if (on) surface.setAttribute(name, 'true');
       else surface.removeAttribute(name);

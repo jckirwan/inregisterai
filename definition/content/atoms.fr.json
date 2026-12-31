@@ -23,7 +23,8 @@
       "name": "plot",
       "what": "Des graphiques à partir de chiffres : barres, courbes, points et parts, avec un tableau lu par un lecteur d’écran."
     },
-    "dataTree": { "name": "arbre de données", "what": "Un arbre de toute profondeur à partir de données imbriquées, en lignes ou en colonnes." },
+    "data-tree": { "name": "arbre de données", "what": "Un arbre de toute profondeur à partir de données imbriquées, en lignes ou en colonnes." },
+    "embed": { "name": "cadre intégré", "what": "Une autre page dans son propre cadre, avec un nom et une forme choisis par la page." },
     "schedule": {
       "name": "schedule",
       "what": "Des événements placés à l’heure, sur plusieurs jours ou plusieurs salles."
@@ -337,6 +338,7 @@
     "schedule": "Réservations",
     "plotRows": [{"month": "Avril", "sales": 120, "costs": 90}, {"month": "Mai", "sales": 180, "costs": 110}, {"month": "Juin", "sales": 150, "costs": 130}],
     "dataTree": "Dossiers",
+    "embedded": "Une page d’exemple",
     "dataTreeItems": [{"label": "Design", "items": [{"label": "Logos"}, {"label": "Couleurs"}]}, {"label": "Notes", "items": [{"label": "Juin"}]}],
     "scheduleEvents": [{"id": "a", "title": "Préparation", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Bilan", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Vide",

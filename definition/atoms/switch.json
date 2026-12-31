@@ -69,7 +69,7 @@
     { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     {
       "if": { "knob": "tone" },
-      "refuses": "onwords",
+      "refuses": "checkedwords",
       "why": "Words cannot be held readable on a half share of a colour."
     }
   ],
@@ -90,12 +90,12 @@
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     },
-    "onwords": {
+    "checkedwords": {
       "shape": "plain",
       "required": false,
       "purpose": "A short word inside the track while on, such as On. It is a picture: the switch itself says on."
     },
-    "offwords": {
+    "uncheckedwords": {
       "shape": "plain",
       "required": false,
       "purpose": "A short word inside the track while off, such as Off. It is a picture: the switch itself says off."

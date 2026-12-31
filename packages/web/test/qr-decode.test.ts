@@ -98,7 +98,7 @@ describe('a QR code read back', () => {
     [2, 'https://example.org/a'],
     [5, 'https://example.org/' + 'seat-'.repeat(12)],
     [7, 'x'.repeat(110)],
-    [10, 'Ünïcode and 漢字, '.repeat(7)],
+    [10, 'Ünïcode and 漢字, '.repeat(9)],
     [25, 'https://example.org/?q=' + '0123456789'.repeat(95)],
   ];
   for (const [version, value] of cases) {

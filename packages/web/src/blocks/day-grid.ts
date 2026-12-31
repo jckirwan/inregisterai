@@ -10,6 +10,8 @@ const DAYS = 7;
 const STARTS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
 
 const UNITS = ['day', 'month', 'quarter', 'year', 'decade'] as const;
+/** The text slots a page may give the quarters' words in, the first quarter first. */
+const QUARTERS = ['firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter'] as const;
 
 /** Scripts whose short weekday names still read when cut to two letters. Others keep the short name. */
 const CUTS = /^[\p{Script=Latin}\p{Script=Greek}\p{Script=Cyrillic}]{2}/u;
@@ -49,7 +51,7 @@ interface Month {
  * The cells are made once and written again, so focus and a pointer stay where they are as the month changes.
  */
 export class IrDayGrid extends IrBlock {
-  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'quarter1', 'quarter2', 'quarter3', 'quarter4'] as const;
+  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading', 'unit', 'view', 'notes', 'promptunseen', 'fullwidth', 'firstquarter', 'secondquarter', 'thirdquarter', 'fourthquarter'] as const;
 
   /**
    * Words the days a server drew in a calendar before it wakes, in a turn of its own (0147). Nothing is written: they are kept with every
@@ -562,7 +564,7 @@ export class IrDayGrid extends IrBlock {
     if (unit === 'quarter') {
       const end = at(endOf(day, unit));
       const long = format({ month: 'long', year: 'numeric' }).formatRange(at(day), end);
-      const word = this.getAttribute(`quarter${Math.floor((Number(day.slice(5, 7)) - 1) / 3) + 1}`);
+      const word = this.getAttribute(QUARTERS[Math.floor((Number(day.slice(5, 7)) - 1) / 3)] ?? '');
       return word === null || word === '' ? { short: format({ month: 'short' }).formatRange(at(day), end), long } : { short: word, long: `${word}, ${long}` };
     }
     const years = format({ year: 'numeric' });

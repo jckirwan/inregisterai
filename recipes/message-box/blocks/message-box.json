@@ -15,30 +15,28 @@
     {
       "form": {
         "on submit": { "raise": { "send": {} } },
-        "slots": {
-          "body": [
-            {
-              "stack": {
-                "gap": 2,
-                "children": [
-                  {
-                    "text-area": {
-                      "name": "message",
-                      "field": "message",
-                      "label": "@text.label",
-                      "labelplace": "above",
-                      "rows": 1,
-                      "maxrows": 6,
-                      "behaviours": [{ "send-on-enter": { "notice": "@handle.hint" } }]
-                    }
-                  },
-                  { "field-hint": { "handle": "hint", "for": "message", "text": "@text.hint" } },
-                  { "button": { "submits": true, "label": "@text.sendlabel" } }
-                ]
-              }
+        "body": [
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "text-area": {
+                    "name": "message",
+                    "field": "message",
+                    "label": "@text.label",
+                    "labelplace": "above",
+                    "rows": 1,
+                    "maxrows": 6,
+                    "behaviours": [{ "send-on-enter": { "notice": "@handle.hint" } }]
+                  }
+                },
+                { "field-hint": { "handle": "hint", "for": "message", "text": "@text.hint" } },
+                { "button": { "submits": true, "label": "@text.sendlabel" } }
+              ]
             }
-          ]
-        }
+          }
+        ]
       }
     }
   ]

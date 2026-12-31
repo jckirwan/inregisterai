@@ -285,11 +285,18 @@ const partOf = (atom: string, tag: string, { attributes, classes, screens, place
 };
 /** The code of a file, without what is said about it. */
 const codeOf = (path: string): string => readFileSync(path, 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+/** A behaviour's code with the helpers beside it that it takes in, since what they write is written for it. */
+const behaviourCode = (name: string): string => {
+  const folder = join(ROOT, 'packages', 'web', 'src', 'behaviours');
+  const own = codeOf(join(folder, `${name}.ts`));
+  const helpers = [...own.matchAll(/from '\.\/([a-z-]+)\.ts'/g)].map(match => match[1] as string).filter(one => !behaviours.includes(one));
+  return [own, ...helpers.map(one => codeOf(join(folder, `${one}.ts`)))].join('\n');
+};
 const PUTS_AWAY = /\.(?:hidden|inert) = |'(?:hidden|inert)'/;
 /** Which behaviours write each of the names that tell what an element is, read off their code. */
 const tellers = Object.fromEntries([...new Set([...reasons.keys()].map(key => key.split(' ')[2] as string))].filter(name => TELLS.test(name)).sort().map(name => {
   const writes = new RegExp(`'${name}'${name === 'tabindex' ? '|\\.tabIndex = ' : name === 'role' ? '|\\.role = ' : ''}`);
-  return [name, behaviours.filter(one => writes.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'behaviours', `${one}.ts`))))] as const;
+  return [name, behaviours.filter(one => writes.test(behaviourCode(one)))] as const;
 }));
 /** What a field's words, hint and error beside it have written on its control: it has them by its `field` (`wireControl`). */
 const WIRED = ['aria-describedby', 'aria-invalid', 'aria-labelledby'];

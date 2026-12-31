@@ -10,6 +10,7 @@
   "languages": ["en", "es", "fr"],
   "defaultLanguage": "en",
   "rightToLeft": [],
+  "frameHosts": ["example.org"],
   "targets": ["web"],
   "registerFrom": [
     "../registered",

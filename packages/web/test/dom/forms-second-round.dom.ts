@@ -31,12 +31,13 @@ const page = {
   frame: 'plain',
   composition: [
     { text: { text: 'Pick', handle: 'name' } },
-    { form: { children: [list({ required: true, invalid: 'Pick one' })] } },
+    { form: { body: [list({ required: true, invalid: 'Pick one' })] } },
     list({ disabled: true, reason: 'Closed' }),
     { row: { behaviours: ['tell-pointed'], 'on point': { action: 'point' }, children: [{ radio: { name: 'n', value: '1', label: 'One' } }] } },
   ],
 };
-const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: page } };
+const { expandCardComposition } = await import('../../../definition/src/shorthand.ts');
+const definition = { ...bundle, entries: { ...bundle.entries, [page.name]: expandCardComposition(page as never, bundle.entries as never, []) } };
 useDefinition(definition as never);
 const target = document.createElement('div');
 document.body.append(target);

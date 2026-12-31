@@ -30,12 +30,15 @@ document.body.append(form);
 block('radio', { label: 'Basic', name: 'plan', value: 'b', checked: 'true', disabled: 'true', reason: 'Not yet' }, form);
 block('checkbox', { label: 'News', name: 'news', checked: 'true', disabled: 'true', reason: 'Not yet' }, form);
 block('checkbox', { label: 'Terms', name: 'terms', checked: 'true' }, form);
-const sent = [...new FormData(form).keys()];
+// This DOM gathers a form's data and raises no `formdata`, so it is raised here as a browser does.
+const gathered = new FormData(form);
+form.dispatchEvent(Object.assign(new Event('formdata', { bubbles: true }), { formData: gathered }));
+const sent = [...gathered.keys()];
 
 const chip = block('radio', { label: 'Small', name: 'size', look: 'chip' });
 const card = block('radio', { label: 'Pro', name: 'tier', look: 'card', controlplace: 'end' });
 const star = block('radio', { label: '1 star', name: 'stars', markicon: 'star', labelunseen: 'true', upto: 'true' });
-const toggled = block('switch', { label: 'Sound', name: 'sound', onwords: 'On', offwords: 'Off', knob: 'ring' });
+const toggled = block('switch', { label: 'Sound', name: 'sound', checkedwords: 'On', uncheckedwords: 'Off', knob: 'ring' });
 
 const slider = block('slider', { field: 'level', name: 'level', min: '0', max: '100', value: '20', nofill: 'true', bigstep: '10' });
 input(slider).dispatchEvent(new window.KeyboardEvent('keydown', { key: 'ArrowRight', shiftKey: true, bubbles: true, cancelable: true }) as unknown as Event);

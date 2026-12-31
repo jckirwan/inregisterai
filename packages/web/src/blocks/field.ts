@@ -57,25 +57,37 @@ export function markRequired(label: HTMLElement, required: boolean, first = fals
   } else if (label.lastChild !== mark) label.append(mark);
 }
 
+/** An id of a field's second line, with whatever a drawing of its own starts its ids with. */
+const LINE_ID = /ir-desc-\d+$/;
+/** The second line each field has made or taken over. */
+const fieldLines = new WeakMap<HTMLElement, HTMLSpanElement>();
+
 /**
  * The line of words between a field's own label and its box: its `description`. It is read with the field, and it stands
  * before `before`, or last. With no words there is none. Call it before `wireControl`, which keeps what it ties.
  */
 export function describeField(host: HTMLElement, control: HTMLElement, before: Node | null): void {
   const words = host.getAttribute('description') ?? '';
-  // One a server drew is taken over.
-  let line = host.querySelector<HTMLElement>(':scope > [data-ir-description]');
-  if (words === '' && line === null) return;
-  const others = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id !== '' && id !== line?.id);
-  if (words === '') line?.remove();
-  else {
-    if (line === null) {
+  const drawn = [...host.querySelectorAll<HTMLElement>(':scope > [data-ir-description]')];
+  if (words === '' && drawn.length === 0) return;
+  const others = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id !== '' && !LINE_ID.test(id) && !drawn.some(one => one.id === id));
+  let line = fieldLines.get(host);
+  if (words !== '') {
+    if (line === undefined) {
       line = document.createElement('span');
       line.setAttribute('data-ir-description', '');
-      line.id = nextId('ir-desc');
       line.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+      line.textContent = words;
+      // One a server drew is taken over only when it is just the one made here, its id aside (0170).
+      const server = drawn.find(one => LINE_ID.test(one.id));
+      line.id = server?.id ?? nextId('ir-desc');
+      if (server?.isEqualNode(line) === true) line = server as HTMLSpanElement;
+      fieldLines.set(host, line);
     }
     if (line.textContent !== words) line.textContent = words;
+  }
+  for (const one of drawn) if (words === '' || one !== line) one.remove();
+  if (words !== '' && line !== undefined) {
     if (line.parentElement !== host || (before !== null && line.nextSibling !== before)) host.insertBefore(line, before);
     others.unshift(line.id);
   }
@@ -233,7 +245,7 @@ export function wireControl(control: HTMLElement, field: string): void {
   const box = around?.hasAttribute('data-ir-mid') === true ? around.parentElement : around;
   for (const said of box?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(said.id);
   // Why it is off is tied by its block, which does not draw again when a hint or an error arrives, so it is kept.
-  for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (id.startsWith('ir-desc') || page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
+  for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (LINE_ID.test(id) || page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
   const wrong = erred(page, field);
@@ -335,9 +347,15 @@ export abstract class IrField<C extends Control> extends IrBlock {
     if (place === undefined) {
       this.#label?.remove();
       this.#label = undefined;
+      for (const one of this.querySelectorAll(':scope > label')) one.remove();
     } else {
-      // A field drawn on a server already holds its label.
-      this.#label ??= this.querySelector<HTMLLabelElement>(':scope > label') ?? document.createElement('label');
+      // A field drawn on a server already holds its label. Only what is written here stays on it (0170).
+      if (this.#label === undefined) {
+        const server = this.querySelector<HTMLLabelElement>(':scope > label');
+        for (const name of server?.getAttributeNames() ?? []) if (name !== 'class' && name !== 'for') server?.removeAttribute(name);
+        this.#label = server ?? document.createElement('label');
+      }
+      for (const one of this.querySelectorAll(':scope > label')) if (one !== this.#label) one.remove();
       if (this.firstChild !== this.#label) this.prepend(this.#label);
       this.#label.htmlFor = this.getAttribute('field') ?? '';
       this.#label.textContent = this.getAttribute('label');

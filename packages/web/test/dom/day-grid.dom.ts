@@ -127,7 +127,8 @@ for (const language of ['en', 'es', 'fr']) {
 }
 
 {
-  const grid = await make('en', { month: '2026-12', months: '2', outside: 'true', max: '2027-03-31' });
+  // A chosen day in December, so the one stop does not start on today's date.
+  const grid = await make('en', { month: '2026-12', start: '2026-12-10', months: '2', outside: 'true', max: '2027-03-31' });
   await turn();
   const names = [...grid.querySelectorAll('table')].map(one => one.getAttribute('aria-label'));
   const days = [...grid.querySelectorAll('td[data-ir-day]')].map(one => (one as HTMLElement).dataset['irDay']);

@@ -11,5 +11,5 @@ test('each full data fill hands its colour and words to what is in it', () => {
 });
 
 test('a clear button in a filled area takes the area words', () => {
-  expect(sheet).toContain('.ir-wash-clear:not([aria-disabled="true"]){color:var(--ir-area-words);background-color:transparent}');
+  expect(sheet).toContain('.ir-wash-clear:not([aria-disabled="true"]){color:var(--ir-area-words)!important;background-color:transparent!important}');
 });

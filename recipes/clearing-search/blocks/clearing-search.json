@@ -20,20 +20,18 @@
         "handle": "search",
         "behaviours": [{ "live-value": { "value": "@local.typed" } }],
         "on value": [{ "set": { "local.typed": "@event.value" } }, { "raise": { "change": { "value": "@event.value" } } }],
-        "slots": {
-          "end": [
-            {
-              "button": {
-                "iconframe": "square",
-                "icon": "close",
-                "emphasis": "text",
-                "label": "@text.clearlabel",
-                "behaviours": [{ "field-helper": { "field": "@handle.search", "key": "escape" } }],
-                "on press": [{ "set": { "local.typed": "" } }, { "raise": { "change": { "value": "" } } }]
-              }
+        "end": [
+          {
+            "button": {
+              "iconframe": "square",
+              "icon": "close",
+              "emphasis": "text",
+              "label": "@text.clearlabel",
+              "behaviours": [{ "field-helper": { "field": "@handle.search", "key": "escape" } }],
+              "on press": [{ "set": { "local.typed": "" } }, { "raise": { "change": { "value": "" } } }]
             }
-          ]
-        }
+          }
+        ]
       }
     }
   ]

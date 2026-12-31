@@ -73,7 +73,11 @@ export class IrMeter extends IrBlock {
     } else {
       meter = this.#control ?? this.querySelector(':scope > meter') ?? document.createElement('meter');
       meter.className = 'ir:sr-only';
+      // Read and not seen, so it has no look of its own.
+      meter.removeAttribute('style');
     }
+    // The control draws itself. Words written inside it would be a second reading of the value.
+    if (meter.firstChild !== null) meter.replaceChildren();
     this.#control = meter;
     meter.setAttribute('aria-label', label);
     this.pass(meter, 'aria-valuetext', words || sectionWords(sections));

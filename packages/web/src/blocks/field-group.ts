@@ -51,7 +51,8 @@ export class IrFieldGroup extends IrBlock {
     for (const radio of set.querySelectorAll<HTMLInputElement>('input[type="radio"]')) radio.required = required || radio.closest('[required="true"]:not(ir-field-group)') !== null;
     wireControl(set, this.getAttribute('field') ?? '');
     // A control that joins a set that is off is off too. Watched only while it is off.
-    if (this.flag('disabled')) {
+    // A server has nothing to watch for.
+    if (this.flag('disabled') && typeof MutationObserver === 'function') {
       this.#joining ??= new MutationObserver(() => this.redraw());
       this.#joining.observe(set, { subtree: true, childList: true });
     } else this.#joining?.disconnect();
@@ -68,7 +69,7 @@ export class IrFieldGroup extends IrBlock {
   #atLeastOne(set: HTMLElement, words: string): void {
     this.#words = words;
     if (words === '' && !this.#watching) return;
-    if (!this.#watching) {
+    if (!this.#watching && typeof MutationObserver === 'function') {
       this.#watching = true;
       const later = (): void => void setTimeout(() => this.#judge(set));
       set.addEventListener('change', () => this.#judge(set));

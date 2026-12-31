@@ -5,8 +5,9 @@
  * press between them. The page is then drawn over its atoms in one turn, as before.
  *
  * An atom that can raise an event is not woken early, since nothing hears it before the page is drawn: a calendar says its month as
- * it wakes. Two wait for a press alone, and may: a button, whose early press is remembered elsewhere (issue 410), and a link, which
- * the browser follows by itself.
+ * it wakes. Some raise only at a press or a later change, and may: a button, whose early press is remembered elsewhere (issue 410),
+ * a link, which the browser follows by itself, an open row of a table and a masonry's columns. A heading and an avatar raise only
+ * with a setting on them, and wake early without it.
  *
  * What a person may have changed is not woken early either: a field, and a window. A field draws its control again as it wakes, so it
  * wakes in the turn that keeps what was typed (issue 410), and a window opened early is handed over in that turn too. A name wakes
@@ -24,7 +25,9 @@ import { checkStylesheets } from '../stylesheet.ts';
 const TURN = 12;
 /** How many atoms do sums ahead. Each has a turn, and a page with a great many would wait for them all. */
 const AHEAD = 4;
-const PRESSED: ReadonlySet<string> = new Set(['button', 'link']);
+const PRESSED: ReadonlySet<string> = new Set(['button', 'link', 'outside-link', 'table', 'masonry']);
+/** Atoms that raise nothing without this setting. One on the page that has it waits, and so its name does. */
+const RAISES_WITH: Readonly<Record<string, string>> = { heading: 'pressable', avatar: 'src' };
 const HELD = 'input, select, textarea, dialog, [contenteditable]';
 
 /** The page and the shadow roots of its parts. */
@@ -41,8 +44,14 @@ function sleeping(page: ParentNode, entries: WebDefinition['entries']): string[]
   };
   const held = new Set([...registeredBlocks().keys()].filter(name => !quiet(name)).map(blockTag));
   const mine = rootsOf(page);
+  // A name wakes in the whole document at once, so a setting is looked for in every page a server drew on it.
+  const all = new Set([...mine, ...rootsOf(document)]);
+  for (const [name, setting] of Object.entries(RAISES_WITH)) {
+    const tag = blockTag(name);
+    if ([...all].every(root => root.querySelector(`${tag}[${setting}]`) === null)) held.delete(tag);
+  }
   for (const root of mine) for (const element of root.querySelectorAll('*')) if (waiting.has(element.localName)) found.add(element.localName);
-  for (const root of new Set([...mine, ...rootsOf(document)])) {
+  for (const root of all) {
     // The atom a control is in is the nearest one round it.
     for (const control of root.querySelectorAll(HELD)) {
       for (let at: Element | null = control; at !== null; at = at.parentElement) {

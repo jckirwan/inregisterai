@@ -69,7 +69,7 @@ describe('coded blocks on the web', () => {
 
   test('the image block takes a registered image by name, or a picture from content or an answer (0031, 0048), and steps for its shape; it draws no link and holds no words (#268)', () => {
     expect(SAMPLE.entries['image']?.props?.properties?.['name']?.format).toBe('image');
-    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['boxwidth', 'boxheight', 'name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen']);
+    expect(Object.keys(SAMPLE.entries['image']?.props?.properties ?? {})).toEqual(['boxwidth', 'boxheight', 'name', 'picture', 'fit', 'stretch', 'faded', 'turn', 'flip', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen']);
     expect(SAMPLE.entries['image']?.alsoMakes).toBeUndefined();
     expect(SAMPLE.entries['image']?.props?.properties?.['picture']?.required).toEqual(['src', 'alt']);
     expect(SAMPLE.entries['image']?.props?.required ?? []).toEqual([]);
@@ -123,7 +123,7 @@ describe('coded blocks on the web', () => {
         return total + own + Object.values(fills).reduce((sum, fill) => sum + fill(), 0);
       }, 0);
     const pages = Object.values(SAMPLE.entries).filter(card => card.level === 'page');
-    expect(pages.length).toBe(7);
+    expect(pages.length).toBe(9);
     for (const page of pages) expect({ page: page.name, topHeadings: count(page.composition ?? [], {}, {}) }).toEqual({ page: page.name, topHeadings: 1 });
   });
 
