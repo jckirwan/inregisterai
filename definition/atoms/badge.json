@@ -3,19 +3,11 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A short label that marks a status or a role.",
-  "aliases": [
-    "pill"
-  ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/badge.ts"
-  },
+  "aliases": ["pill"],
+  "targets": { "web": "../../packages/web/src/blocks/badge.ts" },
   "control": "span",
   "text": {
-    "label": {
-      "shape": "plain",
-      "required": true,
-      "purpose": "What the badge says."
-    },
+    "label": { "shape": "plain", "required": true, "purpose": "What the badge says." },
     "spokenlabel": {
       "shape": "plain",
       "required": false,
@@ -24,12 +16,7 @@
   },
   "props": {
     "case?": {
-      "enum": [
-        "none",
-        "upper",
-        "lower",
-        "title"
-      ],
+      "enum": ["none", "upper", "lower", "title"],
       "description": "The letter case of the label, as on a heading. The words stay as written for a screen reader."
     },
     "washedge?": {
@@ -58,28 +45,17 @@
     "maxwidth?": "scale:maxwidth",
     "ring?": "scale:ring",
     "motion?": {
-      "enum": [
-        "none",
-        "pulse"
-      ],
+      "enum": ["none", "pulse"],
       "description": "With pulse, a ring spreads from the badge while something is going on. The words stay as they are. Still for a person who asked for less motion."
     }
   },
   "together": [
-    {
-      "if": "washedge",
-      "needs": "wash",
-      "why": "The edge matches the wash, so it does nothing without one."
-    },
+    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     {
       "if": "tone",
       "refuses": "wash",
       "why": "A tone colours the words and a wash brings its own words colour, so only one of them can."
     },
-    {
-      "if": "tone",
-      "refuses": "fill",
-      "why": "A fill brings its own words colour, so only one of them can."
-    }
+    { "if": "tone", "refuses": "fill", "why": "A fill brings its own words colour, so only one of them can." }
   ]
 }

@@ -3,23 +3,14 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A window over the page that must be dealt with before going on. It has a title, words that describe it, a close button, a body and a footer for its actions. It may be an alert, for a question that must be answered, may leave out its close button, and may put first focus in its body, in its footer or on itself. It is on the overlay stack: place it with a handle, open it with { \"open\": \"<handle>\" } and close it with { \"close\": \"<handle>\" }, and read whether it is open as @open.<handle>. A site's code does the same by the handle: overlayStack().open('<handle>') and .close('<handle>'). It has no open setting and no close event: the stack alone says whether it is open (0056). Escape, its close button or a press outside closes it, the keyboard stays inside while it is open, and focus goes back to where it was. Its width is a step of the panel scale, its height a step of the panel height scale, and its words a step of the size scale. Its title may be read and not seen (titleunseen). It may take its own size, line height, weight, face, case, letter spacing and tone, and its size and line height may change at each screen size. The page behind it is dimmed, and may be blurred by a step of the blur scale. The title and the footer stay in view while the body scrolls between them, and a fade at the end of the scrolling part shows there is more, as tall as the brand's --dialog-fade. A head or footer with nothing in it takes no room. Its padding is a step of the space scale, its corners a step of the radius scale, and its edge one of a few named edges. Its close button may take its own tap size, a step of the tap scale, without changing the buttons the page puts inside it. It is made of an overlay holding a heading, a close button and the page's blocks, with the dismiss and trap-focus behaviours.",
-  "aliases": [
-    "modal",
-    "modal-dialog",
-    "popup"
-  ],
+  "aliases": ["modal", "modal-dialog", "popup"],
   "props": {
     "width?": "scale:panel",
     "size?": "scale:size",
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
     "backdrop?": {
-      "enum": [
-        "dim",
-        "solid",
-        "none",
-        "scrim"
-      ],
+      "enum": ["dim", "solid", "none", "scrim"],
       "description": "What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim."
     },
     "titlesize?": "scale:size per screen",
@@ -31,12 +22,7 @@
       "description": "With true the title is read by a screen reader and not drawn. It is still the name of the dialog."
     },
     "titlecase?": {
-      "enum": [
-        "none",
-        "upper",
-        "lower",
-        "title"
-      ],
+      "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters of the title are drawn. Without it the title takes the brand's heading case. The words stay as written for a screen reader."
     },
     "titletracking?": "scale:tracking",
@@ -44,19 +30,11 @@
     "padding?": "scale:space per screen",
     "round?": "scale:radius",
     "edge?": {
-      "enum": [
-        "card",
-        "line",
-        "strong",
-        "none"
-      ],
+      "enum": ["card", "line", "strong", "none"],
       "description": "The edge round the dialog. Card is the brand's card edge and shadow. Line is a thin edge in the brand's line colour. Strong is the card's edge in the brand's strong line colour, with the card's shadow. None draws no edge. The default is card."
     },
     "scrolling?": {
-      "enum": [
-        "dialog",
-        "body"
-      ],
+      "enum": ["dialog", "body"],
       "description": "What scrolls when the dialog holds more than fits. With dialog the whole dialog scrolls, and the title and the footer stick to its top and bottom. With body only the body scrolls: the title, what is in the head, and the footer stay where they are, and the body is a region a person can reach and scroll with the keyboard. The default is dialog."
     },
     "resettabs?": {
@@ -74,10 +52,7 @@
     "closetap?": "scale:tap",
     "closeemphasis?": "scale:emphasis",
     "closebutton?": {
-      "enum": [
-        "show",
-        "none"
-      ],
+      "enum": ["show", "none"],
       "description": "Whether it draws its close button. With none, Escape and the buttons the page puts in its footer still close it, and a press outside does too unless it is an alert. The default is show."
     },
     "alert?": {
@@ -85,72 +60,45 @@
       "description": "With true it is an alert window (role alertdialog), for a question the person must answer, such as whether to delete something. A press outside does not close it; Escape and its own buttons do."
     },
     "firstfocus?": {
-      "enum": [
-        "start",
-        "body",
-        "footer",
-        "window"
-      ],
+      "enum": ["start", "body", "footer", "window"],
       "description": "Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start."
     },
     "modal?": {
       "type": "boolean",
       "description": "With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none."
     },
-    "bare?": {
-      "type": "boolean",
-      "description": "With true it has no surface of its own, on the scrim backdrop."
-    },
-    "giveway?": {
-      "type": "boolean",
-      "description": "With true it moves aside while another window is open over it."
-    }
+    "bare?": { "type": "boolean", "description": "With true it has no surface of its own, on the scrim backdrop." },
+    "giveway?": { "type": "boolean", "description": "With true it moves aside while another window is open over it." }
   },
   "together": [
     {
-      "if": {
-        "backdrop": "none"
-      },
-      "refuses": {
-        "edge": "none"
-      },
+      "if": { "backdrop": "none" },
+      "refuses": { "edge": "none" },
       "why": "With nothing behind it dimmed, a window with no edge cannot be told from the page."
     },
     {
-      "if": {
-        "width": "full"
-      },
+      "if": { "width": "full" },
       "refuses": "height",
       "why": "A dialog at the full width already fills the whole screen, so a height step has nothing to set."
     },
     {
-      "if": {
-        "width": "full"
-      },
+      "if": { "width": "full" },
       "refuses": "round",
       "why": "A dialog at the full width fills the whole screen edge to edge, so rounded corners would only cut its corners off the screen."
     },
     {
-      "if": {
-        "closebutton": "none"
-      },
+      "if": { "closebutton": "none" },
       "refuses": "closetap",
       "why": "With no close button drawn, a tap size for it has nothing to size."
     },
     {
-      "if": {
-        "modal": false
-      },
-      "needs": {
-        "backdrop": "none"
-      },
+      "if": { "modal": false },
+      "needs": { "backdrop": "none" },
       "why": "A window that leaves the page usable covers nothing behind it."
     },
     {
       "if": "bare",
-      "needs": {
-        "backdrop": "scrim"
-      },
+      "needs": { "backdrop": "scrim" },
       "why": "With no surface of its own, only the scrim keeps what it holds readable."
     }
   ],
@@ -165,17 +113,9 @@
       "required": false,
       "purpose": "Words under the title that say more, such as what an answer will do. A screen reader says them as the dialog opens. Left out, nothing is drawn."
     },
-    "closelabel": {
-      "shape": "plain",
-      "required": true,
-      "purpose": "What a screen reader says for the close button."
-    }
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
   },
-  "slots": [
-    "body",
-    "footer",
-    "head"
-  ],
+  "slots": ["body", "footer", "head"],
   "print": "hidden",
   "composition": [
     {
@@ -196,24 +136,18 @@
         "describedby": "@handle.description",
         "alert": "@props.alert",
         "firstfocus": "@props.firstfocus",
+        "modal": "@props.modal",
+        "bare": "@props.bare",
+        "giveway": "@props.giveway",
         "handle": "window",
         "behaviours": [
           {
             "dismiss": {
               "active": "@open.window",
-              "outside": {
-                "@props.alert": "match",
-                "to": true,
-                "then": false,
-                "else": true
-              }
+              "outside": { "@props.alert": "match", "to": true, "then": false, "else": true }
             }
           },
-          {
-            "trap-focus": {
-              "active": "@open.window"
-            }
-          }
+          { "trap-focus": { "active": "@open.window" } }
         ],
         "top": [
           {
@@ -251,16 +185,7 @@
                         }
                       },
                       {
-                        "row": {
-                          "gap": 2,
-                          "narrow": "wrap",
-                          "when": "@slots.head",
-                          "children": [
-                            {
-                              "outlet": "head"
-                            }
-                          ]
-                        }
+                        "row": { "gap": 2, "narrow": "wrap", "when": "@slots.head", "children": [{ "outlet": "head" }] }
                       }
                     ]
                   }
@@ -272,34 +197,16 @@
                     "tap": "@props.closetap",
                     "emphasis": "@props.closeemphasis",
                     "label": "@text.closelabel",
-                    "when": {
-                      "@props.closebutton": "match",
-                      "to": "none",
-                      "then": false,
-                      "else": true
-                    },
+                    "when": { "@props.closebutton": "match", "to": "none", "then": false, "else": true },
                     "handle": "close",
-                    "on press": {
-                      "close": "window"
-                    }
+                    "on press": { "close": "window" }
                   }
                 }
               ]
             }
           }
         ],
-        "body": [
-          {
-            "stack": {
-              "gap": 3,
-              "children": [
-                {
-                  "outlet": "body"
-                }
-              ]
-            }
-          }
-        ],
+        "body": [{ "stack": { "gap": 3, "children": [{ "outlet": "body" }] } }],
         "footer": [
           {
             "row": {
@@ -307,17 +214,10 @@
               "narrow": "wrap",
               "gap": 3,
               "when": "@slots.footer",
-              "children": [
-                {
-                  "outlet": "footer"
-                }
-              ]
+              "children": [{ "outlet": "footer" }]
             }
           }
-        ],
-        "modal": "@props.modal",
-        "bare": "@props.bare",
-        "giveway": "@props.giveway"
+        ]
       }
     }
   ]

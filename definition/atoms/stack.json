@@ -23,31 +23,17 @@
     "sidebar-inset",
     "panel-shadow"
   ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/stack.ts"
-  },
+  "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",
   "props": {
     "react?": {
-      "enum": [
-        "none",
-        "ring"
-      ],
+      "enum": ["none", "ring"],
       "description": "With ring, a focus ring is drawn round the whole box while something in it has focus, such as a field made of several parts. Each control keeps its own ring. The default is none."
     },
     "boxwidth?": "scale:extent",
     "boxheight?": "scale:extent",
     "pin?": {
-      "enum": [
-        "bottom-end",
-        "bottom",
-        "bottom-start",
-        "end",
-        "start",
-        "top-end",
-        "top",
-        "top-start"
-      ],
+      "enum": ["bottom-end", "bottom", "bottom-start", "end", "start", "top-end", "top", "top-start"],
       "description": "Where notices stand: a corner of the screen or the middle of an edge. Start and end follow the reading direction. Only with look notices. The default is bottom-end."
     },
     "offset?": "scale:space",
@@ -58,12 +44,7 @@
     "gap?": "scale:space per screen",
     "push?": "none | last-down",
     "align?": {
-      "enum": [
-        "start",
-        "center",
-        "end",
-        "fit"
-      ],
+      "enum": ["start", "center", "end", "fit"],
       "responsive": true,
       "description": "Where each block sits across the stack. Start, the default, gives each block the whole width. Center and end draw each at its own width there, its words with it. Fit draws each at its own width at the start."
     },
@@ -86,19 +67,11 @@
       "description": "A look for the blocks placed in it, from a closed list (0055). With quiet, the words in it are in the muted colour, at normal line height, as the longer words of a message are. With side, it is a strip down the side of a page as wide as the brand's sidebar width, with a line down its end edge, however it is nested, so a side bar needs no spacer to hold its width; while a part placed in it is hidden it is only as wide as what still shows, and has no line. Rail is the same, but keeps the line while a part is hidden, and is also only as wide as what it holds while every link in it has iconalone. For a narrow bar of icons write look rail and, on each link, icon and iconalone true; to fold one by state, bind the look and each iconalone to the same value. A rail whose links show words is the sidebar width. The page being shown is filled and marked in a rail as in the open side bar, an icon alone too. Every value is a brand setting. With menu, each button in it is drawn as a row of a list, as a menu's items are: full width, words at the start, a soft fill when hovered or focused, and the stack scrolls when the list is long. With menu-ticks it is the menu look with the ticks of its checkboxes and radios drawn bare: no box, only the mark when ticked. With options, it is a list of choices that opens over the page, as a combobox's does: the overlay's edge and surface, scrolling when long, and each option placed in it a full-width row, filled when hovered or when it is the active choice. With notices, it holds short notes such as a toast's, fixed in the bottom corner at the reading end of the screen, above the page and its bars, the newest last, each as wide as the brand's overlay width and never wider than the screen less room on each side; it takes no presses of its own, so the page under it stays reachable. With sections, it is a run of the sections of a page: the room between them is the brand's section gap, and the room after a heading placed in it is the brand's section heading gap, so pages keep one rhythm and need no spacers. It takes no gap of its own. With label-resting and label-raised, the first thing in it is a name drawn on the box of the control after it, as a text field's label inside is: resting where the control's words would be, which are then not drawn, or raised onto its edge. Choose between the two by whether the control has a value. With tree, the items of a tree are drawn: a selected one filled with heavier words, and one that can be ticked with a box before its words. With breakout, placed straight in a container that says breakout, it takes the container's whole width. The default is none."
     },
     "edge?": {
-      "enum": [
-        "line",
-        "none",
-        "start"
-      ],
+      "enum": ["line", "none", "start"],
       "description": "Whether a side or a rail has its line down its end edge, such as none for a side bar told apart by its surface alone. With look options, none draws the list with no panel of its own. With start the line is down the start edge instead, for a strip on the end side of a page. The default is line."
     },
     "height?": {
-      "enum": [
-        "auto",
-        "screen",
-        "stays"
-      ],
+      "enum": ["auto", "screen", "stays"],
       "description": "With screen, the stack is at least as tall as the screen, for a column on a plain page or one of two halves side by side. A spacer that fills then shares the room left: one above and one below put what is between them in the middle. A full page already takes the screen's height, so there a spacer is enough. The default is auto, as tall as what it holds. With stays it is a side bar: as tall as the screen, it stays at the top while the page scrolls and scrolls its own list; where the columns stack on a narrow screen, give it \"screens\": \"lg\" and put a drawer there. A bar in a column after it in the same row does not push it down."
     },
     "padding?": "scale:space per screen",
@@ -117,16 +90,11 @@
       "description": "With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action, solid and scrim washes always do this."
     },
     "scrim?": {
-      "enum": [
-        "light"
-      ],
+      "enum": ["light"],
       "description": "With wash scrim, the light scrim in place of the dark one, by the brand's --wash-scrim-light settings. Its words are dark."
     },
     "scrimfade?": {
-      "enum": [
-        "up",
-        "down"
-      ],
+      "enum": ["up", "down"],
       "description": "With wash scrim, the scrim runs to its solid colour toward the top or the bottom."
     },
     "backdropblur?": "scale:blur",
@@ -134,23 +102,12 @@
     "round?": "scale:radius per screen",
     "shadow?": "scale:shadow per screen",
     "spread?": {
-      "enum": [
-        "start",
-        "center",
-        "end",
-        "apart",
-        "around",
-        "evenly"
-      ],
+      "enum": ["start", "center", "end", "apart", "around", "evenly"],
       "responsive": true,
       "description": "Where the blocks sit down the stack and how the room left over is shared, when the stack is taller than what it holds, such as with boxheight or height screen."
     },
     "dividers?": {
-      "enum": [
-        "solid",
-        "dashed",
-        "dotted"
-      ],
+      "enum": ["solid", "dashed", "dotted"],
       "description": "Draws a line between every two blocks. A screen reader skips the lines."
     },
     "foldheight?": "scale:extent",
@@ -160,10 +117,7 @@
     },
     "hoverwash?": "scale:wash",
     "foldcorner?": {
-      "enum": [
-        "start",
-        "end"
-      ],
+      "enum": ["start", "end"],
       "description": "Draws the folded corner of a ribbon under this side of a filled stack that overhangs what it lies on. Only a look."
     },
     "chosenfill?": {
@@ -172,138 +126,56 @@
     },
     "chosentone?": "scale:tone"
   },
-  "slots": [
-    "items"
-  ],
+  "slots": ["items"],
   "children": "free",
   "together": [
-    {
-      "if": "scrim",
-      "needs": {
-        "wash": "scrim"
-      },
-      "why": "It picks which scrim, so the stack must be one."
-    },
-    {
-      "if": "scrimfade",
-      "needs": {
-        "wash": "scrim"
-      },
-      "why": "It runs the scrim to solid, so the stack must be one."
-    },
-    {
-      "if": "backdropblur",
-      "needs": "wash",
-      "why": "A blur shows only through a fill that is see-through."
-    },
+    { "if": "scrim", "needs": { "wash": "scrim" }, "why": "It picks which scrim, so the stack must be one." },
+    { "if": "scrimfade", "needs": { "wash": "scrim" }, "why": "It runs the scrim to solid, so the stack must be one." },
+    { "if": "backdropblur", "needs": "wash", "why": "A blur shows only through a fill that is see-through." },
     {
       "if": "boxwidth",
-      "refuses": {
-        "look": [
-          "rail",
-          "notices"
-        ]
-      },
+      "refuses": { "look": ["rail", "notices"] },
       "why": "A rail narrows to its symbols and notices keep to the screen, so a width of its own would fight them."
     },
     {
       "if": "boxheight",
-      "refuses": {
-        "height": [
-          "auto",
-          "screen"
-        ]
-      },
+      "refuses": { "height": ["auto", "screen"] },
       "why": "Both say how tall the stack is, so only one of them can."
     },
     {
       "if": "pin",
-      "needs": {
-        "look": "notices"
-      },
+      "needs": { "look": "notices" },
       "why": "Only notices are fixed to the screen, so only they have a place on it."
     },
     {
       "if": "offset",
-      "needs": {
-        "look": "notices"
-      },
+      "needs": { "look": "notices" },
       "why": "Only notices are fixed to the screen, so only they stand off its edge."
     },
-    {
-      "if": "fill",
-      "refuses": "wash",
-      "why": "Both fill the stack."
-    },
-    {
-      "if": "fill",
-      "refuses": "surface",
-      "why": "Both fill the stack."
-    },
-    {
-      "if": "rowhover",
-      "refuses": "wash",
-      "why": "The tint under a pointer is for a stack on the page's surface."
-    },
-    {
-      "if": "rowhover",
-      "refuses": "fill",
-      "why": "The tint under a pointer is for a stack on the page's surface."
-    },
-    {
-      "if": "rowhover",
-      "refuses": "surface",
-      "why": "The tint under a pointer is for a stack on the page's surface."
-    },
-    {
-      "if": "washedge",
-      "needs": "wash",
-      "why": "The edge matches the wash, so it does nothing without one."
-    },
+    { "if": "fill", "refuses": "wash", "why": "Both fill the stack." },
+    { "if": "fill", "refuses": "surface", "why": "Both fill the stack." },
+    { "if": "rowhover", "refuses": "wash", "why": "The tint under a pointer is for a stack on the page's surface." },
+    { "if": "rowhover", "refuses": "fill", "why": "The tint under a pointer is for a stack on the page's surface." },
+    { "if": "rowhover", "refuses": "surface", "why": "The tint under a pointer is for a stack on the page's surface." },
+    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
+    { "if": "washwords", "needs": "wash", "why": "It takes its colour from the wash, so it does nothing without one." },
     {
       "if": "washwords",
-      "needs": "wash",
-      "why": "It takes its colour from the wash, so it does nothing without one."
-    },
-    {
-      "if": "washwords",
-      "refuses": {
-        "wash": "clear"
-      },
+      "refuses": { "wash": "clear" },
       "why": "A clear wash has no fill, so nothing inside has a fill of its own to be read on."
     },
-    {
-      "if": "chosenfill",
-      "needs": {
-        "look": "options"
-      },
-      "why": "Only a list of options has a chosen one to fill."
-    },
+    { "if": "chosenfill", "needs": { "look": "options" }, "why": "Only a list of options has a chosen one to fill." },
+    { "if": "chosentone", "needs": "chosenfill", "why": "It is the colour of that fill." },
     {
       "if": "chosentone",
-      "needs": "chosenfill",
-      "why": "It is the colour of that fill."
-    },
-    {
-      "if": "chosentone",
-      "refuses": {
-        "chosentone": "disabled"
-      },
+      "refuses": { "chosentone": "disabled" },
       "why": "The disabled grey is not held readable under the chosen words."
     },
     {
       "if": "foldcorner",
       "needs": [
         {
-          "wash": [
-            "success-solid",
-            "warning-solid",
-            "danger-solid",
-            "info-solid",
-            "secondary-solid",
-            "action",
-            "solid"
-          ]
+          "wash": ["success-solid", "warning-solid", "danger-solid", "info-solid", "secondary-solid", "action", "solid"]
         },
         "fill"
       ],
@@ -311,35 +183,17 @@
     },
     {
       "if": "edge",
-      "needs": {
-        "look": [
-          "side",
-          "rail",
-          "options"
-        ]
-      },
+      "needs": { "look": ["side", "rail", "options"] },
       "why": "Only a side or a rail has a line at its end, and only a list of options a frame, so it does nothing without one."
     },
     {
-      "if": {
-        "look": "sections"
-      },
+      "if": { "look": "sections" },
       "refuses": "gap",
       "why": "The sections look takes its room from the brand's section rhythm, so a gap on the use would fight it."
     },
     {
       "if": "dividers",
-      "refuses": {
-        "look": [
-          "menu",
-          "menu-ticks",
-          "options",
-          "notices",
-          "label-resting",
-          "label-raised",
-          "tree"
-        ]
-      },
+      "refuses": { "look": ["menu", "menu-ticks", "options", "notices", "label-resting", "label-raised", "tree"] },
       "why": "Those looks count the blocks placed in them, and a line would be counted too."
     }
   ]

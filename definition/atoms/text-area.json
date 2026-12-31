@@ -3,34 +3,20 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Several lines of typed input. It grows with what is typed. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
-  "aliases": [
-    "textarea",
-    "multiline-field",
-    "composer-field"
-  ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/text-area.ts"
-  },
+  "aliases": ["textarea", "multiline-field", "composer-field"],
+  "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
     "face?": "scale:face",
     "labelplace?": {
-      "enum": [
-        "above",
-        "inside",
-        "raised",
-        "within"
-      ],
+      "enum": ["above", "inside", "raised", "within"],
       "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
     },
-    "name": {
-      "type": "string",
-      "description": "The name the value is sent under."
-    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": "string",
     "rows?": {
       "type": "number",
@@ -41,10 +27,7 @@
       "description": "The most lines tall it gets, as words are typed or as it is dragged. Past them it scrolls."
     },
     "resize?": {
-      "enum": [
-        "none",
-        "vertical"
-      ],
+      "enum": ["none", "vertical"],
       "description": "Whether it has a handle to drag it taller. Vertical always shows it, none never does. Left out, it has one only where the browser cannot grow it itself."
     },
     "paddingblock?": "scale:space",
@@ -61,15 +44,10 @@
       "description": "The most characters that may be typed. The browser stops typing there."
     },
     "format?": {
-      "enum": [
-        "json"
-      ],
+      "enum": ["json"],
       "description": "What the words are. Json must read as JSON: the field refuses other words with the invalid words, and on leaving sets good ones out on lines, changing only the space between them."
     },
-    "required?": {
-      "type": "boolean",
-      "description": "The field must be filled in before the form is sent."
-    },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "disabled?": {
       "type": "boolean",
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
@@ -82,12 +60,7 @@
       "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
     },
     "look?": {
-      "enum": [
-        "outlined",
-        "filled",
-        "underlined",
-        "bare"
-      ],
+      "enum": ["outlined", "filled", "underlined", "bare"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen."
     },
     "signs?": {
@@ -95,63 +68,33 @@
       "description": "Words that start with one of these characters are underlined as they are typed, such as \"@#\" for names and tags. The field stays plain text. Pair it with the mentions behaviour."
     },
     "slotplace?": {
-      "enum": [
-        "beside",
-        "around"
-      ],
+      "enum": ["beside", "around"],
       "description": "Where start and end stand in the frame. Beside, the default, is at the two sides of what is typed. Around puts start over it and end under it, such as a count of characters or a row of buttons."
     }
   },
   "together": [
-    {
-      "if": "minlength",
-      "needs": "invalid",
-      "why": "A rule needs words that say it."
-    },
-    {
-      "if": "format",
-      "needs": "invalid",
-      "why": "A rule needs words that say it."
-    },
-    {
-      "if": "labelplace",
-      "needs": "label",
-      "why": "There must be words to place."
-    },
+    { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "format", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",
       "needs": "maxwidth",
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     },
     {
-      "if": {
-        "look": "bare"
-      },
+      "if": { "look": "bare" },
       "needs": "placeholder",
       "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
     },
     {
       "if": "description",
-      "refuses": {
-        "labelplace": [
-          "inside",
-          "raised",
-          "within"
-        ]
-      },
+      "refuses": { "labelplace": ["inside", "raised", "within"] },
       "why": "A label in the box is placed from the top of the field, where the description would stand."
     }
   ],
-  "slots": [
-    "start",
-    "end"
-  ],
+  "slots": ["start", "end"],
   "children": "free",
-  "events": {
-    "change": {
-      "value": "string"
-    }
-  },
+  "events": { "change": { "value": "string" } },
   "text": {
     "label": {
       "shape": "plain",

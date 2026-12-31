@@ -3,18 +3,9 @@
   "level": "block",
   "kind": "composition",
   "purpose": "A field you type in, with a list of choices that narrows as you type. The person may type something that is not in the list. Its list is drawn by the block, so it can be long and every browser shows it the same way. For a short list with nothing to style, use suggestions: the browser draws that one. To pick one option from a fixed list, use select. Focus stays in the field: the Down and Up keys open the list and move through it, Enter takes the active choice, Escape closes the list and a second Escape clears the field. The words typed so far are drawn heavier in each choice, the chosen one has a tick, and a screen reader is told how many choices fit. With empty, a search that nothing fits says so, in the site's own words, under the field. Page Up and Page Down move by a listful, and the list opens at its chosen choice. With multiple, several choices may be taken: the list stays open, each has a tick, chosen holds the values the page gives, and picks says every chosen value. With tabtakes, Tab takes the active choice. With openonfocus, the list opens as the field takes focus. It is made of a text field and a stack with the options look, with the live-value, filter, active-descendant and anchor-position behaviours, and an announce for the count.",
-  "aliases": [
-    "typeahead",
-    "autocomplete-field",
-    "searchable-select",
-    "no-results",
-    "multi-combobox"
-  ],
+  "aliases": ["typeahead", "autocomplete-field", "searchable-select", "no-results", "multi-combobox"],
   "props": {
-    "name": {
-      "type": "string",
-      "description": "The name the typed words are sent under."
-    },
+    "name": { "type": "string", "description": "The name the typed words are sent under." },
     "field?": {
       "type": "string",
       "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
@@ -23,10 +14,7 @@
       "type": "string",
       "description": "The words in the field to start with. New words given later go in the field when they change."
     },
-    "required?": {
-      "type": "boolean",
-      "description": "The field must be filled in before the form is sent."
-    },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "autoselect?": {
       "type": "boolean",
       "description": "With true the first choice that fits is active while the person types, so Enter takes it without an arrow key, and a screen reader says it. Left out, Enter takes only a choice the arrow keys reached."
@@ -35,13 +23,8 @@
       "type": "boolean",
       "description": "Any number of choices may be taken. The list stays open and the field keeps what was typed."
     },
-    "chosen?": [
-      "string"
-    ],
-    "tabtakes?": {
-      "type": "boolean",
-      "description": "Tab takes the active choice and goes on. Only with one choice."
-    },
+    "chosen?": ["string"],
+    "tabtakes?": { "type": "boolean", "description": "Tab takes the active choice and goes on. Only with one choice." },
     "openonfocus?": {
       "type": "boolean",
       "description": "The list opens when the field takes focus. Leave it out unless the list is what a person comes to the field for."
@@ -51,10 +34,7 @@
     "size?": "scale:size per screen",
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
-    "disabled?": {
-      "type": "boolean",
-      "description": "The field cannot be used, and says why in its reason."
-    },
+    "disabled?": { "type": "boolean", "description": "The field cannot be used, and says why in its reason." },
     "descriptions?": {
       "type": "boolean",
       "description": "What is typed is looked for in each option's second line too."
@@ -66,11 +46,7 @@
       "required": false,
       "purpose": "Shown in the empty field, such as \"Search countries\"."
     },
-    "reason": {
-      "shape": "plain",
-      "required": false,
-      "purpose": "Why the field cannot be used. Needed with disabled."
-    },
+    "reason": { "shape": "plain", "required": false, "purpose": "Why the field cannot be used. Needed with disabled." },
     "label": {
       "shape": "plain",
       "required": true,
@@ -92,36 +68,17 @@
       "purpose": "Shown under the field, and read out, when nothing in the list fits what was typed, such as \"No language found\". Left out, the list is just put away and the count is read out."
     }
   },
-  "slots": [
-    "options"
-  ],
+  "slots": ["options"],
   "print": "hidden",
-  "events": {
-    "change": {
-      "value": "string"
-    },
-    "picks": {
-      "values": [
-        "string"
-      ]
-    }
-  },
+  "events": { "change": { "value": "string" }, "picks": { "values": ["string"] } },
   "local": {
     "open": {
       "shape": "boolean",
       "start": false,
       "purpose": "Whether the list is asked to be shown. It is shown only while some choice fits."
     },
-    "typed": {
-      "shape": "string",
-      "start": "",
-      "purpose": "The words in the field, as they are typed."
-    },
-    "count": {
-      "shape": "number",
-      "start": 0,
-      "purpose": "How many choices fit what was typed."
-    }
+    "typed": { "shape": "string", "start": "", "purpose": "The words in the field, as they are typed." },
+    "count": { "shape": "number", "start": 0, "purpose": "How many choices fit what was typed." }
   },
   "composition": [
     {
@@ -139,23 +96,13 @@
               "expands": true,
               "iconsize": "@props.iconsize",
               "icontone": "@props.icontone",
-              "label": "@text.label",
-              "handle": "field",
-              "behaviours": [
-                {
-                  "live-value": {
-                    "value": "@props.value"
-                  }
-                }
-              ],
-              "on value": {
-                "set": {
-                  "local.typed": "@event.value"
-                }
-              },
               "disabled": "@props.disabled",
+              "label": "@text.label",
               "reason": "@text.reason",
-              "placeholder": "@text.placeholder"
+              "placeholder": "@text.placeholder",
+              "handle": "field",
+              "behaviours": [{ "live-value": { "value": "@props.value" } }],
+              "on value": { "set": { "local.typed": "@event.value" } }
             }
           },
           {
@@ -164,22 +111,12 @@
               "gap": 0,
               "handle": "list",
               "behaviours": [
-                {
-                  "filter": {
-                    "typed": "@local.typed",
-                    "description": "@props.descriptions"
-                  }
-                },
+                { "filter": { "typed": "@local.typed", "description": "@props.descriptions" } },
                 {
                   "active-descendant": {
                     "field": "@handle.field",
                     "autoselect": "@props.autoselect",
-                    "open": {
-                      "@local.count": "match",
-                      "to": 0,
-                      "then": false,
-                      "else": "@local.open"
-                    },
+                    "open": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" },
                     "multiple": "@props.multiple",
                     "chosen": "@props.chosen",
                     "tabtakes": "@props.tabtakes",
@@ -189,38 +126,15 @@
                 {
                   "anchor-position": {
                     "anchor": "@handle.field",
-                    "active": {
-                      "@local.count": "match",
-                      "to": 0,
-                      "then": false,
-                      "else": "@local.open"
-                    },
+                    "active": { "@local.count": "match", "to": 0, "then": false, "else": "@local.open" },
                     "samewidth": true
                   }
                 }
               ],
-              "on filtered": {
-                "set": {
-                  "local.count": "@event.count"
-                }
-              },
-              "on open": {
-                "set": {
-                  "local.open": "@event.open"
-                }
-              },
-              "on take": {
-                "raise": {
-                  "picks": {
-                    "values": "@event.values"
-                  }
-                }
-              },
-              "children": [
-                {
-                  "outlet": "options"
-                }
-              ]
+              "on filtered": { "set": { "local.count": "@event.count" } },
+              "on open": { "set": { "local.open": "@event.open" } },
+              "on take": { "raise": { "picks": { "values": "@event.values" } } },
+              "children": [{ "outlet": "options" }]
             }
           },
           {
@@ -232,29 +146,11 @@
                   "card": {
                     "emphasis": "menu",
                     "padding": 3,
-                    "when": {
-                      "@local.count": "match",
-                      "to": 0,
-                      "then": "@local.open",
-                      "else": false
-                    },
+                    "when": { "@local.count": "match", "to": 0, "then": "@local.open", "else": false },
                     "behaviours": [
-                      {
-                        "anchor-position": {
-                          "anchor": "@handle.field",
-                          "active": true,
-                          "samewidth": true
-                        }
-                      }
+                      { "anchor-position": { "anchor": "@handle.field", "active": true, "samewidth": true } }
                     ],
-                    "children": [
-                      {
-                        "text": {
-                          "tone": "muted",
-                          "text": "@text.empty"
-                        }
-                      }
-                    ]
+                    "children": [{ "text": { "tone": "muted", "text": "@text.empty" } }]
                   }
                 }
               ]
@@ -268,24 +164,12 @@
                 "then": {
                   "@local.count": "match",
                   "to": 1,
-                  "then": {
-                    "@local.count": "join",
-                    "with": "@text.result"
-                  },
+                  "then": { "@local.count": "join", "with": "@text.result" },
                   "else": {
                     "@local.count": "match",
                     "to": 0,
-                    "then": {
-                      "@text.empty": "or",
-                      "else": {
-                        "@local.count": "join",
-                        "with": "@text.results"
-                      }
-                    },
-                    "else": {
-                      "@local.count": "join",
-                      "with": "@text.results"
-                    }
+                    "then": { "@text.empty": "or", "else": { "@local.count": "join", "with": "@text.results" } },
+                    "else": { "@local.count": "join", "with": "@text.results" }
                   }
                 },
                 "else": ""
@@ -297,20 +181,8 @@
     }
   ],
   "together": [
-    {
-      "if": "chosen",
-      "needs": "multiple",
-      "why": "A list of chosen values is kept only where several may be chosen."
-    },
-    {
-      "if": "tabtakes",
-      "refuses": "multiple",
-      "why": "Tab leaves a list of several choices as it stands."
-    },
-    {
-      "if": "reason",
-      "needs": "disabled",
-      "why": "A reason is said only for a disabled field."
-    }
+    { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
+    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." },
+    { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled field." }
   ]
 }

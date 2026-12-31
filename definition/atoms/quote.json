@@ -3,37 +3,21 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A quotation, with its source.",
-  "aliases": [
-    "blockquote"
-  ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/quote.ts"
-  },
+  "aliases": ["blockquote"],
+  "targets": { "web": "../../packages/web/src/blocks/quote.ts" },
   "control": "figure",
   "alsoMakes": {
     "p": "A quotation is a figure with its words and its source as one unit. The text atom brings its own sizes and spacing that a quotation sets differently.",
     "figcaption": "The source of a quotation is the caption of its own figure. The figure atom holds a picture or a chart, not words."
   },
   "text": {
-    "text": {
-      "shape": "plain",
-      "required": true,
-      "purpose": "The words quoted."
-    },
-    "source": {
-      "shape": "plain",
-      "required": false,
-      "purpose": "Who said it, or where it is from."
-    }
+    "text": { "shape": "plain", "required": true, "purpose": "The words quoted." },
+    "source": { "shape": "plain", "required": false, "purpose": "Who said it, or where it is from." }
   },
   "props": {
     "size?": "scale:size",
     "edge?": {
-      "enum": [
-        "action",
-        "line",
-        "none"
-      ],
+      "enum": ["action", "line", "none"],
       "description": "The rule down the start side. Action, the default, is in the action colour. Line is in the brand's quiet line colour. None takes it off, such as in a panel that marks the quotation itself."
     },
     "weight?": "scale:weight",
