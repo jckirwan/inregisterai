@@ -175,7 +175,7 @@ function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
  * person did on it meanwhile.
  */
 export interface Typed {
-  readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined }>;
+  readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined; readonly picked?: readonly string[] }>;
   readonly focused: string | undefined;
 }
 

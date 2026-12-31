@@ -189,11 +189,11 @@ const menuedTable = menued.querySelector('table') as HTMLTableElement;
 (gridCells.attach({
   element: menued, control: () => menuedTable, cells: () => [...menuedTable.querySelectorAll('tr')].map(row => [...row.children] as HTMLTableCellElement[]), rightToLeft: () => false, raise: () => {},
 } as never) as { update(reads: Record<string, unknown>): void }).update({});
-const [sortButton, menuButton] = [...menued.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement];
+const [firstButton, menuButton] = [...menued.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement];
 let opened = 0;
 menuButton.addEventListener('click', () => (opened += 1));
-sortButton.focus();
-sortButton.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }) as never);
-seen['columnMenu'] = { stops: [sortButton.tabIndex, menuButton.tabIndex], says: sortButton.getAttribute('aria-keyshortcuts'), opened };
+firstButton.focus();
+firstButton.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }) as never);
+seen['columnMenu'] = { stops: [firstButton.tabIndex, menuButton.tabIndex], says: firstButton.getAttribute('aria-keyshortcuts'), opened };
 
 console.log(JSON.stringify({ ...seen, errors }));

@@ -2,6 +2,7 @@ import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
 const LINES = ['solid', 'dashed', 'gradient', 'dotted'] as const;
+const ALIGNS = ['start', 'center', 'end'] as const;
 
 /** The fill of the line: the brand's line colour, or the brand's rule gradient. */
 const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {

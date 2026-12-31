@@ -24,7 +24,7 @@ form.innerHTML = `
   <input name="other" form="elsewhere" value="7">`;
 document.body.append(form);
 let values: unknown;
-form.addEventListener('submit', event => void (values = (event as CustomEvent<{ values: unknown }>).detail?.values ?? values));
+form.addEventListener('submit', event => void (values = (event as unknown as CustomEvent<{ values: unknown }>).detail?.values ?? values));
 form.querySelector('form')?.dispatchEvent(new window.Event('submit', { bubbles: true, cancelable: true }) as never);
 await new Promise(done => setTimeout(done, 15));
 console.log(JSON.stringify({ values }));

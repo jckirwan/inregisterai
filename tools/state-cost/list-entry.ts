@@ -65,7 +65,7 @@ const longPage = {
   composition: [
     expandNode(
       { table: { caption: '@content.caption', headers: [{ text: { text: '@content.caption' } }], cells: [{ text: { each: '@data.records as book', key: '@book.key', window: true, text: '@book.title' } }] } },
-      definition.entries as never,
+      (definition as { entries: object }).entries as never,
       [],
       'long-page',
     ),

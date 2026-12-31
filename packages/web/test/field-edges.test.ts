@@ -63,6 +63,7 @@ async function open(composition: unknown[], { brands = 'plain', width = 800, dir
 
 const style = (page: Page, selector: string, property: string) => page.$eval(selector, (element, name) => getComputedStyle(element).getPropertyValue(name), property);
 const one = (use: string, props: Record<string, unknown> = {}, more: Record<string, unknown> = {}) => ({ use, props, ...more });
+const option = (label: string) => one('option', { value: label.toLowerCase() }, { text: { label } });
 const button = (label: string, props: Record<string, unknown> = {}) => one('button', props, { text: { label } });
 const form = (...body: unknown[]) => one('form', {}, { slots: { body } });
 const box = async (page: Page, selector: string) => (await page.locator(selector).first().boundingBox())!;
@@ -78,7 +79,7 @@ describe('field faults', () => {
   }, 30_000);
 
   test('a field-label beside an unseen label names the field once', async () => {
-    const page = await open(row(one('field-label', { for: 'w' }, { text: { text: 'Width' } }), one('text-field', { name: 'w', field: 'w', labelunseen: true }, { text: { label: 'Width' } })));
+    const page = await open([one('row', {}, { slots: { children: [one('field-label', { for: 'w' }, { text: { text: 'Width' } }), one('text-field', { name: 'w', field: 'w', labelunseen: true }, { text: { label: 'Width' } })] } })]);
     expect(await run<number>(page, "document.getElementById('w').labels.length")).toBe(1);
     await page.getByRole('textbox', { name: 'Width', exact: true }).waitFor();
     await page.dblclick('ir-field-label label');

@@ -21,7 +21,7 @@ export const behaviour: Behaviour = {
     };
     return {
       update(reads) {
-        keys = parse(text(reads['keys']));
+        keys = parse(text(reads['keys']), false);
         const label = text(reads['label']);
         setAttr(control, 'tabindex', '0');
         if (!hadRole) setAttr(control, 'role', label === '' ? undefined : 'group');

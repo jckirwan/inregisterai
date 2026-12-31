@@ -177,7 +177,7 @@ export const behaviour: Behaviour = {
         const changed = open !== was && !first;
         first = false;
         const kind = text(reads['motion']);
-        const from = kind === 'slide' && context.rightToLeft() ? { ...KINDS[kind], translate: '1.5rem 0' } : KINDS[kind];
+        const pose = kind === 'slide' && context.rightToLeft() ? { ...KINDS[kind], translate: '1.5rem 0' } : KINDS[kind];
         const [setting, times] = PACES[text(reads['pace'])] ?? PACES['steady']!;
         if (open || changed) {
           leaving?.cancel();
@@ -185,12 +185,12 @@ export const behaviour: Behaviour = {
           panel.inert = false;
         }
         // With a kind of its own it plays that backwards before it goes, out of reach while it does.
-        if (changed && !open && from !== undefined && typeof panel.animate === 'function') {
+        if (changed && !open && pose !== undefined && typeof panel.animate === 'function') {
           const time = context.motion(setting) * times;
           if (time > 0) {
             const part = panel;
             part.inert = true;
-            leaving = part.animate([{}, from], { duration: time, easing: 'ease-in', fill: 'forwards' });
+            leaving = part.animate([{}, pose], { duration: time, easing: 'ease-in', fill: 'forwards' });
             leaving.onfinish = () => {
               part.hidden = true;
               part.inert = false;
@@ -213,7 +213,7 @@ export const behaviour: Behaviour = {
           return;
         }
         // Only where it starts is said, so it ends where the page draws it.
-        const run = panel.animate([from ?? { opacity: 0 }, {}], { duration, easing: 'ease-out' });
+        const run = panel.animate([pose ?? { opacity: 0 }, {}], { duration, easing: 'ease-out' });
         run?.finished?.then(settled, () => {});
       },
       detach() {

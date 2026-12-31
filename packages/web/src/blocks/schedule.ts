@@ -39,6 +39,9 @@ interface Drag {
   readonly what: 'move' | 'resize' | 'make';
   readonly item: Item | undefined;
   readonly pointer: number;
+  /** When the event, or the stretch being made, began and ended as the pointer took hold. */
+  readonly start: number;
+  readonly end: number;
   /** Where the pointer took hold, and the lane it took hold in. */
   readonly grabbed: number;
   readonly column: number;

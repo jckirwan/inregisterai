@@ -778,8 +778,8 @@ export class IrTable extends IrBlock {
     // One column of the colgroup for each step listed. A grid in fixed columns has one more with no width, which takes what is left.
     const widths = (this.getAttribute('widths') ?? '').split(/\s+/).filter(step => /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(step));
     // Columns that share the width take it by their parts: share-3 beside share is three times as wide.
-    const parts = (step: string): number => Number(/^share(?:-([2-6]))?$/.exec(step)?.[1] ?? (step === 'share' ? 1 : 0));
-    const shared = widths.reduce((sum, step) => sum + parts(step), 0);
+    const shareOf = (step: string): number => Number(/^share(?:-([2-6]))?$/.exec(step)?.[1] ?? (step === 'share' ? 1 : 0));
+    const shared = widths.reduce((sum, step) => sum + shareOf(step), 0);
     const fixed = `${grid} ${widths.join(' ')}`;
     if (this.#group === undefined || this.#fixed !== fixed) {
       const group = document.createElement('colgroup');
@@ -787,7 +787,7 @@ export class IrTable extends IrBlock {
         const column = document.createElement('col');
         // As an attribute, which a server's drawing carries: the property alone left the column wide until it woke.
         // A column that fits is asked to be 1px and is never narrower than what is in it. A grid's fixed columns cannot do that.
-        if (parts(step) > 0) column.setAttribute('width', `${Math.round((parts(step) / shared) * 10_000) / 100}%`);
+        if (shareOf(step) > 0) column.setAttribute('width', `${Math.round((shareOf(step) / shared) * 10_000) / 100}%`);
         else if (step === 'fit' && !grid) column.setAttribute('width', '1');
         else if (step !== 'fit' && step !== 'rest') column.className = `ir-colwidth-${step}`;
         group.append(column);
