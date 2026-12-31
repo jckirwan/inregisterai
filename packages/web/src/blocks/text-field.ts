@@ -1,3 +1,4 @@
+import { SECRET_MARK } from '../contract/controls.ts';
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
 import { FIELD_CLASSES, FieldBox, PLACES, describeField, fieldLook, held, floatingLabel, labelId, markRequired, reaches, typedFace, wireControl } from './field.ts';
@@ -589,6 +590,8 @@ export class IrTextField extends IrBlock {
     const kind = this.choice('kind', KINDS, 'text');
     const hints = KIND_HINTS[kind];
     this.#input.type = kind;
+    // Once a password, always a secret, though the page may show it.
+    if (kind === 'password') this.#input.setAttribute(SECRET_MARK, '');
     const digits = this.flag('digits');
     // A mask of digits alone shows number keys, and shaped digits read from left to right in every language.
     const mask = this.getAttribute('mask') ?? '';

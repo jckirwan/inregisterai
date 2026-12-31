@@ -1,0 +1,7 @@
+{
+  "name": "focus-spot",
+  "matches": [],
+  "parity": null,
+  "reason": "Neither kit ships this as a part of its own, so there is no pair to measure",
+  "notes": "A stack with the focus-place behaviour. Put a notes region or a note in its body."
+}

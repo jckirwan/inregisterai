@@ -1,0 +1,37 @@
+{
+  "name": "watch-value",
+  "kind": "behaviour",
+  "purpose": "Raises seen, with the value, each time a value is another than before, so a composition sets a value of its own from one the page hands it, such as a preset. With start it is raised once too when the atom wakes in the browser, and never in a page drawn on a server, so a part can be left out of the server's HTML and drawn after.",
+  "aliases": [
+    "on-change",
+    "after-mount",
+    "client-only",
+    "no-ssr",
+    "sync-value"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/watch-value.ts"
+  },
+  "reads": {
+    "of": {
+      "type": "string",
+      "description": "The value to watch."
+    },
+    "start": {
+      "type": "boolean",
+      "description": "Also raise seen once as the atom wakes in the browser."
+    }
+  },
+  "raises": {
+    "seen": {
+      "value": "string"
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "3.2.2",
+      "name": "On Input",
+      "how": "It changes only what the composition sets from it. Watch a value a person chose with a press, not one they are typing."
+    }
+  ]
+}

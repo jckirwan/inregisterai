@@ -508,5 +508,115 @@
       {"value": "2026-12-25T09:00:00", "language": "en", "args": {"to": "2026-12-25T17:00:00"}, "gives": "Dec 25, 2026, 9:00 AM – 5:00 PM"},
       {"value": "2026-12-25", "language": "en", "gives": "Not known"}
     ]
+  },
+  "signed": {
+    "purpose": "A change, with a plus sign above nothing and a minus below: \"+4\", \"-2.5\".",
+    "kind": "number",
+    "sign": "always",
+    "cases": [
+      {
+        "value": 4,
+        "language": "en",
+        "gives": "+4"
+      },
+      {
+        "value": -2.5,
+        "language": "fr",
+        "gives": "-2,5"
+      },
+      {
+        "value": 0,
+        "language": "en",
+        "gives": "0"
+      },
+      {
+        "value": null,
+        "language": "es",
+        "gives": "Sin dato"
+      }
+    ]
+  },
+  "clock": {
+    "purpose": "A length of time in seconds, written as a clock does: \"1:02:03\", or \"02:03\" under an hour.",
+    "kind": "duration",
+    "unit": "seconds",
+    "clock": true,
+    "cases": [
+      {
+        "value": 3723,
+        "language": "en",
+        "gives": "1:02:03"
+      },
+      {
+        "value": 123,
+        "language": "fr",
+        "gives": "02:03"
+      },
+      {
+        "value": null,
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
+  },
+  "time-seconds": {
+    "purpose": "The time of day with its seconds: \"3:40:05 PM\". It takes a moment or a time such as 15:40:05.",
+    "kind": "date",
+    "shows": "time",
+    "seconds": true,
+    "cases": [
+      {
+        "value": "15:40:05",
+        "language": "en",
+        "gives": "3:40:05 PM"
+      },
+      {
+        "value": "15:40:05",
+        "language": "fr",
+        "gives": "15:40:05"
+      },
+      {
+        "value": null,
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
+  },
+  "month-name-short": {
+    "purpose": "The short name of a month, with no year: \"Dec\". It takes a month, such as 2026-12, or a day.",
+    "kind": "date",
+    "shows": "month-name",
+    "display": "short",
+    "cases": [
+      {
+        "value": "2026-12",
+        "language": "en",
+        "gives": "Dec"
+      },
+      {
+        "value": null,
+        "language": "fr",
+        "gives": "Inconnu"
+      }
+    ]
+  },
+  "long-date-ordinal": {
+    "purpose": "A day written in full words with its place in the month: \"December 25th, 2026\". The ordinal is the word format.ordinal.",
+    "kind": "date",
+    "shows": "date",
+    "display": "long",
+    "word": "format.ordinal",
+    "cases": [
+      {
+        "value": "2026-06-15",
+        "language": "en",
+        "gives": "June 15th, 2026"
+      },
+      {
+        "value": null,
+        "language": "en",
+        "gives": "Not known"
+      }
+    ]
   }
 }

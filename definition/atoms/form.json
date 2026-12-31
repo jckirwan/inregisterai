@@ -22,7 +22,7 @@
   "slots": ["body"],
   "children": "stable",
   "events": {
-    "submit": { "type": "object", "properties": {}, "required": [] },
+    "submit": { "values": { "[key]": "string" } },
     "reset": { "type": "object", "properties": {}, "required": [] }
   },
   "print": "hidden"

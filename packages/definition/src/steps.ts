@@ -43,7 +43,7 @@ export const BIND_LIMITS = { written: 24, holds: 16 } as const;
  * parts of it, once. `either`: one of the parts named. `all`: every part named together, so it can grow. The number is how
  * often it may repeat one. An operation not listed here is taken to put everything together, twice.
  */
-const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | 'either' | 'all'; readonly of?: readonly string[]; readonly times?: number }>> = {
+export const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | 'either' | 'all'; readonly of?: readonly string[]; readonly times?: number }>> = {
   added: { how: 'all', of: ['value', 'with'] },
   at: { how: 'value' },
   compare: { how: 'none' },
@@ -93,6 +93,23 @@ const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | '
   'date-test': { how: 'none' },
   'date-part': { how: 'none' },
   'date-days': { how: 'none' },
+  // The operations of 0211.
+  appended: { how: 'all', of: ['value', 'item'] },
+  // The first item with the key takes the fields.
+  changed: { how: 'all', of: ['value', 'with'] },
+  // A new field on each item is a number under a name of at most 64 letters.
+  computed: { how: 'value' },
+  // One event that lasts or repeats is listed for each day, up to the most items it makes.
+  'by-day': { how: 'all', of: ['value'], times: 1000 },
+  // One item's key is on each of its cells.
+  'share-cells': { how: 'all', of: ['value'], times: 1000 },
+  'date-at': { how: 'none' },
+  'date-gap': { how: 'none' },
+  now: { how: 'none' },
+  // Each item once, and one field of the one after it.
+  numbered: { how: 'all', of: ['value'], times: 2 },
+  'number-run': { how: 'none' },
+  'text-direction': { how: 'none' },
 };
 
 /** How often an answer may hold each thing: `value`, `args.<name>`, `words` typed in the card, and anything else `typed` there. */

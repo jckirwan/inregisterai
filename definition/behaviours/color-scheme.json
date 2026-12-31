@@ -1,0 +1,33 @@
+{
+  "name": "color-scheme",
+  "kind": "behaviour",
+  "purpose": "Holds the whole page to light or dark as choice says, or with auto to the reader's own setting, and leaves the choice on the device for a script in the page's head to read before first paint. Attach it to the control that makes the choice.",
+  "aliases": [
+    "dark-mode",
+    "theme-toggle",
+    "color-mode",
+    "appearance"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/color-scheme.ts"
+  },
+  "reads": {
+    "choice": {
+      "type": "string",
+      "enum": [
+        "light",
+        "dark",
+        "auto"
+      ],
+      "required": true,
+      "description": "The side the page is held to, or auto."
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "1.4.3",
+      "name": "Contrast (Minimum)",
+      "how": "Both sides of a brand are held to the same contrast floors by the check."
+    }
+  ]
+}

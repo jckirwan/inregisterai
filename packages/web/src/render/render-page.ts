@@ -1,3 +1,4 @@
+import { SECRET_MARK } from '../contract/controls.ts';
 import { constraintDays } from '../contract/days.ts';
 import { constraintMessage } from '../contract/messages.ts';
 import { drawRest, startsAtTop, steps } from './steps.ts';
@@ -209,7 +210,7 @@ const SECRET_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code'
 
 /** Is this a field whose value is a secret, or not the visitor's to see: a password, a hidden value or a one-time code? */
 export function isSecretField(input: Control): boolean {
-  if (input instanceof HTMLInputElement && (input.type === 'password' || input.type === 'hidden')) return true;
+  if (input.hasAttribute(SECRET_MARK) || (input instanceof HTMLInputElement && (input.type === 'password' || input.type === 'hidden'))) return true;
   const tokens = (input.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
   return tokens.some(token => SECRET_AUTOCOMPLETE.includes(token));
 }

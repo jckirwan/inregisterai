@@ -12,6 +12,7 @@ import { ownValue, setOwn } from '../own.ts';
 import { stableText } from './cache.ts';
 import { callOf } from './days.ts';
 import { VISITOR_SLICE } from './visitor.ts';
+import { writesOf, writtenPaths } from './store.ts';
 
 export interface Declared {
   readonly state: Readonly<Record<string, StateSlice>>;
@@ -94,8 +95,8 @@ function visitorReach(both: readonly Declared[], isVisitorCall: (call: string) =
   const all = both.flatMap(declared => Object.entries(declared.actions));
   const found = new Set<string>();
   for (const [name, action] of all) {
-    const paths = Object.keys(action.sets ?? {});
-    const passed = [...Object.values(action.sets ?? {}), ...(action.runs ?? []).flatMap(run => Object.values(run.with ?? {}))];
+    const paths = writtenPaths(action);
+    const passed = [...writesOf(action).map(([, value]) => value), ...(action.runs ?? []).flatMap(run => Object.values(run.with ?? {}))];
     const passesOn = paths.length > 0 || (action.runs ?? []).length > 0;
     if (paths.some(touches) || passed.flatMap(readFrom).some(touches) || (passesOn && action.call !== undefined && isVisitorCall(action.call))) found.add(name);
   }
@@ -109,7 +110,7 @@ function visitorReach(both: readonly Declared[], isVisitorCall: (call: string) =
       again = true;
     }
   }
-  const written = all.flatMap(([name, action]) => (found.has(name) ? Object.keys(action.sets ?? {}) : []));
+  const written = all.flatMap(([name, action]) => (found.has(name) ? writtenPaths(action) : []));
   return { actions: found, paths: [...theirs, ...written] };
 }
 

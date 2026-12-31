@@ -1,0 +1,33 @@
+{
+  "name": "reading-direction",
+  "kind": "behaviour",
+  "purpose": "Sets which way one part is read, apart from the page's language: left to right, right to left, or as the browser tells from its words.",
+  "aliases": [
+    "direction",
+    "dir",
+    "rtl",
+    "bidi"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/reading-direction.ts"
+  },
+  "reads": {
+    "way": {
+      "type": "string",
+      "enum": [
+        "ltr",
+        "rtl",
+        "auto"
+      ],
+      "required": true,
+      "description": "The direction of this part."
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "1.3.2",
+      "name": "Meaningful Sequence",
+      "how": "The order of the words and controls follows the direction the part is written in."
+    }
+  ]
+}

@@ -1038,6 +1038,8 @@ An action says which shared state it changes with `sets`, a map from a state pat
 - The value's shape must fit the state it is put in.
 - With a `call`, the state is set only after the call has worked.
 - A bind inside `sets` cannot use `via`.
+- A list of groups with a `key` may be edited instead, with `{ "$put": fields }`, `{ "$change": fields }` or `{ "$drop": key }`.
+- An action with a `call` may also edit lists in `before`, as the call is sent, and in `failed`, when it does not work, such as a note that says it is saving and then that it could not. Both read `args.` only ([0211](decisions/0211-more-named-operations-and-page-state.md)).
 
 No target writes code for any one action. Each carries out `call` and `sets` as written here.
 

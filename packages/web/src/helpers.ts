@@ -124,7 +124,7 @@ function sumOf(list: readonly unknown[], field: string): number {
 }
 
 /** What `join` may put between its parts, by name, so no page types one. */
-const SEPARATORS: Readonly<Record<string, string>> = { space: ' ', none: '', hyphen: '-', comma: ', ', slash: '/', dash: ' – ', dot: ' · ' };
+const SEPARATORS: Readonly<Record<string, string>> = { space: ' ', none: '', hyphen: '-', comma: ', ', slash: '/', dash: ' – ', dot: ' · ', colon: ':' };
 
 /** The numbers of a list, or of one field of its items when a field is named. What is not a number is left out (0178). */
 function numbersOf(list: readonly unknown[], field: string): readonly number[] {
@@ -135,10 +135,11 @@ function numbersOf(list: readonly unknown[], field: string): readonly number[] {
 /** The day of the week a week may be said to start on, from 0 for Sunday. */
 const WEEKDAYS: Readonly<Record<string, number>> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
 
-/** The days of the week or month that holds a day or a month (0178). */
+/** The days of the week or month that holds a day or a month (0178), a run of days, or the months, quarters or years (0211). */
 function daysOf(value: unknown, args: Readonly<Record<string, unknown>>, language: string): readonly { key: string; date: string; outside: boolean }[] {
   const month = readMonth(value);
-  const day = month === '' ? readDay(value) : `${month}-01`;
+  const written = typeof value === 'string' && /^\d{4}$/.test(value) ? `${value}-01-01` : value;
+  const day = month === '' ? (momentOf(written)?.day ?? '') : `${month}-01`;
   if (day === '') return [];
   // Some six weeks of days, each a little group.
   spend(200);
@@ -150,6 +151,22 @@ function daysOf(value: unknown, args: Readonly<Record<string, unknown>>, languag
       const date = addDays(from, index);
       return { key: date, date, outside: inside !== '' && monthOf(date) !== inside };
     });
+  if (args['of'] === 'days') return run(day, Math.min(MOST_SPAN, Math.max(0, Math.trunc(asNumber(args['count'])) || 0)), '');
+  const year = Number(day.slice(0, 4));
+  const starts = (of: number, at: number, outside = false): { key: string; date: string; outside: boolean } => {
+    const date = `${String(of).padStart(4, '0')}-${two(at)}-01`;
+    return { key: date, date, outside };
+  };
+  if (args['of'] === 'months') return Array.from({ length: 12 }, (_, index) => starts(year, index + 1));
+  if (args['of'] === 'quarters') return Array.from({ length: 4 }, (_, index) => starts(year, index * 3 + 1));
+  if (args['of'] === 'decade') {
+    const first = year - (year % 10);
+    // With whole, the year before and the year after too, so twelve fill a grid.
+    const whole = args['whole'] === true;
+    return Array.from({ length: whole ? 12 : 10 }, (_, index) => first + index - (whole ? 1 : 0))
+      .filter(one => one > 0 && one <= 9999)
+      .map(one => starts(one, 1, one < first || one > first + 9));
+  }
   if (args['of'] === 'week') return run(addDays(day, -before(day)), 7, '');
   if (args['of'] !== 'month') return [];
   const start = `${monthOf(day)}-01`;
@@ -277,8 +294,15 @@ function testOf(is: unknown, to: unknown): (held: unknown) => boolean {
       const holds = finder(wanted);
       return held => wanted === '' || holds(folded(held));
     }
+    case 'starts':
+    case 'ends': {
+      const wanted = folded(to).trim();
+      return held => wanted === '' || (is === 'starts' ? folded(held).startsWith(wanted) : folded(held).endsWith(wanted));
+    }
     case 'filled':
       return held => to !== true || (!missing(held) && held !== false);
+    case 'empty':
+      return held => to !== true || missing(held) || held === false;
     default:
       return () => false;
   }
@@ -318,6 +342,175 @@ function pageRuns(current: number, count: number, run: 4 | 5): { first: number[]
   return { first: [1], middle: [current - 1, current, current + 1], last: [count], gapStart: true, gapEnd: true };
 }
 
+/** The most pages `siblings` or `boundaries` may ask for beside a page or at an end. */
+const MOST_BESIDE = 10;
+
+/** As `pageRuns`, with so many pages beside the one shown and so many at each end (0211). The row keeps its width as the person moves. */
+function pageRunsBy(current: number, count: number, siblings: number, ends: number): ReturnType<typeof pageRuns> {
+  const range = (from: number, to: number): number[] => Array.from({ length: Math.max(0, to - from + 1) }, (_, index) => from + index);
+  const from = Math.max(Math.min(current - siblings, count - ends - siblings * 2 - 1), ends + 2);
+  const to = Math.min(Math.max(current + siblings, ends + siblings * 2 + 2), count - ends - 1);
+  const gapStart = from > ends + 2;
+  const gapEnd = to < count - ends - 1;
+  // Where only one page would be left out, the page itself is drawn and not a gap.
+  const middle = new Set([...(gapStart ? [] : [ends + 1]), ...range(from, to), ...(gapEnd ? [] : [count - ends])]);
+  return {
+    first: range(1, Math.min(ends, count)),
+    middle: [...middle].filter(page => page > ends && page <= count - ends).sort((one, other) => one - other),
+    last: range(Math.max(count - ends + 1, ends + 1), count),
+    gapStart,
+    gapEnd,
+  };
+}
+
+/** A count of pages a setting asks for, from 0 to `MOST_BESIDE`, or 1 when it is left out. */
+const beside = (value: unknown): number => (value === undefined || value === null ? 1 : Math.min(MOST_BESIDE, Math.max(0, Math.trunc(asNumber(value)) || 0)));
+
+/** A time of day as the standard form writes it, with or without seconds. */
+const CLOCK = /^(?:[01]\d|2[0-3]):[0-5]\d(?::[0-5]\d)?$/;
+
+/** A day and a time of day: the time is empty for a day alone. */
+interface Moment {
+  readonly day: string;
+  readonly time: string;
+}
+
+const two = (value: number): string => String(value).padStart(2, '0');
+
+/** The day and time a clock on the reader's wall shows. */
+const onTheWall = (at: Date): Moment => ({ day: `${String(at.getFullYear()).padStart(4, '0')}-${two(at.getMonth() + 1)}-${two(at.getDate())}`, time: `${two(at.getHours())}:${two(at.getMinutes())}:${two(at.getSeconds())}` });
+
+/**
+ * A day, or a moment such as `2026-12-07T09:30`, as the day and time the reader sees. A moment with a time zone is turned
+ * into the reader's own, as the date formatters show it. One with none is taken as written. Anything else is nothing.
+ */
+function momentOf(value: unknown): Moment | undefined {
+  if (typeof value !== 'string') return undefined;
+  if (readDay(value) !== '') return { day: value, time: '' };
+  const found = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)(?:\.\d+)?(Z|[+-]\d{2}:?\d{2})?$/.exec(value);
+  if (found === null) return undefined;
+  const [, day = '', time = '', zone] = found;
+  if (readDay(day) === '' || !CLOCK.test(time)) return undefined;
+  if (zone === undefined) return { day, time };
+  const at = new Date(value);
+  return Number.isNaN(at.getTime()) ? undefined : onTheWall(at);
+}
+
+/** A time of day with its seconds, so two can be compared as words. */
+const fullClock = (time: string): string => (time.length === 5 ? `${time}:00` : time);
+
+/** Whether one is before, the same as, or after another, as `is` asks. */
+function stands(one: string, other: string, is: unknown): boolean {
+  switch (is) {
+    case 'before':
+      return one < other;
+    case 'on-or-before':
+      return one <= other;
+    case 'same':
+      return one === other;
+    case 'on-or-after':
+      return one >= other;
+    case 'after':
+      return one > other;
+    default:
+      return false;
+  }
+}
+
+/** The seconds of a moment on the reader's wall. */
+function secondsOf({ day, time }: Moment): number {
+  const [year = 0, month = 1, date = 1] = day.split('-').map(Number);
+  const [hour = 0, minute = 0, second = 0] = time === '' ? [] : time.split(':').map(Number);
+  const at = new Date(2000, 0, 1, hour, minute, second);
+  at.setFullYear(year, month - 1, date);
+  return Math.round(at.getTime() / 1000);
+}
+
+const SECONDS_IN: Readonly<Record<string, number>> = { seconds: 1, minutes: 60, hours: 3600 };
+
+/** The most items a helper that makes a run of things gives. */
+const MOST_MADE = 1000;
+/** The most days one event of `by-day` runs for, and the most days and repeats looked at for one event. */
+const MOST_SPAN = 400;
+const MOST_LOOKED = 1000;
+
+/** The longest name `computed` gives a new field. */
+const MOST_NAME = 64;
+
+/** The items of a list each once for every day it is on, in the order of the days (0211). */
+function byDay(value: unknown, args: Readonly<Record<string, unknown>>): readonly Record<string, unknown>[] {
+  const from = nameOf(args['from'] ?? '');
+  const to = nameOf(args['to'] ?? '');
+  const every = nameOf(args['every'] ?? '');
+  const until = nameOf(args['until'] ?? '');
+  const first = readDay(args['first']);
+  const last = readDay(args['last']);
+  const out: Record<string, unknown>[] = [];
+  const items = listOf(value);
+  for (let index = 0; index < items.length && out.length < MOST_MADE; index += 1) {
+    const item = items[index];
+    const start = momentOf(fieldOf(item, from))?.day;
+    if (start === undefined) continue;
+    const end = momentOf(fieldOf(item, to))?.day ?? start;
+    const span = end > start ? Math.min(MOST_SPAN, daysBetween(start, end)) : 0;
+    const unit = nameOf(fieldOf(item, every) ?? '');
+    const repeats = unit === 'day' || unit === 'week' || unit === 'month' || unit === 'year';
+    // A repeat stops at its own last day, or else at the last day asked for. With neither it is listed once.
+    const own = momentOf(fieldOf(item, until))?.day ?? '';
+    const stop = own !== '' && (last === '' || own < last) ? own : last;
+    const key = keyOf(item) ?? String(index + 1);
+    const fields = typeof item === 'object' && item !== null ? fieldsOf(item).length : 0;
+    // Straight to the first repeat that can reach the days shown: a month is at most 31 days and a year 366.
+    const apart = unit === 'week' ? 7 : unit === 'month' ? 31 : unit === 'year' ? 366 : 1;
+    let turn = repeats && stop !== '' && first > start ? Math.max(0, Math.floor((daysBetween(start, first) - span) / apart)) : 0;
+    // What this one event may still look at.
+    let allowed = MOST_LOOKED;
+    for (; allowed > 0 && out.length < MOST_MADE; turn += 1) {
+      allowed -= 1;
+      spend(4);
+      const begins = !repeats || turn === 0 ? start : unit === 'month' ? addMonths(start, turn) : unit === 'year' ? addMonths(start, 12 * turn) : addDays(start, turn * apart);
+      if (turn > 0 && (begins > stop || readDay(begins) === '')) break;
+      for (let after = first > begins ? daysBetween(begins, first) : 0; after <= span && allowed > 0 && out.length < MOST_MADE; after += 1) {
+        allowed -= 1;
+        spend(1);
+        const day = addDays(begins, after);
+        if (last !== '' && day > last) break;
+        spend(8 + fields);
+        out.push({ ...(item as Record<string, unknown>), key: `${key}@${day}`, of: key, day });
+      }
+      if (!repeats || stop === '') break;
+    }
+  }
+  return out.sort((one, other) => String(one['day']).localeCompare(String(other['day'])));
+}
+
+/** A group as it is, or nothing. */
+const groupOf = (value: unknown): Readonly<Record<string, unknown>> | undefined => (typeof value === 'object' && value !== null && !Array.isArray(value) ? (value as Readonly<Record<string, unknown>>) : undefined);
+
+/** Cells shared out among the items of a list by their amounts, the largest remainders getting the cells left over. */
+function shareCells(value: unknown, args: Readonly<Record<string, unknown>>): readonly { key: string; item: string; place: number }[] {
+  const of = nameOf(args['of'] ?? '');
+  const count = args['count'] === undefined ? 100 : Math.min(MOST_MADE, Math.max(0, Math.trunc(asNumber(args['count'])) || 0));
+  const items = listOf(value);
+  const amounts = items.map(item => Math.max(0, numberOf(of === '' ? item : fieldOf(item, of)) ?? 0));
+  const total = amounts.reduce((sum, one) => sum + one, 0);
+  if (total <= 0 || !Number.isFinite(total)) return [];
+  const shares = amounts.map(amount => (amount / total) * count);
+  const cells = shares.map(Math.floor);
+  const left = count - cells.reduce((sum, one) => sum + one, 0);
+  const order = shares.map((share, index) => ({ index, over: share - Math.floor(share) })).sort((one, other) => other.over - one.over || one.index - other.index);
+  for (const { index } of order.slice(0, Math.max(0, left))) cells[index] = (cells[index] ?? 0) + 1;
+  spend(4 * count);
+  const out: { key: string; item: string; place: number }[] = [];
+  cells.forEach((many, index) => {
+    for (let at = 0; at < many; at += 1) out.push({ key: String(out.length + 1), item: keyOf(items[index]) ?? String(index + 1), place: index + 1 });
+  });
+  return out;
+}
+
+/** The scripts written from right to left. */
+const RIGHT_TO_LEFT: ReadonlySet<string> = new Set(['Adlm', 'Arab', 'Hebr', 'Nkoo', 'Rohg', 'Syrc', 'Thaa']);
+
 /**
  * The web's code for every helper the product ships. A site's own helper has none: it is steps, each one of these (0084).
  *
@@ -343,7 +536,8 @@ export const HELPERS = {
   // Words and numbers with a space, or a named separator, between them; a part left out or empty is skipped.
   join: (value, args) => {
     const between = nameOf(args['between'] ?? '');
-    const joined = [value, args['with'], args['then'], args['last']].map(words).filter(part => part !== '').join(Object.hasOwn(SEPARATORS, between) ? SEPARATORS[between] : ' ');
+    // A list is its items, each a part, so a list in one value is joined too.
+    const joined = [value, args['with'], args['then'], args['last']].flatMap(part => (Array.isArray(part) ? listOf(part).map(words) : [words(part)])).filter(part => part !== '').join(Object.hasOwn(SEPARATORS, between) ? SEPARATORS[between] : ' ');
     // The letters are kept and drawn too, so they count for more than being read.
     spend(8 * joined.length);
     return joined;
@@ -395,7 +589,8 @@ export const HELPERS = {
     spend(8 * base.length);
     // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
     const link = (page: number): { key: string; label: number; page: number; to: string } => ({ key: String(page), label: page, page, to: `${base}${page}` });
-    const runs = pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
+    const sized = args['siblings'] !== undefined || args['boundaries'] !== undefined;
+    const runs = sized && count > 0 ? pageRunsBy(current, count, beside(args['siblings']), beside(args['boundaries'])) : pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
       case 'first':
         return runs.first.map(link);
@@ -537,9 +732,13 @@ export const HELPERS = {
   },
   grouped: (value, args) => {
     const by = nameOf(args['by'] ?? '');
+    const part = args['part'];
     const groups = new Map<string, unknown[]>();
     for (const item of listOf(value)) {
-      const held = fieldOf(item, by);
+      const kept = fieldOf(item, by);
+      // By the day or the month of a moment, such as the day a message was sent.
+      const day = part === 'day' || part === 'month' ? (momentOf(kept)?.day ?? '') : '';
+      const held = part === 'day' ? day : part === 'month' ? day.slice(0, 7) : kept;
       // Each item is in one group, so a list or a group of fields is no name to group by.
       const key = missing(held) ? '' : nameOf(held);
       spend(1 + (key.length >> 6));
@@ -586,7 +785,14 @@ export const HELPERS = {
     if (!Number.isFinite(from) || !Number.isFinite(count) || from < 1 || count < 1) return [];
     return list.slice(from - 1, from - 1 + count);
   },
-  total: (value, args) => sumOf(listOf(value), nameOf(args['of'] ?? '')),
+  total: (value, args) => {
+    const of = nameOf(args['of'] ?? '');
+    const times = nameOf(args['times'] ?? '');
+    const list = listOf(value);
+    if (times === '') return sumOf(list, of);
+    spend(2 * list.length);
+    return list.reduce<number>((sum, item) => sum + (numberOf(of === '' ? item : fieldOf(item, of)) ?? 0) * (numberOf(fieldOf(item, times)) ?? 0), 0);
+  },
   at: (value, args) => {
     const key = args['key'];
     if (Array.isArray(value)) return listOf(value).find(item => keyOf(item) !== undefined && same(identity(item), identity(key))) ?? null;
@@ -654,28 +860,22 @@ export const HELPERS = {
     return readDay(unit === 'month' ? addMonths(day, by) : unit === 'year' ? addMonths(day, 12 * by) : addDays(day, unit === 'week' ? 7 * by : by));
   },
   'date-test': (value, args) => {
-    const day = readDay(value);
-    const than = readDay(args['than']);
-    if (day === '' || than === '') return false;
-    switch (args['is']) {
-      case 'before':
-        return day < than;
-      case 'on-or-before':
-        return day <= than;
-      case 'same':
-        return day === than;
-      case 'on-or-after':
-        return day >= than;
-      case 'after':
-        return day > than;
-      default:
-        return false;
-    }
+    const than = args['than'];
+    // Two times of day.
+    if (typeof value === 'string' && typeof than === 'string' && CLOCK.test(value) && CLOCK.test(than)) return stands(fullClock(value), fullClock(than), args['is']);
+    const one = momentOf(value);
+    const other = momentOf(than);
+    if (one === undefined || other === undefined) return false;
+    // With a time on only one of them, the days are compared.
+    const timed = one.time !== '' && other.time !== '';
+    return stands(timed ? `${one.day} ${fullClock(one.time)}` : one.day, timed ? `${other.day} ${fullClock(other.time)}` : other.day, args['is']);
   },
   'date-part': (value, args) => {
     const month = readMonth(value);
-    const day = readDay(value);
+    const moment = momentOf(value);
+    const day = moment?.day ?? '';
     const held = month === '' ? monthOf(day) : month;
+    const time = moment?.time ?? (typeof value === 'string' && CLOCK.test(value) ? value : '');
     switch (args['part']) {
       case 'year':
         return held.slice(0, 4);
@@ -683,17 +883,122 @@ export const HELPERS = {
         return held;
       case 'month-of-year':
         return held.slice(5);
+      case 'quarter':
+        return held === '' ? '' : String(Math.ceil(Number(held.slice(5)) / 3));
       case 'day':
         return day === '' ? '' : String(Number(day.slice(8)));
       case 'weekday':
         return day === '' ? '' : String(((weekdayOf(day) + 6) % 7) + 1);
       case 'week':
         return day === '' ? '' : String(isoWeek(day));
+      case 'date':
+        return day;
+      case 'time':
+        return time;
+      case 'hour':
+        return time === '' ? '' : String(Number(time.slice(0, 2)));
+      case 'minute':
+        return time === '' ? '' : String(Number(time.slice(3, 5)));
+      case 'second':
+        return time === '' ? '' : String(Number(time.slice(6, 8)));
       default:
         return '';
     }
   },
   'date-days': daysOf,
+  // The operations of 0211.
+  now: (_value, args) => {
+    const at = momentOf(args['at']) ?? onTheWall(new Date());
+    if (args['part'] === 'time') return at.time.slice(0, 5);
+    if (args['part'] === 'moment') return at.time === '' ? at.day : `${at.day}T${at.time.slice(0, 5)}`;
+    return at.day;
+  },
+  'date-at': (value, args) => {
+    const day = momentOf(value)?.day ?? '';
+    const time = args['time'];
+    if (day === '') return '';
+    return typeof time === 'string' && CLOCK.test(time) ? `${day}T${time}` : day;
+  },
+  'date-gap': (value, args) => {
+    const from = momentOf(value);
+    const to = momentOf(args['to']);
+    if (from === undefined || to === undefined) return 0;
+    if (args['unit'] === 'days') return daysBetween(from.day, to.day);
+    const size = SECONDS_IN[nameOf(args['unit'] ?? 'seconds')] ?? 1;
+    return Math.trunc((secondsOf(to) - secondsOf(from)) / size);
+  },
+  'number-run': (value, args) => {
+    const from = Math.trunc(asNumber(value));
+    const to = Math.trunc(asNumber(args['to']));
+    const step = Math.abs(Math.trunc(asNumber(args['step']))) || 1;
+    if (!Number.isSafeInteger(from) || !Number.isSafeInteger(to)) return [];
+    const count = Math.min(MOST_MADE, Math.floor(Math.abs(to - from) / step) + 1);
+    spend(4 * count);
+    const turn = to < from ? -step : step;
+    return Array.from({ length: count }, (_, index) => ({ key: String(from + index * turn), number: from + index * turn }));
+  },
+  appended: (value, args) => {
+    const list = listOf(value);
+    const item = groupOf(args['item']);
+    if (item === undefined) return [...list];
+    const keys = new Set(list.map(keyOf));
+    let key = keyOf(item);
+    for (let next = list.length + 1; key === undefined || key === '' || keys.has(key); next += 1) key = `new-${next}`;
+    spend(Object.keys(item).length);
+    return [...list, { ...item, key }];
+  },
+  changed: (value, args) => {
+    const list = listOf(value);
+    const fields = groupOf(args['with']);
+    const key = nameOf(args['key'] ?? '');
+    const at = fields === undefined || key === '' ? -1 : list.findIndex(item => keyOf(item) === key);
+    const out = [...list];
+    if (at < 0 || fields === undefined) return out;
+    const item = list[at] as Record<string, unknown>;
+    spend(fieldsOf(item).length + fieldsOf(fields).length);
+    out[at] = { ...item, ...fields, key: item['key'] };
+    return out;
+  },
+  'by-day': byDay,
+  computed: (value, args) => {
+    const first = nameOf(args['first'] ?? '');
+    const second = nameOf(args['second'] ?? '');
+    const asked = nameOf(args['as'] ?? '');
+    const as = asked !== '' && asked.length <= MOST_NAME ? asked : 'result';
+    const is = args['is'];
+    const list = listOf(value);
+    spend(4 * list.length);
+    return list.map(item => {
+      const one = numberOf(fieldOf(item, first));
+      const other = numberOf(fieldOf(item, second));
+      const group = groupOf(item);
+      if (group === undefined || one === undefined || other === undefined) return item;
+      const made = is === 'plus' ? one + other : is === 'minus' ? one - other : is === 'times' ? one * other : is === 'divided' ? (other === 0 ? 0 : one / other) : undefined;
+      if (made === undefined) return item;
+      spend(1 + fieldsOf(group).length);
+      return { ...group, [as]: made };
+    });
+  },
+  'share-cells': shareCells,
+  numbered: (value, args) => {
+    const list = listOf(value);
+    const next = nameOf(args['next'] ?? '');
+    return list.map((item, index) => {
+      const group = groupOf(item);
+      if (group === undefined) return item;
+      spend(4 + fieldsOf(group).length);
+      const following = next === '' ? undefined : fieldOf(list[index + 1], next);
+      return { ...group, place: index + 1, odd: index % 2 === 0, last: index === list.length - 1, ...(following === undefined ? {} : { next: following }) };
+    });
+  },
+  'text-direction': (value, _args, language) => {
+    const tag = typeof value === 'string' && value !== '' ? value : language;
+    try {
+      return RIGHT_TO_LEFT.has(new Intl.Locale(tag).maximize().script ?? '') ? 'rtl' : 'ltr';
+    } catch {
+      return 'ltr';
+    }
+  },
 } as const satisfies Readonly<Record<ShippedHelper, HelperCode>>;
 
 /** Whether a name is one of the site's own helpers (0084). A shipped name is always the product's. */
