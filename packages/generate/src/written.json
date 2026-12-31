@@ -2564,10 +2564,11 @@
      ],
      "aria-describedby": [
       [
+       "description"
+      ],
+      [
        "disabled",
-       "rank",
-       "reason",
-       "summary"
+       "reason"
       ]
      ],
      "aria-disabled": [
@@ -2692,7 +2693,7 @@
      "data-ir-made": "plain",
      "data-ir-missing": "plain",
      "data-ir-print": "plain",
-     "detail": "words",
+     "description": "words",
      "disabled": "plain",
      "group": "words",
      "icon": "plain",
@@ -2800,9 +2801,11 @@
     "needs": {
      "aria-describedby": [
       [
+       "description"
+      ],
+      [
        "disabled",
-       "reason",
-       "summary"
+       "reason"
       ]
      ],
      "aria-disabled": [
