@@ -9,7 +9,7 @@ export type { ContentPicture } from './pictures.ts';
 const FIT_SCREEN = 'ir:mx-auto ir:max-h-[calc(100dvh-var(--space-5)*2-var(--space-3)*3-var(--spacing-ir-tap))] ir:w-auto ir:max-w-full ir:object-contain';
 
 /** A turn and a mirroring move only what is drawn, never the room it keeps. */
-const TURNS: Readonly<Record<string, string>> = { right: 'ir:rotate-90', half: 'ir:rotate-180', left: 'ir:-rotate-90' };
+const TURNS: Readonly<Record<string, string>> = { quarter: 'ir:rotate-90', half: 'ir:rotate-180', 'three-quarters': 'ir:rotate-270' };
 const FLIPS: Readonly<Record<string, string>> = { across: 'ir:-scale-x-100', down: 'ir:-scale-y-100', both: 'ir:-scale-100' };
 
 const PLACES = ['center', 'top', 'bottom', 'start', 'end', 'top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;

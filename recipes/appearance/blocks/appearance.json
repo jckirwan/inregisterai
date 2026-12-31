@@ -33,7 +33,7 @@
               "value": "@local.choice",
               "label": "@text.label",
               "when": "@local.awake",
-              "behaviours": [{ "color-scheme": { "choice": "@local.choice" } }],
+              "behaviours": [{ "colour-scheme": { "choice": "@local.choice" } }],
               "on change": { "set": { "local.choice": "@event.value" } },
               "children": [
                 { "option": { "value": "auto", "label": "@text.auto" } },

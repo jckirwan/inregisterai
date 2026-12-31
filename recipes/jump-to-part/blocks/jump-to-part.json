@@ -8,7 +8,7 @@
     "scroll-to-message"
   ],
   "props": {
-    "key?": {
+    "entry?": {
       "type": "string",
       "description": "The key of the entry to show."
     },
@@ -56,7 +56,7 @@
               "behaviours": [
                 {
                   "scroll-to": {
-                    "key": "@props.key",
+                    "key": "@props.entry",
                     "keeps": true
                   }
                 }

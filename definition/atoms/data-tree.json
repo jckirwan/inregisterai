@@ -49,7 +49,7 @@
       "values": {},
       "description": "A JSON object, shown as a tree of its keys and values. Text of JSON works too."
     },
-    "window?": {
+    "longrows?": {
       "type": "boolean",
       "description": "Only the rows near what is seen are on the page, for a tree of thousands. Keys and typing still reach every row. Find in page finds only the rows on the page. Rows layout only. Give the tree a boxheight or let the page scroll."
     },
@@ -96,7 +96,6 @@
       "description": "The name the chosen or ticked values are sent under, and the field's name on the page."
     },
     "required?": "boolean",
-    "invalid?": "boolean",
     "readonly?": { "type": "boolean", "description": "Rows can be opened and read, and nothing changed." },
     "disabled?": {
       "type": "boolean",

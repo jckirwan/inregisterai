@@ -1,4 +1,4 @@
-import { rowAt } from '../blocks/windowed.ts';
+import { rowAt } from '../blocks/row-places.ts';
 import { choicesOf, type Behaviour, type Item } from './behaviour.ts';
 
 /**

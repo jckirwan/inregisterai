@@ -27,8 +27,8 @@
       "description": "What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or, on a ring or an arc, nothing."
     },
     "finish?": {
-      "enum": ["flat", "stripes", "flowing", "gloss", "shine"],
-      "description": "How a bar's fill is drawn. Flat, the default, diagonal stripes, stripes that move, a still gloss, or a shine that sweeps along it. Nothing moves for a person who asked for less motion, or once the bar is full."
+      "enum": ["flat", "stripes", "gloss"],
+      "description": "How a bar's fill is drawn. Flat, the default, diagonal stripes, or a still gloss. A meter is a reading, so nothing on it moves."
     },
     "upright?": {
       "type": "boolean",

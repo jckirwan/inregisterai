@@ -11,7 +11,7 @@ Rebuilding the choice and colour parts of other kits from config fell short in m
 
 - A radio and a checkbox take looks (card, chip, and for a radio swatch and outline), a place for the box, a symbol in its place (`markicon`), and a chosen tone. A radio's symbols can fill up to the chosen one and can be halves. Each half is at least 24px wide. A chosen one is always told by a shape or an edge as well as by colour.
 - A switch takes words in its track, a symbol on its knob and two more ways to draw the knob.
-- What Enter does is a closed choice: a box may ignore it, a switch may send its form.
+- What Enter does (`onenter`) is a closed choice: a box may ignore it, a switch may send its form.
 - A choice that is off is left out of its form, as a native disabled box is.
 - A new atom, `colour-panel`, holds the area, the sliders, the typed value, the screen's eye dropper and ready swatches. It costs nothing to a page that does not use it. `colour-field` stays the browser's own control.
 

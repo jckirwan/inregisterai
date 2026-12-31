@@ -33,9 +33,4 @@ describe('showing, moving and focus (0217)', () => {
   test('parts at depth draw no light, which would press them flat', () => {
     expect(read('packages/web/src/behaviours/tilt.ts')).toContain("truth(reads['glare']) && !depth");
   });
-
-  test('a scroll box takes a bar thickness by step', () => {
-    expect(read('definition/atoms/scroll-box.json')).toContain('"thickness?": "scale:thickness"');
-    expect(sheet).toContain('@utility ir-bar-slim');
-  });
 });

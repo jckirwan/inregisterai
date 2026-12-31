@@ -1,15 +1,16 @@
 {
-  "name": "color-scheme",
+  "name": "colour-scheme",
   "kind": "behaviour",
   "purpose": "Holds the whole page to light or dark as choice says, or with auto to the reader's own setting, and leaves the choice on the device for a script in the page's head to read before first paint. Attach it to the control that makes the choice.",
   "aliases": [
+    "color-scheme",
     "dark-mode",
     "theme-toggle",
     "color-mode",
     "appearance"
   ],
   "targets": {
-    "web": "../../packages/web/src/behaviours/color-scheme.ts"
+    "web": "../../packages/web/src/behaviours/colour-scheme.ts"
   },
   "reads": {
     "choice": {

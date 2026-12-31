@@ -1,4 +1,4 @@
-import { CODE_CLASSES, colourCode, isCodeLanguage, type CodePart } from '../code-colour.ts';
+import { CODE_CLASSES, held, isCodeLanguage, loadColour, type CodePart } from '../code-colour-load.ts';
 import { compareText, type ChangedPart } from '../compare-text.ts';
 import { IrBlock, reflect } from './base.ts';
 
@@ -103,11 +103,14 @@ export class IrCodeSample extends IrBlock {
     code.className = 'ir:font-ir-code';
     const written = this.getAttribute('code') ?? '';
     const language = this.getAttribute('language');
-    const colour = isCodeLanguage(language) ? (text: string) => colourCode(text, language) : (text: string): CodePart[] => [{ text }];
+    const coloured = isCodeLanguage(language) ? held.colour : undefined;
+    // Plain until the colouring is here, then drawn again.
+    if (isCodeLanguage(language) && coloured === undefined) loadColour(() => this.redraw());
+    const colour = coloured !== undefined && isCodeLanguage(language) ? (text: string) => coloured.colourCode(text, language) : (text: string): CodePart[] => [{ text }];
     const before = this.getAttribute('was');
     const lined = before !== null || ['linenumbers', 'marked', 'added', 'removed'].some(name => this.hasAttribute(name));
     if (!lined) {
-      if (isCodeLanguage(language)) this.fillWith(code, colour(written).map(part => this.#part(part)));
+      if (coloured !== undefined) this.fillWith(code, colour(written).map(part => this.#part(part)));
       else this.setText(code, written);
       return;
     }

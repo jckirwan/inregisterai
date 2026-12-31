@@ -6,7 +6,7 @@
  * again. Pasted and dropped content is read as plain text only, so nothing from outside is ever markup.
  */
 import { isSafeAddress } from '../address.ts';
-import { isCodeLanguage } from '../code-colour.ts';
+import { isCodeLanguage } from '../code-colour-load.ts';
 import { drawBlocks } from './rich-editor-draw.ts';
 import { deleteRange, empty, hasMark, insertText, lengthOf, marksAt, mergeBack, ordered, setKind, setLink, setMark, shiftDepth, splitBlock, textOf, tidy, toValue, type Block, type Changed, type Place, type Run, type TextBlock, type TextKind } from './rich-model.ts';
 import { isStep, type MarkName } from './rich-marks.ts';

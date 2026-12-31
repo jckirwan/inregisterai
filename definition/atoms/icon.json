@@ -39,10 +39,7 @@
       "description": "What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none."
     },
     "round?": "scale:radius",
-    "line?": {
-      "enum": ["thin", "regular", "thick"],
-      "description": "How thick the symbol's lines are, against the brand's --icon-line. The default is regular."
-    },
+    "thickness?": "scale:thickness",
     "turn?": {
       "enum": ["none", "quarter", "half", "three-quarters"],
       "description": "Draws the symbol turned by that much. The default is none."

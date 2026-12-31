@@ -5026,6 +5026,15 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 .ir-icon-line-thin svg {
   stroke-width: calc(var(--icon-line) * 0.75);
 }
+.ir-icon-line-hairline svg {
+  stroke-width: calc(var(--icon-line) * 0.5);
+}
+.ir-icon-line-heavy svg {
+  stroke-width: calc(var(--icon-line) * 2);
+}
+.ir-icon-line-own svg {
+  stroke-width: var(--ir-thickness);
+}
 .ir-icon-line-thick svg {
   stroke-width: calc(var(--icon-line) * 1.5);
 }
@@ -5217,27 +5226,6 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 @media (forced-colors: active) {
   [data-ir-burger] > i::before {
     background: ButtonText;
-  }
-}
-
-/*
- * The browser's own bar drawn slim, at a thickness a step names (`thickness` on a scroll box). A browser that draws no such
- * bar keeps its thin one.
- */
-@utility ir-bar-slim {
-  @supports selector(::-webkit-scrollbar) {
-    &::-webkit-scrollbar {
-      inline-size: var(--ir-thickness, var(--meter-height));
-      block-size: var(--ir-thickness, var(--meter-height));
-    }
-    &::-webkit-scrollbar-thumb {
-      border-radius: 99px;
-      background: var(--color-muted);
-    }
-  }
-  @supports not selector(::-webkit-scrollbar) {
-    scrollbar-width: thin;
-    scrollbar-color: var(--color-muted) transparent;
   }
 }
 

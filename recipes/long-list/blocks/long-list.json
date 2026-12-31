@@ -2,7 +2,7 @@
   "name": "long-list",
   "level": "block",
   "kind": "composition",
-  "purpose": "A long run of rows in a box that scrolls, drawing only those near the screen. Give it the rows. It is made of a scroll box and a stack with the skip-rows behaviour.",
+  "purpose": "A long run of rows in a box that scrolls, drawing only those near the screen. Give it the rows. It is made of a scroll box and a stack with the skip-offscreen behaviour.",
   "aliases": ["virtual-scroller", "windowed-rows"],
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the box." } },
   "slots": ["rows"],
@@ -10,7 +10,7 @@
     {
       "scroll-box": {
         "label": "@text.label",
-        "children": [{ "stack": { "gap": 1, "behaviours": ["skip-rows"], "children": [{ "outlet": "rows" }] } }]
+        "children": [{ "stack": { "gap": 1, "behaviours": [{ "skip-offscreen": { "rows": true } }], "children": [{ "outlet": "rows" }] } }]
       }
     }
   ]

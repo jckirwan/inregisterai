@@ -353,12 +353,12 @@ export abstract class IrTick extends IrBlock {
 
   readonly #entered = new WeakSet<HTMLInputElement>();
 
-  /** What Enter does (`enter`): a box may leave its form alone, and a switch may send it as a text field does. */
+  /** What Enter does (`onenter`): a box may leave its form alone, and a switch may send it as a text field does. */
   #enter(input: HTMLInputElement): void {
-    if (this.#entered.has(input) || !this.hasAttribute('enter')) return;
+    if (this.#entered.has(input) || !this.hasAttribute('onenter')) return;
     this.#entered.add(input);
     input.addEventListener('keydown', event => {
-      if (event.key === 'Enter' && this.getAttribute('enter') === 'nothing') event.preventDefault();
+      if (event.key === 'Enter' && this.getAttribute('onenter') === 'nothing') event.preventDefault();
     });
   }
 

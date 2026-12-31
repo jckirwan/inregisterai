@@ -12,7 +12,7 @@ video player, and nothing could print a part or save a file.
 
 ## Decision
 
-1. **`slides` takes more settings:** `perview`, `loop`, `down`, `effect`, `speed`, `stay` and `tabs`. `previous`, `next` and
+1. **`slides` takes more settings:** `perview`, `loop`, `down`, `effect`, `pace`, `stay` and `tabs`. `previous`, `next` and
    `play` may be left out. Without both buttons there is no swipe, and without `play` nothing moves by itself.
 2. **Five behaviours:** `scroll-strip`, `marquee`, `reveal`, `save-file` and `print-part`, each used by a recipe.
 3. **One atom, `embed`,** frames another site's content. Its address is `https:` on a host listed in `frameHosts` in

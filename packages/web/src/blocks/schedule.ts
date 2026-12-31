@@ -89,7 +89,7 @@ const EVENT =
  * from each in a timeline or days view, and it moves when they do.
  */
 export class IrSchedule extends IrBlock {
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'size', 'follows', 'boxheight', 'cut'] as const;
+  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -106,7 +106,7 @@ export class IrSchedule extends IrBlock {
   declare now: string;
   declare hourcycle: string;
   declare headlook: string;
-  declare size: string;
+  declare hourheight: string;
   declare follows: string;
   declare boxheight: string;
   declare cut: string;
@@ -315,7 +315,7 @@ export class IrSchedule extends IrBlock {
     const [from, to] = this.#hours();
     const step = this.#minutes();
     const edit = this.flag('edit');
-    const tall = SIZES[this.choice('size', ['regular', 'large', 'xlarge'] as const, 'regular')];
+    const tall = SIZES[this.choice('hourheight', ['regular', 'large', 'xlarge'] as const, 'regular')];
     const items = this.#items();
     const part = <K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, mark: string): HTMLElementTagNameMap[K] => {
       let found = parent.querySelector<HTMLElement>(`:scope > [data-ir-part="${mark}"]`);

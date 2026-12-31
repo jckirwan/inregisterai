@@ -9,14 +9,14 @@ export const SELECTION_EVENT = 'ir-selection';
 
 /**
  * `ir-rich-text-editor`: formatted text a person types. Props: `value` (the same structured value `rich-text` draws, never
- * markup), `size`, `readonly`, `disabled` with `reason`, `required`, `invalid`, `boxheight` and `labelunseen`. Text slots:
+ * markup), `size`, `readonly`, `disabled` with `reason`, `required`, `boxheight` and `labelunseen`. Text slots:
  * `label`, `placeholder` and `error`. Event: `change` with `{ value }`.
  *
  * Buttons format it through the behaviour `format-text`. The editing code is loaded the first time an editor is on a page;
  * until then the words are shown and cannot be typed in. Tab leaves the box, as it leaves any field.
  */
 export class IrRichTextEditor extends IrBlock {
-  static readonly observedAttributes = ['value', 'size', 'readonly', 'disabled', 'reason', 'required', 'invalid', 'boxheight', 'labelunseen', 'label', 'placeholder', 'error'] as const;
+  static readonly observedAttributes = ['value', 'size', 'readonly', 'disabled', 'reason', 'required', 'boxheight', 'labelunseen', 'label', 'placeholder', 'invalid'] as const;
 
   #value: unknown;
   #blocks: Block[] | undefined;
@@ -88,7 +88,8 @@ export class IrRichTextEditor extends IrBlock {
     this.setText(label, this.getAttribute('label') ?? '');
 
     const off = this.flag('disabled');
-    const invalid = this.flag('invalid');
+    const words = this.getAttribute('invalid') ?? '';
+    const invalid = words !== '';
     const size = this.looks(['size']);
     const tall = this.space(['boxheight']);
     surface.setAttribute('role', 'textbox');
@@ -104,7 +105,6 @@ export class IrRichTextEditor extends IrBlock {
     this.pass(surface, 'data-ir-placeholder', this.getAttribute('placeholder'));
     surface.className = `ir:ir-focus ir:ir-rich-surface ir:flex ir:min-h-ir-area ir:min-w-0 ir:flex-col ir:gap-ir-3 ir:rounded-ir-control ir:bg-ir-surface ir:p-ir-3 ir:font-ir-body ir:text-start ir:wrap-anywhere ${size === '' ? 'ir:text-ir-size-body' : size} ${off ? 'ir:text-[color:var(--color-disabled)]' : 'ir:text-ir-ink'} ${tall === '' ? '' : `ir:overflow-y-auto ir:h-(--ir-box-height) ${tall}`} ${invalid ? 'ir:ir-rich-invalid' : ''}`;
 
-    const words = invalid ? (this.getAttribute('error') ?? '') : '';
     error.hidden = words === '';
     error.className = words === '' ? '' : 'ir:font-ir-body ir:text-ir-size-small ir:text-[color:var(--color-danger)]';
     this.setText(error, words);

@@ -1,4 +1,5 @@
 import { inline } from './inline.ts';
+import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { drawIcon, stepIcon } from './icons.ts';
@@ -17,7 +18,8 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
 };
 
 const TURNS: Readonly<Record<string, string>> = { quarter: 'ir:rotate-90', half: 'ir:rotate-180', 'three-quarters': 'ir:rotate-270' };
-const LINES: Readonly<Record<string, string>> = { thin: 'ir-icon-line-thin', thick: 'ir-icon-line-thick' };
+/** The thickness steps, each a share of the brand's --icon-line. A step a site added is a length, and is the line itself. */
+const LINES: Readonly<Record<string, string>> = { hairline: 'ir-icon-line-hairline', thin: 'ir-icon-line-thin', regular: '', thick: 'ir-icon-line-thick', heavy: 'ir-icon-line-heavy' };
 
 /**
  * `ir-icon`: a small symbol. Props: `name`, `tone`, `iconsize`, `icontone`, `framed`, `wash`, `fill`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
@@ -28,7 +30,7 @@ const LINES: Readonly<Record<string, string>> = { thin: 'ir-icon-line-thin', thi
  * `iconsize` and `icontone` are steps of the icon and tone scales for this one use: a smaller symbol, or one in a quieter colour such as the muted tone. A step of the tone scale is held readable on the brand's surfaces.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'fill', 'cardhover', 'washedge', 'boxwidth', 'round', 'motion', 'turn', 'line'] as const;
+  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'fill', 'cardhover', 'washedge', 'boxwidth', 'round', 'motion', 'turn', 'thickness'] as const;
 
   declare label: string;
   declare name: string;
@@ -68,7 +70,8 @@ export class IrIcon extends IrBlock {
     // What moves, how far it is turned and how thick its lines are, each a named step (0201).
     const motion = this.getAttribute('motion') ?? '';
     const turned = TURNS[this.getAttribute('turn') ?? ''] ?? '';
-    const line = LINES[this.getAttribute('line') ?? ''] ?? '';
+    const step = this.scaleStep('thickness', '');
+    const line = step === '' ? '' : (ownValue(LINES, step) ?? `ir-icon-line-own ${this.space(['thickness'])}`);
     const name = this.getAttribute('name') || look?.icon || 'info';
     const swapped = motion === 'swap' && this.#drawn !== undefined && this.#drawn !== name;
     this.#drawn = name;

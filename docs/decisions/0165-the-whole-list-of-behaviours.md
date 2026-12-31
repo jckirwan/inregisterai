@@ -141,7 +141,7 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `scroll-to-top` | A button goes back to the top of the page |
 | Behaviour `within-count` | A page past the end of a list goes back to the last one |
 | Behaviour `watch-value` | A composition sets its own value from one the page hands it, or once it wakes in the browser |
-| Behaviour `color-scheme` | The page is held to light or dark by a choice kept on the device |
+| Behaviour `colour-scheme` | The page is held to light or dark by a choice kept on the device |
 | Behaviour `reading-direction` | One part is read left to right or right to left |
 | Behaviour `focus-place` | Focus can rest on a part, and keys can move it there |
 | Behaviour `one-track` | Several sliders share one track, filled between ([0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md)) |
@@ -159,8 +159,6 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `watch-in-view` | The page is told a part came into view, in the recipe `load-at-end` ([0208](0208-rows-parts-joined-and-scrolling-to-a-place.md)) |
 | Behaviour `watch-width` | The page is told whether the screen is narrow, in the recipe `narrow-watch` ([0208](0208-rows-parts-joined-and-scrolling-to-a-place.md)) |
 | Behaviour `grid-list` | Rows with their own controls are one stop for Tab, and a row says whether it is selected ([0197](0197-lists-say-more-and-take-more-keys.md)) |
-| Behaviour `skip-rows` | The rows of a long list are not drawn while off screen ([0197](0197-lists-say-more-and-take-more-keys.md)) |
-| Behaviour `scroll-step` | A button scrolls a box toward its start or end ([0197](0197-lists-say-more-and-take-more-keys.md)) |
 | Behaviour `unfold-cut` | A button unfolds cut words or content, and is drawn only when something is cut ([0210](0210-text-code-marks-and-an-editor.md)) |
 | Behaviour `tell-pointed` | A note for the choice pointed at or in focus, in the recipe `noted-stars` ([0214](0214-fields-and-choices-second-round.md)) |
 

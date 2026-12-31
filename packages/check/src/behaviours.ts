@@ -199,7 +199,7 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
     }
     checkFit(visit, atom, use, behaviour, here, out);
     checkKept(card.name, use, behaviour, here, out);
-    if (behaviour.name === 'skip-offscreen') checkSkipped(visit, atom, here, out);
+    if (behaviour.name === 'skip-offscreen' && ownValue(use.with, 'rows') !== true) checkSkipped(visit, atom, here, out);
     if (behaviour.name === 'hold-together') checkHeldTogether(visit, atom, here, out);
     if (behaviour.name === 'open-by-itself') checkByItself(visit, use, here, out);
     // IR152: one owner per key and per ARIA attribute, on one atom.

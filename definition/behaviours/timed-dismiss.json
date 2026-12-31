@@ -6,7 +6,7 @@
   "targets": { "web": "../../packages/web/src/behaviours/timed-dismiss.ts" },
   "reads": {
     "active": { "type": "boolean", "required": true, "description": "Whether the atom is shown, and its clock running." },
-    "stay": { "type": "string", "enum": ["normal", "long", "longer", "until-closed"], "description": "How long it stays: the brand's --notice-time, twice it, three times it, or until it is closed. Left out, normal." },
+    "stay": { "type": "string", "enum": ["regular", "long", "longer", "until-closed"], "description": "How long it stays: the brand's --notice-time, twice it, three times it, or until it is closed. Left out, regular." },
     "of": { "type": "string", "description": "What is being read, such as the message. When it changes, the time begins again." },
     "paused": { "type": "boolean", "description": "Holds the clock, such as from a Pause button." },
     "counted": { "type": "boolean", "description": "Raises tick as the clock begins and then each second, for a bar or a ring that runs down." }

@@ -2,16 +2,9 @@
  * Splits code into coloured parts, by language. It reads, and draws nothing: every part is set as plain words by whoever
  * draws it, so nothing in the code can become markup. It is a small reader, not a parser: a part it does not know stays plain.
  */
-export const CODE_LANGUAGES = ['javascript', 'typescript', 'json', 'css', 'html', 'shell', 'python', 'sql'] as const;
-export type CodeLanguage = (typeof CODE_LANGUAGES)[number];
+import type { CodeKind, CodeLanguage, CodePart } from './code-colour-load.ts';
 
-/** What a part is: each takes its own brand setting, such as `--code-keyword`. Plain words have none. */
-export type CodeKind = 'keyword' | 'string' | 'number' | 'comment' | 'name';
-
-export interface CodePart {
-  readonly text: string;
-  readonly kind?: CodeKind;
-}
+export { CODE_CLASSES, CODE_LANGUAGES, isCodeLanguage, type CodeKind, type CodeLanguage, type CodePart } from './code-colour-load.ts';
 
 const JS = 'as async await break case catch class const continue debugger default delete do else export extends false finally for from function if import in instanceof let new null of return static super switch this throw true try typeof undefined var void while with yield';
 const KEYWORDS: Readonly<Record<CodeLanguage, string>> = {
@@ -43,8 +36,6 @@ const PATTERNS: Readonly<Record<CodeLanguage, readonly [string, string, string, 
   sql: [String.raw`--[^\n]*|\/\*[\s\S]*?(?:\*\/|$)`, `${DOUBLE}|${SINGLE}`, NUMBER, String.raw`[A-Za-z_]\w*`],
 };
 
-export const isCodeLanguage = (value: unknown): value is CodeLanguage => (CODE_LANGUAGES as readonly unknown[]).includes(value);
-
 /** The code as parts, in order. Put together, their words are the code. */
 export function colourCode(code: string, language: CodeLanguage): CodePart[] {
   const [comment, string, number, word] = PATTERNS[language];
@@ -72,6 +63,3 @@ export function colourCode(code: string, language: CodeLanguage): CodePart[] {
   if (at < code.length) parts.push({ text: code.slice(at) });
   return parts;
 }
-
-/** The class that gives each kind its brand colour. Written out whole, so the stylesheet's scan finds each one. */
-export const CODE_CLASSES: Readonly<Record<CodeKind, string>> = { keyword: 'ir-code-keyword', string: 'ir-code-string', number: 'ir-code-number', comment: 'ir-code-comment', name: 'ir-code-name' };

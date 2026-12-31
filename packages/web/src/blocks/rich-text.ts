@@ -1,5 +1,5 @@
 import { isSafeAddress } from '../address.ts';
-import { CODE_CLASSES, colourCode, isCodeLanguage, type CodeLanguage } from '../code-colour.ts';
+import { CODE_CLASSES, held, isCodeLanguage, loadColour, type CodeLanguage } from '../code-colour-load.ts';
 import { markedWords, type Marks } from './rich-marks.ts';
 import { IrBlock } from './base.ts';
 import { stepIcon } from './icons.ts';
@@ -132,17 +132,22 @@ function codeBlock(code: string, language: unknown): Node {
   frame.className = 'ir:ir-focus ir:ir-frame-rule ir:max-w-full ir:overflow-x-auto ir:rounded-ir-card ir:bg-ir-highlight ir:p-ir-4 ir:text-start ir:font-ir-code ir:text-ir-size-small ir:leading-relaxed ir:text-ir-ink';
   const lines = document.createElement('code');
   lines.className = 'ir:font-ir-code';
+  lines.textContent = code;
   if (isCodeLanguage(language)) {
-    for (const part of colourCode(code, language)) {
-      if (part.kind === undefined) lines.append(part.text);
-      else {
+    const paint = (): void => {
+      // Text typed since it was asked for is left as it is.
+      if (held.colour === undefined || lines.textContent !== code) return;
+      lines.replaceChildren(...held.colour.colourCode(code, language).map(part => {
+        if (part.kind === undefined) return document.createTextNode(part.text);
         const span = document.createElement('span');
         span.className = CODE_CLASSES[part.kind];
         span.textContent = part.text;
-        lines.append(span);
-      }
-    }
-  } else lines.textContent = code;
+        return span;
+      }));
+    };
+    if (held.colour !== undefined) paint();
+    else loadColour(paint);
+  }
   frame.append(lines);
   return frame;
 }

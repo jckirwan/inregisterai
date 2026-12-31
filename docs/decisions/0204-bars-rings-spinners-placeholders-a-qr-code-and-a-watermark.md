@@ -11,7 +11,7 @@ Rebuilding what other kits show, from settings alone, fell short on how thick a 
 ## Decision
 
 - **`thickness` is a scale**: `hairline`, `thin`, `regular`, `thick`, `heavy`. Regular is `--meter-height`. `progress`, `meter`, `busy` and `divider` take it. A block with no step is as before. The steps need not rise with a brand's `--meter-height`, so no brand that sets it is refused.
-- **`progress` and `meter`** take `tone`, `round`, `track`, `finish` and `upright`. A finish or an upright bar is drawn by the block, with the browser's element kept, unseen, for a screen reader. Only `translate` moves, not for a person who asked for less motion, and not once the bar is full.
+- **`progress` and `meter`** take `tone`, `round`, `track`, `finish` and `upright`. A meter is a reading, so its finishes are the still ones: nothing on it moves. A finish or an upright bar is drawn by the block, with the browser's element kept, unseen, for a screen reader. Only `translate` moves, not for a person who asked for less motion, and not once the bar is full.
 - **A ring takes `sections`**, on up to four rings one inside another, each in a data colour. A reading is a mark across them. A screen reader hears each name and figure, so colour is not the only carrier there. To the eye, the words or list beside it say which is which. It also takes `sweep`, and `size`, `weight`, `numbertone` and `wordsplace` for its words.
 - **`busy`** takes `look` (`ring`, `dots`, `bars`, `square`), `thickness` and `track`. **`placeholder`** takes `round`, `wash`, `motion` and the shape `cover`.
 - **A data colour as the line of a bar, a ring or a spinner needs 3 to 1**, as a shape does, not the 4.5 of words (IR513).
