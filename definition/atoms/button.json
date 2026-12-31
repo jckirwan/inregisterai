@@ -228,7 +228,11 @@
       "why": "One gives the button room and the other takes all of it away."
     },
     { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
-    { "if": "icontone", "needs": ["icon", "expands"], "why": "It colours an icon, or the arrow of a button that opens a box, so it needs one of them." },
+    {
+      "if": "icontone",
+      "needs": ["icon", "expands"],
+      "why": "It colours an icon, or the arrow of a button that opens a box, so it needs one of them."
+    },
     {
       "if": "wash",
       "refuses": "tone",
