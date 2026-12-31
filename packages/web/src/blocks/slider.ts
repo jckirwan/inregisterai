@@ -21,7 +21,7 @@ function placeAlong(part: HTMLElement, share: number, upright: boolean): void {
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
 export class IrSlider extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth', 'valuewhen', 'reversed', 'nofill', 'fillfrom'] as const;
 
   declare field: string;
   declare name: string;
@@ -59,7 +59,37 @@ export class IrSlider extends IrInputField {
     const max = input.max === '' ? 100 : Number(input.max);
     const share = max > min ? ((input.valueAsNumber - min) / (max - min)) * 100 : 0;
     input.style.setProperty('--ir-fill', `${Number.isFinite(share) ? share : 0}%`);
+    this.#paintFill(input, share);
     this.#tell(input);
+  }
+
+  #painted = false;
+
+  /** No filled part (`nofill`), or one that runs from another value to the thumb (`fillfrom`). A slider with neither is left as it is. */
+  #paintFill(input: HTMLInputElement, share: number): void {
+    const bare = this.flag('nofill');
+    const from = this.count('fillfrom');
+    if (!bare && from === undefined) {
+      if (this.#painted) {
+        input.style.removeProperty('--ir-paint');
+        input.style.removeProperty('--ir-range');
+        this.#painted = false;
+      }
+      return;
+    }
+    this.#painted = true;
+    input.style.setProperty('--ir-range', 'transparent');
+    if (bare) return void input.style.setProperty('--ir-paint', 'var(--slider-rail)');
+    const start = this.#share(input, from as number) * 100;
+    const [low, high] = [Math.min(start, share), Math.max(start, share)];
+    const fill = this.flag('disabled') ? 'var(--color-disabled)' : 'var(--color-action)';
+    input.style.setProperty('--ir-paint', `linear-gradient(var(--ir-way, to right), var(--slider-rail) ${low}%, ${fill} ${low}%, ${fill} ${high}%, var(--slider-rail) ${high}%)`);
+  }
+
+  /** Where a part beside the track stands for a value: from the other end when the line is reversed. */
+  #along(input: HTMLInputElement, value: number): number {
+    const share = this.#share(input, value);
+    return this.flag('reversed') ? 1 - share : share;
   }
 
   /** Where a number stands along the track, from 0 to 1. */
@@ -94,7 +124,7 @@ export class IrSlider extends IrInputField {
     const bubble = this.querySelector<HTMLElement>('[data-ir-bubble]');
     if (bubble !== null) {
       bubble.textContent = this.#written(value);
-      placeAlong(bubble, this.#share(input, value), this.flag('upright'));
+      placeAlong(bubble, this.#along(input, value), this.flag('upright'));
     }
     if (!this.hasAttribute('marks') && this.marks === '') return;
     const on = this.#marked().find(mark => mark.value === value)?.label;
@@ -133,6 +163,7 @@ export class IrSlider extends IrInputField {
       const bubble = document.createElement('span');
       bubble.dataset['irBubble'] = '';
       bubble.setAttribute('aria-hidden', 'true');
+      box.toggleAttribute('data-ir-used', this.getAttribute('valuewhen') === 'used');
       bubble.className = `${upright ? '' : 'ir:top-0 '}ir:absolute ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink ir:tabular-nums ir:text-center`;
       Object.assign(bubble.style, { inlineSize: '4em', insetInlineStart: upright ? '0' : '' });
       parts.push(bubble);
@@ -151,7 +182,7 @@ export class IrSlider extends IrInputField {
         tick.className = 'ir:block ir:bg-[var(--pick-line)]';
         Object.assign(tick.style, { inlineSize: upright ? '0.375em' : '1px', blockSize: upright ? '1px' : '0.375em' });
         one.append(tick, mark.label ?? this.#written(mark.value));
-        placeAlong(one, this.#share(input, mark.value), upright);
+        placeAlong(one, this.#along(input, mark.value), upright);
         scale.append(one);
       }
       parts.push(scale);
@@ -170,10 +201,15 @@ export class IrSlider extends IrInputField {
         if (this.flag('readonly') && /^(Arrow|Page|Home|End)/.test(event.key)) return void event.preventDefault();
         // The larger step of Page Up and Page Down, in place of the browser's tenth of the track.
         const big = this.count('bigstep');
-        if (big === undefined || big <= 0 || (event.key !== 'PageUp' && event.key !== 'PageDown')) return;
+        if (big === undefined || big <= 0) return;
+        // With Shift an arrow takes the larger step too. Which arrow is more follows the way the line runs.
+        const paged = event.key === 'PageUp' || event.key === 'PageDown';
+        if (!paged && !(event.shiftKey && event.key.startsWith('Arrow'))) return;
+        const backwards = input.matches(':dir(rtl)') || input.style.direction === 'rtl';
+        const more = event.key === 'PageUp' || event.key === 'ArrowUp' || event.key === (backwards && !this.flag('upright') ? 'ArrowLeft' : 'ArrowRight');
         event.preventDefault();
         const before = input.value;
-        input.value = String(input.valueAsNumber + (event.key === 'PageUp' ? big : -big));
+        input.value = String(input.valueAsNumber + (more ? big : -big));
         if (input.value === before) return;
         input.dispatchEvent(new Event('input', { bubbles: true }));
         input.dispatchEvent(new Event('change', { bubbles: true }));
@@ -201,6 +237,13 @@ export class IrSlider extends IrInputField {
     Object.assign(input.style, { writingMode: upright ? 'vertical-lr' : '', direction: upright ? 'rtl' : '', inlineSize: upright ? 'var(--slider-length)' : '', blockSize: upright ? 'var(--tap-min)' : '' });
     if (upright) input.style.setProperty('--ir-way', 'to top');
     else input.style.removeProperty('--ir-way');
+    // Reversed: the same control, run the other way from the page's own, so the keys and the fill go with it.
+    if (this.flag('reversed')) {
+      if (upright) {
+        input.style.direction = 'ltr';
+        input.style.setProperty('--ir-way', 'to bottom');
+      } else input.dir = getComputedStyle(this).direction === 'rtl' ? 'ltr' : 'rtl';
+    } else input.removeAttribute('dir');
     input.classList.toggle('ir:cursor-default', this.flag('readonly'));
     this.#dress(input);
     this.#fill(input);

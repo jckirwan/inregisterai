@@ -60,6 +60,7 @@
         "file-field": { "name": "string", "what": "string" },
         "file-preview": { "name": "string", "what": "string" },
         "colour-field": { "name": "string", "what": "string" },
+        "colour-panel": { "name": "string", "what": "string", "hue": "string" },
         "field-label": { "name": "string", "what": "string" },
         "field-hint": { "name": "string", "what": "string" },
         "field-error": { "name": "string", "what": "string" },
@@ -1721,6 +1722,22 @@
                                           "field": "atoms-colour",
                                           "name": "accent",
                                           "value": "\\#336699"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.colour-panel.name",
+                                    "what": "@content.atoms.colour-panel.what",
+                                    "children": [
+                                      {
+                                        "colour-panel": {
+                                          "name": "shade",
+                                          "value": "\\#336699",
+                                          "parts": ["hue"],
+                                          "huelabel": "@content.atoms.colour-panel.hue"
                                         }
                                       }
                                     ]

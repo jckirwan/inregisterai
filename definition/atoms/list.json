@@ -29,7 +29,11 @@
       "type": "string",
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
     },
-    "gap?": "scale:space"
+    "gap?": "scale:space",
+    "equal?": {
+      "type": "boolean",
+      "description": "With look steps, the steps share the width of the list, and the line between two takes what their words leave."
+    }
   },
   "together": [
     {
@@ -61,7 +65,8 @@
       "if": "separatortone",
       "needs": "separator",
       "why": "The separator tone colours the separator between the items, so it does nothing in a list with no separator."
-    }
+    },
+    { "if": "equal", "needs": { "look": "steps" }, "why": "Only steps have a line between them to stretch." }
   ],
   "text": {
     "separator": {

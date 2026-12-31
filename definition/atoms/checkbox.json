@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "One yes or no. With tone its ticked box is filled in that colour.",
-  "aliases": ["tickbox", "settings-row-tick"],
+  "aliases": ["tickbox", "settings-row-tick", "chip", "choice-card"],
   "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
   "control": "input",
   "props": {
@@ -40,8 +40,8 @@
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
     },
     "controlplace?": {
-      "enum": ["start", "end"],
-      "description": "Where the control sits. With end the label comes first and the control is at the end of the whole line, as in a list of settings. A field-hint with the same \"for\", placed after it, is the line of help under the label. The default is start."
+      "enum": ["start", "end", "top", "bottom"],
+      "description": "Where the box sits: before the words, at the end of the line, above them or below them. On a card, saying it draws the box there. The default is start."
     },
     "icon?": {
       "type": "string",
@@ -51,12 +51,43 @@
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the box shows, as the box that picks a row of a data grid. It still names the box for a screen reader, and the box keeps its tap size."
-    }
+    },
+    "look?": {
+      "enum": ["none", "card", "chip"],
+      "description": "With card the whole card presses the box: what is in content sits above the label, the box is not drawn unless controlplace says where it goes, and a ticked card has a thicker edge and heavier words. With chip it is a round chip, filled and ticked when chosen. The default is none."
+    },
+    "padding?": "scale:space",
+    "chosenfill?": {
+      "type": "boolean",
+      "description": "With look card, the chosen card is filled in the brand's chosen surface, with its words in the chosen words colour, on top of the thicker edge."
+    },
+    "markicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both."
+    },
+    "iconsize?": "scale:icon",
+    "mixedmark?": {
+      "enum": ["dash", "square"],
+      "description": "How the in-between state looks: a filled box with a dash, which is the default, or a clear box with a small square in the action colour, drawn from the brand's settings."
+    },
+    "enter?": {
+      "enum": ["sends", "nothing"],
+      "description": "What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it."
+    },
+    "wordstone?": "scale:tone",
+    "chosentone?": "scale:tone"
   },
   "together": [
     { "if": "description", "refuses": "labelunseen", "why": "Words that are not drawn have no second line." },
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
-    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." }
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
+    { "if": "padding", "needs": { "look": "card" }, "why": "The padding is the room inside a card." },
+    { "if": "chosenfill", "needs": { "look": "card" }, "why": "It fills the ticked card." },
+    { "if": "iconsize", "needs": "markicon", "why": "It sizes the symbol in place of the box." },
+    { "if": "markicon", "refuses": "drawn", "why": "The symbol stands where the box would." },
+    { "if": "mixedmark", "needs": "mixed", "why": "It draws the in-between state." },
+    { "if": "chosentone", "needs": "look", "why": "It colours the chosen chip or the filled card." }
   ],
   "text": {
     "spokenlabel": {

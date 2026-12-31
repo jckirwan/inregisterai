@@ -85,7 +85,21 @@
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
     "paddingstart?": "scale:space per screen",
-    "paddingend?": "scale:space per screen"
+    "paddingend?": "scale:space per screen",
+    "markerfill?": {
+      "enum": ["chosen", "surface"],
+      "description": "With look segments, what fills the chosen segment: the brand's chosen surface, which is the default, or the page's surface, as a marker lifted off a raised track."
+    },
+    "bartone?": "scale:tone",
+    "barside?": {
+      "enum": ["start", "end"],
+      "description": "With look tabs, the side of the chosen tab its bar and the rail stand on. Above or below a row of tabs, where end, below, is the default. At the reading start or end of an upright set, where start is the default."
+    },
+    "chosentone?": "scale:tone",
+    "disabled?": {
+      "type": "boolean",
+      "description": "Every control in the row cannot be used, such as a whole toggle group. Each stays in the Tab order and the row says why once, in its reason."
+    }
   },
   "together": [
     {
@@ -157,8 +171,23 @@
       "if": "numbergap",
       "needs": { "numbers": true },
       "why": "The number gap is the room after each tab's number, and only numbered tabs show numbers."
-    }
+    },
+    {
+      "if": { "markerfill": "surface" },
+      "needs": "raised",
+      "why": "On the page's surface only a raised segment stands off its track."
+    },
+    { "if": "bartone", "needs": { "look": "tabs" }, "why": "It colours the bar of the chosen tab." },
+    { "if": "barside", "needs": { "look": "tabs" }, "why": "It moves the bar of the chosen tab." },
+    { "if": "chosentone", "needs": { "look": "segments" }, "why": "It colours the chosen segment." }
   ],
   "slots": ["items"],
-  "children": "free"
+  "children": "free",
+  "text": {
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the controls in the row are disabled. Shown once and read out with each."
+    }
+  }
 }

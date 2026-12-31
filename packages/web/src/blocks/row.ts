@@ -83,7 +83,7 @@ const TAB =
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
-  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+  "ir:border-b-(length:--tab-rail-width,var(--rule-width)) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
 const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--highlight-surface)]';
@@ -159,7 +159,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
 
   declare spread: string;
   declare align: string;
@@ -199,7 +199,17 @@ export class IrRow extends IrBlock {
     });
   }
 
+  #waited = false;
+
+  /** A group that is off is dressed again once the blocks in it are drawn, so each of their controls says it is off. */
+  #reachIn(): void {
+    if (this.#waited || !this.flag('disabled')) return;
+    this.#waited = true;
+    queueMicrotask(() => this.redraw());
+  }
+
   protected override update(): void {
+    this.#reachIn();
     this.#again();
     this.watchChildren(() => this.#again());
     const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });
@@ -214,14 +224,19 @@ export class IrRow extends IrBlock {
     const growing = grow === 'first' && narrow === 'keep' ? { ...GROW_CLASSES.first, grow: 'ir:*:first:grow' } : GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
-      this.paint(`${SEGMENTS} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
+      const chosen = this.scaleStep('chosentone', '');
+      this.paint(`${SEGMENTS} ${chosen === '' ? '' : `ir-ticktone-${chosen} ir:ir-chosen-toned`} ${this.getAttribute('markerfill') === 'surface' ? 'ir:ir-segments-surface' : ''} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
     if (TABBED.includes(look)) {
       // Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the row holds no words of its own.
       const numbered = this.flag('numbers');
+      // The bar in a tone: the class points the action colour at it, for the bar and nothing else that reads words.
+      const bar = this.scaleStep('bartone', '');
+      const side = this.getAttribute('barside');
+      const barred = `${bar === '' ? '' : `ir-ticktone-${bar}`} ${side === 'start' ? 'ir:ir-tabs-bar-start!' : side === 'end' ? 'ir:ir-tabs-bar-end!' : ''} ${this.hasAttribute('spread') ? `${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes}` : ''}`;
       this.paint(
-        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
+        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${barred} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
       );
       return;
     }

@@ -17,7 +17,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'paddinginline', 'withform', 'restwash', 'pressededge'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -36,6 +36,27 @@ export class IrToggleButton extends IrBlock {
 
   putBack(on: unknown): void {
     this.setAttribute('pressed', String(String(on) === 'true'));
+  }
+
+  #form: HTMLFormElement | null = null;
+  #first: boolean | undefined;
+  readonly #back = (): void => {
+    const start = String(this.#first);
+    if (this.getAttribute('pressed') === start) return;
+    this.setAttribute('pressed', start);
+    this.raise('change', { value: start === 'true' });
+  };
+
+  /** With `withform`, it goes back to how it started when the form round it is sent or reset, as a shown password hides again. */
+  #followForm(): void {
+    const form = this.flag('withform') ? (this.#button?.form ?? null) : null;
+    if (form === this.#form) return;
+    for (const name of ['submit', 'reset']) {
+      this.#form?.removeEventListener(name, this.#back);
+      form?.addEventListener(name, this.#back);
+    }
+    this.#form = form;
+    this.#first ??= this.flag('pressed');
   }
 
   /** Holds the button while another button of its group works (0093). Hands back the way to let go. */
@@ -92,16 +113,25 @@ export class IrToggleButton extends IrBlock {
     const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : this.scaleStep('controlsize', '') === '' ? 'ir:px-ir-4 ir:py-ir-2' : 'ir:px-ir-button-x ir:py-ir-1');
     this.#button.className =
       'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words ir:aria-pressed:ir-chosen-weight';
-    this.#button.classList.add(...room.split(' '));
+    this.#button.classList.add(...room.split(' '), ...this.space(['paddinginline']).split(' ').filter(name => name !== ''));
+    this.#followForm();
     // A wash or an outline step, such as a variant gives, takes the place of the plain edge and surface. Its classes are outside the layers and so win.
     // With mark filled the symbol's shape says pressed, so they take the place of the chosen edge and fill too. With a tick they
     // do not, so a look with no fill at rest keeps its pressed fill; pressedwash says another one.
     const shape = this.choice('mark', ['tick', 'none', 'filled'] as const, 'tick');
     const own = pressed ? this.scaleStep('pressedwash', '') : '';
-    const wash = own === '' ? this.scaleStep('wash', '') : own;
+    // `restwash` tints the button only while it is not pressed, so the pressed one keeps its own fill.
+    const rest = pressed ? '' : this.scaleStep('restwash', '');
+    const wash = own !== '' ? own : rest !== '' ? rest : this.scaleStep('wash', '');
     if (own !== '' || (shape === 'filled' && wash !== '')) this.#button.classList.remove('ir:aria-pressed:bg-ir-chosen-surface', 'ir:aria-pressed:ir-chosen-words');
     if (shape === 'filled' && this.scaleStep('outline', '') === 'none') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
-    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${this.looks(['outline', 'controlsize'])}`.split(' ').filter(name => name !== ''));
+    // With no mark under a wash, the heavier pressed edge is what says pressed, so an outline step stays off the pressed one.
+    const bare = pressed && shape === 'none' && this.scaleStep('wash', '') !== '';
+    // A pale edge while pressed, in the step the page names, in place of the heavy one. The tick or the filled symbol says pressed.
+    const edge = pressed && shape !== 'none' ? this.scaleStep('pressededge', '') : '';
+    if (edge !== '') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
+    const outline = bare ? this.looks(['controlsize']) : edge !== '' ? `ir-outline-${edge} ${this.looks(['controlsize'])}` : this.looks(['outline', 'controlsize']);
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${outline}`.split(' ').filter(name => name !== ''));
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
@@ -115,6 +145,7 @@ export class IrToggleButton extends IrBlock {
     // 3 to 1. With a fill it keeps the colour of the words, which are held readable on that fill. A disabled one keeps it too.
     const tone = this.flag('disabled') ? '' : this.scaleStep(pressed ? 'pressedtone' : 'icontone', '');
     if (symbol[0] !== undefined) stepIcon(symbol[0], this.scaleStep('iconsize', ''), tone);
+    if (mark[0] !== undefined && tone !== '') stepIcon(mark[0], '', tone);
     if (swapped && wash === 'clear' && tone === '' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
     // A second line stands under the words. It describes the button and is no part of its name.
     const second = alone ? undefined : descriptionOf(this);

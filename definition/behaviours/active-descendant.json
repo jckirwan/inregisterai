@@ -2,13 +2,32 @@
   "name": "active-descendant",
   "kind": "behaviour",
   "purpose": "Makes the atom the list of choices of a field you type in, as the combobox pattern says. Focus stays in the field the whole time: the Down and Up keys open the list and move the active choice, which the field names, and the ends wrap round. Page Up and Page Down move by the choices the list shows at once. The list opens at its chosen choice. Home and End go back to the words in the field. Enter takes the active choice, and only then, so Enter with nothing active still sends the form. Escape closes the list, and a second Escape clears the field. Tab, or focus leaving, closes it and keeps what was typed. Typing, or a press on an empty field, asks to open it. Pressing a choice takes it. Taking a choice puts its words in the field, which then says it changed. It raises open with the open value it asks for; the composition sets open. The list is shown only while open and some choice is shown. With stays, for a command menu or a command palette, the list is a standing part of the window: the first choice shown is ready, so Enter takes it at once, and Escape inside a dialog closes the dialog at once. With autoselect, the first choice shown is active while the person types, so Enter takes it. Taking a choice also raises take with its value and its words, so the page acts on the value. Choices held in an option-group are reached like any other. With multiple, taking a choice ticks or unticks it, the list stays open and the field keeps what was typed, and take says every chosen value. With tabtakes, Tab takes the active choice on its way out. With openonfocus, the list is asked to open when the field takes focus. A disabled choice is reached and read and cannot be taken.",
-  "aliases": ["combobox-pattern", "aria-activedescendant", "listbox-popup", "virtual-focus", "command-menu", "command-palette"],
-  "targets": { "web": "../../packages/web/src/behaviours/active-descendant.ts" },
-  "attachesTo": ["self"],
+  "aliases": [
+    "combobox-pattern",
+    "aria-activedescendant",
+    "listbox-popup",
+    "virtual-focus",
+    "command-menu",
+    "command-palette"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/active-descendant.ts"
+  },
+  "attachesTo": [
+    "self"
+  ],
   "items": true,
   "reads": {
-    "field": { "type": "handle", "required": true, "description": "The field you type in, as @handle.name. Its control keeps focus, and names the active choice." },
-    "open": { "type": "boolean", "required": true, "description": "Whether the list is asked to be shown." },
+    "field": {
+      "type": "handle",
+      "required": true,
+      "description": "The field you type in, as @handle.name. Its control keeps focus, and names the active choice."
+    },
+    "open": {
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the list is asked to be shown."
+    },
     "stays": {
       "type": "boolean",
       "description": "With true the list is a standing part of the window, as in a command menu: the first choice shown is ready, and Escape is left to a dialog round it."
@@ -21,24 +40,81 @@
       "type": "boolean",
       "description": "With true any number of choices may be taken, and the list stays open. Left out, one, and its words go in the field."
     },
-    "chosen": { "type": "list", "description": "With multiple, the values of the chosen choices. A person's takes are kept until the page gives a new list." },
-    "tabtakes": { "type": "boolean", "description": "With true, Tab takes the active choice and goes on. Left out, Tab keeps what was typed. Only with one choice." },
+    "chosen": {
+      "type": "list",
+      "description": "With multiple, the values of the chosen choices. A person's takes are kept until the page gives a new list."
+    },
+    "tabtakes": {
+      "type": "boolean",
+      "description": "With true, Tab takes the active choice and goes on. Left out, Tab keeps what was typed. Only with one choice."
+    },
     "openonfocus": {
       "type": "boolean",
       "description": "With true the list opens when the field takes focus, not only as a person types or presses. It can surprise a person who only meant to pass the field, so leave it out unless the list is what they came for."
+    },
+    "value": {
+      "type": "string",
+      "description": "The value of the choice the field starts with: its words go in the field while the field is empty, and the list opens at it. With one choice."
+    },
+    "sends": {
+      "type": "string",
+      "description": "With multiple, the name every chosen value is sent under with the field's form, one entry for each."
     }
   },
-  "raises": { "open": { "open": "boolean" }, "take": { "value": "string", "words": "string", "values": ["string"] } },
-  "aria": {
-    "control": ["role", "hidden", "aria-multiselectable"],
-    "items": ["role", "id", "aria-selected"],
-    "field": ["role", "aria-autocomplete", "aria-controls", "aria-expanded", "aria-activedescendant"]
+  "raises": {
+    "open": {
+      "open": "boolean"
+    },
+    "take": {
+      "value": "string",
+      "words": "string",
+      "values": [
+        "string"
+      ]
+    }
   },
-  "keys": ["ArrowDown", "ArrowUp", "PageDown", "PageUp", "Home", "End", "Enter", "Escape", "Tab"],
+  "aria": {
+    "control": [
+      "role",
+      "hidden",
+      "aria-multiselectable"
+    ],
+    "items": [
+      "role",
+      "id",
+      "aria-selected"
+    ],
+    "field": [
+      "role",
+      "aria-autocomplete",
+      "aria-controls",
+      "aria-expanded",
+      "aria-activedescendant"
+    ]
+  },
+  "keys": [
+    "ArrowDown",
+    "ArrowUp",
+    "PageDown",
+    "PageUp",
+    "Home",
+    "End",
+    "Enter",
+    "Escape",
+    "Tab"
+  ],
   "focus": "Stays in the field. The active choice is named by the field, never focused itself.",
   "wcag": [
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every choice is reached with the arrow keys and taken with Enter, from the field." },
-    { "criterion": "2.1.2", "name": "No Keyboard Trap", "how": "Escape and Tab close the list, and Tab goes on from the field." },
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Every choice is reached with the arrow keys and taken with Enter, from the field."
+    },
+    {
+      "criterion": "2.1.2",
+      "name": "No Keyboard Trap",
+      "how": "Escape and Tab close the list, and Tab goes on from the field."
+    },
     {
       "criterion": "4.1.2",
       "name": "Name, Role, Value",

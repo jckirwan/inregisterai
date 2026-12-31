@@ -154,6 +154,11 @@
       "name": "colour-field",
       "what": "Elige un color."
     },
+    "colour-panel": {
+      "name": "colour-panel",
+      "what": "Un color con controles y texto.",
+      "hue": "Tono"
+    },
     "field-label": {
       "name": "field-label",
       "what": "Da nombre a un campo. Los lectores de pantalla lo leen en voz alta."

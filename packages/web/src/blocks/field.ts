@@ -243,6 +243,9 @@ export abstract class IrField<C extends Control> extends IrBlock {
   /** What it shows, and what it showed before a person last changed it. A choice goes back to it after a save that did not work (0093). */
   #shown: string | undefined;
   earlier: string | undefined;
+  /** The value the page gave before a person first typed, which a reset goes back to. */
+  #started: string | undefined;
+  #typed = false;
 
   /** Makes the real control. Called once. */
   protected abstract make(): C;
@@ -332,7 +335,9 @@ export abstract class IrField<C extends Control> extends IrBlock {
     if (control !== undefined && !this.contains(control)) this.place(control);
     if (control === undefined) {
       const made = this.make();
+      made.addEventListener('input', () => (this.#typed = true));
       made.addEventListener('change', event => {
+        this.#typed = true;
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
         const value = this.read(made);
@@ -370,7 +375,8 @@ export abstract class IrField<C extends Control> extends IrBlock {
 
   /** Back to how it started, after its form was reset. */
   startAgain(): void {
-    this.show(this.getAttribute('value') ?? undefined);
+    this.#typed = false;
+    this.show(this.#started ?? this.getAttribute('value') ?? undefined);
   }
 
   /** Hands the `value` setting to the control, but only when the setting itself has changed. What a person typed is kept. */
@@ -378,6 +384,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const value = this.getAttribute('value');
     if (value !== this.#applied) {
       this.#applied = value;
+      if (!this.#typed && value !== null) this.#started = value;
       // A date with one part cleared has no value. Writing that nothing back would clear the parts still typed (0086).
       if (value !== null && control.value !== value) control.value = value;
       this.#shown = undefined;

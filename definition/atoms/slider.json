@@ -9,7 +9,7 @@
   "props": {
     "bigstep?": {
       "type": "number",
-      "description": "How far Page Up and Page Down move. Left out, the browser moves a tenth of the line."
+      "description": "How far Page Up, Page Down and an arrow with Shift move. Left out, the browser moves a tenth of the line for the page keys."
     },
     "upright?": {
       "type": "boolean",
@@ -52,7 +52,23 @@
       "description": "The slider cannot be moved. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
-    "maxwidth?": "scale:maxwidth"
+    "maxwidth?": "scale:maxwidth",
+    "valuewhen?": {
+      "enum": ["always", "used"],
+      "description": "With showvalue, when the value shows: always, which is the default, or only while the slider is pointed at, has focus or is dragged. A screen reader hears the value either way."
+    },
+    "reversed?": {
+      "type": "boolean",
+      "description": "The line runs the other way: more is at the start, or at the bottom of an upright one. The arrow keys follow it."
+    },
+    "nofill?": {
+      "type": "boolean",
+      "description": "No part of the track is filled, so only the thumb says where it stands."
+    },
+    "fillfrom?": {
+      "type": "number",
+      "description": "The filled part runs from this value to the thumb, such as from 0 on a line from -100 to 100."
+    }
   },
   "text": {
     "reason": {
@@ -62,5 +78,9 @@
     }
   },
   "events": { "change": { "value": "number" } },
-  "print": "hidden"
+  "print": "hidden",
+  "together": [
+    { "if": "valuewhen", "needs": "showvalue", "why": "It says when the value shows." },
+    { "if": "nofill", "refuses": "fillfrom", "why": "There is no filled part to start anywhere." }
+  ]
 }

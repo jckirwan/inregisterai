@@ -15,7 +15,7 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'round', 'width'] as const;
 
   declare label: string;
   declare state: string;
@@ -33,7 +33,13 @@ export class IrStatusDot extends IrBlock {
     const dot = this.inner('span');
     dot.setAttribute('role', 'img');
     dot.setAttribute('aria-label', label);
-    dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ir:rounded-full ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill'])}`;
+    dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ir:rounded-full ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill', 'round'])}`;
+    // A swatch of a legend at another size: a step of the media scale for its width, and as tall as it is wide.
+    const wide = this.looks(['width']);
+    if (wide !== '') {
+      dot.classList.remove('ir:size-ir-dot');
+      dot.classList.add(...wide.split(' '), 'ir:aspect-square');
+    }
   }
 }
 

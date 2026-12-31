@@ -52,7 +52,7 @@
               {
                 "use": "toggle-button",
                 "props": {
-                  "wash": "clear",
+                  "pressedwash": "clear",
                   "outline": "none",
                   "mark": "none"
                 },
