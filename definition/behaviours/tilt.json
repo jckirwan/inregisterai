@@ -24,6 +24,10 @@
     "glare": {
       "type": "boolean",
       "description": "A soft light follows the pointer."
+    },
+    "depth": {
+      "type": "boolean",
+      "description": "What the atom holds stands out from it, each part further than the one before, so they shift as it turns. No glare is drawn with it."
     }
   },
   "wcag": [

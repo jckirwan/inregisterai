@@ -27,7 +27,7 @@ const PACES: Readonly<Record<string, readonly [string, number]>> = { quick: ['mo
  * With `hover`, a mouse that rests on the button also opens it, and with `onfocus`, keyboard focus does; neither takes focus in.
  * A press still opens and closes it, so nothing is reached only by pointing. What opened it that way goes again when the mouse
  * has left the button and the part for the brand's `--tip-wait` and focus is not in them, or at Escape (WCAG 1.4.13). `from`
- * names a part, such as a field, that opens it too: a press in it, or Alt with the Down arrow.
+ * names a part, such as a field, that opens it too: a press in it, or Alt with the Down arrow, and with `fromfocus` its focus.
  */
 export const behaviour: Behaviour = {
   name: 'disclose',
@@ -45,6 +45,7 @@ export const behaviour: Behaviour = {
     let hover = false;
     let onfocus = false;
     let from: HTMLElement | null = null;
+    let fromfocus = false;
     let hovered: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const still = (): void => clearTimeout(timer);
@@ -94,6 +95,11 @@ export const behaviour: Behaviour = {
       const field = context.controlOf(from);
       if (!(event.target instanceof Node && field.contains(event.target)) || field.matches(':disabled, [aria-disabled="true"], [readonly]')) return;
       if (event instanceof KeyboardEvent && !(event.altKey && event.key === 'ArrowDown')) return;
+      // Focus coming back from the part or the button, as when it is closed, does not open it again.
+      if (event.type === 'focusin') {
+        const was = (event as FocusEvent).relatedTarget;
+        if (!fromfocus || (was instanceof Node && (panel?.contains(was) === true || element.contains(was) || from.contains(was)))) return;
+      }
       if (event instanceof KeyboardEvent) event.preventDefault();
       context.raise('expand', { open: true });
     };
@@ -146,11 +152,14 @@ export const behaviour: Behaviour = {
           element[hover ? 'addEventListener' : 'removeEventListener']('pointerdown', onDown);
         }
         element[onfocus ? 'addEventListener' : 'removeEventListener']('focusin', onFocus as EventListener);
+        fromfocus = truth(reads['fromfocus']);
         const also = partAt(element, reads['from']);
         if (also !== from) {
           from?.removeEventListener('click', onFrom);
           from?.removeEventListener('keydown', onFrom);
+          from?.removeEventListener('focusin', onFrom);
           from = also;
+          from?.addEventListener('focusin', onFrom);
           from?.addEventListener('click', onFrom);
           from?.addEventListener('keydown', onFrom);
         }
@@ -218,6 +227,7 @@ export const behaviour: Behaviour = {
         element.removeEventListener('focusin', onFocus as EventListener);
         from?.removeEventListener('click', onFrom);
         from?.removeEventListener('keydown', onFrom);
+        from?.removeEventListener('focusin', onFrom);
         element.removeEventListener('press', onPress);
         doc.removeEventListener('keydown', onKey);
       },

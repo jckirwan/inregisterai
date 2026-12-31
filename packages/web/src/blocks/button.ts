@@ -210,6 +210,18 @@ export class IrButton extends IrBlock {
 
   declare motion: string;
 
+  /** The icon by its name, or, with `motion: burger`, three lines that turn into a cross while the button says open or pressed. */
+  #symbol(name: string): HTMLElement {
+    if (this.getAttribute('motion') !== 'burger') return drawIcon(name);
+    const lines = document.createElement('span');
+    lines.className = 'ir:size-ir-icon';
+    lines.dataset.irBurger = '';
+    lines.dataset.irIcon = name;
+    lines.setAttribute('aria-hidden', 'true');
+    lines.append(document.createElement('i'), document.createElement('i'), document.createElement('i'));
+    return lines;
+  }
+
   /** The icon last asked for, so one that changes can turn in (0201). */
   #iconAsked: string | undefined;
 
@@ -337,7 +349,7 @@ export class IrButton extends IrBlock {
     const done = this.flag('done');
     const name = done ? 'check' : (this.getAttribute('icon') ?? '');
     const filled = ['', 'primary', 'danger', 'success', 'warning'].includes(this.scaleStep('emphasis', ''));
-    const icon = name === '' ? undefined : stepIcon(drawIcon(name), this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
+    const icon = name === '' ? undefined : stepIcon(this.#symbol(name), this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
     // The icon alone reacts to its card. The distance and timing are the brand's, and it stays still for less motion.
     if (icon !== undefined) {
       const hover = CARD_HOVER_CLASSES[this.choice('cardhover', ['none', 'nudge'] as const, 'none')];
@@ -508,7 +520,7 @@ export class IrButton extends IrBlock {
     }
     // A tone for the symbol alone is held readable on the brand's surfaces, so it is drawn only where the button has no fill.
     const filled = ['', 'primary', 'danger', 'success', 'warning'].includes(emphasis);
-    const icon = stepIcon(drawIcon(name), this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
+    const icon = stepIcon(this.#symbol(name), this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
     if (move === 'up') icon.classList.add('ir:rotate-180');
     // The label is the button's name, as the close and icon buttons named theirs: nothing else is drawn to be read.
     button.setAttribute('aria-label', spokenName(this, this.getAttribute('label') ?? ''));

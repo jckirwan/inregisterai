@@ -68,7 +68,7 @@ A brand file holds only settings, one per line, with no selectors:
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
 
-Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
+Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures are uncovered from the top, and covered again, in browsers that support `::details-content`; what follows takes its place at once. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 
 Where the title's letters are see-through, each colour of `--title-fill` must reach 3 to 1 on the page (IR505).
 

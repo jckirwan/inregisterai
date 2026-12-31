@@ -75,6 +75,10 @@
     "from": {
       "type": "handle",
       "description": "A second part that opens it, such as a text or date field beside the button, as @handle.name: a press in its field, or Alt with the Down arrow there. The button stays the control a screen reader hears. Give dismiss a besides that holds both."
+    },
+    "fromfocus": {
+      "type": "boolean",
+      "description": "With true, focus coming into the from part opens it too, such as a panel of a field a person tabs to."
     }
   },
   "raises": {

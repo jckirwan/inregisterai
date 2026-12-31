@@ -19,9 +19,7 @@
     "icon-button-with-a-badge",
     "round-icon-button"
   ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/button.ts"
-  },
+  "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
     "leastwidth?": "scale:extent",
@@ -41,10 +39,7 @@
       "type": "string",
       "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
     },
-    "submits?": {
-      "type": "boolean",
-      "description": "Makes this the button that sends the form it sits in."
-    },
+    "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
     "value?": {
       "type": "string",
       "description": "What the button stands for. It is sent with its form under name, when it has one, and a tree that keeps which rows are chosen says it. Left out, a tree says the button's words."
@@ -64,12 +59,7 @@
     "tracking?": "scale:tracking",
     "leading?": "scale:leading",
     "case?": {
-      "enum": [
-        "none",
-        "upper",
-        "lower",
-        "title"
-      ],
+      "enum": ["none", "upper", "lower", "title"],
       "description": "How the letters are drawn. Without it the button takes the brand's button case. The words stay as written for a screen reader."
     },
     "icon?": {
@@ -78,11 +68,7 @@
       "description": "An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label."
     },
     "iconplace?": {
-      "enum": [
-        "start",
-        "end",
-        "top"
-      ],
+      "enum": ["start", "end", "top"],
       "description": "Which side of the label the icon is drawn on, or above it with top, as in a bar of icons with their names. Start is the default. An arrow at the end turns round in a language read right to left."
     },
     "done?": {
@@ -94,26 +80,16 @@
       "description": "With true and an icon, only the icon shows. The label stays as the name a screen reader says, so it is still required, and a button that opens something draws no arrow. Use it for a trigger, such as a popover's or a menu's, that shows only its icon. For a button on its own, give it an iconframe."
     },
     "iconframe?": {
-      "enum": [
-        "square",
-        "padded"
-      ],
+      "enum": ["square", "padded"],
       "description": "Shows only the icon, in a frame of its own; the label stays as the name a screen reader says, and with no label nothing is drawn. square is at least the tap size each way with the second space step all round, as a close button is; with the text emphasis it is the bare symbol, with no fill and no edge, and under a pointer a wash of its own colour as strong as the brand's --symbol-hover-wash. padded is the tap height with room to the sides, as an icon button in a toolbar is, and less room at the compact density. Disabled, its reason is not drawn beside it: it is heard with the button, and shown in a box on focus, under a resting pointer or on a touch press."
     },
     "round?": "scale:radius",
     "move?": {
-      "enum": [
-        "up",
-        "down"
-      ],
+      "enum": ["up", "down"],
       "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both."
     },
     "look?": {
-      "enum": [
-        "outlined",
-        "filled",
-        "underlined"
-      ],
+      "enum": ["outlined", "filled", "underlined"],
       "description": "With fieldheight, the button that opens a field's list is drawn as a text field with that look is: a line all round, the brand's filled field surface with a line under it, or a line under it alone."
     },
     "fieldheight?": {
@@ -123,17 +99,11 @@
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
     "cardhover?": {
-      "enum": [
-        "none",
-        "nudge"
-      ],
+      "enum": ["none", "nudge"],
       "description": "What the button's icon does when the card it sits in is hovered or something in it has focus. With nudge the icon slides a little toward the reading end, by the brand's nudge, and the words stay still. The move does not run for a person who asked for less motion. The default is none."
     },
     "reach?": {
-      "enum": [
-        "tap",
-        "words"
-      ],
+      "enum": ["tap", "words"],
       "description": "How tall a text button is. Tap keeps the tap height. Words makes it only as tall as its words, which may be under 24px: WCAG 2.2 allows that only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Only for the text emphasis, with no density and no tap. Tap is the default."
     },
     "disabled?": {
@@ -164,10 +134,7 @@
       "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step."
     },
     "arrow?": {
-      "enum": [
-        "show",
-        "none"
-      ],
+      "enum": ["show", "none"],
       "description": "Whether a button that opens a box beside it draws the small arrow after its words. Show is the default. With none the button is as wide as its words only, and a screen reader still hears that it opens something and whether it is open."
     },
     "maxwidth?": "scale:maxwidth",
@@ -177,27 +144,18 @@
       "description": "Keeps the label on one line and keeps the button its own width, so a button beside a block that grows is not squeezed until its words break. Without it the words wrap when the room is short."
     },
     "align?": {
-      "enum": [
-        "center",
-        "start"
-      ],
+      "enum": ["center", "start"],
       "description": "Where the words sit across the button. Center is the default. Start sets them at the start, as the row of a list does."
     },
     "gap?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
     "hintlook?": {
-      "enum": [
-        "words",
-        "key"
-      ],
+      "enum": ["words", "key"],
       "description": "How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words."
     },
     "arrowplace?": {
-      "enum": [
-        "words",
-        "end"
-      ],
+      "enum": ["words", "end"],
       "description": "Where the arrow of a button that opens a box stands: after its words, or at the far end, as a submenu's row in a menu. The default is after its words."
     },
     "arrowicon?": {
@@ -206,10 +164,7 @@
       "description": "The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle."
     },
     "waitingplace?": {
-      "enum": [
-        "over",
-        "beside"
-      ],
+      "enum": ["over", "beside"],
       "description": "Where the spinner stands while the button waits. Over, the default, takes the place of the words. Beside keeps the words and puts the spinner after them."
     },
     "current?": {
@@ -217,11 +172,7 @@
       "description": "Says this button is the current or chosen one, to a screen reader too (aria-current), and marks it with currentmark, a bar unless told."
     },
     "currentmark?": {
-      "enum": [
-        "bar",
-        "line",
-        "fill"
-      ],
+      "enum": ["bar", "line", "fill"],
       "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
     },
     "fullwidth?": {
@@ -229,19 +180,12 @@
       "description": "Makes the button as wide as its place, such as a row of a list whose fill runs right across."
     },
     "motion?": {
-      "enum": [
-        "none",
-        "swap"
-      ],
-      "description": "With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion."
+      "enum": ["none", "swap", "burger"],
+      "description": "With burger, the icon is drawn as three lines that turn into a cross while the button says what it opens is open, or that it is pressed, such as the button of a menu. With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion."
     }
   },
   "together": [
-    {
-      "if": "resets",
-      "refuses": "submits",
-      "why": "One sends the form and the other empties it."
-    },
+    { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
     {
       "if": "description",
       "refuses": "iconalone",
@@ -257,93 +201,33 @@
       "refuses": "field",
       "why": "A button drawn as its icon alone, or named by a field, has no second line."
     },
-    {
-      "if": "controlsize",
-      "refuses": "tap",
-      "why": "Both set how large the control is."
-    },
-    {
-      "if": "controlsize",
-      "refuses": "density",
-      "why": "Both set how tall the control is."
-    },
-    {
-      "if": "badgecount",
-      "needs": "badgelabel",
-      "why": "A number alone does not say what it counts."
-    },
-    {
-      "if": "badgetone",
-      "needs": "badgecount",
-      "why": "It colours a count, so there must be one."
-    },
-    {
-      "if": "badgelabel",
-      "needs": "badgecount",
-      "why": "The words are heard after a count, so there must be one."
-    },
-    {
-      "if": "iconplace",
-      "needs": "icon",
-      "why": "It places an icon, so it needs one."
-    },
-    {
-      "if": "iconalone",
-      "needs": "icon",
-      "why": "With only the icon shown, there must be an icon to show."
-    },
-    {
-      "if": "move",
-      "needs": "iconframe",
-      "why": "The move symbol is drawn alone, so it needs a frame to sit in."
-    },
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "density", "why": "Both set how tall the control is." },
+    { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
+    { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
+    { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
+    { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
+    { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
+    { "if": "move", "needs": "iconframe", "why": "The move symbol is drawn alone, so it needs a frame to sit in." },
     {
       "if": "move",
       "refuses": "icon",
       "why": "Both say which symbol the button shows. Use move for the product's own up or down symbol, or icon for a symbol named from the brand's set."
     },
-    {
-      "if": "iconframe",
-      "refuses": "iconalone",
-      "why": "The frame already shows the icon alone."
-    },
-    {
-      "if": {
-        "cardhover": "nudge"
-      },
-      "needs": "icon",
-      "why": "Only the icon moves, so with no icon nothing would."
-    },
+    { "if": "iconframe", "refuses": "iconalone", "why": "The frame already shows the icon alone." },
+    { "if": { "cardhover": "nudge" }, "needs": "icon", "why": "Only the icon moves, so with no icon nothing would." },
     {
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
     },
-    {
-      "if": "look",
-      "needs": "fieldheight",
-      "why": "It is a look of a button drawn as a field."
-    },
-    {
-      "if": "look",
-      "refuses": "wash",
-      "why": "Both fill the button."
-    },
-    {
-      "if": "look",
-      "refuses": "tone",
-      "why": "The field's own words colour is what is held readable on its fill."
-    },
+    { "if": "look", "needs": "fieldheight", "why": "It is a look of a button drawn as a field." },
+    { "if": "look", "refuses": "wash", "why": "Both fill the button." },
+    { "if": "look", "refuses": "tone", "why": "The field's own words colour is what is held readable on its fill." },
+    { "if": "fieldheight", "refuses": "density", "why": "Both set how tall the button is." },
     {
       "if": "fieldheight",
-      "refuses": "density",
-      "why": "Both set how tall the button is."
-    },
-    {
-      "if": "fieldheight",
-      "refuses": {
-        "emphasis": "text"
-      },
+      "refuses": { "emphasis": "text" },
       "why": "A button drawn as words alone has no height of its own to give."
     },
     {
@@ -353,51 +237,26 @@
     },
     {
       "if": "dashed",
-      "needs": {
-        "emphasis": "secondary"
-      },
+      "needs": { "emphasis": "secondary" },
       "why": "Only a second button has an edge of its own to dash. A filled button's edge is lost in its fill, and a quiet or text button has none."
     },
-    {
-      "if": "dashed",
-      "refuses": "iconframe",
-      "why": "A button drawn as its icon alone has no dashed look."
-    },
+    { "if": "dashed", "refuses": "iconframe", "why": "A button drawn as its icon alone has no dashed look." },
     {
       "if": "padded",
-      "needs": {
-        "emphasis": "text"
-      },
+      "needs": { "emphasis": "text" },
       "why": "Other buttons already have the brand's room round their words."
     },
+    { "if": "padded", "refuses": "paddinginline", "why": "Both set the room to the sides." },
+    { "if": "padded", "refuses": "paddingblock", "why": "Both set the room above and below." },
     {
       "if": "padded",
-      "refuses": "paddinginline",
-      "why": "Both set the room to the sides."
-    },
-    {
-      "if": "padded",
-      "refuses": "paddingblock",
-      "why": "Both set the room above and below."
-    },
-    {
-      "if": "padded",
-      "refuses": {
-        "reach": "words"
-      },
+      "refuses": { "reach": "words" },
       "why": "One gives the button room and the other takes all of it away."
     },
-    {
-      "if": "iconsize",
-      "needs": "icon",
-      "why": "It sizes an icon, so it needs one."
-    },
+    { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
     {
       "if": "icontone",
-      "needs": [
-        "icon",
-        "expands"
-      ],
+      "needs": ["icon", "expands"],
       "why": "It colours an icon, or the arrow of a button that opens a box, so it needs one of them."
     },
     {
@@ -407,61 +266,25 @@
     },
     {
       "if": "tone",
-      "needs": {
-        "emphasis": [
-          "secondary",
-          "quiet",
-          "text"
-        ]
-      },
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
       "why": "A tone is held readable on the page's surfaces, not on a fill, so a filled button keeps its own words."
     },
     {
       "if": "icontone",
-      "needs": {
-        "emphasis": [
-          "secondary",
-          "quiet",
-          "text"
-        ]
-      },
+      "needs": { "emphasis": ["secondary", "quiet", "text"] },
       "why": "A tone is held on the page's surfaces, not on a fill."
     },
-    {
-      "if": {
-        "reach": "words"
-      },
-      "needs": {
-        "emphasis": "text"
-      },
-      "why": "Only a text button may be that short."
-    },
-    {
-      "if": {
-        "reach": "words"
-      },
-      "refuses": "density",
-      "why": "Both set how tall the button is."
-    },
-    {
-      "if": {
-        "reach": "words"
-      },
-      "refuses": "tap",
-      "why": "Both set how large the target is."
-    },
+    { "if": { "reach": "words" }, "needs": { "emphasis": "text" }, "why": "Only a text button may be that short." },
+    { "if": { "reach": "words" }, "refuses": "density", "why": "Both set how tall the button is." },
+    { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
     {
       "if": "paddinginline",
-      "needs": {
-        "emphasis": "text"
-      },
+      "needs": { "emphasis": "text" },
       "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
     },
     {
       "if": "paddingblock",
-      "needs": {
-        "emphasis": "text"
-      },
+      "needs": { "emphasis": "text" },
       "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
     },
     {
@@ -469,46 +292,14 @@
       "needs": "donelabel",
       "why": "The check is only a picture, so a done button needs the words a screen reader says for it."
     },
-    {
-      "if": "donelabel",
-      "needs": "done",
-      "why": "The words are said only for a done button."
-    },
-    {
-      "if": "done",
-      "refuses": "icon",
-      "why": "A done button draws the check as its icon."
-    },
-    {
-      "if": "done",
-      "refuses": "iconframe",
-      "why": "A done button draws the check as its icon."
-    },
-    {
-      "if": "done",
-      "refuses": "move",
-      "why": "A done button draws the check as its icon."
-    },
-    {
-      "if": "hintlook",
-      "needs": "hint",
-      "why": "It says how the hint is drawn, so there must be one."
-    },
-    {
-      "if": "hint",
-      "refuses": "iconalone",
-      "why": "A button drawn as its icon alone shows no words."
-    },
-    {
-      "if": "hint",
-      "refuses": "iconframe",
-      "why": "A button drawn as its icon alone shows no words."
-    },
-    {
-      "if": "arrowplace",
-      "needs": "expands",
-      "why": "Only a button that opens a box draws an arrow."
-    },
+    { "if": "donelabel", "needs": "done", "why": "The words are said only for a done button." },
+    { "if": "done", "refuses": "icon", "why": "A done button draws the check as its icon." },
+    { "if": "done", "refuses": "iconframe", "why": "A done button draws the check as its icon." },
+    { "if": "done", "refuses": "move", "why": "A done button draws the check as its icon." },
+    { "if": "hintlook", "needs": "hint", "why": "It says how the hint is drawn, so there must be one." },
+    { "if": "hint", "refuses": "iconalone", "why": "A button drawn as its icon alone shows no words." },
+    { "if": "hint", "refuses": "iconframe", "why": "A button drawn as its icon alone shows no words." },
+    { "if": "arrowplace", "needs": "expands", "why": "Only a button that opens a box draws an arrow." },
     {
       "if": "arrowicon",
       "needs": "expands",
@@ -516,9 +307,7 @@
     },
     {
       "if": "expands",
-      "refuses": {
-        "iconplace": "end"
-      },
+      "refuses": { "iconplace": "end" },
       "why": "A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow."
     },
     {
@@ -526,11 +315,7 @@
       "refuses": "iconframe",
       "why": "A button drawn as its icon alone has no words to stand beside."
     },
-    {
-      "if": "motion",
-      "needs": "icon",
-      "why": "It moves the icon, so it needs one."
-    }
+    { "if": "motion", "needs": "icon", "why": "It moves the icon, so it needs one." }
   ],
   "text": {
     "spokenlabel": {
@@ -543,11 +328,7 @@
       "required": false,
       "purpose": "A second line under the words, such as what a plan holds. It is read after the name, as the control's description."
     },
-    "label": {
-      "shape": "plain",
-      "required": true,
-      "purpose": "What the button says."
-    },
+    "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
     "donelabel": {
       "shape": "plain",
       "required": false,
@@ -569,16 +350,8 @@
       "purpose": "Why the control is disabled. Read out with it, and shown beside it, or on focus, hover or a touch press when only its icon is drawn."
     }
   },
-  "events": {
-    "press": {
-      "type": "object",
-      "properties": {},
-      "required": []
-    }
-  },
+  "events": { "press": { "type": "object", "properties": {}, "required": [] } },
   "print": "hidden",
-  "slots": [
-    "picture"
-  ],
+  "slots": ["picture"],
   "children": "stable"
 }

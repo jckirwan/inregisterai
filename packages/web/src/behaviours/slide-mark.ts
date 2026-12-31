@@ -19,7 +19,8 @@ export const behaviour: Behaviour = {
       for (const mark of CHOSEN) {
         for (const item of context.items()) {
           const found = item.control.matches(mark) ? item.control : item.element.querySelector(mark);
-          if (found !== null) return found;
+          // A radio's input in a segment is not seen: the mark takes the place of the label round it.
+          if (found !== null) return found.localName === 'input' ? (found.closest('label') ?? found) : found;
         }
       }
       return null;

@@ -125,7 +125,7 @@ const ROW_HOVER = 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-ho
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`, `foldheight`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'rowhover', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight'] as const;
+  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'rowhover', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight'] as const;
 
   declare gap: string;
   declare push: string;
@@ -152,6 +152,8 @@ export class IrStack extends IrBlock {
   }
 
   protected override update(): void {
+    // A focus ring round the whole box while something in it has focus, as on a card.
+    this.classList.toggle('ir:ir-card-ring', this.getAttribute('react') === 'ring');
     this.#draw();
     holdBox(this, this.space(['boxwidth']), this.space(['boxheight']));
   }

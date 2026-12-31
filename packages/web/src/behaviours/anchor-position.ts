@@ -90,16 +90,29 @@ export const behaviour: Behaviour = {
      * page clips it or draws over it, whatever it sits inside. Putting it away stays with the behaviours beside it.
      */
     let lifted = false;
+    /**
+     * Whether the browser still shows it. A popover that is moved in the page is hidden by the browser with nothing said, as
+     * when the page is still being put together round a box bound open at load, so what was asked for is not what is shown.
+     */
+    const shown = (): boolean => {
+      try {
+        return element.matches(':popover-open');
+      } catch {
+        // A browser, or a test's page, that does not know the state: trust what was last asked.
+        return lifted;
+      }
+    };
     const layer = (on: boolean): void => {
-      if (typeof element.showPopover !== 'function' || on === lifted || (on && !element.isConnected)) return;
+      if (typeof element.showPopover !== 'function' || (on && !element.isConnected)) return;
+      if (on === lifted && (!on || shown())) return;
       if (on && !element.hasAttribute('popover')) element.setAttribute('popover', 'manual');
       try {
         if (on) element.showPopover();
         else element.hidePopover();
         lifted = on;
       } catch {
-        // Already shown or hidden by the browser: nothing to change.
-        lifted = on;
+        // Already shown or hidden by the browser, or refused: it is asked again the next time it is placed.
+        lifted = on && shown();
       }
     };
     /**
@@ -222,6 +235,8 @@ export const behaviour: Behaviour = {
       element.style.setProperty('--ir-arrow-at', `${Math.round(Math.max(0, Math.min(from, flat ? own.width : own.height)))}px`);
     };
     const follow = (): void => place();
+    /** The frame after a box bound open is first placed. */
+    let settled: number | undefined;
     view?.addEventListener('scroll', follow, { capture: true, passive: true });
     view?.addEventListener('resize', follow, { passive: true });
     return {
@@ -247,10 +262,14 @@ export const behaviour: Behaviour = {
         if (active && was === false && !element.hasAttribute('data-ir-rested')) reveal();
         // A part being shown off is brought into view first, without animation.
         if (spotlight && active && was !== true) beside()?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
+        const first = was === undefined;
         was = active;
         place();
+        // Open as the page is first drawn: what draws after this may move it, or move the part. So it is placed once more.
+        if (first && active) settled = view?.requestAnimationFrame?.(follow);
       },
       detach() {
+        if (settled !== undefined) view?.cancelAnimationFrame?.(settled);
         layer(false);
         unlit();
         look(undefined);

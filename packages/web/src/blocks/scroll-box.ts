@@ -58,14 +58,15 @@ const BARE_START_FADE = START_FADE.replace('ir:before:-top-ir-3 ir:before:-mx-ir
  * scrolled up; scrolling back to the end follows again.
  *
  * With `tabstop: needed`, the box is a Tab stop only while it overflows and nothing in it can be reached with the keyboard.
- * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus. With `fadestart` beside
+ * `scrollbar` picks the browser's bar: thin, its usual width, or thin and seen on hover and focus. With `thickness`, a step of
+ * the thickness scale, the bar is drawn slim at that thickness and is always seen. With `fadestart` beside
  * `fade`, the words fade at the start too.
  *
  * With `fade`, the words fade out above the end of the box, to show there is more, in the colour of the surface named. The fade
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight', 'tabstop', 'scrollbar', 'fadestart', 'thickness'] as const;
 
   declare fade: string;
   declare label: string;
@@ -138,7 +139,7 @@ export class IrScrollBox extends IrBlock {
     // A height of its own takes the place of the brand's greatest one.
     sizeBox(this, boxWidth !== '', boxHeight !== '');
     const own = `${boxWidth} ${boxHeight} `;
-    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' || boxHeight !== '' ? '' : 'ir:max-h-ir-scroll '}${own}${BOX} ${BAR_CLASSES[this.choice('scrollbar', BARS, 'thin')]}${height === 'rest' ? ` ${REST}` : ''}`;
+    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' || boxHeight !== '' ? '' : 'ir:max-h-ir-scroll '}${own}${BOX} ${this.scaleStep('thickness', '') !== '' ? `ir:ir-bar-slim ${this.space(['thickness'])}` : BAR_CLASSES[this.choice('scrollbar', BARS, 'thin')]}${height === 'rest' ? ` ${REST}` : ''}`;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
     // The fade reaches past the room of the box to its edges.
     const start = this.flag('fadestart') ? ` ${look === 'bare' ? BARE_START_FADE : START_FADE}` : '';
