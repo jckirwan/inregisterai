@@ -53,7 +53,7 @@ key(box, 'Enter');
 seen['closed'] = added.length;
 
 // A mask that restores, and a number that steps.
-const colour = make('ir-text-field', { label: 'Colour', name: 'c', mask: '******', letters: 'abcdef', restore: '', invalid: 'Six letters or digits', value: 'ff0000' });
+const colour = make('ir-text-field', { label: 'Colour', name: 'c', mask: '******', letters: 'abcdef', restore: 'true', invalid: 'Six letters or digits', value: 'ff0000' });
 await tick();
 const hex = colour.querySelector('input') as HTMLInputElement;
 typed(hex, 'ff');
