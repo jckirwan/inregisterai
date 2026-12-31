@@ -18,15 +18,26 @@
       "format": "columns",
       "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\")."
     },
-    "gap?": "scale:space",
+    "gap?": "scale:space per screen",
     "fill?": {
-      "enum": ["shortest", "in-turn"],
-      "description": "Where the next block goes: in the column that ends highest, or in the next column along."
+      "enum": ["shortest", "in-turn", "down"],
+      "description": "Where the next block goes: in the column that ends highest, or in the next column along. Down fills the first column, then the next, so the order reads down each column."
     },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "paddingblock?": "scale:space",
+    "gapinline?": "scale:space per screen",
+    "gapblock?": "scale:space per screen",
+    "pins?": {
+      "type": "string",
+      "description": "Holds a block to a column: one number for each block in order, the column counted from 1, or 0 to leave it free, such as \"0 0 3\"."
+    },
+    "motion?": {
+      "enum": ["none", "move"],
+      "description": "With move, a block that changes place slides there over the brand's quick motion. It appears at once for a person who asked for less motion. The default is none."
+    }
   },
   "slots": ["items"],
-  "children": "free"
+  "children": "free",
+  "events": { "arrange": { "columns": "number" } }
 }

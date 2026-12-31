@@ -1,8 +1,9 @@
 import { IrBlock, reflect } from './base.ts';
+import { drawBetween, LINES_BETWEEN } from './between.ts';
 import { placeByScreen } from './place.ts';
 
 const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
-const GROWS = ['none', 'first', 'second', 'third', 'last', 'ends'] as const;
+const GROWS = ['none', 'first', 'second', 'third', 'last', 'ends', 'all'] as const;
 const PUSHES = ['none', 'last-end'] as const;
 const ALIGNS = ['start', 'center', 'end', 'baseline', 'stretch'] as const;
 
@@ -25,6 +26,8 @@ const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], { readonly grow: str
   last: { grow: 'ir:*:last:grow', align: 'ir:items-center' },
   // The first and the last share the room, as two lines either side of a few words.
   ends: { grow: 'ir:*:first:grow ir:*:last:grow', align: 'ir:items-center' },
+  // Each takes its own width and an equal share of the room left over (0208).
+  all: { grow: 'ir:*:grow', align: 'ir:items-center' },
 };
 
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
@@ -42,7 +45,7 @@ const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start:
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar', 'joined'] as const;
 
 /** The looks that draw a set of tabs. */
 const TABBED: readonly string[] = ['tabs', 'pills', 'track', 'cards', 'outline'];
@@ -70,6 +73,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   cards: '',
   outline: '',
   bar: BAR,
+  joined: '',
 };
 
 /**
@@ -122,6 +126,13 @@ const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
  */
 const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!';
 
+/** A short line between two items of a row, about as tall as the words beside it. It never grows with them. */
+const BETWEEN: Readonly<Record<(typeof LINES_BETWEEN)[number], string>> = {
+  solid: 'ir:ir-between-down',
+  dashed: 'ir:ir-between-down ir:border-dashed!',
+  dotted: 'ir:ir-between-down ir:border-dotted!',
+};
+
 const NARROWS = ['stack', 'wrap', 'keep'] as const;
 
 // What a narrow row does: give every item its own line, or let short items such as links share lines.
@@ -159,7 +170,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'dividers'] as const;
 
   declare spread: string;
   declare align: string;
@@ -201,7 +212,16 @@ export class IrRow extends IrBlock {
 
   protected override update(): void {
     this.#again();
-    this.watchChildren(() => this.#again());
+    const dividers = (): void => {
+      const look = this.getAttribute('look') ?? '';
+      const line = look === '' || look === 'none' || look === 'joined' ? this.choice('dividers', ['', ...LINES_BETWEEN] as const, '') : '';
+      drawBetween(this, line, line === '' ? '' : BETWEEN[line]);
+    };
+    dividers();
+    this.watchChildren(() => {
+      dividers();
+      this.#again();
+    });
     const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });
     const grow = this.choice('grow', GROWS, 'none');
     const align = placeByScreen(this, 'align', ALIGNS, { items: ITEMS_VALUES });
@@ -223,6 +243,11 @@ export class IrRow extends IrBlock {
       this.paint(
         `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
       );
+      return;
+    }
+    // Joined parts share their edges: one line, no room between, and square corners where two meet (0208).
+    if (look === 'joined') {
+      this.paint(`${this.flag('fit') ? 'ir:w-fit ir:max-w-full' : 'ir:w-full ir:max-w-full'} ir:ir-joined ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${grow === 'none' ? '' : growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.

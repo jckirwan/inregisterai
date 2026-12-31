@@ -1,11 +1,6 @@
 import { madeIn } from '../blocks/root.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
-
-/**
- * The screen sizes it can fold under. They are the product's fixed screen steps (the same `sm`, `md` and `lg` a setting per
- * screen names), not a size typed into a page, so a brand changes none of them.
- */
-const SCREENS: Readonly<Record<string, string>> = { sm: '40rem', md: '48rem', lg: '64rem', xl: '80rem', '2xl': '96rem' };
+import { SCREENS } from './screens.ts';
 
 /** The container sizes it can fold under (0055), the same steps a container's own width is measured in. `styles.css` holds the rules. */
 const CONTAINERS: readonly string[] = ['sm', 'md', 'lg', 'xl', '2xl'];

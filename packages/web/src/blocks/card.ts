@@ -120,7 +120,7 @@ export class IrCard extends IrBlock {
     const height = this.space(['boxheight']);
     sizeBox(this, width !== '', height !== '', true);
     // A floating card stays on the screen, whatever width it names.
-    inline(this, { 'max-inline-size': floating && width !== '' ? 'calc(100vw - var(--space-4) * 2)' : '' });
+    if (floating && width !== '') inline(this, { 'max-inline-size': 'calc(100vw - var(--space-4) * 2)' });
     return `${width} ${height}`;
   }
 

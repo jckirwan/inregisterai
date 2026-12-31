@@ -29,7 +29,25 @@
       "type": "string",
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
     },
-    "gap?": "scale:space"
+    "gap?": "scale:space",
+    "marker?": { "enum": ["disc", "circle", "square"], "description": "The shape of a bullet. The default is disc." },
+    "start?": { "type": "number", "description": "With kind numbered, the number of the first item." },
+    "reversed?": {
+      "type": "boolean",
+      "description": "With kind numbered, the numbers count down, from start or else from the number of items. The items keep their order."
+    },
+    "markersize?": {
+      "enum": ["small", "regular", "large"],
+      "description": "With look steps, how large the ring round each number is. The default is small, the badge's height."
+    },
+    "labelplace?": {
+      "enum": ["beside", "below"],
+      "description": "With look steps, where each step's words sit. The default is beside its number."
+    },
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "With look steps, the list takes the whole width and the lines between the steps fill the room."
+    }
   },
   "together": [
     {
@@ -61,6 +79,24 @@
       "if": "separatortone",
       "needs": "separator",
       "why": "The separator tone colours the separator between the items, so it does nothing in a list with no separator."
+    },
+    { "if": "marker", "needs": { "kind": "bullets" }, "why": "Only a bulleted list draws a bullet." },
+    { "if": "start", "needs": { "kind": "numbered" }, "why": "Only a numbered list has numbers." },
+    { "if": "reversed", "needs": { "kind": "numbered" }, "why": "Only a numbered list has numbers." },
+    {
+      "if": "markersize",
+      "needs": { "look": "steps" },
+      "why": "Only steps have a ring, words under it and lines between."
+    },
+    {
+      "if": "labelplace",
+      "needs": { "look": "steps" },
+      "why": "Only steps have a ring, words under it and lines between."
+    },
+    {
+      "if": "fullwidth",
+      "needs": { "look": "steps" },
+      "why": "Only steps have a ring, words under it and lines between."
     }
   ],
   "text": {

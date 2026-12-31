@@ -15,7 +15,10 @@ export function inline(element: HTMLElement, styles: Readonly<Record<string, str
  */
 export function sizeBox(element: HTMLElement, width: boolean, height: boolean, least = false): void {
   inline(element, {
-    'inline-size': width ? 'min(var(--ir-box-width), 100%)' : '',
+    // A share of the parent is no width while the parent is being sized by what it holds, so a width said as a share gave the
+    // parent its words' width instead (in a row, or a stack as wide as what it holds). The screen is the definite ceiling.
+    'inline-size': width ? 'min(var(--ir-box-width), 100vw)' : '',
+    'max-inline-size': width ? '100%' : '',
     'block-size': height && !least ? 'var(--ir-box-height)' : '',
     'min-block-size': height && least ? 'var(--ir-box-height)' : '',
   });

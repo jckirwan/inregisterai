@@ -1,0 +1,52 @@
+{
+  "name": "load-at-end",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A button at the end of a list that asks for more, pressed by a person or by coming into view. The button stays, so nothing depends on scrolling.",
+  "aliases": [
+    "infinite-scroll",
+    "endless-list"
+  ],
+  "props": {
+    "count": {
+      "type": "number",
+      "description": "How many entries are shown, so the end is looked at afresh when more arrive."
+    },
+    "more": {
+      "type": "boolean",
+      "description": "Whether there are more to ask for."
+    }
+  },
+  "text": {
+    "morelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says, such as \"Show more\"."
+    }
+  },
+  "events": {
+    "more": {}
+  },
+  "composition": [
+    {
+      "button": {
+        "emphasis": "secondary",
+        "label": "@text.morelabel",
+        "when": "@props.more",
+        "behaviours": [
+          {
+            "watch-in-view": {
+              "again": "@props.count"
+            }
+          }
+        ],
+        "on press": {
+          "raise": "more"
+        },
+        "on enter": {
+          "raise": "more"
+        }
+      }
+    }
+  ]
+}

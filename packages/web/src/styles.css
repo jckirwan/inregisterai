@@ -567,6 +567,29 @@
   }
 }
 
+/* Steps with their words under the number, and steps whose lines take the room between them (0208). */
+@utility ir-steps-below {
+  align-items: flex-start;
+  & button {
+    flex-direction: column;
+    text-align: center;
+  }
+  & > :not(:last-child)::after {
+    margin-block-start: calc(var(--badge-height) / 2);
+    align-self: flex-start;
+  }
+}
+
+@utility ir-steps-full {
+  inline-size: 100%;
+  & > :not(:last-child) {
+    flex: 1 1 auto;
+  }
+  & > :not(:last-child)::after {
+    flex: 1 1 var(--space-4);
+  }
+}
+
 /*
  * The days of a month (0086). Each cell is as tall as the least a person can press and shares the width, so seven fit a phone.
  * An end of the picked range is filled and edged as a chosen control and heavier, the days between are washed, today is
@@ -1894,6 +1917,25 @@ input[type='range'][data-ir-disabled] {
   visibility: hidden;
 }
 
+/* With motion slide the button comes up from its own place, and stays still for a person who asked for less motion (0208). */
+[data-ir-slide] {
+  transition:
+    translate var(--motion-quick) var(--motion-ease),
+    opacity var(--motion-quick) var(--motion-ease),
+    visibility var(--motion-quick);
+}
+
+[data-ir-slide][data-ir-at-top] {
+  translate: 0 100%;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ir-slide] {
+    transition: none;
+  }
+}
+
 [data-ir-page]:focus {
   outline: none;
 }
@@ -1954,7 +1996,8 @@ input[type='range'][data-ir-disabled] {
   position: sticky;
   inset-block-start: var(--ir-bar-top, 0px);
   align-self: flex-start;
-  block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  /* Clear of a bar at the bottom too, so the end of the page does not push it up under the header. */
+  block-size: calc(100dvh - var(--ir-bar-top, 0px) - var(--ir-bar-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
   /* A bar in the column beside it, however deep, is not over this one, so it leaves no room for that bar. */
@@ -2364,6 +2407,134 @@ input[type='range'][data-ir-disabled] {
   ir-stack > & {
     flex: 1;
     align-self: center;
+  }
+}
+
+/* A line with words in it: a line each side, drawn by the block's own box, and the words between (0208). */
+@utility ir-titled {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--space-2);
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 1 0;
+    border-block-start: var(--ir-thick, var(--rule-width)) var(--ir-titled-style, solid) var(--ir-titled-colour, var(--color-line));
+  }
+}
+
+@utility ir-titled-start {
+  &::before {
+    flex: 0 0 var(--ir-stub, var(--space-5));
+  }
+}
+
+@utility ir-titled-end {
+  &::after {
+    flex: 0 0 var(--ir-stub, var(--space-5));
+  }
+}
+
+/* A heavier line than the brand's rule, across or down. */
+@utility ir-thick {
+  & > hr {
+    border-block-start-width: var(--ir-thick) !important;
+  }
+  &.ir\:ir-down > hr {
+    border-block-start-width: 0 !important;
+    border-left-width: var(--ir-thick) !important;
+  }
+}
+
+/* A short line between two items of a row, about as tall as the words beside it (0208). */
+@utility ir-between-down {
+  flex: none !important;
+  align-self: center;
+  block-size: 1em;
+  border: 0 solid var(--color-line);
+  border-inline-start-width: var(--rule-width);
+}
+
+/* A line beside a hidden item would part nothing. */
+[hidden] + [data-ir-rule],
+[data-ir-rule]:has(+ [hidden]:last-child) {
+  display: none !important;
+}
+
+/* Parts joined into one control or one frame: one line, their edges shared, and square corners where two meet (0208). */
+@utility ir-joined {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  & > * {
+    min-inline-size: 0;
+  }
+  & > ir-card {
+    align-self: stretch;
+  }
+  & > * + *:not([data-ir-rule]) {
+    margin-inline-start: calc(-1 * var(--rule-width));
+  }
+  & > [data-ir-rule] + * {
+    margin-inline-start: 0;
+  }
+  & > :not(:first-child),
+  & > :not(:first-child) :is(button, input, select, textarea) {
+    border-start-start-radius: 0 !important;
+    border-end-start-radius: 0 !important;
+  }
+  & > :not(:last-child),
+  & > :not(:last-child) :is(button, input, select, textarea) {
+    border-start-end-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+  /* The ring of the part with the keyboard is drawn over its neighbour's edge. */
+  & :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* A container that lets one block reach its whole width (0208). */
+@utility ir-breakout {
+  & > :not(ir-stack[look='breakout']) {
+    max-inline-size: var(--ir-main);
+    margin-inline: auto;
+  }
+}
+
+/* Columns where each item says how many of twelve it takes, by screen size (0208). The variables are set on each item. */
+@utility ir-cells {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  & > * {
+    grid-area: var(--ir-cell);
+  }
+  @variant sm {
+    & > * {
+      grid-area: var(--ir-cell-sm);
+    }
+  }
+  @variant md {
+    & > * {
+      grid-area: var(--ir-cell-md);
+    }
+  }
+  @variant lg {
+    & > * {
+      grid-area: var(--ir-cell-lg);
+    }
+  }
+  @variant xl {
+    & > * {
+      grid-area: var(--ir-cell-xl);
+    }
+  }
+  @variant 2xl {
+    & > * {
+      grid-area: var(--ir-cell-2xl);
+    }
   }
 }
 
