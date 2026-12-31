@@ -154,6 +154,10 @@ describe('overlay looks as steps (#142, #143, #144, record 0047)', () => {
     expect(codes(pale)).toContain('IR513');
   });
 
+  test('the line of a spinner may take a data colour: it is a shape, which needs 3 to 1', () => {
+    expect(withProps('busy', { tone: 'data-3' })).not.toContain('IR513');
+  });
+
   test('a data colour that is not readable as words is refused as a number tone or a title tone (IR513)', () => {
     expect(withProps('tabs', { numbertone: 'data-3' })).toContain('IR513');
     expect(withProps('drawer', { titletone: 'data-3' })).toContain('IR513');

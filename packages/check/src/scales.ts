@@ -573,6 +573,9 @@ function boundSteps(scope: Scope, bind: Bind, data: readonly string[]): readonly
   return data.filter(step => shape.enum?.includes(step));
 }
 
+/** The blocks whose `tone` colours a line that shows something, which is a shape and not words. */
+const LINES: readonly string[] = ['busy', 'meter', 'progress'];
+
 /**
  * IR513: a data colour used as words, or as a toggle button's symbol, where it is not readable. A data colour is always allowed as a fill with its own text colour.
  * As the colour of words it must reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand. A tone bound to data through `tone-for`
@@ -620,8 +623,8 @@ export function checkDataText(definition: Definition): Problem[] {
         if (value === undefined) continue;
         const at = `${base}.${name}`;
         // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
-        // So is the box or the track of a tick or a switch. Every `icontone` colours a symbol, and a divider's tone a line.
-        const shape = name === 'icontone' || (block?.name === 'toggle-button' && name === 'pressedtone') || (name === 'tone' && (TICKS.includes(block?.name ?? '') || block?.name === 'divider'));
+        // So is the box or the track of a tick or a switch. Every `icontone` colours a symbol, and the tone of a divider, a bar, a ring or a spinner a line.
+        const shape = name === 'icontone' || (block?.name === 'toggle-button' && name === 'pressedtone') || (name === 'tone' && ([...TICKS, ...LINES].includes(block?.name ?? '') || block?.name === 'divider'));
         const least = leastFor(definition, shape ? 3 : 4.5);
         if (isBind(value)) {
           const bad = boundSteps(visit.scope, value, dataSteps).filter(step => fails(step, least).length > 0);

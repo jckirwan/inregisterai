@@ -603,6 +603,17 @@
         "shadow"
       ]
     },
+    "thickness": {
+      "purpose": "How thick a line that shows something is: a progress or meter bar or ring, a spinner's ring and a divider. Regular is --meter-height. A block left without a step keeps its own thickness.",
+      "steps": ["hairline", "thin", "regular", "thick", "heavy"],
+      "reads": "--thickness-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
+      "settings": { "regular": "--meter-height" },
+      "css": { "thickness": { "--ir-thickness": "{setting}" } },
+      "owns": ["thickness"]
+    },
     "tone": {
       "purpose": "The colour of words. Every step but a data step is readable on the page, on a field, and on a raised and an overlay surface, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
       "steps": [

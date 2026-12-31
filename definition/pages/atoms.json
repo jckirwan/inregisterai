@@ -73,6 +73,8 @@
         "meter": { "name": "string", "what": "string" },
         "busy": { "name": "string", "what": "string" },
         "placeholder": { "name": "string", "what": "string" },
+        "qr-code": { "name": "string", "what": "string" },
+        "watermark": { "name": "string", "what": "string" },
         "status-dot": { "name": "string", "what": "string" },
         "announce": { "name": "string", "what": "string" },
         "image": { "name": "string", "what": "string" },
@@ -105,6 +107,8 @@
         "dataTree": { "name": "string", "what": "string" }
       },
       "samples": {
+        "codeLabel": "string",
+        "draft": "string",
         "empty": "string",
         "starredBy": "string",
         "initial": "string",
@@ -2197,6 +2201,27 @@
                                       { "placeholder": { "shape": "block" } },
                                       { "placeholder": { "shape": "row" } }
                                     ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.qr-code.name",
+                                    "what": "@content.atoms.qr-code.what",
+                                    "children": [
+                                      {
+                                        "qr-code": {
+                                          "value": "https://example.org/",
+                                          "label": "@content.samples.codeLabel"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.watermark.name",
+                                    "what": "@content.atoms.watermark.what",
+                                    "children": [{ "watermark": { "words": "@content.samples.draft" } }]
                                   }
                                 },
                                 {

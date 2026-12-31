@@ -10,7 +10,7 @@ const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
 };
 
 /**
- * `ir-divider`: a line between two sections. Props: `length`, `line`, `tone`, `direction`. It draws a real `<hr>`, which screen readers announce as a break.
+ * `ir-divider`: a line between two sections. Props: `length`, `line`, `tone`, `direction`, `thickness`. It draws a real `<hr>`, which screen readers announce as a break.
  *
  * Without `length` it runs the full width of its place, so in a row set to grow it, it fills the rest of the row. With `length`
  * it is as long as that step of the space scale (`ir-length-6` reads `--space-6`), and never longer than its place.
@@ -22,25 +22,26 @@ const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
  * the line colour. A gradient line keeps the brand's rule gradient.
  */
 export class IrDivider extends IrBlock {
-  static readonly observedAttributes = ['length', 'line', 'tone', 'direction'] as const;
+  static readonly observedAttributes = ['length', 'line', 'tone', 'direction', 'thickness'] as const;
 
   declare length: string;
   declare line: string;
   declare tone: string;
   declare direction: string;
+  declare thickness: string;
 
   protected override update(): void {
     const rule = this.inner('hr');
     if (this.choice('direction', ['across', 'down'] as const, 'across') === 'down') {
       this.paint('ir:grid ir:self-stretch ir:ir-down');
-      rule.className = `ir:h-full ${this.#look()}`;
+      rule.className = `ir:h-full ${this.#look()} ${this.space(['thickness'])}`.trim();
       rule.setAttribute('aria-hidden', 'true');
       return;
     }
     rule.removeAttribute('aria-hidden');
     const length = this.space(['length']);
     this.paint(`ir:block ir:min-w-0 ${length === '' ? '' : 'ir:max-w-full'} ${length}`);
-    rule.className = this.#look();
+    rule.className = `${this.#look()} ${this.space(['thickness'])}`.trim();
   }
 
   #look(): string {

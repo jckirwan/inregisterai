@@ -86,14 +86,14 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## Atoms with no set, and why
 
-A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 39 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
+A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 41 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
 
 | Atom | Why no set |
 |---|---|
 | `announce` | It draws nothing. It speaks to a screen reader. |
 | `audio` | The browser draws its player, and the card has no look to set. |
 | `brand-section` | Its look is the brand it puts round its content. What it sets itself is room. |
-| `busy` | Its one look setting is its size, and the steps name that already. |
+| `busy` | Its size and thickness are steps, and its marks are one closed `look`. No kit has a named set of those. |
 | `code-sample` | The brand draws it, and the card has no look to set. |
 | `colour-field` | The browser draws it. Its one setting is its tap size, which the steps name already. |
 | `columns` | It sets room and place, which belong to the page that lays them out. |
@@ -113,12 +113,13 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `key` | The brand draws every key alike, and the card has no look to set. |
 | `layer` | It sets where blocks sit on each other, not how anything looks. |
 | `masonry` | It sets room and place, which belong to the page. |
-| `meter` | Its one look setting is its fill, a data colour, which says what is measured. |
+| `meter` | Its colour says what is measured. Its thickness, corners, finish and arc are each one setting a page picks for one reading. |
 | `option` | The control that holds it draws it. |
 | `option-group` | It sets only the room between its options. |
 | `placeholder` | Its shape is what it stands for, and the brand draws it. |
 | `plot` | Its shape is its own `look`, and each series takes a data colour, which says what is measured. |
-| `progress` | Its one look setting is its fill, a data colour, which says what is measured. |
+| `progress` | Its thickness, corners, finish and arc are each one setting a page picks for one task. |
+| `qr-code` | A camera reads it, so it has one look. |
 | `region` | Its links take a closed `look` of their own. What is left is room. |
 | `row` | What it holds takes a closed `look` of its own. What is left is room and place. |
 | `schedule` | The brand draws its days and its hours. An entry takes a data colour, which says whose it is. |
@@ -130,6 +131,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `status-dot` | Its shape says its state, and its fill is one step of the data colours. |
 | `suggestions` | The browser draws the list. |
 | `term-list` | The brand draws it, and the card has no look to set. |
+| `watermark` | The brand draws its ink, and the card has no look to set. |
 
 `packages/check/test/variant-coverage.test.ts` holds both tables: every atom is in one of them, and never in both. A new atom needs a set or a line here.
 

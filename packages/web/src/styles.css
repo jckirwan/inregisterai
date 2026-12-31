@@ -215,7 +215,7 @@
 
 /* The same ring, drawn in whatever colour the text around it is. A working button shows it in place of its words. */
 @utility ir-ring-current {
-  border: var(--tier-border-width) solid color-mix(in oklab, currentColor 30%, transparent);
+  border: var(--ir-thickness, var(--tier-border-width)) solid color-mix(in oklab, currentColor 30%, transparent);
   border-block-start-color: currentColor;
   border-radius: 50%;
 }
@@ -900,7 +900,7 @@
 /* A line between two sections. */
 @utility ir-rule {
   border: 0 solid var(--color-line);
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 /*
@@ -974,18 +974,18 @@
 /* A line between two sections in a step of the brand's tones: the tone's class sets the colour, and the line is drawn in it. */
 @utility ir-rule-tone {
   border: 0 solid currentColor;
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 /* The same two lines cut into dashes (0101). */
 @utility ir-rule-dashed {
   border: 0 dashed var(--color-line);
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 @utility ir-rule-tone-dashed {
   border: 0 dashed currentColor;
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 /*
@@ -1417,9 +1417,9 @@ ir-table tr[tabindex]:focus-visible {
 @utility ir-bar {
   appearance: none;
   overflow: hidden;
-  block-size: var(--meter-height);
+  block-size: var(--ir-thickness, var(--meter-height));
   border: 0;
-  border-radius: calc(var(--radius-control) * 99);
+  border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
   /* The track of a bar in a dark area, as the spinner's (issue 350). */
   --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
   background-color: var(--ir-area-track, var(--color-line));
@@ -1428,32 +1428,38 @@ ir-table tr[tabindex]:focus-visible {
     background: transparent;
   }
   &::-webkit-progress-value {
-    border-radius: calc(var(--radius-control) * 99);
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: currentColor;
   }
   &::-moz-progress-bar {
-    border-radius: calc(var(--radius-control) * 99);
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: currentColor;
   }
+  /*
+   * One cell the size of the bar, with the track in it. A browser may lay the inner part out in rows of its own, which
+   * left the value in part of the track only.
+   */
   &::-webkit-meter-inner-element {
-    display: block;
-    block-size: var(--meter-height);
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    block-size: 100%;
   }
   &::-webkit-meter-bar {
-    block-size: var(--meter-height);
+    grid-area: 1 / 1;
+    block-size: 100%;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
   &::-webkit-meter-optimum-value,
   &::-webkit-meter-suboptimum-value {
-    block-size: var(--meter-height);
-    border-radius: calc(var(--radius-control) * 99);
+    block-size: 100%;
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: currentColor;
   }
   &::-webkit-meter-even-less-good-value {
-    block-size: var(--meter-height);
-    border-radius: calc(var(--radius-control) * 99);
+    block-size: 100%;
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: var(--color-danger);
   }
   &::-moz-meter-bar {
@@ -1481,7 +1487,7 @@ ir-table tr[tabindex]:focus-visible {
   }
   &:indeterminate::-webkit-progress-bar {
     inline-size: 40%;
-    background: var(--color-action);
+    background: currentColor;
     translate: 75%;
   }
   &:indeterminate::-webkit-progress-value {
@@ -1490,7 +1496,7 @@ ir-table tr[tabindex]:focus-visible {
   &:indeterminate::-moz-progress-bar {
     inline-size: 40%;
     border-radius: 0;
-    background: var(--color-action);
+    background: currentColor;
     translate: 75%;
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -1508,6 +1514,225 @@ ir-table tr[tabindex]:focus-visible {
  * for a whole page, makes the browser work out styles each time a loop starts over, even when the compositor runs it
  * (issue 423). So one iteration holds many cycles: the look is that of a short loop, and it starts over rarely.
  */
+/*
+ * A bar the block draws itself, with a finish or standing upright (bar-look.ts). Only the finish layer moves, and only by
+ * `translate`, which the compositor runs.
+ */
+@utility ir-drawn-bar {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  block-size: var(--ir-thickness, var(--meter-height));
+  border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
+  --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
+  background-color: var(--ir-area-track, var(--color-line));
+  color: var(--ir-bar, var(--color-action));
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+
+@utility ir-drawn-full {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background-color: currentColor;
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+}
+
+@utility ir-drawn-upright {
+  display: inline-block;
+  inline-size: var(--ir-thickness, var(--meter-height));
+  block-size: var(--ir-box-height, var(--media-thumb));
+  & > span {
+    inset-block: auto 0;
+    inset-inline: 0;
+  }
+}
+
+/* Stripes reach past both ends of the fill by what they move in one iteration, so no end of them is ever seen. */
+@utility ir-finish-stripes {
+  --ir-stripe: color-mix(in oklab, var(--color-surface) 28%, transparent);
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -20rem;
+  background-image: linear-gradient(45deg, var(--ir-stripe) 25%, transparent 25% 50%, var(--ir-stripe) 50% 75%, transparent 75%);
+  background-size: 1rem 1rem;
+  .ir\:ir-drawn-upright & {
+    inset-block: -20rem;
+    inset-inline: 0;
+  }
+}
+
+/* Stripes that move. An upright bar's stripes move upwards. */
+@utility ir-flowing {
+  animation: ir-flow 20s linear infinite;
+  .ir\:ir-drawn-upright & {
+    animation-name: ir-flow-up;
+  }
+}
+
+@utility ir-finish-gloss {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(color-mix(in oklab, var(--color-surface) 40%, transparent), transparent 60%);
+}
+
+/* A shine that sweeps along the fill. With less motion it is not there at all. */
+@utility ir-finish-shine {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to right, transparent, color-mix(in oklab, var(--color-surface) 50%, transparent), transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    display: block;
+    animation: ir-sweep 10s linear infinite;
+    .ir\:ir-drawn-upright & {
+      background-image: linear-gradient(transparent, color-mix(in oklab, var(--color-surface) 50%, transparent), transparent);
+      animation-name: ir-sweep-up;
+    }
+  }
+}
+
+@keyframes ir-flow {
+  to {
+    translate: 20rem 0;
+  }
+}
+
+@keyframes ir-flow-up {
+  to {
+    translate: 0 -20rem;
+  }
+}
+
+@keyframes ir-sweep-up {
+  0%,
+  20.01%,
+  40.01%,
+  60.01%,
+  80.01% {
+    translate: 0 100%;
+  }
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    translate: 0 -100%;
+  }
+}
+
+/* Five sweeps in an iteration. */
+@keyframes ir-sweep {
+  0%,
+  20.01%,
+  40.01%,
+  60.01%,
+  80.01% {
+    translate: -100% 0;
+  }
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    translate: 100% 0;
+  }
+}
+
+/* The marks of a busy sign that is not a ring: three dots, three bars, or four dots in a square. */
+@utility ir-marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  & > i {
+    inline-size: 28%;
+    block-size: 28%;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &[data-ir-marks='bars'] > i {
+    inline-size: 22%;
+    block-size: 100%;
+    border-radius: 0;
+  }
+  &[data-ir-marks='square'] {
+    flex-wrap: wrap;
+    align-content: space-between;
+  }
+  &[data-ir-marks='square'] > i {
+    inline-size: 42%;
+    block-size: 42%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-ir-marks='dots'] > i {
+      animation: ir-breathing 20s linear infinite;
+    }
+    &[data-ir-marks='bars'] > i {
+      animation: ir-stretching 20s linear infinite;
+    }
+    & > i:nth-child(2) {
+      animation-delay: -1.33s;
+    }
+    & > i:nth-child(3) {
+      animation-delay: -0.66s;
+    }
+    &[data-ir-marks='square'] {
+      animation: ir-turning 20s linear infinite;
+    }
+  }
+}
+
+/* Ten times down and up in an iteration. */
+@keyframes ir-stretching {
+  0%,
+  10%,
+  20%,
+  30%,
+  40%,
+  50%,
+  60%,
+  70%,
+  80%,
+  90%,
+  100% {
+    scale: 1 1;
+  }
+  5%,
+  15%,
+  25%,
+  35%,
+  45%,
+  55%,
+  65%,
+  75%,
+  85%,
+  95% {
+    scale: 1 0.4;
+  }
+}
+
+/* A shine that sweeps over a placeholder. With less motion the placeholder is still. */
+@utility ir-sweeping {
+  position: relative;
+  overflow: hidden;
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(to right, transparent, color-mix(in oklab, var(--color-surface) 70%, transparent), transparent);
+      animation: ir-sweep 10s linear infinite;
+    }
+  }
+}
+
 @utility ir-turning {
   animation: ir-turning 20s linear infinite;
 }
@@ -1573,6 +1798,10 @@ ir-table tr[tabindex]:focus-visible {
  * block reads it from its own style attribute, so a step costs no rule of its own here.
  */
 @property --ir-offset {
+  syntax: '*';
+  inherits: false;
+}
+@property --ir-thickness {
   syntax: '*';
   inherits: false;
 }
@@ -1756,7 +1985,7 @@ ir-table tr[tabindex]:focus-visible {
    * the ring's own colour there (issue 350). On the page nothing names them, so the share is nothing and the line colour stands.
    */
   --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
-  border: var(--tier-border-width) solid var(--ir-area-track, var(--color-line));
+  border: var(--ir-thickness, var(--tier-border-width)) solid var(--ir-area-track, var(--color-line));
   border-block-start-color: var(--color-text);
   border-radius: 50%;
 }
@@ -2869,7 +3098,7 @@ input[data-ir-own-clear]::-webkit-search-cancel-button {
  */
 @utility ir-down {
   & > hr {
-    border-width: 0 0 0 var(--rule-width);
+    border-width: 0 0 0 var(--ir-thickness, var(--rule-width));
   }
   ir-stack > & {
     flex: 1;
@@ -3432,16 +3661,16 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 /* A divider drawn with the brand's gradient, from its start colour to its end colour. It turns round in a language that reads the other way. */
 @utility ir-rule-gradient {
   border: 0;
-  block-size: var(--rule-width);
-  background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-end));
+  block-size: var(--ir-thickness, var(--rule-width));
+  background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-middle, color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))), var(--rule-gradient-end));
   &:dir(rtl) {
     scale: -1 1;
   }
   .ir\:ir-down > & {
     border: 0;
     block-size: 100%;
-    inline-size: var(--rule-width);
-    background-image: linear-gradient(var(--rule-gradient-start), var(--rule-gradient-end));
+    inline-size: var(--ir-thickness, var(--rule-width));
+    background-image: linear-gradient(var(--rule-gradient-start), var(--rule-gradient-middle, color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))), var(--rule-gradient-end));
   }
 }
 

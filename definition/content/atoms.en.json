@@ -207,6 +207,8 @@
       "name": "placeholder",
       "what": "A grey shape that stands in for content still loading."
     },
+    "qr-code": {"name": "qr-code", "what": "A code a phone camera reads, drawn from a value."},
+    "watermark": {"name": "watermark", "what": "Words tilted and repeated behind what they mark."},
     "status-dot": {
       "name": "status-dot",
       "what": "A small mark for online, away, offline. Never colour alone."
@@ -317,6 +319,8 @@
     }
   },
   "samples": {
+    "codeLabel": "Code that opens an example page",
+    "draft": "Draft",
     "plot": "Sales by month",
     "plotSales": "Sales",
     "plotCosts": "Costs",
