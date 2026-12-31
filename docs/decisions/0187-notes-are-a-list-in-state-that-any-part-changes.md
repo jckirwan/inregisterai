@@ -1,6 +1,6 @@
 # 0187. Notes are a list in state that any part changes
 
-**Status:** Proposed, 2026-12-31. Builds what [0061](0061-a-toast-that-waits-for-the-reader.md) left open: a region that stacks several notes from a list the page keeps
+**Status:** Proposed, 2026-12-31. Builds what [0061](0061-a-toast-that-waits-for-the-reader.md) left open: a region that stacks several notes from a list the page keeps. Changed by [0211](0211-more-named-operations-and-page-state.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** State: UI only; Components: behaviours, the block registry
 

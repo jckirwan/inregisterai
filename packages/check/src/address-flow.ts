@@ -162,6 +162,7 @@ export const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = {
   grouped: ['by', 'total'],
   least: ['of'],
   most: ['of'],
+  numbered: ['next'],
   'share-cells': ['of'],
   sorted: ['by'],
   total: ['of', 'times'],

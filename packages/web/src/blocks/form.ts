@@ -10,7 +10,7 @@ import { blockTag } from './register.ts';
  */
 function typedIn(form: HTMLFormElement): Readonly<Record<string, string>> {
   const inside = [...form.querySelectorAll<Control>('input[name], select[name], textarea[name]')];
-  return valuesOf(inside.filter(control => control.name !== '' && (control.form === null || control.form === form) && !isSecretControl(control)));
+  return valuesOf(inside.filter(control => control.name !== '' && (!control.hasAttribute('form') || control.form === form) && !isSecretControl(control)));
 }
 
 /** Asks the block round a control to show how it started. Only fields and tick boxes know how. */

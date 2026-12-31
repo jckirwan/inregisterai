@@ -71,6 +71,10 @@ describe('the helpers of 0211', () => {
     expect(() => withWork(100, () => run('by-day', [{ s: '2026-01-01', e: '2027-01-01' }], { from: 's', to: 'e' }))).toThrow();
   });
 
+  test('numbered gives each item its place and a field of the next', () => {
+    expect(run('numbered', [{ on: false }, { on: true }], { next: 'on' })).toEqual([{ on: false, place: 1, odd: true, last: false, next: true }, { on: true, place: 2, odd: false, last: true }]);
+  });
+
   test('computed, share-cells and text-direction', () => {
     expect(run('computed', [{ a: 6, b: 3 }], { first: 'a', second: 'b', is: 'divided' })).toEqual([{ a: 6, b: 3, result: 2 }]);
     expect((run('share-cells', [{ key: 'a', n: 2 }, { key: 'b', n: 1 }], { of: 'n', count: 10 }) as { item: string }[]).filter(one => one.item === 'a').length).toBe(7);

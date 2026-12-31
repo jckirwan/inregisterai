@@ -106,6 +106,8 @@ export const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'val
   'date-at': { how: 'none' },
   'date-gap': { how: 'none' },
   now: { how: 'none' },
+  // Each item once, and one field of the one after it.
+  numbered: { how: 'all', of: ['value'], times: 2 },
   'number-run': { how: 'none' },
   'text-direction': { how: 'none' },
 };

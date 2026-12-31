@@ -980,6 +980,17 @@ export const HELPERS = {
     });
   },
   'share-cells': shareCells,
+  numbered: (value, args) => {
+    const list = listOf(value);
+    const next = nameOf(args['next'] ?? '');
+    return list.map((item, index) => {
+      const group = groupOf(item);
+      if (group === undefined) return item;
+      spend(4 + fieldsOf(group).length);
+      const following = next === '' ? undefined : fieldOf(list[index + 1], next);
+      return { ...group, place: index + 1, odd: index % 2 === 0, last: index === list.length - 1, ...(following === undefined ? {} : { next: following }) };
+    });
+  },
   'text-direction': (value, _args, language) => {
     const tag = typeof value === 'string' && value !== '' ? value : language;
     try {

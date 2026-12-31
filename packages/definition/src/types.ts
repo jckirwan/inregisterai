@@ -186,6 +186,7 @@ const SHIPPED = [
   'not',
   'now',
   'number-run',
+  'numbered',
   'or',
   'ordered',
   'page-range',

@@ -2646,5 +2646,24 @@
     "purpose": "Which way a language is written: ltr or rtl. The value is a language tag, and left out it is the page's language.",
     "returns": "string",
     "cases": [{ "value": "ar", "gives": "rtl" }, { "value": null, "language": "en", "gives": "ltr" }]
+  },
+  "numbered": {
+    "purpose": "Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. Sort by place to turn a list round.",
+    "value": "array",
+    "takes": {
+      "next?": { "type": "string", "format": "field-of-value", "description": "A field of the following item to read." }
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [{ "loading": false }, { "loading": true }],
+        "args": { "next": "loading" },
+        "gives": [
+          { "loading": false, "place": 1, "odd": true, "last": false, "next": true },
+          { "loading": true, "place": 2, "odd": false, "last": true }
+        ]
+      },
+      { "value": null, "gives": [] }
+    ]
   }
 }
