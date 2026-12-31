@@ -156,6 +156,17 @@ describe('IR661 a secret joined to a form from elsewhere on the page reaches wha
   });
 });
 
+describe('IR661 the values a form sends carry what its fields hold (0211)', () => {
+  const sent = (path: string): Loose => ({ on: { submit: { action: 'list.search', args: { q: bind(path) } } } });
+  const password: Loose = { props: { name: 'pw', kind: 'password' } };
+  for (const path of ['event.values', 'event.values.pw']) {
+    test(`a password read as @${path}`, () => expect(refused({ nodes: [form(undefined, [secret(password), submit], sent(path))] }).join(' ')).toContain('password'));
+  }
+  test('a password whose name is bound', () => {
+    expect(refused({ nodes: [form(undefined, [secret({ props: { name: bind('state.other.x'), kind: 'password' } }), submit], sent('event.values.pw'))] }).join(' ')).toContain('password');
+  });
+});
+
 describe('IR661 a call\'s answer never reaches the address, however it travels', () => {
   const cases: [string, Given][] = [
     ['set straight from the answer', { actions: { 'list.load': { purpose: 'Loads.', call: 'me.save', sets: { 'list.q': bind('result.email') } } } }],

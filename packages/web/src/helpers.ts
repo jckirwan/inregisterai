@@ -430,9 +430,12 @@ const SECONDS_IN: Readonly<Record<string, number>> = { seconds: 1, minutes: 60, 
 
 /** The most items a helper that makes a run of things gives. */
 const MOST_MADE = 1000;
-/** The most days one event of `by-day` is listed on, and the most times a repeat is stepped. */
+/** The most days one event of `by-day` runs for, and the most days and repeats looked at for one event. */
 const MOST_SPAN = 400;
-const MOST_REPEATS = 5000;
+const MOST_LOOKED = 1000;
+
+/** The longest name `computed` gives a new field. */
+const MOST_NAME = 64;
 
 /** The items of a list each once for every day it is on, in the order of the days (0211). */
 function byDay(value: unknown, args: Readonly<Record<string, unknown>>): readonly Record<string, unknown>[] {
@@ -443,10 +446,11 @@ function byDay(value: unknown, args: Readonly<Record<string, unknown>>): readonl
   const first = readDay(args['first']);
   const last = readDay(args['last']);
   const out: Record<string, unknown>[] = [];
-  let steps = 0;
-  listOf(value).forEach((item, index) => {
+  const items = listOf(value);
+  for (let index = 0; index < items.length && out.length < MOST_MADE; index += 1) {
+    const item = items[index];
     const start = momentOf(fieldOf(item, from))?.day;
-    if (start === undefined) return;
+    if (start === undefined) continue;
     const end = momentOf(fieldOf(item, to))?.day ?? start;
     const span = end > start ? Math.min(MOST_SPAN, daysBetween(start, end)) : 0;
     const unit = nameOf(fieldOf(item, every) ?? '');
@@ -454,21 +458,29 @@ function byDay(value: unknown, args: Readonly<Record<string, unknown>>): readonl
     // A repeat stops at its own last day, or else at the last day asked for. With neither it is listed once.
     const own = momentOf(fieldOf(item, until))?.day ?? '';
     const stop = own !== '' && (last === '' || own < last) ? own : last;
-    const times = repeats && stop !== '' ? MOST_REPEATS : 1;
     const key = keyOf(item) ?? String(index + 1);
-    for (let turn = 0; turn < times && out.length < MOST_MADE && steps < MOST_REPEATS * 2; turn += 1) {
-      steps += 1;
-      const begins = unit === 'month' ? addMonths(start, turn) : unit === 'year' ? addMonths(start, 12 * turn) : addDays(start, turn * (unit === 'week' ? 7 : unit === 'day' ? 1 : 0));
+    const fields = typeof item === 'object' && item !== null ? fieldsOf(item).length : 0;
+    // Straight to the first repeat that can reach the days shown: a month is at most 31 days and a year 366.
+    const apart = unit === 'week' ? 7 : unit === 'month' ? 31 : unit === 'year' ? 366 : 1;
+    let turn = repeats && stop !== '' && first > start ? Math.max(0, Math.floor((daysBetween(start, first) - span) / apart)) : 0;
+    // What this one event may still look at.
+    let allowed = MOST_LOOKED;
+    for (; allowed > 0 && out.length < MOST_MADE; turn += 1) {
+      allowed -= 1;
+      spend(4);
+      const begins = !repeats || turn === 0 ? start : unit === 'month' ? addMonths(start, turn) : unit === 'year' ? addMonths(start, 12 * turn) : addDays(start, turn * apart);
       if (turn > 0 && (begins > stop || readDay(begins) === '')) break;
-      for (let after = 0; after <= span && out.length < MOST_MADE; after += 1) {
+      for (let after = first > begins ? daysBetween(begins, first) : 0; after <= span && allowed > 0 && out.length < MOST_MADE; after += 1) {
+        allowed -= 1;
+        spend(1);
         const day = addDays(begins, after);
-        if (first !== '' && day < first) continue;
         if (last !== '' && day > last) break;
+        spend(8 + fields);
         out.push({ ...(item as Record<string, unknown>), key: `${key}@${day}`, of: key, day });
       }
+      if (!repeats || stop === '') break;
     }
-  });
-  spend(steps + 8 * out.length);
+  }
   return out.sort((one, other) => String(one['day']).localeCompare(String(other['day'])));
 }
 
@@ -939,18 +951,20 @@ export const HELPERS = {
     const list = listOf(value);
     const fields = groupOf(args['with']);
     const key = nameOf(args['key'] ?? '');
-    if (fields === undefined || key === '') return [...list];
-    return list.map(item => {
-      if (keyOf(item) !== key) return item;
-      spend(Object.keys(fields).length);
-      return { ...(item as Record<string, unknown>), ...fields, key: (item as { key: unknown }).key };
-    });
+    const at = fields === undefined || key === '' ? -1 : list.findIndex(item => keyOf(item) === key);
+    const out = [...list];
+    if (at < 0 || fields === undefined) return out;
+    const item = list[at] as Record<string, unknown>;
+    spend(fieldsOf(item).length + fieldsOf(fields).length);
+    out[at] = { ...item, ...fields, key: item['key'] };
+    return out;
   },
   'by-day': byDay,
   computed: (value, args) => {
     const first = nameOf(args['first'] ?? '');
     const second = nameOf(args['second'] ?? '');
-    const as = nameOf(args['as'] ?? '') || 'result';
+    const asked = nameOf(args['as'] ?? '');
+    const as = asked !== '' && asked.length <= MOST_NAME ? asked : 'result';
     const is = args['is'];
     const list = listOf(value);
     spend(4 * list.length);
@@ -960,7 +974,9 @@ export const HELPERS = {
       const group = groupOf(item);
       if (group === undefined || one === undefined || other === undefined) return item;
       const made = is === 'plus' ? one + other : is === 'minus' ? one - other : is === 'times' ? one * other : is === 'divided' ? (other === 0 ? 0 : one / other) : undefined;
-      return made === undefined ? item : { ...group, [as]: made };
+      if (made === undefined) return item;
+      spend(1 + fieldsOf(group).length);
+      return { ...group, [as]: made };
     });
   },
   'share-cells': shareCells,

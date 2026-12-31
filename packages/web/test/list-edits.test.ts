@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'bun:test';
-import { applySets, stateAt } from '../src/contract/store.ts';
+import { applySets, isListEdit, stateAt, writesOf, writtenPaths } from '../src/contract/store.ts';
 
 /** The three list edits of an action's `sets` (0187). */
 const bind = (path: string) => ({ $bind: path });
@@ -29,5 +29,15 @@ describe('list edits', () => {
   });
   test('an edit with no key does nothing', () => {
     for (const sets of [put, change, drop]) expect(run(two, sets, { message: 'Z' })).toBe(two);
+  });
+});
+
+describe('every write of an action (0211)', () => {
+  test('before, sets and failed are each read, one path more than once', () => {
+    const action = { before: put, sets: change, failed: drop };
+    expect(writesOf(action)).toEqual([...Object.entries(put), ...Object.entries(change), ...Object.entries(drop)]);
+    expect(writtenPaths(action)).toEqual(['notes.list', 'notes.list', 'notes.list']);
+    expect(isListEdit(put['notes.list'])).toBe(true);
+    expect(isListEdit(bind('args.key'))).toBe(false);
   });
 });

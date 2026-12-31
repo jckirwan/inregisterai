@@ -154,7 +154,20 @@ interface Env {
 }
 
 /** The args of each operation that name a field to read (0074), or to put in, which a compare then reads. `where` names one in each of its tests. */
-const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = { at: ['key'], average: ['of'], grouped: ['by', 'total'], least: ['of'], most: ['of'], sorted: ['by'], total: ['of'], values: ['field'], 'with-field': ['key'] };
+export const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = {
+  at: ['key'],
+  average: ['of'],
+  'by-day': ['from', 'to', 'every', 'until'],
+  computed: ['first', 'second', 'as'],
+  grouped: ['by', 'total'],
+  least: ['of'],
+  most: ['of'],
+  'share-cells': ['of'],
+  sorted: ['by'],
+  total: ['of', 'times'],
+  values: ['field'],
+  'with-field': ['key'],
+};
 
 /** Every field one test of `where` reads: `field`, and those in `also`. A list that is bound is kept whole, so it is not known. */
 const testFields = (test: Readonly<Record<string, unknown>>): readonly unknown[] => {
@@ -203,7 +216,7 @@ const holdsGroup = once((shape: Schema): boolean => JSON.stringify(shape).includ
 const PICKS: ReadonlySet<string> = new Set(['moved', 'ordered', 'kept', 'dropped', 'taken', 'where', 'sorted']);
 
 /** The arg of each operation that is compared whole with the value, or with the items of it. */
-const COMPARES: Readonly<Record<string, string>> = { equals: 'to', match: 'to', holds: 'item', toggled: 'item', 'holds-all': 'all', 'holds-part': 'all', kept: 'keys', dropped: 'keys', added: 'with', at: 'key', where: 'tests' };
+const COMPARES: Readonly<Record<string, string>> = { equals: 'to', match: 'to', holds: 'item', toggled: 'item', 'holds-all': 'all', 'holds-part': 'all', kept: 'keys', dropped: 'keys', added: 'with', at: 'key', changed: 'key', where: 'tests' };
 
 /** Whether a value may be a group, or hold one, with a field that reads as a secret. */
 type MayHold = 'yes' | 'no' | 'unknown';
@@ -607,9 +620,12 @@ export function traceValues(definition: Definition): Trace {
     const raises = composition === undefined ? undefined : raisedIn(composition.composition);
     for (const [name, steps] of Object.entries(node.on ?? {})) {
       const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars), typedHere));
+      // A form sends what its fields hold as `values`, so that carries what every one of them does.
+      const sends = node.use === 'form' && name === 'submit';
       const event = (path: string): Marks =>
         union(
           native,
+          sends && (path === '' || path === 'values' || path.startsWith('values.')) ? union(...scope.ties.entries(`fields ${at}`).map(([, marks]) => marks)) : NONE,
           child === undefined ? NONE : places.read(`raised ${child} ${name}`, path),
           readsAsSecret(path) ? marked('secret', `"@event.${path}", which reads as a secret`) : NONE,
         );

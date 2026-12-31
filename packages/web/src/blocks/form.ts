@@ -1,15 +1,16 @@
-import { controlsOf } from '../contract/controls.ts';
+import { isSecretControl, type Control } from '../contract/controls.ts';
 import { valuesOf, type Sent } from '../contract/fields.ts';
 import { IrBlock, reflect } from './base.ts';
 import { IrButton } from './button.ts';
 import { blockTag } from './register.ts';
 
-/** What a field asks for when what it holds is secret. */
-const SECRET = /password|one-time-code|\bcc-/;
-
-/** What the form's fields hold, by name, for the page to keep or show (0211). A password is never among them. */
+/**
+ * What the fields inside the form hold, by name, for the page to keep or show (0211). No secret is among them, and neither is
+ * a control joined from elsewhere on the page or one inside that was joined to another form.
+ */
 function typedIn(form: HTMLFormElement): Readonly<Record<string, string>> {
-  return valuesOf(controlsOf(form).filter(control => control.name !== '' && control.type !== 'password' && !SECRET.test(control.getAttribute('autocomplete') ?? '')));
+  const inside = [...form.querySelectorAll<Control>('input[name], select[name], textarea[name]')];
+  return valuesOf(inside.filter(control => control.name !== '' && (control.form === null || control.form === form) && !isSecretControl(control)));
 }
 
 /** Asks the block round a control to show how it started. Only fields and tick boxes know how. */
