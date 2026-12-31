@@ -1215,7 +1215,7 @@
     },
     "classes": [
      "ir:-me-[var(--arrow-outset)]",
-     "ir:[&_*]:font-(weight:--tip-weight)!",
+     "ir:[&_*:not([class*=ir-weight-],[class*=ir-weight-]_*)]:font-(weight:--tip-weight)!",
      "ir:[&_*]:leading-(--tip-leading)!",
      "ir:[&_*]:text-(--tip-text)",
      "ir:[&_*]:text-(length:--tip-size)!",
@@ -1358,7 +1358,7 @@
     },
     "classes": [
      "ir:2xl:hidden",
-     "ir:[&_*]:font-(weight:--tip-weight)!",
+     "ir:[&_*:not([class*=ir-weight-],[class*=ir-weight-]_*)]:font-(weight:--tip-weight)!",
      "ir:[&_*]:leading-(--tip-leading)!",
      "ir:[&_*]:text-(--tip-text)",
      "ir:[&_*]:text-(length:--tip-size)!",
@@ -10777,7 +10777,7 @@
      ]
     },
     "classes": [
-     "ir:[&_*]:font-(weight:--tip-weight)!",
+     "ir:[&_*:not([class*=ir-weight-],[class*=ir-weight-]_*)]:font-(weight:--tip-weight)!",
      "ir:[&_*]:leading-(--tip-leading)!",
      "ir:[&_*]:text-(--tip-text)",
      "ir:[&_*]:text-(length:--tip-size)!",

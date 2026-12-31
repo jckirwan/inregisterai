@@ -52,7 +52,8 @@ export const behaviour: Behaviour = {
     const wanted = (setting: string): boolean => typeof getComputedStyle !== 'function' || getComputedStyle(element).getPropertyValue(`--${setting}-hold-page`).trim() !== 'free';
     return {
       update(reads) {
-        if (truth(reads['active']) && wanted(text(reads['setting']) || 'menu')) take();
+        // A box a resting pointer opened holds no page: a person only passing over goes on scrolling.
+        if (truth(reads['active']) && !element.hasAttribute('data-ir-rested') && wanted(text(reads['setting']) || 'menu')) take();
         else give();
       },
       detach: give,

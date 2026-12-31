@@ -1,7 +1,7 @@
 {
   "name": "anchor-position",
   "kind": "behaviour",
-  "purpose": "Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. When it opens beside a button that opens it, such as a menu button, and any of that button is out of sight, the page scrolls by the least that brings it in, without animation; a button in view does not move.",
+  "purpose": "Places the atom beside another part of the page, such as a list of choices under the button that opened it. It keeps the atom on the screen: when there is no room on the side asked for, it goes on the other side, and it never runs off an edge. It can be as wide as the part. It follows the part as the page scrolls or the screen changes size. While placed it sits in the browser's top layer, so nothing on the page clips it or draws over it. When it opens beside a button that opens it, such as a menu button, and any of that button is out of sight, the page scrolls by the least that brings it in, without animation; a button in view does not move. A part that is not on the page, such as one left out by when, leaves the atom undrawn until the part comes.",
   "aliases": ["floating", "popper", "position-beside", "tether"],
   "targets": { "web": "../../packages/web/src/behaviours/anchor-position.ts" },
   "reads": {
@@ -23,7 +23,10 @@
       "description": "Which brand distance sits between it and the part: the brand's --tip-offset for a tooltip, or its --panel-offset for a popover or a menu. Left out, the second space step."
     },
     "space": { "type": "string", "description": "The gap as a step of the space scale, such as \"4\". It takes the place of gap." },
-    "arrow": { "type": "boolean", "description": "Whether it draws a small arrow that points at the part, on the side they meet. Its width is the brand's --tip-arrow-size, else the third space step." },
+    "alignoffset": { "type": "string", "description": "A step of the space scale it slides along the part, toward the reading end, or downward beside the part." },
+    "edgepadding": { "type": "string", "description": "A step of the space scale it keeps between itself and the edges of the screen." },
+    "arrow": { "type": "boolean", "description": "Whether it draws a small arrow that points at the part, on the side they meet. Its width is the brand's --tip-arrow-size, else the third space step. False takes off the small point a tooltip's note draws of its own." },
+    "spotlight": { "type": "boolean", "description": "Whether the page round the part is dimmed, with a clear hole round the part, as a step of a tour does. The atom must also carry trap-focus, so the dimmed page is out of reach." },
     "atpointer": { "type": "boolean", "description": "Whether it opens beside where the mouse or finger was, not beside the part, such as a menu at a right click. Opened by a key it sits beside the part. It does not follow the pointer: it stays put so the pointer can reach it." },
     "samewidth": { "type": "boolean", "description": "Whether it is as wide as the part it sits beside, such as a list of choices under its field. Left out, it is as wide as what it holds." }
   },

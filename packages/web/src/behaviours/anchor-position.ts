@@ -27,7 +27,7 @@ function pixels(element: Element, setting: string): number {
  * screen: with no room on that side it takes the other, and along the edge it slides back in. It lines up with the part's start
  * unless `align` says its middle or its end. The gap between them is the brand's `space-2`, or its `--tip-offset` with `gap` tip and
  * its `--panel-offset` with `gap` panel. As it opens beside a button that opens it, that button is scrolled into view if any of
- * it is out of sight. With `samewidth` it is as wide as the part. `space` is a gap by a step of the space scale, `arrow` draws a small arrow that points at the part, and `atpointer` places it beside where the mouse or finger asked for it. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
+ * it is out of sight. With `samewidth` it is as wide as the part. `space` is a gap by a step of the space scale, `alignoffset` slides it along the part and `edgepadding` keeps it off the screen's edges by a step each, `arrow` draws a small arrow that points at the part (`false` takes a tooltip's own point off), `spotlight` dims the page round the part, and `atpointer` places it beside where the mouse or finger asked for it. It follows the part while the page scrolls or the screen changes size, and lets go when `active` is false.
  */
 export const behaviour: Behaviour = {
   name: 'anchor-position',
@@ -44,7 +44,29 @@ export const behaviour: Behaviour = {
     let distance = '';
     /** A step of the space scale, which wins over `gap`. */
     let spaced = '';
+    /** Steps of the space scale: how far it slides along the part, and how far it keeps from the screen's edges. */
+    let slid = '';
+    let kept = '';
     let arrow = false;
+    let spotlight = false;
+    /** Watches for the part to come, or to go, while the page's own `when` decides whether it is drawn. */
+    let watch: MutationObserver | undefined;
+    let watched: Node | undefined;
+    const look = (node: Node | undefined, deep = false): void => {
+      if (node === watched) return;
+      watch?.disconnect();
+      watched = node;
+      if (node === undefined || typeof MutationObserver !== 'function') return;
+      watch ??= new MutationObserver(() => {
+        if (watched === element.ownerDocument.body ? beside() !== null : beside() === null) place();
+      });
+      watch.observe(node, { childList: true, subtree: deep });
+    };
+    const unlit = (): void => {
+      if (!element.hasAttribute('data-ir-spot')) return;
+      element.removeAttribute('data-ir-spot');
+      for (const name of ['--ir-spot-left', '--ir-spot-top', '--ir-spot-right', '--ir-spot-bottom']) element.style.removeProperty(name);
+    };
     /** Where the mouse or finger was when it asked, for a panel that opens at the pointer. Nothing after a key. */
     let point: { x: number; y: number } | undefined;
     let atPointer = false;
@@ -100,8 +122,13 @@ export const behaviour: Behaviour = {
     };
     const place = (): void => {
       const anchor = beside();
+      // A part left out by `when` leaves nothing to sit beside, so the atom is not drawn as a plain box in its place.
+      element.toggleAttribute('data-ir-unanchored', anchor === null);
+      if (anchor === null) look(element.ownerDocument.body, true);
+      else look(active ? (anchor.parentNode ?? undefined) : undefined);
       if (!active || anchor === null || view === null) {
         layer(false);
+        unlit();
         // Never placed, as a menu that starts closed: there is nothing to let go of. Asking for its animations has the browser
         // style and lay out the page, once for each menu, in the turn that first draws it (issue 445).
         if (element.style.getPropertyValue('position') === '') return;
@@ -133,31 +160,34 @@ export const behaviour: Behaviour = {
       element.style.removeProperty('overflow-y');
       element.style.removeProperty('overscroll-behavior');
       const natural = element.getBoundingClientRect();
-      if (natural.height > room.height) {
-        hold('max-height', `${room.height}px`);
+      const edge = kept === '' ? 0 : pixels(element, `--space-${kept}`);
+      const most = room.height - edge * 2;
+      if (natural.height > most) {
+        hold('max-height', `${most}px`);
         hold('overflow-y', 'auto');
         hold('overscroll-behavior', 'contain');
       }
-      const own = { width: natural.width, height: Math.min(natural.height, room.height) };
+      const own = { width: natural.width, height: Math.min(natural.height, most) };
       const gap = pixels(element, spaced !== '' ? `--space-${spaced}` : (DISTANCES[distance] ?? '--space-2'));
       const backwards = context.rightToLeft();
+      const shift = slid === '' ? 0 : pixels(element, `--space-${slid}`);
       // Start and end are the reading sides: in a language read right to left, start is on the right.
       const physical = (wanted: Side): Side => (wanted === 'start' || wanted === 'end') && backwards ? OTHER[wanted] : wanted;
       // Along the part: its start, its middle or its end, the start being the right in a language read right to left.
       const along = (from: number, size: number, length: number): number => {
-        if (align === 'center') return from + size / 2 - length / 2;
-        return (align === 'end') === backwards ? from : from + size - length;
+        if (align === 'center') return from + size / 2 - length / 2 + shift * (backwards ? -1 : 1);
+        return ((align === 'end') === backwards ? from : from + size - length) + shift * (backwards ? -1 : 1);
       };
       const spot = (wanted: Side): { top: number; left: number } => {
         const on = physical(wanted);
         const flatLeft = along(at.left, at.width, own.width);
-        const sideTop = align === 'center' ? at.top + at.height / 2 - own.height / 2 : align === 'end' ? at.top + at.height - own.height : at.top;
+        const sideTop = (align === 'center' ? at.top + at.height / 2 - own.height / 2 : align === 'end' ? at.top + at.height - own.height : at.top) + shift;
         if (on === 'below') return { top: at.bottom + gap, left: flatLeft };
         if (on === 'above') return { top: at.top - gap - own.height, left: flatLeft };
         if (on === 'start') return { top: sideTop, left: at.left - gap - own.width };
         return { top: sideTop, left: at.right + gap };
       };
-      const fits = (where: { top: number; left: number }): boolean => where.top >= 0 && where.left >= 0 && where.top + own.height <= room.height && where.left + own.width <= room.width;
+      const fits = (where: { top: number; left: number }): boolean => where.top >= edge && where.left >= edge && where.top + own.height <= room.height - edge && where.left + own.width <= room.width - edge;
       let where = spot(side);
       let used: Side = side;
       if (!fits(where) && fits(spot(OTHER[side]))) {
@@ -165,13 +195,23 @@ export const behaviour: Behaviour = {
         used = OTHER[side];
       }
       // Never off an edge: slid back inside, the top and the start edge winning on a screen too small for it.
-      const left = Math.max(0, Math.min(where.left, room.width - own.width));
-      const top = Math.max(0, Math.min(where.top, room.height - own.height));
+      const left = Math.max(edge, Math.min(where.left, room.width - own.width - edge));
+      const top = Math.max(edge, Math.min(where.top, room.height - own.height - edge));
       hold('left', `${Math.round(left)}px`);
       hold('top', `${Math.round(top)}px`);
       // Where the atom sits, and where the part's middle falls along it, so a tip can draw an arrow that points at the part (the brand's --tip-arrow-size).
       const physicalUsed = physical(used);
       element.dataset.irSide = used;
+      // The page round the part is dimmed by the box's own backdrop, with a hole the size of the part, a small step wider.
+      if (spotlight && lifted) {
+        const hole = anchor.getBoundingClientRect();
+        const wider = pixels(element, '--space-1');
+        element.setAttribute('data-ir-spot', '');
+        element.style.setProperty('--ir-spot-left', `${Math.round(hole.left - wider)}px`);
+        element.style.setProperty('--ir-spot-top', `${Math.round(hole.top - wider)}px`);
+        element.style.setProperty('--ir-spot-right', `${Math.round(hole.right + wider)}px`);
+        element.style.setProperty('--ir-spot-bottom', `${Math.round(hole.bottom + wider)}px`);
+      } else unlit();
       const points = arrow && !(atPointer && point !== undefined);
       element.toggleAttribute('data-ir-arrow', points);
       // The arrow of a tip is what a pointed panel draws too.
@@ -196,15 +236,24 @@ export const behaviour: Behaviour = {
         distance = text(reads['gap']);
         spaced = text(reads['space']);
         arrow = reads['arrow'] === true;
+        // Said outright, `false` takes off the point a tooltip draws of its own.
+        element.toggleAttribute('data-ir-nopoint', reads['arrow'] === false);
+        slid = text(reads['alignoffset']);
+        kept = text(reads['edgepadding']);
+        spotlight = reads['spotlight'] === true;
         atPointer = reads['atpointer'] === true;
         listen(atPointer);
-        // Before it is placed, so it is placed beside where the button ends up.
-        if (active && was === false) reveal();
+        // Before it is placed, so it is placed beside where the button ends up. A box a resting pointer opened moves nothing.
+        if (active && was === false && !element.hasAttribute('data-ir-rested')) reveal();
+        // A part being shown off is brought into view first, without animation.
+        if (spotlight && active && was !== true) beside()?.scrollIntoView?.({ block: 'nearest', inline: 'nearest', behavior: 'instant' });
         was = active;
         place();
       },
       detach() {
         layer(false);
+        unlit();
+        look(undefined);
         listen(false);
         view?.removeEventListener('scroll', follow, { capture: true });
         view?.removeEventListener('resize', follow);

@@ -20,6 +20,9 @@ const OPEN = new WeakMap<Document, HTMLElement[]>();
  * With `side` at `end` the atom sits beside what opened it, as a submenu does (#227): the arrow toward the start (Left, or Right in
  * a language read right to left) inside it puts it away too, with the reason `back`, and goes no further, so the menu it came from
  * keeps the key.
+ *
+ * With `onpick`, picking a radio or an option inside raises it with the reason `pick`, after the choice is made: a press, or
+ * Enter or Space. The arrow keys, which move between radios as they go, close nothing.
  */
 export const behaviour: Behaviour = {
   name: 'dismiss',
@@ -30,6 +33,30 @@ export const behaviour: Behaviour = {
     let besides: HTMLElement | null = null;
     let beside = false;
     const inside = (event: Event): boolean => madeIn(event, element) || madeIn(event, besides);
+    let onpick = false;
+    let arrowed = false;
+    const notArrowed = (): void => void (arrowed = false);
+    const onPick = (event: Event): void => {
+      if (!active || arrowed || !(event.target instanceof Element)) return;
+      if (!(event.target instanceof HTMLInputElement && event.target.type === 'radio') && event.target.closest('[role=option]') === null) return;
+      // After the choice's own change is raised.
+      setTimeout(() => context.raise('dismiss', { reason: 'pick' }));
+    };
+    const onPickKey = (event: KeyboardEvent): void => {
+      arrowed = event.key.startsWith('Arrow');
+      if (event.key !== 'Enter' || event.defaultPrevented || !(event.target instanceof HTMLInputElement) || event.target.type !== 'radio') return;
+      event.preventDefault();
+      event.target.click();
+    };
+    const picks = (on: boolean): void => {
+      if (on === onpick) return;
+      onpick = on;
+      const change = on ? element.addEventListener.bind(element) : element.removeEventListener.bind(element);
+      change('click', onPick as EventListener);
+      change('keydown', onPickKey as EventListener);
+      change('keyup', notArrowed);
+      change('pointerdown', notArrowed);
+    };
     const dialog = (): HTMLDialogElement | null => {
       const control = context.control();
       return control instanceof HTMLDialogElement ? control : null;
@@ -117,6 +144,7 @@ export const behaviour: Behaviour = {
           OPEN.set(doc, open);
         }
         outside = reads['outside'] !== false;
+        picks(truth(reads['onpick']));
         beside = text(reads['side']) === 'end';
         const button = partAt(element, reads['besides']);
         if (button !== besides) {
@@ -126,6 +154,7 @@ export const behaviour: Behaviour = {
         }
       },
       detach() {
+        picks(false);
         OPEN.set(doc, (OPEN.get(doc) ?? []).filter(one => one !== element));
         besides?.removeEventListener('keydown', onKey);
         for (const tree of [doc, part]) {

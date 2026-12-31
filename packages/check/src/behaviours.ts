@@ -24,6 +24,7 @@ import { closestIn } from './lookup.ts';
  *       control that saves and cannot be held
  * IR159 the keys of a `shortcut` hold none of Mod, Control, Alt or Meta, or are not keys, so a letter typed on its own
  *       would press the button (WCAG 2.1.4)
+ * IR271 `spotlight` on `anchor-position` without `trap-focus`: the page is dimmed and still in reach
  * IR163 a behaviour is given chosen values without the setting that keeps them, or told Tab takes one of several
  * IR156 a behaviour needs something beside it that is missing: another behaviour on the same atom, or one part per item, such
  *       as tabs without one panel per tab
@@ -222,6 +223,11 @@ function checkUses(visit: Visit, registry: Readonly<Record<string, BehaviourCard
       if (isBind(ownValue(node.props, setting))) out.push(error('IR154', `"${behaviour.name}" sits on a "${atom.name}" in "${card.name}" whose "${setting}" is bound, so it can change after the first draw and make the control again under it.`, `${where}.props.${setting}`, `Give "${setting}" a fixed value on this "${atom.name}", or put "${behaviour.name}" on an atom whose control stays.`));
     }
     checkNeeds(visit, atom, use, behaviour, uses, here, out);
+    // IR271: a page dimmed round a part but still in reach would leave a person in words too faint to read.
+    const lit = ownValue(use.with, 'spotlight');
+    if (behaviour.name === 'anchor-position' && lit !== undefined && lit !== false && !uses.some(one => one.use === 'trap-focus')) {
+      out.push(error('IR271', `"${card.name}" dims the page round a part with "spotlight", but leaves the dimmed page in reach.`, `${here}.with.spotlight`, `Put "trap-focus" beside it on this "${atom.name}", with a way out such as "dismiss".`));
+    }
   });
 }
 

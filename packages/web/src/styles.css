@@ -1064,6 +1064,48 @@
   }
 }
 
+/* A box placed beside a part that is not on the page is not drawn (0199). */
+[data-ir-unanchored] {
+  display: none !important;
+}
+
+/* A tooltip's own point, taken off by `arrow: false`. */
+.ir\:ir-tip-arrow[data-ir-nopoint]::after {
+  content: none;
+}
+
+/* The page round a shown-off part, dimmed by the box's own backdrop with a hole where the part is (0199). Nothing moves. */
+[data-ir-spot]::backdrop {
+  background: var(--color-ir-backdrop);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--ir-spot-left) var(--ir-spot-top), var(--ir-spot-left) var(--ir-spot-bottom), var(--ir-spot-right) var(--ir-spot-bottom), var(--ir-spot-right) var(--ir-spot-top), var(--ir-spot-left) var(--ir-spot-top));
+}
+
+/* The buttons of a menu bar take their own fill under a pointer and while their menu is open (0199). */
+[role="menubar"] .ir-emphasis-text {
+  --button-bare-hover-surface: var(--menubar-hover-surface);
+  --button-bare-press-surface: var(--menubar-hover-surface);
+}
+
+[role="menubar"] .ir-emphasis-text[aria-expanded="true"] {
+  background-color: var(--menubar-open-surface);
+}
+
+/* The room a bar fixed to the screen takes, at the start and the end of the page, so it covers nothing there (0199). */
+html[data-ir-fixed-top] body::before,
+html[data-ir-fixed-bottom] body::after {
+  content: "";
+  display: block;
+  flex: none;
+}
+
+html[data-ir-fixed-top] body::before {
+  block-size: var(--ir-bar-top, 0px);
+}
+
+html[data-ir-fixed-bottom] body::after {
+  block-size: var(--ir-bar-bottom, 0px);
+}
+
 /*
  * A switch is a real checkbox drawn as a track with a knob. Off, the track is the box colour and the knob is the
  * brand's line colour. On, the track fills with the action colour and the knob goes to the other end, so on is

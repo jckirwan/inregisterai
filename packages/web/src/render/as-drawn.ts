@@ -124,7 +124,7 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
  * An atom not here writes none.
  */
 const WRITES: Readonly<Record<string, readonly string[]>> = {
-  'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end'],
+  'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end', 'style:inset-inline-start', 'style:inset-inline-end'],
   'ir-container': ['style:inline-size'],
   'ir-image': ['style:inline-size'],
   'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate'],

@@ -1,0 +1,81 @@
+{
+  "name": "tour-step",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "One step of a tour. Put the part it is about in target: while open is true, a note stands beside that part, the page round it is dimmed with a clear hole where the part is, and the keyboard stays in the note. A tour is one of these round each part it points at, anywhere on the page, so it may have any number of steps. The page holds which step is open and moves it on next, back and close. Escape asks to close. It is made of a row and a card, with the anchor-position, dialog-role, dismiss, trap-focus and focus-restore behaviours.",
+  "aliases": ["tour", "walkthrough", "guided-tour", "coach-mark", "onboarding-step"],
+  "props": {
+    "open?": { "type": "boolean", "description": "Whether this step is shown. The page sets it from next, back and close." },
+    "side?": { "enum": ["below", "above", "start", "end"], "description": "The side of the part the note sits on first. The default is below." },
+    "pointed?": { "type": "boolean", "description": "With true it draws an arrow that points at the part. Left out or false, none." },
+    "edgepadding?": "scale:space"
+  },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "Names the step." },
+    "text": { "shape": "plain", "required": true, "purpose": "What the step says about the part." },
+    "next": { "shape": "plain", "required": true, "purpose": "The words on the button that moves on, such as \"Next\" or \"Done\"." },
+    "back": { "shape": "plain", "required": false, "purpose": "The words on the button that goes back. Left out, no such button is drawn, as on the first step." },
+    "close": { "shape": "plain", "required": true, "purpose": "The words on the button that ends the tour." }
+  },
+  "events": { "next": {}, "back": {}, "close": {} },
+  "slots": ["target"],
+  "print": "hidden",
+  "composition": [
+    { "row": { "fit": true, "gap": 0, "handle": "target", "children": [{ "outlet": "target" }] } },
+    {
+      "card": {
+        "emphasis": "overlay",
+        "handle": "note",
+        "when": "@props.open",
+        "behaviours": [
+          { "dialog-role": { "by": "@handle.title" } },
+          {
+            "anchor-position": {
+              "anchor": "@handle.target",
+              "active": "@props.open",
+              "side": "@props.side",
+              "gap": "panel",
+              "arrow": "@props.pointed",
+              "edgepadding": "@props.edgepadding",
+              "spotlight": true
+            }
+          },
+          { "dismiss": { "active": "@props.open", "outside": false } },
+          { "trap-focus": { "active": "@props.open" } },
+          { "focus-restore": { "active": "@props.open", "into": true } }
+        ],
+        "on dismiss": { "raise": "close" },
+        "children": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                { "heading": { "rank": 2, "size": "small", "text": "@text.title", "handle": "title" } },
+                { "text": { "text": "@text.text" } },
+                {
+                  "row": {
+                    "gap": 2,
+                    "narrow": "wrap",
+                    "spread": "end",
+                    "children": [
+                      { "button": { "emphasis": "text", "label": "@text.close", "on press": { "raise": "close" } } },
+                      {
+                        "button": {
+                          "emphasis": "secondary",
+                          "label": "@text.back",
+                          "when": "@text.back",
+                          "on press": { "raise": "back" }
+                        }
+                      },
+                      { "button": { "emphasis": "primary", "label": "@text.next", "on press": { "raise": "next" } } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

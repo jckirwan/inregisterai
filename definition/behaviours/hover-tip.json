@@ -11,6 +11,8 @@
       "required": true,
       "description": "The part the note is about, as @handle.name: pointing at it or giving it focus shows the note."
     }
+,
+    "focusonly": { "type": "boolean", "description": "With true only focus shows the note, such as a note on a field while a person types in it. A resting pointer does nothing. There is no way to show it by the pointer alone, which a keyboard could not reach." }
   },
   "raises": { "show": { "open": "boolean" } },
   "aria": { "control": ["role", "hidden"], "trigger": ["aria-describedby"] },

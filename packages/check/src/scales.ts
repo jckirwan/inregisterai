@@ -652,9 +652,11 @@ function checkBars(definition: Definition): Problem[] {
       const given = visit.node.props?.['stick'];
       if (given !== undefined && typeof given !== 'string') return;
       const edge = given ?? 'top';
-      const first = seen.get(edge);
-      if (first === undefined) {
-        seen.set(edge, visit.where);
+      // Two hugging bars at the two ends of one edge stand apart (0199). Anything else on that edge would be sat over.
+      const at = visit.node.props?.['hug'] === true && typeof (visit.node.props['at'] ?? 'end') === 'string' ? String(visit.node.props['at'] ?? 'end') : 'all';
+      const places = at === 'all' || at === 'center' ? ['start', 'end', 'center'] : [at];
+      if (places.every(place => !seen.has(`${edge} ${place}`))) {
+        for (const place of places) seen.set(`${edge} ${place}`, visit.where);
         return;
       }
       out.push(error('IR128', `"${card.name}" has two bars held to the ${edge} edge. The second would sit over the first.`, `${visit.where}`, `Keep one bar on each edge. Put both rows inside one bar, or hold this one to the ${edge === 'top' ? 'bottom' : 'top'} with "stick".`));

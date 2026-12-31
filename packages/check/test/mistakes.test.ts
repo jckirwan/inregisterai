@@ -250,6 +250,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'typed-in-gap.json': ['IR125'],
   'typed-in-picture-width.json': ['IR125'],
   'two-sticky-bars.json': ['IR128'],
+  'spotlight-with-no-trap.json': ['IR271'],
   'bare-corner-with-no-fill.json': ['IR188'],
   'drag-only.json': ['IR130'],
   'dialog-width-and-height.json': ['IR136'],
