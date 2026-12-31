@@ -2,7 +2,8 @@ import type { Shape } from './mask.ts';
 
 /**
  * A day typed as words, read in the page's language (0193): its own order of numbers, its month names, or year, month and day.
- * A year is four digits, so none is guessed. The value is `2027-01-31`, and the field shows the language's own medium form.
+ * A year is four digits, so none is guessed. The value is `2027-01-31`, and the field shows the language's own medium form,
+ * or one of the forms the date formatter names that has a year in it, so what is shown can be read again (0202).
  */
 const ISO = /^([0-9]{4})-([0-9]{2})-([0-9]{2})$/;
 
@@ -39,14 +40,17 @@ export function readDate(words: string, locale: string): string | undefined {
 }
 
 /** A day as a shape for a field: read and written as the field is left, never under a person's fingers. */
-export function dateShape(locale: string): Shape {
-  const medium = written(locale, { dateStyle: 'medium' });
+export function dateShape(locale: string, shows = '', display = ''): Shape {
+  // As the date formatter writes `numeric`, and `date` with a short or a long month.
+  const form: Intl.DateTimeFormatOptions =
+    shows === 'numeric' ? { day: '2-digit', month: '2-digit', year: 'numeric' } : shows === 'date' ? { day: 'numeric', month: display === 'long' ? 'long' : 'short', year: 'numeric' } : { dateStyle: 'medium' };
+  const out = written(locale, form);
   return {
     later: true,
     read: shown => (ISO.test(shown) ? shown : (readDate(shown, locale) ?? shown.trim())),
     write: plain => {
       const found = ISO.exec(plain);
-      return found === null ? plain : medium.format(new Date(`${plain}T00:00:00Z`));
+      return found === null ? plain : out.format(new Date(`${plain}T00:00:00Z`));
     },
     before: (_, at) => at,
     after: (_, count) => count,

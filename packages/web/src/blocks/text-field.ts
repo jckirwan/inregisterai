@@ -92,7 +92,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'dateshows', 'datedisplay', 'letters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone'] as const;
 
   declare label: string;
   declare name: string;
@@ -153,8 +153,10 @@ export class IrTextField extends IrBlock {
     const input = this.#input as HTMLInputElement;
     const mask = this.getAttribute('mask') ?? '';
     const format = mask === '' ? (this.getAttribute('format') ?? '') : '';
-    const named = format === 'thousands' ? thousandsShape : format === 'date' ? dateShape : undefined;
-    const by = mask !== '' ? `mask ${mask}` : named !== undefined ? `${format} ${this.locale()}` : '';
+    const shows = this.getAttribute('dateshows') ?? '';
+    const display = this.getAttribute('datedisplay') ?? '';
+    const named = format === 'thousands' ? thousandsShape : format === 'date' ? (locale: string) => dateShape(locale, shows, display) : undefined;
+    const by = mask !== '' ? `mask ${mask}` : named !== undefined ? `${format} ${this.locale()} ${shows} ${display}` : '';
     if (by === this.#shapedBy) return;
     const plain = plainOf(input);
     this.#shapedBy = by;

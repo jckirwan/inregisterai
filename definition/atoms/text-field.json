@@ -100,7 +100,15 @@
     },
     "format?": {
       "enum": ["thousands", "date"],
-      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, and sends it as 2027-01-31. It needs the invalid words."
+      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start. Date reads a day typed as words, in the order or the month names of the page's language with a four digit year, writes it as that language's medium date on leaving, or as dateshows says, and sends it as 2027-01-31. It needs the invalid words."
+    },
+    "dateshows?": {
+      "enum": ["date", "numeric"],
+      "description": "How a day is written once the field is left, as the date formatter names it: date with the month in letters, or numeric, such as 31/01/2027. Left out, the language's medium date. The value sent stays 2027-01-31."
+    },
+    "datedisplay?": {
+      "enum": ["short", "long"],
+      "description": "The month's name with dateshows date: short, the default, or long."
     },
     "suggestions?": {
       "type": "string",
@@ -152,6 +160,12 @@
   },
   "together": [
     { "if": "mask", "needs": "invalid", "why": "An unfinished one is refused, and needs words that say it." },
+    { "if": "dateshows", "needs": { "format": "date" }, "why": "It says how a day is written." },
+    {
+      "if": "datedisplay",
+      "needs": { "dateshows": "date" },
+      "why": "Only a date with a month in letters has a short and a long name."
+    },
     { "if": "mask", "refuses": "format", "why": "Each says how the words are shaped." },
     {
       "if": "mask",
