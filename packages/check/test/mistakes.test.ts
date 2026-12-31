@@ -28,6 +28,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'hand-rolled-button.json': ['IR101'],
   'filter-on-a-field-that-is-not-there.json': ['IR320'],
   'short-value-in-a-long-step.json': ['IR321'],
+  // A window that opens by itself (0177).
+  'popup-that-does-more-than-open.json': ['IR192'],
+  'popup-with-no-way-out.json': ['IR193'],
+  'popup-that-is-an-alert.json': ['IR194'],
+  'popup-with-no-moment.json': ['IR195'],
   'recomposed-pricing.json': ['IR402'],
   'typed-in-words.json': ['IR201'],
   // The new word is also not used by any page yet, so IR214 warns beside the two errors.

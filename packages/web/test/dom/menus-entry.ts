@@ -61,6 +61,14 @@ const menus = [
   { tabs: { label: 'Sections', pressonly: true, tabs: [{ key: 'one', label: 'One' }, { key: 'two', label: 'Two' }], panels: [] } },
 ];
 
+const more = [
+  { toolbar: { label: 'Text style', tools: [button('Bold'), { row: { gap: 1, children: [button('Left'), button('Centre')] } }, { divider: { direction: 'down' } }, button('Undo tool')] } },
+  { popover: { label: 'Pointed', pointed: true, gap: 6, body: [button('In pointed')] } },
+  { 'context-menu': { label: 'File actions', atpointer: true, body: [{ text: { text: 'report.pdf, a long line of words to press on' } }], items: [button('Open file')] } },
+  { 'popup-offer': { handle: 'offer', scrolled: 'half', title: 'An offer', closelabel: 'Close offer', body: [button('Take it')] } },
+  { 'text-field': { name: 'typing', label: 'Typing' } },
+];
+
 const written = {
   name: 't-page',
   level: 'page',
@@ -68,7 +76,7 @@ const written = {
   route: '/t',
   purpose: 'Test page.',
   frame: 'plain',
-  composition: [{ 't-removed': {} }, { 't-redrawn': {} }, { 't-both': {} }, { 't-field': {} }, ...menus],
+  composition: [{ 't-removed': {} }, { 't-redrawn': {} }, { 't-both': {} }, { 't-field': {} }, ...menus, ...more, { stack: { children: Array.from({ length: 80 }, (_, i) => ({ text: { text: `line ${i}` } })) } }],
 };
 
 const problems: string[] = [];

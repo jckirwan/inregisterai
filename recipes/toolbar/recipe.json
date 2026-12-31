@@ -1,0 +1,7 @@
+{
+  "name": "toolbar",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A toolbar is made of a row with the toolbar-role behaviour."
+}

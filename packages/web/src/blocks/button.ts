@@ -210,7 +210,7 @@ export class IrButton extends IrBlock {
       const far = document.createElement('span');
       const look = this.choice('hintlook', ['words', 'key'] as const, 'words');
       far.dataset.irHint = look;
-      far.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:ps-ir-4 ir:text-ir-size-small';
+      far.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:text-ir-size-small';
       far.textContent = hint;
       label.push(document.createTextNode(' '), far);
     }

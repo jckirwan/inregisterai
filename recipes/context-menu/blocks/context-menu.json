@@ -10,7 +10,13 @@
       "reason": "The menu opens from the thing itself as well as from its button, so both must share one state, which a menu keeps to itself."
     }
   ],
-  "props": { "tap?": "scale:tap" },
+  "props": {
+    "tap?": "scale:tap",
+    "atpointer?": {
+      "type": "boolean",
+      "description": "With true the menu opens where a second press or a held finger asked for it. The button and the keys open it beside the button, as ever."
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -65,7 +71,8 @@
                     "anchor": "@handle.trigger",
                     "active": "@local.open",
                     "align": "end",
-                    "gap": "panel"
+                    "gap": "panel",
+                    "atpointer": "@props.atpointer"
                   }
                 },
                 { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },

@@ -124,8 +124,14 @@
     "gap?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
-    "hintlook?": { "enum": ["words", "key"], "description": "How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words." },
-    "arrowplace?": { "enum": ["words", "end"], "description": "Where the arrow of a button that opens a box stands: after its words, or at the far end, as a submenu's row in a menu. The default is after its words." },
+    "hintlook?": {
+      "enum": ["words", "key"],
+      "description": "How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words."
+    },
+    "arrowplace?": {
+      "enum": ["words", "end"],
+      "description": "Where the arrow of a button that opens a box stands: after its words, or at the far end, as a submenu's row in a menu. The default is after its words."
+    },
     "arrowicon?": {
       "type": "string",
       "format": "icon",
@@ -251,7 +257,11 @@
       "required": false,
       "purpose": "What a screen reader hears after the count, such as 'hidden'."
     },
-    "hint": { "shape": "plain", "required": false, "purpose": "Words at the far end of the button, such as a shortcut or what a menu row leads to. They are part of its name." },
+    "hint": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Words at the far end of the button, such as a shortcut or what a menu row leads to. They are part of its name."
+    },
     "reason": {
       "shape": "plain",
       "required": false,

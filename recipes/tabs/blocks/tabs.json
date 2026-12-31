@@ -110,7 +110,12 @@
                     "labelledby": "@handle.name"
                   }
                 },
-                { "roving-focus": { "current": { "@props.selected": "or", "else": "@local.chosen" }, "silent": "@props.pressonly" } }
+                {
+                  "roving-focus": {
+                    "current": { "@props.selected": "or", "else": "@local.chosen" },
+                    "silent": "@props.pressonly"
+                  }
+                }
               ],
               "on choose": [
                 { "set": { "local.chosen": "@event.key" } },

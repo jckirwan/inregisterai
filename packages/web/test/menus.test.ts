@@ -171,3 +171,79 @@ test('tabs that choose on a press only move focus with the arrows', async () => 
   expect(await page.getByRole('tab', { name: 'Two' }).getAttribute('aria-selected')).toBe('true');
   await page.close();
 }, 30_000);
+
+test('a toolbar is one Tab stop over its nested rows, named, with a separator', async () => {
+  const page = await open();
+  const bar = page.getByRole('toolbar', { name: 'Text style' });
+  expect(await bar.count()).toBe(1);
+  expect(await bar.getByRole('separator').count()).toBe(1);
+  expect(await bar.getByRole('group').count()).toBe(1);
+  await named(page, 'Bold').focus();
+  const seen = [await focused(page)];
+  for (const key of ['ArrowRight', 'ArrowRight', 'ArrowRight', 'ArrowRight', 'End', 'Home', 'ArrowLeft']) {
+    await page.keyboard.press(key);
+    seen.push(await focused(page));
+  }
+  expect(seen).toEqual(['Bold', 'Left', 'Centre', 'Undo tool', 'Bold', 'Undo tool', 'Bold', 'Undo tool']);
+  expect(await bar.locator('button[tabindex="0"]').count()).toBe(1);
+  await page.close();
+}, 30_000);
+
+test('a panel points at its button, a named step away', async () => {
+  const page = await open();
+  await named(page, 'Pointed').evaluate(one => one.scrollIntoView({ block: 'start' }));
+  await named(page, 'Pointed').click();
+  await rest(page);
+  const card = page.locator('[data-ir-arrow]');
+  expect(await card.count()).toBe(1);
+  const size = await card.evaluate(one => getComputedStyle(one, '::after').width);
+  expect(Number.parseFloat(size)).toBeGreaterThan(0);
+  const button = await named(page, 'Pointed').boundingBox();
+  const panel = await card.boundingBox();
+  const step = await page.evaluate(() => { const probe = document.body.appendChild(document.createElement('div')); probe.style.width = 'var(--space-6)'; const wide = probe.getBoundingClientRect().width; probe.remove(); return wide; });
+  expect(Math.abs((panel?.y ?? 0) - ((button?.y ?? 0) + (button?.height ?? 0)) - step)).toBeLessThan(2);
+  await page.close();
+}, 30_000);
+
+test('a context menu opens at the pointer, and beside its button by a key', async () => {
+  const page = await open();
+  const words = page.getByText('report.pdf', { exact: false }).first();
+  await words.scrollIntoViewIfNeeded();
+  const box = (await words.boundingBox())!;
+  await page.mouse.click(box.x + 60, box.y + 4, { button: 'right' });
+  await rest(page);
+  const list = page.getByRole('menu', { name: 'File actions' });
+  const at = (await list.boundingBox())!;
+  const panel = await list.evaluate(one => one.closest('ir-card')!.getBoundingClientRect().toJSON());
+  expect(Math.abs(panel.y - (box.y + 4))).toBeLessThan(20);
+  expect(at.x).toBeLessThan(box.x + 200);
+  await page.keyboard.press('Escape');
+  await named(page, 'File actions').focus();
+  await page.keyboard.press('Enter');
+  await rest(page);
+  const beside = await list.evaluate(one => one.closest('ir-card')!.getBoundingClientRect().toJSON());
+  const button = (await named(page, 'File actions').boundingBox())!;
+  expect(Math.abs(beside.y - (button.y + button.height))).toBeLessThan(20);
+  await page.close();
+}, 30_000);
+
+test('a popup opens by itself once, never while a person types, and closes with Escape', async () => {
+  const page = await open();
+  const offer = page.getByRole('dialog', { name: 'An offer' });
+  const scroll = (): Promise<void> => page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight));
+  await page.getByRole('textbox', { name: 'Typing' }).focus();
+  await scroll();
+  await page.waitForTimeout(1500);
+  expect(await offer.count()).toBe(0);
+  await page.evaluate(() => (document.activeElement as HTMLElement).blur());
+  await offer.waitFor();
+  await page.keyboard.press('Escape');
+  await rest(page);
+  expect(await offer.count()).toBe(0);
+  await page.reload();
+  await page.waitForSelector('body[data-ready]');
+  await scroll();
+  await page.waitForTimeout(1500);
+  expect(await offer.count()).toBe(0);
+  await page.close();
+}, 30_000);

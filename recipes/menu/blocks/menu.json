@@ -82,7 +82,14 @@
         "handle": "trigger",
         "behaviours": [
           { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
-          { "open-at-last": { "open": "@local.open", "panel": "@handle.list", "side": "@props.side", "onfocus": "@props.openonfocus" } }
+          {
+            "open-at-last": {
+              "open": "@local.open",
+              "panel": "@handle.list",
+              "side": "@props.side",
+              "onfocus": "@props.openonfocus"
+            }
+          }
         ],
         "on expand": { "set": { "local.open": "@event.open" } }
       }
