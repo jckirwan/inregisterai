@@ -28,7 +28,7 @@ export function descriptionOf(host: HTMLElement): HTMLSpanElement | undefined {
     line = document.createElement('span');
     line.setAttribute('data-ir-description', '');
     // The colour is the control's own, so it is as readable as the label on any fill.
-    line.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:font-(--weight-regular) ir:normal-case';
+    line.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:font-normal ir:normal-case';
   }
   made.set(host, line);
   if (line.id === '') line.id = nextId('ir-desc');

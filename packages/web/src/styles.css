@@ -951,7 +951,7 @@
     inline-size: 30%;
     block-size: 58%;
     translate: -50% -50%;
-    border: solid var(--button-text);
+    border: solid var(--ir-mark, var(--button-text));
     border-width: 0 var(--tick-mark-width) var(--tick-mark-width) 0;
     rotate: 45deg;
   }
@@ -963,7 +963,7 @@
     content: "";
     position: absolute;
     inset: 45% 22%;
-    background: var(--button-text);
+    background: var(--ir-mark, var(--button-text));
   }
   &[type="radio"]:checked::after {
     content: "";
@@ -973,7 +973,7 @@
     inline-size: var(--radio-dot);
     block-size: var(--radio-dot);
     border-radius: 50%;
-    background: var(--button-text);
+    background: var(--ir-mark, var(--button-text));
   }
   &:disabled {
     opacity: 0.5;
@@ -1125,6 +1125,7 @@ ir-checkbox > .ir\:justify-between {
     }
     &::after {
       transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease), box-shadow var(--motion-quick) var(--motion-ease);
+      animation: var(--ir-spin, none);
     }
   }
 }
@@ -1146,15 +1147,15 @@ ir-checkbox > .ir\:justify-between {
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: var(--ir-paint, linear-gradient(var(--ir-way, to right), var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%)));
   }
-  &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+  &:dir(rtl) {
+    --ir-way: to left;
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--slider-rail);
+    background: var(--ir-paint, var(--slider-rail));
   }
   &::-moz-range-progress {
     block-size: var(--slider-track);
@@ -1167,11 +1168,14 @@ ir-checkbox > .ir\:justify-between {
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
+    /* The default, said aloud: on one track (the one-track behaviour) the thumbs alone take the pointer. */
+    pointer-events: auto;
     border: max(1px, var(--slider-thumb-ring-width)) solid var(--slider-thumb-ring);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--slider-thumb-surface);
   }
   &::-moz-range-thumb {
+    pointer-events: auto;
     box-sizing: border-box;
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
@@ -1675,160 +1679,17 @@ ir-card.ir\:bg-ir-chosen-surface {
  * A drawn box or radio that is disabled still shows what was chosen: filled in the disabled colour, with its mark in the
  * surface's colour, a pair the floor on the disabled colour already holds to 3 to 1.
  */
-input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn:is(:checked, :indeterminate) {
+[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn:is(:checked, :indeterminate) {
+  --ir-mark: var(--color-surface);
   border-color: var(--color-disabled);
   background-color: var(--color-disabled);
 }
-input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='checkbox']:checked::after {
-  border-color: var(--color-surface);
-}
-input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='checkbox']:indeterminate::after,
-input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='radio']:checked::after {
-  background: var(--color-surface);
-}
-
-/* A read only box or slider is read, not pressed. */
-input[aria-readonly='true'] {
-  cursor: default;
-}
 
 /* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
-input[role='switch'][aria-busy='true'] {
-  cursor: progress;
-}
-input[role='switch'][aria-busy='true']::after {
-  border: max(2px, var(--tier-border-width)) solid var(--color-action);
+.ir\:ir-switch[aria-busy='true']::after {
+  --ir-spin: ir-turning 20s linear infinite;
+  border: 2px solid var(--color-action);
   border-inline-start-color: transparent;
-  border-radius: 50%;
-}
-@media (prefers-reduced-motion: no-preference) {
-  input[role='switch'][aria-busy='true']::after {
-    animation: ir-turning 20s linear infinite;
-  }
-}
-
-/*
- * A slider that stands upright: the same control, written top to bottom and read from the bottom, so up is more. Its length
- * is the brand's, and it is as wide as the tap size.
- */
-.ir\:ir-slider.ir\:ir-slider-upright {
-  writing-mode: vertical-lr;
-  direction: rtl;
-  inline-size: var(--slider-length);
-  block-size: var(--tap-min);
-}
-.ir\:ir-slider.ir\:ir-slider-upright::-webkit-slider-runnable-track {
-  background: linear-gradient(to top, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
-}
-
-/*
- * The marks of a slider and the value over its thumb. A thumb's middle goes from half a thumb in to half a thumb from the
- * end, and --ir-at, from 0 to 1, places each along that way.
- */
-[data-ir-scale] {
-  --ir-along: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
-  display: block;
-  position: relative;
-}
-[data-ir-scale][data-ir-shown] {
-  padding-block-start: 1.75em;
-}
-[data-ir-bubble] {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
-  translate: -50% 0;
-}
-[dir='rtl'] [data-ir-bubble],
-[dir='rtl'] [data-ir-marks] > span {
-  translate: 50% 0;
-}
-[data-ir-marks] {
-  display: block;
-  position: relative;
-  block-size: 1.75em;
-}
-[data-ir-marks] > span {
-  position: absolute;
-  inset-inline-start: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
-  translate: -50% 0;
-  white-space: nowrap;
-}
-/* The tick of a mark, over its words. */
-[data-ir-marks] > span::before {
-  content: '';
-  display: block;
-  inline-size: 1px;
-  block-size: 0.375em;
-  margin-inline: auto;
-  background: var(--pick-line);
-}
-[data-ir-scale][data-ir-upright] {
-  display: inline-block;
-  padding: 0;
-  padding-inline: 0 3.5em;
-}
-[data-ir-scale][data-ir-upright][data-ir-shown] {
-  padding-inline-start: 3.5em;
-}
-[data-ir-upright] > [data-ir-bubble] {
-  inset-block-start: auto;
-  inset-block-end: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
-  inset-inline-start: 0;
-  translate: 0 50%;
-}
-[data-ir-upright] > [data-ir-marks] {
-  position: absolute;
-  inset-block: 0;
-  inset-inline-end: 0;
-  inline-size: 3.5em;
-  block-size: auto;
-}
-[data-ir-upright] > [data-ir-marks] > span {
-  display: flex;
-  align-items: center;
-  gap: var(--space-1);
-  inset-inline-start: 0;
-  inset-block-end: calc(var(--slider-thumb) / 2 + var(--ir-at, 0) * (100% - var(--slider-thumb)));
-  translate: 0 50%;
-}
-[data-ir-upright] > [data-ir-marks] > span::before {
-  inline-size: 0.375em;
-  block-size: 1px;
-  margin: 0;
-}
-
-/*
- * Several sliders on one track (the one-track behaviour). They lie in one place, only their thumbs take the pointer, and the
- * first one's track is drawn filled from the lowest thumb to the highest.
- */
-[data-ir-one-track] {
-  display: grid;
-}
-[data-ir-one-track] > * {
-  grid-area: 1 / 1;
-}
-[data-ir-one-track] input[type='range'] {
-  pointer-events: none;
-}
-[data-ir-one-track] input[type='range']::-webkit-slider-thumb {
-  pointer-events: auto;
-}
-[data-ir-one-track] input[type='range']::-moz-range-thumb {
-  pointer-events: auto;
-}
-[data-ir-one-track] input[data-ir-thumb]::-webkit-slider-runnable-track {
-  background: transparent;
-}
-[data-ir-one-track] input[data-ir-thumb]::-moz-range-track,
-[data-ir-one-track] input[data-ir-thumb]::-moz-range-progress {
-  background: transparent;
-}
-[data-ir-one-track] input[data-ir-thumb='first']::-webkit-slider-runnable-track {
-  background: linear-gradient(var(--ir-track-way, to right), var(--slider-rail) var(--ir-from, 0%), var(--color-action) var(--ir-from, 0%), var(--color-action) var(--ir-to, 0%), var(--slider-rail) var(--ir-to, 0%));
-}
-[data-ir-one-track] input[data-ir-thumb='first']::-moz-range-track {
-  background: linear-gradient(var(--ir-track-way, to right), var(--slider-rail) var(--ir-from, 0%), var(--color-action) var(--ir-from, 0%), var(--color-action) var(--ir-to, 0%), var(--slider-rail) var(--ir-to, 0%));
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */

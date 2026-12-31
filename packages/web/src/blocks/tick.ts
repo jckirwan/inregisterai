@@ -133,6 +133,7 @@ export abstract class IrTick extends IrBlock {
     input.required = this.flag('required');
     if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
     else input.removeAttribute('aria-readonly');
+    input.style.cursor = this.flag('readonly') ? 'default' : '';
     this.dress(input);
     wireControl(input, this.getAttribute('field') ?? '');
     // The setting says how it starts. After that, what the person chose is kept.

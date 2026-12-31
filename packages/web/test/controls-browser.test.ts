@@ -245,11 +245,14 @@ describe('a slider', () => {
     expect(box.height).toBeGreaterThan(box.width);
     expect(await height.getAttribute('aria-orientation')).toBe('vertical');
     // The mark for more is over the mark for less, at the two ends of the line.
-    const [low, high] = await page.locator('[data-ir-upright] [data-ir-marks] > span').evaluateAll(marks => marks.map(mark => mark.getBoundingClientRect().top));
+    const [low, high] = await page.locator('[data-ir-marks]').nth(1).locator(':scope > span').evaluateAll(marks => marks.map(mark => mark.getBoundingClientRect().top));
     expect((low as number) - (high as number)).toBeGreaterThan(box.height / 2);
     await height.focus();
     await page.keyboard.press('ArrowUp');
     expect(await height.inputValue()).toBe('76');
+    // The value stands beside the thumb: three quarters of the way up.
+    const bubble = (await page.locator('[data-ir-bubble]').nth(1).boundingBox())!;
+    expect(Math.abs(bubble.y + bubble.height / 2 - (box.y + box.height * 0.25))).toBeLessThan(12);
     await page.mouse.click(box.x + box.width / 2, box.y + box.height - 3);
     expect(Number(await height.inputValue())).toBeLessThan(10);
     await page.close();
@@ -280,3 +283,4 @@ describe('a slider', () => {
     await page.close();
   });
 });
+

@@ -21,15 +21,21 @@ export const behaviour: Behaviour = {
       const [min, max] = range(first);
       const share = (value: number): string => `${max > min ? ((value - min) / (max - min)) * 100 : 0}%`;
       element.setAttribute('data-ir-one-track', '');
+      // Said as strongly as the atoms' own classes say theirs, which an inline style otherwise loses to.
+      element.style.setProperty('display', 'grid', 'important');
+      for (const item of context.items()) item.element.style.setProperty('grid-area', '1 / 1', 'important');
       const upright = first.getAttribute('aria-orientation') === 'vertical';
       const way = upright ? 'to top' : context.rightToLeft() ? 'to left' : 'to right';
-      element.style.setProperty('--ir-track-way', way);
-      element.style.setProperty('--ir-from', share(all.length > 1 ? first.valueAsNumber : min));
-      element.style.setProperty('--ir-to', share(last.valueAsNumber));
+      const from = share(all.length > 1 ? first.valueAsNumber : min);
+      const to = share(last.valueAsNumber);
+      // The first one's track is painted from the lowest thumb to the highest, and the others' tracks are clear.
+      const filled = `linear-gradient(${way}, var(--slider-rail) ${from}, var(--color-action) ${from}, var(--color-action) ${to}, var(--slider-rail) ${to})`;
       // The thumbs that could be hidden under another are raised: past the middle, the lower ones are on top.
       const high = first.valueAsNumber > (min + max) / 2;
       all.forEach((input, index) => {
-        input.dataset['irThumb'] = index === 0 ? 'first' : 'next';
+        input.style.setProperty('--ir-paint', index === 0 ? filled : 'none');
+        input.style.setProperty('--ir-range', 'transparent');
+        input.style.pointerEvents = 'none';
         input.style.position = 'relative';
         input.style.zIndex = String(high ? all.length - index : index + 1);
       });
@@ -90,9 +96,10 @@ export const behaviour: Behaviour = {
         element.removeEventListener('change', onMove, true);
         element.removeEventListener('pointerdown', onPress);
         element.removeAttribute('data-ir-one-track');
+        element.style.display = '';
+        for (const item of context.items()) item.element.style.gridArea = '';
         for (const input of inputs()) {
-          delete input.dataset['irThumb'];
-          input.style.zIndex = '';
+          for (const name of ['--ir-paint', '--ir-range', 'pointer-events', 'position', 'z-index']) input.style.removeProperty(name);
         }
       },
     };

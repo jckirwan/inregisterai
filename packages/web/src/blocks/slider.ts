@@ -7,6 +7,16 @@ interface Mark {
 }
 
 /**
+ * Places a mark or the value beside the track. A thumb's middle goes from half a thumb in to half a thumb from the end, and
+ * `share`, from 0 to 1, is how far along that way. Each is centred by its own size, so it needs no rule for right to left.
+ */
+function placeAlong(part: HTMLElement, share: number, upright: boolean): void {
+  const along = `calc(var(--slider-thumb) / 2 + ${share} * (100% - var(--slider-thumb))`;
+  if (upright) Object.assign(part.style, { insetBlockEnd: `${along} - 0.75em)`, blockSize: '1.5em' });
+  else part.style.insetInlineStart = `${along} - ${part.dataset['irBubble'] === undefined ? '3em' : '2em'})`;
+}
+
+/**
  * `ir-slider`: a value picked along a line. Props: `field`, `name`, `value`, `min`, `max`, `step`, `bigstep`, `upright`, `marks`, `showvalue`, `readonly`.
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
@@ -84,7 +94,7 @@ export class IrSlider extends IrInputField {
     const bubble = this.querySelector<HTMLElement>('[data-ir-bubble]');
     if (bubble !== null) {
       bubble.textContent = this.#written(value);
-      bubble.style.setProperty('--ir-at', String(this.#share(input, value)));
+      placeAlong(bubble, this.#share(input, value), this.flag('upright'));
     }
     if (!this.hasAttribute('marks') && this.marks === '') return;
     const on = this.#marked().find(mark => mark.value === value)?.label;
@@ -112,25 +122,35 @@ export class IrSlider extends IrInputField {
       input.before(box);
       box.append(input);
     }
-    box.toggleAttribute('data-ir-upright', this.flag('upright'));
-    box.toggleAttribute('data-ir-shown', shown);
+    // Laid out here, on its own parts, so the atoms' stylesheet carries nothing for a slider that draws neither.
+    const upright = this.flag('upright');
+    box.className = upright ? 'ir:relative ir:inline-block' : 'ir:relative ir:block';
+    // Said as strongly as the atoms' own reset says no padding.
+    box.style.setProperty('padding-block-start', shown && !upright ? '1.75em' : '0', 'important');
+    box.style.setProperty('padding-inline', upright ? `${shown ? '4em' : '0'} ${marks.length > 0 ? '4em' : '0'}` : '0', 'important');
     const parts: HTMLElement[] = [];
     if (shown) {
       const bubble = document.createElement('span');
       bubble.dataset['irBubble'] = '';
       bubble.setAttribute('aria-hidden', 'true');
-      bubble.className = 'ir:rounded-ir-control ir:border ir:border-ir-line ir:bg-ir-overlay ir:px-ir-2 ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink ir:tabular-nums';
+      bubble.className = `${upright ? '' : 'ir:top-0 '}ir:absolute ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink ir:tabular-nums ir:text-center`;
+      Object.assign(bubble.style, { inlineSize: '4em', insetInlineStart: upright ? '0' : '' });
       parts.push(bubble);
     }
     if (marks.length > 0) {
       const scale = document.createElement('span');
       scale.dataset['irMarks'] = '';
       scale.setAttribute('aria-hidden', 'true');
-      scale.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+      scale.className = `${upright ? 'ir:absolute ir:top-0 ir:h-full' : 'ir:relative ir:block'} ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted`;
+      Object.assign(scale.style, upright ? { insetInlineEnd: '0', inlineSize: '4em' } : { blockSize: '2em' });
       for (const mark of marks) {
         const one = document.createElement('span');
-        one.style.setProperty('--ir-at', String(this.#share(input, mark.value)));
-        one.textContent = mark.label ?? this.#written(mark.value);
+        one.className = `ir:absolute ir:whitespace-nowrap ir:flex ir:items-center ${upright ? 'ir:flex-row ir:gap-ir-1' : 'ir:flex-col'}`;
+        if (!upright) one.style.inlineSize = '6em';
+        const tick = document.createElement('span');
+        Object.assign(tick.style, { display: 'block', background: 'var(--pick-line)', inlineSize: upright ? '0.375em' : '1px', blockSize: upright ? '1px' : '0.375em' });
+        one.append(tick, mark.label ?? this.#written(mark.value));
+        placeAlong(one, this.#share(input, mark.value), upright);
         scale.append(one);
       }
       parts.push(scale);
@@ -171,11 +191,16 @@ export class IrSlider extends IrInputField {
     }
     if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
     else input.removeAttribute('aria-readonly');
-    if (this.flag('upright')) {
+    // Upright: the same control, written top to bottom and read from the bottom, so up is more, at the brand's length.
+    const upright = this.flag('upright');
+    if (upright) {
       input.setAttribute('aria-orientation', 'vertical');
       input.classList.remove('ir:w-full', 'ir:min-h-ir-tap');
-      input.classList.add('ir:ir-slider-upright');
     } else input.removeAttribute('aria-orientation');
+    Object.assign(input.style, { writingMode: upright ? 'vertical-lr' : '', direction: upright ? 'rtl' : '', inlineSize: upright ? 'var(--slider-length)' : '', blockSize: upright ? 'var(--tap-min)' : '' });
+    if (upright) input.style.setProperty('--ir-way', 'to top');
+    else input.style.removeProperty('--ir-way');
+    input.style.cursor = this.flag('readonly') ? 'default' : '';
     this.#dress(input);
     this.#fill(input);
   }

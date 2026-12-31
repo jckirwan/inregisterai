@@ -34,7 +34,7 @@
           {
             "row": {
               "gap": 3,
-              "justify": "between",
+              "spread": "apart",
               "children": [
                 { "field-label": { "for": "@handle.from", "text": "@text.lowlabel" } },
                 { "field-label": { "for": "@handle.to", "text": "@text.highlabel" } }
