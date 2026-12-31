@@ -4,11 +4,14 @@
  */
 import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
 import type { BlockCard } from '@inregister/definition';
-import { mixesOf, probeOf } from '../../../../tools/saved-html/mixes.ts';
-import { definition } from '../../src/definition.ts';
+import { mixesOf, probeOf, withShapes } from '../../../../tools/saved-html/mixes.ts';
+import { atomShapes } from '../../../../tools/saved-html/shapes.ts' with { type: 'macro' };
+import { definition as bundle } from '../../src/definition.ts';
 import { drawBlock } from '../../src/render/draw-block.ts';
 import type { SavedPart } from '../../src/saved-html.ts';
 import { renderBlockToHtml } from '../../src/server/render-html.ts';
+
+const definition = withShapes(bundle, atomShapes());
 
 registerOwnBlocks();
 

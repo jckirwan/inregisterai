@@ -4,12 +4,15 @@ import { behaviour as joinForm } from '../../src/behaviours/join-form.ts';
 import { chosenFiles, collectFields } from '../../src/contract/fields.ts';
 import { judgeInputs, showRefusal } from '../../src/contract/judge.ts';
 import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
-import { probeOf } from '../../../../tools/saved-html/mixes.ts';
-import { definition } from '../../src/definition.ts';
+import { probeOf, withShapes } from '../../../../tools/saved-html/mixes.ts';
+import { atomShapes } from '../../../../tools/saved-html/shapes.ts' with { type: 'macro' };
+import { definition as bundle } from '../../src/definition.ts';
 import { defineBlocks } from '../../src/index.ts';
 import { drawBlock } from '../../src/render/draw-block.ts';
 import { renderBlockToHtml } from '../../src/server/render-html.ts';
 import { arrange } from '../../src/render/arrange.ts';
+
+const definition = withShapes(bundle, atomShapes());
 
 registerOwnBlocks();
 defineBlocks();

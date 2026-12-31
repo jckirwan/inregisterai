@@ -175,7 +175,8 @@ export function resolveBind(path: string, scope: Scope): unknown {
   const [head = '', ...rest] = path.split('.');
   let value: unknown;
   // A loop variable is the writer's own and wins over every other start, `event` and `data` too, as the check reads it.
-  switch (Object.hasOwn(scope.vars, head) ? '' : head) {
+  if (Object.hasOwn(scope.vars, head)) value = scope.vars[head];
+  else switch (head) {
     case 'props':
       value = scope.props;
       break;
@@ -224,7 +225,7 @@ export function resolveBind(path: string, scope: Scope): unknown {
       // `handle.<name>` gives the id of the part with that handle (0053).
       return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
     default:
-      value = ownValue(scope.vars, head);
+      value = undefined;
   }
   for (const key of rest) value = step(value, key);
   return value;

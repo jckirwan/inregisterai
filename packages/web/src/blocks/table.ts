@@ -168,6 +168,8 @@ export class IrTable extends IrBlock {
   declare lines: string;
 
   #spans: unknown;
+  /** Whether a cell ran across or down when it was last drawn. What a page wrote may have, so it is so at first. */
+  #ran = true;
   #groups: HTMLElement[][] = [];
   #foot: HTMLElement[][] = [];
   #footer: HTMLTableSectionElement | undefined;
@@ -614,6 +616,10 @@ export class IrTable extends IrBlock {
     const drawn: HTMLTableRowElement[] = [];
     const spans = this.#spanned();
     const detailed = this.flag('detail');
+    // A long table is drawn again on each letter typed, so one whose cells all stand alone asks nothing of each.
+    const runs = spans.size > 0;
+    const ran = this.#ran;
+    this.#ran = runs;
     /** How many more rows each column is covered for by a cell from above. */
     const covered = new Array<number>(columns).fill(0);
     for (let next = 0, line = 1; next < this.#cells.length; line += 1) {
@@ -630,23 +636,25 @@ export class IrTable extends IrBlock {
           at += 1;
           continue;
         }
-        const span = spans.get(`${line},${at + 1}`);
+        const span = runs ? spans.get(`${line},${at + 1}`) : undefined;
         let across = 1;
         while (across < (span?.across ?? 1) && at + across < columns && covered[at + across] === 0) across += 1;
         const down = span?.down ?? 1;
-        covered.fill(down, at, at + across);
+        if (runs) covered.fill(down, at, at + across);
         placed.push({ at, across, down, held: this.#cells[next] });
         next += 1;
         at += across;
       }
-      for (let at = 0; at < columns; at += 1) if ((covered[at] as number) > 0) covered[at] = (covered[at] as number) - 1;
+      if (runs) for (let at = 0; at < columns; at += 1) if ((covered[at] as number) > 0) covered[at] = (covered[at] as number) - 1;
       const under = detailed ? this.#cells[next] : undefined;
       if (detailed) next += 1;
       const looks = !grid && next >= this.#cells.length ? last : plain;
       placed.forEach(({ at, across, down, held }, index) => {
         const cell = cellAt(row, index, at === heading);
-        span(cell, 'colspan', across);
-        span(cell, 'rowspan', down);
+        if (runs || ran) {
+          span(cell, 'colspan', across);
+          span(cell, 'rowspan', down);
+        }
         write(cell, 'class', looks[at] as string);
         hold(cell, held);
       });

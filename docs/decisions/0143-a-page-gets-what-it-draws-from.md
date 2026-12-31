@@ -26,6 +26,7 @@ A site carried all of it, in `web/definition.json`, and so did every live key. A
 
 ## Consequences
 
+- An atom's `props` stay out as well, from release 0.24.0. The atom's own code reads its settings, and the check holds each use to the card. A composition's `props` stay in: a site may hand one its values, and they are held to their shapes.
 - `web/definition.json`, the `definition` key and the `def:` pieces are smaller. `purpose` and the rest are no longer in them, so code that read a card's `purpose` or other names from there reads the shared list. The rest is in the definition and in `get`.
 - A site built with an earlier release finds the hash of each piece that held such text changed. It fetches those pieces once, keeps them, and is in step again. It draws the same. The other way round, a new build that follows a registry on an earlier release, is the same.
 - A test holds a small site's `web/definition.json` to a budget.

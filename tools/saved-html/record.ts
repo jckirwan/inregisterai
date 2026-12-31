@@ -13,13 +13,14 @@ import { BREAKPOINT_NAMES, PRINT_USES, SCREENS_USES, loadDefinition } from '../.
 import type { BlockCard } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 import { placementOf } from '../../packages/web/src/saved-html.ts';
-import { ID, WORDS, mixesOf, probeOf, screenMixesOf } from './mixes.ts';
+import { ID, WORDS, mixesOf, probeOf, screenMixesOf, withShapes } from './mixes.ts';
+import { atomShapes } from './shapes.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
 registerOwnBlocks();
 const { renderBlockToHtml, renderPageToHtml } = await import('../../packages/web/src/server/render-html.ts');
-const { definition } = await import('../../packages/web/src/definition.ts');
+const definition = withShapes((await import('../../packages/web/src/definition.ts')).definition, atomShapes());
 const mixes = mixesOf(definition);
 
 /** What an attribute holds: an address, words a person meets, the id of an element, classes, a style, one of a few values, or anything plain. */
