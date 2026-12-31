@@ -94,7 +94,7 @@ const RAISED = 'ir:relative ir:ir-named ir:ir-named-raised ir-labels-on-edge';
 const RAIL_CURRENT = 'ir:[&_a]:rounded-ir-control ir:[&_a[aria-current=page]]:ir-nav-current';
 
 // Its width is the sidebar's, not a share of its place, so a column or a row that holds it is that wide too.
-const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-fit';
+const SIDE = 'ir:h-full ir:w-(--sidebar-width) ir:max-w-full ir:[ir-row>&]:shrink-0 ir:p-ir-2 ir:border-e-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&:has(>[hidden])]:w-(--sidebar-folded-width,fit-content)';
 
 /** A look for what is placed in the stack (0055). With quiet the words are in the muted colour, at normal line height, as a message's longer words are. */
 const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
@@ -104,7 +104,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   // it is hidden, such as its folded navigation, it is only as wide as what still shows. Side then drops the line; rail keeps it.
   // A rail is also that narrow while each of its links shows only its icon.
   side: `${SIDE} ir:[&:has(>[hidden])]:border-e-0`,
-  rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-fit`,
+  rail: `${SIDE} ${RAIL_CURRENT} ir:[&:has(ir-link[iconalone=true]):not(:has(ir-link:not([iconalone=true])))]:w-(--sidebar-folded-width,fit-content)`,
   menu: MENU_ROWS,
   'menu-ticks': `${MENU_ROWS} ir:ir-menu-ticks`,
   options: OPTION_ROWS,
@@ -123,9 +123,9 @@ const EDGE_CLASSES = { line: '', none: 'ir:border-e-0', start: 'ir:border-e-0 ir
 /** The soft fill of a whole stack under a pointer, as a table's row takes it. It says nothing a person needs. */
 const ROW_HOVER = 'ir:hover:bg-[color-mix(in_srgb,var(--color-text)_var(--row-hover-tint),transparent)]';
 
-/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`, `foldheight`. Slot: `items` (its children). */
+/** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `spread`, `boxheight`, `dividers`, `wash`, `washwords`, `round`, `shadow`, `surface`, `fill`, `rowhover`, `scrim`, `scrimfade`, `backdropblur`, `foldheight`, `unseen`, `hoverwash`, `foldcorner`, `chosenfill`, `chosentone`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'rowhover', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight'] as const;
+  static readonly observedAttributes = ['react', 'gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight', 'fill', 'rowhover', 'scrim', 'scrimfade', 'backdropblur', 'spread', 'dividers', 'foldheight', 'unseen', 'hoverwash', 'foldcorner', 'chosenfill', 'chosentone'] as const;
 
   declare gap: string;
   declare push: string;
@@ -151,11 +151,37 @@ export class IrStack extends IrBlock {
     });
   }
 
+  /** Whether a mouse is over it or focus is in it, read only with `hoverwash`. */
+  #over = false;
+  #listens = false;
+
+  /** With `hoverwash`, the other wash is drawn under a mouse and while focus is inside. No other stack listens. */
+  #listen(): void {
+    if (this.#listens || !this.hasAttribute('hoverwash')) return;
+    this.#listens = true;
+    const set = (over: boolean): void => {
+      if (this.#over === over) return;
+      this.#over = over;
+      this.#draw();
+    };
+    this.addEventListener('pointerenter', event => (event.pointerType === 'mouse' ? set(true) : undefined));
+    this.addEventListener('pointerleave', () => set(this.contains(this.ownerDocument.activeElement)));
+    this.addEventListener('focusin', () => set(true));
+    this.addEventListener('focusout', event => set(event.relatedTarget instanceof Node && this.contains(event.relatedTarget)));
+  }
+
   protected override update(): void {
     // A focus ring round the whole box while something in it has focus, as on a card.
     this.classList.toggle('ir:ir-card-ring', this.getAttribute('react') === 'ring');
+    this.#listen();
     this.#draw();
     holdBox(this, this.space(['boxwidth']), this.space(['boxheight']));
+  }
+
+  /** A list of options with no panel of its own, and with its chosen one filled, when asked. */
+  #options(): string {
+    const bare = this.getAttribute('edge') === 'none' ? 'ir:border-0! ir:bg-transparent! ir:shadow-none!' : '';
+    return `${bare} ${this.flag('chosenfill') ? `ir:ir-option-filled ${this.space(['chosentone'])}` : ''}`;
   }
 
   #draw(): void {
@@ -163,12 +189,14 @@ export class IrStack extends IrBlock {
     const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');
     const look = this.choice('look', LOOKS, 'none');
-    const wash = this.scaleStep('wash', '');
+    const hovered = this.#over ? this.scaleStep('hoverwash', '') : '';
+    const wash = hovered || this.scaleStep('wash', '');
     // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
     // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
     // A full data colour is as strong as the action fill, so what is in it takes its words too.
     const fill = this.scaleStep('fill', '');
-    const filled = fill !== '' || FILLING_WASHES.includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
+    // Under a hover every word inside takes the wash's words, which the floors hold on it.
+    const filled = fill !== '' || (hovered !== '' && hovered !== 'clear') || FILLING_WASHES.includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
     // A surface of its own takes the place of the wash's colours.
     const surface = this.scaleStep('surface', '');
     // The step is a variable that does not pass down, so what the stack holds keeps its own shadow.
@@ -195,7 +223,8 @@ export class IrStack extends IrBlock {
     const fade = this.choice('scrimfade', ['none', 'up', 'down'] as const, 'none');
     const blur = this.scaleStep('backdropblur', '');
     const cover = [this.getAttribute('scrim') === 'light' ? 'ir:ir-scrim-light' : '', fade === 'up' ? 'ir:ir-scrim-fade-up' : fade === 'down' ? 'ir:ir-scrim-fade-down' : '', blur === '' || blur === 'none' ? '' : `ir-backdropblur-${blur} ir:ir-blur-behind`].join(' ');
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${this.flag('rowhover') ? ROW_HOVER : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover} ${this.hasAttribute('foldheight') ? `ir:ir-fold ${this.space(['foldheight'])}` : ''}`);
+    const corner = this.choice('foldcorner', ['', 'start', 'end'] as const, '');
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${least} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${hovered === '' ? this.looks(['wash']) : `ir-wash-${hovered}`} ${this.looks(['fill', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${EDGE_CLASSES[this.choice('edge', ['line', 'none', 'start'] as const, 'line')]} ${this.flag('rowhover') ? ROW_HOVER : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''} ${cover} ${this.hasAttribute('foldheight') ? `ir:ir-fold ${this.space(['foldheight'])}` : ''} ${this.flag('unseen') ? 'ir:not-focus-within:sr-only' : ''} ${corner === '' ? '' : `ir:ir-fold-corner ir:ir-fold-corner-${corner}`} ${look === 'options' ? this.#options() : ''}`);
   }
 }
 

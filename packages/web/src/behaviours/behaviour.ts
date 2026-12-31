@@ -221,13 +221,28 @@ export function isChoice(control: HTMLElement): boolean {
   return CONTROL_TAGS.has(control.localName) || CHOICE_ROLES.has(control.getAttribute('role') ?? '');
 }
 
+/** A stack of menu rows placed straight among a menu's items: a submenu open in line (0215). */
+const isInlineMenu = (element: Element): boolean => element.localName === 'ir-stack' && element.getAttribute('look') === 'menu';
+
+/** The controls of an inline submenu, in order. A hidden one has none unless `hidden` asks for them too. */
+function inlineChoices(context: Pick<BehaviourContext, 'controlOf'>, stack: HTMLElement, key: string, hidden: boolean): Item[] {
+  if (stack.hidden && !hidden) return [];
+  return [...stack.children].flatMap((one, index): Item[] => {
+    if (!(one instanceof HTMLElement) || !one.localName.startsWith('ir-')) return [];
+    if (isInlineMenu(one)) return inlineChoices(context, one, `${key}.${index + 1}`, hidden);
+    const control = context.controlOf(one);
+    return control !== undefined && isChoice(control) ? [{ element: one, control, key: `${key}.${index + 1}` }] : [];
+  });
+}
+
 /**
  * The items of an atom a person moves between, in page order. A named group among them, an `option-group`, is seen through: its
  * own blocks count, each keyed by the group's key and its place in it. Words, rules and boxes that only hold others are left out,
  * so the arrow keys pass over a group's title or a divider in a menu (#227).
  */
-export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>): Item[] {
+export function choicesOf(context: Pick<BehaviourContext, 'items' | 'controlOf'>, hidden = false): Item[] {
   return context.items().flatMap((item): Item[] => {
+    if (isInlineMenu(item.element)) return inlineChoices(context, item.element, item.key, hidden);
     if (item.element.localName !== 'ir-option-group') {
       if (isChoice(item.control)) return [item];
       // A button or link with a tooltip stands in a row drawn to fit it: the one control in that row is the choice (0199).

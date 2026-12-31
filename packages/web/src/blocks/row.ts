@@ -270,7 +270,7 @@ export class IrRow extends IrBlock {
     }
     // Joined parts share their edges: one line, no room between, and square corners where two meet (0208).
     if (look === 'joined') {
-      this.paint(`${this.flag('fit') ? 'ir:w-fit ir:max-w-full' : 'ir:w-full ir:max-w-full'} ir:ir-joined ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${grow === 'none' ? '' : growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
+      this.paint(`${this.flag('upright') ? 'ir:w-fit ir:max-w-full ir:ir-joined-upright' : `${this.flag('fit') ? 'ir:w-fit ir:max-w-full' : 'ir:w-full ir:max-w-full'} ir:ir-joined`} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${grow === 'none' ? '' : growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.

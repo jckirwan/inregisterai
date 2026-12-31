@@ -3,25 +3,14 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A list of items: bulleted, numbered, bare, or inline, where the items run on in one line with a separator between them and none after the last. The separator is in the muted colour, or a step of the brand's tones. With the trail look it is a trail of links back up from a page, and with the pages look the links to the pages of a long list. With a tap step, everything a person presses in it is at least that size. For the steps of a task a person presses, use the step-marker recipe, and for a long list an API pages, the paged-list recipe.",
-  "aliases": [
-    "bullet-list",
-    "stepper-list",
-    "step-marker-list"
-  ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/list.ts"
-  },
+  "aliases": ["bullet-list", "stepper-list", "step-marker-list"],
+  "targets": { "web": "../../packages/web/src/blocks/list.ts" },
   "control": "self",
   "props": {
     "controlsize?": "scale:controlsize",
     "kind?": {
-      "enum": [
-        "bullets",
-        "numbered",
-        "bare",
-        "inline"
-      ],
-      "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
+      "enum": ["bullets", "numbered", "bare", "inline", "inline-numbered"],
+      "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. With inline-numbered the items run on in one line that wraps, each with its number before it. The default is bullets."
     },
     "size?": "scale:size",
     "leading?": "scale:leading per screen",
@@ -29,20 +18,11 @@
     "separatortone?": "scale:tone",
     "tracking?": "scale:tracking",
     "look?": {
-      "enum": [
-        "none",
-        "trail",
-        "pages",
-        "steps"
-      ],
+      "enum": ["none", "trail", "pages", "steps"],
       "description": "A look for the blocks placed in it, from a closed list (0055). With trail it is the way back up from a page: the items run on in one line, small and muted, the page being shown darker, with the brand's next symbol between two items, or the words of separator when the use gives them, which a screen reader skips. With pages it is links to the pages of a long list: square ghost links in one line that wraps, the page being shown with an edge in the text colour and semibold, a first link that is not a number with the brand's back symbol before its words and a last one with the next symbol after them. With steps it is the steps of a task, and every item is a button: one line that wraps with a short line between two steps, each button saying its number in a ring before its words, the ring of the current step filled, and a button told it is done showing the check in place of its number. Every value is a brand setting. The default is none."
     },
     "edges?": {
-      "enum": [
-        "words",
-        "icon-only",
-        "icon-only-narrow"
-      ],
+      "enum": ["words", "icon-only", "icon-only-narrow"],
       "description": "With the pages look, what a link to the page before or after shows. With icon-only only its symbol is seen, and with icon-only-narrow only below the small screen size. Its words are still required and a screen reader still reads them, so the link keeps its name. Words is the default."
     },
     "tap?": "scale:tap",
@@ -51,109 +31,84 @@
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
     },
     "gap?": "scale:space",
-    "marker?": {
-      "enum": [
-        "disc",
-        "circle",
-        "square"
-      ],
-      "description": "The shape of a bullet. The default is disc."
-    },
-    "start?": {
-      "type": "number",
-      "description": "With kind numbered, the number of the first item."
-    },
+    "marker?": { "enum": ["disc", "circle", "square"], "description": "The shape of a bullet. The default is disc." },
+    "start?": { "type": "number", "description": "With kind numbered, the number of the first item." },
     "reversed?": {
       "type": "boolean",
       "description": "With kind numbered, the numbers count down, from start or else from the number of items. The items keep their order."
     },
     "markersize?": {
-      "enum": [
-        "small",
-        "regular",
-        "large"
-      ],
+      "enum": ["small", "regular", "large"],
       "description": "With look steps, how large the ring round each number is. The default is small, the badge's height."
     },
     "labelplace?": {
-      "enum": [
-        "beside",
-        "below"
-      ],
+      "enum": ["beside", "below"],
       "description": "With look steps, where each step's words sit. The default is beside its number."
     },
     "fullwidth?": {
       "type": "boolean",
       "description": "With look steps, the list takes the whole width and the lines between the steps fill the room."
     },
+    "chosentone?": "scale:tone",
+    "thickness?": "scale:thickness",
+    "overflow?": {
+      "enum": ["wrap", "scroll"],
+      "description": "With look steps, what happens when the steps do not fit on one line. Wrap, the default, puts them on a second line. Scroll keeps them on one line that scrolls sideways."
+    },
     "equal?": {
       "type": "boolean",
       "description": "With look steps, the steps share the width of the list, and the line between two takes what their words leave."
     },
     "columns?": {
-      "enum": [
-        "2",
-        "3",
-        "4",
-        "5",
-        "6"
-      ],
+      "enum": ["2", "3", "4", "5", "6"],
       "description": "With kind bare, the items stand in a grid this many across, such as a grid of pictures. A screen reader still hears one list and how many items it has."
     }
   },
   "together": [
     {
+      "if": "chosentone",
+      "needs": { "look": "steps" },
+      "why": "It fills the current step's ring, and only steps have one."
+    },
+    {
+      "if": "chosentone",
+      "refuses": { "chosentone": "disabled" },
+      "why": "The disabled grey is not held readable under the number on the current step."
+    },
+    {
+      "if": "thickness",
+      "needs": { "look": "steps" },
+      "why": "It is the weight of the line between two steps, and only steps have one."
+    },
+    { "if": "overflow", "needs": { "look": "steps" }, "why": "Only steps are kept on one line or wrapped by it." },
+    {
       "if": "controlsize",
-      "needs": {
-        "look": "pages"
-      },
+      "needs": { "look": "pages" },
       "why": "It sizes the squares of the pages look. Other lists take size for their words."
     },
     {
       "if": "markertone",
-      "refuses": {
-        "kind": [
-          "bare",
-          "inline"
-        ]
-      },
+      "refuses": { "kind": ["bare", "inline"] },
       "why": "A bare or inline list draws no bullet or number to colour."
     },
     {
       "if": "markertone",
-      "refuses": {
-        "look": [
-          "trail",
-          "pages",
-          "steps"
-        ]
-      },
+      "refuses": { "look": ["trail", "pages", "steps"] },
       "why": "The trail, pages and steps looks draw no list marker to colour."
     },
     {
-      "if": {
-        "look": "pages"
-      },
+      "if": { "look": "pages" },
       "refuses": "separator",
       "why": "The pages look draws its links apart, each with its own edge, so a separator of words between them would be noise."
     },
     {
       "if": "separator",
-      "needs": [
-        {
-          "kind": "inline"
-        },
-        {
-          "look": "trail"
-        }
-      ],
+      "needs": [{ "kind": "inline" }, { "look": "trail" }],
       "why": "The separator is drawn between items that run on in one line, so it does nothing in a list drawn one item under another. It is drawn in an inline list and in a trail."
     },
     {
       "if": "edges",
-      "needs": {
-        "look": "pages"
-      },
+      "needs": { "look": "pages" },
       "why": "Previous and next are only drawn by the pages look, so there is nothing to hide the words of in any other list."
     },
     {
@@ -161,60 +116,32 @@
       "needs": "separator",
       "why": "The separator tone colours the separator between the items, so it does nothing in a list with no separator."
     },
-    {
-      "if": "marker",
-      "needs": {
-        "kind": "bullets"
-      },
-      "why": "Only a bulleted list draws a bullet."
-    },
-    {
-      "if": "start",
-      "needs": {
-        "kind": "numbered"
-      },
-      "why": "Only a numbered list has numbers."
-    },
+    { "if": "marker", "needs": { "kind": "bullets" }, "why": "Only a bulleted list draws a bullet." },
+    { "if": "start", "needs": { "kind": ["numbered", "inline-numbered"] }, "why": "Only a numbered list has numbers." },
     {
       "if": "reversed",
-      "needs": {
-        "kind": "numbered"
-      },
+      "needs": { "kind": ["numbered", "inline-numbered"] },
       "why": "Only a numbered list has numbers."
     },
     {
       "if": "markersize",
-      "needs": {
-        "look": "steps"
-      },
+      "needs": { "look": "steps" },
       "why": "Only steps have a ring, words under it and lines between."
     },
     {
       "if": "labelplace",
-      "needs": {
-        "look": "steps"
-      },
+      "needs": { "look": "steps" },
       "why": "Only steps have a ring, words under it and lines between."
     },
     {
       "if": "fullwidth",
-      "needs": {
-        "look": "steps"
-      },
+      "needs": { "look": "steps" },
       "why": "Only steps have a ring, words under it and lines between."
     },
-    {
-      "if": "equal",
-      "needs": {
-        "look": "steps"
-      },
-      "why": "Only steps have a line between them to stretch."
-    },
+    { "if": "equal", "needs": { "look": "steps" }, "why": "Only steps have a line between them to stretch." },
     {
       "if": "columns",
-      "needs": {
-        "kind": "bare"
-      },
+      "needs": { "kind": "bare" },
       "why": "Only a bare list is laid out as a grid: a bullet, a number or a line of items would not stand in one."
     }
   ],
@@ -225,8 +152,6 @@
       "purpose": "With kind inline or the trail look, what is shown between two items, such as a middle dot or a slash. With the trail look it takes the place of the brand's next symbol. It is never shown after the last item, and a screen reader does not say it: the list says how many items it has."
     }
   },
-  "slots": [
-    "items"
-  ],
+  "slots": ["items"],
   "children": "free"
 }

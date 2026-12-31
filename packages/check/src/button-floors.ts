@@ -138,7 +138,10 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         if (Object.values(props).includes('inverse')) keys.add('inverse');
         if (block === 'stack' || block === 'card') {
           // A wash taken from a value may be the action one, or the scrim, unless a match says which it can be.
-          const given = washSteps(props['wash']);
+          // The wash under a hover (0215) is an area too while it shows.
+          const resting = washSteps(props['wash']);
+          const hovered = washSteps(props['hoverwash']);
+          const given = resting === undefined || hovered === undefined ? undefined : [...resting, ...hovered];
           if (given === undefined || given.includes('action')) keys.add('filled');
           if (given === undefined || given.includes('solid')) keys.add('solid');
           if (given === undefined || given.includes('scrim')) keys.add('scrim');

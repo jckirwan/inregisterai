@@ -13,7 +13,11 @@
       "type": "boolean",
       "description": "Whether it starts folded. Left out, it starts open on a wide screen and folded on a narrow one. After that, the person decides."
     },
-    "toggletap?": "scale:tap"
+    "toggletap?": "scale:tap",
+    "foldbelow?": {
+      "enum": ["sm", "md", "lg", "xl", "2xl"],
+      "description": "The screen step under which it starts folded, when collapsed is left out. The default is md."
+    }
   },
   "local": {
     "open": {
@@ -55,7 +59,7 @@
                   "disclose": {
                     "open": "@local.open",
                     "panel": "@handle.nav",
-                    "wide": "md",
+                    "wide": { "@props.foldbelow": "or", "else": "md" },
                     "startfolded": "@props.collapsed",
                     "escape": true
                   }
