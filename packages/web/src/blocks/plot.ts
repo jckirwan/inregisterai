@@ -6,6 +6,7 @@ import { axes, cells, colourOf, dashes, filled, marker, patterns, slices } from 
 import type { Drawing, PlotGiven } from './plot-draw.ts';
 import { paint, shape } from './svg.ts';
 import { formatWith, type Settings } from '../format.ts';
+import { toText } from '../server/to-text.ts';
 
 const LOOKS = ['axes', 'pie', 'donut', 'cells'] as const;
 const XKINDS = ['words', 'number', 'date', 'month'] as const;
@@ -23,6 +24,12 @@ interface Kept {
 
 /** One watcher of sizes for every plot of a page. */
 let sizes: ResizeObserver | undefined;
+
+/**
+ * Whether the browser itself will say how large a box is, just before it paints. Then the drawing waits for that: asking for
+ * the size any sooner has the whole page laid out in the middle of a draw. A server and a stand-in for a browser never say.
+ */
+const willMeasure = (): boolean => toText.now === 0 && typeof ResizeObserver === 'function' && Function.prototype.toString.call(ResizeObserver).includes('[native code]');
 
 /**
  * `ir-plot`: figures drawn as bars, lines, areas and points on one or two axes, as the slices of a whole, or as a grid of
@@ -60,6 +67,8 @@ export class IrPlot extends IrBlock {
   #box: HTMLDivElement | undefined;
   /** The names the drawing was made for, kept for a redraw when its size changes. */
   #draw: (() => void) | undefined;
+  /** The figures changed since the drawing was made, so it is made again whatever the size. */
+  #due = false;
 
   disconnectedCallback(): void {
     if (this.#box !== undefined) sizes?.unobserve(this.#box);
@@ -100,15 +109,22 @@ export class IrPlot extends IrBlock {
     const whole = look === 'pie' || look === 'donut';
     this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, whole ? rows : undefined));
     const told = { rows, series, labels, names, lines, look, bare, xkind };
-    this.#paintDrawing(box, told, server ?? box);
+    this.#id ??= nextId('ir-plot');
+    const waits = willMeasure();
+    if (!waits) this.#paintDrawing(box, told, server ?? box);
     this.#legend(into, bare ? [] : whole ? labels : names, whole ? rows.map((_, at) => ((at % 8) + 1)) : series.map(one => one.colour), whole || look === 'cells' ? undefined : series);
     this.#table(into, label, rows, series, names, labels, lines);
-    this.#show(this.#kept.at, false);
+    if (!waits || this.#kept.drawing === undefined) this.#show(this.#kept.at, false);
     if (server !== null) this.#take(into, server);
     const kept = this.#box!;
     // A box put in place of the server's may be of another size than what was measured.
-    if (server !== null && kept !== server) this.#paintDrawing(kept, told);
-    this.#draw = () => this.#paintDrawing(kept, told);
+    if (!waits && server !== null && kept !== server) this.#paintDrawing(kept, told);
+    this.#due = waits;
+    this.#draw = () => {
+      this.#paintDrawing(kept, told);
+      if (this.#due) this.#show(this.#kept.at, false);
+      this.#due = false;
+    };
     if (typeof ResizeObserver !== 'undefined') this.#watch(kept);
   }
 
@@ -119,9 +135,14 @@ export class IrPlot extends IrBlock {
   #take(drawn: HTMLElement, server: HTMLElement): void {
     const made = [...drawn.childNodes] as HTMLElement[];
     const box = made[0] as HTMLDivElement;
-    const svg = box.querySelector(':scope > svg')!;
+    const svg = box.querySelector(':scope > svg');
     const old = server.querySelector(':scope > svg');
-    if (old !== null && !old.isEqualNode(svg)) {
+    if (svg === null) {
+      // The drawing comes once the box is measured, and takes the place of this one unless it is the same.
+      const bare = server.cloneNode(true) as HTMLElement;
+      bare.querySelector(':scope > svg')?.remove();
+      if (bare.isEqualNode(box)) made[0] = server as HTMLDivElement;
+    } else if (old !== null && !old.isEqualNode(svg)) {
       // The two boxes are compared without their drawings, and the one kept takes the new one.
       old.remove();
       svg.remove();
@@ -174,14 +195,15 @@ export class IrPlot extends IrBlock {
     box.addEventListener('blur', () => this.#show(-1, false));
   }
 
-  /** Draws again when the box takes another size. Watching a box twice is watching it once. */
+  /** Draws when the box is first measured, and again when it takes another size. Watched anew, a box is measured again. */
   #watch(box: HTMLDivElement): void {
     sizes ??= new ResizeObserver(entries => {
       for (const entry of entries) {
         const plot = entry.target.parentElement as IrPlot | null;
-        if (plot !== null && (plot.#kept.width !== entry.target.clientWidth || plot.#kept.height !== entry.target.clientHeight)) plot.#draw?.();
+        if (plot !== null && (plot.#due || plot.#kept.width !== entry.target.clientWidth || plot.#kept.height !== entry.target.clientHeight)) plot.#draw?.();
       }
     });
+    if (this.#due) sizes.unobserve(box);
     sizes.observe(box);
   }
 
@@ -197,7 +219,7 @@ export class IrPlot extends IrBlock {
       height,
       em: (laidOut && Number.parseFloat(style?.fontSize ?? '')) || 14,
       rtl: (style?.direction ?? this.closest('[dir]')?.getAttribute('dir')) === 'rtl',
-      id: (this.#id ??= nextId('ir-plot')),
+      id: this.#id!,
       rows: told.rows,
       series: told.series,
       labels: told.labels,

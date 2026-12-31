@@ -13,7 +13,8 @@ afterAll(async () => {
 });
 
 type Settings = Record<string, unknown>;
-const put = (page: Page, tag: string, settings: Settings): Promise<void> => page.evaluate(([name, given]) => (Reflect.get(window, 'put') as (tag: string, settings: unknown) => void)(name as string, given), [tag, settings] as const);
+/** A plot is drawn just before the browser paints, so what a person sees is there after a frame. */
+const put = (page: Page, tag: string, settings: Settings): Promise<void> => page.evaluate(async ([name, given]) => { (Reflect.get(window, 'put') as (tag: string, settings: unknown) => void)(name as string, given); await new Promise(done => requestAnimationFrame(() => requestAnimationFrame(done))); }, [tag, settings] as const);
 const axeFinds = async (page: Page): Promise<string[]> => (await new AxeBuilder({ page }).include('main').withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa']).analyze()).violations.map(one => `${one.id}: ${one.nodes[0]?.html}`);
 
 const ROWS = [

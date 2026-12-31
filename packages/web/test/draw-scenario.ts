@@ -27,16 +27,20 @@ function blockOf(node: Node): string {
   return name(node);
 }
 
+/** A plot's drawing, or a part of it. It is made at the size of its box, which a server does not know, so the browser puts its own in its place. */
+const ofDrawing = (node: Node, target: Node): boolean => target instanceof Element && target.parentElement?.localName === 'ir-plot' && name(node) === 'svg';
+
 /** Watches `root` while `step` runs, and says what changed in it. */
-async function watch(root: Element, step: () => void): Promise<Seen> {
-  const before = [...root.querySelectorAll('*')].filter(element => element.localName !== 'style' || element.parentElement !== root);
-  const records: MutationRecord[] = [];
-  const observer = new MutationObserver(found => records.push(...found));
+async function watch(root: Element, step: () => void, served = false): Promise<Seen> {
+  const before = [...root.querySelectorAll('*')].filter(element => (element.localName !== 'style' || element.parentElement !== root) && !(served && element.closest('ir-plot > [role=application] > svg') !== null));
+  const seen: MutationRecord[] = [];
+  const observer = new MutationObserver(found => seen.push(...found));
   observer.observe(root, { subtree: true, childList: true, attributes: true });
   step();
   await settle();
-  records.push(...observer.takeRecords());
+  seen.push(...observer.takeRecords());
   observer.disconnect();
+  const records = seen.filter(record => !served || record.type !== 'childList' || ![...record.addedNodes, ...record.removedNodes].every(node => ofDrawing(node, record.target)));
   const after = new Set(root.querySelectorAll('*'));
   return {
     elements: Math.max(before.length, after.size),
@@ -78,7 +82,7 @@ export async function run(bundle: Readonly<Record<string, unknown>> & { readonly
       document.body.append(server);
       report.upgrade[route] = await watch(server, () => server.append(parsed.content));
       const page = server.firstElementChild;
-      if (page instanceof HTMLElement) report.takeover[route] = await watch(page, () => void drawPage(page, { definition, route }));
+      if (page instanceof HTMLElement) report.takeover[route] = await watch(page, () => void drawPage(page, { definition, route }), true);
       server.remove();
     }
   } catch (thrown) {
