@@ -835,7 +835,7 @@ The days of one month, or two, to pick one day, a first and a last, or several. 
 - **Web element:** `<ir-day-grid>`, exported as `IrDayGrid`
 - **Other names:** `month-grid`, `month-view`
 - **Drawn by:** web
-- **Control:** `<table>`, made once and kept
+- **Control:** `<table>`, made once and kept; made again when `months` or `weeknumbers` changes
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/atoms/day-grid.json`
 
@@ -894,7 +894,7 @@ Words that open to show more. The browser's own details and summary, so it works
 - **Web element:** `<ir-disclosure>`, exported as `IrDisclosure`
 - **Other names:** `details`, `collapse`, `collapsible`, `spoiler`, `disclosure-icon`, `arrow-right-when-closed`
 - **Drawn by:** web
-- **Control:** `<details>`, made once and kept
+- **Control:** `<details>`, made once and kept; made again when `rank` changes
 - **Defined in:** `definition/atoms/disclosure.json`
 
 **Settings**
@@ -2372,7 +2372,7 @@ A date, a time, or both, typed part by part in the brand's own look, with one ed
 - **Web element:** `<ir-segment-field>`, exported as `IrSegmentField`
 - **Other names:** `segmented-input`, `date-input-group`, `date-segments`, `time-segments`, `date-time-field`, `datetime-input`, `date-range-field`, `time-range-field`
 - **Drawn by:** web
-- **Control:** `<input>`, made once and kept
+- **Control:** `<input>`, made once and kept; made again when `holds` or `range` changes
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/atoms/segment-field.json`
 

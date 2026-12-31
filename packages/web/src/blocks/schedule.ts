@@ -261,7 +261,11 @@ export class IrSchedule extends IrBlock {
       const shown = items
         .filter(item => (column.resource === '' || item.resource === column.resource) && item.start < day + to && Math.max(item.end, item.start + step) > day + from)
         .sort((a, b) => a.start - b.start || b.end - a.end || a.id.localeCompare(b.id));
-      const spans = shown.map(item => ({ start: Math.max(item.start, day + from), end: Math.min(Math.max(item.end, item.start + step), day + to) }));
+      // At least one step tall, also where the first or last hour shown cuts it, so there is always enough of it to press (0029).
+      const spans = shown.map(item => {
+        const start = Math.max(Math.min(item.start, day + to - step), day + from);
+        return { start, end: Math.min(Math.max(item.end, start + step), day + to) };
+      });
       const lanes = lanesOf(spans);
       const tiles = shown.map((item, index) => {
         let tile = box.querySelector<HTMLDivElement>(`:scope > [data-ir-event="${CSS.escape(item.id)}"]`);

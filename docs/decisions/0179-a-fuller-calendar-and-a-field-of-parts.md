@@ -1,6 +1,6 @@
 # 0179. A fuller calendar, and a date and time typed in parts
 
-**Status:** Proposed, 2026-12-31. Widens [0086](0086-a-calendar-is-one-coded-grid-and-two-recipes.md) (segmented entry, week numbers, two months, several days) and row 86 of [0165](0165-the-whole-list-of-behaviours.md). Takes the second choice of [0108](0108-a-calendar-jumps-to-a-month-and-a-year.md).
+**Status:** Proposed, 2026-12-31. Widens [0086](0086-a-calendar-is-one-coded-grid-and-two-recipes.md) (segmented entry, week numbers, two months, several days) and row 86 of [0165](0165-the-whole-list-of-behaviours.md). Widens [0068](0068-no-atom-draws-a-control-it-does-not-keep.md): the parts of a typed date are controls the atom draws and keeps. Takes the second choice of [0108](0108-a-calendar-jumps-to-a-month-and-a-year.md).
 **Waits for:** the maintainer to accept it at the merge.
 **Box:** Components: atoms and the block registry; UI config and brand: brand settings
 

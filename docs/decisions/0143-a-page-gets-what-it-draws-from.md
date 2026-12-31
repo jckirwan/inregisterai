@@ -1,6 +1,6 @@
 # 0143. A page gets what it draws from, not what a card says for its readers
 
-**Status:** Accepted, 2026-12-28, with the merge of the pull request for #405. It settles what [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md) left open, the card text for people and tools, and takes that step out of [0089](0089-a-site-may-be-fixed-at-build-time.md), since every site now has it
+**Status:** Accepted, 2026-12-28, with the merge of the pull request for #405. It settles what [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md) left open, the card text for people and tools, and takes that step out of [0089](0089-a-site-may-be-fixed-at-build-time.md), since every site now has it. [0191](0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md) leaves out more
 **Box:** Components: block registry and page registry (what a site is handed from them). State: WebSocket
 
 ## Context
@@ -26,7 +26,6 @@ A site carried all of it, in `web/definition.json`, and so did every live key. A
 
 ## Consequences
 
-- An atom's `props` stay out as well, from release 0.24.0. The atom's own code reads its settings, and the check holds each use to the card. A composition's `props` stay in: a site may hand one its values, and they are held to their shapes.
 - `web/definition.json`, the `definition` key and the `def:` pieces are smaller. `purpose` and the rest are no longer in them, so code that read a card's `purpose` or other names from there reads the shared list. The rest is in the definition and in `get`.
 - A site built with an earlier release finds the hash of each piece that held such text changed. It fetches those pieces once, keeps them, and is in step again. It draws the same. The other way round, a new build that follows a registry on an earlier release, is the same.
 - A test holds a small site's `web/definition.json` to a budget.

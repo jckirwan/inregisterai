@@ -6,7 +6,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.24.0 - 2026-12-31
 
-Twenty decision records come with this release, [0171](docs/decisions/0171-a-field-may-shape-what-is-typed.md) to 0190. Each says what is left out, and why.
+Twenty-one decision records come with this release, [0171](docs/decisions/0171-a-field-may-shape-what-is-typed.md) to 0191. Each says what is left out, and why.
 
 ### Added
 
@@ -95,6 +95,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 - A loop named `event`, or any other start of a path, drew nothing.
 - A meter draws the data colour its `fill` names.
 - What an action is sent holds each field joined to its form from elsewhere on the page (`form`, or `join-form`) and the `name` and `value` of the button that sent it. A field inside one form that is joined to another goes with the other, as the browser does it.
+- A text field whose label went away for a moment lost what the page had put at its ends. It comes back whole.
 - A field kept neither focus nor the caret when something was first put in its edge. A press on a list or a menu row in that edge went to the field. A part of `end` drawn on a condition landed in `start`. A `select` kept its first options when they changed.
 - A disabled checkbox or radio that is chosen shows its mark, and a disabled radio no longer holds the arrow keys. A bound `pressed` on a toggle button follows its value.
 - Focus goes back to the right control when a card is taken out on a condition, when the button that opened a panel is drawn again, and when `to` names a field.
@@ -104,7 +105,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 
 - Take the release, run `generate` again, and run the check. The registry goes first, then the site.
 - **The names of the new atoms are taken.** A site's own atom or block called `plot`, `schedule`, `segment-field` or `file-preview` stops the definition from loading, as does its own behaviour with the name of a new one. The check refuses its own helper with the name of a new one (IR319). Rename the site's. One called by another name of a new atom, such as `chart` or `scheduler`, keeps its name: the site's wins, with a warning (IR133).
-- **The check refuses some definitions that passed before**, each for something that drew wrongly or not at all: IR122, IR329, IR358, IR360, IR404, IR513, IR827 and IR828, under Changed above. Each says where it is and what to write.
+- **The check refuses some definitions that passed before**, each for something that drew wrongly or not at all: IR122, IR358, IR360, IR404, IR513, IR827 and IR828, under Changed above. Each says where it is and what to write. A path of more than 64 parts is refused too (IR329, [0191](docs/decisions/0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md)). That is a limit on the check's own work.
 - **A tag with a `tone` takes no `wash`.** It never drew one. Take the `wash` off. The next release of the migration tool does it for you.
 - **A `table` needs `headers`.** Give one for each column.
 - **A brand whose tip is light must set `--tip-text`** to a dark colour. Such a tip took whatever colour was round it.

@@ -62,6 +62,17 @@ describe('a field and what stands at its ends', () => {
     }
   });
 
+  test('comes back whole, with the same input and its end, when its label goes and returns', async () => {
+    await open(`const field = block('text-field', { label: 'Weight', field: 'weight' }, [block('text', { text: 'kg' }, [], 'end')]); show(field); window.first = document.querySelector('input');`);
+    await page.locator('input').fill('12');
+    const seen = (): Promise<unknown> => read<unknown>(`[document.querySelector('input') === window.first, document.querySelector('label')?.textContent, document.querySelector('[data-ir-affix=end]')?.textContent, document.querySelector('input')?.value]`);
+    for (const label of ['Weight', 'Mass']) {
+      await read<void>(`(async () => { const field = document.querySelector('ir-text-field'); field.setAttribute('label', ''); await new Promise(done => setTimeout(done, 20)); window.bare = field.childElementCount; field.setAttribute('label', '${label}'); await new Promise(done => setTimeout(done, 20)); })()`);
+      expect(await read<number>('window.bare')).toBe(0);
+      expect(await seen()).toEqual([true, label, 'kg', '12']);
+    }
+  });
+
   test('leaves a press on a row in an end to the row, and takes a press on an icon', async () => {
     await open(`const row = document.createElement('div'); row.setAttribute('role', 'option'); row.textContent = 'Ex'; row.id = 'row';
       row.dataset.irSlot = 'start';

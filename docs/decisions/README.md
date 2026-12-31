@@ -180,6 +180,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0188](0188-a-sites-own-block-may-sit-close-to-another.md) | Proposed: a site's own block may sit close to another | Components |
 | [0189](0189-a-registry-serves-the-wordpress-files.md) | Proposed: a registry serves the WordPress files | State |
 | [0190](0190-the-check-and-the-generator-run-in-a-browser.md) | Proposed: the check and the generator run in a browser | Components |
+| [0191](0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md) | Proposed: what a page is not given, and how long a path may be | Components, the door |
 
 ## Status
 

@@ -260,6 +260,9 @@ export class IrTextField extends IrBlock {
     this.#refused = true;
   }
 
+  /** What the page put at the ends of a field that has lost its label, kept for when it has one again. */
+  #away: Element[] = [];
+
   protected override update(): void {
     const expands = this.flag('expands');
     // A field that opens a list lays its input and its arrow in one grid cell, so the arrow is in the middle of the input
@@ -271,11 +274,17 @@ export class IrTextField extends IrBlock {
     this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
+      // Out of its box first, so the same input goes back, and what the page put at its ends with it, when the words do.
+      const ends = [...held(this, 'start'), ...held(this, 'end')];
+      if (this.#input !== undefined) this.#box?.unframe(this, this.#input);
+      if (ends.length > 0) this.#away = ends;
       this.replaceChildren();
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
+    if (this.#away.length > 0 && this.#label !== undefined && this.#input !== undefined) this.append(this.#label, this.#input, ...this.#away);
+    this.#away = [];
 
     const boxed = held(this, 'start').length + held(this, 'end').length > 0;
     // What the page shows later goes in the box too.

@@ -6,6 +6,7 @@
   "aliases": ["details", "collapse", "collapsible", "spoiler", "disclosure-icon", "arrow-right-when-closed"],
   "targets": { "web": "../../packages/web/src/blocks/disclosure.ts" },
   "control": "details",
+  "remakes": ["rank"],
   "alsoMakes": {
     "button": "With a rank, the words are a button inside a heading, in place of the summary. It is the same one control, so a screen reader finds each part by its headings (0186)."
   },

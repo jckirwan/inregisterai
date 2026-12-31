@@ -77,6 +77,22 @@ describe('a schedule', () => {
     await page.close();
   });
 
+  test('an event the first or last hour shown cuts short is still tall enough to press', async () => {
+    const events = [
+      { id: 'early', title: 'Early', start: '2026-06-01T07:00', end: '2026-06-01T08:05' },
+      { id: 'late', title: 'Late', start: '2026-06-01T17:55', end: '2026-06-01T19:00' },
+    ];
+    const page = await open({}, { events });
+    const column = await page.locator('[data-ir-event="early"]').evaluate(one => one.parentElement!.getBoundingClientRect().toJSON() as { top: number; bottom: number });
+    for (const id of ['early', 'late']) {
+      const event = await box(page, `[data-ir-event="${id}"]`);
+      expect(event.height).toBeGreaterThanOrEqual(24);
+      expect(event.y).toBeGreaterThanOrEqual(column.top - 1);
+      expect(event.y + event.height).toBeLessThanOrEqual(column.bottom + 1);
+    }
+    await page.close();
+  });
+
   test('it places events by time, keeps one stop for Tab and axe finds nothing in any brand', async () => {
     for (const brand of ['a', 'b', 'c']) {
       for (const lang of ['en', 'ar']) {

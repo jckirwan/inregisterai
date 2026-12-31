@@ -6,6 +6,7 @@
   "aliases": ["month-grid", "month-view"],
   "targets": { "web": "../../packages/web/src/blocks/day-grid.ts" },
   "control": "table",
+  "remakes": ["months", "weeknumbers"],
   "alsoMakes": {
     "thead": "The days of the week head the columns of the grid, as its own table's head.",
     "tbody": "The weeks of the month are the rows of its own table.",

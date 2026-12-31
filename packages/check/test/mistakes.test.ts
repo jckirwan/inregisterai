@@ -119,6 +119,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Charts and schedules (0180, 0182).
   'chart-figures-typed-in.json': ['IR242'],
   'chart-series-with-no-name.json': ['IR244'],
+  'chart-series-handed-on-with-no-name.json': ['IR244'],
   'schedule-that-only-drags.json': ['IR243'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],

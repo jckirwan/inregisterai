@@ -15,6 +15,7 @@
   ],
   "targets": { "web": "../../packages/web/src/blocks/segment-field.ts" },
   "control": "input",
+  "remakes": ["holds", "range"],
   "alsoMakes": {
     "span": "Each part of the date or time is a spin button of its own, with its name from the language, since no control of the browser's draws them apart."
   },
