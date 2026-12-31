@@ -130,7 +130,7 @@ export abstract class IrTick extends IrBlock {
       this.marked(input.checked);
     }
     this.#words.textContent = text;
-    markRequired(this.#words, input.required);
+    markRequired(this.#words, this.flag('required'));
     this.#lead(card);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     // With the control at the end, the words keep the symbol beside them and push the control away.

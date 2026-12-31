@@ -7,6 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
   "control": "input",
   "props": {
+    "required?": { "type": "boolean", "description": "It must be on before the form is sent." },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "checked?": { "type": "boolean", "description": "Whether it starts on." },
     "field?": {

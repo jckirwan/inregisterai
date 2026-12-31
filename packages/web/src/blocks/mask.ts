@@ -1,0 +1,182 @@
+/**
+ * Shapes what a person types into a field, as they type (0171): a declared mask, or a named format. The field shows the shaped
+ * words and gives the plain value, so nothing else has to take the marks out again. A shape is data from a card, never code.
+ */
+export interface Shape {
+  /** The plain value of what is in the box. What does not fit is left out. */
+  read(shown: string): string;
+  /** How a plain value is shown. */
+  write(plain: string): string;
+  /** How many of the plain value's characters are shown before this place in `shown`, and the place just after that many. */
+  before(shown: string, at: number): number;
+  after(shown: string, count: number): number;
+  /** Whether a plain value fills the shape. */
+  complete(plain: string): boolean;
+}
+
+/** What each place in a mask takes. Any other character stands as it is. */
+const PLACES: Readonly<Record<string, RegExp>> = { '#': /[0-9]/, A: /\p{L}/u, '*': /[0-9\p{L}]/u };
+
+/**
+ * A declared mask: `#` is a digit, `A` a letter, `*` either, and everything else is a mark that stands as it is. A mark is put in
+ * only once something follows it, so deleting is never stuck on one.
+ */
+export function maskShape(mask: string): Shape {
+  const marks = [...mask];
+  const room = marks.filter(mark => PLACES[mark] !== undefined).length;
+  /** Takes the characters that fit, and says where each stood. A mark typed as it stands in the mask is passed over. */
+  const take = (text: string): { plain: string; at: number[] } => {
+    let plain = '';
+    const at: number[] = [];
+    let index = 0;
+    for (const mark of marks) {
+      const fits = PLACES[mark];
+      if (fits === undefined) {
+        if (text[index] === mark) index += 1;
+        continue;
+      }
+      while (index < text.length && !fits.test(text[index] as string)) index += 1;
+      if (index >= text.length) break;
+      plain += text[index];
+      at.push((index += 1));
+    }
+    return { plain, at };
+  };
+  /** The shown words of a plain value, and where each of its characters ends in them. */
+  const fill = (plain: string): { shown: string; ends: number[] } => {
+    let shown = '';
+    let waiting = '';
+    let index = 0;
+    const ends: number[] = [];
+    for (const mark of marks) {
+      const fits = PLACES[mark];
+      if (fits === undefined) {
+        waiting += mark;
+        continue;
+      }
+      while (index < plain.length && !fits.test(plain[index] as string)) index += 1;
+      if (index >= plain.length) break;
+      shown += waiting + plain[index];
+      waiting = '';
+      index += 1;
+      ends.push(shown.length);
+    }
+    return { shown, ends };
+  };
+  return {
+    read: shown => take(shown).plain,
+    write: plain => fill(plain).shown,
+    before: (shown, at) => take(shown).at.filter(end => end <= at).length,
+    after: (shown, count) => {
+      const { ends } = fill(take(shown).plain);
+      return count === 0 ? Math.max(0, (ends[0] ?? 1) - 1) : (ends[count - 1] ?? ends.at(-1) ?? 0);
+    },
+    complete: plain => plain.length === room,
+  };
+}
+
+/**
+ * A number with its thousands grouped as the language writes them, such as 1,234,567.5 or 1.234.567,5. The plain value has no
+ * grouping, a point for the decimals and a leading minus sign. Digits are 0 to 9 in every language.
+ */
+export function thousandsShape(locale: string): Shape {
+  const parts = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(-1234567.5);
+  const part = (type: string, otherwise: string): string => parts.find(one => one.type === type)?.value ?? otherwise;
+  const [group, point] = [part('group', ','), part('decimal', '.')];
+  const whole = new Intl.NumberFormat(locale, { numberingSystem: 'latn', maximumFractionDigits: 0 });
+  const counts = (character: string): boolean => /[0-9]/.test(character) || character === point || character === '-';
+  const read = (shown: string): string => {
+    let plain = '';
+    for (const character of shown) {
+      if (/[0-9]/.test(character)) plain += character;
+      else if (character === point && !plain.includes('.')) plain += '.';
+      else if ((character === '-' || character === '−') && plain === '') plain = '-';
+    }
+    return plain;
+  };
+  const write = (plain: string): string => {
+    const found = /^(-?)([0-9]*)(\.[0-9]*)?$/.exec(plain);
+    if (found === null) return plain;
+    const [, minus = '', digits = '', rest] = found;
+    // A leading zero is kept as typed: it may be on its way to being something else.
+    const grouped = digits.length > 1 && digits.startsWith('0') ? digits : digits === '' ? '' : whole.format(BigInt(digits));
+    return `${minus}${grouped}${rest === undefined ? '' : `${point}${rest.slice(1)}`}`;
+  };
+  return {
+    read,
+    write,
+    before: (shown, at) => read(shown.slice(0, at)).length,
+    after: (shown, count) => {
+      const written = write(read(shown));
+      let seen = 0;
+      for (let at = 0; at < written.length; at += 1) {
+        if (seen === count) return at;
+        if (counts(written[at] as string) && written[at] !== group) seen += 1;
+      }
+      return written.length;
+    },
+    complete: plain => plain !== '-' && plain !== '.',
+  };
+}
+
+/** A control whose shown words are not its value says its value here. */
+interface Plain {
+  irPlain?: () => string;
+}
+
+/** The value of a control: what was typed, without the marks a mask or a format puts in. */
+export const plainOf = (control: { readonly value: string }): string => (control as Plain).irPlain?.() ?? control.value;
+
+/**
+ * Puts a shape on an input. The words are shaped as they are typed, pasted or composed, and the caret stays beside what it was
+ * beside. A form's data holds the plain value. `shape` is asked each time, so a changed setting or language is followed.
+ */
+export function shaped(input: HTMLInputElement, shape: () => Shape | undefined): void {
+  let plain = '';
+  const reshape = (event?: Event): void => {
+    const now = shape();
+    // An input method is still putting a character together.
+    if (now === undefined || (event as InputEvent | undefined)?.isComposing === true) return;
+    const shown = input.value;
+    const caret = input.selectionStart ?? shown.length;
+    let next = now.read(shown);
+    let count = now.before(shown, caret);
+    // A mark was deleted: the character beside it goes in its place, or the key would seem to do nothing.
+    const kind = (event as InputEvent | undefined)?.inputType ?? '';
+    if (next === plain && kind.startsWith('delete')) {
+      if (kind === 'deleteContentBackward' && count > 0) next = next.slice(0, (count -= 1)) + next.slice(count + 1);
+      else if (kind === 'deleteContentForward') next = next.slice(0, count) + next.slice(count + 1);
+    }
+    plain = next;
+    const written = now.write(next);
+    if (written === shown) return;
+    input.value = written;
+    if (event !== undefined) {
+      const at = caret >= shown.length ? written.length : now.after(written, count);
+      input.setSelectionRange(at, at);
+    }
+  };
+  input.addEventListener('input', reshape);
+  input.addEventListener('compositionend', reshape);
+  // Words put in by a script, such as a behaviour that keeps the box and the page in step.
+  input.addEventListener('irshape', () => {
+    const now = shape();
+    if (now !== undefined) input.value = now.write((plain = input.value));
+  });
+  (input as Plain).irPlain = () => shape()?.read(input.value) ?? input.value;
+}
+
+/** The forms already asked to hold plain values. */
+const sending = new WeakSet<HTMLFormElement>();
+
+/** A form's data holds the plain value of each shaped field in it, under its name. */
+export function sendPlain(input: HTMLInputElement): void {
+  const form = input.form;
+  if (form === null || sending.has(form)) return;
+  sending.add(form);
+  form.addEventListener('formdata', event => {
+    const names = new Map<string, string>();
+    for (const one of form.elements) if (one instanceof HTMLInputElement && (one as Plain).irPlain !== undefined && one.name !== '') names.set(one.name, plainOf(one));
+    for (const [name, value] of names) event.formData.set(name, value);
+  });
+}

@@ -61,6 +61,8 @@ function namedByLabel(definition: Definition): ReadonlySet<string> {
  *       `field`, which takes its name from a label, has none
  * IR186 two fields that are always drawn together have the same `field`. It is the id of the control on the page, so a
  *       label, or a press on words, reaches only the first one
+ * IR328 a set of fields is required, and holds a checkbox or a switch and no radio. The set can require only one choice of
+ *       its radios, so the mark on its title would hold nobody to anything
  *
  * A block is a field when its card has a setting called `field`. Two bound values match when they bind to the same path.
  */
@@ -89,6 +91,17 @@ function twice(definition: Definition, card: Card): { shown: string; block: stri
   return found;
 }
 
+/** Every block placed inside a node, however deep. */
+function usedIn(node: CompositionNode, found = new Set<string>()): ReadonlySet<string> {
+  for (const [, children] of childLists(node)) {
+    for (const child of children) {
+      if (child.use !== undefined) found.add(child.use);
+      usedIn(child, found);
+    }
+  }
+  return found;
+}
+
 export function checkFields(definition: Definition): Problem[] {
   const out = problemList();
   const fieldSettings = settingsWith(setting => setting.format === 'field');
@@ -97,6 +110,12 @@ export function checkFields(definition: Definition): Problem[] {
     for (const { shown, block, where } of twice(definition, card)) {
       out.push(error('IR186', `"${card.name}" has two fields called "${shown}" in their "field" setting. It is the id on the page, so a label reaches only the first.`, where, `Give this "${block}" a "field" of its own, and point its label at that. Radios of one set share "name", not "field".`));
     }
+    walkCard(definition, card, ({ node, where }) => {
+      if (node.use !== 'field-group' || node.props?.['required'] !== true) return;
+      const inside = usedIn(node);
+      if (inside.has('radio') || !(inside.has('checkbox') || inside.has('switch'))) return;
+      out.push(error('IR328', `"${card.name}" marks a "field-group" as required, but it holds checkboxes or switches, which the set cannot require. Its title would promise what nothing holds anyone to.`, `${where}.props.required`, 'Take "required" off the set. Give each box that must be ticked its own "required", or say "choose at least one" in the set\'s words and hold it with a constraint on the action.'));
+    });
     const fields: Placed[] = [];
     const pointers: Placed[] = [];
     walkCard(definition, card, ({ node, where }) => {
@@ -104,11 +123,12 @@ export function checkFields(definition: Definition): Problem[] {
       if (used === undefined) return;
       const settings = used.props?.properties ?? {};
       const given: Readonly<Record<string, unknown>> = node.props ?? {};
-      // A select's own label is drawn, and names it, only where the use asks for it inside the box.
-      const asked = settings['labelplace'] === undefined || used.text?.['label']?.required === true || given['labelplace'] === 'inside' || given['labelplace'] === 'raised';
+      // A field whose own label is not required draws it, and is named by it, only where the use gives the words.
+      const asked = used.text?.['label']?.required === true || node.text?.['label'] !== undefined;
       // A field drawn as a button is named by the words on it.
       const buttoned = used.text?.['button'] !== undefined && given['drawn'] === 'button';
-      const labelled = buttoned || (used.text?.['label'] !== undefined && asked) || ('field' in settings && labelsItself(definition, used));
+      // A set of fields is named by its legend (0172).
+      const labelled = buttoned || used.text?.['legend'] !== undefined || (used.text?.['label'] !== undefined && asked) || ('field' in settings && labelsItself(definition, used));
       if ('field' in settings && given['field'] !== undefined) fields.push({ ...keyOf(given['field']), block: used.name, where, labelled });
       for (const name of fieldSettings(used)) {
         if (ownValue(given, name) === undefined) continue;

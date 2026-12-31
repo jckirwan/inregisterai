@@ -7,8 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/select.ts" },
   "control": "select",
   "alsoMakes": {
-    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those.",
-    "label": "With labelplace inside, the label sits in the select's own box and lifts with what is picked, so the select makes and keeps the two together (0053). A field-label is a separate element above it."
+    "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
   },
   "props": {
     "field": {
@@ -43,8 +42,8 @@
       "description": "The icon drawn as the arrow at the end, by name from the brand's icon set, such as a filled triangle, in place of the brand's down symbol."
     },
     "labelplace?": {
-      "enum": ["inside", "raised"],
-      "description": "Draws the label word in the select's own box, as a text field with labelplace inside does: it rests while the placeholder is picked and lifts onto the border once there is a choice. Raised keeps it on the border whatever is picked, so a select whose value is empty shows its label lifted, and its placeholder. It is then the select's name, so use no field-label for it. Left out, name the select with a field-label above it."
+      "enum": ["above", "inside", "raised"],
+      "description": "Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it."
     }
   },
   "together": [
@@ -55,24 +54,19 @@
     },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place inside." },
     {
-      "if": "label",
-      "needs": "labelplace",
-      "why": "A select draws its label only inside its box. Above it, use a field-label."
-    },
-    {
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
     }
   ],
-  "slots": ["options"],
+  "slots": ["options", "start", "end"],
   "children": "free",
   "events": { "change": { "value": "string" } },
   "text": {
     "label": {
       "shape": "plain",
       "required": false,
-      "purpose": "Names the select, drawn inside its box. Only with labelplace inside."
+      "purpose": "Names the select, drawn by the select itself, where labelplace says. Left out, name it with a field-label."
     },
     "placeholder": {
       "shape": "plain",

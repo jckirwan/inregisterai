@@ -1,3 +1,4 @@
+import { plainOf } from '../blocks/mask.ts';
 import type { Behaviour } from './behaviour.ts';
 
 /** A control that holds typed words. */
@@ -20,7 +21,7 @@ export const behaviour: Behaviour = {
     /** The page's words last put in the field, so the same words given again change nothing. */
     let given: string | undefined;
     const say = (): void => {
-      if (control !== null) context.raise('value', { value: control.value });
+      if (control !== null) context.raise('value', { value: plainOf(control) });
     };
     const follow = (): void => {
       const now = typedIn(context.control());
@@ -41,7 +42,11 @@ export const behaviour: Behaviour = {
         }
         if (value === given || control === null) return;
         given = value;
-        if (control.value !== value) control.value = value;
+        if (plainOf(control) !== value) {
+          control.value = value;
+          // A shaped field shapes what it is given when it hears it, as it does what is typed.
+          control.dispatchEvent(new Event('irshape'));
+        }
         say();
       },
       detach() {

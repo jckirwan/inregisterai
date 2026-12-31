@@ -47,13 +47,19 @@ function spread(container: ParentNode, desired: readonly Node[]): void {
   for (const [parent, nodes] of by) arrange(parent, nodes);
   desired.forEach((node, index) => {
     if (node.parentNode !== null) return;
-    const before = desired[index - 1];
-    const after = desired.slice(index + 1).find(next => next.parentNode !== null);
-    if (before !== undefined && before.parentNode !== null) (before as ChildNode).after(node);
+    // Only a node of the same slot says where this one goes: one of another slot is in another place, such as a field's other end.
+    const beside = (next: Node): boolean => next.parentNode !== null && slotOf(next) === slotOf(node);
+    let before: Node | undefined;
+    for (let at = index - 1; at >= 0 && before === undefined; at -= 1) if (beside(desired[at] as Node)) before = desired[at];
+    const after = before === undefined ? desired.slice(index + 1).find(beside) : undefined;
+    if (before !== undefined) (before as ChildNode).after(node);
     else if (after !== undefined) (after as ChildNode).before(node);
+    // Alone in its slot: the block sees it arrive and puts it in its place.
     else container.appendChild(node);
   });
 }
+
+const slotOf = (node: Node): string | undefined => (node as Partial<HTMLElement>).dataset?.['irSlot'];
 
 /** The places of the longest run of values that only go up, ignoring the negative ones. */
 function longestRun(values: readonly number[]): Set<number> {

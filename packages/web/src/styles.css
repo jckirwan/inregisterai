@@ -1681,29 +1681,47 @@ input[type='range'][data-ir-disabled] {
  * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
  * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
  */
-/* The box has the height, at any density, so the input in it fills it and asks for none of its own. */
-[data-ir-field-box] > input {
+/* The box has the height, at any density, so the control in it fills it and asks for none of its own. */
+[data-ir-field-box] > input,
+[data-ir-field-box] > [data-ir-mid] > select {
   min-block-size: 0 !important;
 }
-[data-ir-field-box]:has(> input:focus-visible) {
+[data-ir-field-box]:has(> :is(input, textarea):focus-visible, > [data-ir-mid] > select:focus-visible) {
   border-color: var(--color-line-strong);
   outline: var(--tier-border-width) solid var(--color-text);
   outline-offset: var(--space-1);
 }
 
-[data-ir-field-box]:has(> input[aria-invalid='true']) {
+[data-ir-field-box]:has(> :is(input, textarea)[aria-invalid='true'], > [data-ir-mid] > select[aria-invalid='true']) {
   border-color: var(--color-danger);
 }
 
-[data-ir-field-box]:has(> input[data-ir-disabled]) {
+[data-ir-field-box]:has(> :is(input, textarea)[data-ir-disabled], > [data-ir-mid] > select[data-ir-disabled]) {
   border-style: dashed;
   border-color: var(--color-disabled);
   background-color: var(--color-surface);
 }
 
-[data-ir-field-box] > input[data-ir-disabled][aria-disabled='true'] {
+[data-ir-field-box] > :is(input, textarea)[data-ir-disabled][aria-disabled='true'],
+[data-ir-field-box] > [data-ir-mid] > select[data-ir-disabled][aria-disabled='true'] {
   border: 0;
   background-color: transparent;
+}
+
+/*
+ * What is marked as wrong and has no edge of its own, or one the field rules do not reach (0172): a checkbox, a radio or a
+ * switch, alone or in a group with an error. The words of the error say it too, so colour is not the only sign.
+ */
+:is(input[type='checkbox'], input[type='radio'])[aria-invalid='true'] {
+  border-color: var(--color-danger);
+
+  &:not(:focus-visible) {
+    outline: var(--tier-border-width, 1px) solid var(--color-danger);
+    outline-offset: 1px;
+  }
+}
+label:has(> input.ir\:sr-only[aria-invalid='true']) {
+  border-color: var(--color-danger);
 }
 
 /*

@@ -1,10 +1,10 @@
 import { givesTypedWords, PLURAL_CASES, isBind, isPage, isWordRef, validate, ownValue, MISSING_WORD } from '@inregister/definition';
-import type { Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
+import type { CompositionNode, Definition, PageCard, PluralForms, WordRef, Words } from '@inregister/definition';
 import { error, quoteList, warning, IMAGE_LINK_FIX, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import { formPickerOf, wordsFormattersNeed, wordsPickedByPlace } from './formatters.ts';
-import type { Visit } from './walk.ts';
+import type { Card, Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
 import { constraintWords, ruleWordsInUse } from './constraints.ts';
 
@@ -30,6 +30,8 @@ import { constraintWords, ruleWordsInUse } from './constraints.ts';
  * IR218 a word, or one of its number forms, is only spaces (any kind, non-breaking and zero-width too) or nothing (#294)
  * IR220 a page's content is missing for a language
  * IR221 a page's content does not fit the shape the page expects
+ * IR230 a field's `mask` has no place to type (`#`, `A` or `*`), or has a letter or a mark that is not punctuation, which would put
+ *       words on the page from a use (0171)
  * IR228 `regions` is not a list of region codes, each given once (0164)
  * IR229 `defaultRegion` is not one of `regions` (0164)
  */
@@ -44,6 +46,23 @@ export function checkText(definition: Definition): Problem[] {
   checkFormatterWords(definition, out);
   checkUnusedWords(definition, out);
   return out;
+}
+
+/** A place to type, or a mark that stands as it is: a digit of a fixed prefix, a space or punctuation. */
+const MASK = /^(?:[#A*0-9]|[\p{P}\p{Zs}+])*$/u;
+
+/** IR230: a mask is a shape, never words. */
+function checkMask(card: Card, node: CompositionNode, where: string, out: Problem[]): void {
+  const mask: unknown = node.use === 'text-field' ? node.props?.['mask'] : undefined;
+  if (typeof mask !== 'string' || (MASK.test(mask) && /[#A*]/.test(mask))) return;
+  out.push(
+    error(
+      'IR230',
+      `"${card.name}" gives a text-field the mask "${mask}", which ${/[#A*]/.test(mask) ? 'has a letter or a symbol of its own' : 'has no place to type'}.`,
+      `${where}.props.mask`,
+      'Write # for a digit, A for a letter and * for either. Between them use only spaces, punctuation and digits of a fixed prefix, such as "+1 (###) ###-####". Words belong in the label or a hint.',
+    ),
+  );
 }
 
 /** Codes people write that no region has, with the one they mean. */
@@ -97,6 +116,7 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
   const { definition, card, node, where } = visit;
   const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
   if (used === undefined || node.outlet !== undefined) return;
+  checkMask(card, node, where, out);
   const slots = used.text ?? {};
   const given: Readonly<Record<string, unknown>> = node.text ?? {};
   for (const [slot, value] of Object.entries(given)) {

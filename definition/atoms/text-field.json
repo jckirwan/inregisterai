@@ -79,6 +79,14 @@
       "type": "boolean",
       "description": "Draws a code in one box for each digit, such as six for maxlength 6, up to 12. It is still one field: a paste lands whole, a phone offers the code from the message, the arrows and Backspace move as in any field, and a screen reader hears one field with one name. Give it autocomplete one-time-code. For the code as each digit is typed, add the live-value behaviour."
     },
+    "mask?": {
+      "type": "string",
+      "description": "The shape of what is typed, such as \"(###) ###-####\" or \"AA ## ##\": # is a digit, A a letter, * either, and anything else is a mark the field puts in as a person types. What does not fit is left out, a paste lands in place, and the value sent is what was typed, with no marks. An unfinished one is refused with the invalid words. Say the shape in a field-hint or a placeholder."
+    },
+    "format?": {
+      "enum": ["thousands"],
+      "description": "A named way of writing what is typed. Thousands groups a number as the page's language does, such as 1,234,567.5, and sends it plain, as 1234567.5. For money, put the currency symbol as a text in start."
+    },
     "suggestions?": {
       "type": "string",
       "description": "The \"name\" setting of a suggestions block whose choices the field offers as you type."
@@ -128,6 +136,68 @@
     }
   },
   "together": [
+    { "if": "mask", "needs": "invalid", "why": "An unfinished one is refused, and needs words that say it." },
+    { "if": "mask", "refuses": "format", "why": "Each says how the words are shaped." },
+    {
+      "if": "mask",
+      "refuses": "digits",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "mask",
+      "refuses": "boxes",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "mask",
+      "refuses": "minlength",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "mask",
+      "refuses": "maxlength",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "mask",
+      "refuses": "suggestions",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "mask",
+      "refuses": { "kind": ["email", "url", "password"] },
+      "why": "An address or a password is not shaped."
+    },
+    {
+      "if": "format",
+      "refuses": "digits",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "format",
+      "refuses": "boxes",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "format",
+      "refuses": "minlength",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "format",
+      "refuses": "maxlength",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "format",
+      "refuses": "suggestions",
+      "why": "It counts or changes the shown words, and the marks are not the value."
+    },
+    {
+      "if": "format",
+      "refuses": { "kind": ["email", "url", "password"] },
+      "why": "An address or a password is not shaped."
+    },
     {
       "if": "fullwidth",
       "needs": "maxwidth",
