@@ -1746,4 +1746,87 @@ export const CASES: readonly Case[] = [
       return said;
     },
   },
+  {
+    name: 'lists: a standing list of several choices opens at a chosen one, reaches a disabled one, and moves a page at a time',
+    page: laid('k-option-list', [
+      {
+        use: 'option-list',
+        props: { multiple: true, chosen: ['30'] },
+        text: { label: 'Number' },
+        slots: {
+          options: Array.from({ length: 40 }, (_, at) =>
+            at === 1
+              ? { use: 'option', props: { value: '2', disabled: true }, text: { label: 'Two', reason: 'Sold out' } }
+              : { use: 'option', props: { value: String(at + 1), icon: 'search' }, text: { label: `Number ${at + 1}`, description: 'A second line' } },
+          ),
+        },
+      },
+    ]),
+    run: async page => {
+      const said: string[] = [];
+      const list = page.getByRole('listbox', { name: 'Number' });
+      if ((await list.getAttribute('aria-multiselectable')) !== 'true') said.push('the list does not say it takes several');
+      if ((await list.evaluate(at => at.scrollTop)) === 0) said.push('the list did not open at its chosen option');
+      if ((await page.evaluate(() => window.scrollY)) !== 0) said.push('the page scrolled');
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab goes to the chosen option', /option.*Number 30/, said);
+      await page.keyboard.press('PageDown');
+      await expectFocus(page, 'Page Down goes on by a listful', /option.*Number (3\d|40)/, said);
+      await page.keyboard.press('Home');
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'a disabled option is reached', /option.*Two.*Sold out/, said);
+      await page.keyboard.press('Space');
+      if ((await page.locator('ir-option[value="2"]').getAttribute('aria-selected')) !== 'false') said.push('the disabled option was chosen');
+      await page.keyboard.press('ArrowDown');
+      await expectFocus(page, 'the arrows leave a disabled option', /option.*Number 3/, said);
+      const found = await new AxeBuilder({ page }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      for (const violation of found.violations) said.push(`axe: ${violation.id}`);
+      return said;
+    },
+  },
+  {
+    name: 'lists: a tree ticks by the box and Space, and a row with other controls is one item',
+    page: laid('k-tree-ticks', [
+      {
+        use: 'tree',
+        props: { tick: true, select: 'one' },
+        text: { label: 'Files' },
+        slots: {
+          items: [
+            { use: 'tree-branch', props: { startopen: true, value: 'docs' }, text: { label: 'docs' }, slots: { items: [{ use: 'tree-leaf', props: { value: 'guide' }, text: { label: 'guide' } }] } },
+            { use: 'row', slots: { items: [{ use: 'button', props: { value: 'readme', emphasis: 'text' }, text: { label: 'readme' } }, { use: 'button', text: { label: 'Rename' } }, { use: 'text-field', props: { name: 'n' }, text: { label: 'New name' } }] } },
+          ],
+        },
+      },
+    ]),
+    run: async page => {
+      const said: string[] = [];
+      const docs = page.getByRole('treeitem', { name: 'docs' });
+      const open = await docs.getAttribute('aria-expanded');
+      const box = await docs.boundingBox();
+      if (box === null) return ['no box'];
+      if (box.height < 24) said.push(`the row is ${box.height}px tall`);
+      await page.mouse.click(box.x + 8, box.y + box.height / 2);
+      await settle(page);
+      if ((await docs.getAttribute('aria-checked')) !== 'true') said.push('a press on the box did not tick the branch');
+      if ((await docs.getAttribute('aria-expanded')) !== open) said.push('a press on the box also folded the branch');
+      const guide = page.getByRole('treeitem', { name: 'guide' });
+      if ((await guide.getAttribute('aria-checked')) !== 'true') said.push('the leaf in a ticked branch is not ticked');
+      await guide.focus();
+      await page.keyboard.press('Space');
+      await settle(page);
+      if ((await docs.getAttribute('aria-checked')) !== 'false') said.push('the branch of one unticked leaf is still ticked');
+      await page.keyboard.press('End');
+      await expectFocus(page, 'End goes to the row', /ir-row\|treeitem/, said);
+      await page.keyboard.press('Tab');
+      await expectFocus(page, 'Tab reaches the row controls', /button\|.*Rename/, said);
+      await page.keyboard.press('Tab');
+      await page.keyboard.type('a b');
+      if ((await page.getByRole('textbox', { name: 'New name' }).inputValue()) !== 'a b') said.push('the field in a row does not take what is typed');
+      const found = await new AxeBuilder({ page }).setLegacyMode(true).withTags(['wcag2a', 'wcag2aa', 'wcag21aa', 'wcag22aa']).analyze();
+      for (const violation of found.violations) said.push(`axe: ${violation.id} ${violation.nodes[0]?.failureSummary ?? ''}`);
+      await page.screenshot({ path: process.env['TREE_SHOT'] ?? '/dev/null', type: 'png' }).catch(() => {});
+      return said;
+    },
+  },
 ];

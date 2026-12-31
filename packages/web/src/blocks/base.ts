@@ -300,6 +300,9 @@ export abstract class IrBlock extends ElementBase {
   #whole = true;
   #tip: ReasonTip | undefined;
 
+  /** More classes for the reason drawn beside a disabled block, such as one that gives it a line of its own. */
+  protected readonly reasonClasses: string = '';
+
   /** Whether a disabled block shows its reason on request: the brand says so in force here (`--reason-place: request`, 0120). */
   protected get reasonOnRequest(): boolean {
     if (!this.#whole) return this.#tip !== undefined;
@@ -379,7 +382,8 @@ export abstract class IrBlock extends ElementBase {
             // A button or a tick box does nothing with a key but Enter and Space, so every other key goes on to the list
             // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
             const radio = target instanceof HTMLInputElement && target.type === 'radio';
-            if (key !== 'Enter' && key !== ' ' && (radio || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
+            // An option of a list is its own control, and the list round it moves on from it the same way.
+            if (key !== 'Enter' && key !== ' ' && (radio || target === this || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
               if (radio && key.startsWith('Arrow')) event.preventDefault();
               return;
             }
@@ -405,7 +409,7 @@ export abstract class IrBlock extends ElementBase {
       if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.#pressed());
       else {
         this.#tip = this.#tip?.stop();
-        note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+        note.className = `ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted ${this.reasonClasses}`.trimEnd();
       }
       // Only what changed is touched, so a redraw takes nothing out and puts nothing back (issue 184).
       if (note.textContent !== reason) note.textContent = reason;

@@ -72,9 +72,10 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'value'] as const;
 
   declare label: string;
+  declare value: string;
   declare density: string;
   declare emphasis: string;
   declare size: string;
@@ -312,6 +313,10 @@ export class IrButton extends IrBlock {
     delete this.dataset.irMissing;
     const button = this.#control();
     button.type = this.flag('submits') ? 'submit' : 'button';
+    // What the button stands for: sent with a form, and read by a behaviour that keeps which are chosen, such as a tree's.
+    const stands = this.getAttribute('value');
+    if (stands !== null) button.value = stands;
+    else button.removeAttribute('value');
     const emphasis = this.scaleStep('emphasis', '');
     const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round']);
     if (frame === 'square') {

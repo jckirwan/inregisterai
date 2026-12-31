@@ -1,8 +1,16 @@
+import { nextId } from '../blocks/ids.ts';
 import { focusedIn } from '../blocks/root.ts';
-import { partAt, setAttr, type Behaviour } from './behaviour.ts';
+import { flipped, listed, partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
-/** The buttons of a tree a person can see now, in page order. One in a folded branch is left out. */
-const shownIn = (tree: HTMLElement): HTMLElement[] => [...tree.querySelectorAll<HTMLElement>('button')].filter(one => one.closest('[hidden]') === null);
+/** What a person can reach in a row. A row with more than one of these is itself the item of the tree. */
+const CONTROLS = 'button, a[href], input:not([type=hidden]), select, textarea';
+
+/** One item of the tree: the element that is the tree item, its button, and the other controls in its row. */
+interface Entry {
+  readonly host: HTMLElement;
+  readonly main: HTMLElement;
+  readonly extras: readonly HTMLElement[];
+}
 
 /**
  * `tree-keys`: the buttons inside the atom are one tree, and one stop for the Tab key. A button that folds a part, as `disclose`
@@ -11,38 +19,81 @@ const shownIn = (tree: HTMLElement): HTMLElement[] => [...tree.querySelectorAll<
  * from anything else goes to the branch it is in. The two turn round in a language read right to left. A letter goes to the next
  * one that starts with it.
  *
- * It keeps the tree's roles true: `tree` on the atom, `treeitem` on each button with its level and its place among its siblings,
+ * A row that holds other controls beside its button, such as a link, a second button or a field, is itself the tree item. Its
+ * first button names it, is pressed by Enter and Space, and the other controls are not items: Tab reaches those of the row
+ * that holds the stop.
+ *
+ * With `select`, the tree keeps which items are selected, one or many; with `tick`, which are ticked. An item's value is its
+ * button's `value`, or its words. It holds a person's own choice until the page gives a new one. Ticking a branch ticks all
+ * that is in it, and a branch with only some ticked says it is mixed.
+ *
+ * It keeps the tree's roles true: `tree` on the atom, `treeitem` on each item with its level and its place among its siblings,
  * and `group` on each branch's part. Folding is the branch's own: a key presses it, so the page answers as it answers a press.
  */
 export const behaviour: Behaviour = {
   name: 'tree-keys',
   attach(context) {
     const { element } = context;
-    let by: unknown;
-    /** The button that holds the one stop. */
+    /** The item that holds the one stop. */
     let stop: HTMLElement | undefined;
+    let entries: Entry[] = [];
+    let select = '';
+    let ticks = false;
+    let selected: readonly string[] = [];
+    let ticked: readonly string[] = [];
+    /** What the page last gave for each, so a person's choice holds until it gives a new one. */
+    const given: { selected?: string; ticked?: string } = {};
 
     const partOf = (button: HTMLElement): HTMLElement | null => partAt(element, button.getAttribute('aria-controls'));
+    const valueOf = (entry: Entry): string => entry.main.closest('ir-button')?.getAttribute('value') ?? (entry.main.textContent ?? '').trim();
+    const offOf = (entry: Entry): boolean => entry.main.getAttribute('aria-disabled') === 'true';
+    const within = (entry: Entry): Entry[] => {
+      const part = entry.main.hasAttribute('aria-expanded') ? partOf(entry.main) : null;
+      return part === null ? [] : entries.filter(one => part.contains(one.host));
+    };
+    const above = (entry: Entry): Entry[] => entries.filter(one => within(one).includes(entry));
+    const tickOf = (entry: Entry): 'true' | 'false' | 'mixed' => {
+      if (ticked.includes(valueOf(entry)) || above(entry).some(one => ticked.includes(valueOf(one)))) return 'true';
+      return within(entry).some(one => ticked.includes(valueOf(one))) ? 'mixed' : 'false';
+    };
 
-    /** Gives every button and part its role, its level and its place, and one button the stop. */
+    /** The items: each button, or the row it shares with other controls. */
+    const collect = (): Entry[] => {
+      const found: Entry[] = [];
+      const rows = new Set<HTMLElement>();
+      for (const button of element.querySelectorAll<HTMLElement>('button')) {
+        const row = button.closest<HTMLElement>('ir-row');
+        const shared = row !== null && element.contains(row) ? [...row.querySelectorAll<HTMLElement>(CONTROLS)] : [];
+        if (row === null || shared.length < 2) found.push({ host: button, main: button, extras: [] });
+        else if (!rows.has(row)) {
+          rows.add(row);
+          found.push({ host: row, main: button, extras: shared.filter(one => one !== button) });
+        }
+      }
+      return found;
+    };
+
+    const shownNow = (): Entry[] => entries.filter(one => one.host.closest('[hidden]') === null);
+
+    /** Gives every item and part its role, its level and its place, and one item the stop. */
     const apply = (): void => {
-      const buttons = [...element.querySelectorAll<HTMLElement>('button')];
-      const parts = new Map<HTMLElement, HTMLElement>();
-      for (const button of buttons) {
-        const part = partOf(button);
-        if (part !== null && button.hasAttribute('aria-expanded')) parts.set(part, button);
+      entries = collect();
+      const parts = new Map<HTMLElement, Entry>();
+      for (const entry of entries) {
+        const part = partOf(entry.main);
+        if (part !== null && entry.main.hasAttribute('aria-expanded')) parts.set(part, entry);
       }
       for (const part of parts.keys()) setAttr(part, 'role', 'group');
-      const holderOf = (button: HTMLElement): HTMLElement | undefined => {
-        for (let at = button.parentElement; at !== null && at !== element; at = at.parentElement) if (parts.has(at)) return at;
+      const holderOf = (entry: Entry): HTMLElement | undefined => {
+        for (let at = entry.host.parentElement; at !== null && at !== element; at = at.parentElement) if (parts.has(at)) return at;
         return undefined;
       };
-      const siblings = new Map<HTMLElement | undefined, HTMLElement[]>();
-      for (const button of buttons) {
-        const holder = holderOf(button);
+      const siblings = new Map<HTMLElement | undefined, Entry[]>();
+      for (const entry of entries) {
+        const holder = holderOf(entry);
         const list = siblings.get(holder) ?? [];
         siblings.set(holder, list);
-        list.push(button);
+        list.push(entry);
       }
       const levelOf = (holder: HTMLElement | undefined): number => {
         const branch = holder === undefined ? undefined : parts.get(holder);
@@ -50,79 +101,185 @@ export const behaviour: Behaviour = {
       };
       for (const [holder, list] of siblings) {
         const level = String(levelOf(holder));
-        list.forEach((button, index) => {
-          setAttr(button, 'role', 'treeitem');
-          setAttr(button, 'aria-level', level);
-          setAttr(button, 'aria-posinset', String(index + 1));
-          setAttr(button, 'aria-setsize', String(list.length));
+        list.forEach((entry, index) => {
+          setAttr(entry.host, 'role', 'treeitem');
+          setAttr(entry.host, 'aria-level', level);
+          setAttr(entry.host, 'aria-posinset', String(index + 1));
+          setAttr(entry.host, 'aria-setsize', String(list.length));
         });
       }
-      const shown = shownIn(element);
+      const shown = shownNow().map(one => one.host);
       if (stop === undefined || !shown.includes(stop)) {
-        // A branch folded over the stop takes it. A tree drawn for the first time starts at the page the person is on.
-        const over = stop?.isConnected === true ? shown.filter(one => partOf(one)?.contains(stop ?? null) === true).at(-1) : undefined;
-        stop = over ?? shown.find(one => one.hasAttribute('aria-current')) ?? shown[0];
+        // A branch folded over the stop takes it. A tree drawn for the first time starts at the selected item, else the
+        // page the person is on.
+        const over = stop?.isConnected === true ? shownNow().filter(one => partOf(one.main)?.contains(stop ?? null) === true).at(-1)?.host : undefined;
+        stop =
+          over ??
+          shownNow().find(one => select !== '' && selected.includes(valueOf(one)))?.host ??
+          shownNow().find(one => one.main.hasAttribute('aria-current'))?.host ??
+          shown[0];
       }
-      for (const button of buttons) setAttr(button, 'tabindex', button === stop ? '0' : '-1');
+      for (const entry of entries) {
+        const { host, main } = entry;
+        setAttr(host, 'tabindex', host === stop ? '0' : '-1');
+        setAttr(host, 'aria-selected', select === '' ? undefined : String(selected.includes(valueOf(entry))));
+        setAttr(host, 'aria-checked', ticks ? tickOf(entry) : undefined);
+        if (host === main) continue;
+        // The row is the item, so its button names it and is not a stop of its own.
+        if (main.id === '') main.id = nextId('ir-treerow');
+        setAttr(host, 'aria-labelledby', main.id);
+        setAttr(host, 'aria-expanded', main.getAttribute('aria-expanded') ?? undefined);
+        setAttr(main, 'tabindex', '-1');
+        for (const extra of entry.extras) setAttr(extra, 'tabindex', host === stop ? '0' : '-1');
+      }
+      setAttr(element, 'aria-multiselectable', select === 'many' ? 'true' : undefined);
     };
 
-    const go = (to: HTMLElement | undefined): void => {
+    const go = (to: Entry | undefined): void => {
       if (to === undefined) return;
-      stop = to;
+      stop = to.host;
       apply();
-      to.focus();
+      to.host.focus();
     };
+
+    const choose = (entry: Entry): void => {
+      if (select === '' || offOf(entry)) return;
+      const value = valueOf(entry);
+      selected = select === 'many' ? flipped(selected, value) : [value];
+      apply();
+      context.raise('select', { value, values: [...selected] });
+    };
+
+    const tick = (entry: Entry): void => {
+      if (offOf(entry)) return;
+      const on = tickOf(entry) !== 'true';
+      // Each ticked item stands in the list by itself, so one below a ticked branch can be taken out of it.
+      const now = new Set(ticked);
+      for (const one of entries) if (tickOf(one) === 'true') now.add(valueOf(one));
+      for (const one of [entry, ...within(entry)]) {
+        if (on) now.add(valueOf(one));
+        else now.delete(valueOf(one));
+      }
+      // A branch is ticked when all that is in it is, the nearest first.
+      for (const branch of above(entry).reverse()) {
+        if (within(branch).every(one => now.has(valueOf(one)))) now.add(valueOf(branch));
+        else now.delete(valueOf(branch));
+      }
+      ticked = [...now];
+      apply();
+      context.raise('tick', { value: valueOf(entry), values: [...ticked] });
+    };
+
+    const entryAt = (target: EventTarget | null): Entry | undefined => entries.find(one => one.host === target);
+    /** Space ticks, or selects one of several, in place of pressing the button. */
+    const takesSpace = (): boolean => ticks || select === 'many';
 
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.ctrlKey || event.metaKey || event.defaultPrevented) return;
-      const shown = shownIn(element);
-      const at = shown.findIndex(one => one === event.target);
-      const button = shown[at];
-      if (button === undefined) return;
-      const open = button.getAttribute('aria-expanded');
+      const shown = shownNow();
+      const at = shown.findIndex(one => one.host === event.target);
+      const entry = shown[at];
+      if (entry === undefined) return;
+      const { host, main } = entry;
+      const open = main.getAttribute('aria-expanded');
       const [into, out] = context.rightToLeft() ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
-      let to: HTMLElement | undefined;
+      let to: Entry | undefined;
       if (event.key === 'ArrowDown') to = shown[at + 1];
       else if (event.key === 'ArrowUp') to = shown[at - 1];
       else if (event.key === 'Home') to = shown[0];
       else if (event.key === 'End') to = shown.at(-1);
       else if (event.key === into) {
-        if (open === 'false') button.click();
-        else if (open === 'true') to = shown.find(one => partOf(button)?.contains(one) === true);
+        if (open === 'false') main.click();
+        else if (open === 'true') to = shown.find(one => partOf(main)?.contains(one.host) === true);
       } else if (event.key === out) {
-        if (open === 'true') button.click();
-        else to = shown.slice(0, at).filter(one => partOf(one)?.contains(button) === true).at(-1);
+        if (open === 'true') main.click();
+        else to = shown.slice(0, at).filter(one => partOf(one.main)?.contains(host) === true).at(-1);
+      } else if (event.key === ' ' && takesSpace()) {
+        if (ticks) tick(entry);
+        else choose(entry);
+      } else if ((event.key === 'Enter' || event.key === ' ') && host !== main) {
+        main.click();
       } else if (event.key.length === 1 && event.key !== ' ') {
         const letter = event.key.toLocaleLowerCase();
-        to = [...shown.slice(at + 1), ...shown.slice(0, at)].find(one => (one.textContent ?? '').trim().toLocaleLowerCase().startsWith(letter));
+        to = [...shown.slice(at + 1), ...shown.slice(0, at)].find(one => (one.main.textContent ?? '').trim().toLocaleLowerCase().startsWith(letter));
         if (to === undefined) return;
       } else return;
       event.preventDefault();
       go(to);
     };
+    /** Some browsers press a button as Space comes up, so that press is stopped too. */
+    const onKeyUp = (event: KeyboardEvent): void => {
+      if (event.key === ' ' && takesSpace() && entryAt(event.target) !== undefined) event.preventDefault();
+    };
+    /** Whether a press landed on the box drawn before an item's words, which is the brand's tick size and at least 24px. */
+    const onBox = (event: MouseEvent, entry: Entry): boolean => {
+      if (event.detail === 0 || typeof getComputedStyle !== 'function') return false;
+      const style = getComputedStyle(entry.host);
+      const box = entry.host.getBoundingClientRect();
+      const from = context.rightToLeft() ? box.right - event.clientX : event.clientX - box.left;
+      return box.width > 0 && from <= (Number.parseFloat(style.paddingInlineStart) || 0) + 24;
+    };
+    /** Heard on the way down, so a press on the box ticks without also folding or picking. */
+    const onPress = (event: MouseEvent): void => {
+      if (select === '' && !ticks) return;
+      const target = event.target as Node;
+      const entry = entries.find(one => one.host.contains(target) && !one.extras.some(extra => extra.contains(target)));
+      if (entry === undefined) return;
+      const branch = entry.main.hasAttribute('aria-expanded');
+      if (ticks && onBox(event, entry)) {
+        event.preventDefault();
+        event.stopPropagation();
+        tick(entry);
+        return;
+      }
+      // A press on the row beside its button presses the button. What that press does comes back through here.
+      if (entry.host !== entry.main && !entry.main.contains(target)) return entry.main.click();
+      // A leaf does nothing else, so a press anywhere on it ticks it.
+      if (ticks && !branch) tick(entry);
+      // Among several, a press on a branch folds it, and Space or a press on its box chooses.
+      else if (select === 'one' || (select === 'many' && !branch && !ticks)) choose(entry);
+    };
     /** A press moves the stop to what was pressed, so Tab comes back there. */
     const onFocus = (): void => {
       const at = focusedIn(element);
-      if (at instanceof HTMLElement && at !== stop && at.localName === 'button' && element.contains(at)) {
-        stop = at;
+      if (!(at instanceof HTMLElement)) return;
+      const entry = entries.find(one => one.host === at || one.main === at || one.extras.includes(at));
+      if (entry !== undefined && entry.host !== stop) {
+        stop = entry.host;
         apply();
       }
     };
     element.addEventListener('keydown', onKey);
+    element.addEventListener('keyup', onKeyUp);
+    element.addEventListener('click', onPress, true);
     element.addEventListener('focusin', onFocus);
     // What is inside is another card's, so its folding and its lists are followed here. Only what others write is watched.
     const watch = typeof MutationObserver === 'undefined' ? undefined : new MutationObserver(apply);
     watch?.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-expanded', 'aria-controls'] });
+
+    /** What the page gives, when it is new since it was last given. */
+    const take = (name: 'selected' | 'ticked', value: unknown, now: readonly string[]): readonly string[] => {
+      const key = JSON.stringify(listed(value));
+      if (given[name] === key) return now;
+      given[name] = key;
+      return listed(value);
+    };
+
     return {
       update(reads) {
-        by = reads['by'];
+        select = text(reads['select']);
+        ticks = truth(reads['tick']);
+        selected = take('selected', reads['selected'], selected);
+        ticked = take('ticked', reads['ticked'], ticked);
         setAttr(element, 'role', 'tree');
-        setAttr(element, 'aria-labelledby', partAt(element, by)?.id);
+        setAttr(element, 'aria-labelledby', partAt(element, reads['by'])?.id);
         apply();
       },
       detach() {
         watch?.disconnect();
         element.removeEventListener('keydown', onKey);
+        element.removeEventListener('keyup', onKeyUp);
+        element.removeEventListener('click', onPress, true);
         element.removeEventListener('focusin', onFocus);
       },
     };

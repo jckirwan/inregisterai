@@ -27,6 +27,10 @@
       "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
     },
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
+    "value?": {
+      "type": "string",
+      "description": "What the button stands for. It is sent with a form the button sends, and a tree that keeps which rows are chosen says it. Left out, a tree says the button's words."
+    },
     "cover?": {
       "type": "boolean",
       "description": "Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. It also makes an avatar or a picture a button: put both in a card, the button after the picture in a row, not under it with overlap. The card's other controls are still pressed on their own. Draw it with emphasis text."

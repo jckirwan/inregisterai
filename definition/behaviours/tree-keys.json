@@ -1,28 +1,32 @@
 {
   "name": "tree-keys",
   "kind": "behaviour",
-  "purpose": "Makes the buttons inside the atom one tree, with one stop for the Tab key. A button that folds a part, as disclose makes one, is a branch, and what is in its part is one level down. Up and Down go through what is shown, Home and End to the ends, a letter to the next one that starts with it. The arrow toward the end opens a folded branch or goes into an open one, and the arrow toward the start folds an open branch or goes to the branch it is in. A key folds by pressing the branch's button, so the page answers it as it answers a press.",
+  "purpose": "Makes the buttons inside the atom one tree, with one stop for the Tab key. A button that folds a part, as disclose makes one, is a branch, and what is in its part is one level down. Up and Down go through what is shown, Home and End to the ends, a letter to the next one that starts with it. The arrow toward the end opens a folded branch or goes into an open one, and the arrow toward the start folds an open branch or goes to the branch it is in. A key folds by pressing the branch's button, so the page answers it as it answers a press. A row that holds more than one control, such as a button with a link, another button or a field, is itself the tree item: its first button names it, and the others are not items. With select the tree keeps which items are selected, one or many. With tick it keeps which are ticked, and ticking a branch ticks all that is in it. An item's value is its button's value, or its words.",
   "aliases": ["tree", "tree-view", "treeview-keys"],
   "targets": { "web": "../../packages/web/src/behaviours/tree-keys.ts" },
-  "reads": { "by": { "type": "handle", "required": true, "description": "The words that name the tree, such as a heading or an unseen text." } },
-  "aria": { "element": ["role", "aria-labelledby"], "items": ["role", "aria-level", "aria-posinset", "aria-setsize", "tabindex"] },
+  "reads": {
+    "by": { "type": "handle", "required": true, "description": "The words that name the tree, such as a heading or an unseen text." },
+    "select": { "type": "string", "description": "Whether items can be selected, and how many. Left out, none.", "enum": ["one", "many"] },
+    "selected": { "type": "list", "description": "With select, the values of the selected items. A person's choice is kept until the page gives a new list." },
+    "tick": { "type": "boolean", "description": "With true each item has a box that is ticked or not. Space, or a press on the box, ticks it." },
+    "ticked": { "type": "list", "description": "With tick, the values of the ticked items. A branch in the list ticks all that is in it." }
+  },
+  "aria": {
+    "element": ["role", "aria-labelledby", "aria-multiselectable"],
+    "items": ["role", "aria-level", "aria-posinset", "aria-setsize", "aria-selected", "aria-checked", "aria-expanded", "aria-labelledby", "tabindex", "id"]
+  },
   "focus": "One stop for the Tab key: the last button used, else the current one, else the first. A branch folded over the stop takes it.",
-  "keys": ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End"],
+  "keys": ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight", "Home", "End", "Enter", "Space"],
   "wcag": [
-    {
-      "criterion": "2.1.1",
-      "name": "Keyboard",
-      "how": "Every branch and every leaf is reached, opened and folded with the arrow keys, and pressed with Enter or Space."
-    },
-    {
-      "criterion": "1.3.1",
-      "name": "Info and Relationships",
-      "how": "Each button says its level and its place among its siblings, and each branch's part is a group."
-    },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every branch and every leaf is reached, opened and folded with the arrow keys, and pressed with Enter or Space." },
+    { "criterion": "1.3.1", "name": "Info and Relationships", "how": "Each button says its level and its place among its siblings, and each branch's part is a group." },
     {
       "criterion": "4.1.2",
       "name": "Name, Role, Value",
       "how": "The tree is named by the part it reads, each button is a tree item, and a branch says whether it is open."
-    }
-  ]
+    },
+    { "criterion": "2.5.8", "name": "Target Size (Minimum)", "how": "The part of an item that ticks it is at least 24px wide and as tall as the item." }
+  ],
+  "raises": { "select": { "value": "string", "values": ["string"] }, "tick": { "value": "string", "values": ["string"] } },
+  "gestures": ["press"]
 }
