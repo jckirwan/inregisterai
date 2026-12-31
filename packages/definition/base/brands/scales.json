@@ -776,6 +776,9 @@
         },
         "markertone": {
           "--ir-marker-tone": "{setting}"
+        },
+        "chosentone": {
+          "--ir-chosen-tone": "{setting}"
         }
       },
       "settings": {

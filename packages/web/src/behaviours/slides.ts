@@ -13,6 +13,9 @@ const CONTROLS = 'button, a, input, select, textarea, [contenteditable]';
 /** How far a swipe goes before it counts, in CSS pixels. */
 const FAR = 40;
 
+/** What takes the arrow keys for itself, so they never move the slides from there. */
+const ARROWS_TAKEN = 'input, select, textarea, [contenteditable], [role="slider"], [role="tablist"], [role="menu"], [role="listbox"], video, audio';
+
 type Reason = 'previous' | 'next' | 'time' | 'swipe' | 'tab' | 'key';
 
 /** Ids for slides and their tabs that have none of their own. */
@@ -160,6 +163,25 @@ export const behaviour: Behaviour = {
         setAttr(item.element, 'aria-labelledby', named(button));
       });
     };
+    /** With `arrowkeys`, the keys that press what previous and next press. Heard on the window the slides are in, or on themselves. */
+    let keyed: HTMLElement | undefined;
+    const onArrow = (event: KeyboardEvent): void => {
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey || parts.previous === null || parts.next === null) return;
+      // What takes the arrows itself keeps them.
+      if (event.target instanceof Element && event.target.closest(ARROWS_TAKEN) !== null) return;
+      const ahead = down ? 'ArrowDown' : context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
+      const back = down ? 'ArrowUp' : context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft';
+      if (event.key !== ahead && event.key !== back) return;
+      event.preventDefault();
+      move(event.key === ahead ? 1 : -1, 'key');
+    };
+    const hearArrows = (on: boolean): void => {
+      const next = on ? (element.closest<HTMLElement>('ir-overlay') ?? element) : undefined;
+      if (next === keyed) return;
+      keyed?.removeEventListener('keydown', onArrow);
+      next?.addEventListener('keydown', onArrow);
+      keyed = next;
+    };
     let from: { x: number; y: number } | undefined;
     const onDown = (event: PointerEvent): void => {
       if (event.button !== 0 || parts.previous === null || parts.next === null || (event.target instanceof Element && event.target.closest(CONTROLS) !== null)) return;
@@ -250,6 +272,7 @@ export const behaviour: Behaviour = {
           watch(found.tabs, true);
         }
         parts = found;
+        hearArrows(truth(reads['arrowkeys']));
         if (parts.play !== null) parts.play.hidden = context.lessMotion();
         draw();
         clock();
@@ -259,6 +282,7 @@ export const behaviour: Behaviour = {
         watch(element, false);
         watch(parts.controls, false);
         watch(parts.tabs, false);
+        hearArrows(false);
         parts.previous?.removeEventListener('press', onPrevious);
         parts.next?.removeEventListener('press', onNext);
         parts.tabs?.removeEventListener('click', onTabPress);

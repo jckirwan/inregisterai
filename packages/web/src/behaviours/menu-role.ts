@@ -32,6 +32,11 @@ export const behaviour: Behaviour = {
     const onPress = (event: Event): void => {
       if (event.target === element || !element.contains(event.target as Node)) return;
       const item = itemOf(event.target);
+      // The button over an inline submenu opens it in place: the menu stays, and what now shows is told what it is.
+      if (item !== undefined && item.element.nextElementSibling?.matches('ir-stack[look=menu]') === true && item.control.hasAttribute('aria-expanded')) {
+        setTimeout(() => dress(by));
+        return;
+      }
       if (item !== undefined && (opensMenu(item.control) || kindOf(item.control) !== 'menuitem')) return;
       // A press inside a submenu is that submenu's to say: its own done reaches this menu too.
       if (item === undefined && event.target instanceof Element && event.target.closest('[role=menu]') !== context.control()) return;
@@ -96,8 +101,12 @@ export const behaviour: Behaviour = {
       const control = context.control();
       setAttr(control, 'role', 'menu');
       setAttr(control, 'aria-labelledby', partAt(element, by)?.id);
-      const choices = choicesOf(context);
-      for (const item of choices) setAttr(item.control, 'role', kindOf(item.control));
+      const choices = choicesOf(context, true);
+      for (const item of choices) {
+        setAttr(item.control, 'role', kindOf(item.control));
+        // A row of an inline submenu is reached with the arrows, as every row is, never by Tab.
+        if (item.element.parentElement !== null && item.element.parentElement !== element && item.element.parentElement.matches('ir-stack[look=menu]') && !item.control.hasAttribute('tabindex')) item.control.tabIndex = -1;
+      }
       // Words among the items, such as a group's label, are read as words with no role of their own, which a menu allows (#226).
       const chosen = new Set(choices.map(item => item.control));
       for (const item of context.items()) if (!chosen.has(item.control) && /^(p|h[1-6])$/.test(item.control.localName)) setAttr(item.control, 'role', 'none');

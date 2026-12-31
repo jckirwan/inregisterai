@@ -2423,6 +2423,19 @@
     "most": "160px",
     "step": "1px"
   },
+  "--pages-edge": {
+    "purpose": "The colour of the edge round every link in pagination, such as the line colour. The page being shown keeps --pages-current-edge. Left unset, only that page has an edge.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--sidebar-folded-width": {
+    "purpose": "How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "400px",
+    "step": "4px"
+  },
   "--pages-current-edge": {
     "purpose": "The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour.",
     "default": "var(--color-text)",

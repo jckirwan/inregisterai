@@ -30,6 +30,7 @@ export const behaviour: Behaviour = {
     const still = (): void => {
       for (const one of running) one.cancel();
       running = [];
+      for (const item of context.items()) item.element.style.flexShrink = '';
       sized?.disconnect();
       sized = undefined;
       element.style.flexWrap = '';
@@ -44,6 +45,8 @@ export const behaviour: Behaviour = {
       element.style.flexWrap = 'nowrap';
       element.style.overflow = 'clip';
       element.style.maskImage = fade ? EDGES : '';
+      // Each keeps its own width in the one line, such as a card with a width of its own, and the row clips what passes.
+      for (const item of items) item.style.flexShrink = '0';
       const back = context.rightToLeft();
       const boxes = items.map(item => item.getBoundingClientRect());
       const edge = (box: DOMRect): number => (back ? -box.right : box.left);

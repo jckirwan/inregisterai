@@ -18,6 +18,7 @@
     "down": { "type": "boolean", "description": "The slides move up and down, and a swipe up brings the next." },
     "effect": { "type": "string", "enum": ["slide", "fade"], "description": "How a new slide comes in. Left out, it slides." },
     "speed": { "type": "string", "enum": ["quick", "steady"], "description": "How fast it comes in: the brand's --motion-quick or --motion-steady. Left out, steady." },
+    "arrowkeys": { "type": "boolean", "description": "The arrow keys of the reading direction, or up and down with down, do what previous and next do, from the slides, or from anywhere in the window they are in. Name previous and next." },
     "stay": { "type": "string", "enum": ["normal", "long", "longer"], "description": "How long a slide stays while playing: the brand's --notice-time, twice it or three times it. Left out, normal." }
   },
   "raises": { "move": { "key": "string", "index": "number", "reason": "string" } },

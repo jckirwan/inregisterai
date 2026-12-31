@@ -555,7 +555,7 @@
   & > :not(:last-child)::after {
     content: '';
     inline-size: var(--space-6);
-    block-size: var(--rule-width);
+    block-size: var(--ir-thickness, var(--rule-width));
     background-color: var(--color-line);
   }
   & button::before {
@@ -569,8 +569,8 @@
     border-radius: calc(infinity * 1px);
   }
   & button[aria-current='step']::before {
-    border-color: var(--color-text);
-    background-color: var(--color-text);
+    border-color: var(--ir-chosen-tone, var(--color-text));
+    background-color: var(--ir-chosen-tone, var(--color-text));
     color: var(--color-surface);
   }
   & button[data-ir-done]::before {
@@ -3807,6 +3807,110 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   }
 }
 
+/* The folded corner of a ribbon (0215): a darker triangle hung under the end that overhangs. It holds no words. */
+@utility ir-fold-corner {
+  &:where(*) {
+    position: relative;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    background-color: color-mix(in oklab, var(--ir-area-fill, var(--color-line)) 60%, var(--color-text));
+  }
+}
+
+@utility ir-fold-corner-end {
+  &::after {
+    inset-inline-end: 0;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  &:dir(rtl)::after {
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+}
+
+@utility ir-fold-corner-start {
+  &::after {
+    inset-inline-start: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  &:dir(rtl)::after {
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+}
+
+/* The chosen option filled (0215). The fill is told from the other rows by lightness, and the row still says it is chosen. */
+@utility ir-option-filled {
+  & ir-option[aria-selected='true'][aria-selected][aria-selected] {
+    background-color: var(--ir-chosen-tone, var(--color-text));
+    color: var(--color-surface);
+    & * {
+      color: inherit;
+    }
+    @media (forced-colors: active) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+  /* The active row of a list typed into is still told when it is the chosen one. */
+  & ir-option[data-ir-active][aria-selected='true'] {
+    outline: 2px solid var(--color-surface);
+    outline-offset: -4px;
+  }
+}
+
+/* A mark whose middle sits on the edge of a round picture, at 45 degrees, not on the corner of its box (0215). */
+ir-layer[oncircle='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='top-end']) {
+  inset-block-start: 14.645%;
+}
+ir-layer[oncircle='true'] > :is([data-ir-slot='bottom-start'], [data-ir-slot='bottom-end']) {
+  inset-block-end: 14.645%;
+}
+ir-layer[oncircle='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='bottom-start']) {
+  inset-inline-start: 14.645%;
+}
+ir-layer[oncircle='true'] > :is([data-ir-slot='top-end'], [data-ir-slot='bottom-end']) {
+  inset-inline-end: 14.645%;
+}
+
+/* A stack of menu rows placed straight in a menu is a submenu open in line: no panel of its own, set in from its rows (0215). */
+ir-stack[look='menu'] > ir-stack[look='menu']:not([hidden]) {
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-block: 0;
+  padding-inline: var(--space-4) 0;
+}
+
+/* A joined row turned upright (0215), such as square buttons fixed to a corner of the screen. */
+@utility ir-joined-upright {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  & > * + *:not([data-ir-rule]) {
+    margin-block-start: calc(-1 * var(--rule-width));
+  }
+  & > :not(:first-child),
+  & > :not(:first-child) :is(button, a) {
+    border-start-start-radius: 0 !important;
+    border-start-end-radius: 0 !important;
+  }
+  & > :not(:last-child),
+  & > :not(:last-child) :is(button, a) {
+    border-end-start-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+  & :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+}
+
 /* A container that lets one block reach its whole width (0208). */
 @utility ir-breakout {
   & > :not(ir-stack[look='breakout']) {
@@ -4541,7 +4645,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     border-radius: var(--pages-radius);
     border-style: solid;
     border-width: var(--rule-width);
-    border-color: transparent;
+    border-color: var(--pages-edge, transparent);
     padding-inline: var(--pages-padding-inline);
     padding-block: 0;
     font-weight: var(--pages-weight);

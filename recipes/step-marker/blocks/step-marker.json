@@ -14,7 +14,17 @@
       },
       "description": "The steps in order, each with a key, its words and, once it is done, done."
     },
-    "current": { "type": "string", "description": "The key of the step a person is at." }
+    "current": { "type": "string", "description": "The key of the step a person is at." },
+    "chosentone?": "scale:tone",
+    "thickness?": "scale:thickness",
+    "labelplace?": {
+      "enum": ["beside", "below"],
+      "description": "Where each step's words sit. Below puts the number above its words. The default is beside."
+    },
+    "overflow?": {
+      "enum": ["wrap", "scroll"],
+      "description": "What happens when the steps do not fit on one line. The default is wrap."
+    }
   },
   "text": {
     "done": {
@@ -29,6 +39,10 @@
       "list": {
         "kind": "bare",
         "look": "steps",
+        "chosentone": "@props.chosentone",
+        "thickness": "@props.thickness",
+        "labelplace": "@props.labelplace",
+        "overflow": "@props.overflow",
         "behaviours": [{ "mark-current": { "current": "@props.current", "kind": "step" } }],
         "children": [
           {

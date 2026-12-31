@@ -33,12 +33,13 @@ const OVERHANG: Readonly<Record<string, string>> = {
  * With `waiting`, the first block in fill is busy and out of reach; a second one in fill covers it, the whole screen with `wholescreen`.
  */
 export class IrLayer extends IrBlock {
-  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang', 'stretch', 'waiting', 'wholescreen'] as const;
+  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang', 'oncircle', 'stretch', 'waiting', 'wholescreen'] as const;
 
   declare hug: string;
   declare inset: string;
   declare width: string;
   declare overhang: string;
+  declare oncircle: string;
   declare stretch: string;
 
   /** What had focus inside the content when it was blocked, to give it back to. */
