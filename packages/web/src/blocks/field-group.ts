@@ -35,9 +35,11 @@ export class IrFieldGroup extends IrBlock {
     legend.className = `${bare ? 'ir:p-0 ir:pb-ir-1 ir:text-ir-muted' : 'ir:px-ir-2 ir:text-ir-ink'} ir:font-ir-body ir:text-ir-size-small`;
     const words = this.getAttribute('legend') ?? '';
     const required = this.flag('required');
-    // The mark is its own element after the words, so a title that has both already is left as it is.
-    if (legend.firstChild?.nodeType !== 3 || legend.firstChild.nodeValue !== words || legend.childNodes.length > (required ? 2 : 1)) legend.textContent = words;
-    markRequired(legend as HTMLElement, required);
+    // The words and the mark are made anew, and what is there stays only when it is just those: a server may have put more in (0170).
+    const title = document.createElement('legend');
+    title.textContent = words;
+    markRequired(title, required);
+    this.fillWith(legend, [...title.childNodes]);
     // One choice of a required set of radios must be made, which the browser holds them to (0172).
     for (const radio of set.querySelectorAll<HTMLInputElement>('input[type="radio"]')) radio.required = required || radio.closest('[required="true"]:not(ir-field-group)') !== null;
     wireControl(set, this.getAttribute('field') ?? '');

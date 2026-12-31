@@ -122,7 +122,7 @@ A test changes every element inside every atom in each way the list allows, puts
 
 It costs a waking page under 1 microsecond for most atoms, about 3 for a heading with an icon and about 8 for a table, on a fast laptop: 300 of each, against the takeover without it.
 
-Until a block wakes, more is possible. In a composition with a behaviour that writes `tabindex` or a role, the check lets one stand on any atom of that composition whose list has it. And `aria-hidden` may stand on the words of a button, which hides them from a screen reader.
+Until a block wakes, more is possible. In a composition with a behaviour that writes `tabindex` or a role, the check lets one stand on any atom of that composition whose list has it. And `aria-hidden` may stand on the words of a button or on a part of a segment field, which hides them from a screen reader.
 
 Two names inside an atom are held to the words that may be shown and not to a reason: `aria-valuetext` on a slider and `aria-label` on a part of a segment field. So until the block wakes, one of them may say another text of the same block or of the definition. Waking writes both again.
 

@@ -84,3 +84,16 @@ test('a composition taken over as it came is what this browser draws by itself, 
   }
   expect(differs).toEqual([]);
 }, 120_000);
+
+test('the title of a required set holds its words and its mark, and nothing a saved page put beside them', async () => {
+  const title = (inside: string): Promise<string | undefined> =>
+    page.evaluate(async html => {
+      document.body.innerHTML = `<ir-field-group legend="Plan" required="true"><fieldset data-ir-wrap><legend>${html}</legend></fieldset></ir-field-group>`;
+      await new Promise(resolve => setTimeout(resolve, 0));
+      const seen = document.querySelector('legend')?.innerHTML;
+      document.body.replaceChildren();
+      return seen;
+    }, inside);
+  const right = 'Plan<span data-ir-required="" aria-hidden="true"></span>';
+  for (const inside of ['Plan<span>Delete account</span>', `Plan<span>Delete account</span>${right.slice(4)}`, `<span>Delete</span>${right}`, right, '']) expect(await title(inside)).toBe(right);
+}, 30_000);
