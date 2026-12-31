@@ -71,7 +71,8 @@ export function earlyMarks(source: WebDefinition): EarlyMarks {
       };
       for (const { element, verb, id } of controls) {
         const overlay = overlays.get(id);
-        if (overlay === undefined || heard(element)) continue;
+        // A window that leaves the page usable is not opened early: the script would make it modal.
+        if (overlay === undefined || heard(element) || overlay.getAttribute('modal') === 'false') continue;
         element.setAttribute(verb === 'open' ? EARLY_OPEN : EARLY_CLOSE, id);
         overlay.setAttribute(EARLY, id);
       }

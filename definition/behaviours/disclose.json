@@ -39,8 +39,27 @@
       "type": "boolean",
       "description": "When given, how it starts instead of by the screen: when first drawn, it asks to be folded or open, then follows open."
     },
-    "motion": { "type": "string", "enum": ["fade", "rise", "slide", "scale", "unfold"], "description": "How the part comes, and goes again before it is hidden. Left out, it fades in and goes at once." },
-    "pace": { "type": "string", "enum": ["quick", "steady", "slow"], "description": "How long that takes: the brand's quick or steady motion time, or twice the steady one. Left out, steady." },
+    "motion": {
+      "type": "string",
+      "enum": [
+        "fade",
+        "rise",
+        "slide",
+        "scale",
+        "unfold",
+        "drop"
+      ],
+      "description": "How the part comes, and goes again before it is hidden: rise from below, drop from above, slide from the start side. Left out, it fades in and goes at once."
+    },
+    "pace": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "steady",
+        "slow"
+      ],
+      "description": "How long that takes: the brand's quick or steady motion time, or twice the steady one. Left out, steady."
+    },
     "escape": {
       "type": "boolean",
       "description": "Escape in the open part, or on the button, asks to fold it and puts focus back on the button."
@@ -60,6 +79,9 @@
   },
   "raises": {
     "expand": {
+      "open": "boolean"
+    },
+    "settled": {
       "open": "boolean"
     }
   },

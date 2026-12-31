@@ -76,6 +76,8 @@
     "../recipes/range-slider/blocks",
     "../recipes/share-bar/blocks",
     "../recipes/split-view/blocks",
+    "../recipes/floating-window/blocks",
+    "../recipes/snap-sheet/blocks",
     "../recipes/stage/blocks",
     "../recipes/tag-field/blocks",
     "../recipes/time-limit/blocks",

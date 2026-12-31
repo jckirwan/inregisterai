@@ -865,6 +865,22 @@
     "why": "A field, a menu or a button inside a scrim draws these words on the scrim's colour."
   },
   {
+    "text": "--wash-scrim-light-text",
+    "on": "--wash-scrim-light",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words on the light scrim must be readable whatever is behind it."
+  },
+  {
+    "text": "--wash-scrim-light-text",
+    "on": "--wash-scrim-light-color",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words on the light scrim must be readable whatever is behind it."
+  },
+  {
     "text": "--edge-strong",
     "on": "--color-surface",
     "min": 3,
@@ -938,6 +954,48 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words of a section of a stack of disclosures must be readable on its surface."
+  },
+  {
+    "text": "--color-text",
+    "on": "--disclosure-filled-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--color-action",
+    "on": "--disclosure-filled-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an answer in the action colour inside an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--color-text",
+    "on": "--disclosure-nested-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--color-action",
+    "on": "--disclosure-nested-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an answer in the action colour inside an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--disclosure-nested-tone",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of an open nested disclosure must be readable on the page."
+  },
+  {
+    "text": "--disclosure-nested-tone",
+    "on": "--disclosure-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of an open nested disclosure must be readable on its section."
   },
   {
     "text": "--button-success-text",

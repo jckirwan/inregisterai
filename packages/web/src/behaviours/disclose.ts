@@ -8,6 +8,7 @@ const SCREENS: Readonly<Record<string, string>> = { sm: '40rem', md: '48rem', lg
 const KINDS: Readonly<Record<string, Keyframe>> = {
   fade: { opacity: 0 },
   rise: { opacity: 0, translate: '0 0.5rem' },
+  drop: { opacity: 0, translate: '0 -0.5rem' },
   slide: { opacity: 0, translate: '-1.5rem 0' },
   scale: { opacity: 0, scale: '0.95' },
   unfold: { opacity: 0, scale: '1 0', transformOrigin: 'top' },
@@ -169,7 +170,7 @@ export const behaviour: Behaviour = {
         const changed = open !== was && !first;
         first = false;
         const kind = text(reads['motion']);
-        const from = KINDS[kind];
+        const from = kind === 'slide' && context.rightToLeft() ? { ...KINDS[kind], translate: '1.5rem 0' } : KINDS[kind];
         const [setting, times] = PACES[text(reads['pace'])] ?? PACES['steady']!;
         if (open || changed) {
           leaving?.cancel();
@@ -188,6 +189,7 @@ export const behaviour: Behaviour = {
               part.inert = false;
               leaving?.cancel();
               leaving = undefined;
+              context.raise('settled', { open: false });
             };
             return;
           }
@@ -195,10 +197,17 @@ export const behaviour: Behaviour = {
         if (leaving === undefined) panel.hidden = !open;
         // Nothing is read as the page is first drawn: a brand timing has the browser style the page (issue 445).
         if (!changed) return;
+        const settled = (): void => void context.raise('settled', { open });
         // As it opens and as it closes, that is what is wanted: the browser takes in `hidden` before `anchor-position` lifts the
         // panel or lets it go, or its fade starts from a box in the wrong place, and a closed one is still drawn (#276).
         const duration = context.motion(setting) * times;
-        if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([from ?? { opacity: 0 }, {}], { duration, easing: 'ease-out' });
+        if (!open || duration <= 0 || typeof panel.animate !== 'function') {
+          settled();
+          return;
+        }
+        // Only where it starts is said, so it ends where the page draws it.
+        const run = panel.animate([from ?? { opacity: 0 }, {}], { duration, easing: 'ease-out' });
+        run?.finished?.then(settled, () => {});
       },
       detach() {
         still();

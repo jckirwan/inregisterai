@@ -2,7 +2,7 @@
   "name": "overlay",
   "level": "atom",
   "kind": "coded",
-  "purpose": "The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { \"open\": \"<handle>\" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { \"close\": \"<handle>\" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>').",
+  "purpose": "The browser's own modal window, drawn once and kept, with three parts for what it holds: a top, a body and a footer. It does only what the browser does: while open, the page behind it is out of reach, unless modal is false, and Escape closes it. It holds no open state of its own: the overlay stack does. Give it a handle, and it registers into the stack by that handle; the page opens it with { \"open\": \"<handle>\" }, and it asks the stack to close itself when the browser closes it, when it is dismissed, or on { \"close\": \"<handle>\" }. A second overlay opens on top of it only when marked stacking, such as a confirm. It has no title or close button of its own: put them in its top, and name it with a label, or with labelledby pointing at the handle of a heading inside it, and describe it with describedby pointing at the words that say more. It may be an alert window, for a question that must be answered, and may put first focus in its body, in its footer or on itself. When it holds more than fits, either the whole window scrolls with its top and footer stuck to its edges, or only its body scrolls, as a region the keyboard reaches; a fade at the end of what scrolls shows there is more, until it is scrolled to the end. A top or footer with nothing in it takes no room. Each part takes the padding step all round, and less where two parts meet. It may send every set of tabs inside back to its first tab each time it opens. It may stand against one side of the screen, come in by a named motion, and be drawn on a step of the surface scale. Its width is a step of the panel scale, its height a step of the panel height scale, its words a step of the size scale, its padding a step of the space scale, its corners a step of the radius scale, its edge one of a few named edges, and the page behind it may be blurred by a step of the blur scale. It moves in and out with the brand's motion, and stays still for a person who asked for less. A site's code opens and closes it by the same handle: overlayStack().open('<handle>') and .close('<handle>').",
   "aliases": ["modal-surface", "top-layer", "dialog-element", "overlay-stack"],
   "targets": { "web": "../../packages/web/src/blocks/overlay.ts" },
   "control": "dialog",
@@ -16,8 +16,20 @@
       "description": "With true an overlay on a side stands off the edge by the brand's panel margin, with every corner rounded."
     },
     "backdrop?": {
-      "enum": ["dim", "solid", "none"],
-      "description": "What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, and none leaves the page as it is. The page is out of reach either way. The default is dim."
+      "enum": ["dim", "solid", "none", "scrim"],
+      "description": "What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, none leaves the page as it is, and scrim covers it with the brand's scrim wash, whose words read on it whatever is behind. The page is out of reach unless modal is false. The default is dim."
+    },
+    "modal?": {
+      "type": "boolean",
+      "description": "With false the page behind stays usable: a person reaches it with a pointer, the keyboard and a screen reader, it scrolls, and another window may open. Escape anywhere closes the window, so what it covers can always be seen, and it takes focus back only when it still holds it. Give backdrop none. The default is true."
+    },
+    "bare?": {
+      "type": "boolean",
+      "description": "With true it has no surface, edge or shadow of its own, so only what it holds shows, such as a spinner or a picture with its tools. It needs the scrim backdrop, and what it holds takes the scrim's words colour."
+    },
+    "giveway?": {
+      "type": "boolean",
+      "description": "With true it moves aside while another window is open over it: a side by the brand's --drawer-push, and a centred one by drawing back a little."
     },
     "open?": {
       "type": "boolean",
@@ -119,15 +131,39 @@
       "why": "An overlay on a side fills that side of the screen, so it cannot also be as wide as what it holds."
     },
     {
-      "if": "side",
+      "if": { "side": ["end", "start"] },
       "refuses": { "height": ["half", "tall", "full"] },
-      "why": "An overlay on a side fills the height, or grows as tall as the brand's sheet allows. Only fit, as tall as what is in it, changes that."
+      "why": "An overlay at the start or the end fills the height. Only fit, as tall as what is in it, changes that."
     },
     {
       "if": { "width": "full" },
       "refuses": "height",
       "why": "An overlay at the full width already fills the whole screen, so a height step has nothing to set."
-    }
+    },
+    {
+      "if": { "modal": false },
+      "needs": { "backdrop": "none" },
+      "why": "A window that leaves the page usable covers nothing behind it, so it has no backdrop."
+    },
+    {
+      "if": { "modal": false },
+      "refuses": "alert",
+      "why": "An alert window must be answered before going on, so it cannot leave the page usable."
+    },
+    {
+      "if": { "modal": false },
+      "refuses": { "width": "full" },
+      "why": "A window over the whole screen leaves nothing of the page to use."
+    },
+    {
+      "if": "bare",
+      "needs": { "backdrop": "scrim" },
+      "why": "With no surface of its own, only the scrim keeps what it holds readable."
+    },
+    { "if": "bare", "refuses": "surface", "why": "A bare window has no surface." },
+    { "if": "bare", "refuses": "edge", "why": "A bare window has no edge." },
+    { "if": "bare", "refuses": "footerbar", "why": "A bare window draws no bar." },
+    { "if": "bare", "refuses": "shadow", "why": "A shadow is round a surface, and a bare window has none." }
   ],
   "text": {
     "label": {

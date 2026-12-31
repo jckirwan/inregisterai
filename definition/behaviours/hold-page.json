@@ -1,12 +1,12 @@
 {
   "name": "hold-page",
   "kind": "behaviour",
-  "purpose": "While active, the page behind the atom does not scroll, as when a modal window is open. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. Every atom that holds the page names its own brand setting with setting: menu reads --menu-hold-page and select reads --select-hold-page, and the brand turns the hold off for that kind with free. A new kind of box that holds the page adds its word here and its own setting, so a brand can free one kind and keep another. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes.",
+  "purpose": "While active, the page behind the atom does not scroll, as when a modal window is open. The page keeps its place, and the room its scrollbar took stays reserved, so nothing on it shifts when the bar goes. The atom is not made modal: the rest of the page is not put out of reach of the keyboard or a screen reader. Every atom that holds the page names its own brand setting with setting: menu reads --menu-hold-page, select reads --select-hold-page and popover reads --popover-hold-page, and the brand turns the hold off for that kind with free. A new kind of box that holds the page adds its word here and its own setting, so a brand can free one kind and keep another. The atom must fit the window and scroll inside itself when it is taller, as anchor-position makes the atom it places do, so nothing is out of reach. Several open atoms hold the page once, and it is freed when the last one closes or goes.",
   "aliases": ["scroll-lock", "lock-scroll", "freeze-page"],
   "targets": { "web": "../../packages/web/src/behaviours/hold-page.ts" },
   "reads": {
     "active": { "type": "boolean", "required": true, "description": "Whether the atom is open and holds the page." },
-    "setting": { "type": "string", "required": true, "enum": ["menu", "select"], "description": "Which brand setting can free the hold: menu for --menu-hold-page, select for --select-hold-page. Each holds unless the brand sets it to free." }
+    "setting": { "type": "string", "required": true, "enum": ["menu", "select", "popover"], "description": "Which brand setting can free the hold: menu for --menu-hold-page, select for --select-hold-page, popover for --popover-hold-page. Each holds unless the brand sets it to free." }
   },
   "focus": "None: it moves no focus, and focus return stays with focus-restore.",
   "wcag": [

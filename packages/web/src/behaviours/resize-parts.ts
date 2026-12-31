@@ -1,4 +1,4 @@
-import { partAt, setAttr, type Behaviour } from './behaviour.ts';
+import { listed, partAt, setAttr, type Behaviour } from './behaviour.ts';
 
 /** The narrowest place, in rem, where two parts still stand side by side. It is the row's own step, under which a row stacks. */
 const SIDE_BY_SIDE = 24;
@@ -11,7 +11,12 @@ const numberOr = (value: unknown, other: number): number => (typeof value === 'n
  * and End go to the ends. Each raises `resize` with the size asked for, and the page keeps it. With `reset`, Enter asks for that size.
  * A row may hold more than two parts, each with a button after it.
  *
- * With `down`, the parts are stacked, and `size` is the share of the window's height the part takes. With no `part`, the button
+ * With `part` at an overlay it sizes that window from its free edge: a sheet's height, or a side drawer's width, out of 100 of the
+ * screen. With `points` it rests only at those sizes. With `collapsible`, 0 hides the part, and Enter or a drag past half the least
+ * folds it away and back. A double press asks for `reset` too, where Enter does.
+ *
+ * With `down`, the parts are stacked, and `size` is the share of the window's height the part takes, or with `ofgroup` of the height
+ * of what holds them. With no `part`, the button
  * stands in a column head of a table and sizes its column, out of 100 of the table's width; a size of 0 leaves the column as the
  * table draws it (0185).
  *
@@ -35,7 +40,18 @@ export const behaviour: Behaviour = {
     let reset: number | undefined;
     let narrow = false;
     let watched: Element | undefined;
-    const hold = (value: number): number => Math.min(most, Math.max(least, Math.round(value)));
+    let group = false;
+    let collapsible = false;
+    /** The sizes it rests at, smallest first, when the page names them. */
+    let points: readonly number[] = [];
+    /** The edge a window stands against, when what is sized is an overlay. */
+    let side: string | null = null;
+    /** The size it had before it was folded away. */
+    let before = 50;
+    const hold = (value: number): number => (collapsible && value < least / 2 ? 0 : Math.min(most, Math.max(least, Math.round(value))));
+    const nearest = (value: number): number => points.reduce((best, one) => (Math.abs(one - value) < Math.abs(best - value) ? one : best), points[0] ?? value);
+    /** The window of an overlay, once it has drawn it. */
+    const windowOf = (): HTMLElement | null => part?.querySelector<HTMLElement>(':scope > dialog') ?? null;
     /** A column as the table drew it, out of 100 of its width. */
     const natural = (): number => {
       const table = part?.closest('table')?.clientWidth ?? 0;
@@ -43,6 +59,19 @@ export const behaviour: Behaviour = {
     };
     const place = (value: number): void => {
       if (part === null) return;
+      if (side !== null) {
+        const dialog = windowOf();
+        const [name, unit] = side === 'top' || side === 'bottom' ? ['height', 'dvh'] : ['width', 'vw'];
+        for (const one of [name, `max-${name}`]) dialog?.style.setProperty(one as string, `${value}${unit}`, 'important');
+        return;
+      }
+      if (collapsible) {
+        // Folded away, what it holds is out of reach of the keyboard and a screen reader, not only out of sight.
+        part.style.visibility = value === 0 ? 'hidden' : '';
+        part.style.minWidth = part.style.minHeight = value === 0 ? '0' : '';
+        if (value === 0) part.style.overflow = 'hidden';
+        else if (!down) part.style.removeProperty('overflow');
+      }
       if (column) {
         const table = part.closest('table');
         part.style.width = value === 0 ? '' : `${value}%`;
@@ -56,8 +85,8 @@ export const behaviour: Behaviour = {
       }
       if (down) {
         part.style.setProperty('flex', '0 0 auto', 'important');
-        part.style.height = `${value}vh`;
-        part.style.overflow = 'auto';
+        part.style.height = group ? `${value}%` : `${value}vh`;
+        part.style.overflow = value === 0 ? 'hidden' : 'auto';
         // A pane that scrolls must be reachable from the keyboard.
         setAttr(part, 'tabindex', '0');
         return;
@@ -69,35 +98,50 @@ export const behaviour: Behaviour = {
     };
     /** Gives the part back the size the page draws it at. */
     const loose = (): void => {
-      if (column) place(0);
+      if (side !== null) {
+        for (const name of ['height', 'max-height', 'width', 'max-width']) windowOf()?.style.removeProperty(name);
+      } else if (column) place(0);
       else if (down && part !== null) {
         for (const name of ['flex', 'height', 'overflow']) part.style.removeProperty(name);
         part.removeAttribute('tabindex');
-      } else part?.style.removeProperty('flex');
+      } else for (const name of ['flex', 'visibility', 'min-width', 'min-height', 'overflow']) part?.style.removeProperty(name);
     };
     const ask = (to: number): void => {
-      const next = to === 0 && column ? 0 : hold(to);
+      const next = to === 0 && column ? 0 : points.length > 0 && !(collapsible && to === 0) ? nearest(to) : hold(to);
       if (next !== size) context.raise('resize', { size: next });
       else place(size);
     };
+    /** Whether the size is a height, moved by Up and Down. */
+    const upright = (): boolean => (side === null ? down : side === 'top' || side === 'bottom');
+    /** Whether moving toward the start of the screen, or up, makes it larger: a window on the far edge grows from its near one. */
+    const backwards = (): boolean => side === 'bottom' || side === 'end';
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.ctrlKey || event.metaKey) return;
-      const back = down ? 'ArrowUp' : context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft';
-      const on = down ? 'ArrowDown' : context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
-      const from = size === 0 ? natural() : size;
-      const to = event.key === back ? from - step : event.key === on ? from + step : event.key === 'Home' ? least : event.key === 'End' ? most : event.key === 'Enter' ? reset : undefined;
+      const low = upright() ? 'ArrowUp' : context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft';
+      const high = upright() ? 'ArrowDown' : context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
+      const [back, on] = backwards() ? [high, low] : [low, high];
+      const from = size === 0 && column ? natural() : size;
+      const step_ = (way: number): number => (points.length === 0 ? from + way * step : ((way > 0 ? points.find(one => one > from) : [...points].reverse().find(one => one < from)) ?? from));
+      const enter = (): number | undefined => (reset !== undefined ? reset : !collapsible ? undefined : size === 0 ? before : 0);
+      const to = event.key === back ? step_(-1) : event.key === on ? step_(1) : event.key === 'Home' ? least : event.key === 'End' ? most : event.key === 'Enter' ? enter() : undefined;
       if (to === undefined) return;
       event.preventDefault();
+      if (to === 0 && collapsible) before = size || before;
       ask(to);
     };
-    const at = (event: PointerEvent): number => (down ? event.clientY : event.clientX);
+    const onDouble = (): void => {
+      if (reset !== undefined) ask(reset);
+    };
+    const at = (event: PointerEvent): number => (upright() ? event.clientY : event.clientX);
     const onDown = (event: PointerEvent): void => {
-      const row = (column ? part?.closest('table')?.clientWidth : down ? element.ownerDocument.defaultView?.innerHeight : part?.parentElement?.clientWidth) ?? 0;
+      const view = element.ownerDocument.defaultView;
+      const row = (column ? part?.closest('table')?.clientWidth : side !== null ? (upright() ? view?.innerHeight : view?.innerWidth) : down ? (group ? part?.parentElement?.clientHeight : view?.innerHeight) : part?.parentElement?.clientWidth) ?? 0;
       if (event.button !== 0 || row === 0) return;
-      drag = { from: at(event), size: size === 0 ? natural() : size, row };
+      drag = { from: at(event), size: size === 0 && column ? natural() : size, row };
+      context.raise('resizestart', { size: drag.size });
       element.setPointerCapture?.(event.pointerId);
     };
-    const reached = (event: PointerEvent, from: NonNullable<typeof drag>): number => hold(from.size + ((at(event) - from.from) / from.row) * 100 * (context.rightToLeft() && !down ? -1 : 1));
+    const reached = (event: PointerEvent, from: NonNullable<typeof drag>): number => hold(from.size + ((at(event) - from.from) / from.row) * 100 * (context.rightToLeft() && !upright() ? -1 : 1) * (backwards() ? -1 : 1));
     const onMove = (event: PointerEvent): void => {
       if (drag === undefined) return;
       // Drawn as it is dragged, and told to the page once it is let go, so the page is not walked for each step of the pointer.
@@ -110,10 +154,13 @@ export const behaviour: Behaviour = {
       drag = undefined;
       if (from === undefined) return;
       const to = event.type === 'pointercancel' ? from.size : reached(event, from);
-      setAttr(context.control(), 'aria-valuenow', String(size === 0 ? natural() : size));
+      setAttr(context.control(), 'aria-valuenow', String(size === 0 && column ? natural() : size));
+      if (to === 0 && collapsible) before = from.size || before;
       ask(to);
+      context.raise('resizeend', { size: points.length > 0 && to !== 0 ? nearest(to) : to });
     };
     element.addEventListener('keydown', onKey);
+    element.addEventListener('dblclick', onDouble);
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('pointermove', onMove);
     element.addEventListener('pointerup', onUp);
@@ -132,23 +179,28 @@ export const behaviour: Behaviour = {
       update(reads) {
         column = reads['part'] === undefined;
         part = column ? element.closest<HTMLElement>('th, td') : partAt(element, reads['part']);
-        down = !column && reads['down'] === true;
+        side = part?.localName === 'ir-overlay' ? (part.getAttribute('side') ?? 'bottom') : null;
+        down = !column && side === null && reads['down'] === true;
+        group = down && reads['ofgroup'] === true;
+        collapsible = !column && side === null && reads['collapsible'] === true;
+        points = listed(reads['points']).map(Number).filter(one => Number.isFinite(one) && one > 0 && one <= 100).sort((a, b) => a - b);
         reset = typeof reads['reset'] === 'number' ? reads['reset'] : undefined;
         controls = partAt(element, reads['controls']);
         least = Math.max(0, numberOr(reads['least'], 20));
         most = Math.min(100, Math.max(least, numberOr(reads['most'], 80)));
         step = Math.max(1, numberOr(reads['step'], 5));
+        if (points.length > 0) [least, most] = [points[0]!, points[points.length - 1]!];
         const given = numberOr(reads['size'], column ? 0 : 50);
-        size = column && given === 0 ? 0 : hold(given);
+        size = (column || collapsible) && given === 0 ? 0 : hold(given);
         const control = context.control();
         setAttr(control, 'role', 'separator');
-        setAttr(control, 'aria-orientation', down ? 'horizontal' : 'vertical');
-        setAttr(control, 'aria-valuemin', String(least));
+        setAttr(control, 'aria-orientation', upright() ? 'horizontal' : 'vertical');
+        setAttr(control, 'aria-valuemin', String(collapsible ? 0 : least));
         setAttr(control, 'aria-valuemax', String(most));
-        setAttr(control, 'aria-valuenow', String(size === 0 ? natural() : size));
-        setAttr(control, 'aria-controls', column ? undefined : part?.id);
+        setAttr(control, 'aria-valuenow', String(size === 0 && column ? natural() : size));
+        setAttr(control, 'aria-controls', column ? undefined : part?.id || undefined);
         // Stacked parts and columns are sized the same in any width.
-        const row = down || column ? undefined : (part?.parentElement ?? undefined);
+        const row = down || column || side !== null ? undefined : (part?.parentElement ?? undefined);
         if (row === undefined) narrow = false;
         if (row !== watched) {
           watch?.disconnect();
@@ -160,6 +212,7 @@ export const behaviour: Behaviour = {
       detach() {
         watch?.disconnect();
         element.removeEventListener('keydown', onKey);
+        element.removeEventListener('dblclick', onDouble);
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('pointermove', onMove);
         element.removeEventListener('pointerup', onUp);

@@ -34,11 +34,20 @@
       "type": "boolean",
       "description": "With true what is in the top or the bottom slot takes the whole width, such as a caption bar along the foot of a picture or a bar along its head, standing back by inset. Left out, it is as wide as its words. It does nothing for the other slots."
     },
+    "waiting?": {
+      "type": "boolean",
+      "description": "With true the first block in fill is busy and out of reach of a pointer, the keyboard and a screen reader. Put what covers it second in fill, shown by the same value, such as a stack with wash scrim holding a busy that says why."
+    },
+    "wholescreen?": {
+      "type": "boolean",
+      "description": "With waiting, what covers it covers the whole screen. Put the whole page in fill, or what lies outside stays in reach."
+    },
     "overhang?": {
       "type": "boolean",
       "description": "A block at a corner or the middle of a side (top, bottom, start, end) is moved so its middle sits on that corner or edge, as a count sits on the corner of an icon, instead of sitting inside it. With inset too, it stands that step in from there, as a mark on the edge of a round picture does."
     }
   },
+  "together": [{ "if": "wholescreen", "needs": "waiting", "why": "Only a cover over what waits covers the screen." }],
   "children": "free",
   "slots": ["fill", "top-start", "top", "top-end", "start", "center", "end", "bottom-start", "bottom", "bottom-end"]
 }
