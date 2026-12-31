@@ -21,6 +21,7 @@ export function nestsTooDeep(where: string): Problem {
  * Shared list and structure.
  *
  * IR215 a disabled control with no reason (here, where a page uses it)
+ * IR162 an option given a look or a state that the browser's own list cannot show: in a select or a list of suggestions
  * IR100 the definition could not be read cleanly (for example a name in the list twice)
  * IR101 a node uses a block that is not in the shared list
  * IR102 a node has neither `use` nor `outlet`, or both
@@ -706,6 +707,29 @@ function partSettingFix(definition: Definition, used: Card, name: string): strin
   return handle === undefined ? undefined : `To set "${name}" on its part "${handle}", write "${handle}.${name}" beside the other settings (in the long form, "reach": { "${handle}": { "${name}": ... } }).`;
 }
 
+/**
+ * IR162: the browser draws the list of a select and of suggestions, and shows an option's words only. In a select a disabled
+ * option can still say why, after its words. A list of suggestions cannot show that either.
+ */
+function checkNativeOptions(holder: string, node: CompositionNode, by: string, where: string, out: Problem[]): void {
+  for (const [slot, children] of Object.entries(node.slots ?? {})) {
+    children.forEach((child, index) => {
+      if (child.use !== 'option') return;
+      const given = [...['icon', 'size', ...(holder === 'suggestions' ? ['disabled'] : [])].filter(name => Object.hasOwn(child.props ?? {}, name)), ...(child.text?.['description'] === undefined ? [] : ['description'])];
+      for (const name of given) {
+        out.push(
+          error(
+            'IR162',
+            `"${by}" gives an option in a "${holder}" a "${name}", which the browser's own list does not show.`,
+            `${where}.slots.${slot}[${index}]`,
+            `Take "${name}" off, or use a list the page draws, such as the recipe "listbox-select" or "combobox".`,
+          ),
+        );
+      }
+    });
+  }
+}
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
@@ -742,6 +766,7 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
+  if (used.name === 'select' || used.name === 'suggestions') checkNativeOptions(used.name, node, card.name, where, out);
   const optional = optionalSettings(card);
   const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && !Object.hasOwn(visit.scope.loops, 'props') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
   out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));

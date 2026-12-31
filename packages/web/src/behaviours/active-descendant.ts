@@ -1,14 +1,14 @@
 import { nextId } from '../blocks/ids.ts';
 import { focusedIn } from '../blocks/root.ts';
-import { listedIn, partAt, setAttr, truth, watchGroups, type Behaviour, type Item } from './behaviour.ts';
+import { bringIn, choiceWords as wordsOf, flipped, isOff, listed, listedIn, pageOf, partAt, setAttr, truth, watchGroups, type Behaviour, type Item } from './behaviour.ts';
 
 /** A control that holds typed words. */
 type Typed = HTMLInputElement | HTMLTextAreaElement;
 
 const typedIn = (control: HTMLElement | undefined): Typed | null => (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control : null);
 
-/** The words of a choice, as a person reads them. They are what taking it puts in the field. */
-const wordsOf = (item: Item): string => (item.control.textContent ?? '').trim();
+/** What a choice sends: its `value`, or its words when it has none. */
+const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wordsOf(item);
 
 /**
  * `active-descendant`: the atom is the list of choices of a field you type in, as the combobox pattern with a list popup says.
@@ -31,6 +31,11 @@ const wordsOf = (item: Item): string => (item.control.textContent ?? '').trim();
  * Taking a choice puts its words in the field and raises the field's own `change`, as a person finishing typing does. It
  * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
+ * With `multiple`, taking a choice ticks or unticks it, the list stays open and the field keeps what was typed; `take` says
+ * every chosen value, and `aria-selected` says which are chosen. With `tabtakes`, Tab takes the active choice on its way out.
+ * With `openonfocus`, the list is asked to open when the field takes focus. Page Up and Page Down move by the choices the list
+ * shows at once, and the list opens at its chosen one.
+ *
  * The field is found again at each update and at each key, so a list drawn before it was on the page finds it once it is (#199).
  */
 export const behaviour: Behaviour = {
@@ -45,12 +50,27 @@ export const behaviour: Behaviour = {
     /** The person is typing, and has not moved the active choice or put the list away since. */
     let typing = false;
     let active: HTMLElement | null = null;
+    let multiple = false;
+    let tabTakes = false;
+    let openOnFocus = false;
+    /** With `multiple`, the chosen values: the person's own until the page gives a new list. */
+    let picked: readonly string[] = [];
+    let page: string | undefined;
+    let wasVisible = false;
+    /** The choice the list opens at: a chosen one, when one is shown. */
+    const chosenIn = (list: readonly Item[]): Item | undefined => list.find(item => (multiple ? picked.includes(valueOf(item)) : item.element.hasAttribute('data-ir-chosen')));
 
     const shownItems = (): Item[] => listedIn(context).filter(item => !item.element.hidden);
     const shown = (): boolean => !element.hidden;
 
     const mark = (): void => {
-      for (const item of listedIn(context)) setAttr(item.control, 'aria-selected', String(item.control === active));
+      for (const item of listedIn(context)) {
+        // With several choices, selected says which are chosen, and the active one is marked for the eye apart from that.
+        const taken = multiple && picked.includes(valueOf(item));
+        setAttr(item.control, 'aria-selected', String(multiple ? taken : item.control === active));
+        setAttr(item.element, 'data-ir-picked', multiple ? String(taken) : undefined);
+        setAttr(item.element, 'data-ir-active', multiple && item.control === active ? '' : undefined);
+      }
       if (field !== null) setAttr(field, 'aria-activedescendant', active?.id || undefined);
     };
     const activate = (item: Item | undefined): void => {
@@ -76,12 +96,20 @@ export const behaviour: Behaviour = {
       field.dispatchEvent(new Event('change', { bubbles: true }));
     };
     const take = (item: Item): void => {
+      if (isOff(item)) return;
       typing = false;
+      // With several choices a take ticks or unticks one. The list stays open and the typed words stay in the field.
+      if (multiple) {
+        picked = flipped(picked, valueOf(item));
+        mark();
+        context.raise('take', { value: valueOf(item), words: wordsOf(item), values: [...picked] });
+        return;
+      }
       activate(undefined);
       ask(false);
       const words = wordsOf(item);
       settle(words);
-      context.raise('take', { value: item.element.getAttribute('value') ?? words, words });
+      context.raise('take', { value: valueOf(item), words, values: [valueOf(item)] });
     };
 
     const onKey = (pressed: Event): void => {
@@ -89,14 +117,21 @@ export const behaviour: Behaviour = {
       if (field === null) return;
       const list = shownItems();
       const at = list.findIndex(item => item.control === active);
-      if (['ArrowDown', 'ArrowUp', 'Home', 'End', 'Escape', 'Tab'].includes(event.key)) typing = false;
+      if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', 'Escape', 'Tab'].includes(event.key)) typing = false;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
         const down = event.key === 'ArrowDown';
         if (!shown()) ask(true);
         if (list.length === 0) return;
-        if (at < 0 || !shown()) activate(down ? list[0] : list[list.length - 1]);
+        if (at < 0 || !shown()) activate(chosenIn(list) ?? (down ? list[0] : list[list.length - 1]));
         else activate(list[(at + (down ? 1 : -1) + list.length) % list.length]);
+      } else if (event.key === 'PageDown' || event.key === 'PageUp') {
+        // Only an open list takes them, so the page still scrolls when there is none.
+        if (!shown() || list.length === 0) return;
+        event.preventDefault();
+        const down = event.key === 'PageDown';
+        const from = at < 0 ? (down ? -1 : list.length) : at;
+        activate(list[Math.max(0, Math.min(list.length - 1, from + (down ? 1 : -1) * pageOf(element, list[0]?.element)))]);
       } else if (event.key === 'Home' || event.key === 'End') {
         // The caret moves in the field, as in any field, and no choice is active.
         if (!stays) activate(undefined);
@@ -127,6 +162,9 @@ export const behaviour: Behaviour = {
           settle('');
         }
       } else if (event.key === 'Tab') {
+        // Focus goes on as it would. When the use asks for it, the active choice is taken on the way.
+        const item = list[at];
+        if (tabTakes && !multiple && shown() && item !== undefined) take(item);
         activate(undefined);
         ask(false);
       }
@@ -141,6 +179,10 @@ export const behaviour: Behaviour = {
     };
     const onClick = (): void => {
       if (field?.value === '' && !shown()) ask(true);
+    };
+    const onFocus = (): void => {
+      if (openOnFocus && !shown()) ask(true);
+      ready();
     };
     const onLeave = (event: Event): void => {
       const to = (event as FocusEvent).relatedTarget;
@@ -171,7 +213,7 @@ export const behaviour: Behaviour = {
         field.removeEventListener('input', onInput);
         field.removeEventListener('click', onClick);
         field.removeEventListener('focusout', onLeave);
-        field.removeEventListener('focus', ready);
+        field.removeEventListener('focus', onFocus);
       }
       field = now;
       if (field === null) return;
@@ -179,13 +221,16 @@ export const behaviour: Behaviour = {
       field.addEventListener('input', onInput);
       field.addEventListener('click', onClick);
       field.addEventListener('focusout', onLeave);
-      field.addEventListener('focus', ready);
+      field.addEventListener('focus', onFocus);
     };
 
     const dress = (): void => {
       follow();
       const control = context.control();
       setAttr(control, 'role', 'listbox');
+      setAttr(control, 'aria-multiselectable', multiple ? 'true' : undefined);
+      // Words among the choices, such as a group's title, are not options.
+      for (const words of element.querySelectorAll('ir-option-group > ir-text > p')) setAttr(words, 'role', 'none');
       for (const item of listedIn(context)) {
         setAttr(item.control, 'role', 'option');
         if (item.control.id === '') item.control.id = nextId('ir-choice');
@@ -203,6 +248,14 @@ export const behaviour: Behaviour = {
       }
       mark();
       ready();
+      // As the list opens, it is scrolled to the chosen one.
+      if (visible && !wasVisible) {
+        queueMicrotask(() => {
+          const first = chosenIn(shownItems());
+          if (first !== undefined) bringIn(element, first.element);
+        });
+      }
+      wasVisible = visible;
     };
     const unwatch = watchGroups(element, dress);
 
@@ -212,6 +265,12 @@ export const behaviour: Behaviour = {
         open = truth(reads['open']);
         stays = truth(reads['stays']);
         autoselect = truth(reads['autoselect']);
+        multiple = truth(reads['multiple']);
+        tabTakes = truth(reads['tabtakes']);
+        openOnFocus = truth(reads['openonfocus']);
+        const key = JSON.stringify(listed(reads['chosen']));
+        if (key !== page) picked = listed(reads['chosen']);
+        page = key;
         dress();
         // A list drawn before it was on the page could not find its field then, so it looks again once it is.
         if (field === null) queueMicrotask(dress);
@@ -221,12 +280,13 @@ export const behaviour: Behaviour = {
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('mousedown', onDown);
         element.removeEventListener('click', onPress);
+        for (const item of listedIn(context)) for (const name of ['data-ir-picked', 'data-ir-active']) setAttr(item.element, name, undefined);
         if (field !== null) {
           field.removeEventListener('keydown', onKey);
           field.removeEventListener('input', onInput);
           field.removeEventListener('click', onClick);
           field.removeEventListener('focusout', onLeave);
-          field.removeEventListener('focus', ready);
+          field.removeEventListener('focus', onFocus);
           for (const name of ['role', 'aria-autocomplete', 'aria-controls', 'aria-expanded', 'aria-activedescendant']) setAttr(field, name, undefined);
         }
         field = null;

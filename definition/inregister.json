@@ -33,6 +33,7 @@
     "../recipes/drawer/blocks",
     "../recipes/lightbox/blocks",
     "../recipes/listbox-select/blocks",
+    "../recipes/option-list/blocks",
     "../recipes/menu/blocks",
     "../recipes/menubar/blocks",
     "../recipes/nav-disclosure/blocks",

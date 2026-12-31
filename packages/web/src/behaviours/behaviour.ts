@@ -130,15 +130,44 @@ export function partAt(from: Element, id: unknown): HTMLElement | null {
   return found instanceof HTMLElement ? found : null;
 }
 
+/** Words placed among the choices of a list, such as a group's title. */
+const HEADING = /^(p|h[1-6])$/;
+
+/** The words of a choice. An option's are its `label`: its second line and its reason are not part of them. */
+export const choiceWords = (item: Item): string =>
+  ((item.element.localName === 'ir-option' ? item.element.getAttribute('label') : null) ?? item.control.getAttribute('aria-label') ?? item.control.textContent ?? '').trim();
+
+/** Whether a choice is disabled, so it can be reached and read but not taken. */
+export const isOff = (item: Item): boolean => item.control.getAttribute('aria-disabled') === 'true';
+
+/** A read as a list of words. Anything else is none. */
+export const listed = (value: unknown): string[] => (Array.isArray(value) ? value.map(text).filter(one => one !== '') : []);
+
+/** A list with a word taken out when it holds it, and put at the end when it does not. */
+export const flipped = (list: readonly string[], word: string): string[] => (list.includes(word) ? list.filter(one => one !== word) : [...list, word]);
+
+/** How many choices a box shows at once, which Page Up and Page Down move by. Ten where nothing can be measured. */
+export function pageOf(box: HTMLElement, item: HTMLElement | undefined): number {
+  const each = item?.getBoundingClientRect?.().height ?? 0;
+  return each > 0 && box.clientHeight > 0 ? Math.max(1, Math.floor(box.clientHeight / each) - 1) : 10;
+}
+
+/** Scrolls a list that scrolls so that a choice is in its middle. The page round it does not move. */
+export function bringIn(box: HTMLElement, item: HTMLElement): void {
+  if (box.scrollHeight <= box.clientHeight) return;
+  box.scrollTop += item.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - item.getBoundingClientRect().height) / 2;
+}
+
 /**
  * The choices of a list: the atom's items, with a named group of options (`ir-option-group`) opened into the options inside
  * it, so a list in groups is filtered and moved through like one that is not.
  */
 export function listedIn(context: BehaviourContext): readonly Item[] {
-  const open = (item: Item): readonly Item[] =>
-    item.element.localName === 'ir-option-group'
-      ? [...item.element.children].flatMap((one, index) => (one instanceof HTMLElement ? open({ element: one, control: context.controlOf(one), key: `${item.key}.${index + 1}` }) : []))
-      : [item];
+  const open = (item: Item): readonly Item[] => {
+    if (item.element.localName === 'ir-option-group') return [...item.element.children].flatMap((one, index) => (one instanceof HTMLElement ? open({ element: one, control: context.controlOf(one), key: `${item.key}.${index + 1}` }) : []));
+    // Words among the choices, such as a group's title, are not a choice: they are not counted, filtered or moved to.
+    return HEADING.test(item.control.localName) ? [] : [item];
+  };
   return context.items().flatMap(open);
 }
 

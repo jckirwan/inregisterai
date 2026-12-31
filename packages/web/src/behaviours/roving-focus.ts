@@ -1,9 +1,16 @@
-import { choicesOf, text, type Behaviour, type Item } from './behaviour.ts';
+import { choicesOf, pageOf, text, type Behaviour, type Item } from './behaviour.ts';
+
+/** The chosen option of a list of options, which the Tab key goes to (the listbox pattern). */
+const isChosen = (item: Item): boolean => item.control.getAttribute('role') === 'option' && item.control.getAttribute('aria-selected') === 'true';
+
+/** A row of a list or a menu, which Page Up and Page Down cross. A button of a toolbar leaves them to the page. */
+const isRow = (item: Item): boolean => /^(option|menuitem)/.test(item.control.getAttribute('role') ?? '');
 
 /**
  * `roving-focus`: the atom's items are one stop for the Tab key. The item whose key is `current` holds the stop (the first
  * when none is); the arrow keys move it, and focus with it, Home and End go to the ends, and the ends wrap unless `wrap` is
- * false. Left and Right turn round in a language read right to left. Each move raises `move` with the key and place.
+ * false. In a list or a menu, Page Up and Page Down move by the rows it shows at once. Focus leaving a list of options puts the stop
+ * back on the chosen one. Left and Right turn round in a language read right to left. Each move raises `move` with the key and place.
  *
  * A disabled item is one of the items (the ARIA Authoring Practices, for menus, listboxes, tabs and toolbars), so a person
  * can reach it and hear why it is disabled. The block itself holds back only the keys that would act on it.
@@ -20,7 +27,8 @@ export const behaviour: Behaviour = {
     /** The stop the behaviour moved itself, until the page's `current` catches up. */
     let moved: string | undefined;
     const holder = (items: readonly Item[]): number => {
-      const found = items.findIndex(item => item.key === (moved ?? current));
+      let found = items.findIndex(item => item.key === (moved ?? current));
+      if (found < 0) found = items.findIndex(isChosen);
       return found < 0 ? 0 : found;
     };
     const apply = (items: readonly Item[]): void => {
@@ -47,7 +55,10 @@ export const behaviour: Behaviour = {
         Home: 0,
         End: last,
       };
-      const wanted = steps[event.key];
+      let wanted = steps[event.key];
+      // A page at a time stops at the ends, and never wraps.
+      const paged = (event.key === 'PageDown' || event.key === 'PageUp') && isRow(items[from]!);
+      if (paged) wanted = Math.max(0, Math.min(last, from + (event.key === 'PageDown' ? 1 : -1) * pageOf(element, items[from]?.element)));
       if (wanted === undefined) return;
       event.preventDefault();
       const next = wanted < 0 ? (wrap ? last : 0) : wanted > last ? (wrap ? 0 : last) : wanted;
@@ -65,6 +76,15 @@ export const behaviour: Behaviour = {
       focusedKey = choicesOf(context).find(item => item.control === event.target)?.key;
     };
     element.addEventListener('focusin', onFocus);
+    /** As focus leaves a list of options, the stop goes back to the chosen one. */
+    const onLeave = (event: FocusEvent): void => {
+      if (event.relatedTarget instanceof Node && element.contains(event.relatedTarget)) return;
+      const items = choicesOf(context);
+      if (!items.some(isChosen)) return;
+      moved = undefined;
+      apply(items);
+    };
+    element.addEventListener('focusout', onLeave);
     return {
       itemsChanged(change) {
         const gone = change.removed.find(one => one.key === (moved ?? current));
@@ -91,6 +111,7 @@ export const behaviour: Behaviour = {
       detach() {
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('focusin', onFocus);
+        element.removeEventListener('focusout', onLeave);
       },
     };
   },

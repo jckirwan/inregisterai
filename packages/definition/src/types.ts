@@ -488,7 +488,7 @@ export interface BehaviourUse {
  * The kinds of value a behaviour reads. `handle` is the id of one named part (`@handle.title`); `parts` is every part a
  * handle names, in page order, such as one tab panel per tab. Fixed by the product.
  */
-export const BEHAVIOUR_READ_TYPES = ['boolean', 'number', 'string', 'handle', 'parts'] as const;
+export const BEHAVIOUR_READ_TYPES = ['boolean', 'number', 'string', 'list', 'handle', 'parts'] as const;
 export type BehaviourReadType = (typeof BEHAVIOUR_READ_TYPES)[number];
 
 /** One value a behaviour reads. */

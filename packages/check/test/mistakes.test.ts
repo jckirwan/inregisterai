@@ -297,6 +297,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A rich text link opens a new window and no words say so (#352).
   'new-window-link-in-rich-text.json': ['IR224'],
   'disabled-without-reason.json': ['IR215'],
+  // A select's list is the browser's, and a chosen list is read only where several may be chosen.
+  'option-look-the-browser-cannot-show.json': ['IR162'],
+  'chosen-without-multiple.json': ['IR163'],
   // A plain tag raises no remove: the removable-tag recipe does (#268).
   'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
