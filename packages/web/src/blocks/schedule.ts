@@ -597,7 +597,6 @@ export class IrSchedule extends IrBlock {
       return;
     }
     const day = columns[0]!.step === DAY;
-    const heights: number[] = [];
     const places = new Map<string, { x1: number; x2: number; y: number }>();
     let total = 0;
     const boxes = columns.map((_, at) => body.querySelector<HTMLElement>(`:scope > [data-ir-column="${at}"]`)!);
@@ -612,7 +611,6 @@ export class IrSchedule extends IrBlock {
         const x = (moment: number): number => clamp(((moment - column.base - column.from) / (column.to - column.from)) * 100, 0, 100);
         places.set(item.id, { x1: x(first), x2: x(last), y: total + rows[index]! + 0.5 });
       });
-      heights.push(height);
       total += height;
     });
     const SVG = 'http://www.w3.org/2000/svg';
