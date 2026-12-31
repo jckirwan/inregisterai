@@ -39,16 +39,17 @@ export function floatingLabel(lifted: boolean): string {
  * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
  */
 export function markRequired(label: HTMLElement, required: boolean): void {
-  let mark = label.querySelector(':scope > [data-ir-required]');
+  const there = label.querySelector(':scope > [data-ir-required]');
   if (!required) {
-    mark?.remove();
+    there?.remove();
     return;
   }
-  if (mark === null) {
-    mark = document.createElement('span');
-    mark.setAttribute('data-ir-required', '');
-    mark.setAttribute('aria-hidden', 'true');
-  }
+  // Made anew, and the one there is kept only when it is the same: a server may have drawn it, and said more on it (0170).
+  const made = document.createElement('span');
+  made.setAttribute('data-ir-required', '');
+  made.setAttribute('aria-hidden', 'true');
+  const mark = there?.isEqualNode(made) === true ? there : made;
+  if (mark !== there) there?.remove();
   if (label.lastChild !== mark) label.append(mark);
 }
 

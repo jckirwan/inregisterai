@@ -913,7 +913,7 @@ Words that open to show more. The browser's own details and summary, so it works
 | Name | Shape | Needed | What it is for |
 |---|---|---|---|
 | `summary` | plain | yes | What is pressed to open or close it. Required, because nothing else names the control. |
-| `detail` | plain | no | A second line under the words, small and muted, such as what is inside. It is part of the control's name. |
+| `description` | plain | no | A second line under the words, small and muted, such as what is inside. It is part of the control's name. |
 | `reason` | plain | no | Why the control is disabled. Shown beside it and read out with it. |
 
 **Slots:** `body`

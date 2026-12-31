@@ -139,9 +139,10 @@ export class IrPlot extends IrBlock {
     const old = server.querySelector(':scope > svg');
     if (svg === null) {
       // The drawing comes once the box is measured, and takes the place of this one unless it is the same.
-      const bare = server.cloneNode(true) as HTMLElement;
-      bare.querySelector(':scope > svg')?.remove();
-      if (bare.isEqualNode(box)) made[0] = server as HTMLDivElement;
+      const rest = [...server.childNodes].filter(node => node !== old);
+      const settings = server.getAttributeNames();
+      const same = settings.length === box.getAttributeNames().length && settings.every(name => server.getAttribute(name) === box.getAttribute(name));
+      if (same && rest.length === box.childNodes.length && rest.every((node, at) => node.isEqualNode(box.childNodes[at]!))) made[0] = server as HTMLDivElement;
     } else if (old !== null && !old.isEqualNode(svg)) {
       // The two boxes are compared without their drawings, and the one kept takes the new one.
       old.remove();
