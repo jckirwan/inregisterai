@@ -69,13 +69,18 @@
     ]
   },
   "join": {
-    "purpose": "Words put together with a space between them, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.",
+    "purpose": "Words put together with a space between them, or with the separator named in between, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.",
     "takes": {
       "type": "object",
       "properties": {
         "with": { "description": "What comes after the value." },
         "then": { "description": "What comes after that." },
-        "last": { "description": "What comes last." }
+        "last": { "description": "What comes last." },
+        "between": {
+          "type": "string",
+          "enum": ["space", "none", "hyphen", "comma", "slash", "dash", "dot"],
+          "description": "What is put between the parts: a space when left out, nothing, a hyphen, a comma and a space, a slash, a dash with spaces, or a middle dot with spaces."
+        }
       },
       "required": ["with"]
     },
@@ -84,7 +89,13 @@
       { "value": "Move up", "args": { "with": "Milk" }, "gives": "Move up Milk" },
       { "value": "Position", "args": { "with": 2, "then": "of", "last": 5 }, "gives": "Position 2 of 5" },
       { "value": "", "args": { "with": "Milk" }, "gives": "Milk" },
-      { "value": null, "args": { "with": "Milk", "then": "" }, "gives": "Milk" }
+      { "value": null, "args": { "with": "Milk", "then": "" }, "gives": "Milk" },
+      { "value": "2026", "args": { "with": "12", "between": "hyphen" }, "gives": "2026-12" },
+      { "value": "Mon", "args": { "with": "7", "between": "comma" }, "gives": "Mon, 7" },
+      { "value": "9", "args": { "with": "17", "between": "dash" }, "gives": "9 – 17" },
+      { "value": "a", "args": { "with": "", "then": "b", "between": "slash" }, "gives": "a/b" },
+      { "value": 1, "args": { "with": 2, "between": "none" }, "gives": "12" },
+      { "value": "a", "args": { "with": "b", "between": "dot" }, "gives": "a · b" }
     ]
   },
   "moved": {
@@ -2012,6 +2023,357 @@
       { "value": null, "gives": false, "args": { "part": "unreadable" } },
       { "value": "950k", "gives": false, "args": { "part": "unreadable" } },
       { "value": "1,80", "gives": true, "args": { "part": "unreadable" } }
+    ]
+  },
+  "times": {
+    "purpose": "A number multiplied by another, such as a price by a quantity or a share by 100. A value that is not a number counts as 0.",
+    "value": "number",
+    "takes": { "by": { "type": "number", "description": "The number to multiply by." } },
+    "returns": "number",
+    "cases": [
+      { "value": 3, "args": { "by": 4 }, "gives": 12 },
+      { "value": 0.25, "args": { "by": 100 }, "gives": 25 },
+      { "value": 2, "args": { "by": -1.5 }, "gives": -3 },
+      { "value": null, "args": { "by": 4 }, "gives": 0 }
+    ]
+  },
+  "divided": {
+    "purpose": "A number divided by another, such as a part by the whole for a share, or records by a page size for a count of pages. With round it gives a whole number. Dividing by 0, or a value that is not a number, gives 0.",
+    "value": "number",
+    "takes": {
+      "by": { "type": "number", "description": "The number to divide by." },
+      "round?": {
+        "type": "string",
+        "enum": ["down", "up", "nearest"],
+        "description": "Rounds to a whole number. Left out, nothing is rounded."
+      }
+    },
+    "returns": "number",
+    "cases": [
+      { "value": 10, "args": { "by": 4 }, "gives": 2.5 },
+      { "value": 95, "args": { "by": 10, "round": "up" }, "gives": 10 },
+      { "value": 95, "args": { "by": 10, "round": "down" }, "gives": 9 },
+      { "value": 95, "args": { "by": 10, "round": "nearest" }, "gives": 10 },
+      { "value": 3, "args": { "by": 0 }, "gives": 0 },
+      { "value": null, "args": { "by": 4 }, "gives": 0 }
+    ]
+  },
+  "average": {
+    "purpose": "The average of the numbers in a list. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the average of that field across the items.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "format": "field-of-value",
+          "description": "The name of a number field of each item to use, in place of the items themselves."
+        }
+      }
+    },
+    "returns": "number",
+    "cases": [
+      { "value": [1, 3, 8], "gives": 4 },
+      { "value": [{ "n": 2 }, { "n": 6 }, { "n": "9" }, { "n": 4 }], "args": { "of": "n" }, "gives": 4 },
+      { "value": [4, "x", null, -1], "gives": 1.5 },
+      { "value": [], "gives": 0 },
+      { "value": null, "gives": 0 }
+    ]
+  },
+  "least": {
+    "purpose": "The smallest of the numbers in a list, such as the low end of a scale. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the smallest of that field across the items.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "format": "field-of-value",
+          "description": "The name of a number field of each item to use, in place of the items themselves."
+        }
+      }
+    },
+    "returns": "number",
+    "cases": [
+      { "value": [1, 3, 8], "gives": 1 },
+      { "value": [{ "n": 2 }, { "n": 6 }, { "n": "9" }, { "n": 4 }], "args": { "of": "n" }, "gives": 2 },
+      { "value": [4, "x", null, -1], "gives": -1 },
+      { "value": [], "gives": 0 },
+      { "value": null, "gives": 0 }
+    ]
+  },
+  "most": {
+    "purpose": "The largest of the numbers in a list, such as the high end of a scale or the longest bar. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the largest of that field across the items.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "of": {
+          "type": "string",
+          "format": "field-of-value",
+          "description": "The name of a number field of each item to use, in place of the items themselves."
+        }
+      }
+    },
+    "returns": "number",
+    "cases": [
+      { "value": [1, 3, 8], "gives": 8 },
+      { "value": [{ "n": 2 }, { "n": 6 }, { "n": "9" }, { "n": 4 }], "args": { "of": "n" }, "gives": 6 },
+      { "value": [4, "x", null, -1], "gives": 4 },
+      { "value": [], "gives": 0 },
+      { "value": null, "gives": 0 }
+    ]
+  },
+  "date-add": {
+    "purpose": "A day moved by days, weeks, months or years, such as the day a month from now or the start of the next week's view. A day is its date alone, with no time zone. A month with no such date gives its last day. Anything that is not a day gives nothing.",
+    "value": "string",
+    "takes": {
+      "by": { "type": "integer", "description": "How far to move. Less than 0 moves back." },
+      "unit?": {
+        "type": "string",
+        "enum": ["day", "week", "month", "year"],
+        "description": "What by counts. Days when left out."
+      }
+    },
+    "returns": "string",
+    "cases": [
+      { "value": "2026-12-31", "args": { "by": 1 }, "gives": "2027-01-01" },
+      { "value": "2026-03-02", "args": { "by": -3 }, "gives": "2026-02-27" },
+      { "value": "2026-12-07", "args": { "by": 2, "unit": "week" }, "gives": "2026-12-21" },
+      { "value": "2026-01-31", "args": { "by": 1, "unit": "month" }, "gives": "2026-02-28" },
+      { "value": "2028-02-29", "args": { "by": 1, "unit": "year" }, "gives": "2029-02-28" },
+      { "value": "2026-02-30", "args": { "by": 1 }, "gives": "" },
+      { "value": null, "args": { "by": 1 }, "gives": "" }
+    ]
+  },
+  "date-test": {
+    "purpose": "True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day.",
+    "value": "string",
+    "takes": {
+      "is": {
+        "type": "string",
+        "enum": ["before", "on-or-before", "same", "on-or-after", "after"],
+        "description": "How the value stands to the other day."
+      },
+      "than": { "type": "string", "description": "The other day, such as 2026-12-07." }
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": "2026-12-06", "args": { "is": "before", "than": "2026-12-07" }, "gives": true },
+      { "value": "2026-12-07", "args": { "is": "before", "than": "2026-12-07" }, "gives": false },
+      { "value": "2026-12-07", "args": { "is": "on-or-before", "than": "2026-12-07" }, "gives": true },
+      { "value": "2026-12-07", "args": { "is": "same", "than": "2026-12-07" }, "gives": true },
+      { "value": "2027-01-01", "args": { "is": "after", "than": "2026-12-31" }, "gives": true },
+      { "value": "2026-12-07", "args": { "is": "on-or-after", "than": "2026-12-07" }, "gives": true },
+      { "value": "", "args": { "is": "same", "than": "" }, "gives": false },
+      { "value": null, "args": { "is": "before", "than": "2026-12-07" }, "gives": false }
+    ]
+  },
+  "date-part": {
+    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing.",
+    "value": "string",
+    "takes": {
+      "part": {
+        "type": "string",
+        "enum": ["year", "month", "month-of-year", "day", "weekday", "week"],
+        "description": "The part to give."
+      }
+    },
+    "returns": "string",
+    "cases": [
+      { "value": "2026-03-07", "args": { "part": "year" }, "gives": "2026" },
+      { "value": "2026-03-07", "args": { "part": "month" }, "gives": "2026-03" },
+      { "value": "2026-03", "args": { "part": "month-of-year" }, "gives": "03" },
+      { "value": "2026-03-07", "args": { "part": "day" }, "gives": "7" },
+      { "value": "2026-12-07", "args": { "part": "weekday" }, "gives": "1" },
+      { "value": "2026-12-13", "args": { "part": "weekday" }, "gives": "7" },
+      { "value": "2027-01-01", "args": { "part": "week" }, "gives": "53" },
+      { "value": "2026-12-28", "args": { "part": "week" }, "gives": "53" },
+      { "value": "2027-01-04", "args": { "part": "week" }, "gives": "1" },
+      { "value": "2026-03", "args": { "part": "day" }, "gives": "" },
+      { "value": null, "args": { "part": "year" }, "gives": "" }
+    ]
+  },
+  "date-days": {
+    "purpose": "The days of the week or of the month that holds a day, as a list, so a page can draw a week or a month of its own, such as a schedule. Each has date, such as 2026-12-07, the same as its key, and outside, true for a day of another month. A week starts on first, or else on the day the page's language and region start it. With whole, a month is filled out to full weeks. Anything that is not a day or a month gives an empty list.",
+    "value": "string",
+    "takes": {
+      "of": { "type": "string", "enum": ["week", "month"], "description": "Which days to give." },
+      "first?": {
+        "type": "string",
+        "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+        "description": "The day a week starts on. Left out, the page's language and region decide."
+      },
+      "whole?": {
+        "type": "boolean",
+        "description": "Fills a month out to full weeks with days of the months either side."
+      }
+    },
+    "returns": [{ "key": "string", "date": "string", "outside": "boolean" }],
+    "cases": [
+      {
+        "value": "2026-12-31",
+        "args": { "of": "week", "first": "monday" },
+        "language": "en",
+        "gives": [
+          { "key": "2026-12-28", "date": "2026-12-28", "outside": false },
+          { "key": "2026-12-29", "date": "2026-12-29", "outside": false },
+          { "key": "2026-12-30", "date": "2026-12-30", "outside": false },
+          { "key": "2026-12-31", "date": "2026-12-31", "outside": false },
+          { "key": "2027-01-01", "date": "2027-01-01", "outside": false },
+          { "key": "2027-01-02", "date": "2027-01-02", "outside": false },
+          { "key": "2027-01-03", "date": "2027-01-03", "outside": false }
+        ]
+      },
+      {
+        "value": "2026-12-31",
+        "args": { "of": "week" },
+        "language": "en",
+        "gives": [
+          { "key": "2026-12-27", "date": "2026-12-27", "outside": false },
+          { "key": "2026-12-28", "date": "2026-12-28", "outside": false },
+          { "key": "2026-12-29", "date": "2026-12-29", "outside": false },
+          { "key": "2026-12-30", "date": "2026-12-30", "outside": false },
+          { "key": "2026-12-31", "date": "2026-12-31", "outside": false },
+          { "key": "2027-01-01", "date": "2027-01-01", "outside": false },
+          { "key": "2027-01-02", "date": "2027-01-02", "outside": false }
+        ]
+      },
+      {
+        "value": "2026-12-31",
+        "args": { "of": "week" },
+        "language": "fr",
+        "gives": [
+          { "key": "2026-12-28", "date": "2026-12-28", "outside": false },
+          { "key": "2026-12-29", "date": "2026-12-29", "outside": false },
+          { "key": "2026-12-30", "date": "2026-12-30", "outside": false },
+          { "key": "2026-12-31", "date": "2026-12-31", "outside": false },
+          { "key": "2027-01-01", "date": "2027-01-01", "outside": false },
+          { "key": "2027-01-02", "date": "2027-01-02", "outside": false },
+          { "key": "2027-01-03", "date": "2027-01-03", "outside": false }
+        ]
+      },
+      {
+        "value": "2026-02",
+        "args": { "of": "month" },
+        "language": "en",
+        "gives": [
+          { "key": "2026-02-01", "date": "2026-02-01", "outside": false },
+          { "key": "2026-02-02", "date": "2026-02-02", "outside": false },
+          { "key": "2026-02-03", "date": "2026-02-03", "outside": false },
+          { "key": "2026-02-04", "date": "2026-02-04", "outside": false },
+          { "key": "2026-02-05", "date": "2026-02-05", "outside": false },
+          { "key": "2026-02-06", "date": "2026-02-06", "outside": false },
+          { "key": "2026-02-07", "date": "2026-02-07", "outside": false },
+          { "key": "2026-02-08", "date": "2026-02-08", "outside": false },
+          { "key": "2026-02-09", "date": "2026-02-09", "outside": false },
+          { "key": "2026-02-10", "date": "2026-02-10", "outside": false },
+          { "key": "2026-02-11", "date": "2026-02-11", "outside": false },
+          { "key": "2026-02-12", "date": "2026-02-12", "outside": false },
+          { "key": "2026-02-13", "date": "2026-02-13", "outside": false },
+          { "key": "2026-02-14", "date": "2026-02-14", "outside": false },
+          { "key": "2026-02-15", "date": "2026-02-15", "outside": false },
+          { "key": "2026-02-16", "date": "2026-02-16", "outside": false },
+          { "key": "2026-02-17", "date": "2026-02-17", "outside": false },
+          { "key": "2026-02-18", "date": "2026-02-18", "outside": false },
+          { "key": "2026-02-19", "date": "2026-02-19", "outside": false },
+          { "key": "2026-02-20", "date": "2026-02-20", "outside": false },
+          { "key": "2026-02-21", "date": "2026-02-21", "outside": false },
+          { "key": "2026-02-22", "date": "2026-02-22", "outside": false },
+          { "key": "2026-02-23", "date": "2026-02-23", "outside": false },
+          { "key": "2026-02-24", "date": "2026-02-24", "outside": false },
+          { "key": "2026-02-25", "date": "2026-02-25", "outside": false },
+          { "key": "2026-02-26", "date": "2026-02-26", "outside": false },
+          { "key": "2026-02-27", "date": "2026-02-27", "outside": false },
+          { "key": "2026-02-28", "date": "2026-02-28", "outside": false }
+        ]
+      },
+      {
+        "value": "2026-02-14",
+        "args": { "of": "month", "whole": true },
+        "language": "en",
+        "gives": [
+          { "key": "2026-02-01", "date": "2026-02-01", "outside": false },
+          { "key": "2026-02-02", "date": "2026-02-02", "outside": false },
+          { "key": "2026-02-03", "date": "2026-02-03", "outside": false },
+          { "key": "2026-02-04", "date": "2026-02-04", "outside": false },
+          { "key": "2026-02-05", "date": "2026-02-05", "outside": false },
+          { "key": "2026-02-06", "date": "2026-02-06", "outside": false },
+          { "key": "2026-02-07", "date": "2026-02-07", "outside": false },
+          { "key": "2026-02-08", "date": "2026-02-08", "outside": false },
+          { "key": "2026-02-09", "date": "2026-02-09", "outside": false },
+          { "key": "2026-02-10", "date": "2026-02-10", "outside": false },
+          { "key": "2026-02-11", "date": "2026-02-11", "outside": false },
+          { "key": "2026-02-12", "date": "2026-02-12", "outside": false },
+          { "key": "2026-02-13", "date": "2026-02-13", "outside": false },
+          { "key": "2026-02-14", "date": "2026-02-14", "outside": false },
+          { "key": "2026-02-15", "date": "2026-02-15", "outside": false },
+          { "key": "2026-02-16", "date": "2026-02-16", "outside": false },
+          { "key": "2026-02-17", "date": "2026-02-17", "outside": false },
+          { "key": "2026-02-18", "date": "2026-02-18", "outside": false },
+          { "key": "2026-02-19", "date": "2026-02-19", "outside": false },
+          { "key": "2026-02-20", "date": "2026-02-20", "outside": false },
+          { "key": "2026-02-21", "date": "2026-02-21", "outside": false },
+          { "key": "2026-02-22", "date": "2026-02-22", "outside": false },
+          { "key": "2026-02-23", "date": "2026-02-23", "outside": false },
+          { "key": "2026-02-24", "date": "2026-02-24", "outside": false },
+          { "key": "2026-02-25", "date": "2026-02-25", "outside": false },
+          { "key": "2026-02-26", "date": "2026-02-26", "outside": false },
+          { "key": "2026-02-27", "date": "2026-02-27", "outside": false },
+          { "key": "2026-02-28", "date": "2026-02-28", "outside": false }
+        ]
+      },
+      {
+        "value": "2026-03",
+        "args": { "of": "month", "first": "monday", "whole": true },
+        "language": "en",
+        "gives": [
+          { "key": "2026-02-23", "date": "2026-02-23", "outside": true },
+          { "key": "2026-02-24", "date": "2026-02-24", "outside": true },
+          { "key": "2026-02-25", "date": "2026-02-25", "outside": true },
+          { "key": "2026-02-26", "date": "2026-02-26", "outside": true },
+          { "key": "2026-02-27", "date": "2026-02-27", "outside": true },
+          { "key": "2026-02-28", "date": "2026-02-28", "outside": true },
+          { "key": "2026-03-01", "date": "2026-03-01", "outside": false },
+          { "key": "2026-03-02", "date": "2026-03-02", "outside": false },
+          { "key": "2026-03-03", "date": "2026-03-03", "outside": false },
+          { "key": "2026-03-04", "date": "2026-03-04", "outside": false },
+          { "key": "2026-03-05", "date": "2026-03-05", "outside": false },
+          { "key": "2026-03-06", "date": "2026-03-06", "outside": false },
+          { "key": "2026-03-07", "date": "2026-03-07", "outside": false },
+          { "key": "2026-03-08", "date": "2026-03-08", "outside": false },
+          { "key": "2026-03-09", "date": "2026-03-09", "outside": false },
+          { "key": "2026-03-10", "date": "2026-03-10", "outside": false },
+          { "key": "2026-03-11", "date": "2026-03-11", "outside": false },
+          { "key": "2026-03-12", "date": "2026-03-12", "outside": false },
+          { "key": "2026-03-13", "date": "2026-03-13", "outside": false },
+          { "key": "2026-03-14", "date": "2026-03-14", "outside": false },
+          { "key": "2026-03-15", "date": "2026-03-15", "outside": false },
+          { "key": "2026-03-16", "date": "2026-03-16", "outside": false },
+          { "key": "2026-03-17", "date": "2026-03-17", "outside": false },
+          { "key": "2026-03-18", "date": "2026-03-18", "outside": false },
+          { "key": "2026-03-19", "date": "2026-03-19", "outside": false },
+          { "key": "2026-03-20", "date": "2026-03-20", "outside": false },
+          { "key": "2026-03-21", "date": "2026-03-21", "outside": false },
+          { "key": "2026-03-22", "date": "2026-03-22", "outside": false },
+          { "key": "2026-03-23", "date": "2026-03-23", "outside": false },
+          { "key": "2026-03-24", "date": "2026-03-24", "outside": false },
+          { "key": "2026-03-25", "date": "2026-03-25", "outside": false },
+          { "key": "2026-03-26", "date": "2026-03-26", "outside": false },
+          { "key": "2026-03-27", "date": "2026-03-27", "outside": false },
+          { "key": "2026-03-28", "date": "2026-03-28", "outside": false },
+          { "key": "2026-03-29", "date": "2026-03-29", "outside": false },
+          { "key": "2026-03-30", "date": "2026-03-30", "outside": false },
+          { "key": "2026-03-31", "date": "2026-03-31", "outside": false },
+          { "key": "2026-04-01", "date": "2026-04-01", "outside": true },
+          { "key": "2026-04-02", "date": "2026-04-02", "outside": true },
+          { "key": "2026-04-03", "date": "2026-04-03", "outside": true },
+          { "key": "2026-04-04", "date": "2026-04-04", "outside": true },
+          { "key": "2026-04-05", "date": "2026-04-05", "outside": true }
+        ]
+      },
+      { "value": "", "args": { "of": "week" }, "language": "en", "gives": [] },
+      { "value": null, "args": { "of": "month" }, "language": "en", "gives": [] }
     ]
   }
 }

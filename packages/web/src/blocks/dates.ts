@@ -51,6 +51,9 @@ export function addDays(day: string, by: number): string {
   return isoOf(utc(year, month, date + by));
 }
 
+/** How many days it is from one day to another: less than 0 when the other is earlier. */
+export const daysBetween = (from: string, to: string): number => Math.round((at(to).getTime() - at(from).getTime()) / 86_400_000);
+
 /** The same date so many months later, or earlier: the last of the month where it has no such date. */
 export function addMonths(day: string, by: number): string {
   const [year, month, date] = numbers(day);
