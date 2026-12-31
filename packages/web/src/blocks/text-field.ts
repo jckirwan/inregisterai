@@ -500,7 +500,10 @@ export class IrTextField extends IrBlock {
       this.#status.setAttribute('role', 'status');
       this.#status.className = 'ir:sr-only';
     }
-    if (this.#status !== undefined && this.#status.parentElement !== this) this.append(this.#status);
+    if (!this.flag('restore')) {
+      this.#status?.remove();
+      this.#status = undefined;
+    } else if (this.#status !== undefined && this.#status.parentElement !== this) this.append(this.#status);
     if (cells > 0) this.#spread(this.#input, cells);
     else if (this.#code !== undefined) {
       this.#code.remove();

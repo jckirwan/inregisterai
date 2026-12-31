@@ -366,7 +366,7 @@ export abstract class IrTick extends IrBlock {
   #lead(card: boolean): void {
     const name = this.getAttribute('icon') ?? '';
     // A block a server drew already holds its symbol.
-    this.#icon ??= this.#label?.querySelector<HTMLElement>(':scope > [data-ir-lead]') ?? undefined;
+    this.#icon ??= this.#label?.querySelector<HTMLElement>(':scope > [data-ir-lead]:not([data-ir-picktick])') ?? undefined;
     if (name !== this.#drawnIcon || (name !== '' && this.#icon === undefined)) {
       this.#icon?.remove();
       this.#icon = name === '' ? undefined : drawIcon(name);

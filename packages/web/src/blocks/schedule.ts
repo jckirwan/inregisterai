@@ -325,7 +325,8 @@ export class IrSchedule extends IrBlock {
         if (parent === this) this.#own.set(mark, found);
         found.dataset['irPart'] = mark;
         // The parts stand in their order, before the buttons the page put in the slots.
-        const after = mark === 'allday' ? parent.querySelector(':scope > [data-ir-part="body"]') : null;
+        // The head stands before the rest, which may be there first when it comes back.
+        const after = mark === 'allday' ? parent.querySelector(':scope > [data-ir-part="body"]') : mark === 'head' ? parent.querySelector(':scope > [data-ir-part="allday"], :scope > [data-ir-part="body"]') : null;
         parent.insertBefore(found, after ?? (parent === this ? (this.querySelector(':scope > [data-ir-slot]') ?? null) : null));
       }
       return found as HTMLElementTagNameMap[K];
@@ -470,6 +471,8 @@ export class IrSchedule extends IrBlock {
 
     if (!turned) {
       body.className = 'ir:flex ir:w-full ir:gap-ir-1';
+      // The grid a timeline or a month laid out goes with it.
+      for (const name of ['grid-template-columns', 'grid-template-rows']) if (body.style.getPropertyValue(name) !== '') body.style.removeProperty(name);
       body.style.setProperty('block-size', `calc(var(--tap-compact) * ${(tall * (to - from)) / step})`);
       const scale = part(body, 'div', 'scale');
       scale.setAttribute('aria-hidden', 'true');
