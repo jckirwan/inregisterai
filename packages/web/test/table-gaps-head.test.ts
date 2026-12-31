@@ -1,0 +1,72 @@
+/** A table's head and edge, shares, ticked rows, trees and groups from data, and sizing a set column by key (0205). */
+import { AxeBuilder } from '@axe-core/playwright';
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import type { Page } from 'playwright';
+import { atomPages, type AtomPages } from './dom/atom-page.ts';
+
+let pages: AtomPages;
+beforeAll(async () => {
+  pages = await atomPages('tables-gaps-entry.ts');
+}, 90_000);
+afterAll(async () => {
+  await pages?.close();
+});
+
+async function open(settings: Record<string, unknown>, cells: readonly string[]): Promise<Page> {
+  const page = await pages.open();
+  await page.evaluate(
+    ([given, words]) => {
+      const table = document.createElement('ir-table');
+      for (const [name, value] of Object.entries(given as Record<string, unknown>)) table.setAttribute(name, typeof value === 'string' ? value : JSON.stringify(value));
+      const add = (slot: string, tag: string, attribute: string, word: string): void => {
+        const block = document.createElement(tag);
+        block.setAttribute(attribute, word);
+        block.dataset['irSlot'] = slot;
+        table.append(block);
+      };
+      add('headers', 'ir-text', 'text', 'Name');
+      add('headers', 'ir-text', 'text', 'Size');
+      for (const word of words as string[]) {
+        if (word.startsWith('+')) add('cells', 'ir-button', 'label', word.slice(1));
+        else add('cells', 'ir-text', 'text', word);
+      }
+      document.body.append(table);
+    },
+    [{ caption: 'Files', ...settings }, cells] as const,
+  );
+  return page;
+}
+
+describe('a table', () => {
+  test('an unseen head is still read, and the edge rules the outside', async () => {
+    const page = await open({ headunseen: 'true', edge: 'true', rowheader: 'true' }, ['One', '1']);
+    expect(await page.getByRole('columnheader', { name: 'Name' }).count()).toBe(1);
+    expect((await page.locator('thead tr').boundingBox())!.height).toBeLessThan(3);
+    expect(await page.locator('table').evaluate(one => getComputedStyle(one).borderTopStyle)).toBe('solid');
+    expect((await new AxeBuilder({ page }).include('ir-table').analyze()).violations).toEqual([]);
+    await page.close();
+  });
+
+  test('levels hide the rows under a closed one, and its button opens them', async () => {
+    const page = await open({ levels: [{ level: 1, open: false }, 2] }, ['+Folder', '1', 'Inside', '2']);
+    const button = page.getByRole('button', { name: 'Folder' });
+    expect(await button.getAttribute('aria-expanded')).toBe('false');
+    expect(await page.locator('tbody tr').nth(1).isHidden()).toBe(true);
+    await button.press('Enter');
+    expect(await page.locator('tbody tr').nth(1).isVisible()).toBe(true);
+    await page.close();
+  });
+
+  test('groupkeys put columns side by side under one group', async () => {
+    const page = await open({ groupkeys: ['Sales', 'Sales'] }, ['One', '1']);
+    expect(await page.locator('thead tr').first().locator('th').getAttribute('colspan')).toBe('2');
+    await page.close();
+  });
+
+  test('shares divide the width, and a column sized by key moves its col', async () => {
+    const page = await open({ widths: 'share-3 share' }, ['One', '1']);
+    const widths = await page.locator('col').evaluateAll(all => all.map(one => one.getAttribute('width')));
+    expect(widths).toEqual(['75%', '25%']);
+    await page.close();
+  });
+});

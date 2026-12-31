@@ -46,6 +46,9 @@ export const behaviour: Behaviour = {
       if (column) {
         const table = part.closest('table');
         part.style.width = value === 0 ? '' : `${value}%`;
+        // A column with a width of its own is sized by its col, which comes before what its head asks.
+        const col = table?.querySelector<HTMLElement>(`:scope > colgroup > col:nth-child(${[...(part.parentElement?.children ?? [])].indexOf(part) + 1})`);
+        if (col) col.style.width = part.style.width;
         // Only fixed columns can be narrower than their longest word.
         if (table !== null && value !== 0) table.style.tableLayout = 'fixed';
         else if (table !== null && ![...(part.parentElement?.children ?? [])].some(head => (head as HTMLElement).style.width !== '')) table.style.tableLayout = '';

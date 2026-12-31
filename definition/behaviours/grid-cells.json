@@ -1,7 +1,7 @@
 {
   "name": "grid-cells",
   "kind": "behaviour",
-  "purpose": "Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. It says which column the rows are sorted by, and which way, on that column's header.",
+  "purpose": "Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. Where its rows have a depth, from the table's levels, it is a tree grid, and each row says its level and whether it is open. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. It says which column the rows are sorted by, and which way, on that column's header.",
   "aliases": ["data-grid-keys", "grid-navigation", "cell-focus"],
   "targets": { "web": "../../packages/web/src/behaviours/grid-cells.ts" },
   "attachesTo": ["table"],
@@ -18,6 +18,14 @@
     "sortable": {
       "type": "boolean",
       "description": "Whether the columns can be sorted, so every header that is not the sorted one says none. Left out, they cannot, and only the sorted one says its way."
+    },
+    "rows": {
+      "type": "boolean",
+      "description": "Whether a whole body row takes focus. Up and Down go between rows, Right goes into the row's cells and Left from the first comes back, Space ticks the row's box and Enter presses its link or button. In a tree, Right opens a closed row, Left closes an open one or goes to the row above it in the tree."
+    },
+    "typeahead": {
+      "type": "boolean",
+      "description": "Whether typing goes to the next row whose row header, or first cell with words, starts with what was typed."
     }
   },
   "raises": { "move": { "row": "number", "column": "number" } },

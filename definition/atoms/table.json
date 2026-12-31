@@ -36,6 +36,39 @@
       "enum": ["above", "below"],
       "description": "Where a drawn caption sits. Above is the default. Below puts it under the rows, in the middle, in the muted colour, as a note about the whole table."
     },
+    "headunseen?": {
+      "type": "boolean",
+      "description": "The column heads are read aloud and not drawn, for a grid of periods, or a list of names and facts whose row headers say it all. Every column still has a head. Put no control in a head that is not drawn."
+    },
+    "headrule?": {
+      "enum": ["brand", "none"],
+      "description": "The rule under the column heads: the brand's, the default, or none."
+    },
+    "headmarks?": { "type": "boolean", "description": "A short mark between one column head and the next." },
+    "edge?": {
+      "type": "boolean",
+      "description": "A rule round the outside of the table. With lines both, every cell is boxed."
+    },
+    "stretch?": {
+      "type": "string",
+      "description": "The columns whose blocks take the whole width of their cell, counted from 1 and written with spaces, such as \"2 3\". A button or link in one fills it too."
+    },
+    "tintticked?": {
+      "type": "boolean",
+      "description": "Tints a row as chosen while a checkbox in one of its cells is ticked. The tick says it too, so colour is not the only cue."
+    },
+    "groupkeys?": {
+      "type": "array",
+      "description": "The group of each column, in order, as a word or a record whose group is read, so data says the row of groups: columns side by side with the same group are under one block of the groups slot. Used where groupspans is not given."
+    },
+    "levels?": {
+      "type": "array",
+      "description": "One item for each row, in order: its depth, from 1, or a record whose level and open are read. A row with deeper rows after it opens and closes them from the button in its tree column, which says which by aria-expanded. Put a button there, named for what it opens."
+    },
+    "treecolumn?": {
+      "type": "number",
+      "description": "The column, counted from 1, that stands in by depth. The first, unless said."
+    },
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
@@ -92,7 +125,7 @@
     "widths?": {
       "type": "string",
       "format": "column-steps",
-      "description": "The width of each column from the first, written with spaces as steps of the column scale, such as \"narrow wide wide regular\". Two more words are allowed: fit, a column no wider than what is in it, such as one of tick boxes, and rest, a column with no width of its own, which takes what the others leave. A column is never narrower than its longest word, unless it is listed in cut. A grid with columns is drawn in fixed columns, takes no fit, and leaves the rest of the width empty."
+      "description": "The width of each column from the first, written with spaces as steps of the column scale, such as \"narrow wide wide regular\". Columns written share, share-2 and so on to share-6 divide the width by their parts, so share-3 is three times share. Two more words are allowed: fit, a column no wider than what is in it, such as one of tick boxes, and rest, a column with no width of its own, which takes what the others leave. A column is never narrower than its longest word, unless it is listed in cut. A grid with columns is drawn in fixed columns, takes no fit, and leaves the rest of the width empty."
     },
     "cut?": {
       "type": "string",
@@ -139,6 +172,27 @@
       "if": "pagescroll",
       "needs": "stickyheads",
       "why": "It says where the heads that stay stop, so the heads must stay."
+    },
+    { "if": "headunseen", "refuses": "stickyheads", "why": "A head that is not drawn has nothing to keep in view." },
+    { "if": "headunseen", "refuses": "headfit", "why": "A head that is not drawn has no height to keep." },
+    { "if": "headunseen", "refuses": "headmarks", "why": "A head that is not drawn has no marks." },
+    { "if": "headunseen", "refuses": { "look": "grid" }, "why": "The grid look is built round its head." },
+    { "if": "headrule", "refuses": { "look": "grid" }, "why": "The grid look draws its own rules." },
+    { "if": "headmarks", "refuses": { "look": "grid" }, "why": "The grid look has its marks already." },
+    { "if": "edge", "refuses": { "look": "grid" }, "why": "The grid look has its frame already." },
+    { "if": "treecolumn", "needs": "levels", "why": "Only a tree has a column that stands in." },
+    { "if": "levels", "refuses": "detail", "why": "A detail row would not close with the row it is under." },
+    { "if": "levels", "refuses": "spans", "why": "A cell that runs down would cross rows that close." },
+    { "if": "groupkeys", "refuses": "groupspans", "why": "Both say the row of groups, so give one." },
+    {
+      "if": "groupkeys",
+      "refuses": "stickyheads",
+      "why": "Two rows of heads would stop at the same place and cover each other."
+    },
+    {
+      "if": "groupkeys",
+      "refuses": "stickycolumns",
+      "why": "The row of groups does not travel with a column that stays."
     },
     { "if": "direction", "needs": "sortcolumn", "why": "A direction is a column's, so say which column." },
     { "if": "rowheadercolumn", "refuses": "rowheader", "why": "Both say which column heads each row, so give one." },
@@ -192,6 +246,7 @@
       "purpose": "Says what the table shows. Required, because it also names the scrolling box for a screen reader."
     }
   },
+  "events": { "expand": { "row": "number", "open": "boolean" } },
   "slots": ["headers", "cells", "groups", "foot"],
   "children": "stable"
 }

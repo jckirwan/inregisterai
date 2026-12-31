@@ -2,8 +2,22 @@
   "name": "schedule",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Events on a grid of time, by their start and end, over one to seven days or over several resources on one day. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe.",
-  "aliases": ["scheduler", "event-calendar", "day-view", "week-view", "resource-view", "time-grid", "agenda"],
+  "purpose": "Events on a grid of time, by their start and end, over one to seven days or over several resources on one day, or with view as a timeline, a span of days or a month. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe. view timeline puts a row for each resource, or each day, with the hours across; view days puts a row for each resource with the days across, span of them, and each event a bar as long as it runs; view month puts a week in each row. In those the arrows are turned: left and right go along time, up and down between rows. An event with allday stands in a row over the time grid, and end names its last day. An event that lists others in after has a line from each in a timeline or days view, and moves when they are moved.",
+  "aliases": [
+    "scheduler",
+    "event-calendar",
+    "day-view",
+    "week-view",
+    "resource-view",
+    "time-grid",
+    "agenda",
+    "timeline",
+    "month-view",
+    "gantt",
+    "all-day-row",
+    "current-time-line",
+    "resource-timeline"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/schedule.ts" },
   "control": "div",
   "drag": { "does": "move, lengthen and make events", "instead": "edit" },
@@ -27,7 +41,13 @@
             "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
             "description": "Its data colour. The first, unless said."
           },
-          "resource": { "type": "string", "description": "The id of the resource it belongs to." }
+          "resource": { "type": "string", "description": "The id of the resource it belongs to." },
+          "allday": { "type": "boolean", "description": "A whole day, or days to and including the day of end." },
+          "after": {
+            "type": "array",
+            "items": { "type": "string" },
+            "description": "The ids of the events it follows. Give the text slot follows with it."
+          }
         },
         "required": ["start"]
       },
@@ -60,11 +80,38 @@
     "edit?": {
       "type": "boolean",
       "description": "Events can be moved, made longer or shorter and made. Without it they can only be opened."
+    },
+    "view?": {
+      "enum": ["time", "timeline", "days", "month"],
+      "description": "How it is laid out. Time, the default, has columns of days or resources with the hours down. Timeline has the hours across. Days has the days across. Month has the month of start, a week in each row."
+    },
+    "span?": {
+      "enum": ["week", "fortnight", "month"],
+      "description": "How many days the days view shows: seven from start, the default, fourteen from start, or the whole month of start."
+    },
+    "now?": { "type": "boolean", "description": "A line at the present time, by the clock of the person's machine." },
+    "hourcycle?": {
+      "enum": ["12", "24"],
+      "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
+    },
+    "headlook?": {
+      "enum": ["plain", "number"],
+      "description": "How the column heads of the time view are drawn. Number sets the day's number large under its weekday, filled in a circle on today."
+    },
+    "size?": {
+      "enum": ["regular", "large", "xlarge"],
+      "description": "How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines."
     }
   },
   "together": [
     { "if": "resources", "refuses": "days", "why": "A column is a day or a resource, never both." },
-    { "if": "edit", "needs": "hint", "why": "A person must be told what the keys do." }
+    { "if": "edit", "needs": "hint", "why": "A person must be told what the keys do." },
+    { "if": "span", "needs": { "view": "days" }, "why": "Only the days view has a span of days." },
+    {
+      "if": "headlook",
+      "refuses": { "view": ["timeline", "days", "month"] },
+      "why": "Only the time view has column heads."
+    }
   ],
   "events": {
     "move": { "id": "string", "start": "string", "end": "string", "resource": "string" },
@@ -81,6 +128,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "What a screen reader says after an event or a free time that can be changed, such as \"Alt and arrows move it. Alt, Shift and up or down change its end. End goes to a free time.\" Needed with edit."
+    },
+    "follows": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says before the names of the events one follows, such as \"Follows\". Give it where events have after."
     }
   },
   "slots": ["earlier", "later", "back", "forward", "shorter", "longer"],

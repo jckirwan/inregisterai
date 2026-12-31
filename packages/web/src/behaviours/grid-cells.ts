@@ -52,13 +52,21 @@ export const behaviour: Behaviour = {
     let sortcolumn = 0;
     let direction = 'none';
     let sortable = false;
+    /** Whether a whole row takes the stop, in the body: column -1 is the row itself. */
+    let byRow = false;
+    let typing = false;
+    let typed = '';
+    let typedAt = 0;
     /** The row and column, from 0, that hold the stop. */
     let at = { row: 0, column: 0 };
     /** The column Up and Down keep to, while they pass through cells that cover several. */
     let lane: number | undefined;
     let applying = false;
 
-    const grid = (): readonly (readonly HTMLTableCellElement[])[] => context.cells().filter(row => row.length > 0);
+    // A row a tree has closed away is no part of the grid until it opens.
+    const grid = (): readonly (readonly HTMLTableCellElement[])[] => context.cells().filter(row => row.length > 0 && row[0]?.parentElement?.hidden !== true);
+    const lineOf = (row: readonly HTMLTableCellElement[] | undefined): HTMLElement | null => (row?.[0]?.parentElement as HTMLElement | null | undefined) ?? null;
+    const inBody = (row: readonly HTMLTableCellElement[] | undefined): boolean => lineOf(row)?.parentElement?.localName === 'tbody';
     /** What takes focus in a cell: the control in it, or the cell itself. */
     const target = (cell: HTMLTableCellElement): HTMLElement => cell.querySelector<HTMLElement>(CONTROL) ?? cell;
 
@@ -67,10 +75,30 @@ export const behaviour: Behaviour = {
       applying = true;
       try {
         const table = context.control();
-        if (table.getAttribute('role') !== 'grid') table.setAttribute('role', 'grid');
         const rows = grid();
+        // Rows with a depth make it a tree grid: each says how deep it is, and whether it is open.
+        const tree = rows.some(row => lineOf(row)?.hasAttribute('data-ir-level') === true);
+        const kind = tree ? 'treegrid' : 'grid';
+        if (table.getAttribute('role') !== kind) table.setAttribute('role', kind);
         if (rows.length === 0) return;
-        at = { row: Math.min(at.row, rows.length - 1), column: Math.min(at.column, (rows[Math.min(at.row, rows.length - 1)]?.length ?? 1) - 1) };
+        const held = Math.min(at.row, rows.length - 1);
+        const least = byRow && inBody(rows[held]) ? -1 : 0;
+        at = { row: held, column: Math.max(least, Math.min(at.column, (rows[held]?.length ?? 1) - 1)) };
+        rows.forEach((row, index) => {
+          const line = lineOf(row);
+          if (line === null) return;
+          const depth = line.getAttribute('data-ir-level');
+          const open = line.querySelector('[aria-expanded]')?.getAttribute('aria-expanded');
+          for (const [name, value] of [['aria-level', tree ? depth : null], ['aria-expanded', tree ? (open ?? null) : null]] as const) {
+            if (value === null || value === undefined) line.removeAttribute(name);
+            else if (line.getAttribute(name) !== value) line.setAttribute(name, value);
+          }
+          if (!byRow || !inBody(row)) line.removeAttribute('tabindex');
+          else {
+            const value = index === at.row && at.column === -1 ? '0' : '-1';
+            if (line.getAttribute('tabindex') !== value) line.setAttribute('tabindex', value);
+          }
+        });
         const stands = standsOf(rows);
         rows.forEach((row, rowIndex) => {
           row.forEach((cell, columnIndex) => {
@@ -112,9 +140,77 @@ export const behaviour: Behaviour = {
       context.raise('move', { row: row + 1, column: column + 1 });
     };
 
+    /** Moves the stop to a row itself. */
+    const goRow = (row: number): void => {
+      at = { row, column: -1 };
+      lane = undefined;
+      apply();
+      lineOf(grid()[row])?.focus();
+      context.raise('move', { row: row + 1, column: 0 });
+    };
+
+    /** Typing goes to the next row whose name starts with what was typed: its row header, or its first cell with words. */
+    const find = (event: KeyboardEvent, rows: ReturnType<typeof grid>, from: number): boolean => {
+      if (!typing || event.key.length !== 1 || event.key === ' ' || event.ctrlKey) return false;
+      const now = Date.now();
+      typed = now - typedAt > 500 ? event.key : typed + event.key;
+      typedAt = now;
+      const wanted = typed.toLowerCase();
+      const start = from + (typed.length === 1 ? 1 : 0);
+      for (let step = 0; step < rows.length; step += 1) {
+        const next = (start + step) % rows.length;
+        const row = rows[next]!;
+        const name = row.find(cell => cell.getAttribute('scope') === 'row') ?? row.find(cell => (cell.textContent ?? '').trim() !== '');
+        if (!inBody(row) || !(name?.textContent ?? '').trim().toLowerCase().startsWith(wanted)) continue;
+        event.preventDefault();
+        if (byRow && at.column === -1) goRow(next);
+        else go(next, Math.max(0, at.column), Math.max(0, at.column));
+        return true;
+      }
+      return false;
+    };
+
+    /** The keys of a row that holds the stop itself. */
+    const onRow = (event: KeyboardEvent, rows: ReturnType<typeof grid>, from: number): void => {
+      const line = lineOf(rows[from])!;
+      const forward = event.key === (context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight');
+      const back = event.key === (context.rightToLeft() ? 'ArrowRight' : 'ArrowLeft');
+      const open = line.getAttribute('aria-expanded');
+      const button = line.querySelector<HTMLElement>('[aria-expanded]');
+      if ((forward && open === 'false') || (back && open === 'true')) {
+        event.preventDefault();
+        button?.click();
+        apply();
+        line.focus();
+      } else if (forward) {
+        event.preventDefault();
+        go(from, 0, 0);
+      } else if (back) {
+        event.preventDefault();
+        const depth = Number(line.getAttribute('data-ir-level') ?? 1);
+        for (let up = from - 1; depth > 1 && up >= 0; up -= 1) if (Number(lineOf(rows[up])?.getAttribute('data-ir-level') ?? 1) < depth) return goRow(up);
+      } else if (event.key === ' ') {
+        event.preventDefault();
+        line.querySelector<HTMLInputElement>('input[type="checkbox"], input[type="radio"]')?.click();
+      } else if (event.key === 'Enter') {
+        event.preventDefault();
+        (line.querySelector<HTMLElement>('a[href]') ?? line.querySelector<HTMLElement>('button'))?.click();
+      } else if (event.key === 'ArrowDown' || event.key === 'ArrowUp' || event.key === 'Home' || event.key === 'End') {
+        event.preventDefault();
+        const to = event.key === 'Home' ? 0 : event.key === 'End' ? rows.length - 1 : Math.min(rows.length - 1, Math.max(0, from + (event.key === 'ArrowDown' ? 1 : -1)));
+        if (inBody(rows[to])) goRow(to);
+        else if (event.key === 'ArrowUp') go(to, 0, 0);
+        else goRow(rows.findIndex(inBody));
+      } else find(event, rows, from);
+    };
+
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.metaKey) return;
       const rows = grid();
+      if (byRow) {
+        const own = rows.findIndex(row => lineOf(row) === event.target);
+        if (own >= 0) return onRow(event, rows, own);
+      }
       const from = rows.findIndex(row => row.some(cell => cell.contains(event.target as Node)));
       if (from < 0) return;
       const column = rows[from]?.findIndex(cell => cell.contains(event.target as Node)) ?? -1;
@@ -124,6 +220,12 @@ export const behaviour: Behaviour = {
       const last = rows.length - 1;
       const width = (rows[from]?.length ?? 1) - 1;
       const corner = event.ctrlKey;
+      if (find(event, rows, from)) return;
+      // From the first cell of a row, the way back is to the row.
+      if (byRow && column === 0 && inBody(rows[from]) && event.key === (backwards ? 'ArrowRight' : 'ArrowLeft')) {
+        event.preventDefault();
+        return goRow(from);
+      }
       const stands = standsOf(rows);
       const own = stands?.get(rows[from]?.[column] as HTMLTableCellElement);
       if (stands !== undefined && own !== undefined && !corner && event.key.startsWith('Arrow')) {
@@ -160,6 +262,14 @@ export const behaviour: Behaviour = {
     /** A press or focus by pointer moves the stop there too, so Tab comes back to where the person was. */
     const onFocus = (event: FocusEvent): void => {
       const rows = grid();
+      const whole = byRow ? rows.findIndex(one => lineOf(one) === event.target) : -1;
+      if (whole >= 0) {
+        if (whole !== at.row || at.column !== -1) {
+          at = { row: whole, column: -1 };
+          apply();
+        }
+        return;
+      }
       const row = rows.findIndex(one => one.some(cell => cell.contains(event.target as Node)));
       if (row < 0) return;
       const column = rows[row]?.findIndex(cell => cell.contains(event.target as Node)) ?? 0;
@@ -193,15 +303,18 @@ export const behaviour: Behaviour = {
             if (!inside || (active !== null && active !== element.ownerDocument.body && active.isConnected)) return;
             const cell = grid()[at.row]?.[at.column];
             if (cell !== undefined) target(cell).focus();
+            else if (at.column === -1) lineOf(grid()[at.row])?.focus();
           })
         : undefined;
-    watch?.observe(element, { childList: true, subtree: true });
+    watch?.observe(element, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'aria-expanded', 'data-ir-level'] });
 
     return {
       update(reads) {
         sortcolumn = typeof reads['sortcolumn'] === 'number' ? reads['sortcolumn'] : Number(reads['sortcolumn'] ?? 0) || 0;
         direction = text(reads['direction']) || 'none';
         sortable = reads['sortable'] === true;
+        byRow = reads['rows'] === true;
+        typing = reads['typeahead'] === true;
         apply();
       },
       detach() {
