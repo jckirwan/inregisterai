@@ -65,14 +65,26 @@
       "description": "A count shown in a badge at the end of the link, or right after its words as badgeplace says, such as unread messages beside an item of a side navigation. Give badgelabel with it: the link is heard as its words, the count and those words, such as \"Inbox 3 unread\". With 0 nothing is shown."
     },
     "badgeplace?": {
-      "enum": ["end", "words"],
-      "description": "Where the count sits: at the end of the line, as in a side navigation, or right after the words. The default is end."
+      "enum": ["end", "words", "start"],
+      "description": "Where the count sits: at the end of the line, as in a side navigation, right after the words, or before them. The default is end."
     },
     "badgetone?": "scale:wash",
     "tap?": "scale:tap",
     "reach?": {
       "enum": ["tap", "words"],
       "description": "How tall the link is. Tap keeps the tap height. Words makes it only as tall as its words, such as a name in a long table whose rows should not grow. That may be under 24px: WCAG 2.2 allows it only when a 24px circle round it touches no other target (2.5.8), and the WCAG gate measures that on every page. Tap is the default."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The link cannot be followed. It is still said as a link, stays in the Tab order and says why, in its reason."
+    },
+    "underline?": {
+      "enum": ["line", "hover", "none"],
+      "description": "Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). Hover and none need a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1)."
+    },
+    "currentmark?": {
+      "enum": ["bar", "line", "fill"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
     }
   },
   "together": [
@@ -91,6 +103,11 @@
       "if": { "opens": "new" },
       "needs": "newwindowlabel",
       "why": "A person who cannot see a new window open must be told first, so a link that opens one always has its words."
+    },
+    {
+      "if": { "underline": ["hover", "none"] },
+      "needs": { "weight": ["bold", "heavy"] },
+      "why": "With no line at rest, a link must still be marked by more than colour, so its words are drawn bold or heavier (WCAG 1.4.1)."
     }
   ],
   "events": { "navigate": { "to": "string" } },
@@ -111,6 +128,11 @@
       "required": false,
       "purpose": "What a screen reader hears after the count, such as 'unread'."
     },
-    "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." }
+    "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Read out when it opens a new window." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the link is disabled. Read out with it, and shown beside it."
+    }
   }
 }

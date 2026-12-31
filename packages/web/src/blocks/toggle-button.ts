@@ -17,7 +17,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'round'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -101,7 +101,7 @@ export class IrToggleButton extends IrBlock {
     const wash = own === '' ? this.scaleStep('wash', '') : own;
     if (own !== '' || (shape === 'filled' && wash !== '')) this.#button.classList.remove('ir:aria-pressed:bg-ir-chosen-surface', 'ir:aria-pressed:ir-chosen-words');
     if (shape === 'filled' && this.scaleStep('outline', '') === 'none') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
-    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${this.looks(['outline', 'controlsize'])}`.split(' ').filter(name => name !== ''));
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${this.looks(['outline', 'controlsize', 'round'])}`.split(' ').filter(name => name !== ''));
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.

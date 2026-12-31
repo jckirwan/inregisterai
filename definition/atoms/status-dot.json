@@ -6,12 +6,19 @@
   "aliases": ["presence", "status-indicator"],
   "targets": { "web": "../../packages/web/src/blocks/status-dot.ts" },
   "control": "span",
-  "props": { "state": "online | away | offline", "fill?": "scale:fill" },
+  "props": {
+    "state": "online | away | offline",
+    "fill?": "scale:fill",
+    "tone?": "scale:tone",
+    "iconsize?": "scale:icon",
+    "ring?": "scale:ring"
+  },
   "text": {
     "label": {
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says. Required, because nothing else names it."
     }
-  }
+  },
+  "together": [{ "if": "tone", "refuses": "fill", "why": "Both colour the mark, so only one of them can." }]
 }

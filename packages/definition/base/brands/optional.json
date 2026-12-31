@@ -1225,6 +1225,38 @@
     "default": "initial",
     "kind": "colour"
   },
+  "--button-press-shift": {
+    "purpose": "How far a button moves down while it is pressed, such as 1px. Left unset, it does not move.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "4px",
+    "step": "0.5px"
+  },
+  "--key-edge-foot": {
+    "purpose": "How thick the lower edge of a keyboard key is, such as 3px. Left unset, twice the rule width.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "8px",
+    "step": "0.5px"
+  },
+  "--tag-height-compact": {
+    "purpose": "The least height of a tag at the compact density, such as a small chip.",
+    "default": "1.25rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--tag-height-roomy": {
+    "purpose": "The least height of a tag at the roomy density.",
+    "default": "2rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
   "--nav-current-weight": {
     "purpose": "The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone.",
     "default": "600",

@@ -2,7 +2,7 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon.",
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image in its picture slot the picture is the whole button, named by its label.",
   "aliases": [
     "btn",
     "large-button",
@@ -158,6 +158,22 @@
       "type": "string",
       "format": "icon",
       "description": "The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle."
+    },
+    "waitingplace?": {
+      "enum": ["over", "beside"],
+      "description": "Where the spinner stands while the button waits. Over, the default, takes the place of the words. Beside keeps the words and puts the spinner after them."
+    },
+    "current?": {
+      "type": "boolean",
+      "description": "Says this button is the current or chosen one, to a screen reader too (aria-current), and marks it with currentmark, a bar unless told."
+    },
+    "currentmark?": {
+      "enum": ["bar", "line", "fill"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
+    },
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "Makes the button as wide as its place, such as a row of a list whose fill runs right across."
     }
   },
   "together": [
@@ -179,15 +195,9 @@
     },
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
     { "if": "controlsize", "refuses": "density", "why": "Both set how tall the control is." },
-    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
-    {
-      "if": "round",
-      "needs": "iconframe",
-      "why": "It shapes the frame of an icon alone. Other buttons take the brand's own corners."
-    },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
     { "if": "move", "needs": "iconframe", "why": "The move symbol is drawn alone, so it needs a frame to sit in." },
@@ -291,6 +301,11 @@
       "if": "expands",
       "refuses": { "iconplace": "end" },
       "why": "A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow."
+    },
+    {
+      "if": "waitingplace",
+      "refuses": "iconframe",
+      "why": "A button drawn as its icon alone has no words to stand beside."
     }
   ],
   "text": {
@@ -327,5 +342,7 @@
     }
   },
   "events": { "press": { "type": "object", "properties": {}, "required": [] } },
-  "print": "hidden"
+  "print": "hidden",
+  "slots": ["picture"],
+  "children": "stable"
 }

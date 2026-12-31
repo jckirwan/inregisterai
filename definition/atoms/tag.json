@@ -6,7 +6,10 @@
   "aliases": ["chip"],
   "targets": { "web": "../../packages/web/src/blocks/tag.ts" },
   "control": "span",
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the tag says." } },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the tag says." },
+    "reason": { "shape": "plain", "required": false, "purpose": "Why the tag is off." }
+  },
   "props": {
     "washedge?": {
       "type": "boolean",
@@ -27,7 +30,16 @@
     "wash?": "scale:wash",
     "outline?": "scale:edge",
     "tracking?": "scale:tracking",
-    "leading?": "scale:leading"
+    "leading?": "scale:leading",
+    "density?": "scale:density",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn. The words stay as written for a screen reader."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The tag is off: dashed, in the disabled colour, with its reason beside it. A control placed in its end slot is disabled on its own."
+    }
   },
   "together": [
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },

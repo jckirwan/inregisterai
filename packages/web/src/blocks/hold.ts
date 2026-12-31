@@ -1,6 +1,9 @@
 /** The spinner a working button shows. It has the look of the `busy` block's ring, drawn in the button's own text colour. */
 export const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:ir-turning';
 
+/** The same spinner in the line, after the words, for a button that keeps them in sight while it waits. */
+const RING_BESIDE = 'ir:ir-ring-current ir:pointer-events-none ir:block ir:shrink-0 ir:size-ir-icon ir:motion-safe:ir-turning';
+
 /**
  * What a block raises on itself as it starts to wait for its own run. It is not an event of any card: only the
  * `hold-together` behaviour hears it, to hold the other buttons of its group until the same run ends (0093).
@@ -31,6 +34,8 @@ export interface HoldParts {
   readonly hide: readonly Element[];
   /** False for a button whose own state already shows the press, such as a toggle button: it draws no spinner. */
   readonly spinner?: boolean;
+  /** True where the spinner stands beside the words, which then stay in sight. */
+  readonly beside?: boolean;
 }
 
 /**
@@ -109,10 +114,10 @@ export class Hold {
 
   /** Draws the working state again. A block calls this after it has redrawn its content. */
   paint(): void {
-    const { button, hide, spinner = true } = this.#parts();
+    const { button, hide, spinner = true, beside = false } = this.#parts();
     if (button === undefined) return;
     const spinning = this.#showing && spinner && this.#own > 0;
-    for (const part of hide) part.classList.toggle('ir:opacity-0', this.#showing && this.#own > 0);
+    for (const part of hide) part.classList.toggle('ir:opacity-0', !beside && this.#showing && this.#own > 0);
     const ring = button.querySelector('[data-ir-ring]');
     if (!spinning) ring?.remove();
     if (!this.#showing) {
@@ -127,7 +132,7 @@ export class Hold {
       const made = button.ownerDocument.createElement('span');
       made.setAttribute('aria-hidden', 'true');
       made.dataset.irRing = '';
-      made.className = RING;
+      made.className = beside ? RING_BESIDE : RING;
       button.append(made);
     }
   }

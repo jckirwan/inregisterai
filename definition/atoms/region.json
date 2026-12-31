@@ -26,13 +26,22 @@
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
     "paddingstart?": "scale:space per screen",
-    "paddingend?": "scale:space per screen"
+    "paddingend?": "scale:space per screen",
+    "currentmark?": {
+      "enum": ["bar"],
+      "description": "With bar, the current link of the side look is marked by a straight bar standing beside its row, apart from it, in place of the mark down the row's own edge. It takes --nav-current-mark."
+    }
   },
   "together": [
     {
       "if": { "kind": "section" },
       "needs": "label",
       "why": "A section with no name is no landmark, so a screen reader cannot list it or jump to it."
+    },
+    {
+      "if": "currentmark",
+      "needs": { "look": "side" },
+      "why": "Only the side look marks the current link down its start side."
     }
   ],
   "text": {

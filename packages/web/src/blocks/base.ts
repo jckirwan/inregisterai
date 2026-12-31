@@ -315,7 +315,7 @@ export abstract class IrBlock extends ElementBase {
   /** What the box with the reason opens beside: the button, the tick with its words, or the field's own control. */
   #pressed(): HTMLElement | null {
     const tick = this.querySelector(':scope > label > input')?.parentElement;
-    return this.querySelector<HTMLElement>(':scope > button, :scope > div > :is(h2, h3, h4) > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
+    return this.querySelector<HTMLElement>(':scope > button, :scope > a, :scope > div > :is(h2, h3, h4) > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
   }
 
   /**
@@ -363,7 +363,7 @@ export abstract class IrBlock extends ElementBase {
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
-    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control));
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary, :scope > a')].filter(control => !this.#placed(control));
     if (own.density) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
@@ -386,7 +386,7 @@ export abstract class IrBlock extends ElementBase {
             // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
             const radio = target instanceof HTMLInputElement && target.type === 'radio';
             // An option of a list is its own control, and the list round it moves on from it the same way.
-            if (key !== 'Enter' && key !== ' ' && (radio || target === this || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
+            if (key !== 'Enter' && key !== ' ' && (radio || target === this || target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
               if (radio && key.startsWith('Arrow')) {
                 event.preventDefault();
                 this.arrowFrom(key);

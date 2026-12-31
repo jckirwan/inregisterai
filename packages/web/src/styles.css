@@ -894,7 +894,7 @@
 /* A keyboard key: framed like a small raised cap, in the brand's own line. */
 @utility ir-frame-key {
   border: var(--rule-width) solid var(--color-line);
-  border-block-end-width: calc(var(--rule-width) * 2);
+  border-block-end-width: var(--key-edge-foot, calc(var(--rule-width) * 2));
 }
 
 /* A line between two sections. */
@@ -1683,17 +1683,22 @@ ir-checkbox > .ir\:justify-between {
  * Online is a filled dot. Away is a ring. Offline is a quieter ring with a bar through it.
  */
 @utility ir-dot-online {
-  background: var(--color-action);
+  background: var(--ir-dot, var(--color-action));
 }
 
 @utility ir-dot-away {
   background: transparent;
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--ir-dot, var(--color-text));
 }
 
 @utility ir-dot-offline {
-  background: linear-gradient(var(--color-muted), var(--color-muted)) center / 50% 2px no-repeat;
-  border: 2px solid var(--color-muted);
+  background: linear-gradient(var(--ir-dot, var(--color-muted)), var(--ir-dot, var(--color-muted))) center / 50% 2px no-repeat;
+  border: 2px solid var(--ir-dot, var(--color-muted));
+}
+
+/* A mark in a tone of its own. */
+.ir-dot-tone {
+  --ir-dot: currentColor;
 }
 
 /* A ring that turns while something loads. It stands still for people who ask for less motion. */
@@ -1756,6 +1761,68 @@ ir-card.ir\:bg-ir-chosen-surface {
   :is(.ir-label-on-edge, .ir-labels-on-edge > ir-text:first-child) {
     background: Canvas;
   }
+}
+
+/*
+ * The mark on the current row, link or button (`currentmark`). Each is a shape or a weight as well as a colour (WCAG 1.4.1). A
+ * link takes the colours of a navigation's current item. A button keeps its own words and draws its bar or line in their colour,
+ * which is seen on whatever fill it has. A bar stands down the start edge, a line under the words, and a fill is heavier.
+ */
+.ir-current-bar.ir-current-bar[aria-current] {
+  box-shadow: inset 3px 0 0 var(--ir-current-colour, currentColor);
+}
+.ir-current-bar.ir-current-bar[aria-current]:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--ir-current-colour, currentColor);
+}
+.ir-current-line.ir-current-line[aria-current] {
+  box-shadow: inset 0 -2px 0 var(--ir-current-colour, currentColor);
+}
+a:is(.ir-current-bar, .ir-current-line)[aria-current] {
+  --ir-current-colour: var(--nav-current-mark, var(--color-action));
+  color: var(--nav-current-text, var(--color-text));
+}
+.ir-current-fill.ir-current-fill[aria-current] {
+  background-color: var(--nav-current-surface, var(--highlight-surface));
+  color: var(--nav-current-text, var(--color-text));
+  font-weight: var(--weight-bold, 700);
+}
+@media (forced-colors: active) {
+  :is(.ir-current-bar, .ir-current-line, .ir-current-fill)[aria-current] {
+    text-decoration: underline double;
+  }
+}
+
+/* A button that gives a little as it is pressed, by the brand's step. Not one that covers its card, whose layer it would pull in. */
+:is(.ir-frame-button, .ir\:ir-frame-button):where(:not(.ir\:ir-cover, [aria-disabled='true'])):active {
+  translate: 0 var(--button-press-shift);
+}
+
+/* A tag that is off: dashed and in the disabled colour, so it does not rest on colour, with its reason beside it. */
+.ir-tag-off.ir-tag-off {
+  border: var(--tier-border-width) dashed var(--color-disabled);
+  background: var(--color-surface);
+  color: var(--color-disabled);
+}
+
+/* A key in a tooltip: see-through, edged in the note's own words colour, which is held readable on the note. A wash keeps its fill. */
+.ir-tip-note kbd:not([class*='ir-wash-']) {
+  background-color: transparent;
+  border-color: currentColor;
+}
+
+/* The straight bar of a side navigation's current link, standing apart from its row. A border, so forced colours keep it. */
+.ir-current-apart {
+  padding-inline-start: var(--space-2);
+}
+.ir-current-apart.ir-current-apart a[aria-current='page'] {
+  box-shadow: none;
+}
+.ir-current-apart a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--space-2));
+  border-inline-start: 3px solid var(--nav-current-mark, var(--color-action));
 }
 
 /* A dashed second button, as a dashed card: at least the rule width, so a brand with no button edge still shows the dashes. */
@@ -1961,6 +2028,14 @@ ir-card.ir\:bg-ir-chosen-surface {
   box-shadow: none;
   cursor: not-allowed;
   --ir-cursor: not-allowed;
+}
+
+/* A link that is off keeps its line, dashed, in place of the edge of a control. A link drawn as a button keeps the edge. */
+a[data-ir-disabled][aria-disabled='true']:not(.ir\:ir-frame-button) {
+  border: 0;
+  background-color: transparent;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
 }
 
 /* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
