@@ -21,7 +21,7 @@ function placeAlong(part: HTMLElement, share: number, upright: boolean): void {
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
 export class IrSlider extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth', 'valuewhen', 'reversed', 'nofill', 'fillfrom'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth', 'valuewhen', 'reversed', 'nofill', 'fillfrom', 'valuewords'] as const;
 
   declare field: string;
   declare name: string;
@@ -126,10 +126,14 @@ export class IrSlider extends IrInputField {
       bubble.textContent = this.#written(value);
       placeAlong(bubble, this.#along(input, value), this.flag('upright'));
     }
-    if (!this.hasAttribute('marks') && this.marks === '') return;
+    // What a screen reader hears at any value: the number written into the page's own words for it (`valuewords`).
+    const phrase = this.getAttribute('valuewords') ?? '';
+    if (phrase === '' && !this.hasAttribute('marks') && this.marks === '') return;
+    const said = phrase.includes('{value}') ? phrase.replaceAll('{value}', this.#written(value)) : this.#written(value);
     const on = this.#marked().find(mark => mark.value === value)?.label;
-    if (on === undefined || on === '') input.removeAttribute('aria-valuetext');
-    else input.setAttribute('aria-valuetext', `${this.#written(value)}, ${on}`);
+    if (on !== undefined && on !== '') input.setAttribute('aria-valuetext', `${said}, ${on}`);
+    else if (phrase !== '') input.setAttribute('aria-valuetext', said);
+    else input.removeAttribute('aria-valuetext');
   }
 
   /**
