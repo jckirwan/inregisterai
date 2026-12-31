@@ -1,12 +1,12 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-quote`: a quotation, with its source. Text slots: `text`, and `source` when it is known. With `rule` set to `line`, its side rule takes the line colour.
+ * `ir-quote`: a quotation, with its source. Text slots: `text`, and `source` when it is known. With `edge` set to `line`, its side rule takes the line colour.
  *
  * It draws a real `<blockquote>`. The source goes in a `<cite>` under the words.
  */
 export class IrQuote extends IrBlock {
-  static readonly observedAttributes = ['text', 'source', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'rule'] as const;
+  static readonly observedAttributes = ['text', 'source', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'edge'] as const;
 
   declare text: string;
   declare source: string;
@@ -21,7 +21,7 @@ export class IrQuote extends IrBlock {
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     const figure = this.inner('figure');
-    figure.className = `${this.getAttribute('rule') === 'line' ? 'ir:ir-frame-quote-line' : 'ir:ir-frame-quote'} ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1 ir:ps-ir-4`;
+    figure.className = `${this.getAttribute('edge') === 'line' ? 'ir:ir-frame-quote-line' : 'ir:ir-frame-quote'} ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1 ir:ps-ir-4`;
     const quote = document.createElement('blockquote');
     const words = document.createElement('p');
     // A quotation is set at the lede size and in the text tone, unless a page names a step.

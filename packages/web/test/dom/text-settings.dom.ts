@@ -37,7 +37,7 @@ const rows = [...code.querySelectorAll('.ir\\:ir-code-line')];
 
 const found = block('highlight', { text: 'Tea and tea', find: 'tea' });
 const inline = block('inline-code', { code: 'x', wash: 'muted' });
-const quote = block('quote', { text: 'Said', rule: 'line' });
+const quote = block('quote', { text: 'Said', edge: 'line' });
 const figure = block('figure', { caption: 'by the sea', captionlead: 'Name' });
 
 const rich = block('rich-text', {

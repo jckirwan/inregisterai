@@ -25,7 +25,7 @@
       "type": "boolean",
       "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
     },
-    "rule?": {
+    "edge?": {
       "enum": ["action", "line"],
       "description": "The colour of the rule down the start side. Action is the default. Line is the brand's quiet line colour."
     }
