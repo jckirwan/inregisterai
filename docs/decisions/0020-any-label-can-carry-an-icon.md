@@ -1,6 +1,6 @@
 # 0020. Any label can carry an icon
 
-**Status:** Accepted, 2026-12-12
+**Status:** Accepted, 2026-12-12. Widened by [0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md): an icon may also stand above its words.
 **Box:** Components: atoms, block registry; UI config and brand: assets registry
 
 ## Context

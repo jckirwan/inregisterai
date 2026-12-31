@@ -1130,6 +1130,7 @@ ir-checkbox > .ir\:justify-between {
     }
     &::after {
       transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease), box-shadow var(--motion-quick) var(--motion-ease);
+      animation: var(--ir-spin, none);
     }
   }
 }
@@ -1151,15 +1152,15 @@ ir-checkbox > .ir\:justify-between {
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: var(--ir-paint, linear-gradient(var(--ir-way, to right), var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%)));
   }
-  &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+  &:dir(rtl) {
+    --ir-way: to left;
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--slider-rail);
+    background: var(--ir-paint, var(--slider-rail));
   }
   &::-moz-range-progress {
     block-size: var(--slider-track);
@@ -1172,11 +1173,14 @@ ir-checkbox > .ir\:justify-between {
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
+    /* The default, said aloud: on one track (the one-track behaviour) the thumbs alone take the pointer. */
+    pointer-events: auto;
     border: max(1px, var(--slider-thumb-ring-width)) solid var(--slider-thumb-ring);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--slider-thumb-surface);
   }
   &::-moz-range-thumb {
+    pointer-events: auto;
     box-sizing: border-box;
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
@@ -1675,6 +1679,12 @@ ir-card.ir\:bg-ir-chosen-surface {
   box-shadow: none;
   cursor: not-allowed;
   --ir-cursor: not-allowed;
+}
+
+/* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
+.ir\:ir-switch[aria-busy='true']::after {
+  --ir-spin: ir-turning 20s linear infinite;
+  border-block: 2px solid var(--color-action);
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */

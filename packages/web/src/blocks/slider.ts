@@ -1,12 +1,27 @@
 import { reflect } from './base.ts';
 import { IrInputField } from './field.ts';
 
+interface Mark {
+  readonly value: number;
+  readonly label?: string;
+}
+
 /**
- * `ir-slider`: a value picked along a line. Props: `field`, `name`, `value`, `min`, `max`, `step`.
+ * Places a mark or the value beside the track. A thumb's middle goes from half a thumb in to half a thumb from the end, and
+ * `share`, from 0 to 1, is how far along that way. Each is centred by its own size, so it needs no rule for right to left.
+ */
+function placeAlong(part: HTMLElement, share: number, upright: boolean): void {
+  const along = `calc(var(--slider-thumb) / 2 + ${share} * (100% - var(--slider-thumb))`;
+  if (upright) Object.assign(part.style, { insetBlockEnd: `${along} - 0.75em)`, blockSize: '1.5em' });
+  else part.style.insetInlineStart = `${along} - ${part.dataset['irBubble'] === undefined ? '3em' : '2em'})`;
+}
+
+/**
+ * `ir-slider`: a value picked along a line. Props: `field`, `name`, `value`, `min`, `max`, `step`, `bigstep`, `upright`, `marks`, `showvalue`, `readonly`.
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
 export class IrSlider extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
 
   declare field: string;
   declare name: string;
@@ -14,6 +29,10 @@ export class IrSlider extends IrInputField {
   declare min: string;
   declare max: string;
   declare step: string;
+  declare bigstep: string;
+  declare upright: string;
+  declare marks: unknown;
+  declare showvalue: string;
 
   protected override readonly type = 'range';
   protected override readonly drawnAs = 'ir:ir-slider ir:min-h-ir-tap ir:w-full ir:min-w-0';
@@ -29,12 +48,114 @@ export class IrSlider extends IrInputField {
     if (this.#bound !== undefined) this.#fill(this.#bound);
   }
 
+  override startAgain(): void {
+    super.startAgain();
+    if (this.#bound !== undefined) this.#fill(this.#bound);
+  }
+
   /** Tells the style how far along the track the thumb is, so the part up to it can be drawn in the action colour. */
   #fill(input: HTMLInputElement): void {
     const min = input.min === '' ? 0 : Number(input.min);
     const max = input.max === '' ? 100 : Number(input.max);
     const share = max > min ? ((input.valueAsNumber - min) / (max - min)) * 100 : 0;
     input.style.setProperty('--ir-fill', `${Number.isFinite(share) ? share : 0}%`);
+    this.#tell(input);
+  }
+
+  /** Where a number stands along the track, from 0 to 1. */
+  #share(input: HTMLInputElement, value: number): number {
+    const min = input.min === '' ? 0 : Number(input.min);
+    const max = input.max === '' ? 100 : Number(input.max);
+    return max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
+  }
+
+  #written(value: number): string {
+    return new Intl.NumberFormat(this.locale()).format(value);
+  }
+
+  /** The marks, as a list or as JSON in the attribute. */
+  #marked(): readonly Mark[] {
+    let given = this.marks;
+    if (typeof given === 'string') {
+      if (given.trim() === '') return [];
+      try {
+        given = JSON.parse(given) as unknown;
+      } catch {
+        console.warn('InRegisterAi: the marks attribute of slider is not JSON, so no mark is drawn.');
+        return [];
+      }
+    }
+    return Array.isArray(given) ? given.filter((one): one is Mark => typeof (one as Mark | null)?.value === 'number') : [];
+  }
+
+  /** The value over the thumb, and the words of a mark for a screen reader when the thumb stands on one. */
+  #tell(input: HTMLInputElement): void {
+    const value = input.valueAsNumber;
+    const bubble = this.querySelector<HTMLElement>('[data-ir-bubble]');
+    if (bubble !== null) {
+      bubble.textContent = this.#written(value);
+      placeAlong(bubble, this.#share(input, value), this.flag('upright'));
+    }
+    if (!this.hasAttribute('marks') && this.marks === '') return;
+    const on = this.#marked().find(mark => mark.value === value)?.label;
+    if (on === undefined || on === '') input.removeAttribute('aria-valuetext');
+    else input.setAttribute('aria-valuetext', `${this.#written(value)}, ${on}`);
+  }
+
+  /**
+   * Puts the track, its marks and the value over the thumb in one box, only for a slider that draws either. The marks and the
+   * value are pictures: the slider itself says its value, and the words of a mark it stands on.
+   */
+  #dress(input: HTMLInputElement): void {
+    const marks = this.#marked();
+    const shown = this.flag('showvalue');
+    let box = this.querySelector<HTMLElement>(':scope > [data-ir-scale]');
+    if (marks.length === 0 && !shown) {
+      if (box !== null) box.replaceWith(input);
+      return;
+    }
+    if (box === null) {
+      box = document.createElement('span');
+      box.dataset['irScale'] = '';
+    }
+    if (input.parentElement !== box) {
+      input.before(box);
+      box.append(input);
+    }
+    // Laid out here, on its own parts, so the atoms' stylesheet carries nothing for a slider that draws neither.
+    const upright = this.flag('upright');
+    box.className = upright ? 'ir:relative ir:inline-block' : 'ir:relative ir:block';
+    // Said as strongly as the atoms' own reset says no padding.
+    box.style.setProperty('padding-block-start', shown && !upright ? '1.75em' : '0', 'important');
+    box.style.setProperty('padding-inline', upright ? `${shown ? '4em' : '0'} ${marks.length > 0 ? '4em' : '0'}` : '0', 'important');
+    const parts: HTMLElement[] = [];
+    if (shown) {
+      const bubble = document.createElement('span');
+      bubble.dataset['irBubble'] = '';
+      bubble.setAttribute('aria-hidden', 'true');
+      bubble.className = `${upright ? '' : 'ir:top-0 '}ir:absolute ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink ir:tabular-nums ir:text-center`;
+      Object.assign(bubble.style, { inlineSize: '4em', insetInlineStart: upright ? '0' : '' });
+      parts.push(bubble);
+    }
+    if (marks.length > 0) {
+      const scale = document.createElement('span');
+      scale.dataset['irMarks'] = '';
+      scale.setAttribute('aria-hidden', 'true');
+      scale.className = `${upright ? 'ir:absolute ir:top-0 ir:h-full' : 'ir:relative ir:block'} ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted`;
+      Object.assign(scale.style, upright ? { insetInlineEnd: '0', inlineSize: '4em' } : { blockSize: '2em' });
+      for (const mark of marks) {
+        const one = document.createElement('span');
+        one.className = `ir:absolute ir:whitespace-nowrap ir:flex ir:items-center ${upright ? 'ir:flex-row ir:gap-ir-1' : 'ir:flex-col'}`;
+        if (!upright) one.style.inlineSize = '6em';
+        const tick = document.createElement('span');
+        Object.assign(tick.style, { display: 'block', background: 'var(--pick-line)', inlineSize: upright ? '0.375em' : '1px', blockSize: upright ? '1px' : '0.375em' });
+        one.append(tick, mark.label ?? this.#written(mark.value));
+        placeAlong(one, this.#share(input, mark.value), upright);
+        scale.append(one);
+      }
+      parts.push(scale);
+    }
+    this.fillWith(box, [input, ...parts]);
   }
 
   protected override update(): void {
@@ -43,8 +164,44 @@ export class IrSlider extends IrInputField {
     if (input === null) return;
     if (this.#bound !== input) {
       this.#bound = input;
+      // Read only: the keys that would move it are taken, and a drag is put back before anything else hears of it.
+      input.addEventListener('keydown', event => {
+        if (this.flag('readonly') && /^(Arrow|Page|Home|End)/.test(event.key)) return void event.preventDefault();
+        // The larger step of Page Up and Page Down, in place of the browser's tenth of the track.
+        const big = this.count('bigstep');
+        if (big === undefined || big <= 0 || (event.key !== 'PageUp' && event.key !== 'PageDown')) return;
+        event.preventDefault();
+        const before = input.value;
+        input.value = String(input.valueAsNumber + (event.key === 'PageUp' ? big : -big));
+        if (input.value === before) return;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+        input.dispatchEvent(new Event('change', { bubbles: true }));
+      });
+      let held = input.value;
+      input.addEventListener('focus', () => (held = input.value));
+      input.addEventListener('pointerdown', () => (held = input.value));
+      for (const type of ['input', 'change']) {
+        input.addEventListener(type, event => {
+          if (!this.flag('readonly')) return;
+          input.value = held;
+          event.stopImmediatePropagation();
+        }, true);
+      }
       input.addEventListener('input', () => this.#fill(input));
     }
+    if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
+    else input.removeAttribute('aria-readonly');
+    // Upright: the same control, written top to bottom and read from the bottom, so up is more, at the brand's length.
+    const upright = this.flag('upright');
+    if (upright) {
+      input.setAttribute('aria-orientation', 'vertical');
+      input.classList.remove('ir:w-full', 'ir:min-h-ir-tap');
+    } else input.removeAttribute('aria-orientation');
+    Object.assign(input.style, { writingMode: upright ? 'vertical-lr' : '', direction: upright ? 'rtl' : '', inlineSize: upright ? 'var(--slider-length)' : '', blockSize: upright ? 'var(--tap-min)' : '' });
+    if (upright) input.style.setProperty('--ir-way', 'to top');
+    else input.style.removeProperty('--ir-way');
+    input.style.cursor = this.flag('readonly') ? 'default' : '';
+    this.#dress(input);
     this.#fill(input);
   }
 

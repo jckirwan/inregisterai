@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
 
@@ -16,7 +17,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -88,7 +89,7 @@ export class IrToggleButton extends IrBlock {
     const icon = this.getAttribute('icon') ?? '';
     const alone = this.flag('iconalone') && (icon !== '' || this.#extras.length > 0);
     const small = alone && compact ? 'ir:p-0 ir:min-w-(--control-height-compact)' : alone && this.scaleStep('tap', '') !== '' ? 'ir:p-0 ir:min-w-ir-tap' : undefined;
-    const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : 'ir:px-ir-4 ir:py-ir-2');
+    const room = small ?? (compact ? 'ir:px-(--toggle-padding-inline-compact) ir:py-(--toggle-padding-block-compact)' : this.scaleStep('controlsize', '') === '' ? 'ir:px-ir-4 ir:py-ir-2' : 'ir:px-ir-button-x ir:py-ir-1');
     this.#button.className =
       'ir:ir-focus ir:ir-frame-tier ir:ir-type-button ir:inline-flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-(--toggle-surface,var(--color-surface)) ir:text-center ir:text-ir-size-button ir:text-ir-ink ir:aria-pressed:ir-frame-pick ir:aria-pressed:bg-ir-chosen-surface ir:aria-pressed:ir-chosen-words ir:aria-pressed:ir-chosen-weight';
     this.#button.classList.add(...room.split(' '));
@@ -100,7 +101,7 @@ export class IrToggleButton extends IrBlock {
     const wash = own === '' ? this.scaleStep('wash', '') : own;
     if (own !== '' || (shape === 'filled' && wash !== '')) this.#button.classList.remove('ir:aria-pressed:bg-ir-chosen-surface', 'ir:aria-pressed:ir-chosen-words');
     if (shape === 'filled' && this.scaleStep('outline', '') === 'none') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
-    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${this.looks(['outline'])}`.split(' ').filter(name => name !== ''));
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${this.looks(['outline', 'controlsize'])}`.split(' ').filter(name => name !== ''));
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
@@ -115,7 +116,20 @@ export class IrToggleButton extends IrBlock {
     const tone = this.flag('disabled') ? '' : this.scaleStep(pressed ? 'pressedtone' : 'icontone', '');
     if (symbol[0] !== undefined) stepIcon(symbol[0], this.scaleStep('iconsize', ''), tone);
     if (swapped && wash === 'clear' && tone === '' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
-    this.#button.replaceChildren(...mark, ...symbol, words, ...this.#extras);
+    // A second line stands under the words. It describes the button and is no part of its name.
+    const second = alone ? undefined : descriptionOf(this);
+    let column: HTMLElement = words;
+    if (second !== undefined) {
+      column = document.createElement('span');
+      column.className = 'ir:flex ir:flex-col';
+      column.append(words, second);
+    }
+    this.#button.replaceChildren(...mark, ...symbol, column, ...this.#extras);
+    describeBy(this.#button, second);
+    const label = this.getAttribute('label') ?? '';
+    const spoken = spokenName(this, label);
+    if (second === undefined && spoken === label) this.#button.removeAttribute('aria-label');
+    else this.#button.setAttribute('aria-label', spoken);
     this.#hold.paint();
   }
 }

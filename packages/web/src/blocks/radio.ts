@@ -11,7 +11,7 @@ import { IrTick } from './tick.ts';
  * Radios with the same `name` work as a set: the browser lets one be chosen, and the arrow keys move between them.
  */
 export class IrRadio extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'name', 'value', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'drawn', 'look', 'icon', 'tone', 'padding'] as const;
 
   declare label: string;
   declare name: string;
@@ -44,6 +44,19 @@ export class IrRadio extends IrTick {
       const other = one instanceof IrRadio ? one.querySelector('input') : null;
       return other !== null && other.name === input.name && other.form === input.form;
     });
+  }
+
+  /** From a disabled radio the arrows go on to the next of the set and choose it, as from any radio, so it is no trap. */
+  protected override arrowFrom(key: string): void {
+    const set = this.mates();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const back = key === 'ArrowUp' || key === (rtl ? 'ArrowRight' : 'ArrowLeft');
+    const next = set[(set.indexOf(this) + (back ? -1 : 1) + set.length) % set.length];
+    if (next === this) return;
+    const input = next?.querySelector('input');
+    input?.focus();
+    // A disabled one ignores the press, so it is reached and not chosen.
+    input?.click();
   }
 
   protected override chosen(input: HTMLInputElement): void {

@@ -2,7 +2,7 @@ import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, is
 import { checkOwnRef, passedLocal } from './own.ts';
 import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
-import { checkCardFormats, checkChanging, checkLiteralFormat } from './formats.ts';
+import { checkCardFormats, checkChanging, checkLiteralFormat, checkMarks } from './formats.ts';
 import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_LINK_FIX } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
@@ -452,6 +452,7 @@ function checkNode(visit: Visit, out: Problem[]): void {
   checkLevel(visit, used, out);
   checkProps(visit, used, out);
   checkChanging(visit, used, out);
+  checkMarks(visit, used, out);
   checkSlots(visit, used, out);
   checkSteps(visit, used, out);
   checkEvents(visit, used, out);

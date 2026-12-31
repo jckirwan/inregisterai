@@ -530,9 +530,21 @@
       "--wash-warning": "color-mix(in srgb, var(--color-warning) 12%, var(--color-surface))",
       "--wash-warning-text": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))",
       "--table-head-padding-block": "var(--space-2)",
-      "--icon-frame-size": "3rem",
-      "--table-cell-padding-block": "var(--space-2)",
-      "--table-cell-padding-inline": "var(--space-3)"
+      "--controlsize-small": "32px",
+      "--controlsize-text-small": "0.875rem",
+      "--controlsize-mark-small": "16px",
+      "--controlsize-switch-width-small": "2.25rem",
+      "--controlsize-switch-height-small": "1.25rem",
+      "--controlsize-padding-small": "var(--space-3)",
+      "--controlsize-icon-small": "16px",
+      "--controlsize-large": "3.25rem",
+      "--controlsize-text-large": "1.125rem",
+      "--controlsize-mark-large": "24px",
+      "--controlsize-switch-width-large": "3.5rem",
+      "--controlsize-switch-height-large": "1.875rem",
+      "--controlsize-padding-large": "var(--space-5)",
+      "--controlsize-icon-large": "24px",
+      "--slider-length": "10rem"
     }
   },
   "entries": [

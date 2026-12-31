@@ -28,6 +28,10 @@
   "slots": ["picture"],
   "children": "stable",
   "props": {
+    "waiting?": {
+      "type": "boolean",
+      "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
+    },
     "href": {
       "type": "string",
       "format": "address",

@@ -1,0 +1,7 @@
+{
+  "name": "code-check",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A one-time code that is sent when its last digit is typed or pasted, with a button for a person who would rather press. The words that say so are read with the field."
+}

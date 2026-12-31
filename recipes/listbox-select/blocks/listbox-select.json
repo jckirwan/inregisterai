@@ -18,6 +18,10 @@
       "format": "field",
       "description": "The name of the field on the page. A field-hint or a field-error with the same \"for\" is tied to it: read with the button, and an error marks it as not valid. It draws its own label, so it takes no field-label."
     },
+    "name?": {
+      "type": "string",
+      "description": "The name the chosen value is sent under, with the form the list sits in."
+    },
     "emphasis?": "scale:emphasis",
     "weight?": "scale:weight",
     "tone?": "scale:tone",
@@ -116,6 +120,7 @@
               "tap": "@props.tap",
               "maxwidth": "@props.maxwidth",
               "expands": true,
+              "name": "@props.name",
               "arrowicon": "@props.arrowicon",
               "label": { "@local.words": "or", "else": "@text.placeholder" },
               "handle": "trigger",

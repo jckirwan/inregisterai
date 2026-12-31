@@ -4,6 +4,7 @@ import { IrBlock, reflect } from './base.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { onAddress } from './address-watch.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
+import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { drawIcon, withIcon } from './icons.ts';
 import { NAV_ITEM, NAV_LINE } from './nav-look.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
@@ -32,7 +33,7 @@ const REACHES = ['tap', 'words'] as const;
 export class IrLink extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['label', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'to', 'size', 'weight', 'face', 'tone', 'tracking', 'leading', 'case', 'icon', 'iconplace', 'cover', 'cardhover', 'opens', 'newwindowlabel', 'tap', 'reach', 'iconalone', 'badgecount', 'badgelabel', 'badgeplace', 'badgetone', 'currenticon'] as const;
 
   declare label: string;
   declare iconalone: string;
@@ -117,7 +118,9 @@ export class IrLink extends IrBlock {
     const atEnd = counted && this.choice('badgeplace', ['end', 'words'] as const, 'end') === 'end';
     link.className = `ir:ir-focus ${atEnd ? 'ir:flex' : 'ir:inline-flex'} ${alone ? 'ir:min-w-ir-tap ir:justify-center' : ''} ${short ? '' : 'ir:min-h-ir-tap'} ir:items-center ir:gap-ir-2 ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''} ${this.scaleStep('tone', '') === '' ? 'ir:text-ir-ink' : ''} ${this.looks(['size', 'weight', 'face', 'tone', 'tracking', 'leading'])} ${this.hasAttribute('leading') ? '' : 'ir:leading-(--body-leading,inherit)'} ${this.letterCase()} ir:underline ${NAV_LINE} ${NAV_ITEM} ir:decoration-(length:--rule-width) ir:decoration-(color:--link-line-colour) ir:underline-offset-(--link-underline-offset) ${this.flag('cover') && this.scaleStep('tone', '') !== '' ? '' : 'ir:aria-[current=page]:text-ir-muted'} ir:aria-[current=page]:no-underline ${this.flag('cover') ? 'ir:ir-cover' : ''} ${CARD_HOVER_CLASSES[this.choice('cardhover', CARD_HOVERS, 'none')]}`;
     // The words sit in a span of their own when an icon is drawn beside them. The icon is hidden from a screen reader, so the link is named by its words alone.
-    const words = withIcon(this.getAttribute('label') ?? '', icon, this.choice('iconplace', ['start', 'end'] as const, 'start'));
+    const place = this.choice('iconplace', ['start', 'end', 'top'] as const, 'start');
+    const words = withIcon(this.getAttribute('label') ?? '', icon, place === 'end' ? 'end' : 'start');
+    if (icon !== '' && place === 'top') link.classList.add('ir:flex-col');
     if (alone) words.find((part): part is HTMLSpanElement => part.textContent === this.getAttribute('label'))?.classList.add('ir:sr-only');
     // Both icons are drawn and the stylesheet shows one by the link's `aria-current`, whoever sets it.
     const current = icon === '' ? '' : (this.getAttribute('currenticon') ?? '');
@@ -129,12 +132,26 @@ export class IrLink extends IrBlock {
       filled.dataset.irWhen = 'current';
       words.splice(at + 1, 0, filled);
     }
+    // A second line stands under the words, in one column with them.
+    const second = descriptionOf(this);
+    if (second !== undefined) {
+      const at = words.findIndex(part => part.textContent === this.getAttribute('label'));
+      const column = document.createElement('span');
+      column.className = 'ir:flex ir:flex-col';
+      column.append(words[at] as Node, second);
+      words[at] = column;
+    }
     if (counted) words.push(...this.#counted(count, said, atEnd));
     const fresh = opensNew(this);
     markOpens(link, fresh);
     // A new window is told in words for a screen reader, and shown by the brand's symbol where the use has no icon of its own.
     if (fresh) words.push(...(icon === '' ? [newWindowIcon()] : []), newWindowWords(this));
     this.fillWith(link, words);
+    describeBy(link, second);
+    // The name is the words, fuller ones if given, with what else the link says after them, and not the second line.
+    const spoken = spokenName(this, this.getAttribute('label') ?? '');
+    if (second === undefined && spoken === this.getAttribute('label')) link.removeAttribute('aria-label');
+    else link.setAttribute('aria-label', [spoken, ...(counted ? [new Intl.NumberFormat(this.locale()).format(count), said] : []), ...(fresh ? [this.getAttribute('newwindowlabel') ?? ''] : [])].join(' '));
     const first = this.#watched !== link;
     this.#watched = link;
     this.#mark();

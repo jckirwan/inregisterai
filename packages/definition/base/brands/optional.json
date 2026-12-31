@@ -2502,5 +2502,117 @@
     "least": "0px",
     "most": "999px",
     "step": "1px"
+  },
+  "--controlsize-small": {
+    "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
+    "default": "32px"
+  },
+  "--controlsize-text-small": {
+    "purpose": "The size of the words of a control given controlsize small.",
+    "default": "0.875rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "96px",
+    "step": "1px"
+  },
+  "--controlsize-mark-small": {
+    "purpose": "How wide and tall the box of a control given controlsize small is, when it is a checkbox or a radio.",
+    "default": "16px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-width-small": {
+    "purpose": "How wide the track of a control given controlsize small is, when it is a switch.",
+    "default": "2.25rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-height-small": {
+    "purpose": "How tall the track of a control given controlsize small is, when it is a switch.",
+    "default": "1.25rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-padding-small": {
+    "purpose": "The room to each side of the words of a control given controlsize small, when it is a button or a toggle.",
+    "default": "var(--space-3)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--controlsize-icon-small": {
+    "purpose": "How big a symbol of a control given controlsize small is.",
+    "default": "16px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--controlsize-large": {
+    "purpose": "The height of a control given controlsize large: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
+    "default": "3.25rem"
+  },
+  "--controlsize-text-large": {
+    "purpose": "The size of the words of a control given controlsize large.",
+    "default": "1.125rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "96px",
+    "step": "1px"
+  },
+  "--controlsize-mark-large": {
+    "purpose": "How wide and tall the box of a control given controlsize large is, when it is a checkbox or a radio.",
+    "default": "24px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-width-large": {
+    "purpose": "How wide the track of a control given controlsize large is, when it is a switch.",
+    "default": "3.5rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-height-large": {
+    "purpose": "How tall the track of a control given controlsize large is, when it is a switch.",
+    "default": "1.875rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-padding-large": {
+    "purpose": "The room to each side of the words of a control given controlsize large, when it is a button or a toggle.",
+    "default": "var(--space-5)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--controlsize-icon-large": {
+    "purpose": "How big a symbol of a control given controlsize large is.",
+    "default": "24px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--slider-length": {
+    "purpose": "How long an upright slider is.",
+    "default": "10rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "800px",
+    "step": "8px"
   }
 }

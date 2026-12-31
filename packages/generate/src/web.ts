@@ -26,7 +26,7 @@ import { printStylesheet } from './print.ts';
  */
 /** A property reads a setting by its name. A value that is already a var(...) is left as it is, so it is never wrapped twice. */
 function readOf(value: string): string {
-  return value.startsWith('var(') ? value : `var(${webSettingName(value)})`;
+  return value.startsWith('var(') || value.startsWith('calc(') ? value : `var(${webSettingName(value)})`;
 }
 
 export function webSettingName(name: string): string {
@@ -619,7 +619,7 @@ export function scaleRules(definition: Definition): string {
       for (const step of scale.steps) {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
-        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own))}`);
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own).replaceAll('{step}', String(step)))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
         const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
         const held = ON_CHILDREN.has(setting) ? '>*' : '';

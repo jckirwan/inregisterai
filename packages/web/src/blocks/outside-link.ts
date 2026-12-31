@@ -1,3 +1,4 @@
+import { waitingLink } from './waiting-link.ts';
 import { IrBlock, reflect } from './base.ts';
 import { BARE_SYMBOL, BUTTON_FRAME, BUTTON_LOOK, ICON_FRAMES } from './button.ts';
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
@@ -87,7 +88,7 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round'] as const;
+  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round'] as const;
 
   declare label: string;
   declare href: string;
@@ -192,6 +193,7 @@ export class IrOutsideLink extends IrBlock {
       words.push(...(symbol === undefined ? [] : [symbol]), newWindowWords(this));
     }
     this.fillWith(link, words);
+    waitingLink(this, link);
   }
 
   /** The picture as the link: the anchor round the picture, then the label and the new window words, if any. */

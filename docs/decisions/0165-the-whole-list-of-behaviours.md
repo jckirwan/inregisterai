@@ -126,6 +126,9 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `menubar-role` | A row is a bar of menus |
 | Behaviour `scroll-to-top` | A button goes back to the top of the page |
 | Behaviour `within-count` | A page past the end of a list goes back to the last one |
+| Behaviour `one-track` | Several sliders share one track, filled between ([0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md)) |
+| Behaviour `join-form` | Controls elsewhere on the page belong to a form |
+| Behaviour `send-when-full` | A form is sent when a code is complete |
 | Behaviour `list-files` | Says which files a field holds, so a page can list them ([0186](0186-tables-disclosures-and-file-lists.md)) |
 | Behaviour `unpick-file` | A button takes one chosen file out ([0186](0186-tables-disclosures-and-file-lists.md)) |
 

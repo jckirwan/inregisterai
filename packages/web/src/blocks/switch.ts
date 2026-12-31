@@ -10,7 +10,7 @@ import { IrTick } from './tick.ts';
  * Enter never submits a form from a switch (a switch drawn as a button does not either), and a held or composing Enter does nothing.
  */
 export class IrSwitch extends IrTick {
-  static readonly observedAttributes = ['label', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'size', 'weight', 'leading', 'tracking', 'gap', 'track', 'labelunseen', 'controlplace', 'icon', 'tone'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'value', 'waiting', 'readonly', 'name', 'checked', 'field', 'disabled', 'reason', 'tap', 'controlsize', 'size', 'weight', 'leading', 'tracking', 'gap', 'track', 'labelunseen', 'controlplace', 'icon', 'tone'] as const;
 
   declare label: string;
   declare name: string;
@@ -35,6 +35,12 @@ export class IrSwitch extends IrTick {
 
   protected override dress(input: HTMLInputElement): void {
     input.setAttribute('role', 'switch');
+    // Waiting on something outside (0173): busy, its knob turns, and a press does nothing.
+    const waiting = this.flag('waiting');
+    for (const name of ['aria-busy', 'aria-disabled']) {
+      if (waiting) input.setAttribute(name, 'true');
+      else if (name === 'aria-busy' || !this.flag('disabled')) input.removeAttribute(name);
+    }
     if (this.#keyed.has(input)) return;
     this.#keyed.add(input);
     input.addEventListener('keydown', event => {
