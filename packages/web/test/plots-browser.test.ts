@@ -99,6 +99,43 @@ describe('a plot', () => {
     await page.close();
   }, 120_000);
 
+  test('each kind of series and each other setting draws its own marks', async () => {
+    const page = await pages.open();
+    const count = async (settings: Settings): Promise<Record<string, unknown>> => {
+      await put(page, 'ir-plot', settings);
+      return page.evaluate(() => {
+        const plot = document.querySelector('ir-plot')!;
+        const all = (selector: string): number => plot.querySelectorAll(`[role=application] > svg > ${selector}`).length;
+        return { paths: all('path'), bars: all('rect'), words: [...plot.querySelectorAll('svg text')].map(text => text.textContent) };
+      });
+    };
+    const one = { label: 'Figures', rows: ROWS, x: 'month', nameone: 'Sales', nametwo: 'Costs' };
+    // An area is filled and has an edge; points are marks alone.
+    expect((await count({ ...one, series: [{ value: 'sales', kind: 'area' }, { value: 'costs', kind: 'point' }] }))['bars']).toBe(0);
+    // Stacked bars stand on each other.
+    await put(page, 'ir-plot', { ...one, series: [{ value: 'sales', stack: 'a' }, { value: 'costs', stack: 'a' }] });
+    expect(await page.evaluate(() => new Set([...document.querySelectorAll('ir-plot [role=application] > svg > rect')].map(rect => rect.getAttribute('x'))).size)).toBe(3);
+    // A second axis writes its own figures, as money.
+    expect((await count({ ...one, series: [{ value: 'sales' }, { value: 'costs', kind: 'line', axis: 'end' }], endkind: 'money', endcurrency: 'EUR' }))['words']).toContain('€8.00');
+    // A range starts at another field, and a size from another field grows a point.
+    const heights = async (series: unknown): Promise<number[]> => {
+      await put(page, 'ir-plot', { ...one, series });
+      return page.evaluate(() => [...document.querySelectorAll('ir-plot [role=application] > svg > rect')].map(rect => Number(rect.getAttribute('height'))));
+    };
+    const whole = await heights([{ value: 'sales' }]);
+    const range = await heights([{ value: 'sales', from: 'low' }]);
+    expect(range.every((height, at) => height < whole[at]!)).toBe(true);
+    await put(page, 'ir-plot', { ...one, series: [{ value: 'sales', kind: 'point', size: 'low' }] });
+    expect(await page.locator('ir-plot [role=application] > svg > path[transform*="scale(5)"]').count()).toBe(1);
+    expect(await axeFinds(page)).toEqual([]);
+    // Bare draws no words. A pie has a slice for each row, and months are written for the language.
+    expect((await count({ ...one, bare: 'true', series: [{ value: 'sales', kind: 'line' }] }))['words']).toEqual([]);
+    expect((await count({ ...one, look: 'pie', series: [{ value: 'sales' }] }))['paths']).toBeGreaterThanOrEqual(3);
+    expect((await count({ ...one, rows: [{ month: '2026-01', sales: 2 }], xkind: 'month', series: [{ value: 'sales' }] }))['words']).toContain('Jan 2026');
+    expect(pages.errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+
   test('the keys and the pointer give each row, and Escape takes the note away', async () => {
     for (const lang of ['en', 'ar']) {
       const page = await pages.open({ lang });
