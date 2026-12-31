@@ -225,6 +225,7 @@ export class IrSegmentField extends IrBlock {
     const kept = this.#sends[which];
     if (kept !== undefined) return kept;
     const send = document.createElement('input');
+    send.type = 'date';
     send.tabIndex = -1;
     send.setAttribute('aria-hidden', 'true');
     send.className = 'ir:sr-only';

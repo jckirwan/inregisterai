@@ -23,11 +23,11 @@ const out = join(import.meta.dir, 'out');
 const timesFile = join(import.meta.dir, 'test-times.json');
 const args = process.argv.slice(2);
 
-/** Every test file `bun test` finds: `*.test.ts`, outside node_modules and folders whose name starts with a dot. */
+/** Every test file of this repository: `*.test.ts`, outside node_modules, what a tool wrote to its `out` and folders whose name starts with a dot. */
 export function testFiles(): string[] {
   const files: string[] = [];
   for (const path of new Bun.Glob('**/*.test.ts').scanSync({ cwd: root, dot: false })) {
-    if (path.split('/').includes('node_modules')) continue;
+    if (path.split('/').some(folder => folder === 'node_modules' || folder === 'out')) continue;
     files.push(path);
   }
   return files.sort();
