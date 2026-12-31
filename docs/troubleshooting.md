@@ -143,6 +143,11 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR350 | `The local value "picked" of "picker-row" is not written as a shape and a start: it has "type" and "initial" and no "shape".` | Write it as `"local": { "picked": { "shape": "boolean", "start": false } }`. `type` and `initial` are how other tools write state; a local value has a `shape`, a `start` and, if you like, a `purpose` |
 | IR351 | `The outlet "panels" in "keyed-box" picks by "props.chosen", which is not an item of a list around it.` Or the `pick` is a fixed value, not a bind | Put the outlet inside an `each` and pick by the item's key: `{ "outlet": "panels", "pick": "@item.key" }`. Each item then draws only the blocks the page keyed to it. See [0057](decisions/0057-keyed-outlets-one-owner-for-a-choice-and-grouped-sidebars.md) |
 | IR352 | `A block in the "panels" slot of "accordion" in "faq-box" has no item key, so "accordion" never draws it.` Or its key is a bind, or it repeats with `each` | Write `"key": "<item key>"` in plain words on each block placed in that slot, such as `"key": "billing"` for the section whose key is `billing`. Several blocks may share a key; they are drawn in the order written |
+| IR358 | A local value starts with a bind, such as `"@props.start"`. A start is plain data, so the words would be drawn | Give `start` a plain value, and read the setting where the value is used, with `or` and `else` |
+| IR359 | A block hands settings on to the blocks inside it in more ways, or deeper, than the check follows | Split the block, or hand a whole group on as one setting |
+| IR360 | `equals`, `match` or `holds` compares a value with one of another kind, such as `"404"` with the number 404, so it is never true | Write the value as the kind it holds: `404`, not `"404"` |
+| IR361 | A warning: `roving-focus` sits over controls inside a row or card, which the arrow keys do not reach | Place the controls straight in that part, or group them with `option-group` |
+| IR362 | An edit of a list in `sets` (`$put`, `$change`, `$drop`) is not written as one, or its list is not a list of groups with a `key` | Write one edit, on a list whose items have a `key`, and give a `$put` every field an item needs |
 | IR310 | A bind passes through a helper that does not exist | Use a helper the product ships: see [the helpers reference](reference/helpers.md) |
 | IR311 | What a bind hands a helper does not fit what the helper takes, or an arg is missing or extra. Also what `toggled`, `added` or `with-field` puts into a value does not fit that value: `What is handed to the helper "with-field" does not fit "local.person": "to" must be integer, but is string.` | Match the helper's `takes`, and hand over a value of the shape the list or group already holds. For `with-field`, name a field the group has |
 | IR312, IR313 | A helper has no worked cases, or a case does not fit its own shapes | Give each helper at least one case that fits |
@@ -167,7 +172,8 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 |---|---|---|
 | IR401 | Part of a page arranges blocks exactly as an existing composition does | Use that composition |
 | IR402 | The same, nearly | Use it, or say why it differs with `distinctFrom` on the card |
-| IR403 | Two compositions have matching bodies | Keep one and use it in both places |
+| IR403 | Two compositions have matching bodies. A warning when either card says `"own": true` | Keep one and use it in both places, or mark a site's own block `"own": true` |
+| IR404 | A card's `distinctFrom` is not a list of `{ "name", "reason" }`, or `own` is not true or false | Write `distinctFrom` as a list, even for one entry, and `own` as `true` or `false` |
 
 ### Brands (IR5xx)
 

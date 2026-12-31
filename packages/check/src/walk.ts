@@ -388,6 +388,7 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
     return undefined;
   }
   const value = resolved.ok && !isOpen(resolved.schema) ? resolved.schema : undefined;
+  if (value !== undefined) checkSameKind(bind, value, where, out);
   checkHelperArgs(scope, bind, bind.via, helper.takes, value, where, out);
   if (value !== undefined) checkKept(scope, bind, value, where, out);
   if (helper.value !== undefined && value !== undefined && !(helper.orGroup === true && value.type === 'object')) {
@@ -404,6 +405,37 @@ export function bindShape(scope: Scope, bind: Bind, where: string, out: Problem[
     }
   }
   return helperGives(scope, bind, helper, value);
+}
+
+/** The helpers that compare their value, or each of its items, with one handed to them, and take nothing but the very same. */
+const COMPARES: Readonly<Record<string, { readonly arg: string; readonly items?: true }>> = { equals: { arg: 'to' }, match: { arg: 'to' }, holds: { arg: 'item', items: true } };
+
+/**
+ * IR360: a comparison with a value of another kind, such as the words "404" against the number 404, is never true, so what
+ * it shows never shows.
+ */
+function checkSameKind(bind: Bind, value: Schema, where: string, out: Problem[]): void {
+  const compares = ownValue(COMPARES, bind.via ?? '');
+  if (compares === undefined) return;
+  const against = ownValue(bind.args, compares.arg);
+  if (typeof against !== 'string' && typeof against !== 'number' && typeof against !== 'boolean') return;
+  const held = compares.items === true ? value.items : value;
+  if (held === undefined) return;
+  const listed = held.enum;
+  const never =
+    listed !== undefined
+      ? !listed.includes(against) && listed.some(one => String(one) === String(against))
+      : (held.type === 'number' || held.type === 'integer' ? 'number' : held.type === 'string' || held.type === 'boolean' ? held.type : typeof against) !== typeof against;
+  if (!never) return;
+  const right = listed?.find(one => String(one) === String(against)) ?? (held.type === 'string' ? String(against) : held.type === 'boolean' ? String(against) === 'true' : Number(against));
+  out.push(
+    error(
+      'IR360',
+      `"${bind.$bind}" is compared by "${String(bind.via)}" with ${JSON.stringify(against)}, but it holds ${shapeWord(listed === undefined ? held : { type: typeof right as 'string' | 'number' | 'boolean' })}, so the two are never the same.`,
+      `${where}.args.${compares.arg}`,
+      typeof right === 'number' && Number.isNaN(right) ? `Compare it with ${shapeWord(held)}.` : `Write ${JSON.stringify(right)} in place of ${JSON.stringify(against)}.`,
+    ),
+  );
 }
 
 /** A shape in a word or two, for a message: "a list", "a number". */

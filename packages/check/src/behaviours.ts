@@ -126,6 +126,15 @@ function partsByHandle(card: Card): ReadonlyMap<string, CompositionNode> {
   return found;
 }
 
+const LOOPS_PROPS = new WeakMap<Card, boolean>();
+
+/** Whether a loop on the card is called `props`, so a path starting so may be its item. Worked out once for each card. */
+function namesALoopProps(card: Card): boolean {
+  let found = LOOPS_PROPS.get(card);
+  if (found === undefined) LOOPS_PROPS.set(card, (found = [...nodesOf(card.composition ?? [])].some(one => one.as === 'props')));
+  return found;
+}
+
 /** The handle a bind points at, as `handle.<name>`. */
 const handleIn = (value: unknown): string | undefined => (isBind(value) && value.$bind.startsWith('handle.') && !isShaped(value) ? value.$bind.slice('handle.'.length) : undefined);
 
@@ -441,7 +450,9 @@ function checkNeeds(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour:
     const setsFalse = isBind(value) && falseSetters(definition, card).has(value.$bind);
     // A value the page passes in is the page's to set back. A press inside that raises one of the composition's own events asks
     // the page to, as a toast's close button does (#226).
-    const asksPage = isBind(value) && value.$bind.startsWith('props.') && card.kind === 'composition' && card.level !== 'page' && [...nodesOf([node])].some(one => one !== node && stepsOf(one.on?.['press']).some(ref => typeof ref === 'object' && ref !== null && 'raise' in ref && ownValue(card.events, ref.raise) !== undefined));
+    // One of a list the page keeps is put away by the page taking it out of the list (0187), so it is on for as long as it is drawn.
+    const listed = value === true && isBind(node.each) && node.each.$bind.startsWith('props.');
+    const asksPage = (listed || (isBind(value) && value.$bind.startsWith('props.') && !namesALoopProps(card))) && card.kind === 'composition' && card.level !== 'page' && [...nodesOf([node])].some(one => one !== node && stepsOf(one.on?.['press']).some(ref => typeof ref === 'object' && ref !== null && 'raise' in ref && ownValue(card.events, ref.raise) !== undefined));
     if (!dismissed && !setsFalse && !asksPage) {
       out.push(
         error(

@@ -17,6 +17,8 @@ import type { Card, Scope } from './walk.ts';
  * IR148 a second overlay that is not marked stacking is opened from inside an open overlay, where the check can see it: the
  *       stack would refuse it
  * IR149 an overlay has neither a `label` nor a `labelledby` that points at a handle, so a screen reader has no name for it
+ * IR358 (binding area) a local value starts with what reads as a bind, such as "@props.start": a start is plain data, and it
+ *       would be drawn as those words
  * IR350 (binding area) a local value is not written as `{ "shape": ..., "start": ... }`, such as one written with `type` and
  *       `initial` as state is: the check refuses it with the form to use, and reads nothing else from it
  * IR309 (binding area) a local value is read or set that the card does not declare, a page sets one, a set names something
@@ -45,9 +47,29 @@ function checkLocalCard(card: Card, out: Problem[]): void {
       out.push(error('IR350', `The local value "${name}" of "${card.name}" is not written as a shape and a start: ${form}.`, at, `Write it as "local": { "${name}": { "shape": "boolean", "start": false } }, with "shape" the kind of value and "start" the value it starts at. "type" and "initial" are not read.`));
       continue;
     }
+    const bound = bindIn(local.start);
+    if (bound !== undefined) {
+      out.push(error('IR358', `The local value "${name}" of "${card.name}" starts with "${bound}", which is a bind. A start is plain data, so those words would be drawn.`, `${at}.start`, `A value has one owner: the page or the card. To start from a setting, read it where the value is used, such as "@local.${name}" passed through "or" with "else": "@props.<setting>", and give "start" an empty value of the shape.`));
+      continue;
+    }
     const issues = validate(local.start, local.shape as Schema, `local.${name}`);
     if (issues.length > 0) out.push(error('IR309', `The local value "${name}" of "${card.name}" does not start at a value of its shape: ${plainIssues(issues)}.`, `${at}.start`, `Give "start" a value of the shape, such as ${JSON.stringify(sample(local.shape))}.`));
   }
+}
+
+/** The names a path may start with. Words that merely begin with "@", such as a name on a social site, are plain data. */
+const BIND_AS_WORDS = /^@(props|text|content|data|state|local|event|status|address|constraint|open|overlays|slots|handle)\./;
+
+/** The first bind written anywhere in a start, in the short or the long form. */
+function bindIn(value: unknown): string | undefined {
+  if (typeof value === 'string') return BIND_AS_WORDS.test(value) ? value : undefined;
+  if (typeof value !== 'object' || value === null) return undefined;
+  if (isBind(value)) return `@${value.$bind}`;
+  for (const inner of Object.values(value)) {
+    const found = bindIn(inner);
+    if (found !== undefined) return found;
+  }
+  return undefined;
 }
 
 /** What is wrong with the form of a local value, or nothing when it is a shape and a start. */

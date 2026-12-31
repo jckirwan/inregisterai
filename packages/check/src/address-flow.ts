@@ -435,8 +435,10 @@ export function traceValues(definition: Definition): Trace {
       if (head === 'text') return env.text ?? NONE;
       return NONE;
     };
-    // Content and words are the definition's own, so a label about passwords is not a password.
-    const secret = head !== 'content' && head !== 'text' && head !== 'handle' && readsAsSecret(inside === '' ? head : inside);
+    // Content and words are the definition's own, so a label about passwords is not a password. A loop's name is read first, as
+    // the drawer reads it, so a list item called `content` is the list's item.
+    const own = !Object.hasOwn(env.vars, head) && (head === 'content' || head === 'text' || head === 'handle');
+    const secret = !own && readsAsSecret(inside === '' ? head : inside);
     return union(read(), secret ? marked('secret', `"@${path}", which reads as a secret`) : NONE);
   };
 
@@ -446,6 +448,8 @@ export function traceValues(definition: Definition): Trace {
     if (!isBind(value)) return [];
     if ('via' in value) return null;
     const [head = '', ...rest] = value.$bind.split('.');
+    // What a loop's item says is not worked out, whatever the loop is called.
+    if (Object.hasOwn(env.vars, head)) return null;
     if (head === 'props' && rest.length === 1) return env.settings?.[rest[0] as string] ?? (Object.hasOwn(env.settings ?? {}, rest[0] as string) ? null : []);
     if (head === 'state') return shapeWords(ownValue(slices, rest[0] ?? '')?.shape, rest.slice(1));
     return null;

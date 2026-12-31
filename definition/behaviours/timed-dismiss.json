@@ -1,11 +1,13 @@
 {
   "name": "timed-dismiss",
   "kind": "behaviour",
-  "purpose": "Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button.",
+  "purpose": "Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. stay gives it longer, by a named step, or until it is closed; of, when it changes, begins the time again.",
   "aliases": ["auto-dismiss", "auto-hide", "timeout-dismiss"],
   "targets": { "web": "../../packages/web/src/behaviours/timed-dismiss.ts" },
   "reads": {
-    "active": { "type": "boolean", "required": true, "description": "Whether the atom is shown, and its clock running." }
+    "active": { "type": "boolean", "required": true, "description": "Whether the atom is shown, and its clock running." },
+    "stay": { "type": "string", "enum": ["normal", "long", "longer", "until-closed"], "description": "How long it stays: the brand's --notice-time, twice it, three times it, or until it is closed. Left out, normal." },
+    "of": { "type": "string", "description": "What is being read, such as the message. When it changes, the time begins again." }
   },
   "raises": { "dismiss": { "reason": "string" } },
   "gestures": ["hover"],

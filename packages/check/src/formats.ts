@@ -1,9 +1,12 @@
-import { childLists, FORMATS, isBind, isPage, parseResponsive } from '@inregister/definition';
+import { childLists, FORMATS, isBind, isPage, ownValue, parseResponsive } from '@inregister/definition';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { isSitePath } from '@inregister/definition/address';
-import { error, quoteList } from './problem.ts';
+import { error, problemList, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { feedsFor } from './feeds.ts';
+import { valuesAt } from './pictures.ts';
 import { changedBy, changingSettings } from './setters.ts';
+import { walkCard } from './walk.ts';
 import type { Card, Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
 
@@ -160,8 +163,10 @@ export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
     const value = visit.node.props?.[name];
     if (value === undefined) continue;
     const path = isBind(value) ? value.$bind : '';
-    if (path.startsWith('props.')) continue;
-    const kept = /^(?:local|state)\./.test(path);
+    // A loop's name is read first, so `props`, `local` or `state` under one is the list's item.
+    const looped = Object.hasOwn(visit.scope.loops, path.split('.')[0] ?? '');
+    if (!looped && path.startsWith('props.')) continue;
+    const kept = !looped && /^(?:local|state)\./.test(path);
     if (kept && changes(changedBy(visit.definition, visit.card), path)) continue;
     const set = path.startsWith('state.') ? `Run an action that sets "${path.slice('state.'.length)}"` : `Set "${path}"`;
     out.push(
@@ -181,6 +186,31 @@ export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
 function changes(changed: ReadonlySet<string>, path: string): boolean {
   const parts = path.split('.');
   return parts.some((_, index) => index > 0 && changed.has(parts.slice(0, index + 1).join('.')));
+}
+
+/**
+ * IR122 and IR124 where a card takes a count of columns as plain words and hands them to a setting that reads columns: the
+ * words are written at the use of the card, so they are read there.
+ */
+export function checkHandedColumns(definition: Definition): Problem[] {
+  const out = problemList();
+  const feedsOf = feedsFor(definition, (block, name) => ownValue(block.props?.properties, name)?.format === 'columns', out);
+  for (const card of Object.values(definition.entries)) {
+    walkCard(definition, card, visit => {
+      const used = visit.node.use === undefined ? undefined : ownValue(definition.entries, visit.node.use);
+      if (used === undefined || isPage(used)) return;
+      for (const feed of feedsOf(used)) {
+        const [name = '', ...rest] = feed.path;
+        const wanted = ownValue(used.props?.properties, name);
+        // A card setting with the format of its own is read with the card's own settings.
+        if (wanted === undefined || (rest.length === 0 && wanted.format === 'columns')) continue;
+        for (const found of valuesAt(ownValue(visit.node.props, name), rest)) {
+          checkLiteralFormat(visit, used, name, found.value, { type: 'string', format: 'columns' }, out);
+        }
+      }
+    });
+  }
+  return out;
 }
 
 /** Checks that every format on a card's own settings is one the check knows, and sits on a string. */
