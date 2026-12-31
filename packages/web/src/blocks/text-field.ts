@@ -261,7 +261,7 @@ export class IrTextField extends IrBlock {
   }
 
   /** What the page put at the ends of a field that has lost its label, kept for when it has one again. */
-  #away: Element[] = [];
+  readonly #away: Element[] = [];
 
   protected override update(): void {
     const expands = this.flag('expands');
@@ -277,14 +277,16 @@ export class IrTextField extends IrBlock {
       // Out of its box first, so the same input goes back, and what the page put at its ends with it, when the words do.
       const ends = [...held(this, 'start'), ...held(this, 'end')];
       if (this.#input !== undefined) this.#box?.unframe(this, this.#input);
-      if (ends.length > 0) this.#away = ends;
+      this.#away.push(...ends);
       this.replaceChildren();
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
-    if (this.#away.length > 0 && this.#label !== undefined && this.#input !== undefined) this.append(this.#label, this.#input, ...this.#away);
-    this.#away = [];
+    if (this.#away.length > 0) {
+      if (this.#label !== undefined && this.#input !== undefined) this.append(this.#label, this.#input);
+      this.append(...this.#away.splice(0));
+    }
 
     const boxed = held(this, 'start').length + held(this, 'end').length > 0;
     // What the page shows later goes in the box too.

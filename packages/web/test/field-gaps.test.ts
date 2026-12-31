@@ -73,6 +73,17 @@ describe('a field and what stands at its ends', () => {
     }
   });
 
+  test('keeps both ends when one comes while the label is away', async () => {
+    await open(`const field = block('text-field', { label: 'Price', field: 'price' }, [block('text', { text: 'EUR' }, [], 'start')]); show(field);
+      field.setAttribute('label', ''); field.append(block('text', { text: 'each' }, [], 'end')); field.setAttribute('placeholder', 'Any'); field.setAttribute('label', 'Price');`);
+    expect(await read<string[]>(`[...document.querySelectorAll('[data-ir-affix]')].map(one => one.textContent)`)).toEqual(['EUR', 'each']);
+  });
+
+  test('draws its ends when it had no label at first', async () => {
+    await open(`const field = block('text-field', { label: '', field: 'price' }, [block('text', { text: 'EUR' }, [], 'start')]); show(field); field.setAttribute('label', 'Price');`);
+    expect(await read<unknown>(`[document.querySelector('label')?.textContent, ...[...document.querySelectorAll('[data-ir-affix]')].map(one => one.textContent)]`)).toEqual(['Price', 'EUR', '']);
+  });
+
   test('leaves a press on a row in an end to the row, and takes a press on an icon', async () => {
     await open(`const row = document.createElement('div'); row.setAttribute('role', 'option'); row.textContent = 'Ex'; row.id = 'row';
       row.dataset.irSlot = 'start';
