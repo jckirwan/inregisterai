@@ -103,9 +103,41 @@ export class IrSchedule extends IrBlock {
       this.#given = held;
       this.#changed.clear();
     }
+    // What a server drew: the events are handed over, and are not in the HTML, so a grid with some is left as it is until they come.
+    const server = this.#own.size === 0 ? this.querySelector<HTMLElement>(':scope > [data-ir-part]') !== null : false;
+    if (server && !this.events && this.querySelector('[data-ir-event][role="button"]') !== null) return;
     this.#listen();
-    this.#paintGrid(label);
+    if (server) this.#take(label);
+    else this.#paintGrid(label);
     this.watchChildren(() => this.#showTools());
+  }
+
+  /**
+   * Over what a server drew, the grid is drawn off the page first (0170). Each of its two parts that is just what was drawn is
+   * kept, so focus stays in it, and the new one takes the place of any other. What is not the grid's or the page's goes.
+   */
+  #take(label: string): void {
+    const drawn = document.createElement('div');
+    const there = [...this.querySelectorAll<HTMLElement>(':scope > [data-ir-part]')];
+    this.#paintGrid(label, drawn);
+    const focus = this.contains(document.activeElement) ? (document.activeElement as HTMLElement) : undefined;
+    const slots = this.querySelector(':scope > [data-ir-slot]');
+    for (const made of [...drawn.children] as HTMLElement[]) {
+      const mark = made.dataset['irPart']!;
+      const old = there.find(part => part.dataset['irPart'] === mark);
+      const keep = old?.isEqualNode(made) === true ? old : made;
+      this.#own.set(mark, keep);
+      // One that stays is not moved, so it keeps the focus and nothing on the page changes.
+      if (old === undefined) this.insertBefore(keep, slots);
+      else if (keep !== old) old.replaceWith(keep);
+    }
+    for (const node of [...this.childNodes]) {
+      const own = node instanceof Element && (this.#own.get(node.getAttribute('data-ir-part') ?? '') === node || node.hasAttribute('data-ir-slot') || node.hasAttribute('data-ir-reason'));
+      // A comment shows nothing, and a framework may keep its place with one.
+      if (!own && node.nodeType !== 8) node.remove();
+    }
+    if (focus !== undefined && !focus.isConnected) this.#refocus(focus);
+    this.#showTools();
   }
 
   #listen(): void {
@@ -160,7 +192,7 @@ export class IrSchedule extends IrBlock {
   }
 
   /** The head, the columns and the events. Every part is kept from draw to draw, so focus stays where it was. */
-  #paintGrid(label: string): void {
+  #paintGrid(label: string, root: HTMLElement = this): void {
     const columns = this.#columns();
     const [from, to] = this.#hours();
     const step = this.#minutes();
@@ -176,17 +208,17 @@ export class IrSchedule extends IrBlock {
       }
       return found as HTMLElementTagNameMap[K];
     };
-    const head = part(this, 'div', 'head');
+    const head = part(root, 'div', 'head');
     head.className = 'ir:flex ir:w-full ir:gap-ir-1';
     head.setAttribute('aria-hidden', 'true');
     this.fillWith(head, ['', ...columns.map(column => column.name)].map((name, at) => {
       const cell = document.createElement('div');
       cell.className = at === 0 ? 'ir:shrink-0' : 'ir:min-w-0 ir:text-center ir:ir-clamp-1';
       cell.style.setProperty(at === 0 ? 'inline-size' : 'flex', at === 0 ? '4.5em' : '1 1 0');
-      cell.textContent = name;
+      if (name !== '') cell.textContent = name;
       return cell;
     }));
-    const body = part(this, 'div', 'body');
+    const body = part(root, 'div', 'body');
     body.className = 'ir:flex ir:w-full ir:gap-ir-1';
     body.setAttribute('role', 'application');
     body.setAttribute('aria-label', label);
@@ -264,8 +296,9 @@ export class IrSchedule extends IrBlock {
       tiles.forEach((tile, index) => box.children[index] !== tile && box.insertBefore(tile, box.children[index] ?? null));
     });
     this.#paintCursor(body, columns, percent);
-    this.#roam();
+    this.#roam(root);
     this.#showTools();
+    if (root !== this) return;
     if (focus !== undefined && focus.isConnected === false) this.#refocus(focus);
     else if (focus !== undefined && document.activeElement !== focus) focus.focus({ preventScroll: true });
   }
@@ -312,14 +345,14 @@ export class IrSchedule extends IrBlock {
   }
 
   /** The events in the order the arrows take them: a column at a time, earliest first. */
-  #tiles(): readonly HTMLElement[] {
-    return [...this.querySelectorAll<HTMLElement>('[data-ir-event]')];
+  #tiles(root: ParentNode = this): readonly HTMLElement[] {
+    return [...root.querySelectorAll<HTMLElement>('[data-ir-event]')];
   }
 
   /** One stop for Tab: the event last moved to, the first one, or the free time when there is none. */
-  #roam(): void {
-    const tiles = this.#tiles();
-    const cursor = this.querySelector<HTMLElement>('[data-ir-cursor]');
+  #roam(root: ParentNode = this): void {
+    const tiles = this.#tiles(root);
+    const cursor = root.querySelector<HTMLElement>('[data-ir-cursor]');
     const held = this.#stop === '' ? cursor : tiles.find(tile => tile.dataset['irEvent'] === this.#stop);
     const stop = held ?? tiles[0] ?? cursor;
     for (const item of [...tiles, ...(cursor === null ? [] : [cursor])]) item.tabIndex = item === stop ? 0 : -1;

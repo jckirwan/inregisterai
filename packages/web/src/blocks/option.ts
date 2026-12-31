@@ -76,25 +76,27 @@ export class IrOption extends IrBlock {
     const typed = listed ? (this.getAttribute('data-ir-typed') ?? '') : '';
     const description = this.getAttribute('description') ?? '';
     // The words are made once and kept; only what is inside them changes (0053, answer 1).
+    let server: HTMLSpanElement | null = null;
     if (this.#words === undefined) {
-      // One drawn on a server holds its words, its icon and its tick already (issue 421).
-      this.#words = this.querySelector<HTMLSpanElement>(':scope > span:not([data-ir-icon], [data-ir-reason])') ?? document.createElement('span');
+      // One drawn on a server holds its words, its icon and its tick already (issue 421). The words are drawn anew, and the
+      // server's are kept only when they are the same, so what was changed in them does not stay (0170).
+      server = this.querySelector<HTMLSpanElement>(':scope > span:not([data-ir-icon], [data-ir-reason])');
+      this.#words = document.createElement('span');
       this.#words.className = 'ir:min-w-0 ir:flex-1';
-      this.#lead = this.querySelector<HTMLElement>(':scope > [data-ir-lead]') ?? undefined;
-      this.#tick = this.querySelector<HTMLElement>(':scope > [data-ir-icon]:not([data-ir-lead])') ?? undefined;
+      const lead = this.querySelector<HTMLElement>(':scope > [data-ir-lead]');
+      if (lead !== null) this.#lead = asMade(lead, leadIcon(lead.getAttribute('data-ir-icon') ?? ''));
+      const tick = this.querySelector<HTMLElement>(':scope > [data-ir-icon]:not([data-ir-lead])');
+      if (tick !== null) this.#tick = asMade(tick, drawIcon('check'));
     }
-    const words = this.#words;
-    if (words.parentElement !== this) this.prepend(words);
+    let words = this.#words;
+    if (server === null && words.parentElement !== this) this.prepend(words);
     const icon = this.getAttribute('icon') ?? '';
-    if (this.#lead !== undefined && this.#lead.getAttribute('data-ir-icon') !== icon) {
+    if (this.#lead !== undefined && (icon === '' || this.#lead.getAttribute('data-ir-icon') !== icon)) {
       this.#lead.remove();
       this.#lead = undefined;
     }
-    if (icon !== '' && this.#lead === undefined) {
-      this.#lead = drawIcon(icon);
-      this.#lead.dataset['irLead'] = '';
-    }
-    if (this.#lead !== undefined && this.#lead.nextSibling !== words) this.insertBefore(this.#lead, words);
+    if (icon !== '' && this.#lead === undefined) this.#lead = leadIcon(icon);
+    if (this.#lead !== undefined && this.#lead.nextSibling !== (server ?? words)) this.insertBefore(this.#lead, server ?? words);
     const key = JSON.stringify([label, typed, description]);
     if (key !== this.#drawn) {
       this.#drawn = key;
@@ -114,6 +116,8 @@ export class IrOption extends IrBlock {
       }
       words.replaceChildren(...shown);
     }
+    if (server?.isEqualNode(words) === true) words = this.#words = server;
+    else server?.replaceWith(words);
     const picked = this.getAttribute('data-ir-picked');
     const chosen = listed && (picked === null ? this.hasAttribute('data-ir-chosen') : picked === 'true');
     if (chosen && this.#tick === undefined) this.#tick = drawIcon('check');
@@ -123,3 +127,17 @@ export class IrOption extends IrBlock {
 }
 
 reflect(IrOption);
+
+/** The icon that stands before the words. */
+function leadIcon(name: string): HTMLElement {
+  const icon = drawIcon(name);
+  icon.dataset['irLead'] = '';
+  return icon;
+}
+
+/** A part a server drew, kept when it is just the one made now, and else replaced by it (0170). */
+function asMade(server: HTMLElement, made: HTMLElement): HTMLElement {
+  if (server.isEqualNode(made)) return server;
+  server.replaceWith(made);
+  return made;
+}

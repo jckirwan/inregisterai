@@ -68,6 +68,8 @@ export class IrDisclosure extends IrBlock {
       details.append(summary, body);
     } else {
       drawn.querySelector(':scope > summary')?.replaceWith(summary);
+      only(drawn, summary, drawn.querySelector(':scope > div'), BODY);
+      only(this, drawn);
       this.#applied = this.getAttribute('open');
     }
     // The person opening or closing it is the new setting, and the page hears of it.
@@ -103,13 +105,18 @@ export class IrDisclosure extends IrBlock {
       button.type = 'button';
       button.className = PRESS;
       button.append(words, arrow);
-      body.id = body.id === '' ? nextId('ir-disclosure') : body.id;
+      // Only an id a disclosure gives itself: another would tie the button to something else on the page.
+      body.id = /ir-disclosure-\d+$/.test(body.id) ? body.id : nextId('ir-disclosure');
       button.setAttribute('aria-controls', body.id);
       if (drawn === undefined) {
         body.append(...this.childNodes);
         box.append(body);
       } else {
-        drawn.querySelector(':scope > :is(h2, h3, h4)')?.remove();
+        // The heading is made anew, so only the body stays, saying nothing but what is written here.
+        only(drawn, body);
+        bare(body);
+        only(this, drawn);
+        drawn.removeAttribute('data-open');
         this.#applied = this.getAttribute('open');
       }
       button.addEventListener('click', () => this.#turn(!this.#isOpen()));
@@ -118,7 +125,8 @@ export class IrDisclosure extends IrBlock {
       this.#words = words;
       this.#button = button;
       this.#body = body;
-      this.#open = drawn?.hasAttribute('data-open') ?? false;
+      // Drawn on a server, it is open as its setting says: a button does nothing before it wakes.
+      this.#open = drawn !== undefined && this.flag('open');
     }
     let heading = this.#button!.parentElement;
     if (heading?.localName !== `h${rank}`) {
@@ -219,3 +227,22 @@ function lines(words: string, detail: string, icon: string): Node[] {
 }
 
 reflect(IrDisclosure);
+
+/** Takes off what a server's element says but its `id`: the rest is written again as it is drawn. */
+function bare(element: Element): void {
+  for (const name of element.getAttributeNames()) if (name !== 'id') element.removeAttribute(name);
+}
+
+/**
+ * Takes out of a server's element all but what it is drawn with: `first`, and `second` when it has one, which is given its class
+ * and nothing else (0170). Why it is off is the base's, and it looks after it.
+ */
+function only(holder: Element, first: Element, second: Element | null = null, look = ''): void {
+  for (const node of [...holder.childNodes]) {
+    if (node !== first && node !== second && !(node instanceof Element && node.hasAttribute('data-ir-reason'))) node.remove();
+  }
+  if (second === null) return;
+  bare(second);
+  second.removeAttribute('id');
+  second.className = look;
+}

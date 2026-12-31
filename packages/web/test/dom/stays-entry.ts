@@ -94,9 +94,13 @@ function readOut(atom: Element): string[] {
   return lines;
 }
 /** An id the platform made up differs from one drawing to the next. */
-const steady = (line: string): string => (/ (?:id|for|list|name|aria-(?:labelledby|describedby|controls))=/.test(line) ? line.replace(/(?:\bzq_)?ir-[a-z-]+-\d+\b/g, 'ir-id') : line);
+const steady = (line: string): string => (/ (?:id|for|list|name|aria-(?:labelledby|describedby|controls))=|url\(#/.test(line) ? line.replace(/(?:\bzq_)?ir-[a-z-]+-\d+\b/g, 'ir-id') : line);
 
-const settle = (): Promise<unknown> => new Promise(resolve => setTimeout(resolve, 0));
+/** A plot draws again at its box's size when the browser next lays the page out, so a page with one waits for that. */
+const settle = async (): Promise<void> => {
+  await new Promise(resolve => setTimeout(resolve, 0));
+  if (document.querySelector('ir-plot') !== null) for (let frame = 0; frame < 2; frame += 1) await new Promise(resolve => requestAnimationFrame(resolve));
+};
 const cards = Object.values(definition.entries as unknown as Record<string, BlockCard>);
 
 Object.assign(window, {

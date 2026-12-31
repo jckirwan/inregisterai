@@ -450,6 +450,9 @@ export class IrTable extends IrBlock {
     write(box, 'role', 'region');
     write(box, 'aria-labelledby', `${this.#own}-caption`);
     table.tHead?.lastElementChild?.removeAttribute('class');
+    // The rows of the head and the foot take no class of their own, and a column's head runs over its own column alone.
+    for (const cell of table.tHead?.lastElementChild?.children ?? []) cell.removeAttribute('colspan');
+    for (const row of table.tFoot?.children ?? []) row.removeAttribute('class');
     // Which way a column is sorted is this table's to take off, though a server wrote it.
     for (const cell of table.tHead?.querySelectorAll('[aria-sort]') ?? []) this.#marked.add(cell);
     this.#header = table.tHead ?? undefined;
