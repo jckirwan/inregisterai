@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool compared a status code, listed as numbers, with the words \"404\". The two are never the same, so the message never showed.",
+  "entries": [
+    {
+      "name": "missing-note",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Says that a thing is missing.",
+      "props": { "code": "200 | 404" },
+      "text": { "note": { "shape": "plain", "required": true, "purpose": "What to say." } },
+      "composition": [{ "text": { "text": "@text.note", "when": { "@props.code": "equals", "to": "404" } } }]
+    }
+  ]
+}

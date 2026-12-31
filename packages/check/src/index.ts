@@ -11,6 +11,7 @@ import { checkConstraints } from './constraints.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
 import { checkPictures } from './pictures.ts';
+import { checkHandedColumns } from './formats.ts';
 import { checkRichText } from './rich-text.ts';
 import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
@@ -80,6 +81,7 @@ export const RULES: readonly Rule[] = [
   { run: checkRegistry },
   { run: assetProblems, readsBrands: true },
   { run: checkPictures },
+  { run: checkHandedColumns },
   { run: checkRichText },
 ];
 

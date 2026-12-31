@@ -635,6 +635,8 @@ export interface BlockCard {
   /** Present when kind is "composition". */
   readonly composition?: readonly CompositionNode[];
   readonly distinctFrom?: readonly DistinctFrom[];
+  /** `true` for a block that is a site's own (0188): the check warns, and does not refuse, when it is nearly another (IR403). */
+  readonly own?: boolean;
   /** Other names people search for, such as "modal" for "dialog". None may be a name or an alias already in use. */
   readonly aliases?: readonly string[];
   /**

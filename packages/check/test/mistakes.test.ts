@@ -391,6 +391,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Declared with type and initial, as state is: refused, not a crash.
   'local-in-the-wrong-form.json': ['IR350'],
   // One of two settings, and a fold within a container (0055).
+  // What the check says and the page draws agree.
+  'distinct-from-not-a-list.json': ['IR404'],
+  'local-start-is-a-bind.json': ['IR358'],
+  'equals-another-kind.json': ['IR360'],
   'announce-with-nothing-to-say.json': ['IR170'],
   'mark-current-twice.json': ['IR171'],
   'fold-with-no-container.json': ['IR172'],

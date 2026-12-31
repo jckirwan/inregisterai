@@ -16,6 +16,9 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `recomposed-pricing.json` | A page rebuilds the pricing table from small blocks | IR402 |
 | `typed-in-words.json` | A page has words typed straight in | IR201 |
 | `missing-spanish.json` | A new word exists in English only, not in Spanish or French | IR210 |
+| `distinct-from-not-a-list.json` | A card writes one `distinctFrom` entry without the brackets | IR404 |
+| `local-start-is-a-bind.json` | A card's local value starts with a bind, which would be drawn as words | IR358 |
+| `equals-another-kind.json` | A status code listed as numbers is compared with the words "404" | IR360 |
 | `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `toned-button-on-a-dark-fill.json` | A brand makes its second button dark, and a button there names a tone that cannot be read on it | IR528 |

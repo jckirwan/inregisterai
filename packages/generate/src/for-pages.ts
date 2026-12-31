@@ -21,7 +21,7 @@ function undescribed(value: unknown): unknown {
 }
 
 /** What a card says for people and tools. */
-const CARD_NOTES: ReadonlySet<string> = new Set(['file', 'purpose', 'aliases', 'distinctFrom', 'together', 'drag', 'alsoMakes', 'madeFrom', 'builtOn', 'remakes', 'targets']);
+const CARD_NOTES: ReadonlySet<string> = new Set(['file', 'purpose', 'aliases', 'distinctFrom', 'own', 'together', 'drag', 'alsoMakes', 'madeFrom', 'builtOn', 'remakes', 'targets']);
 
 /** Each word or local value of a card, without its own `purpose`. One level only: further in, `purpose` may be a field's name. */
 const unsaid = (all: unknown, change: (value: Plain) => Plain = value => value): unknown =>
