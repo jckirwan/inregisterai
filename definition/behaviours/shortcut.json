@@ -21,7 +21,7 @@
     "keys": {
       "type": "string",
       "required": true,
-      "description": "The keys, joined by \"+\", such as \"Mod+K\" or \"Mod+Shift+P\". Mod is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed, unless within is given."
+      "description": "The keys, joined by \"+\", such as \"Mod+K\" or \"Mod+Shift+P\". Mod is Control, or Command on a Mac. One of Mod, Control, Alt or Meta is needed, but for a function key, such as F8, and where within is given."
     },
     "within": {
       "type": "handle",
@@ -37,7 +37,7 @@
     {
       "criterion": "2.1.4",
       "name": "Character Key Shortcuts",
-      "how": "A shortcut holds Mod, Control, Alt or Meta, or, with within, is one character that works only while focus is inside that part."
+      "how": "A shortcut holds Mod, Control, Alt or Meta, or is a function key, which types no character, or, with within, is one character that works only while focus is inside that part."
     },
     {
       "criterion": "2.1.1",
