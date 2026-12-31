@@ -141,8 +141,6 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-option-group': ['role', 'aria-label', 'hidden'],
   'ir-qr-code': ['style:inline-size', 'style:max-inline-size'],
   'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:max-inline-size', 'style:block-size'],
-  'ir-placeholder': ['style:inline-size', 'style:max-inline-size'],
-  'ir-qr-code': ['style:inline-size', 'style:max-inline-size'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
   'ir-toggle-button': ['pressed'],
