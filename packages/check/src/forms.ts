@@ -35,30 +35,36 @@ const PARTS = {
   calls: { backend: { fits: value => isGroup(value) && ((isText(value['method']) && isText(value['path'])) || (typeof value['reads'] === 'boolean' && value['method'] === undefined && value['path'] === undefined)), is: '{ "method": "GET", "path": "/plans" }, or { "api": "shop", "reads": true } for a call the site sends with a connector', stops: true } },
 } as const satisfies Record<string, Readonly<Record<string, Part>>>;
 
-/** The most parts a bind path has. The sample's longest has 5. */
+/** The most parts a path has, bound or written to. The sample's longest has 5. */
 export const MOST_BIND_PARTS = 64;
 
-/** A value with each longer bind path in it cut to the most, or the value itself when it holds none. */
-function cutBinds(value: unknown, trail: (string | number)[], long: (parts: number, at: string) => void): unknown {
+/** A value with each longer path in it cut to the most, whether bound (`$bind`) or written to by name (`sets`), or the value itself when it holds none. */
+function cutPaths(value: unknown, trail: (string | number)[], long: (parts: number, at: string) => void): unknown {
   if (typeof value !== 'object' || value === null) return value;
-  let copy: Record<string, unknown> | undefined;
-  for (const key in value) {
-    const held = (value as Record<string, unknown>)[key];
-    let next = held;
-    if (key === '$bind' && typeof held === 'string') {
-      const parts = held.split('.');
-      if (parts.length > MOST_BIND_PARTS) {
-        long(parts.length, trail.map(one => (typeof one === 'number' ? `[${one}]` : `.${one}`)).join('').replace(/^\./, ''));
-        next = parts.slice(0, MOST_BIND_PARTS).join('.');
-      }
-    } else if (typeof held === 'object' && held !== null) {
-      trail.push(Array.isArray(value) ? Number(key) : key);
-      next = cutBinds(held, trail, long);
+  const cut = (path: string, at: readonly (string | number)[]): string => {
+    // Most are far shorter than the most parts can be, so they are not split.
+    if (path.length <= MOST_BIND_PARTS) return path;
+    const parts = path.split('.');
+    if (parts.length <= MOST_BIND_PARTS) return path;
+    long(parts.length, at.map(one => (typeof one === 'number' ? `[${one}]` : `.${one}`)).join('').replace(/^\./, ''));
+    return parts.slice(0, MOST_BIND_PARTS).join('.');
+  };
+  const list = Array.isArray(value);
+  let changed = false;
+  const next: [string, unknown][] = [];
+  for (const [key, held] of Object.entries(value)) {
+    const name = list ? key : cut(key, trail);
+    let inner = held as unknown;
+    if (key === '$bind' && typeof held === 'string') inner = cut(held, trail);
+    else if (typeof held === 'object' && held !== null) {
+      trail.push(list ? Number(key) : name);
+      inner = cutPaths(held, trail, long);
       trail.pop();
     }
-    if (next !== held) (copy ??= (Array.isArray(value) ? [...value] : { ...value }) as Record<string, unknown>)[key] = next;
+    changed ||= name !== key || inner !== held;
+    next.push([name, inner]);
   }
-  return copy ?? value;
+  return !changed ? value : list ? next.map(([, inner]) => inner) : Object.fromEntries(next);
 }
 
 /** What is wrong with the form of the cards, and the definition without the ones the other rules could not read. */
@@ -85,10 +91,10 @@ export function checkForms(definition: Definition): { readonly problems: Problem
     let copy: Record<string, T> | undefined;
     for (const [name, card] of Object.entries(cards)) {
       let said = false;
-      const next = cutBinds(card, [], (parts, at) => {
+      const next = cutPaths(card, [], (parts, at) => {
         if (said) return;
         said = true;
-        problems.push(error('IR329', `A value in "${name}" is bound to a path of ${parts} parts, and a path has at most ${MOST_BIND_PARTS}.`, `${place(name, isGroup(card) ? card : {})}: ${at}`, 'Shorten the path. To reach deep into data, hand a group inside it to a block as one setting, and read from that.'));
+        problems.push(error('IR329', `"${name}" names a path of ${parts} parts, and a path has at most ${MOST_BIND_PARTS}.`, `${place(name, isGroup(card) ? card : {})}: ${at}`, 'Shorten the path. To reach deep into data, hand a group inside it to a block as one setting, and read from that.'));
       }) as T;
       if (next !== card) (copy ??= { ...cards })[name] = next;
     }

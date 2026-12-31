@@ -76,7 +76,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 - The atoms stylesheet is about 12 KB smaller than in 0.23.0, with four more atoms in it. Neighbouring rules of one class are written inside each other, and what no supported browser reads is left out. No rule moved, and the size limit is as it was.
 - `web/definition.json` leaves out the shapes of each atom's settings, which no page reads, and is about 40% smaller. A site fixed at build time leaves out the animations its pages never play.
 - Tailwind's own properties in it are named `--ir_shadow`, where they were `--ir-tw-shadow`.
-- The check says more: a `distinctFrom` that is not a list (IR404), a local `start` that reads like a bind (IR358), a comparison between two kinds of value (IR360), pictures and columns handed on through a card (IR827, IR828, IR122), a data colour given to words by a bind (IR513), and too many hand-ons to follow (IR359). A new warning says when the arrows of a list cannot reach a control in it (IR361).
+- The check says more: a path of more than 64 parts (IR329), a `distinctFrom` that is not a list (IR404), a local `start` that reads like a bind (IR358), a comparison between two kinds of value (IR360), pictures and columns handed on through a card (IR827, IR828, IR122), a data colour given to words by a bind (IR513), and too many hand-ons to follow (IR359). A new warning says when the arrows of a list cannot reach a control in it (IR361).
 - A loop's own name is read before any other start of a path, on the page as in the check.
 - `--tip-text` is an optional brand setting that takes the page's surface colour, and its contrast floor holds in a release.
 - What a button or link says beyond its words, such as a count or a hint, is parted from them by a comma.
@@ -94,6 +94,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 - The check stopped with an error on a `distinctFrom` that is not a list.
 - A loop named `event`, or any other start of a path, drew nothing.
 - A meter draws the data colour its `fill` names.
+- What an action is sent holds each field joined to its form from elsewhere on the page (`form`, or `join-form`) and the `name` and `value` of the button that sent it. A field inside one form that is joined to another goes with the other, as the browser does it.
 - A field kept neither focus nor the caret when something was first put in its edge. A press on a list or a menu row in that edge went to the field. A part of `end` drawn on a condition landed in `start`. A `select` kept its first options when they changed.
 - A disabled checkbox or radio that is chosen shows its mark, and a disabled radio no longer holds the arrow keys. A bound `pressed` on a toggle button follows its value.
 - Focus goes back to the right control when a card is taken out on a condition, when the button that opened a panel is drawn again, and when `to` names a field.
@@ -103,7 +104,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 
 - Take the release, run `generate` again, and run the check. The registry goes first, then the site.
 - **The names of the new atoms are taken.** A site's own atom or block called `plot`, `schedule`, `segment-field` or `file-preview` stops the definition from loading, as does its own behaviour with the name of a new one. The check refuses its own helper with the name of a new one (IR319). Rename the site's. One called by another name of a new atom, such as `chart` or `scheduler`, keeps its name: the site's wins, with a warning (IR133).
-- **The check refuses some definitions that passed before**, each for something that drew wrongly or not at all: IR122, IR358, IR360, IR404, IR513, IR827 and IR828, under Changed above. Each says where it is and what to write.
+- **The check refuses some definitions that passed before**, each for something that drew wrongly or not at all: IR122, IR329, IR358, IR360, IR404, IR513, IR827 and IR828, under Changed above. Each says where it is and what to write.
 - **A tag with a `tone` takes no `wash`.** It never drew one. Take the `wash` off. The next release of the migration tool does it for you.
 - **A `table` needs `headers`.** Give one for each column.
 - **A brand whose tip is light must set `--tip-text`** to a dark colour. Such a tip took whatever colour was round it.
