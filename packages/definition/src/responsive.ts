@@ -48,7 +48,7 @@ export function isContainerName(name: string): boolean {
  * One value follows one thing: the screen, or one container. Every number is from `min` to `max`.
  * Gives the problem in plain words when the text does not fit.
  */
-export function parseResponsive(text: string, min: number, max: number): { value: Responsive } | { problem: string } {
+export function parseResponsive(text: string, min: number, max: number, widths: Readonly<Record<Breakpoint, number>> = BREAKPOINTS): { value: Responsive } | { problem: string } {
   const parts = text.trim().split(/\s+/).filter(part => part !== '');
   if (parts.length === 0) return { problem: 'it is empty' };
   const number = (raw: string): number | undefined => {
@@ -72,7 +72,7 @@ export function parseResponsive(text: string, min: number, max: number): { value
     if (screen !== null && Object.hasOwn(BREAKPOINTS, screen[1] ?? '')) {
       here = { kind: 'screen' };
       size = screen[1] ?? '';
-      rem = BREAKPOINTS[size as Breakpoint];
+      rem = widths[size as Breakpoint];
       raw = screen[2] ?? '';
     } else if (container !== null && Object.hasOwn(CONTAINERS, container[1] ?? '')) {
       const name = container[2];

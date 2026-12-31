@@ -1,0 +1,8 @@
+{
+  "story": "An AI tool added a step of its own for phones on their side, where a site may only move the steps there are.",
+  "manifest": {
+    "screens": {
+      "phone": "30rem"
+    }
+  }
+}

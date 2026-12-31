@@ -886,6 +886,11 @@ export interface Manifest {
    */
   readonly frameHosts?: readonly string[];
   /**
+   * The width each screen step starts at, in rem, such as `{ "md": "56rem" }` (record 0220). The steps are `sm` to `2xl`, the
+   * ones settings already name. Widths grow from step to step and start above 20rem. A step left out keeps its usual width.
+   */
+  readonly screens?: Readonly<Partial<Record<'sm' | 'md' | 'lg' | 'xl' | '2xl', string>>>;
+  /**
    * Says on purpose that some words are under 12px, down to `least`, and why (record 0082). Each setting under 12px is then a
    * warning (IR526) and not an error. Left out, 12px is the least size of words. No other floor moves.
    */
@@ -902,7 +907,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'frameHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'frameHosts', 'screens', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */

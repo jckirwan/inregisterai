@@ -100,6 +100,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'slider-mark-off-the-line.json': ['IR236'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
+  // A screen step is one there is, a width in rem, and wider than the step before it (0220).
+  'screen-step-that-is-not-one.json': ['IR388'],
+  'screen-width-in-pixels.json': ['IR389'],
+  'screen-steps-out-of-order.json': ['IR390'],
   'state-in-a-composite.json': ['IR303'],
   // A repeated list with no key: an item could not keep its place when the list changes (0053).
   'list-without-a-key.json': ['IR144'],

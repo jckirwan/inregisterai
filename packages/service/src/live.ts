@@ -49,7 +49,7 @@ import { toNodeHandler } from '@modelcontextprotocol/node';
 import { WebSocketServer } from 'ws';
 import type { WebSocket } from 'ws';
 import { BRAND_PART_PREFIX, BRANDS_INDEX_KEY } from '@inregister/definition/pieces';
-import { ASSET_FILE, assetMime, changedKey, entryHash, INDEX_KEY, MAX_BY_VALUE, PIECE_PREFIX, piecesOf, planOf, ownValue, MOST_NESTED, nestsPast } from '@inregister/definition';
+import { ASSET_FILE, assetMime, changedKey, entryHash, INDEX_KEY, MAX_BY_VALUE, PIECE_PREFIX, piecesOf, planOf, ownValue, MOST_NESTED, nestsPast, withScreens } from '@inregister/definition';
 import { signalValue, versionTag } from '@inregister/definition/plan';
 import type { Definition, Piece } from '@inregister/definition';
 import type { Problem } from '../../check/src/index.ts';
@@ -487,7 +487,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       const signalled = signalCounts.get(key);
       return signalValue(signalled?.count ?? 0, signalled?.tag);
     }
-    if (key === 'stylesheet') return `${await options.blocksCss()}\n${brandStylesheet(registry.definition, generatorOptions)}`;
+    if (key === 'stylesheet') return `${withScreens(await options.blocksCss(), registry.definition.manifest.screens)}\n${brandStylesheet(registry.definition, generatorOptions)}`;
     if (key === 'brands') return brandSheet();
     if (key === BRANDS_INDEX_KEY) return JSON.stringify({ parts: [...brandPieces()].map(([name, part]) => [name, part.hash]) });
     if (key.startsWith(BRAND_PART_PREFIX)) {

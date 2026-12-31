@@ -1,8 +1,6 @@
 import { madeIn } from '../blocks/root.ts';
+import { screenWidth } from './screens.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
-
-/** The product's fixed screen steps (the same ones a setting per screen names), not a size typed into a page. */
-const SCREENS: Readonly<Record<string, string>> = { sm: '40rem', md: '48rem', lg: '64rem', xl: '80rem', '2xl': '96rem' };
 
 /** How the part comes and, run backwards, goes (0201). Opacity, translate and scale only. */
 const KINDS: Readonly<Record<string, Keyframe>> = {
@@ -126,7 +124,7 @@ export const behaviour: Behaviour = {
     /** How it starts, when the reads say: `startfolded` first, then the screen against `wide`. Nothing when neither is given. */
     const start = (reads: Readonly<Record<string, unknown>>): boolean | undefined => {
       if (typeof reads['startfolded'] === 'boolean') return !reads['startfolded'];
-      const wide = SCREENS[text(reads['wide'])];
+      const wide = screenWidth(text(reads['wide']));
       if (wide === undefined) return undefined;
       const view = doc.defaultView;
       // Where the screen cannot be measured, as on a server, it starts open, as on a wide screen.

@@ -6,7 +6,7 @@ import { existsSync, readFileSync, realpathSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { BREAKPOINTS, BREAKPOINT_NAMES, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
+import { BREAKPOINT_NAMES, movesScreens, screenWidths, withScreens, borderImage, FONT_FAMILY, FONT_SYNTHESIS, aliasOwners, piecesOf, planOf, STRETCH_KEYWORDS, brandFont, brandIconSet, drawableTargets, elementExport, fallbackFace, findIcon, firstFamily, fontMetrics, iconsUsed, isPage, isSafeFace, printDefault, knownTargets, measuredFace, ownValue, readCode, resolveToken, splitIconName, stepSetting, storedFaces, usedNames, variantKey } from '@inregister/definition';
 import type { Definition, FontAsset, IconNode, Owner, PieceIndex, Tokens, Scale } from '@inregister/definition';
 import type { SharedList } from './find.ts';
 import { borderPicture, imageFiles, imageRules, imageSettings, webImages } from './images.ts';
@@ -649,7 +649,8 @@ export function scaleRules(definition: Definition): string {
   }
   if (rules.length === 0) return '';
   // Smallest first, so a larger screen's step wins over a smaller one's.
-  const sized = BREAKPOINT_NAMES.filter(size => (screens[size] ?? []).length > 0).map(size => `@media (width >= ${BREAKPOINTS[size]}rem){\n${(screens[size] ?? []).join('\n')}\n}`);
+  const widths = screenWidths(definition.manifest.screens);
+  const sized = BREAKPOINT_NAMES.filter(size => (screens[size] ?? []).length > 0).map(size => `@media (width >= ${widths[size]}rem){\n${(screens[size] ?? []).join('\n')}\n}`);
   return `/* Scale steps: a class for each step a block may be given. */\n${[...rules, ...sized].join('\n')}\n`;
 }
 
@@ -1085,7 +1086,33 @@ function fixedStylesheet(definition: Definition, outDir: string, reached: Reach)
   if (missing !== undefined) throw new GenerateRefusal(`"fixedAtBuild" in inregister.json needs the release's built files, and ${missing} is not there. Point "library" at a whole release, or take "fixedAtBuild" out. Nothing was written.`);
   // The site's own atoms may write the release's class names too.
   const own = [...reached.names].filter(name => !definition.locked.includes(name)).map(name => definition.sources[name]?.['web'] ?? '');
-  return trimStylesheet(readFileSync(sheet, 'utf8'), [codeOf([core, ...atoms.map(file)]), ...own].join('\n').replaceAll('\\', ''), codeOf([core, ...definition.locked.map(file)]));
+  return trimStylesheet(withScreens(readFileSync(sheet, 'utf8'), definition.manifest.screens), [codeOf([core, ...atoms.map(file)]), ...own].join('\n').replaceAll('\\', ''), codeOf([core, ...definition.locked.map(file)]));
+}
+
+/**
+ * The name the atoms' stylesheet is written under. A site that moves a screen step (0220) has a sheet of its own, so it takes
+ * a name of its own, from its text: a cache that holds the release's, or an older one, is not asked for it.
+ */
+export function atomsSheetName(css: string, definition: Definition): string {
+  return movesScreens(definition.manifest.screens) ? `ir-atoms.screens-${createHash('sha256').update(css).digest('hex').slice(0, 10)}.css` : 'ir-atoms.css';
+}
+
+/**
+ * The atoms' stylesheet with this site's screen widths (0220), for a site that moves a step and is not fixed at build time.
+ * Nothing when it moves none: the release's own sheet is the one to load, byte for byte.
+ */
+function movedStylesheet(definition: Definition, outDir: string, say: (line: string) => void): OutputFile[] {
+  if (!movesScreens(definition.manifest.screens)) return [];
+  if (definition.library === undefined) {
+    say(`"screens" in inregister.json moves a screen step. The brand stylesheet and the registry use these widths. Your own build makes the atoms stylesheet, so pass what it built through withScreens from @inregister/definition, once.`);
+    return [];
+  }
+  const sheet = join(releaseCopy(definition, outDir).root, 'web', 'ir-atoms.css');
+  if (!existsSync(sheet)) throw new GenerateRefusal(`"screens" in inregister.json needs the release's ir-atoms.css, and ${sheet} is not there. Point "library" at a whole release, or take "screens" out. Nothing was written.`);
+  const css = withScreens(readFileSync(sheet, 'utf8'), definition.manifest.screens);
+  const name = atomsSheetName(css, definition);
+  say(`"screens" moves a screen step: load web/${name} from this folder in place of the release's ir-atoms.css. Its name changes when the widths do.`);
+  return [{ path: `web/${name}`, content: css }];
 }
 
 /** The files a site fixed at build time gets in place of the whole ones, and what is said about them (0089). */
@@ -1100,7 +1127,7 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   say(
     css === undefined
       ? 'No stylesheet was trimmed: this definition has no released library, so its own build makes the stylesheet.'
-      : "Import web/ir-atoms.css from this folder in place of the release's. It leaves out classes only other atoms write.",
+      : `Import web/${atomsSheetName(css, definition)} from this folder in place of the release's. It leaves out classes only other atoms write.`,
   );
   say('Kept whole: words, content, icons, images, brands and the runtime (web/core.js), since code and binds can ask for any of them.');
   for (const why of reached.unknown) say(`Also, ${why}.`);
@@ -1108,7 +1135,7 @@ function fixedAtBuild(definition: Definition, outDir: string, whole: Record<stri
   return {
     bundle,
     types: { ...definition, entries: Object.fromEntries(Object.entries(definition.entries).filter(([name]) => reached.names.has(name))) },
-    files: css === undefined ? [] : [{ path: 'web/ir-atoms.css', content: css }],
+    files: css === undefined ? [] : [{ path: `web/${atomsSheetName(css, definition)}`, content: css }],
   };
 }
 
@@ -1148,7 +1175,7 @@ export function webFiles(definition: Definition, outDir: string, options: { font
     { path: 'web/brands.css', content: brandStylesheet(definition, options) },
     // A fixed build is read by the page alone, so it is written with no space in it.
     { path: 'web/definition.json', content: `${fixed === undefined ? JSON.stringify({ ...whole, index: indexOfBuild(whole) }, null, 2) : JSON.stringify(fixed.bundle)}\n` },
-    ...(fixed?.files ?? []),
+    ...(fixed?.files ?? movedStylesheet(definition, outDir, options.say ?? (() => undefined))),
     // The same plan the registry serves live as its `plan` key, so a site can start from a file and follow the key.
     { path: 'web/plan.json', content: `${JSON.stringify(planOf(definition), null, 2)}\n` },
     { path: 'tokens/tokens.json', content: `${JSON.stringify({ note: GENERATED_NOTE, brands: resolvedTokens(definition) }, null, 2)}\n` },

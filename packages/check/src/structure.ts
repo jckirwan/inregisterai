@@ -1,4 +1,4 @@
-import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, STEP_WAIT, STEP_WAITS, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isWordRef, screensProblems, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, STEP_WAIT, STEP_WAITS, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
@@ -79,6 +79,7 @@ export function checkStructure(definition: Definition): Problem[] {
   for (const where of definition.tooDeep ?? []) out.push(nestsTooDeep(where));
   checkManifestKeys(definition, out);
   checkFixedAtBuild(definition, out);
+  checkScreenWidths(definition, out);
   checkOldNames(definition, out);
   checkPlaces(definition, out);
   checkHoldsItself(definition, out);
@@ -328,6 +329,14 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
   unknown('state', definition.manifest.state, MANIFEST_STATE_KEYS);
   unknown('smallWords', definition.manifest.smallWords, MANIFEST_SMALL_WORDS_KEYS);
   unknown('fixedAtBuild', definition.manifest.fixedAtBuild, MANIFEST_FIXED_KEYS);
+}
+
+/** IR388 to IR390: `screens` moves the screen steps (0220), so each is a step there is, a width in rem, and wider than the one before. */
+function checkScreenWidths(definition: Definition, out: Problem[]): void {
+  const codes = { shape: 'IR388', width: 'IR389', order: 'IR390' } as const;
+  for (const problem of screensProblems(definition.manifest.screens)) {
+    out.push(error(codes[problem.kind], `In inregister.json, ${problem.message}`, `inregister.json: screens${problem.step === undefined ? '' : `.${problem.step}`}`, problem.fix));
+  }
 }
 
 /** IR180: `fixedAtBuild` is true, false or `{ "keep": [names of blocks] }` (0089), so a name kept is one that exists. */

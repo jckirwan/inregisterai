@@ -23,6 +23,9 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `arrows-pass-the-buttons-by.json` | `roving-focus` sits over buttons that are each inside a row (a warning) | IR361 |
 | `list-edit-with-no-key.json` | An action adds a note to a list with no key | IR362 |
 | `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
+| `screen-step-that-is-not-one.json` | `screens` names a step of its own | IR388 |
+| `screen-width-in-pixels.json` | `screens` gives a width in pixels | IR389 |
+| `screen-steps-out-of-order.json` | `screens` moves a step past the next one | IR390 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `toned-button-on-a-dark-fill.json` | A brand makes its second button dark, and a button there names a tone that cannot be read on it | IR528 |
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |

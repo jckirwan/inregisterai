@@ -564,6 +564,27 @@ return (
 - From a server the place is empty. Put content in it before sending if you want it on the first paint; taking the page over keeps it.
 - When a visitor signs out, what you put in the place yourself is yours to clear.
 
+## Where each screen step starts
+
+Settings name screen steps, such as `"1 md:2"` or a node's `"screens": "lg"`. The steps are `sm`, `md`, `lg`, `xl` and `2xl`. They start at 40, 48, 64, 80 and 96rem. A site may move them, once, in `inregister.json`:
+
+```json
+{ "screens": { "sm": "37.5rem", "md": "56.25rem", "lg": "75rem", "xl": "96rem", "2xl": "120rem" } }
+```
+
+- A width is in `rem`, so a reader who zooms the words moves the steps with them. It is above `20rem` (320px).
+- Each step is wider than the one before. A step left out keeps its usual width.
+- No step is added, and nothing changes where a step is used. Container sizes (`@md`) do not move.
+
+The brand stylesheet, the registry's `/stylesheet.css`, pages a server draws and the behaviours that measure the screen all use these widths. A CSS media query cannot read a setting, so the widths are written into the atoms' stylesheet:
+
+- A site that follows the registry needs nothing more. `/stylesheet.css` already holds them.
+- A site that loads the release's `ir-atoms.css` loads the file `generate` writes in its place, `web/ir-atoms.screens-<hash>.css`. Its name changes when the widths do.
+- A site that builds the atoms' stylesheet itself passes what it built through `withScreens(css, screens)` from `@inregister/definition`, once.
+- Your own Tailwind classes, such as `md:flex`, follow your own theme. Set `--breakpoint-md` there to the same width.
+
+With no `screens`, every file is the same as before.
+
 ## Following a registry live
 
 A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands. `followDefinition` does it, and fetches only what changed ([0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md)).
