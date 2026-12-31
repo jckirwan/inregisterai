@@ -2,7 +2,7 @@
   "name": "rich-text",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Paragraphs, headings, lists and pictures, with bold, emphasis, links and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link.",
+  "purpose": "Paragraphs, headings, lists, quotations, code, rules, tables and pictures, with bold, emphasis, links, marks and line breaks, drawn from structured content, never from markup. It is also how a link sits among words, such as a line agreeing to terms: one paragraph whose parts carry the links, so each language puts them in its own order, and in a stack with align center it is centred. Its pictures may share one look: a backing, room round them, a corner and an edge. With tone every word takes one step of the brand's tones, such as muted for a note, and a link in it keeps its line, so it still reads as a link.",
   "aliases": [
     "rich-text-field",
     "formatted-text",
@@ -24,7 +24,18 @@
   "alsoMakes": {
     "p": "Rich text draws the paragraphs, items and links of a document that arrives as one value. Each one must sit in the order it came, which separate blocks cannot do.",
     "li": "Rich text draws the items of lists that arrive inside a document, in the order they came.",
-    "a": "Rich text draws the links that arrive inside a document, in the order they came."
+    "a": "Rich text draws the links that arrive inside a document, in the order they came.",
+    "blockquote": "Rich text draws quotations that arrive inside a document, in the order they came.",
+    "code": "Rich text draws words and lines of code that arrive inside a document, in the order they came.",
+    "pre": "Rich text draws blocks of code that arrive inside a document, in the order they came.",
+    "hr": "Rich text draws the rules that arrive inside a document, in the order they came.",
+    "table": "Rich text draws the tables that arrive inside a document, in the order they came.",
+    "caption": "Rich text draws the captions of tables that arrive inside a document, in the order they came.",
+    "thead": "Rich text draws the head rows of tables that arrive inside a document, in the order they came.",
+    "tbody": "Rich text draws the rows of tables that arrive inside a document, in the order they came.",
+    "tr": "Rich text draws the rows of tables that arrive inside a document, in the order they came.",
+    "th": "Rich text draws the head cells of tables that arrive inside a document, in the order they came.",
+    "td": "Rich text draws the cells of tables that arrive inside a document, in the order they came."
   },
   "props": {
     "size?": "scale:size",
@@ -34,7 +45,7 @@
     "icontone?": "scale:tone",
     "value": {
       "type": "array",
-      "description": "The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw.",
+      "description": "The blocks. A block with only parts is a paragraph. `heading` (2 to 6) makes it a heading. `item` makes it an item of a bulleted or numbered list, and `depth` (1 to 3) puts it in a list inside the item before. A part with a `link` may take `opens`: `new` opens it in a new window, and needs the `newwindowlabel` words. `image` names a registered image. `leftOut` says, in plain words, what the source had that rich-text does not draw. A part may also be underline, strike (needs the strucklabel words), code, key or mark (with a wash step), and take a tone step. `quote` makes a paragraph of a quotation, `code` holds lines of code with their `language`, `rule` is a line, and `table` has a `caption`, a `head` and `rows` of cells, each a list of parts.",
       "items": {
         "type": "object",
         "properties": {
@@ -46,6 +57,13 @@
                 "text": { "type": "string" },
                 "bold": { "type": "boolean" },
                 "emphasis": { "type": "boolean" },
+                "underline": { "type": "boolean" },
+                "strike": { "type": "boolean" },
+                "code": { "type": "boolean" },
+                "key": { "type": "boolean" },
+                "mark": { "type": "boolean" },
+                "wash": { "type": "string" },
+                "tone": { "type": "string" },
                 "link": { "type": "string" },
                 "opens": { "enum": ["here", "new"] },
                 "break": { "type": "boolean" },
@@ -58,6 +76,72 @@
           "item": { "enum": ["bullets", "numbered"] },
           "depth": { "enum": [1, 2, 3] },
           "image": { "type": "string" },
+          "quote": { "type": "boolean" },
+          "code": { "type": "string" },
+          "language": { "enum": ["javascript", "typescript", "json", "css", "html", "shell", "python", "sql"] },
+          "rule": { "type": "boolean" },
+          "table": {
+            "type": "object",
+            "properties": {
+              "caption": { "type": "string" },
+              "head": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": { "type": "string" },
+                      "bold": { "type": "boolean" },
+                      "emphasis": { "type": "boolean" },
+                      "underline": { "type": "boolean" },
+                      "strike": { "type": "boolean" },
+                      "code": { "type": "boolean" },
+                      "key": { "type": "boolean" },
+                      "mark": { "type": "boolean" },
+                      "wash": { "type": "string" },
+                      "tone": { "type": "string" },
+                      "link": { "type": "string" },
+                      "opens": { "enum": ["here", "new"] },
+                      "break": { "type": "boolean" },
+                      "leftOut": { "type": "string" }
+                    },
+                    "required": []
+                  }
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": { "type": "string" },
+                        "bold": { "type": "boolean" },
+                        "emphasis": { "type": "boolean" },
+                        "underline": { "type": "boolean" },
+                        "strike": { "type": "boolean" },
+                        "code": { "type": "boolean" },
+                        "key": { "type": "boolean" },
+                        "mark": { "type": "boolean" },
+                        "wash": { "type": "string" },
+                        "tone": { "type": "string" },
+                        "link": { "type": "string" },
+                        "opens": { "enum": ["here", "new"] },
+                        "break": { "type": "boolean" },
+                        "leftOut": { "type": "string" }
+                      },
+                      "required": []
+                    }
+                  }
+                }
+              }
+            },
+            "required": ["rows"]
+          },
           "leftOut": { "type": "string" }
         },
         "required": []
@@ -76,6 +160,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "Read out after a link that opens a new window. A link with opens set to new and no words opens here."
+    },
+    "strucklabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears before struck words, such as 'Removed'."
     }
   }
 }

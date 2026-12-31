@@ -320,17 +320,41 @@
     },
     "extent": {
       "purpose": "How wide or how tall one box is on one use: a card (a panel, a popover, a menu), a picture, an avatar, a scrolling area or a placeholder, without changing any other in the brand. boxwidth is never wider than the room the box is given. One scale for both, and for all of them. The steps must not shrink as they go up.",
-      "steps": ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"],
+      "steps": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "2xl",
+        "3xl",
+        "4xl",
+        "full"
+      ],
       "reads": "--extent-{step}",
       "kind": "length-or-share",
       "least": "0px",
       "most": "3840px",
       "ramp": true,
-      "owns": ["boxwidth", "boxheight", "leastwidth"],
+      "owns": [
+        "boxwidth",
+        "boxheight",
+        "leastwidth",
+        "foldheight"
+      ],
       "css": {
-        "boxwidth": { "--ir-box-width": "{setting}" },
-        "boxheight": { "--ir-box-height": "{setting}" },
-        "leastwidth": { "--ir-least-width": "{setting}" }
+        "boxwidth": {
+          "--ir-box-width": "{setting}"
+        },
+        "boxheight": {
+          "--ir-box-height": "{setting}"
+        },
+        "leastwidth": {
+          "--ir-least-width": "{setting}"
+        },
+        "foldheight": {
+          "--ir-box-height": "{setting}"
+        }
       }
     },
     "ratio": {
@@ -442,7 +466,9 @@
       "kind": "length",
       "least": "0px",
       "most": "3840px",
-      "values": ["none"],
+      "values": [
+        "none"
+      ],
       "ramp": true,
       "owns": [
         "frame",
@@ -495,7 +521,9 @@
       "kind": "length",
       "least": "0px",
       "most": "3840px",
-      "values": ["none"],
+      "values": [
+        "none"
+      ],
       "owns": [
         "measure"
       ],
@@ -605,14 +633,28 @@
     },
     "thickness": {
       "purpose": "How thick a line that shows something is: a progress or meter bar or ring, a spinner's ring and a divider. Regular is --meter-height. A block left without a step keeps its own thickness.",
-      "steps": ["hairline", "thin", "regular", "thick", "heavy"],
+      "steps": [
+        "hairline",
+        "thin",
+        "regular",
+        "thick",
+        "heavy"
+      ],
       "reads": "--thickness-{step}",
       "kind": "length",
       "least": "0px",
       "most": "160px",
-      "settings": { "regular": "--meter-height" },
-      "css": { "thickness": { "--ir-thickness": "{setting}" } },
-      "owns": ["thickness"]
+      "settings": {
+        "regular": "--meter-height"
+      },
+      "css": {
+        "thickness": {
+          "--ir-thickness": "{setting}"
+        }
+      },
+      "owns": [
+        "thickness"
+      ]
     },
     "tone": {
       "purpose": "The colour of words. Every step but a data step is readable on the page, on a field, and on a raised and an overlay surface, so a brand that breaks a floor is refused. A data step is allowed as words only where it is readable (IR513); as a fill it is always allowed, with the `fill` scale.",
@@ -883,7 +925,9 @@
       "kind": "length",
       "least": "0px",
       "most": "2160px",
-      "values": ["auto"],
+      "values": [
+        "auto"
+      ],
       "css": {
         "height": {
           "--ir-panel-height": "{setting}"
@@ -989,7 +1033,14 @@
       "most": "160px",
       "ramp": true,
       "minPixels": 24,
-      "companions": {"--controlsize-text-{step}": "--controlsize-text-small", "--controlsize-mark-{step}": "--controlsize-mark-small", "--controlsize-switch-width-{step}": "--controlsize-switch-width-small", "--controlsize-switch-height-{step}": "--controlsize-switch-height-small", "--controlsize-padding-{step}": "--controlsize-padding-small", "--controlsize-icon-{step}": "--controlsize-icon-small"},
+      "companions": {
+        "--controlsize-text-{step}": "--controlsize-text-small",
+        "--controlsize-mark-{step}": "--controlsize-mark-small",
+        "--controlsize-switch-width-{step}": "--controlsize-switch-width-small",
+        "--controlsize-switch-height-{step}": "--controlsize-switch-height-small",
+        "--controlsize-padding-{step}": "--controlsize-padding-small",
+        "--controlsize-icon-{step}": "--controlsize-icon-small"
+      },
       "owns": [
         "controlsize"
       ],

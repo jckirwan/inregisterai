@@ -1,0 +1,20 @@
+{
+  "name": "unfold-cut",
+  "kind": "behaviour",
+  "purpose": "Makes a button unfold a part that cuts its words or content, such as a text clamped to a few lines or a stack folded at a height (foldheight), and draws the button only while something is cut. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true. Focus that reaches what is folded away asks to open it.",
+  "aliases": ["show-more", "read-more", "spoiler", "expandable-text", "see-more"],
+  "targets": { "web": "../../packages/web/src/behaviours/unfold-cut.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "open": { "type": "boolean", "required": true, "description": "Whether the part is unfolded." },
+    "panel": { "type": "handle", "required": true, "description": "The part that cuts, or holds what cuts, as @handle.name." }
+  },
+  "raises": { "expand": { "open": "boolean" } },
+  "aria": { "element": ["hidden"], "control": ["aria-expanded", "aria-controls"] },
+  "focus": "Stays on the button.",
+  "wcag": [
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The button says whether its part is open, and which part it opens." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space open and close the part." },
+    { "criterion": "2.4.11", "name": "Focus Not Obscured", "how": "Focus that reaches what is folded away opens the part." }
+  ]
+}

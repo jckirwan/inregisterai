@@ -121,6 +121,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `progress` | Its thickness, corners, finish and arc are each one setting a page picks for one task. |
 | `qr-code` | A camera reads it, so it has one look. |
 | `region` | Its links take a closed `look` of their own. What is left is room. |
+| `rich-text-editor` | The brand's field settings draw its box. What is left is size and state, which are not looks. |
 | `row` | What it holds takes a closed `look` of its own. What is left is room and place. |
 | `schedule` | The brand draws its days and its hours. An entry takes a data colour, which says whose it is. |
 | `scroll-box` | Framed or bare is its own `look`. What is left says what it fades into and how wide its content is. |

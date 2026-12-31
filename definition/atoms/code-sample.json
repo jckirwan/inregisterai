@@ -2,14 +2,83 @@
   "name": "code-sample",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Shows a piece of code or a file's contents exactly as written.",
-  "aliases": ["code-block", "pre"],
+  "purpose": "Shows a piece of code or a file's contents exactly as written, coloured by its language, numbered, with lines marked, added or removed, or compared with what it was.",
+  "aliases": ["code-block", "pre", "code-highlight", "syntax-highlight", "code-diff", "line-numbers"],
   "targets": { "web": "../../packages/web/src/blocks/code-sample.ts" },
   "control": "pre",
   "alsoMakes": {
     "code": "A code sample keeps its lines as one <pre><code> pair, which is how a browser and a screen reader tell code from text. The inline-code atom is made for a word inside a sentence and does not hold lines."
   },
   "text": {
-    "code": { "shape": "plain", "required": true, "purpose": "The code to show. Line breaks and spaces are kept." }
-  }
+    "code": { "shape": "plain", "required": true, "purpose": "The code to show. Line breaks and spaces are kept." },
+    "markedlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears before a marked line."
+    },
+    "addedlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears before an added line, such as 'Added'."
+    },
+    "removedlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader hears before a removed line, such as 'Removed'."
+    }
+  },
+  "props": {
+    "language?": {
+      "enum": ["javascript", "typescript", "json", "css", "html", "shell", "python", "sql"],
+      "description": "Colours the code by the brand's --code- settings. Left out, it is one colour."
+    },
+    "linenumbers?": { "type": "boolean", "description": "Numbers each line. Selecting the code leaves the numbers." },
+    "firstline?": {
+      "type": "number",
+      "description": "The number of the first line, such as 40 for a piece out of a file."
+    },
+    "wraplines?": {
+      "type": "boolean",
+      "description": "Long lines wrap in place of scrolling sideways. Spaces are kept."
+    },
+    "marked?": {
+      "type": "string",
+      "description": "Lines to mark with a bar. Line numbers from 1, with commas and ranges, such as \"2,4-6\"."
+    },
+    "added?": {
+      "type": "string",
+      "description": "Lines that were added, drawn with a plus sign and a bar. Line numbers from 1, with commas and ranges, such as \"2,4-6\"."
+    },
+    "removed?": {
+      "type": "string",
+      "description": "Lines that were taken out, drawn with a minus sign and a bar. Line numbers from 1, with commas and ranges, such as \"2,4-6\"."
+    },
+    "was?": {
+      "type": "string",
+      "description": "The code as it was. The two are compared, and the lines taken out and put in are drawn, with the words that differ underlined."
+    },
+    "look?": {
+      "enum": ["framed", "bare"],
+      "description": "Framed, the default, has a surface, an edge and room. Bare has none, and words at body size."
+    },
+    "size?": "scale:size",
+    "tone?": "scale:tone",
+    "padding?": "scale:space",
+    "round?": "scale:radius"
+  },
+  "together": [
+    { "if": "firstline", "needs": "linenumbers", "why": "It says where the numbers start." },
+    {
+      "if": "marked",
+      "needs": "markedlabel",
+      "why": "A bar says nothing to a screen reader, so words say what it means."
+    },
+    { "if": "added", "needs": "addedlabel", "why": "A screen reader is told which lines were added." },
+    { "if": "removed", "needs": "removedlabel", "why": "A screen reader is told which lines were removed." },
+    { "if": "was", "needs": "addedlabel", "why": "A screen reader is told which lines were added." },
+    { "if": "was", "needs": "removedlabel", "why": "A screen reader is told which lines were removed." },
+    { "if": "was", "refuses": "marked", "why": "The comparison says which lines differ." },
+    { "if": "was", "refuses": "added", "why": "The comparison says which lines differ." },
+    { "if": "was", "refuses": "removed", "why": "The comparison says which lines differ." }
+  ]
 }

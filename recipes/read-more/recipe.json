@@ -1,0 +1,7 @@
+{
+  "name": "read-more",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with a kit's component yet, so it is not measured",
+  "notes": "Cuts words or content and draws the button only when something is cut. For content of many parts, give a stack foldheight in place of the clamp."
+}

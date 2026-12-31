@@ -1,4 +1,6 @@
 import { isSafeAddress } from '../address.ts';
+import { CODE_CLASSES, colourCode, isCodeLanguage, type CodeLanguage } from '../code-colour.ts';
+import { markedWords, type Marks } from './rich-marks.ts';
 import { IrBlock } from './base.ts';
 import { stepIcon } from './icons.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
@@ -10,10 +12,8 @@ import type { ContentPicture } from './pictures.ts';
  * One piece of a block of rich text: some words, which may be bold, emphasised or a link. Or a line break.
  * Words are always plain text. Rich text is never markup written as a string.
  */
-export interface RichPart {
+export interface RichPart extends Marks {
   readonly text?: string;
-  readonly bold?: boolean;
-  readonly emphasis?: boolean;
   /** Where the words link to. Only an address that starts with `https:`, `http:`, `mailto:`, `tel:`, `/` or `#` is kept. */
   readonly link?: string;
   /** Where that link opens, as on `outside-link` (0048). `new` needs the block's `newwindowlabel` words, or it opens here. */
@@ -39,6 +39,8 @@ export type RichHeading = (typeof RICH_HEADINGS)[number];
  * One block of rich text. With no other field it is a paragraph of `parts`.
  *
  * - `heading`: a heading of that level, made of `parts`.
+ * - `quote`: a paragraph of a quotation. Ones side by side are one quotation.
+ * - `code`: lines of code, coloured by `language`. `rule`: a line between two passages. `table`: rows of cells, each of parts.
  * - `item`: one item of a bulleted or numbered list, made of `parts`. Items next to each other of the same kind and
  *   depth are one list. `depth` (1 to 3, 1 when left out) puts an item in a list inside the item before it.
  * - `image`: a registered image, by name, as the `image` atom draws it (0014).
@@ -47,6 +49,13 @@ export type RichHeading = (typeof RICH_HEADINGS)[number];
  * - `leftOut`: a whole block the source had that rich-text cannot draw, in plain words. It draws nothing, and is said on
  *   the console and by `contentProblems`.
  */
+/** A table inside rich text. `head` names the columns. Each cell is a list of parts. */
+export interface RichTable {
+  readonly caption?: string;
+  readonly head?: readonly (readonly RichPart[])[];
+  readonly rows: readonly (readonly (readonly RichPart[])[])[];
+}
+
 export interface RichBlock {
   readonly parts?: readonly RichPart[];
   readonly heading?: RichHeading;
@@ -55,6 +64,11 @@ export interface RichBlock {
   readonly image?: string;
   readonly picture?: ContentPicture;
   readonly leftOut?: string;
+  readonly quote?: boolean;
+  readonly code?: string;
+  readonly language?: CodeLanguage;
+  readonly rule?: boolean;
+  readonly table?: RichTable;
 }
 
 /** A paragraph: the first kind of block, and still the most common. */
@@ -110,9 +124,33 @@ interface OpenList {
   last: HTMLElement | undefined;
 }
 
+/** Lines of code inside rich text, drawn as the `code-sample` atom draws them. */
+function codeBlock(code: string, language: unknown): Node {
+  const frame = document.createElement('pre');
+  frame.dir = 'ltr';
+  frame.tabIndex = 0;
+  frame.className = 'ir:ir-focus ir:ir-frame-rule ir:max-w-full ir:overflow-x-auto ir:rounded-ir-card ir:bg-ir-highlight ir:p-ir-4 ir:text-start ir:font-ir-code ir:text-ir-size-small ir:leading-relaxed ir:text-ir-ink';
+  const lines = document.createElement('code');
+  lines.className = 'ir:font-ir-code';
+  if (isCodeLanguage(language)) {
+    for (const part of colourCode(code, language)) {
+      if (part.kind === undefined) lines.append(part.text);
+      else {
+        const span = document.createElement('span');
+        span.className = CODE_CLASSES[part.kind];
+        span.textContent = part.text;
+        lines.append(span);
+      }
+    }
+  } else lines.textContent = code;
+  frame.append(lines);
+  return frame;
+}
+
 /**
  * `ir-rich-text`: paragraphs, headings, bulleted and numbered lists and pictures, with bold, emphasis, links and line
- * breaks. Props: `value`, `size` (a step of the brand's size scale, body when left out), `leading` (a step of the brand's
+ * breaks, with quotations, code, rules and tables, and marks on words (`rich-marks.ts`). Text slot `strucklabel` is what a
+ * screen reader hears before struck words. Props: `value`, `size` (a step of the brand's size scale, body when left out), `leading` (a step of the brand's
  * leading scale, or a step per screen, as on `text`), and one look for all its pictures:
  * `picturebacking` (a step of the surface scale), `picturepadding` (a step of the space scale), `pictureround` (a step of the radius
  * scale) and `pictureedge` (the brand's thin rule round each picture).
@@ -128,7 +166,7 @@ interface OpenList {
  * `leftOut` in the value, and is said once on the console.
  */
 export class IrRichText extends IrBlock {
-  static readonly observedAttributes = ['value', 'size', 'tone', 'leading', 'newwindowlabel', 'iconsize', 'icontone', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
+  static readonly observedAttributes = ['value', 'size', 'tone', 'leading', 'newwindowlabel', 'strucklabel', 'iconsize', 'icontone', 'picturebacking', 'picturepadding', 'pictureround', 'pictureedge'] as const;
 
   #value: unknown;
   /** Whether the block has been given a value, and drawn it, at least once. */
@@ -170,7 +208,21 @@ export class IrRichText extends IrBlock {
     };
     const drawn: Node[] = [];
     let lists: OpenList[] = [];
+    let quotation: HTMLElement | undefined;
     for (const block of asRichText(this.value, warn)) {
+      if (block.quote === true && block.leftOut === undefined) {
+        lists = [];
+        if (quotation === undefined) {
+          quotation = document.createElement('blockquote');
+          quotation.className = 'ir:ir-frame-quote ir:ir-type-quote ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-2 ir:py-ir-1 ir:ps-ir-4';
+          drawn.push(quotation);
+        }
+        const paragraph = document.createElement('p');
+        this.#parts(paragraph, block, warn);
+        quotation.append(paragraph);
+        continue;
+      }
+      quotation = undefined;
       if (block.item !== undefined) {
         this.#item(block, lists, drawn, warn);
         continue;
@@ -250,12 +302,19 @@ export class IrRichText extends IrBlock {
       box.append(...drawn.pictures);
       return box;
     }
+    if (block.rule === true) {
+      const rule = document.createElement('hr');
+      rule.className = 'ir:w-full ir:ir-frame-rule ir:border-x-0 ir:border-b-0';
+      return rule;
+    }
+    if (typeof block.code === 'string') return codeBlock(block.code, block.language);
+    if (block.table !== undefined) return this.#table(block.table, warn);
     if (block.heading !== undefined) {
       const level = (RICH_HEADINGS as readonly unknown[]).includes(block.heading) ? block.heading : undefined;
       if (level === undefined) warn(`InRegisterAi: rich-text was given a heading of level ${JSON.stringify(block.heading)}. Only 2 to 6 are drawn as headings, so it is drawn as a paragraph.`);
       else {
         const heading = document.createElement(`h${level}`);
-        heading.className = `${HEADING_TYPE[level]} ir:leading-tight ${this.#tone() === '' ? 'ir:text-ir-ink ' : ''}${HEADING_SIZE[level]}`;
+        heading.className = `${HEADING_TYPE[level]} ir:font-(weight:--heading-weight) ir:leading-tight ${this.#tone() === '' ? 'ir:text-ir-ink ' : ''}${HEADING_SIZE[level]}`;
         this.#parts(heading, block, warn);
         return heading;
       }
@@ -263,6 +322,47 @@ export class IrRichText extends IrBlock {
     const paragraph = document.createElement('p');
     this.#parts(paragraph, block, warn);
     return paragraph;
+  }
+
+  /** A table, in a box that scrolls sideways and is reached from the keyboard, so it never widens the page. */
+  #table(table: RichTable, warn: (message: string) => void): Node | undefined {
+    const rows: unknown = (table as { rows?: unknown } | null)?.rows;
+    if (!Array.isArray(rows)) {
+      warn('InRegisterAi: rich-text was given a table with no list of rows. It is left out.');
+      return undefined;
+    }
+    const row = (cells: unknown, tag: 'th' | 'td'): HTMLTableRowElement => {
+      const line = document.createElement('tr');
+      for (const parts of Array.isArray(cells) ? (cells as readonly unknown[]) : []) {
+        const cell = tag === 'th' ? document.createElement('th') : document.createElement('td');
+        if (tag === 'th') cell.setAttribute('scope', 'col');
+        cell.className = `ir:ir-rich-cell ${tag === 'th' ? 'ir:font-(weight:--weight-bold)' : ''}`;
+        this.#parts(cell, { parts: Array.isArray(parts) ? (parts as readonly unknown[]).filter(isRecord) : [] }, warn);
+        line.append(cell);
+      }
+      return line;
+    };
+    const drawn = document.createElement('table');
+    drawn.className = 'ir:w-full ir:border-collapse ir:text-start';
+    if (typeof table.caption === 'string' && table.caption !== '') {
+      const caption = document.createElement('caption');
+      caption.className = 'ir:pb-ir-2 ir:text-start ir:text-ir-muted';
+      caption.textContent = table.caption;
+      drawn.append(caption);
+    }
+    if (Array.isArray(table.head) && table.head.length > 0) {
+      const head = document.createElement('thead');
+      head.append(row(table.head, 'th'));
+      drawn.append(head);
+    }
+    const body = document.createElement('tbody');
+    body.append(...rows.map(cells => row(cells, 'td')));
+    drawn.append(body);
+    const box = document.createElement('div');
+    box.className = 'ir:ir-focus ir:min-w-0 ir:overflow-x-auto';
+    box.tabIndex = 0;
+    box.append(drawn);
+    return box;
   }
 
   /** One list item. It joins the open list of its kind and depth, or starts one, inside the item before it when deeper. */
@@ -304,18 +404,7 @@ export class IrRichText extends IrBlock {
     if (typeof part.leftOut === 'string') warn(`InRegisterAi: rich-text was given ${part.leftOut}, which it does not draw. ${words ? 'Its words are kept.' : 'It is left out.'}`);
     if (part.break === true) return document.createElement('br');
     if (!words || typeof part.text !== 'string') return typeof part.leftOut === 'string' ? undefined : document.createTextNode('');
-    let node: Node = document.createTextNode(part.text);
-    if (part.emphasis === true) {
-      const emphasis = document.createElement('em');
-      emphasis.append(node);
-      node = emphasis;
-    }
-    if (part.bold === true) {
-      const bold = document.createElement('strong');
-      bold.className = 'ir:font-(weight:--weight-bold)';
-      bold.append(node);
-      node = bold;
-    }
+    let node: Node = markedWords(part.text, part, this.getAttribute('strucklabel') ?? '');
     if (typeof part.link === 'string') {
       if (!isSafeAddress(part.link)) {
         warn(`InRegisterAi: rich-text left out a link to ${JSON.stringify(part.link)}. Only https:, http:, mailto:, tel:, / and # addresses are kept. The words are still shown.`);

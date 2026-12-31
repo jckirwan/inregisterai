@@ -2,7 +2,7 @@
   "name": "heading",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader.",
+  "purpose": "A heading. Rank 1 is the page's own title, and a page has exactly one. The other ranks are for sections. The rank is where it sits in the outline; size, leading and the other looks are how it is drawn, so any rank can wear any step. With an icon, the icon is drawn before its words, in the same tone, and hidden from a screen reader. A pressable heading holds its words in a button.",
   "aliases": ["title", "header"],
   "targets": { "web": "../../packages/web/src/blocks/heading.ts" },
   "control": "h2",
@@ -24,7 +24,36 @@
     "unseen?": {
       "type": "boolean",
       "description": "The heading is read aloud by a screen reader and not drawn, such as the title of a navigation drawer that a person knows by its look. It keeps its place in the outline, and its words are still required."
+    },
+    "wrap?": {
+      "enum": ["wrap", "balance", "pretty"],
+      "description": "How the lines break. Balance makes them about as long as each other, pretty avoids a last line of one word, and wrap fills each line before the next."
+    },
+    "clamp?": "1 | 2 | 3 | 4 | 5 | 6",
+    "truncate?": {
+      "type": "boolean",
+      "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
+    },
+    "gradient?": {
+      "type": "boolean",
+      "description": "Fills the letters with the brand's --words-fill gradient, with --words-fill-ink over it. With no gradient in the brand they keep their colour."
+    },
+    "pressable?": {
+      "type": "boolean",
+      "description": "The words are a button inside the heading, which raises press. The heading keeps its place in the outline."
+    },
+    "cover?": {
+      "type": "boolean",
+      "description": "The button covers the card it sits in, so a press anywhere on the card presses it. Other controls in the card can still be pressed on their own."
     }
   },
-  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } }
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words of the heading." } },
+  "together": [
+    { "if": "cover", "needs": "pressable", "why": "It is the button that covers the card, so there must be one." },
+    { "if": "pressable", "refuses": "unseen", "why": "A button that is not drawn cannot be seen when it has focus." }
+  ],
+  "events": { "press": {} },
+  "alsoMakes": {
+    "button": "A pressable heading is a button inside a heading, the shape a screen reader finds both by its headings and by its buttons."
+  }
 }

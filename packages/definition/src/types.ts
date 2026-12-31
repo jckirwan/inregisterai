@@ -200,6 +200,7 @@ const SHIPPED = [
   'sorted',
   'taken',
   'text-direction',
+  'text-changes',
   'times',
   'toggled',
   'tone-for',

@@ -145,7 +145,8 @@
         "dotted"
       ],
       "description": "Draws a line between every two blocks. A screen reader skips the lines."
-    }
+    },
+    "foldheight?": "scale:extent"
   },
   "slots": [
     "items"

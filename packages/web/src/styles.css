@@ -3157,12 +3157,148 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 }
 
 /* Lines of words kept before they are cut with an ellipsis. A fixed list, not a look. */
-@utility ir-clamp-1 { --ir-lines: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-2 { --ir-lines: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-3 { --ir-lines: 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-4 { --ir-lines: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-5 { --ir-lines: 5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-6 { --ir-lines: 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-1 { --ir-lines: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 1); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-2 { --ir-lines: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 2); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-3 { --ir-lines: 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 3); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-4 { --ir-lines: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 4); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-5 { --ir-lines: 5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 5); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-6 { --ir-lines: 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 6); overflow: hidden; overflow-wrap: anywhere; }
+
+/*
+ * A height at which a box is folded (`foldheight`). Until the behaviour that unfolds it says so (data-ir-folded), the box
+ * scrolls, so nothing in it is ever out of reach.
+ */
+@utility ir-fold {
+  max-block-size: var(--ir-unfold, var(--ir-box-height));
+  overflow: auto;
+  &[data-ir-folded] {
+    overflow: hidden;
+  }
+}
+
+/* A line cut at its start: written from the other side, so the ellipsis falls where the line begins. The words keep their own order. */
+.ir-cut-start,
+.ir\:ir-cut-start {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+:dir(rtl) > .ir\:ir-cut-start {
+  direction: ltr;
+  text-align: right;
+}
+
+/* A line cut in its middle: the first part gives way and the end stays. */
+@utility ir-cut-middle {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+  & > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & > :last-child {
+    flex: none;
+  }
+}
+
+/* Words filled with the brand's --words-fill, as a gradient. Forced colours keep them in the system's own. */
+@utility ir-words-fill {
+  background-image: var(--words-fill);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: var(--words-fill-ink);
+  @media (forced-colors: active) {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* The editor's box: a field's edge, the placeholder of an empty one, and the edge of a wrong one. */
+@utility ir-rich-surface {
+  border: max(1px, var(--rule-width)) solid var(--color-line-strong);
+  &[data-ir-empty]::before {
+    content: attr(data-ir-placeholder);
+    position: absolute;
+    pointer-events: none;
+    color: var(--color-muted);
+  }
+  & pre {
+    white-space: pre-wrap;
+  }
+}
+@utility ir-rich-invalid {
+  border-color: var(--color-danger);
+  border-width: 2px;
+}
+
+/* A cell of a table inside rich text. */
+@utility ir-rich-cell {
+  border-block-end: var(--rule-width) solid var(--color-line);
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* A quotation whose side rule is the quiet line colour. */
+@utility ir-frame-quote-line {
+  border-inline-start: max(2px, var(--rule-width)) solid var(--color-line);
+}
+
+/* One line of a code sample with numbered or marked lines. Its number and sign are drawn, so selecting the code leaves them. */
+@utility ir-code-line {
+  display: block;
+  min-height: 1lh;
+  border-inline-start: 0.1875rem solid transparent;
+  padding-inline-start: var(--space-2);
+}
+@utility ir-code-gutter {
+  user-select: none;
+  padding-inline-end: var(--space-2);
+  color: var(--code-comment);
+  white-space: pre;
+  &::before {
+    content: attr(data-ir-line);
+  }
+}
+.ir-code-line-marked {
+  border-inline-start-color: var(--color-action) !important;
+}
+.ir-code-line-added {
+  border-inline-start-color: var(--color-success) !important;
+}
+.ir-code-line-removed {
+  border-inline-start-color: var(--color-danger) !important;
+}
+/* The words of a changed line that differ are underlined, so it is not told by colour. */
+.ir-code-changed {
+  text-decoration: underline;
+  text-decoration-thickness: 0.125em;
+  text-underline-offset: 0.2em;
+}
+.ir-code-keyword {
+  color: var(--code-keyword);
+}
+.ir-code-string {
+  color: var(--code-string);
+}
+.ir-code-number {
+  color: var(--code-number);
+}
+.ir-code-comment {
+  color: var(--code-comment);
+}
+.ir-code-name {
+  color: var(--code-name);
+}
+/* A tone given to a code sample colours its edge too. */
+.ir\:ir-code-toned {
+  border-color: currentColor !important;
+}
 
 /* Room for every line of the clamp, when the words fill fewer. */
 @utility ir-keep-lines {

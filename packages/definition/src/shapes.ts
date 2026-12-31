@@ -22,6 +22,13 @@ const RICH_PART: Schema = {
     text: { type: 'string' },
     bold: { type: 'boolean' },
     emphasis: { type: 'boolean' },
+    underline: { type: 'boolean' },
+    strike: { type: 'boolean' },
+    code: { type: 'boolean' },
+    key: { type: 'boolean' },
+    mark: { type: 'boolean' },
+    wash: { type: 'string' },
+    tone: { type: 'string' },
     link: { type: 'string' },
     opens: { enum: ['here', 'new'] },
     break: { type: 'boolean' },
@@ -30,7 +37,10 @@ const RICH_PART: Schema = {
   required: [],
 };
 
-/** What the `rich-text` block's `value` takes: a list of blocks, each a paragraph, heading, list item or picture. */
+/** The cells of one row of a table inside rich text, each a list of parts. */
+const RICH_CELLS: Schema = { type: 'array', items: { type: 'array', items: RICH_PART } };
+
+/** What the `rich-text` block's `value` takes: a list of blocks, each a paragraph, heading, list item, quotation, code, rule, table or picture. */
 const RICH_TEXT: Schema = {
   type: 'array',
   items: {
@@ -42,6 +52,11 @@ const RICH_TEXT: Schema = {
       depth: { enum: [1, 2, 3] },
       image: { type: 'string' },
       picture: PICTURE,
+      quote: { type: 'boolean' },
+      code: { type: 'string' },
+      language: { enum: ['javascript', 'typescript', 'json', 'css', 'html', 'shell', 'python', 'sql'] },
+      rule: { type: 'boolean' },
+      table: { type: 'object', properties: { caption: { type: 'string' }, head: RICH_CELLS, rows: { type: 'array', items: RICH_CELLS } }, required: ['rows'] },
       leftOut: { type: 'string' },
     },
     required: [],

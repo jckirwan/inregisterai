@@ -1,0 +1,474 @@
+{
+  "name": "rich-editor",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A box for formatted text with a toolbar that acts on the selection. The toolbar is one stop for the Tab key. The page holds the value.",
+  "aliases": [
+    "rich-text-editor-with-toolbar",
+    "wysiwyg"
+  ],
+  "props": {
+    "value?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "parts": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "text": {
+                  "type": "string"
+                },
+                "bold": {
+                  "type": "boolean"
+                },
+                "emphasis": {
+                  "type": "boolean"
+                },
+                "underline": {
+                  "type": "boolean"
+                },
+                "strike": {
+                  "type": "boolean"
+                },
+                "code": {
+                  "type": "boolean"
+                },
+                "key": {
+                  "type": "boolean"
+                },
+                "mark": {
+                  "type": "boolean"
+                },
+                "wash": {
+                  "type": "string"
+                },
+                "tone": {
+                  "type": "string"
+                },
+                "link": {
+                  "type": "string"
+                },
+                "opens": {
+                  "enum": [
+                    "here",
+                    "new"
+                  ]
+                },
+                "break": {
+                  "type": "boolean"
+                },
+                "leftOut": {
+                  "type": "string"
+                }
+              },
+              "required": []
+            }
+          },
+          "heading": {
+            "enum": [
+              2,
+              3,
+              4,
+              5,
+              6
+            ]
+          },
+          "item": {
+            "enum": [
+              "bullets",
+              "numbered"
+            ]
+          },
+          "depth": {
+            "enum": [
+              1,
+              2,
+              3
+            ]
+          },
+          "image": {
+            "type": "string"
+          },
+          "quote": {
+            "type": "boolean"
+          },
+          "code": {
+            "type": "string"
+          },
+          "language": {
+            "enum": [
+              "javascript",
+              "typescript",
+              "json",
+              "css",
+              "html",
+              "shell",
+              "python",
+              "sql"
+            ]
+          },
+          "rule": {
+            "type": "boolean"
+          },
+          "table": {
+            "type": "object",
+            "properties": {
+              "caption": {
+                "type": "string"
+              },
+              "head": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "text": {
+                        "type": "string"
+                      },
+                      "bold": {
+                        "type": "boolean"
+                      },
+                      "emphasis": {
+                        "type": "boolean"
+                      },
+                      "underline": {
+                        "type": "boolean"
+                      },
+                      "strike": {
+                        "type": "boolean"
+                      },
+                      "code": {
+                        "type": "boolean"
+                      },
+                      "key": {
+                        "type": "boolean"
+                      },
+                      "mark": {
+                        "type": "boolean"
+                      },
+                      "wash": {
+                        "type": "string"
+                      },
+                      "tone": {
+                        "type": "string"
+                      },
+                      "link": {
+                        "type": "string"
+                      },
+                      "opens": {
+                        "enum": [
+                          "here",
+                          "new"
+                        ]
+                      },
+                      "break": {
+                        "type": "boolean"
+                      },
+                      "leftOut": {
+                        "type": "string"
+                      }
+                    },
+                    "required": []
+                  }
+                }
+              },
+              "rows": {
+                "type": "array",
+                "items": {
+                  "type": "array",
+                  "items": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "text": {
+                          "type": "string"
+                        },
+                        "bold": {
+                          "type": "boolean"
+                        },
+                        "emphasis": {
+                          "type": "boolean"
+                        },
+                        "underline": {
+                          "type": "boolean"
+                        },
+                        "strike": {
+                          "type": "boolean"
+                        },
+                        "code": {
+                          "type": "boolean"
+                        },
+                        "key": {
+                          "type": "boolean"
+                        },
+                        "mark": {
+                          "type": "boolean"
+                        },
+                        "wash": {
+                          "type": "string"
+                        },
+                        "tone": {
+                          "type": "string"
+                        },
+                        "link": {
+                          "type": "string"
+                        },
+                        "opens": {
+                          "enum": [
+                            "here",
+                            "new"
+                          ]
+                        },
+                        "break": {
+                          "type": "boolean"
+                        },
+                        "leftOut": {
+                          "type": "string"
+                        }
+                      },
+                      "required": []
+                    }
+                  }
+                }
+              }
+            },
+            "required": [
+              "rows"
+            ]
+          },
+          "leftOut": {
+            "type": "string"
+          }
+        },
+        "required": []
+      },
+      "description": "The document. The page sets it from change."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the box."
+    },
+    "toolbar": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the toolbar, such as \"Text style\"."
+    },
+    "bold": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Bold\"."
+    },
+    "emphasis": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Italic\"."
+    },
+    "underline": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Underline\"."
+    },
+    "heading2": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Heading\"."
+    },
+    "bullets": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Bulleted list\"."
+    },
+    "numbered": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Numbered list\"."
+    },
+    "quote": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Quotation\"."
+    },
+    "undo": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Undo\"."
+    },
+    "redo": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The words of the button, such as \"Redo\"."
+    }
+  },
+  "events": {
+    "change": {
+      "value": "rich-text"
+    }
+  },
+  "print": "hidden",
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "row": {
+              "gap": 1,
+              "narrow": "wrap",
+              "align": "center",
+              "behaviours": [
+                {
+                  "toolbar-role": {
+                    "label": "@text.toolbar"
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "toggle-button": {
+                    "label": "@text.bold",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "bold"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "toggle-button": {
+                    "label": "@text.emphasis",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "emphasis"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "toggle-button": {
+                    "label": "@text.underline",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "underline"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "toggle-button": {
+                    "label": "@text.heading2",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "heading-2"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "toggle-button": {
+                    "label": "@text.bullets",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "bullets"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "toggle-button": {
+                    "label": "@text.numbered",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "numbered"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "toggle-button": {
+                    "label": "@text.quote",
+                    "mark": "none",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "quote"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "button": {
+                    "label": "@text.undo",
+                    "emphasis": "secondary",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "undo"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "button": {
+                    "label": "@text.redo",
+                    "emphasis": "secondary",
+                    "behaviours": [
+                      {
+                        "format-text": {
+                          "editor": "@handle.editor",
+                          "command": "redo"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "rich-text-editor": {
+              "label": "@text.label",
+              "value": "@props.value",
+              "handle": "editor"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

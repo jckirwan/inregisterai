@@ -1,7 +1,7 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-quote`: a quotation, with its source. Text slots: `text`, and `source` when it is known.
+ * `ir-quote`: a quotation, with its source. Text slots: `text`, and `source` when it is known. With `edge` set to `line`, its side rule takes the line colour.
  *
  * It draws a real `<blockquote>`. The source goes in a `<cite>` under the words.
  */
@@ -21,9 +21,9 @@ export class IrQuote extends IrBlock {
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     const figure = this.inner('figure');
-    // With no line the panel it stands in marks it, and gives it its room.
-    const line = this.choice('edge', ['line', 'none'] as const, 'line') === 'line';
-    figure.className = `${line ? 'ir:ir-frame-quote ir:ps-ir-4' : ''} ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1`;
+    // With no line the panel it stands in marks it, and gives it its room. Line is the brand's quiet line colour.
+    const edge = this.choice('edge', ['action', 'line', 'none'] as const, 'action');
+    figure.className = `${edge === 'none' ? '' : `ir:ps-ir-4 ${edge === 'line' ? 'ir:ir-frame-quote-line' : 'ir:ir-frame-quote'}`} ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1`.trim();
     const quote = document.createElement('blockquote');
     const words = document.createElement('p');
     // A quotation is set at the lede size and in the text tone, unless a page names a step.

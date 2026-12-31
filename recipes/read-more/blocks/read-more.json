@@ -1,0 +1,33 @@
+{
+  "name": "read-more",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A passage cut to three lines, with a button that shows it all. The button is drawn only when the words are cut. The page owns whether they are shown.",
+  "aliases": ["spoiler", "expandable-text", "see-more"],
+  "props": {
+    "open?": { "type": "boolean", "description": "Whether all the words are shown. The page sets it from expand." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words on the button, such as \"Read more\". The button also says whether it is open." },
+    "words": { "shape": "plain", "required": true, "purpose": "The passage." }
+  },
+  "events": { "expand": { "open": "boolean" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "align": "start",
+        "children": [
+          { "text": { "text": "@text.words", "clamp": "3", "handle": "words" } },
+          {
+            "button": {
+              "emphasis": "secondary",
+              "label": "@text.label",
+              "behaviours": [{ "unfold-cut": { "open": "@props.open", "panel": "@handle.words" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

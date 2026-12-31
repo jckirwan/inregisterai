@@ -745,10 +745,10 @@ const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea
 const DOCUMENT_LINKS: readonly string[] = ['rich-text'];
 
 /**
- * The other (0186): a disclosure with a `rank` draws a button in a heading in place of its `<summary>`. It is still the one
- * control the atom keeps, in the only shape a screen reader finds by its headings.
+ * The other (0186): a disclosure with a `rank` draws a button in a heading in place of its `<summary>`, and a pressable
+ * heading (0210) holds one. It is still the one control the atom keeps, in the only shape a screen reader finds by its headings.
  */
-const HEADED_PRESS: readonly string[] = ['disclosure'];
+const HEADED_PRESS: readonly string[] = ['disclosure', 'heading'];
 
 /**
  * Elements that hold the parts of something, such as the rows of a chart's own table of figures. A site's atom may list
