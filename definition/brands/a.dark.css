@@ -12,6 +12,7 @@
 --palette-edge: #787A80;
 --palette-chalk: #E1E3E6;
 --palette-coral: #F6908A;
+--palette-wine: #8C2A26;
 --palette-cream: #F8DE96;
 
 --color-surface: var(--palette-night);
@@ -25,6 +26,8 @@
 --color-overlay: #25272A;
 --color-accent: #EBCE87;
 --color-danger: var(--palette-coral);
+--wash-danger-solid: var(--palette-wine);
+--wash-danger-solid-text: var(--palette-moon);
 --color-warning: #F4B267;
 --color-success: #7AD196;
 --color-disabled: #76777B;

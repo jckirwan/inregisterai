@@ -60,6 +60,7 @@
               "field": "@handle.position",
               "name": "position",
               "value": 50,
+              "handle": "position",
               "behaviours": [{ "reveal": { "part": "@handle.upper" } }]
             }
           }

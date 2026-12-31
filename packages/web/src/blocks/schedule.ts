@@ -430,7 +430,7 @@ export class IrSchedule extends IrBlock {
         // Where no column heads a day, the day is said with the hours.
         const dated = day && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? `${this.#date(item.start)}, ` : '';
         const said = `${dated}${this.#when(item)}`;
-        tile.setAttribute('aria-label', `${item.title === '' ? '' : `${item.title} `}${said}${where === '' ? '' : `, ${where}`}`);
+        tile.setAttribute('aria-label', [[item.title, said].filter(Boolean).join(' '), where].filter(Boolean).join(', '));
         const follows = this.getAttribute('follows');
         const before = follows ? item.after.flatMap(id => items.find(one => one.id === id)?.title ?? []) : [];
         this.#hinted(tile, before.length > 0 ? `${follows} ${before.join(', ')}` : '');
@@ -741,7 +741,8 @@ export class IrSchedule extends IrBlock {
     const flat = this.#view() !== 'time';
     cursor.className = `ir:absolute ir:ir-focus ir:rounded-ir-control ir:border-solid ir:border-(length:--rule-width) ir:pointer-events-none ir:text-center ir:text-ir-ink ir:bg-ir-surface ${flat ? 'ir:h-full' : 'ir:w-full'}`;
     const words = lane.step === DAY ? this.#date(lane.base + start) + (end - start > DAY ? ` – ${this.#date(lane.base + end - DAY)}` : '') : `${this.#time(start)} – ${this.#time(end)}`;
-    cursor.setAttribute('aria-label', `${words}${lane.name === '' || this.#view() === 'month' || this.#view() === 'days' && lane.resource === '' ? '' : `, ${lane.name}`}`);
+    const named = lane.name !== '' && this.#view() !== 'month' && (this.#view() !== 'days' || lane.resource !== '');
+    cursor.setAttribute('aria-label', [words, named ? lane.name : ''].filter(Boolean).join(', '));
     this.#hinted(cursor);
     const length = lane.to - lane.from;
     cursor.style.setProperty(flat ? 'inset-inline-start' : 'top', `${Math.round(((start - lane.from) / length) * 10_000) / 100}%`);

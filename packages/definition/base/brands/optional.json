@@ -997,11 +997,13 @@
   },
   "--menubar-hover-surface": {
     "purpose": "The fill of a menu bar's button under a pointer, where it is drawn as words alone. The default is what any such button takes.",
-    "default": "var(--button-bare-hover-surface)"
+    "default": "var(--button-bare-hover-surface)",
+    "kind": "colour"
   },
   "--menubar-open-surface": {
     "purpose": "The fill of a menu bar's button while its menu is open, where it is drawn as words alone. The default is its fill at rest.",
-    "default": "var(--button-bare-surface)"
+    "default": "var(--button-bare-surface)",
+    "kind": "colour"
   },
   "--button-bare-press-surface": {
     "purpose": "The fill of a button drawn as words alone while it is pressed. The default is its fill under a pointer.",
@@ -1453,7 +1455,8 @@
   },
   "--wash-scrim-light": {
     "purpose": "The fill of the light scrim. Leave it as it is: it is made from --wash-scrim-light-color and --wash-scrim-light-strength.",
-    "default": "color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)"
+    "default": "color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)",
+    "kind": "colour"
   },
   "--wash-scrim-light-text": {
     "purpose": "The words on the light scrim. Solid. At least 4.5 over any picture. The default is near black.",

@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "One yes or no. With tone its ticked box is filled in that colour.",
-  "aliases": ["tickbox", "settings-row-tick", "chip", "choice-card"],
+  "aliases": ["tickbox", "settings-row-tick"],
   "targets": { "web": "../../packages/web/src/blocks/checkbox.ts" },
   "control": "input",
   "props": {

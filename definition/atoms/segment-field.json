@@ -16,6 +16,7 @@
   "targets": { "web": "../../packages/web/src/blocks/segment-field.ts" },
   "control": "input",
   "alsoMakes": {
+    "label": "The label is tied to the parts of the date or time, and is made once with them and kept.",
     "span": "Each part of the date or time is a spin button of its own, with its name from the language, since no control of the browser's draws them apart."
   },
   "props": {

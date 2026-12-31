@@ -141,6 +141,7 @@
     { "if": "look", "needs": "drop", "why": "It is the look of the field." }
   ],
   "slots": ["ends"],
+  "children": "stable",
   "events": {
     "select": { "value": "string", "values": ["string"] },
     "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }] },

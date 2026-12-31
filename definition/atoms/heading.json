@@ -29,11 +29,6 @@
       "enum": ["wrap", "balance", "pretty"],
       "description": "How the lines break. Balance makes them about as long as each other, pretty avoids a last line of one word, and wrap fills each line before the next."
     },
-    "clamp?": "1 | 2 | 3 | 4 | 5 | 6",
-    "truncate?": {
-      "type": "boolean",
-      "description": "Cuts the words at one line, with an ellipsis. The same as clamp 1."
-    },
     "gradient?": {
       "type": "boolean",
       "description": "Fills the letters with the brand's --words-fill gradient, with --words-fill-ink over it. With no gradient in the brand they keep their colour."

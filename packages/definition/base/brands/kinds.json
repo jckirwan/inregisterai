@@ -47,7 +47,6 @@
   "--badge-height": {"kind": "length", "least": "0px", "most": "160px", "step": "2px"},
   "--tag-height": {"kind": "length", "least": "0px", "most": "160px", "step": "2px"},
   "--badge-icon-size": {"kind": "length", "least": "0px", "most": "160px", "step": "2px"},
-  "--meter-height": {"kind": "length", "least": "0px", "most": "160px", "step": "2px"},
   "--text-area-min": {"kind": "length", "least": "0px", "most": "2160px", "step": "4px"},
   "--scroll-max": {"kind": "length", "least": "0px", "most": "2160px", "step": "4px", "values": ["none"]}
 }
