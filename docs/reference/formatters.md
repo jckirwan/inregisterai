@@ -72,7 +72,7 @@ A moment with its day and its time, short: "25 Dec 2026, 15:40". With to, a rang
 
 | Value | Language | Handed | Gives |
 |---|---|---|---|
-| `"2026-12-25T15:40:00"` | `en-GB` |  | 25 Dec 2026 at 15:40 |
+| `"2026-12-25T15:40:00"` | `es` |  | 25 dic 2026, 15:40 |
 | `"2026-12-25T09:00:00"` | `en` | `{"to":"2026-12-25T17:00:00"}` | Dec 25, 2026, 9:00 AM – 5:00 PM |
 | `"2026-12-25"` | `en` |  | Not known |
 
@@ -146,7 +146,7 @@ A day written in full words: "25 December 2026". With to, a range of days.
 | Value | Language | Handed | Gives |
 |---|---|---|---|
 | `"2026-12-25"` | `en-GB` |  | 25 December 2026 |
-| `"2026-12-07"` | `en-GB` | `{"to":"2026-12-14"}` | 7 – 14 December 2026 |
+| `"2026-12-07"` | `fr` | `{"to":"2026-12-14"}` | 7–14 décembre 2026 |
 | `""` | `fr` |  | Inconnu |
 
 ## money
