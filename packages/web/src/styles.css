@@ -1671,6 +1671,22 @@ ir-card.ir\:bg-ir-chosen-surface {
   cursor: not-allowed;
 }
 
+/*
+ * A drawn box or radio that is disabled still shows what was chosen: filled in the disabled colour, with its mark in the
+ * surface's colour, a pair the floor on the disabled colour already holds to 3 to 1.
+ */
+input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn:is(:checked, :indeterminate) {
+  border-color: var(--color-disabled);
+  background-color: var(--color-disabled);
+}
+input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='checkbox']:checked::after {
+  border-color: var(--color-surface);
+}
+input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='checkbox']:indeterminate::after,
+input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='radio']:checked::after {
+  background: var(--color-surface);
+}
+
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
 input[type='range'][data-ir-disabled] {
   --ir-range: var(--color-disabled);

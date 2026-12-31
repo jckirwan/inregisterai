@@ -46,6 +46,19 @@ export class IrRadio extends IrTick {
     });
   }
 
+  /** From a disabled radio the arrows go on to the next of the set and choose it, as from any radio, so it is no trap. */
+  protected override arrowFrom(key: string): void {
+    const set = this.mates();
+    const rtl = getComputedStyle(this).direction === 'rtl';
+    const back = key === 'ArrowUp' || key === (rtl ? 'ArrowRight' : 'ArrowLeft');
+    const next = set[(set.indexOf(this) + (back ? -1 : 1) + set.length) % set.length];
+    if (next === this) return;
+    const input = next?.querySelector('input');
+    input?.focus();
+    // A disabled one ignores the press, so it is reached and not chosen.
+    input?.click();
+  }
+
   protected override chosen(input: HTMLInputElement): void {
     this.earlier = this.mates().reduce<IrRadio | undefined>((last, one) => (one !== this && one.since > (last?.since ?? 0) ? one : last), undefined);
     super.chosen(input);

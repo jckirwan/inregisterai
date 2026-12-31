@@ -108,6 +108,9 @@ export abstract class IrBlock extends ElementBase {
     this.classList.add(...this.#painted);
   }
 
+  /** A disabled radio holds back its arrow keys, since they would choose another. The radio moves on by itself. */
+  protected arrowFrom(_key: string): void {}
+
   /**
    * Calls `run` on the next turn after the page adds, removes or moves a child of the block, so a block that keeps its children where
    * they are (`free` or `keyed`, see the card's `children`) can keep what it mirrors onto them true. `run` must settle: it
@@ -380,7 +383,10 @@ export abstract class IrBlock extends ElementBase {
             // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
             const radio = target instanceof HTMLInputElement && target.type === 'radio';
             if (key !== 'Enter' && key !== ' ' && (radio || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
-              if (radio && key.startsWith('Arrow')) event.preventDefault();
+              if (radio && key.startsWith('Arrow')) {
+                event.preventDefault();
+                this.arrowFrom(key);
+              }
               return;
             }
           }
