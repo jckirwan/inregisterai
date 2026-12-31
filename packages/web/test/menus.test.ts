@@ -1,0 +1,89 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** Menus, toolbars, floating panels and focus, by real keys and a real pointer in Chromium. */
+const ROOT = join(import.meta.dir, '..', '..', '..');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'ir-menus-'));
+  const built = Bun.spawnSync(['bun', 'build', join(import.meta.dir, 'dom', 'menus-entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const sheets: Record<string, string> = { '/brands.css': brandStylesheet(definition), '/atoms.css': await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), []) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const { pathname } = new URL(request.url);
+      const sheet = sheets[pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      if (pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      return new Response('<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Menus</title></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+});
+
+async function open(): Promise<Page> {
+  const page = await browser.newPage({ reducedMotion: 'reduce' });
+  page.setDefaultTimeout(5000);
+  page.on('pageerror', error => {
+    throw error;
+  });
+  await page.goto(`http://localhost:${server.port}/t`);
+  await page.waitForSelector('body[data-ready]');
+  return page;
+}
+
+const focused = (page: Page): Promise<string> =>
+  page.evaluate(() => {
+    const at = document.activeElement;
+    return at === null || at === document.body ? 'nothing' : (at.getAttribute('aria-label') ?? at.textContent?.trim() ?? '') || (at.getAttribute('name') ?? at.localName);
+  });
+const rest = (page: Page): Promise<void> => page.waitForTimeout(150);
+const named = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const enter = async (page: Page, name: string): Promise<void> => {
+  await named(page, name).focus();
+  await page.keyboard.press('Enter');
+  await rest(page);
+};
+
+describe('focus-restore gives focus back', () => {
+  for (const [what, opener, close] of [
+    ['when the card it is on is removed by when', 'removed opener', 'removed close'],
+    ['when the opener was hidden and drawn again', 'hidden opener', 'redrawn close'],
+    ['when the opener and the card are both swapped by when', 'swap opener', 'swap close'],
+  ] as const) {
+    test(what, async () => {
+      const page = await open();
+      await enter(page, opener);
+      expect(await focused(page)).toBe(close);
+      await enter(page, close);
+      expect(await focused(page)).toBe(opener);
+      await page.close();
+    }, 30_000);
+  }
+
+  test('to a text field puts focus in the field, not on a button in its start slot', async () => {
+    const page = await open();
+    await enter(page, 'find');
+    expect(await page.evaluate(() => document.activeElement?.localName)).toBe('input');
+    await page.close();
+  }, 30_000);
+});
