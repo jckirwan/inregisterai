@@ -12,7 +12,7 @@ const FRAME = 'ir:shrink-0';
  * does not load or whose address may not be drawn (0031), the initials are shown. With no initials either, a person symbol is shown.
  */
 export class IrAvatar extends IrBlock {
-  static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width', 'size', 'weight', 'outline'] as const;
+  static readonly observedAttributes = ['name', 'initials', 'src', 'fill', 'round', 'width', 'size', 'weight', 'outline', 'boxwidth'] as const;
 
   declare name: string;
   declare initials: string;
@@ -26,7 +26,8 @@ export class IrAvatar extends IrBlock {
 
   /** The size and corner of the picture: the brand's avatar, unless a step of `width` or `round` is given. */
   #frame(): string {
-    return `${FRAME} ${this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
+    const own = this.space(['boxwidth']);
+    return `${FRAME} ${own !== '' ? `ir:ir-box-square ${own}` : this.hasAttribute('width') ? `ir:aspect-square ${this.looks(['width'])}` : 'ir:size-ir-avatar'} ${this.hasAttribute('round') ? this.looks(['round']) : 'ir:rounded-ir-avatar'}`;
   }
 
   /** The one element that is the avatar to a screen reader, made once and kept (0053). A picture or the initials go inside it. */

@@ -314,6 +314,20 @@
         }
       }
     },
+    "extent": {
+      "purpose": "How wide or how tall one box is on one use: a card (a panel, a popover, a menu), a picture, an avatar, a scrolling area or a placeholder, without changing any other in the brand. boxwidth is never wider than the room the box is given. One scale for both, and for all of them. The steps must not shrink as they go up.",
+      "steps": ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"],
+      "reads": "--extent-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
+      "ramp": true,
+      "owns": ["boxwidth", "boxheight"],
+      "css": {
+        "boxwidth": { "--ir-box-width": "{setting}" },
+        "boxheight": { "--ir-box-height": "{setting}" }
+      }
+    },
     "ratio": {
       "purpose": "The shape of a picture or a box. The ratios are fixed by the product, as width over height.",
       "steps": [

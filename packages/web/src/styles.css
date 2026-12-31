@@ -1358,6 +1358,37 @@ ir-checkbox > .ir\:justify-between {
   inherits: false;
 }
 
+/*
+ * A width or a height one use gives a box, a step of the extent scale (`--ir-box-width`, `--ir-box-height`, set by
+ * `ir-boxwidth-<step>` and `ir-boxheight-<step>` from the brand). Never wider than the room there is. A card grows past its
+ * height rather than cut what it holds; a floating card stays inside the screen. A square is a circle's size: an avatar or a
+ * round placeholder.
+ */
+@property --ir-box-width {
+  syntax: '*';
+  inherits: false;
+}
+@property --ir-box-height {
+  syntax: '*';
+  inherits: false;
+}
+@utility ir-box-width {
+  inline-size: min(var(--ir-box-width), 100%);
+}
+@utility ir-box-height {
+  block-size: var(--ir-box-height);
+}
+@utility ir-box-least-height {
+  min-block-size: var(--ir-box-height);
+}
+@utility ir-box-square {
+  inline-size: var(--ir-box-width);
+  block-size: var(--ir-box-width);
+}
+@utility ir-box-float {
+  max-inline-size: calc(100vw - var(--space-4) * 2) !important;
+}
+
 @property --ir-m {
   syntax: '<number>';
   inherits: true;

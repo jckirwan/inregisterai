@@ -47,7 +47,7 @@ const BARE_FADE = FADE.replace('ir:after:-bottom-ir-3 ir:after:-mx-ir-3', 'ir:af
  * goes once the box is scrolled to its end, and is not drawn when everything fits.
  */
 export class IrScrollBox extends IrBlock {
-  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth'] as const;
+  static readonly observedAttributes = ['fade', 'follow', 'label', 'look', 'height', 'contentwidth', 'boxwidth', 'boxheight'] as const;
 
   declare fade: string;
   declare label: string;
@@ -109,7 +109,11 @@ export class IrScrollBox extends IrBlock {
     const height = this.choice('height', HEIGHTS, 'max');
     // One column, at least the step asked for wide, so the box scrolls sideways where it is narrower.
     const wide = this.space(['contentwidth']);
-    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' ? '' : 'ir:max-h-ir-scroll '}${BOX}${height === 'rest' ? ` ${REST}` : ''}`;
+    const boxWidth = this.space(['boxwidth']);
+    const boxHeight = this.space(['boxheight']);
+    // A height of its own takes the place of the brand's greatest one.
+    const own = `${boxWidth === '' ? '' : `ir:ir-box-width ${boxWidth} `}${boxHeight === '' ? '' : `ir:ir-box-height ${boxHeight} `}`;
+    const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' || boxHeight !== '' ? '' : 'ir:max-h-ir-scroll '}${own}${BOX}${height === 'rest' ? ` ${REST}` : ''}`;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
     // The fade reaches past the room of the box to its edges.
     this.paint(fade === '' ? box : `${box} ir-fade-${fade} ${look === 'bare' ? BARE_FADE : FADE}`);

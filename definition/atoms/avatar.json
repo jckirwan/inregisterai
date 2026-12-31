@@ -10,6 +10,7 @@
     "img": "The avatar is a circle that shows a picture or initials, and cuts it to a shape and size of its own. The image atom draws a picture with a backing and a link, which an avatar must not have."
   },
   "props": {
+    "boxwidth?": "scale:extent",
     "src?": {
       "type": "string",
       "format": "address",
@@ -33,5 +34,8 @@
       "required": false,
       "purpose": "One or two letters to show when there is no picture."
     }
-  }
+  },
+  "together": [
+    {"if": "boxwidth", "refuses": "width", "why": "Both say how big the avatar is, so only one of them can."}
+  ]
 }

@@ -16,7 +16,7 @@ const SHAPE_CLASSES: Readonly<Record<(typeof SHAPES)[number], string>> = {
  * It says nothing, so it is hidden from screen readers. Put a `busy` beside it to tell them something is loading.
  */
 export class IrPlaceholder extends IrBlock {
-  static readonly observedAttributes = ['shape'] as const;
+  static readonly observedAttributes = ['shape', 'boxwidth', 'boxheight'] as const;
 
   declare shape: string;
 
@@ -24,7 +24,12 @@ export class IrPlaceholder extends IrBlock {
     this.paint('ir:block ir:min-w-0');
     const shape = this.inner('div');
     shape.setAttribute('aria-hidden', 'true');
-    shape.className = `ir:bg-ir-line ir:motion-safe:ir-breathing ${SHAPE_CLASSES[this.choice('shape', SHAPES, 'line')]}`;
+    const kind = this.choice('shape', SHAPES, 'line');
+    const width = this.space(['boxwidth']);
+    const height = this.space(['boxheight']);
+    // A circle stays round, so its width is its height too.
+    const sized = `${width === '' ? '' : `${kind === 'circle' ? 'ir:ir-box-square!' : 'ir:ir-box-width!'} ${width}`} ${height === '' ? '' : `ir:ir-box-height! ${height}`}`;
+    shape.className = `ir:bg-ir-line ir:motion-safe:ir-breathing ${SHAPE_CLASSES[kind]} ${sized}`.trim();
   }
 }
 

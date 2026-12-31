@@ -64,7 +64,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -104,7 +104,9 @@ export class IrImage extends IrBlock {
   protected override update(): void {
     // With a shape or a width the picture fills what it is given and is cropped or fitted by `fit`.
     const capped = this.scaleStep('maxheight', '') !== '';
-    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width') || capped;
+    const boxWidth = this.space(['boxwidth']);
+    const boxHeight = this.space(['boxheight']);
+    const shaped = this.hasAttribute('ratio') || this.hasAttribute('width') || boxWidth !== '' || boxHeight !== '' || capped;
     const place = this.hasAttribute('place') ? PLACE_CLASSES[this.choice('place', PLACES, 'center')] : { framed: '', line: '' };
     const fit = this.choice('fit', ['cover', 'contain'] as const, 'cover') === 'contain' ? 'ir:object-contain' : 'ir:object-cover';
     // A ring and a glow are drawn together, each read from the brand, so a round photo can have both.
@@ -112,7 +114,7 @@ export class IrImage extends IrBlock {
     // A backing is one of the brand's surfaces behind the picture, with room round it from the space scale, inside the picture's width.
     const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'ir:box-border' : '';
     const whole = this.flag('fitscreen');
-    const shape = `${whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed}`.replace(/\s+/g, ' ').trim();
+    const shape = `${whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${boxHeight === '' ? '' : `ir:ir-box-height ${boxHeight}`}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
@@ -123,7 +125,7 @@ export class IrImage extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth === '' ? '' : `ir:ir-box-width ${boxWidth}`} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
     this.#adopt(drawn.pictures.length, raise);
     const shown = this.#keep(drawn.pictures);
     // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).

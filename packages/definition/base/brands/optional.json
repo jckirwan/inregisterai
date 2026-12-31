@@ -2452,5 +2452,41 @@
   "--wash-warning-text": {
     "purpose": "The words on the warning wash. At least 4.5 against --wash-warning.",
     "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+  },
+  "--extent-xs": {
+    "purpose": "How wide or tall one box is when a use gives it the xs step of the extent scale, with boxwidth or boxheight.",
+    "default": "2rem"
+  },
+  "--extent-sm": {
+    "purpose": "How wide or tall one box is when a use gives it the sm step of the extent scale, with boxwidth or boxheight.",
+    "default": "4rem"
+  },
+  "--extent-md": {
+    "purpose": "How wide or tall one box is when a use gives it the md step of the extent scale, with boxwidth or boxheight.",
+    "default": "8rem"
+  },
+  "--extent-lg": {
+    "purpose": "How wide or tall one box is when a use gives it the lg step of the extent scale, with boxwidth or boxheight.",
+    "default": "12rem"
+  },
+  "--extent-xl": {
+    "purpose": "How wide or tall one box is when a use gives it the xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "16rem"
+  },
+  "--extent-2xl": {
+    "purpose": "How wide or tall one box is when a use gives it the 2xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "20rem"
+  },
+  "--extent-3xl": {
+    "purpose": "How wide or tall one box is when a use gives it the 3xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "24rem"
+  },
+  "--extent-4xl": {
+    "purpose": "How wide or tall one box is when a use gives it the 4xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "32rem"
+  },
+  "--extent-full": {
+    "purpose": "How wide or tall one box is when a use gives it the full step of the extent scale, with boxwidth or boxheight.",
+    "default": "100%"
   }
 }

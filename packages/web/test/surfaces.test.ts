@@ -120,3 +120,35 @@ describe('a tag with a tone', () => {
     await page.close();
   });
 });
+
+describe('a width and a height by step on one use', () => {
+  const picture = 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"/>';
+
+  test('a card, a scroll box, a placeholder and an avatar take them, and no other does', async () => {
+    const page = await open([
+      card([words('a')], { boxwidth: 'xl', boxheight: 'lg' }),
+      card([words('a')], {}),
+      { use: 'scroll-box', props: { boxwidth: 'xl', boxheight: 'sm' }, text: { label: 'log' }, slots: { body: [long, long, long] } },
+      { use: 'placeholder', props: { shape: 'block', boxwidth: 'md', boxheight: 'sm' } },
+      { use: 'placeholder', props: { shape: 'circle', boxwidth: 'sm' } },
+      { use: 'avatar', props: { boxwidth: 'sm', src: picture }, text: { name: 'Ann Lee' } },
+    ], 900);
+    const size = async (selector: string, n = 0) => {
+      const found = await box(page, selector, n);
+      return [found.width, found.height];
+    };
+    expect(await size('ir-card')).toEqual([256, 192]);
+    expect((await box(page, 'ir-card', 1)).width).toBeGreaterThan(700);
+    expect(await size('ir-scroll-box')).toEqual([256, 64]);
+    expect(await size('ir-placeholder > div')).toEqual([128, 64]);
+    expect(await size('ir-placeholder > div', 1)).toEqual([64, 64]);
+    expect(await size('ir-avatar img')).toEqual([64, 64]);
+    await page.close();
+  });
+
+  test('is never wider than its room', async () => {
+    const page = await open([card([words('a')], { boxwidth: '4xl' })], 390);
+    expect((await box(page, 'ir-card')).width).toBeLessThanOrEqual(390);
+    await page.close();
+  });
+});
