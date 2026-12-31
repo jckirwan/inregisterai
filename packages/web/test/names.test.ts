@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test';
-import { check } from '@inregisterai/check';
-import { applyOverlay } from '@inregisterai/definition';
+import { check } from '@inregister/check';
+import { applyOverlay } from '@inregister/definition';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { SAMPLE } from '../../check/test/helpers.ts';
