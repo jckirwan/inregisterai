@@ -1,10 +1,12 @@
 {
   "name": "skip-offscreen",
   "kind": "behaviour",
-  "purpose": "Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut.",
-  "aliases": ["content-visibility", "lazy-render", "virtual-list", "virtualise", "off-screen"],
+  "purpose": "Skips drawing a card while it is off screen, so a long list of cards sorts and filters quickly. The card is drawn once as usual, then keeps the height it had while skipped, so the page's height does not move. Find in page, the Tab key and a screen reader still reach everything in it, and print draws every card. Put it on the cards of a long list, in a column or a grid that gives them their width. Leave it off a short list, and off a card whose contents draw outside its box, such as a badge hung over a corner, which would be cut. With rows it goes on a list instead and skips the atom's items while they are off screen, such as the options of a list box or the rows of a tree in a stack. It does not work on the rows of a table, which the browser always draws.",
+  "aliases": ["content-visibility", "lazy-render", "virtual-list", "virtualise", "off-screen", "windowed-list", "virtual-rows", "virtualizer", "long-list"],
   "targets": { "web": "../../packages/web/src/behaviours/skip-offscreen.ts" },
-  "reads": {},
+  "reads": {
+    "rows": { "type": "boolean", "description": "Skips each of the atom's items rather than the atom, for the rows of a long list." }
+  },
   "focus": "None: it moves no focus. A card that holds focus is always drawn.",
   "wcag": [
     { "criterion": "2.1.1", "name": "Keyboard", "how": "A skipped card stays in the page, so the Tab key reaches what is in it, and it is drawn as focus arrives." },

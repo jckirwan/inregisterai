@@ -103,7 +103,7 @@
       "type": "boolean",
       "description": "Each event's title and time are one line, cut where they do not fit. The whole of both is shown under the pointer and in focus, and a screen reader always has it."
     },
-    "size?": {
+    "hourheight?": {
       "enum": ["regular", "large", "xlarge"],
       "description": "How tall an hour is, and a row of a timeline. Large gives a one hour event room for its two lines."
     }

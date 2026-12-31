@@ -36,8 +36,8 @@ A site may say where each screen step starts: `screens` in `inregister.json`, in
 
 **Lists, trees and long rows**
 
-- Behaviours `grid-list`, `skip-rows` and `scroll-step`. An option takes `icontone`, `hint`, `hintlook` and `ruled`, a `card` takes `kind: alert` or `log`, and `combobox` and `listbox-select` take `disabled` and `reason`. Recipes `keyed-list`, `long-list`, `scroll-arrows` and `search-select` ([0197](docs/decisions/0197-lists-say-more-and-take-more-keys.md)).
-- `window` on a repeated node, and on `data-tree`, keeps only the rows near what is seen on the page ([0213](docs/decisions/0213-long-rows-mount-only-what-is-near.md)).
+- Behaviour `grid-list`. `skip-offscreen` takes `rows`, for the rows of a long list, and `scroll-strip` takes `box`, for buttons that scroll another part. An option takes `icontone`, `hint`, `hintlook` and `ruled`, a `card` takes `kind: alert` or `log`, and `combobox` and `listbox-select` take `disabled` and `reason`. Recipes `keyed-list`, `long-list`, `scroll-arrows` and `search-select` ([0197](docs/decisions/0197-lists-say-more-and-take-more-keys.md)).
+- `window` on a repeated node, and `longrows` on `data-tree`, keeps only the rows near what is seen on the page ([0213](docs/decisions/0213-long-rows-mount-only-what-is-near.md)).
 
 **Tables, the schedule and dates**
 
@@ -66,7 +66,7 @@ A site may say where each screen step starts: `screens` in `inregister.json`, in
 
 - `columns` takes `spans` and `rowspans`, `row` and `stack` take `dividers`, `look: joined` joins parts, and `container` takes `breakout`. `masonry` takes `pins` and `fill: down`. A `list` takes `marker`, `start` and `reversed`. Behaviours `scroll-to`, `watch-in-view` and `watch-width`. Recipes `jump-to-part`, `load-at-end` and `narrow-watch` ([0208](docs/decisions/0208-rows-parts-joined-and-scrolling-to-a-place.md)).
 - A named step on every size an atom reads: `boxwidth` and `boxheight` on `stack` and `row`, `boxwidth` on a framed icon, `leastwidth`, `leastcolumn`, `controlsize` on `select`, `text-field`, `slider` and a list of pages, and heading ranks 5 and 6 ([0206](docs/decisions/0206-a-named-step-on-every-size-an-atom-reads.md)).
-- Washes `faint` and solid status and secondary washes. `stack` and `card` take `fill`, `card` takes `toneedge`, `stack` takes `rowhover`, `quote` takes `edge` (action, line or none) and `schedule` takes `tint` ([0207](docs/decisions/0207-fills-edges-and-words-on-a-fill.md)).
+- Washes `faint` and solid status and secondary washes. `stack` and `card` take `fill`, `card` takes `toneedge`, `quote` takes `edge` (action, line or none) and `schedule` takes `tint` ([0207](docs/decisions/0207-fills-edges-and-words-on-a-fill.md)).
 - A list in the steps look takes `chosentone`, `thickness` and `overflow`, and `kind: inline-numbered` puts a numbered list on one line. A stack takes `unseen`, `hoverwash`, `foldcorner` and `chosenfill`, a layer takes `oncircle`, slides take `arrowkeys` and a sidebar takes `foldbelow` ([0215](docs/decisions/0215-looks-for-steps-menus-ribbons-and-boxes.md)).
 
 **Text and code**
@@ -75,11 +75,11 @@ A site may say where each screen step starts: `screens` in `inregister.json`, in
 
 **Pictures and files**
 
-- `slides` takes `perview`, `loop`, `down`, `effect`, `speed` and `tabs`. `image` takes `stretch`, `turn`, `flip` and `faded`. `avatar` takes `icon`, `fromname`, `late` and `ring`. Behaviours `scroll-strip`, `marquee`, `reveal`, `save-file` and `print-part`. Recipes `media-strip`, `marquee-row`, `compare-picture` and `part-export` ([0209](docs/decisions/0209-slides-pictures-frames-and-files.md)).
+- `slides` takes `perview`, `loop`, `down`, `effect`, `pace` and `tabs`. `image` takes `stretch`, `turn`, `flip` and `faded`. `avatar` takes `icon`, `fromname`, `late` and `ring`. Behaviours `scroll-strip`, `marquee`, `reveal`, `save-file` and `print-part`. Recipes `media-strip`, `marquee-row`, `compare-picture` and `part-export` ([0209](docs/decisions/0209-slides-pictures-frames-and-files.md)).
 
 **State and words**
 
-- Helpers for dates, lists and runs, such as `now`, `date-at`, `date-gap`, `numbered`, `appended`, `by-day` and `computed`. Formatters `signed`, `clock` and `long-date-ordinal`, with more formatter settings. An action takes `before` and `failed` (IR363), and a form's `submit` carries `values`. Behaviours `watch-value`, `color-scheme`, `reading-direction` and `focus-place`. Recipes `appearance` and `focus-spot` ([0211](docs/decisions/0211-more-named-operations-and-page-state.md)).
+- Helpers for dates, lists and runs, such as `now`, `date-at`, `date-gap`, `numbered`, `appended`, `by-day` and `computed`. Formatters `signed`, `clock` and `long-date-ordinal`, with more formatter settings. An action takes `before` and `failed` (IR363), and a form's `submit` carries `values`. Behaviours `watch-value`, `colour-scheme`, `reading-direction` and `focus-place`. Recipes `appearance` and `focus-spot` ([0211](docs/decisions/0211-more-named-operations-and-page-state.md)).
 - An icon's name may come from data whose shape has a fixed list of names. `select` and `link` take `iconsize` and `icontone`. A variant may set a button's `iconframe` and a toggle button's `mark: none` ([0212](docs/decisions/0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md)).
 
 - Recipe `timed-notice`: a notice whose time runs down, with a button to pause it. IR373 refuses `window` on a table with spans, detail or levels.

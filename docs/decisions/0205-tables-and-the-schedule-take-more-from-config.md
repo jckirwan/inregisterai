@@ -13,7 +13,7 @@ Rebuilding tables and calendars from config alone fell short. A column with a se
 - **Table.** `headunseen` reads the heads aloud and draws none, so every table still names its columns. `headrule`, `headmarks` and `edge` set the rules. `widths` takes `share` to `share-6`. `stretch` lets blocks fill their cells. `tintticked` tints a ticked row; the tick is the cue that is not colour. `groupkeys` names groups of columns from data.
 - **Trees.** `levels` gives each row a depth. A real button the page puts in the tree column opens and closes, and says so with `aria-expanded`. With `grid-cells` the table is a tree grid.
 - **Rows.** `grid-cells` takes `rows` and `typeahead`.
-- **Schedule.** One atom still, with `view`: `time`, `timeline`, `days`, `month`. Events take `allday` and `after`. `now`, `hourcycle`, `headlook` and `size` set how it is drawn. Every drag keeps its keys and its slot buttons ([0182](0182-a-schedule-atom-for-events-by-the-hour.md)). The line at the present time waits a minute at a time, and only while it is asked for and shown.
+- **Schedule.** One atom still, with `view`: `time`, `timeline`, `days`, `month`. Events take `allday` and `after`. `now`, `hourcycle`, `headlook` and `hourheight` set how it is drawn. Every drag keeps its keys and its slot buttons ([0182](0182-a-schedule-atom-for-events-by-the-hour.md)). The line at the present time waits a minute at a time, and only while it is asked for and shown.
 
 ## What was weighed
 

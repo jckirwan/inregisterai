@@ -122,7 +122,6 @@
       "description": "The box cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "required?": { "type": "boolean", "description": "Says to a screen reader that something must be written." },
-    "invalid?": { "type": "boolean", "description": "Draws the box as wrong, with the error words under it." },
     "boxheight?": "scale:extent",
     "labelunseen?": { "type": "boolean", "description": "The label is read by a screen reader and not drawn." }
   },
@@ -135,11 +134,12 @@
       "purpose": "A short example shown in the empty box. It is not its name."
     },
     "reason": { "shape": "plain", "required": false, "purpose": "Why the box is disabled." },
-    "error": { "shape": "plain", "required": false, "purpose": "What is wrong, shown when invalid." }
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What is wrong. With words the box is drawn as wrong and they show under it; empty or left out, it is not."
+    }
   },
-  "together": [
-    { "if": "invalid", "needs": "error", "why": "A red edge alone does not say what is wrong." },
-    { "if": "disabled", "needs": "reason", "why": "A box that cannot be used says why." }
-  ],
+  "together": [{ "if": "disabled", "needs": "reason", "why": "A box that cannot be used says why." }],
   "print": "hidden"
 }

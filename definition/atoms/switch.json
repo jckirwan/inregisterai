@@ -58,7 +58,7 @@
       "format": "icon",
       "description": "A symbol on the knob, by name from the brand's icon set: its plain form while off and the name with -filled while on. It is a picture, not read out."
     },
-    "enter?": {
+    "onenter?": {
       "enum": ["flips", "sends"],
       "description": "What Enter does. Flips is the default. With sends, Enter sends the form round it, as from a text field, and leaves the switch as it is."
     }

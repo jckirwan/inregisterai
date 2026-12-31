@@ -8,6 +8,8 @@
  * one that installs and the last one out the one that restores, so a drawing started inside another leaves things as it found them.
  */
 import '../blocks/plot-looks-now.ts';
+import '../blocks/windowed-load-now.ts';
+import '../code-colour-load-now.ts';
 import { toText } from './to-text.ts';
 
 const NAMES = [

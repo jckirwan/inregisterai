@@ -8,7 +8,7 @@
   "reads": {
     "playing": { "type": "boolean", "required": true, "description": "Whether the items move. Start it false." },
     "play": { "type": "handle", "press": true, "required": true, "description": "The button that starts and pauses the movement, as @handle.name." },
-    "pace": { "type": "string", "enum": ["slow", "normal", "fast"], "description": "How fast: each item takes the brand's --notice-time to pass, half of it or a quarter of it. Left out, normal." },
+    "pace": { "type": "string", "enum": ["quick", "steady", "slow"], "description": "How fast: each item takes a quarter of the brand's --notice-time to pass, half of it or all of it. Left out, steady." },
     "fade": { "type": "boolean", "description": "Whether the items fade out at both sides while they move." }
   },
   "aria": { "play": ["hidden"] },

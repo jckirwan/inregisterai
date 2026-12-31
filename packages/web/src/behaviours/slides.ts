@@ -5,7 +5,7 @@ import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 const STAY = 6000;
 
 /** How many times the brand's time each step of `stay` is. */
-const STAYS: Readonly<Record<string, number>> = { normal: 1, long: 2, longer: 3 };
+const STAYS: Readonly<Record<string, number>> = { regular: 1, long: 2, longer: 3 };
 
 /** A press on one of these is a press on a control, never the start of a swipe. */
 const CONTROLS = 'button, a, input, select, textarea, [contenteditable]';
@@ -238,7 +238,7 @@ export const behaviour: Behaviour = {
         loop = reads['loop'] !== false;
         down = truth(reads['down']);
         fade = reads['effect'] === 'fade';
-        motion = reads['speed'] === 'quick' ? 'motion-quick' : 'motion-steady';
+        motion = reads['pace'] === 'quick' ? 'motion-quick' : 'motion-steady';
         stay = STAYS[text(reads['stay'])] ?? 1;
         // The page scrolls along the other way under a finger as before; this way is the swipe's. The coming slide never widens the page.
         element.style.touchAction = down ? 'pan-x' : 'pan-y';

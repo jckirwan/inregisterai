@@ -67,7 +67,7 @@ const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** A value shown by a named formatter (0067): `@order.total as money`. */
 const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'window', 'leave', 'pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
+export const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'window', 'leave', 'pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
 /**
  * The slot `children` fills: a block's only slot, or the only one that is not a field's end. So a select's options stay its

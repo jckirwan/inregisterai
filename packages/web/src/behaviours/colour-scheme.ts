@@ -10,12 +10,12 @@ export const SCHEME_KEY = 'ir-color-scheme';
 export const COLOR_SCHEME_SCRIPT = `try{var s=localStorage.getItem('${SCHEME_KEY}');if(s==='light'||s==='dark')document.documentElement.setAttribute('data-color-scheme',s)}catch(e){}`;
 
 /**
- * `color-scheme`: holds the whole page to light or dark as `choice` says (`data-color-scheme` on the root, 0130), or with
+ * `colour-scheme`: holds the whole page to light or dark as `choice` says (`data-color-scheme` on the root, 0130), or with
  * `auto` leaves it to the reader's own setting. With no choice it changes nothing. It is a setting of this device and not a
  * visitor's value, and it stays after the atom has gone.
  */
 export const behaviour: Behaviour = {
-  name: 'color-scheme',
+  name: 'colour-scheme',
   attach(context) {
     return {
       update(reads) {

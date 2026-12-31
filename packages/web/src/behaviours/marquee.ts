@@ -4,7 +4,7 @@ import { partAt, truth, type Behaviour } from './behaviour.ts';
 const TIME = 6000;
 
 /** The share of the brand's time each item takes, by pace. */
-const PACES: Readonly<Record<string, number>> = { slow: 1, normal: 0.5, fast: 0.25 };
+const PACES: Readonly<Record<string, number>> = { slow: 1, steady: 0.5, quick: 0.25 };
 
 const EDGES = 'linear-gradient(to right, transparent, black 10%, black 90%, transparent)';
 
@@ -20,7 +20,7 @@ export const behaviour: Behaviour = {
     const { element } = context;
     let playing = false;
     let fade = false;
-    let pace = 'normal';
+    let pace = 'steady';
     let play: HTMLElement | null = null;
     let pointed = false;
     let focused = false;
@@ -103,7 +103,7 @@ export const behaviour: Behaviour = {
       update(reads) {
         playing = truth(reads['playing']);
         fade = truth(reads['fade']);
-        pace = typeof reads['pace'] === 'string' ? reads['pace'] : 'normal';
+        pace = typeof reads['pace'] === 'string' ? reads['pace'] : 'steady';
         play = partAt(element, reads['play']);
         if (play !== null) play.hidden = context.lessMotion();
         start();

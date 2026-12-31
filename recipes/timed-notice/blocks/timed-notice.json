@@ -10,8 +10,8 @@
       "description": "Whether the notice shows. The page owns it: it sets it to true to show it, and back to false when it hears dismiss."
     },
     "stay?": {
-      "enum": ["normal", "long", "longer", "until-closed"],
-      "description": "How long it stays: the brand's time, twice it, three times it, or until it is closed. Left out, normal."
+      "enum": ["regular", "long", "longer", "until-closed"],
+      "description": "How long it stays: the brand's time, twice it, three times it, or until it is closed. Left out, regular."
     }
   },
   "text": {

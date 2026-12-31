@@ -972,11 +972,10 @@
                                             {
                                               "rich-text-editor": {
                                                 "required": true,
-                                                "invalid": true,
                                                 "value": "@content.d.rich",
                                                 "readonly": true,
                                                 "label": "@content.w.reply",
-                                                "error": "@content.w.writeAReply"
+                                                "invalid": "@content.w.writeAReply"
                                               }
                                             }
                                           ]
@@ -3034,8 +3033,8 @@
                                                     }
                                                   },
                                                   { "icon": { "name": "star", "framed": true, "boxwidth": "md" } },
-                                                  { "icon": { "name": "settings", "line": "thin" } },
-                                                  { "icon": { "name": "settings", "line": "thick" } },
+                                                  { "icon": { "name": "settings", "thickness": "thin" } },
+                                                  { "icon": { "name": "settings", "thickness": "thick" } },
                                                   { "icon": { "name": "arrow_forward", "turn": "quarter" } },
                                                   { "icon": { "name": "refresh", "motion": "pulse" } }
                                                 ]
@@ -3070,7 +3069,7 @@
                                                   {
                                                     "image": {
                                                       "name": "landscape",
-                                                      "turn": "right",
+                                                      "turn": "quarter",
                                                       "ratio": "square",
                                                       "boxwidth": "xs"
                                                     }
@@ -3224,7 +3223,7 @@
                                             {
                                               "stack": {
                                                 "gap": 2,
-                                                "rowhover": true,
+                                                "hoverwash": "faint",
                                                 "children": [{ "text": { "text": "@content.w.aShortNoteAboutThe" } }]
                                               }
                                             },
@@ -3824,7 +3823,6 @@
                                             {
                                               "scroll-box": {
                                                 "boxheight": "xs",
-                                                "thickness": "thick",
                                                 "tabstop": "always",
                                                 "label": "@content.w.noteWithAThickBar",
                                                 "children": [
@@ -4261,7 +4259,7 @@
                                                 "to": 12,
                                                 "tint": true,
                                                 "headlook": "number",
-                                                "size": "large",
+                                                "hourheight": "large",
                                                 "now": true,
                                                 "hourcycle": "24",
                                                 "label": "@content.w.tintedWeek"

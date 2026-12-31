@@ -19,7 +19,7 @@ A few things about showing, moving and focus were left part done: a box bound op
 - `dialog-role` takes `alert`, `title` and `describedby`. The recipe `ask-notice` is a note in a corner that waits for an answer. It takes focus to the answer that changes nothing, and gives it back.
 - The recipe `action-chip` is two buttons that are one Tab stop.
 - The pane recipes take their starting sizes and limits from the use.
-- `scroll-box` takes `thickness` for a slim bar. `disclose` takes `fromfocus`.
+- `disclose` takes `fromfocus`. A slim bar on a `scroll-box` is its `scrollbar: thin`, so it takes no thickness of its own.
 
 ## What holds
 

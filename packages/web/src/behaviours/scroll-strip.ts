@@ -12,6 +12,8 @@ const CONTROLS = 'button, a, input, select, textarea, [contenteditable]';
  * already does, only where both buttons are named (WCAG 2.5.7). With `fade` a side fades while there is more that way.
  *
  * Where the atom holds one block, such as a row, the blocks in that one are the ones it moves between.
+ *
+ * With `box`, another part is what scrolls: the atom is not made a strip, and `previous` and `next` work that part.
  */
 export const behaviour: Behaviour = {
   name: 'scroll-strip',
@@ -23,12 +25,18 @@ export const behaviour: Behaviour = {
     let snap = false;
     let drag = false;
     let fade = false;
+    let boxId: unknown;
+    /** The part named by `box`, once drawn. */
+    let watched: HTMLElement | undefined;
+    /** What scrolls: the atom, or the element in the named box that holds more than it shows. */
+    let strip: HTMLElement = element;
     const blocks = (): HTMLElement[] => {
       const items = context.items().map(item => item.element);
       const only = items.length === 1 ? items[0] : undefined;
       return only !== undefined && only.children.length > 1 ? ([...only.children] as HTMLElement[]) : items;
     };
     const lay = (): void => {
+      if (boxId !== undefined) return;
       const items = context.items().map(item => item.element);
       const only = items.length === 1 ? items[0] : undefined;
       if (only !== undefined && only.children.length > 1) only.style.flexWrap = 'nowrap';
@@ -36,10 +44,21 @@ export const behaviour: Behaviour = {
       element.style.scrollSnapType = snap ? 'x mandatory' : '';
       for (const block of blocks()) block.style.scrollSnapAlign = snap ? 'start' : '';
     };
+    /** The scroller of the named box: the part itself, or the first one in it that holds more than it shows. */
+    const follow = (): void => {
+      if (watched === undefined) return;
+      const over = (one: Element): boolean => one.scrollWidth > one.clientWidth + 1;
+      const found = over(watched) ? watched : ([...watched.querySelectorAll<HTMLElement>('*')].find(one => over(one) && /auto|scroll/.test(getComputedStyle(one).overflowX)) ?? watched);
+      if (found === strip) return;
+      strip.removeEventListener('scroll', mark);
+      strip = found;
+      strip.addEventListener('scroll', mark, { passive: true });
+    };
     const mark = (): void => {
+      if (boxId !== undefined) follow();
       // Right to left counts down from nothing, so the distance gone is its size either way.
-      const gone = Math.abs(element.scrollLeft);
-      const room = element.scrollWidth - element.clientWidth;
+      const gone = Math.abs(strip.scrollLeft);
+      const room = strip.scrollWidth - strip.clientWidth;
       const atStart = gone <= 1;
       const atEnd = gone >= room - 1;
       for (const [button, off, other] of [[previous, atStart, next], [next, atEnd, previous]] as const) {
@@ -49,21 +68,21 @@ export const behaviour: Behaviour = {
           if (other !== null && !(atStart && atEnd)) {
             other.hidden = false;
             context.controlOf(other).focus();
-          } else element.focus();
+          } else strip.focus();
         }
         button.hidden = off;
       }
-      if (!fade || (atStart && atEnd)) element.style.maskImage = '';
+      if (!fade || (atStart && atEnd)) strip.style.maskImage = '';
       else {
         const to = context.rightToLeft() ? 'to left' : 'to right';
-        element.style.maskImage = `linear-gradient(${to}, ${atStart ? 'black' : 'transparent, black 10%'}, ${atEnd ? 'black' : 'black 90%, transparent'})`;
+        strip.style.maskImage = `linear-gradient(${to}, ${atStart ? 'black' : 'transparent, black 10%'}, ${atEnd ? 'black' : 'black 90%, transparent'})`;
       }
     };
     const step = (way: 1 | -1): void => {
       const back = context.rightToLeft();
-      let amount = element.clientWidth * 0.8;
+      let amount = strip.clientWidth * 0.8;
       if (by === 'item') {
-        const start = element.getBoundingClientRect();
+        const start = strip.getBoundingClientRect();
         const offsets = blocks().map(block => {
           const box = block.getBoundingClientRect();
           return back ? start.right - box.right : box.left - start.left;
@@ -71,7 +90,7 @@ export const behaviour: Behaviour = {
         const to = way > 0 ? offsets.find(offset => offset > 1) : offsets.reverse().find(offset => offset < -1);
         if (to !== undefined) amount = Math.abs(to);
       }
-      element.scrollBy?.({ left: way * (back ? -1 : 1) * amount, behavior: context.lessMotion() ? 'auto' : 'smooth' });
+      strip.scrollBy?.({ left: way * (back ? -1 : 1) * amount, behavior: context.lessMotion() ? 'auto' : 'smooth' });
     };
     const onPrevious = (): void => step(-1);
     const onNext = (): void => step(1);
@@ -108,18 +127,27 @@ export const behaviour: Behaviour = {
       from = { x: event.clientX, left: element.scrollLeft, dragged: false };
       element.addEventListener('pointermove', onMove);
     };
-    element.addEventListener('scroll', mark, { passive: true });
+    strip.addEventListener('scroll', mark, { passive: true });
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('pointerup', onUp);
     element.addEventListener('pointercancel', onUp);
     const sized = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(mark);
     sized?.observe(element);
+    const find = (): void => {
+      const part = partAt(element, boxId) ?? undefined;
+      if (part !== watched) {
+        watched = part;
+        if (part !== undefined) for (const one of [part, ...part.children]) sized?.observe(one);
+      }
+      mark();
+    };
     return {
       itemsChanged() {
         lay();
         mark();
       },
       update(reads) {
+        boxId = reads['box'];
         by = reads['by'] === 'item' ? 'item' : 'view';
         snap = truth(reads['snap']);
         drag = truth(reads['drag']);
@@ -135,18 +163,20 @@ export const behaviour: Behaviour = {
         }
         [previous, next] = found;
         lay();
-        mark();
+        if (boxId === undefined) mark();
+        // Once the box has been drawn.
+        else queueMicrotask(find);
       },
       detach() {
         sized?.disconnect();
         previous?.removeEventListener('press', onPrevious);
         next?.removeEventListener('press', onNext);
-        element.removeEventListener('scroll', mark);
+        strip.removeEventListener('scroll', mark);
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('pointerup', onUp);
         element.removeEventListener('pointercancel', onUp);
         element.removeEventListener('pointermove', onMove);
-        element.style.maskImage = '';
+        strip.style.maskImage = '';
         element.style.scrollSnapType = '';
       },
     };

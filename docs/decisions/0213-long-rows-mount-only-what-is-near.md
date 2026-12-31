@@ -5,11 +5,11 @@
 
 ## Context
 
-Every row of a long list, table or tree was made. `skip-rows` (0197) lets the browser skip drawing rows, but each one is still created and kept up to date.
+Every row of a long list, table or tree was made. Skipping rows with `skip-offscreen` (0197) lets the browser skip drawing rows, but each one is still created and kept up to date.
 
 ## Decision
 
-- A repeated node can say `window`. The page drawer then mounts only the rows near the scroll place, kept by their key. A node without it pays nothing. `data-tree` has a `window` setting that does the same for its own rows.
+- A repeated node can say `window`. The page drawer then mounts only the rows near the scroll place, kept by their key. A node without it pays nothing. `data-tree` has a `longrows` setting that does the same for its own rows. The code that does this loads when a list first asks for it, and until it is here the first rows are drawn. A server has it at once.
 - Always mounted: the first and last row, the focused row with those around it, the Tab stop, the selected and current rows, and the rows `current` names. So the arrows, Home, End and Page keys land on rows that are there. Typing looks in the data, by `words`.
 - A screen reader hears the true count and place: `aria-setsize` and `aria-posinset` on list rows, `aria-rowcount` and `aria-rowindex` in a table. The tree already says them for each level.
 - The room of rows left out is a margin, or in a table an empty hidden row. Heights are measured, so rows may differ.

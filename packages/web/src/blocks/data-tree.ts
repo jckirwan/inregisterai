@@ -1,4 +1,6 @@
-import { Strip, rowAt } from './windowed.ts';
+import { rowAt } from './row-places.ts';
+import { FIRST_ROWS, held as longRows, loadWindowed } from './windowed-load.ts';
+import type { Strip } from './windowed.ts';
 import { isSafeAddress } from '../address.ts';
 import { IrBlock, reflect } from './base.ts';
 import { asData, byValue, chainOf, columnsOf, listIn, move, parse, rowsOfData, shown, tickStates, toggleTick, type Shown, type Tick, type TreeNode } from './data-tree-model.ts';
@@ -23,8 +25,8 @@ const QUIET = 'ir:text-ir-size-small ir:text-ir-muted';
  */
 export class IrDataTree extends IrBlock {
   static readonly observedAttributes = [
-    'label', 'items', 'data', 'window', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
-    'drop', 'search', 'shows', 'endrows', 'name', 'required', 'invalid', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
+    'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
   ] as const;
 
@@ -235,7 +237,6 @@ export class IrDataTree extends IrBlock {
     control.setAttribute('aria-expanded', String(this.#up));
     control.setAttribute('aria-labelledby', labelled);
     this.pass(control, 'aria-required', this.#is('required') ? 'true' : null);
-    this.pass(control, 'aria-invalid', this.#is('invalid') ? 'true' : null);
     this.pass(control, 'aria-readonly', this.#is('readonly') ? 'true' : null);
     const field = this.#says('name');
     if (field !== '') wireControl(control, field);
@@ -292,8 +293,14 @@ export class IrDataTree extends IrBlock {
     const held = focusedIn(this);
     const had = held !== null && tree.contains(held as Node);
     // Columns stay whole: each is one branch's rows.
-    const long = this.#is('window') && !columns ? (this.#strip ??= new Strip(() => this.#draw())) : undefined;
-    let mounted: number[] | undefined;
+    const wants = this.#is('longrows') && !columns;
+    if (wants && this.#strip === undefined) {
+      if (longRows.windowed !== undefined) this.#strip = new longRows.windowed.Strip(() => this.#draw());
+      else loadWindowed(() => (this.isConnected ? this.#draw() : undefined));
+    }
+    const long = wants ? this.#strip : undefined;
+    // Until the code for long rows is here, the first rows stand for them.
+    let mounted: number[] | undefined = wants ? flat.slice(0, FIRST_ROWS).map((_, index) => index) : undefined;
     if (long !== undefined) {
       if (flat.length !== this.#shown.length) long.forget();
       this.#shown = flat;
@@ -699,7 +706,7 @@ export class IrDataTree extends IrBlock {
     } else if (key === 'Escape' && this.#carried !== '') {
       this.#carried = '';
       this.#draw();
-    } else if (key.length === 1 && !typing && this.#is('window') && this.#says('layout') !== 'columns') {
+    } else if (key.length === 1 && !typing && this.#is('longrows') && this.#says('layout') !== 'columns') {
       const letter = key.toLocaleLowerCase();
       const from = this.#shown.findIndex(one => one.node === node);
       const found = [...this.#shown.slice(from + 1), ...this.#shown.slice(0, from)].find(one => one.node.label.toLocaleLowerCase().startsWith(letter));

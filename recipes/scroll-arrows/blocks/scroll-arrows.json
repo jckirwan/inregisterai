@@ -2,7 +2,7 @@
   "name": "scroll-arrows",
   "level": "block",
   "kind": "composition",
-  "purpose": "A row that scrolls sideways, with a button before it and after it that move it along. The buttons show only while the row holds more than it shows. Give it what stands in the row, and how wide that is at least. It is made of two buttons with the scroll-step behaviour round a scroll box.",
+  "purpose": "A row that scrolls sideways, with a button before it and after it that move it along. The buttons show only while the row holds more than it shows. Give it what stands in the row, and how wide that is at least. It is made of two buttons round a scroll box, worked by the scroll-strip behaviour.",
   "aliases": ["scrolling-row", "carousel-arrows"],
   "props": { "contentwidth?": "scale:frame" },
   "text": {
@@ -17,6 +17,7 @@
         "narrow": "keep",
         "align": "center",
         "grow": "second",
+        "behaviours": [{ "scroll-strip": { "box": "@handle.box", "previous": "@handle.back", "next": "@handle.onward" } }],
         "children": [
           {
             "button": {
@@ -24,7 +25,7 @@
               "iconalone": true,
               "emphasis": "quiet",
               "label": "@text.back",
-              "behaviours": [{ "scroll-step": { "box": "@handle.box", "toward": "start" } }]
+              "handle": "back"
             }
           },
           {
@@ -43,7 +44,7 @@
               "iconalone": true,
               "emphasis": "quiet",
               "label": "@text.onward",
-              "behaviours": [{ "scroll-step": { "box": "@handle.box" } }]
+              "handle": "onward"
             }
           }
         ]

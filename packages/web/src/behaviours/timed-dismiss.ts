@@ -5,7 +5,7 @@ import { text, truth, type Behaviour } from './behaviour.ts';
 const STAY = 6000;
 
 /** How many of the brand's times each step of `stay` is (0187). `until-closed` never goes by itself. */
-const STEPS: Readonly<Record<string, number>> = { normal: 1, long: 2, longer: 3, 'until-closed': 0 };
+const STEPS: Readonly<Record<string, number>> = { regular: 1, long: 2, longer: 3, 'until-closed': 0 };
 
 /**
  * `timed-dismiss`: while `active`, the atom asks to go after the brand's `--notice-time`, by raising `dismiss` with the reason

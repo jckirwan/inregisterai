@@ -1,4 +1,4 @@
-import type { Behaviour } from './behaviour.ts';
+import { listedIn, truth, type Behaviour } from './behaviour.ts';
 
 /** One observer for every card that asks, since a long list has hundreds of them. */
 let sizes: ResizeObserver | undefined;
@@ -36,20 +36,35 @@ export function skipWhenDrawn(element: HTMLElement): () => void {
 export const behaviour: Behaviour = {
   name: 'skip-offscreen',
   attach(context) {
-    const { element } = context;
-    let watching = false;
+    const stops = new Map<HTMLElement, () => void>();
+    let rows = false;
+    /** The atom itself, or with `rows` each of its items, which is marked as a row so that its ring is drawn inside it. */
+    const keep = (): void => {
+      const wanted = new Set(rows ? listedIn(context).map(item => item.element) : [context.element]);
+      for (const [one, stop] of stops) {
+        if (wanted.has(one)) continue;
+        stop();
+        one.removeAttribute('data-ir-skip-row');
+        stops.delete(one);
+      }
+      for (const one of wanted) {
+        if (stops.has(one)) continue;
+        if (rows) one.setAttribute('data-ir-skip-row', '');
+        stops.set(one, skipWhenDrawn(one));
+      }
+    };
     return {
-      update() {
-        if (watching || typeof ResizeObserver === 'undefined') return;
-        watching = true;
-        sizes ??= new ResizeObserver(measured);
-        sizes.observe(element);
+      itemsChanged: keep,
+      update(reads) {
+        rows = truth(reads['rows']);
+        keep();
       },
       detach() {
-        sizes?.unobserve(element);
-        watching = false;
-        element.removeAttribute('data-ir-skip');
-        element.style.removeProperty('--ir-skip-height');
+        for (const [one, stop] of stops) {
+          stop();
+          one.removeAttribute('data-ir-skip-row');
+        }
+        stops.clear();
       },
     };
   },

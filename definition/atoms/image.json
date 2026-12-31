@@ -43,8 +43,8 @@
       "description": "With true the picture is drawn half seen, such as a file still being sent. Say the same in words beside it, since a faded look alone is not heard."
     },
     "turn?": {
-      "enum": ["right", "half", "left"],
-      "description": "Turns what is drawn a quarter to the right, half way round or a quarter to the left, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio, with a square one and fit contain for a picture that stays whole."
+      "enum": ["none", "quarter", "half", "three-quarters"],
+      "description": "Draws the picture turned a quarter to the right, half way round or three quarters round, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio, with a square one and fit contain for a picture that stays whole."
     },
     "flip?": {
       "enum": ["across", "down", "both"],
@@ -97,7 +97,7 @@
       "why": "One fills its line and the other fits the screen, so only one of them can."
     },
     {
-      "if": { "turn": ["right", "left"] },
+      "if": { "turn": ["quarter", "three-quarters"] },
       "needs": "ratio",
       "why": "A quarter turn swaps the picture's sides, so it needs a shape that holds it."
     },

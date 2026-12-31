@@ -19,8 +19,8 @@ import { keepScheme } from './part-scheme.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
-import { Strip, placeRow } from '../blocks/windowed.ts';
-import type { Rows } from '../blocks/windowed.ts';
+import { FIRST_ROWS, held as longRows, loadWindowed } from '../blocks/windowed-load.ts';
+import type { Rows, Strip } from '../blocks/windowed.ts';
 import { arrange } from './arrange.ts';
 import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
@@ -308,8 +308,9 @@ const NOTHING: Body = { nodes: () => [], update: () => undefined };
 function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let items = new Map<string, Piece>();
   // Long rows (0213): only the rows near what is seen are mounted. Nothing is made for a list that does not ask.
-  const strip = node.window === undefined || node.window === false ? undefined : new Strip(() => drawing.refresh?.());
-  if (strip !== undefined) drawing.windowed = true;
+  const long = node.window !== undefined && node.window !== false;
+  let strip: Strip | undefined;
+  if (long) drawing.windowed = true;
   let known: { readonly list: unknown; readonly ids: readonly { base: string; id: string }[]; readonly at: ReadonlyMap<string, number> } | undefined;
   const draw = (at: CompositionNode, where: Scope): void => {
     const list = resolveValue(at.each, where);
@@ -326,7 +327,12 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       counted.set(base, seen + 1);
       return { base, id: seen === 0 ? base : `${base}~${seen}` };
     };
-    let mounted: readonly number[] | undefined;
+    // Until the code for long rows is here, the first rows stand for them.
+    if (long && strip === undefined) {
+      if (longRows.windowed !== undefined) strip = new longRows.windowed.Strip(() => drawing.refresh?.());
+      else loadWindowed(() => drawing.refresh?.());
+    }
+    let mounted: readonly number[] | undefined = long ? all.slice(0, FIRST_ROWS).map((_, index) => index) : undefined;
     if (strip !== undefined) {
       // Every key is read once for each list handed over, not on each drawing as a person scrolls.
       if (known?.list !== list) {
@@ -357,21 +363,22 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       // A behaviour over the list knows each item by its key, so it can keep its ARIA true when the list changes (0053).
       if (key !== undefined) for (const one of piece.nodes()) itemKeys.set(one, id);
     });
-    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), strip === undefined ? at.leave : undefined);
+    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), long ? undefined : at.leave);
     items = next;
-    if (strip !== undefined && mounted !== undefined) {
+    const picking = strip;
+    if (picking !== undefined && mounted !== undefined) {
       const words = typeof asked === 'object' ? asked.words : undefined;
       const rows: Rows = {
         count: all.length,
         words: index => wordsOf(words === undefined ? all[index] : resolveValue(words, scoped(index))),
         reveal(index) {
-          strip.asked = index;
+          picking.asked = index;
           drawing.refresh?.();
           const found = items.get(known?.ids[index]?.id ?? '')?.nodes()[0];
           return found instanceof HTMLElement ? found : undefined;
         },
       };
-      strip.hold(mounted.map(index => ({ index, nodes: items.get(known!.ids[index]!.id)?.nodes() ?? [] })), rows);
+      picking.hold(mounted.map(index => ({ index, nodes: items.get(known!.ids[index]!.id)?.nodes() ?? [] })), rows);
     }
   };
   draw(node, scope);
@@ -675,7 +682,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   else arrange(element, held);
   handHeld(element, held);
   const placeRows = (): void => {
-    if (drawing.windowed === true) for (const one of held) placeRow(one);
+    if (drawing.windowed === true) for (const one of held) longRows.windowed?.placeRow(one);
   };
   placeHandle(node, [element], scope, drawing);
   addresses.set(element, addressOf(scope));

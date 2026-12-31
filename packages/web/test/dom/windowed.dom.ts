@@ -19,7 +19,7 @@ const press = (on: Element, key: string): void => void on.dispatchEvent(new wind
 
 const tree = document.createElement('ir-data-tree') as HTMLElement & { items: unknown };
 tree.setAttribute('label', 'Rows');
-tree.setAttribute('window', 'true');
+tree.setAttribute('longrows', 'true');
 tree.items = [...Array.from({ length: 4999 }, (_, index) => ({ label: `Row ${index + 1}` })), { label: 'Zebra' }];
 document.body.append(tree);
 await wait();

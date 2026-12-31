@@ -5,32 +5,15 @@
  * empty row, sized from the rows that have been measured.
  */
 
-/** The rows mounted before anything can be measured: what a server draws. */
-const FIRST = 30;
+import { places, type RowPlace, type Rows } from './row-places.ts';
+import { FIRST_ROWS as FIRST } from './windowed-load.ts';
+
+export { rowAt, type RowPlace, type Rows } from './row-places.ts';
+
 /** The rows kept each side of the focused one, so an arrow or a page step from it lands on a row that is there. */
 const AROUND = 12;
 /** A row's height until one is measured. */
 const GUESS = 32;
-
-export interface Rows {
-  readonly count: number;
-  /** The words typing looks for in one row, mounted or not. */
-  words(index: number): string;
-  /** Mounts one row at once, and gives its first element. */
-  reveal(index: number): HTMLElement | undefined;
-}
-
-export interface RowPlace {
-  readonly rows: Rows;
-  readonly index: number;
-  /** The room of the rows left out before this one, and after it when it is the last one mounted. */
-  readonly before: number;
-  readonly after: number;
-}
-
-const places = new WeakMap<Node, RowPlace>();
-
-export const rowAt = (node: Node): RowPlace | undefined => places.get(node);
 
 export interface Mounted {
   readonly index: number;

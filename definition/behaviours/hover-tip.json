@@ -30,19 +30,19 @@
       "enum": [
         "none",
         "short",
-        "normal",
+        "regular",
         "long"
       ],
-      "description": "How long a resting pointer waits before the note shows: not at all, a short time, the brand's --tip-wait, or a long time. Left out, normal."
+      "description": "How long a resting pointer waits before the note shows: not at all, a short time, the brand's --tip-wait, or a long time. Left out, regular."
     },
     "linger": {
       "type": "string",
       "enum": [
         "short",
-        "normal",
+        "regular",
         "long"
       ],
-      "description": "How long the note stays once the pointer leaves, so it can be moved onto. There is no none, since a note must be able to be pointed at. Left out, normal, the brand's --tip-wait."
+      "description": "How long the note stays once the pointer leaves, so it can be moved onto. There is no none, since a note must be able to be pointed at. Left out, regular, the brand's --tip-wait."
     },
     "warm": {
       "type": "boolean",
