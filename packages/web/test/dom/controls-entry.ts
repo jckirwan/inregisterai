@@ -17,5 +17,16 @@ document.body.innerHTML = `
     const step = size === 'regular' ? '' : `controlsize="${size}"`;
     return `<div id="${size}"><ir-button label="Save" ${step}></ir-button><ir-toggle-button label="Bold" ${step}></ir-toggle-button><ir-checkbox label="Box" name="${size}" drawn="true" ${step}></ir-checkbox><ir-radio label="Dot" name="${size}r" value="1" ${step}></ir-radio><ir-switch label="On" name="${size}s" ${step}></ir-switch></div>`;
   }).join('')}
+  <div id="words">
+    <ir-link to="/pricing" label="Read more" spokenlabel="Read more about pricing"></ir-link>
+    <ir-link to="/inbox" label="Inbox" spokenlabel="Inbox, work" badgecount="3" badgelabel="unread"></ir-link>
+    <ir-button label="30" spokenlabel="30 of 50 bites"></ir-button>
+    <ir-button label="Pro" description="Ten seats" icon="check" iconplace="top"></ir-button>
+    <ir-link to="/home" label="Home" icon="check" iconplace="top" description="Your work"></ir-link>
+    <ir-toggle-button label="Bold" description="Heavier words"></ir-toggle-button>
+    <ir-checkbox label="News" name="news" description="Once a week"></ir-checkbox>
+    <ir-radio label="Team" name="plan" value="team" description="Shared work"></ir-radio>
+    <ir-switch label="Wifi" name="wifi" spokenlabel="Wifi at home" description="Home network"></ir-switch>
+  </div>
 `;
 document.body.setAttribute('data-ready', '');

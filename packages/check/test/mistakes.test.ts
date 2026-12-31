@@ -88,6 +88,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'misspelled-manifest-key.json': ['IR135'],
   'region-that-is-not-one.json': ['IR228'],
   'default-region-not-listed.json': ['IR229'],
+  'spoken-name-without-the-words-shown.json': ['IR235'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
   'state-in-a-composite.json': ['IR303'],

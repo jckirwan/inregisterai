@@ -1,4 +1,5 @@
 import { IrBlock } from './base.ts';
+import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { markRequired, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
@@ -129,12 +130,24 @@ export abstract class IrTick extends IrBlock {
       input.checked = checked === 'true';
       this.marked(input.checked);
     }
-    this.#words.textContent = text;
-    markRequired(this.#words, input.required);
+    // With a second line the words are a column of the label and that line. The line describes the control and is no part of its name.
+    const second = descriptionOf(this);
+    let line: HTMLElement = this.#words;
+    if (second !== undefined) {
+      line = document.createElement('span');
+      line.textContent = text;
+      this.#words.replaceChildren(line, second);
+    } else this.#words.textContent = text;
+    markRequired(line, input.required);
+    describeBy(input, second);
+    const spoken = spokenName(this, text);
+    if (second === undefined && spoken === text) input.removeAttribute('aria-label');
+    else input.setAttribute('aria-label', spoken);
     this.#lead(card);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     // With the control at the end, the words keep the symbol beside them and push the control away.
-    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+    const placed = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+    this.#words.className = second === undefined ? placed : `ir:flex ir:flex-col ${placed}`.trim();
   }
 
   /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */

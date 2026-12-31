@@ -87,7 +87,7 @@ export function wireControl(control: HTMLElement, field: string): void {
   // What stands in the field's box with it, such as a unit, is read with it.
   for (const held of control.parentElement?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(held.id);
   // Why it is off is tied by its block, which does not draw again when a hint or an error arrives, so it is kept.
-  for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
+  for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (id.startsWith('ir-desc') || page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
   if ((page.getElementById(noteId(field, 'error'))?.textContent ?? '') !== '') control.setAttribute('aria-invalid', 'true');

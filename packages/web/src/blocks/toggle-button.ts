@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
 
@@ -16,7 +17,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -115,7 +116,20 @@ export class IrToggleButton extends IrBlock {
     const tone = this.flag('disabled') ? '' : this.scaleStep(pressed ? 'pressedtone' : 'icontone', '');
     if (symbol[0] !== undefined) stepIcon(symbol[0], this.scaleStep('iconsize', ''), tone);
     if (swapped && wash === 'clear' && tone === '' && !this.flag('disabled')) symbol[0]?.classList.add('ir:text-[color:var(--chosen-line,var(--pick-line))]');
-    this.#button.replaceChildren(...mark, ...symbol, words, ...this.#extras);
+    // A second line stands under the words. It describes the button and is no part of its name.
+    const second = alone ? undefined : descriptionOf(this);
+    let column: HTMLElement = words;
+    if (second !== undefined) {
+      column = document.createElement('span');
+      column.className = 'ir:flex ir:flex-col';
+      column.append(words, second);
+    }
+    this.#button.replaceChildren(...mark, ...symbol, column, ...this.#extras);
+    describeBy(this.#button, second);
+    const label = this.getAttribute('label') ?? '';
+    const spoken = spokenName(this, label);
+    if (second === undefined && spoken === label) this.#button.removeAttribute('aria-label');
+    else this.#button.setAttribute('aria-label', spoken);
     this.#hold.paint();
   }
 }

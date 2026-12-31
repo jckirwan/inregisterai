@@ -485,7 +485,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   // owner is here to be asked at once, it is shown the value again on the next walk (0053). Data is left to 0093, since a
   // save may still be out.
   const written = ownValue(node.props, (element as Partial<TurnsOver>).turns ?? '');
-  const owned = reads(written, 'local.') ? (element as TurnsOver).turns : undefined;
+  const owned = reads(written, 'local.') ? (element as unknown as TurnsOver).turns : undefined;
   let turned = false;
   if (owned !== undefined) {
     element.addEventListener('change', event => {
@@ -512,7 +512,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       if (!moved && settings.has(name) && same(settings.get(name), resolved)) continue;
       setProp(element, name, resolved, settings.get(name));
       // A tick a person changed shows it without a change of its attribute.
-      if (moved) (element as TurnsOver).putBack(resolved);
+      if (moved) (element as unknown as TurnsOver).putBack(resolved);
       settings.set(name, resolved);
     }
     turned = false;

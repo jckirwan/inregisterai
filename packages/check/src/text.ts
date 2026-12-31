@@ -32,6 +32,7 @@ import { constraintWords, ruleWordsInUse } from './constraints.ts';
  * IR221 a page's content does not fit the shape the page expects
  * IR228 `regions` is not a list of region codes, each given once (0164)
  * IR229 `defaultRegion` is not one of `regions` (0164)
+ * IR235 a fuller spoken name (`spokenlabel`) does not hold the words the control shows (WCAG 2.5.3)
  */
 export function checkText(definition: Definition): Problem[] {
   const out = problemList();
@@ -113,6 +114,7 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
   for (const [index, use] of (node.behaviours ?? []).entries()) {
     for (const [name, value] of Object.entries(use.with ?? {})) if (isWordRef(value)) checkWordRef(visit, value, `${where}.behaviours[${index}].with.${name}`, out);
   }
+  checkSpokenName(visit, given, `${where}.text.spokenlabel`, out);
   for (const [slot, rule] of Object.entries(slots)) {
     if (!rule.required || Object.hasOwn(given, slot)) continue;
     out.push(
@@ -130,6 +132,21 @@ function checkNodeText(visit: Visit, out: Problem[]): void {
         `Fill "${slot}" from a shared word or from content, or take away the "${event}" action.`,
       ),
     );
+  }
+}
+
+/**
+ * IR235: what is heard holds what is seen (WCAG 2.5.3). Held where both are shared words, in every language; a value from data
+ * is held by the block, which then says the words shown.
+ */
+function checkSpokenName(visit: Visit, given: Readonly<Record<string, unknown>>, at: string, out: Problem[]): void {
+  const { spokenlabel, label } = given;
+  if (!isWordRef(spokenlabel) || !isWordRef(label) || spokenlabel.select !== undefined || label.select !== undefined) return;
+  const plain = (words: string): string => words.toLocaleLowerCase().replace(/\s+/g, ' ').trim();
+  for (const [language, words] of Object.entries(visit.definition.words)) {
+    const [spoken, shown] = [ownValue(words, spokenlabel.$word), ownValue(words, label.$word)];
+    if (typeof spoken !== 'string' || typeof shown !== 'string' || plain(spoken).includes(plain(shown))) continue;
+    out.push(error('IR235', `"${visit.card.name}" is heard as "${spoken}" and shows "${shown}" in "${language}". A person who speaks to their computer says what they see.`, at, `Put "${shown}" in words/${language}.json "${spokenlabel.$word}", such as at its start.`));
   }
 }
 

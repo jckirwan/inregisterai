@@ -1,0 +1,28 @@
+{
+  "story": "An AI tool wanted a button that shows \"Read more\" to be heard as \"Pricing details\". A person who speaks to their computer says \"Read more\", and nothing answers to it.",
+  "words": {
+    "en": { "mistake.shown": "Read more", "mistake.heard": "Pricing details" },
+    "es": { "mistake.shown": "Leer más", "mistake.heard": "Leer más sobre los precios" },
+    "fr": { "mistake.shown": "En savoir plus", "mistake.heard": "En savoir plus sur les tarifs" }
+  },
+  "entries": [
+    {
+      "name": "spoken-name-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/spoken-name",
+      "activates": ["signup.start"],
+      "purpose": "Offers more about the plans.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              { "use": "button", "text": { "label": { "$word": "mistake.shown" }, "spokenlabel": { "$word": "mistake.heard" } }, "on": { "press": { "action": "signup.start" } } }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

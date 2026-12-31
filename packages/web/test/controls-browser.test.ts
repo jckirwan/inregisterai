@@ -110,3 +110,35 @@ describe('a controlsize step', () => {
     await page.close();
   });
 });
+
+describe('a fuller spoken name and a second line', () => {
+  test('the name is the fuller words, and the second line describes the control', async () => {
+    const page = await open();
+    const at = page.locator('#words');
+    for (const [role, name, description] of [
+      ['link', 'Read more about pricing', ''],
+      ['link', 'Inbox, work 3 unread', ''],
+      ['button', '30 of 50 bites', ''],
+      ['button', 'Pro', 'Ten seats'],
+      ['link', 'Home', 'Your work'],
+      ['button', 'Bold', 'Heavier words'],
+      ['checkbox', 'News', 'Once a week'],
+      ['radio', 'Team', 'Shared work'],
+      ['switch', 'Wifi at home', 'Home network'],
+    ] as const) {
+      const found = at.getByRole(role, { name, exact: true });
+      expect([name, await found.count()]).toEqual([name, 1]);
+      if (description !== '') expect(await at.getByRole(role, { name, exact: true, description }).count()).toBe(1);
+    }
+    await page.close();
+  });
+
+  test('icon above puts the icon over the words', async () => {
+    const page = await open();
+    for (const selector of ['#words ir-button[icon] button', '#words ir-link[icon] a']) {
+      const [icon, words] = await page.$eval(selector, control => [...control.children].map(part => part.getBoundingClientRect().bottom));
+      expect(icon as number).toBeLessThan(words as number);
+    }
+    await page.close();
+  });
+});
