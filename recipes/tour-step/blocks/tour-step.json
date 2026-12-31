@@ -6,7 +6,6 @@
   "aliases": ["tour", "walkthrough", "guided-tour", "coach-mark", "onboarding-step"],
   "props": {
     "open?": { "type": "boolean", "description": "Whether this step is shown. The page sets it from next, back and close." },
-    "first?": { "type": "boolean", "description": "With true it is the first step and draws no back button." },
     "side?": { "enum": ["below", "above", "start", "end"], "description": "The side of the part the note sits on first. The default is below." },
     "pointed?": { "type": "boolean", "description": "With true it draws an arrow that points at the part. Left out or false, none." },
     "edgepadding?": "scale:space"
@@ -15,7 +14,7 @@
     "title": { "shape": "plain", "required": true, "purpose": "Names the step." },
     "text": { "shape": "plain", "required": true, "purpose": "What the step says about the part." },
     "next": { "shape": "plain", "required": true, "purpose": "The words on the button that moves on, such as \"Next\" or \"Done\"." },
-    "back": { "shape": "plain", "required": false, "purpose": "The words on the button that goes back." },
+    "back": { "shape": "plain", "required": false, "purpose": "The words on the button that goes back. Left out, no such button is drawn, as on the first step." },
     "close": { "shape": "plain", "required": true, "purpose": "The words on the button that ends the tour." }
   },
   "events": { "next": {}, "back": {}, "close": {} },
@@ -64,7 +63,7 @@
                         "button": {
                           "emphasis": "secondary",
                           "label": "@text.back",
-                          "when": { "@props.first": "match", "to": true, "then": false, "else": true },
+                          "when": "@text.back",
                           "on press": { "raise": "back" }
                         }
                       },
