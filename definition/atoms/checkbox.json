@@ -71,7 +71,7 @@
       "enum": ["dash", "square"],
       "description": "How the in-between state looks: a filled box with a dash, which is the default, or a clear box with a small square in the action colour, drawn from the brand's settings."
     },
-    "onenter?": {
+    "byenter?": {
       "enum": ["sends", "nothing"],
       "description": "What Enter does on it in a form. Sends is the browser's own way and the default. With nothing, Enter is ignored, and Space still ticks it."
     },

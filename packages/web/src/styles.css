@@ -1298,7 +1298,7 @@ ir-checkbox > .ir\:justify-between {
 }
 
 /* A row that takes a grid's stop (0205) is ringed as anything else in focus is. */
-ir-table tr[tabindex]:focus-visible {
+ir-table[data-ir-atom] tr[tabindex]:focus-visible {
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
   outline-offset: calc(var(--ir-focus-width) * -1);
 }
@@ -2888,12 +2888,12 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 [characters] {
   inline-size: fit-content;
 }
-[characters] > input {
+[data-ir-atom][characters] > input {
   field-sizing: fixed;
   inline-size: calc(var(--ir-characters) * 1ch + 2 * var(--field-padding-inline) + 2 * var(--rule-width));
   max-inline-size: 100%;
 }
-[characters] > [data-ir-field-box] {
+[data-ir-atom][characters] > [data-ir-field-box] {
   inline-size: fit-content;
   max-inline-size: 100%;
 }
@@ -3064,6 +3064,10 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   block-size: calc(100dvh - var(--ir-bar-top, 0px) - var(--ir-bar-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A bar at the bottom that it holds itself, such as a composer, is inside it: the room that bar says is its own. */
+  &:has(> ir-bar[stick='bottom']) {
+    block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  }
   /* A bar in the column beside it, however deep, is not over this one, so it leaves no room for that bar. */
   &:has(~ * ir-bar:not([stick="bottom"])) {
     --ir-bar-top: 0px;
@@ -3910,7 +3914,7 @@ ir-layer[circlemarks='true'] > :is([data-ir-slot='top-end'], [data-ir-slot='bott
 }
 
 /* A stack of menu rows placed straight in a menu is a submenu open in line: no panel of its own, set in from its rows (0215). */
-ir-stack[look='menu'] > ir-stack[look='menu']:not([hidden]) {
+ir-stack[look='menu'][data-ir-atom] > ir-stack[look='menu']:not([hidden]) {
   max-height: none;
   overflow: visible;
   border: 0;
@@ -4613,12 +4617,13 @@ ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer
  * A plot has no width of its own: its drawing fills the box it is given. In a row it takes a share of the room, from the width
  * of its own middle height, and shrinks with the row. In a box that centres what it holds it takes the whole width.
  */
-ir-row > ir-plot {
+/* Named by the atom's mark: a rule of two element names alone is not kept for a row or a stack that no atom is round. */
+ir-row > ir-plot[data-ir-atom] {
   flex: 1 1 auto;
   inline-size: var(--media-height-regular);
 }
 
-ir-stack[align*='center'] > ir-plot {
+ir-stack[align*='center'] > ir-plot[data-ir-atom] {
   align-self: stretch;
 }
 

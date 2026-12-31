@@ -45,6 +45,7 @@ export class IrEmbed extends IrBlock {
 
   #missing(what: 'label' | 'src'): void {
     this.replaceChildren();
+    sizeBox(this, false, false);
     this.dataset.irMissing = what;
   }
 

@@ -227,9 +227,12 @@ export class IrButton extends IrBlock {
 
   protected override update(): void {
     const asked = this.getAttribute('icon') ?? '';
+    const first = this.#iconAsked === undefined;
     if (this.getAttribute('motion') === 'swap' && this.#iconAsked !== undefined && this.#iconAsked !== asked) queueMicrotask(() => this.querySelector('[data-ir-icon]')?.classList.add('ir:ir-swap-in'));
     this.#iconAsked = asked;
-    this.#hold.outside(this.flag('waiting'));
+    // A first draw has no button yet for a spinner to stand in, so it is drawn before the hold.
+    if (first) this.#draw();
+    this.#hold.outside(this.flag('waiting'), first && this.getAttribute('waitingplace') === 'beside');
     this.#draw();
     this.#least();
     this.#mark();
@@ -239,8 +242,7 @@ export class IrButton extends IrBlock {
   /** `leastwidth`: the button is at least this step of the extent scale wide, never more than its room, and grows with its words. */
   #least(): void {
     const step = this.space(['leastwidth']);
-    for (const one of [...this.classList]) if (one.startsWith('ir-leastwidth-') && one !== step) this.classList.remove(one);
-    if (step !== '') this.classList.add(step);
+    this.holdClasses('leastwidth', step);
     const control = this.querySelector('button');
     if (control !== null && (step !== '' || control.hasAttribute('style'))) inline(control, { 'min-inline-size': step === '' ? '' : 'min(var(--ir-least-width), 100%)' });
   }

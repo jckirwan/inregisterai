@@ -79,7 +79,7 @@ describe('field faults', () => {
   }, 30_000);
 
   test('a field-label beside an unseen label names the field once', async () => {
-    const page = await open([one('row', {}, { slots: { children: [one('field-label', { for: 'w' }, { text: { text: 'Width' } }), one('text-field', { name: 'w', field: 'w', labelunseen: true }, { text: { label: 'Width' } })] } })]);
+    const page = await open([one('row', {}, { slots: { items: [one('field-label', { for: 'w' }, { text: { text: 'Width' } }), one('text-field', { name: 'w', field: 'w', labelunseen: true }, { text: { label: 'Width' } })] } })]);
     expect(await run<number>(page, "document.getElementById('w').labels.length")).toBe(1);
     await page.getByRole('textbox', { name: 'Width', exact: true }).waitFor();
     await page.dblclick('ir-field-label label');
@@ -155,7 +155,8 @@ describe('field settings', () => {
     await page.getByRole('group', { name: 'Stay' }).waitFor();
     expect(await run<boolean>(page, "document.querySelector('[data-ir-field-box] [data-ir-slot=end]') !== null")).toBe(true);
     expect(await run<string>(page, "getComputedStyle(document.querySelector('[data-ir-parts] > div')).opacity")).toBe('0');
-    await page.click('ir-segment-field label');
+    // A label resting in the box takes no presses of its own: one there goes to the field under it.
+    await page.click('ir-segment-field label', { force: true });
     expect(await run<string>(page, "getComputedStyle(document.querySelector('[data-ir-parts] > div')).opacity")).toBe('1');
     expect(await page.textContent('[data-ir-end-name]')).toBe('Start');
     await page.close();

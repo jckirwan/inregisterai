@@ -7,7 +7,7 @@ import { join } from 'node:path';
 import { Window } from 'happy-dom';
 
 const window = new Window({ url: 'http://localhost/', width: 1024, height: 768 });
-const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLIFrameElement', 'HTMLDialogElement', 'HTMLOutputElement', 'SVGElement', 'DocumentFragment', 'matchMedia'] as const;
+const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'PointerEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'cancelAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLButtonElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'HTMLDetailsElement', 'HTMLIFrameElement', 'HTMLDialogElement', 'HTMLOutputElement', 'SVGElement', 'DocumentFragment', 'matchMedia'] as const;
 for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
 
 const errors: string[] = [];

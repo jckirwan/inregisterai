@@ -55,8 +55,15 @@ let mix: Reason['mix'];
 const behaved = new Map<string, ReadonlySet<string>>();
 const atoms: Record<string, Atom> = {};
 const sheets = new Set<string>();
+/** Atoms no saved HTML may hold: an editor draws a box that can be typed in, so a saved block with one is refused. */
+const NEVER_SAVED = new Set(['rich-text-editor']);
+/**
+ * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, and a window that leaves the page
+ * usable. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
+ */
+const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal]';
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
-const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')));
+const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')).filter(name => !NEVER_SAVED.has(name)));
 
 /** What puts an element somewhere else on the page. Its value is kept as it was, so no other place can be said. */
 const MOVES = /^(?:inset|margin|transform|translate|scale|z-index)/;
@@ -148,6 +155,7 @@ function noteElement(element: Element, id: string): void {
 function note(html: string, id: string, whole: boolean): void {
   const host = document.createElement('div');
   host.innerHTML = html;
+  for (const element of host.querySelectorAll(PUT_OVER_PAGE)) element.remove();
   for (const element of host.querySelectorAll('*')) {
     if (element.localName === 'style') sheets.add(element.textContent ?? '');
     else if (whole || element !== host.firstElementChild) noteElement(element, id);

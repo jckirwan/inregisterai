@@ -220,7 +220,8 @@ export class IrSchedule extends IrBlock {
 
   /** The first day shown, at midnight. */
   #first(): number {
-    return floorDay(readMoment(this.getAttribute('start') ?? '') ?? Date.now() / 60_000);
+    // With no start it is the day the visitor's own clock is on, as the line for now is.
+    return floorDay(readMoment(this.getAttribute('start') ?? '') ?? clockNow());
   }
 
   #columns(): readonly Column[] {
@@ -327,7 +328,8 @@ export class IrSchedule extends IrBlock {
         if (parent === this) this.#own.set(mark, found);
         found.dataset['irPart'] = mark;
         // The parts stand in their order, before the buttons the page put in the slots.
-        const after = mark === 'allday' ? parent.querySelector(':scope > [data-ir-part="body"]') : null;
+        // The head stands before the rest, which may be there first when it comes back.
+        const after = mark === 'allday' ? parent.querySelector(':scope > [data-ir-part="body"]') : mark === 'head' ? parent.querySelector(':scope > [data-ir-part="allday"], :scope > [data-ir-part="body"]') : null;
         parent.insertBefore(found, after ?? (parent === this ? (this.querySelector(':scope > [data-ir-slot]') ?? null) : null));
       }
       return found as HTMLElementTagNameMap[K];
@@ -431,9 +433,9 @@ export class IrSchedule extends IrBlock {
         tile.className = EVENT;
         const where = turned ? (column.resource === '' ? (view === 'timeline' ? column.name : '') : column.name) : column.name;
         // Where no column heads a day, the day is said with the hours.
-        const dated = day && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? `${this.#date(item.start)}, ` : '';
-        const said = `${dated}${this.#when(item)}`;
-        tile.setAttribute('aria-label', `${item.title === '' ? '' : `${item.title} `}${said}${where === '' ? '' : `, ${where}`}`);
+        const dated = day && !item.allday && dayEnd(item) - floorDay(item.start) === DAY ? this.#date(item.start) : '';
+        // The name starts with the words the tile shows, its title and then its time, so it can be asked for by them.
+        tile.setAttribute('aria-label', `${item.title === '' ? '' : `${item.title} `}${this.#when(item)}${dated === '' ? '' : `, ${dated}`}${where === '' ? '' : `, ${where}`}`);
         const follows = this.getAttribute('follows');
         const before = follows ? item.after.flatMap(id => titles.get(id) ?? []) : [];
         this.#hinted(tile, before.length > 0 ? `${follows} ${before.join(', ')}` : '');
@@ -472,6 +474,8 @@ export class IrSchedule extends IrBlock {
 
     if (!turned) {
       body.className = 'ir:flex ir:w-full ir:gap-ir-1';
+      // The grid a timeline or a month laid out goes with it.
+      for (const name of ['grid-template-columns', 'grid-template-rows']) if (body.style.getPropertyValue(name) !== '') body.style.removeProperty(name);
       body.style.setProperty('block-size', `calc(var(--tap-compact) * ${(tall * (to - from)) / step})`);
       const scale = part(body, 'div', 'scale');
       scale.setAttribute('aria-hidden', 'true');

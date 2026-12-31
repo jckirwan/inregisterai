@@ -1,17 +1,15 @@
 /** Tags in a field, mentions, masks and file faces (0194), in a fake DOM. Run by `typing.test.ts`. Prints one JSON line. */
-import { join } from 'node:path';
 import { Window } from 'happy-dom';
 
 const window = new Window({ url: 'http://localhost/', width: 1024, height: 768 });
-const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'SVGElement', 'DocumentFragment', 'matchMedia', 'InputEvent'] as const;
+const names = ['window', 'document', 'navigator', 'HTMLElement', 'Element', 'Node', 'Text', 'Comment', 'CustomEvent', 'Event', 'MouseEvent', 'KeyboardEvent', 'FocusEvent', 'MutationObserver', 'customElements', 'getComputedStyle', 'requestAnimationFrame', 'ResizeObserver', 'HTMLInputElement', 'HTMLButtonElement', 'HTMLSelectElement', 'HTMLTextAreaElement', 'SVGElement', 'DocumentFragment', 'matchMedia', 'InputEvent'] as const;
 for (const name of names) Reflect.set(globalThis, name, name === 'window' ? window : Reflect.get(window, name));
 
 const errors: string[] = [];
 console.warn = (...said: unknown[]) => void errors.push(said.map(String).join(' '));
 console.error = console.warn;
 
-const ROOT = join(import.meta.dir, '..', '..', '..', '..');
-((await import(join(ROOT, 'generated', 'web', 'registered.ts'))) as { registerOwnBlocks: () => void }).registerOwnBlocks();
+(await import('../../src/blocks/define.ts')).defineBlocks();
 const { behaviour: tagEntry } = await import('../../src/behaviours/tag-entry.ts');
 const { behaviour: mentions } = await import('../../src/behaviours/mentions.ts');
 

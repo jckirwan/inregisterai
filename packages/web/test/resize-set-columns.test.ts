@@ -11,7 +11,7 @@ test('sizing a column also sizes its col', () => {
   const listeners: Record<string, (event: unknown) => void> = {};
   const element = { closest: () => head, addEventListener: (name: string, on: (event: unknown) => void) => (listeners[name] = on), removeEventListener() {}, style: {}, ownerDocument: {} };
   let asked = 0;
-  const control = { setAttribute() {}, getAttribute: () => null, removeAttribute() {} };
+  const control = { setAttribute() {}, getAttribute: () => null, hasAttribute: () => false, removeAttribute() {} };
   const made = behaviour.attach({
     element,
     control: () => control,

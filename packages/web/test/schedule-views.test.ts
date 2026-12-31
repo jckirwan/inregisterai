@@ -63,8 +63,8 @@ describe('a schedule', () => {
   });
 
   test('now draws a line on today, and hourcycle chooses the clock', async () => {
-    const today = new Date().toLocaleDateString('en-CA');
-    const page = await open({ start: today, events: [], now: 'true', hourcycle: '24', from: '0', to: '24' });
+    // The day the page's own clock is on: a test run keeps another time zone than the browser.
+    const page = await open({ start: '', events: [], now: 'true', hourcycle: '24', from: '0', to: '24' });
     expect(await page.locator('[data-ir-now]').count()).toBe(1);
     expect(await page.locator('[data-ir-part="scale"]').textContent()).toContain('13:00');
     await page.close();

@@ -107,8 +107,9 @@ export abstract class IrBlock extends ElementBase {
   #restore(): void {
     markAtom(this);
     if (this.#tap !== '' && !this.classList.contains(this.#tap)) this.classList.add(this.#tap);
-    if (this.#painted.every(name => this.classList.contains(name))) return;
-    this.classList.add(...this.#painted);
+    const all = this[PAINTED]();
+    if (all.every(name => this.classList.contains(name))) return;
+    this.classList.add(...all);
   }
 
   /** A disabled radio holds back its arrow keys, since they would choose another. The radio moves on by itself. */
@@ -647,7 +648,24 @@ export abstract class IrBlock extends ElementBase {
 
   /** The classes the block has on its own tag by its own doing, in the order it put them there. */
   [PAINTED](): readonly string[] {
-    return this.#tap === '' ? this.#painted : [...this.#painted, this.#tap];
+    const own = this.#tap === '' ? this.#painted : [...this.#painted, this.#tap];
+    return this.#stepped.size === 0 ? own : [...own, ...[...this.#stepped.values()].flat()];
+  }
+
+  /** The classes of steps on the block's own tag that `paint` does not write, by what they size. */
+  readonly #stepped = new Map<string, readonly string[]>();
+
+  /**
+   * The step classes of one thing, such as the block's box, on its own tag. Said here, not written to `classList`, so that a
+   * page a server drew keeps them as it wakes: what no atom says it wrote is taken off.
+   */
+  holdClasses(of: string, classes: string): void {
+    const next = classes.split(' ').filter(name => name !== '');
+    const gone = (this.#stepped.get(of) ?? []).filter(name => !next.includes(name));
+    if (next.length > 0) this.#stepped.set(of, next);
+    else this.#stepped.delete(of);
+    if (gone.length > 0) this.classList.remove(...gone);
+    if (next.some(name => !this.classList.contains(name))) this.classList.add(...next);
   }
 
   /** Sets the block's own utility classes, leaving any class the page author added. */

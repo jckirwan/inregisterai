@@ -38,7 +38,7 @@ describe('one name for one thing', () => {
   });
 
   test('the sample with these names has no problem of theirs', () => {
-    const names = /"(rowhover|skip-rows|scroll-step|color-scheme|longrows|onenter|hourheight)"|scroll-arrows|long-list|jump-to-part|appearance/;
+    const names = /"(rowhover|skip-rows|scroll-step|color-scheme|longrows|byenter|hourheight)"|scroll-arrows|long-list|jump-to-part|appearance/;
     expect(check(applyOverlay(SAMPLE, {}, 'as-written')).filter(one => names.test(one.message))).toEqual([]);
   });
 });

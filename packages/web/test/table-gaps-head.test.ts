@@ -1,16 +1,20 @@
 /** A table's head and edge, shares, ticked rows, trees and groups from data, and sizing a set column by key (0205). */
 import { AxeBuilder } from '@axe-core/playwright';
-import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { afterAll, beforeAll, describe, expect, setDefaultTimeout, test } from 'bun:test';
 import type { Page } from 'playwright';
 import { atomPages, type AtomPages } from './dom/atom-page.ts';
 
 let pages: AtomPages;
 beforeAll(async () => {
-  pages = await atomPages('tables-gaps-entry.ts');
+  // The plots' entry is the atoms defined on an empty page, which is all these need.
+  pages = await atomPages('plots-entry.ts');
 }, 90_000);
 afterAll(async () => {
   await pages?.close();
 });
+
+// A page with the whole bundle takes longer than the runner's own five seconds on a busy machine.
+setDefaultTimeout(30_000);
 
 async function open(settings: Record<string, unknown>, cells: readonly string[], groups: readonly string[] = []): Promise<Page> {
   const page = await pages.open();

@@ -380,9 +380,19 @@ export class IrDataTree extends IrBlock {
     return old;
   }
 
+  // The base does not draw again for the first hand-over, and a tree that woke over a server's HTML has by then drawn its rows
+  // without the blocks of their ends. So it draws once more for a block that stands nowhere in it.
+  override takeHeld(nodes: readonly Node[]): boolean {
+    const first = this.held === undefined;
+    const took = super.takeHeld(nodes);
+    if (first && nodes.some(node => node instanceof HTMLElement && !this.contains(node))) this.redraw();
+    return took;
+  }
+
   #takeEnds(): void {
     const from: readonly Node[] = this.held ?? [...this.querySelectorAll('[data-ir-slot="ends"]')].filter(node => node.closest(this.localName) === this);
-    const blocks = from.filter((node): node is HTMLElement => node instanceof HTMLElement && node.getAttribute('data-ir-slot') === 'ends');
+    // The drawer marks a slot only on an atom with more than one, so what it holds here with no mark is an end too.
+    const blocks = from.filter((node): node is HTMLElement => node instanceof HTMLElement && (node.getAttribute('data-ir-slot') ?? (this.held === undefined ? '' : 'ends')) === 'ends');
     if (this.held !== undefined || blocks.length > 0) this.#endBlocks = blocks;
     this.#endValues = listIn(this.endrows).map(String);
   }
@@ -399,17 +409,19 @@ export class IrDataTree extends IrBlock {
     for (const row of rows) {
       const value = row.dataset['value'] ?? '';
       const block = this.#endOf(value);
-      if (block === undefined) {
-        row.querySelector(':scope > [data-ir-end]')?.remove();
-        continue;
-      }
-      let box = this.#ends.get(value);
-      if (box === undefined) {
-        box = document.createElement('span');
-        box.setAttribute('data-ir-end', '');
-        box.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
-        this.#ends.set(value, box);
-      }
+      // A server's page may hold anything under the mark, so only a box that is the one made here, on a row that has an end,
+      // is taken over, and every other goes.
+      const made = document.createElement('span');
+      made.setAttribute('data-ir-end', '');
+      made.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
+      const ends = [...row.querySelectorAll<HTMLElement>(':scope > [data-ir-end]')];
+      const ours = this.#ends.get(value);
+      const drawn = this.#endValues.includes(value) ? ends.find(one => one.localName === 'span' && one.getAttributeNames().length === 2 && one.getAttribute('data-ir-end') === '' && one.getAttribute('class') === made.className) : undefined;
+      // Until the drawer has said what the slot holds, a server's end stays as it is.
+      const box = block === undefined ? (ours === undefined && this.held === undefined ? drawn : undefined) : (ours ?? drawn ?? made);
+      for (const one of ends) if (one !== box) one.remove();
+      if (block === undefined || box === undefined) continue;
+      this.#ends.set(value, box);
       if (box.firstChild !== block || box.childNodes.length !== 1) box.replaceChildren(block);
       if (box.parentNode !== row) row.append(box);
       placed.add(block);

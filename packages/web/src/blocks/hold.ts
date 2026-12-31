@@ -85,8 +85,12 @@ export class Hold {
   /** Lets go of the run a `waiting` setting holds. */
   #outside: (() => void) | undefined;
 
-  /** Put into the working state from outside, and taken out of it (0173): as for a run of its own, with its spinner. */
-  outside(on: boolean): void {
+  /**
+   * Put into the working state from outside, and taken out of it (0173): as for a run of its own, with its spinner. With `now`
+   * the spinner is there at once, for one that takes room beside the words and was waiting from its first draw: a server, which
+   * runs no timer, then draws it too, and nothing moves as the page wakes.
+   */
+  outside(on: boolean, now = false): void {
     if (on === (this.#outside !== undefined)) return;
     if (!on) {
       this.#outside?.();
@@ -94,6 +98,10 @@ export class Hold {
       return;
     }
     this.start(new Promise<void>(done => (this.#outside = done)));
+    if (now && !this.#showing) {
+      clearTimeout(this.#timer);
+      this.#show();
+    }
   }
 
   /** Holds for a run another button of the group started. Hands back the way to let go, which works once. */

@@ -923,7 +923,6 @@ export class IrTable extends IrBlock {
       }
     }
     this.#footing(columns, heading, [...this.#listed('numeric')], room);
-    this.#headers(columns, over, heading);
     this.#rows = rows;
     this.#order = order;
     this.#tree();
@@ -939,6 +938,8 @@ export class IrTable extends IrBlock {
     // Where the browser can move a node without taking it off the page, a row moved by a sort keeps its blocks as they are, and focus.
     const moveBefore = (body as { moveBefore?: (node: Node, before: Node | null) => void }).moveBefore;
     arrange(body, drawn, moveBefore === undefined ? undefined : (node, before) => moveBefore.call(body, node, before));
+    // Once the rows are in the body: each cell lists the heads over it.
+    this.#headers(columns, over, heading);
 
     const parts = [title, ...(widths.length > 0 ? [this.#group] : []), header, body, ...(this.#foot.length > 0 ? [this.#footer as HTMLTableSectionElement] : [])];
     if (parts.length !== table.children.length || parts.some((part, index) => table.children[index] !== part)) table.replaceChildren(...parts);
