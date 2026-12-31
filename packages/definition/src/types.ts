@@ -801,6 +801,11 @@ export interface Manifest {
    */
   readonly pictureHosts?: readonly string[];
   /**
+   * The hosts another site's content may be framed from, such as `maps.example.com`, by the `embed` atom (record 0209).
+   * Exact host names only. Left out, nothing is framed.
+   */
+  readonly frameHosts?: readonly string[];
+  /**
    * Says on purpose that some words are under 12px, down to `least`, and why (record 0082). Each setting under 12px is then a
    * warning (IR526) and not an error. Left out, 12px is the least size of words. No other floor moves.
    */
@@ -817,7 +822,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'frameHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */

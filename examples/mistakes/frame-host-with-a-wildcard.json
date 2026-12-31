@@ -1,0 +1,4 @@
+{
+  "story": "An AI tool wanted every map subdomain framed, so it listed a wildcard, which would let any host under that name be drawn on the page.",
+  "manifest": { "frameHosts": ["*.example.com"] }
+}

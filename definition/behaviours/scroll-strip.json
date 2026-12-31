@@ -1,0 +1,23 @@
+{
+  "name": "scroll-strip",
+  "kind": "behaviour",
+  "purpose": "Makes a scroll box a strip that scrolls sideways, as a row of pictures or cards does. A press on previous or next scrolls by most of a view or by one block, and each is hidden at its end. With snap it rests at the start of a block, with drag a mouse may drag it as a finger does, and with fade a side fades while there is more that way. Put a row of blocks in the box, or the blocks themselves.",
+  "aliases": ["scroller", "scroll-buttons", "snap-scroll", "drag-to-scroll"],
+  "targets": { "web": "../../packages/web/src/behaviours/scroll-strip.ts" },
+  "items": true,
+  "reads": {
+    "previous": { "type": "handle", "press": true, "description": "The button back, as @handle.name. Hidden at the start." },
+    "next": { "type": "handle", "press": true, "description": "The button on, as @handle.name. Hidden at the end." },
+    "by": { "type": "string", "enum": ["view", "item"], "description": "How far a press goes: most of a view, or one block. Left out, view." },
+    "snap": { "type": "boolean", "description": "Whether it rests at the start of a block." },
+    "drag": { "type": "boolean", "description": "Whether a mouse may drag it. Only where previous and next are both named." },
+    "fade": { "type": "boolean", "description": "Whether a side fades while there is more that way." }
+  },
+  "aria": { "previous": ["hidden"], "next": ["hidden"] },
+  "focus": "Stays on the button pressed. When a button goes at an end, focus moves to the other one, or to the box.",
+  "gestures": ["drag"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The buttons are buttons, and the box takes focus and scrolls with the arrow keys." },
+    { "criterion": "2.5.7", "name": "Dragging Movements", "how": "A drag works only where previous and next are both named, and each scrolls with one press." }
+  ]
+}

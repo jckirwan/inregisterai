@@ -34,6 +34,22 @@
       "required": ["src", "alt"]
     },
     "fit?": "cover | contain",
+    "stretch?": {
+      "type": "boolean",
+      "description": "With true the picture is as tall as what is beside it or over it, and gives no height of its own: the picture side of a card beside its words, or the back of a layer whose words set the height. It is cut or fitted by fit. Where nothing else gives a height, such as on a narrow screen where the parts stack, give boxheight as its least height."
+    },
+    "faded?": {
+      "type": "boolean",
+      "description": "With true the picture is drawn half seen, such as a file still being sent. Say the same in words beside it, since a faded look alone is not heard."
+    },
+    "turn?": {
+      "enum": ["right", "half", "left"],
+      "description": "Turns what is drawn a quarter to the right, half way round or a quarter to the left, such as by a button in a full view. The room it keeps does not turn, so a quarter turn needs a ratio, with a square one and fit contain for a picture that stays whole."
+    },
+    "flip?": {
+      "enum": ["across", "down", "both"],
+      "description": "Mirrors what is drawn, side to side, top to bottom or both."
+    },
     "ratio?": "scale:ratio",
     "round?": "scale:radius",
     "width?": "scale:media",
@@ -65,6 +81,26 @@
     "error": { "type": "object", "properties": {}, "required": [] }
   },
   "together": [
+    {
+      "if": "stretch",
+      "refuses": "ratio",
+      "why": "A stretched picture takes its height from what is beside it, so a shape of its own would fight it."
+    },
+    {
+      "if": "stretch",
+      "refuses": "maxheight",
+      "why": "A stretched picture takes its height from what is beside it, so a cap of its own would fight it."
+    },
+    {
+      "if": "stretch",
+      "refuses": "fitscreen",
+      "why": "One fills its line and the other fits the screen, so only one of them can."
+    },
+    {
+      "if": { "turn": ["right", "left"] },
+      "needs": "ratio",
+      "why": "A quarter turn swaps the picture's sides, so it needs a shape that holds it."
+    },
     { "if": "boxwidth", "refuses": "width", "why": "Both say how wide the picture is, so only one of them can." },
     { "if": "boxheight", "refuses": "maxheight", "why": "Both say how tall the picture is, so only one of them can." },
     {

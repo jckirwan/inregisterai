@@ -2929,6 +2929,13 @@ html {
     opacity: 0;
   }
 }
+/* Printing one part (print-part): everything beside it, and beside what holds it, is left out for that print. */
+@media print {
+  [data-ir-print='path'] > :not([data-ir-print]) {
+    display: none !important;
+  }
+}
+
 @media print {
   [data-ir-enter][data-ir-enter-wait] {
     opacity: 1;

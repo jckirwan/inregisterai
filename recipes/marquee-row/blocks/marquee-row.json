@@ -1,0 +1,68 @@
+{
+  "name": "marquee-row",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Short notices or names that go by in one line, round and round, once a person presses play. Still, they wrap and can all be read. It waits under the pointer and stops while focus is inside it. It is made of stacks, a row, texts, a button and the marquee behaviour.",
+  "aliases": ["ticker-row", "news-ticker"],
+  "props": {
+    "items!": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
+      "description": "The items in order, each with a key and its words."
+    }
+  },
+  "local": {
+    "playing": { "shape": "boolean", "start": false, "purpose": "Whether they move. It starts off (WCAG 2.2.2)." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the section, such as \"Latest\"." },
+    "playlabel": { "shape": "plain", "required": true, "purpose": "What the button says while they are still." },
+    "pauselabel": { "shape": "plain", "required": true, "purpose": "What it says while they move." }
+  },
+  "print": "hidden",
+  "composition": [
+    {
+      "region": {
+        "kind": "section",
+        "label": "@text.label",
+        "children": [
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "align": "start",
+                    "label": {
+                      "@local.playing": "match",
+                      "to": true,
+                      "then": "@text.pauselabel",
+                      "else": "@text.playlabel"
+                    },
+                    "handle": "play",
+                    "on press": { "set": { "local.playing": { "@local.playing": "not" } } }
+                  }
+                },
+                {
+                  "row": {
+                    "gap": 5,
+                    "narrow": "wrap",
+                    "behaviours": [{ "marquee": { "playing": "@local.playing", "play": "@handle.play", "fade": true } }],
+                    "children": [
+                      { "text": { "text": "@item.label", "each": "@props.items as item", "key": "@item.key" } }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

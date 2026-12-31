@@ -21,7 +21,25 @@
     "width?": "scale:media",
     "size?": "scale:size",
     "weight?": "scale:weight",
-    "outline?": "scale:edge"
+    "outline?": "scale:edge",
+    "ring?": "scale:ring",
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "The symbol shown when there is no picture and there are no initials, in place of the person symbol, such as a group or a shop."
+    },
+    "fromname?": {
+      "type": "boolean",
+      "description": "With true and no initials given, they are the first letters of the first and last words of the name."
+    },
+    "late?": {
+      "type": "boolean",
+      "description": "With true the initials or symbol are held back while the picture loads, for the brand's --motion-wait, so a quick connection shows the picture alone. A picture that fails shows them at once."
+    }
+  },
+  "events": {
+    "load": { "type": "object", "properties": {}, "required": [] },
+    "error": { "type": "object", "properties": {}, "required": [] }
   },
   "text": {
     "name": {
@@ -36,6 +54,7 @@
     }
   },
   "together": [
-    { "if": "boxwidth", "refuses": "width", "why": "Both say how big the avatar is, so only one of them can." }
+    { "if": "boxwidth", "refuses": "width", "why": "Both say how big the avatar is, so only one of them can." },
+    { "if": "fromname", "refuses": "initials", "why": "Both say what letters it shows, so only one of them can." }
   ]
 }
