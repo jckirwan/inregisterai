@@ -45,7 +45,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## The sets that ship
 
-34 of the 69 atoms have a set. `shadcn` and `mui` name the library whose looks a set gives. `ir` is for the product's own looks, where no library has a name for them.
+34 of the 73 atoms have a set. `shadcn` and `mui` name the library whose looks a set gives. `ir` is for the product's own looks, where no library has a name for them.
 
 | Atom | Looks |
 |---|---|
@@ -86,7 +86,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## Atoms with no set, and why
 
-A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 38 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
+A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 39 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
 
 | Atom | Why no set |
 |---|---|

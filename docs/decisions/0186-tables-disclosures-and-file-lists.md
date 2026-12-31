@@ -17,7 +17,7 @@ A rebuild of other kits' components found three gaps. A screen reader moving by 
 - **File field.** `multiple`, `folder`, `capture`, and `disabled` with a reason. The browser's own chooser still does the choosing.
 - **Listing the files.** `list-files` tells the page the names. `unpick-file` takes one out. The page draws the list from blocks of its own, so the atom makes no control. No file is put in state, so [0158](0158-a-call-may-send-files.md) holds.
 - **Size limit and progress** are read by `list-files`: `maxsize` in megabytes, and `sent`, the share of the whole send that the site's own upload code knows. The product still builds no upload protocol. The backend checks each file again.
-- **A preview is an atom, `file-preview`.** It reads the file from the field on the page and draws it. No address is bound from state, so [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md) and IR826 stay as they are.
+- **A preview is an atom, `file-preview`.** It reads the file from the field on the page, which it finds by the field's name, and draws it. No address is bound from state, so [0031](0031-content-may-supply-a-picture-address-from-listed-hosts.md) and IR826 stay as they are.
 
 ## Weighed
 

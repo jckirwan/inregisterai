@@ -19,7 +19,7 @@ A chart cannot be a composition: nothing places a part by a number. So it is an 
 - **A table of the same figures** is in the block for a screen reader. The drawing is hidden from it.
 - **One stop for Tab.** The arrow keys, Home and End go through the rows and a note says each row's figures. Escape takes it away. A pointer shows the same note, and the note can be pointed at.
 - Numbers and dates are written by the formatters' code, for the page's language.
-- The drawing is SVG made by the atom. No library. A site loads the code only if a page uses a plot.
+- The drawing is SVG made by the atom. No library. It is drawn once the browser has measured the box it goes in, so it is never drawn at one size and then again at another. A site loads the code only if a page uses a plot.
 
 ## What was weighed
 
