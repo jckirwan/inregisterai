@@ -95,9 +95,24 @@ export function ticks(low: number, high: number): readonly number[] {
   const power = 10 ** Math.floor(Math.log10(rough));
   const step = [1, 2, 2.5, 5, 10].map(times => times * power).find(one => one >= rough) ?? 10 * power;
   const first = Math.floor(low / step) * step;
-  const out: number[] = [];
-  for (let at = 0; out.length === 0 || (out.at(-1) as number) < high - step / 1e6; at += 1) out.push(Number((first + at * step).toPrecision(12)));
+  // Counted first, so an axis always ends. Numbers too large, or too close for a double to tell apart, get their two ends.
+  const count = Math.ceil((high - first) / step - 1e-6);
+  if (!(count <= 20)) return [low, high];
+  const out = [...new Set(Array.from({ length: count + 1 }, (_, at) => Number((first + at * step).toPrecision(15))))];
+  if (!out.every(Number.isFinite)) return [low, high];
+  if ((out.at(-1) as number) < high - step / 1e6) out.push(high);
   return out;
+}
+
+/** The lowest and the highest of a list, however long: a call takes only so many arguments. */
+export function ends(values: readonly number[]): readonly [number, number] | undefined {
+  let low = Infinity;
+  let high = -Infinity;
+  for (const value of values) {
+    if (value < low) low = value;
+    if (value > high) high = value;
+  }
+  return low > high ? undefined : [low, high];
 }
 
 /** The lowest and highest an axis holds. A bar or an area starts from nought, so nought is in it. */
@@ -111,5 +126,5 @@ export function reach(series: readonly Series[], spans: readonly (readonly (Span
       if (one.kind === 'bar' || one.kind === 'area') all.push(span.from);
     }
   });
-  return all.length === 0 ? [0, 1] : [Math.min(...all), Math.max(...all)];
+  return ends(all) ?? [0, 1];
 }

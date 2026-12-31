@@ -1,5 +1,5 @@
 import { arcPath, onCircle, round } from './arc.ts';
-import { numberIn, reach, spansOf, ticks } from './plot-data.ts';
+import { ends, numberIn, reach, spansOf, ticks } from './plot-data.ts';
 import type { Row, Series, Span } from './plot-data.ts';
 import { paint, shape } from './svg.ts';
 
@@ -119,7 +119,7 @@ export function axes(given: PlotGiven): Drawing {
   const count = Math.max(rows.length, 1);
   const numbers = given.numberX ? rows.map(row => numberIn(row, given.x)) : [];
   const known = numbers.filter(one => one !== undefined);
-  const xMarks = given.numberX ? ticks(known.length === 0 ? 0 : Math.min(...known), known.length === 0 ? 1 : Math.max(...known)) : [];
+  const xMarks = given.numberX ? ticks(...(ends(known) ?? [0, 1])) : [];
   const xShare = (value: number): number => (value - (xMarks[0] as number)) / ((xMarks.at(-1) as number) - (xMarks[0] as number));
   const band = (across ? bottom - top : right - left) / count;
   const [along0, along1] = across ? [top, bottom] : [left, right];
