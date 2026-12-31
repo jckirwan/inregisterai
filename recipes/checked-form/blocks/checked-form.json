@@ -18,7 +18,7 @@
   },
   "slots": ["body"],
   "print": "hidden",
-  "events": { "send": {} },
+  "events": { "send": { "values": { "[key]": "string" } } },
   "local": {
     "wrong": {
       "shape": [{ "key": "string", "name": "string", "message": "string" }],
@@ -31,7 +31,7 @@
       "form": {
         "behaviours": [{ "gather-errors": { "summary": "@handle.summary", "links": "@handle.link" } }],
         "on refused": { "set": { "local.wrong": "@event.list" } },
-        "on submit": { "raise": "send" },
+        "on submit": { "raise": { "send": { "values": "@event.values" } } },
         "children": [
           {
             "stack": {

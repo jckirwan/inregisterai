@@ -13,7 +13,7 @@
   },
   "slots": ["fields"],
   "print": "hidden",
-  "events": { "submit": {} },
+  "events": { "submit": { "values": { "[key]": "string" } } },
   "composition": [
     {
       "stack": {
@@ -22,7 +22,7 @@
           {
             "form": {
               "name": "@props.name",
-              "on submit": { "raise": { "submit": {} } },
+              "on submit": { "raise": { "submit": { "values": "@event.values" } } },
               "children": [{ "stack": { "gap": 3, "children": [{ "outlet": "fields" }] } }]
             }
           },
