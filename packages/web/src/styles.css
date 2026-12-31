@@ -880,43 +880,44 @@
  * The arrow of a tip: a square turned a quarter, half of it hidden behind the note, in the note's own surface, so it points at the
  * part the note describes. The anchor-position behaviour says which side the note sits on and where the part's middle falls.
  * The brand's --tip-arrow-size is its width; 0 draws none. The note may not clip it, so it lets what it draws spill out.
- * A panel draws one only when asked (0176): at least a space step wide, cut to the half that shows, with the panel's own edge.
+ * A panel asked to point at what opened it (0176) is given this class: its arrow is a space step wide, cut to the half that
+ * shows, with the panel's own surface and edge.
  */
 @utility ir-tip-arrow {
-  &:not([emphasis="overlay"]:not([data-ir-arrow])) {
-    overflow: visible;
-    &::after {
-      content: "";
-      position: absolute;
-      inline-size: var(--ir-arrow, var(--tip-arrow-size));
-      block-size: var(--ir-arrow, var(--tip-arrow-size));
-      background: inherit;
-      border-radius: calc(var(--radius-control) / 5);
-      rotate: 45deg;
-    }
+  overflow: visible;
+  &::after {
+    content: "";
+    position: absolute;
+    inline-size: var(--tip-arrow-size);
+    block-size: var(--tip-arrow-size);
+    background: var(--tip-surface);
+    border-radius: calc(var(--radius-control) / 5);
+    rotate: 45deg;
   }
-  &[data-ir-arrow] {
-    --ir-arrow: max(var(--tip-arrow-size), var(--space-3));
-    &::after { border: inherit; clip-path: polygon(0 0, 100% 0, 0 100%); }
+  &[data-ir-arrow]::after {
+    --tip-arrow-size: var(--space-3);
+    background: inherit;
+    border: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
   }
   &[data-ir-side="above"]::after {
-    inset-block-end: calc(var(--ir-arrow, var(--tip-arrow-size)) / -2);
-    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow, var(--tip-arrow-size)) / 2);
     rotate: 225deg;
+    inset-block-end: calc(var(--tip-arrow-size) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
   &[data-ir-side="below"]::after {
-    inset-block-start: calc(var(--ir-arrow, var(--tip-arrow-size)) / -2);
-    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow, var(--tip-arrow-size)) / 2);
+    inset-block-start: calc(var(--tip-arrow-size) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
   &[data-ir-side="start"]::after {
-    inset-inline-end: calc(var(--ir-arrow, var(--tip-arrow-size)) / -2);
-    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow, var(--tip-arrow-size)) / 2);
     rotate: 135deg;
+    inset-inline-end: calc(var(--tip-arrow-size) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
   &[data-ir-side="end"]::after {
-    inset-inline-start: calc(var(--ir-arrow, var(--tip-arrow-size)) / -2);
-    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow, var(--tip-arrow-size)) / 2);
     rotate: -45deg;
+    inset-inline-start: calc(var(--tip-arrow-size) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
   }
 }
 
@@ -1998,7 +1999,7 @@ input[type='range'][data-ir-disabled] {
     appearance: none !important;
     border: 0 !important;
     background: none !important;
-    &:checked::after { content: "\2713"; display: block; line-height: 1; }
+    &:checked::after { content: "\2713"; }
   }
 }
 

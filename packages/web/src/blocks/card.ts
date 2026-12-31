@@ -10,7 +10,7 @@ const EMPHASIS_CLASSES: Readonly<Record<(typeof EMPHASES)[number], string>> = {
   dashed: 'ir:ir-frame-dashed ir:bg-ir-surface',
   // A panel that opens over the page, such as a popover's: the overlay's edge and surface, its motion in the top layer, and the
   // brand's overlay width, never wider than the screen less room on each side.
-  overlay: 'ir:ir-tip-arrow ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-(--popover-width) ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
+  overlay: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-(--popover-width) ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
   // A menu's list: the overlay's edge and surface, as wide as its longest row (never under the brand's menu width), no wider than --overlay-width-max.
   menu: 'ir:ir-frame-overlay ir:ir-motion-overlay ir:bg-ir-overlay ir:w-fit ir:min-w-(--menu-width-min) ir:max-w-[min(var(--overlay-width-max),calc(100vw-var(--space-4)*2))]',
   // A tooltip's note: the brand's tip surface, with its tip words as the colour of every word inside, held readable by their floor.

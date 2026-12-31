@@ -172,7 +172,10 @@ export const behaviour: Behaviour = {
       // Where the atom sits, and where the part's middle falls along it, so a tip can draw an arrow that points at the part (the brand's --tip-arrow-size).
       const physicalUsed = physical(used);
       element.dataset.irSide = used;
-      element.toggleAttribute('data-ir-arrow', arrow && !(atPointer && point !== undefined));
+      const points = arrow && !(atPointer && point !== undefined);
+      element.toggleAttribute('data-ir-arrow', points);
+      // The arrow of a tip is what a pointed panel draws too.
+      if (points) element.classList.add('ir:ir-tip-arrow');
       const flat = physicalUsed === 'above' || physicalUsed === 'below';
       // Measured from the reading start, so the arrow lands right in a language read right to left too.
       const from = flat ? (backwards ? left + own.width - (at.left + at.width / 2) : at.left + at.width / 2 - left) : at.top + at.height / 2 - top;
