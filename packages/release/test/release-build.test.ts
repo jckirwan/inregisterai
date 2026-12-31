@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import postcss from 'postcss';
 import { loadDefinition } from '@inregister/definition';
 import { assertParses } from '../src/css.ts';
 import { reservedPrivateNames } from '../src/private-names.ts';
@@ -44,9 +45,16 @@ describe('a release as a site receives it', () => {
     const whole = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
     // A dark area, a field's look, a tick's tone and a code that is off point settings somewhere else on purpose, for what is in them
     // (#530). Each is a class or a mark an atom has only when a page asks for it, so those rules alone are set aside, by name.
-    const HANDS_ON = /(?<=^|[{}])(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)\{[^{}]*\}/g;
-    expect(whole.match(HANDS_ON)?.length).toBe(9);
-    const css = whole.replace(HANDS_ON, '');
+    // The class's own declarations only: what is folded inside its rule (`&:hover`) is still read.
+    const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)$/;
+    const sheet = postcss.parse(whole);
+    let aside = 0;
+    sheet.walkRules(HANDS_ON, rule => {
+      aside += 1;
+      for (const node of [...rule.nodes]) if (node.type === 'decl') node.remove();
+    });
+    expect(aside).toBe(9);
+    const css = sheet.toString();
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
     // What a chosen control holds is handed the colour the control had, unless the brand gives a chosen one (#360): the value ends
