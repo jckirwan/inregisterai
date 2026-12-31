@@ -1,0 +1,14 @@
+{
+  "name": "print-part",
+  "kind": "behaviour",
+  "purpose": "A press on the button prints one part of the page, such as a table, a chart or a receipt, and nothing else. It opens the browser's own print window, where the part can also be saved as a PDF.",
+  "aliases": ["print", "print-section", "save-as-pdf"],
+  "targets": { "web": "../../packages/web/src/behaviours/print-part.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "part": { "type": "handle", "required": true, "description": "The part printed, as @handle.name." }
+  },
+  "aria": { "element": ["hidden"] },
+  "focus": "Stays on the button.",
+  "wcag": [{ "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space press it." }]
+}

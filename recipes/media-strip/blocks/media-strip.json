@@ -1,0 +1,92 @@
+{
+  "name": "media-strip",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A row of pictures that scrolls sideways, several in view, with previous and next buttons that hide at each end. It rests at the start of a picture, a finger or a mouse can drag it, and a side fades while there is more that way. It is made of a scroll box, a row, buttons and the scroll-strip behaviour.",
+  "aliases": ["picture-strip", "attachment-strip", "multi-item-carousel"],
+  "props": {
+    "pictures": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "picture": {
+            "type": "object",
+            "properties": {
+              "src": { "type": "string" },
+              "alt": { "type": "string" },
+              "width": { "type": "number" },
+              "height": { "type": "number" }
+            },
+            "required": ["src", "alt"]
+          }
+        },
+        "required": ["key", "picture"]
+      },
+      "description": "The pictures in order, each with a key."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the strip, such as \"Attachments\"." },
+    "previouslabel": { "shape": "plain", "required": true, "purpose": "What the button back says." },
+    "nextlabel": { "shape": "plain", "required": true, "purpose": "What the button on says." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "scroll-box": {
+              "look": "bare",
+              "height": "all",
+              "label": "@text.label",
+              "behaviours": [
+                {
+                  "scroll-strip": {
+                    "previous": "@handle.previous",
+                    "next": "@handle.next",
+                    "by": "item",
+                    "snap": true,
+                    "drag": true,
+                    "fade": true
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "row": {
+                    "gap": 3,
+                    "narrow": "keep",
+                    "children": [
+                      {
+                        "image": {
+                          "picture": "@item.picture",
+                          "width": "thumb",
+                          "ratio": "square",
+                          "each": "@props.pictures as item",
+                          "key": "@item.key"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "narrow": "keep",
+              "children": [
+                { "button": { "emphasis": "secondary", "label": "@text.previouslabel", "handle": "previous" } },
+                { "button": { "emphasis": "secondary", "label": "@text.nextlabel", "handle": "next" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md)
+**Status:** Accepted, 2026-12-30, #489. Row 76 is changed, and rows are added at the end, by [0209](0209-slides-pictures-frames-and-files.md). Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md)
 **Waits for:** the maintainer's yes to the list, and to the 12 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
@@ -12,7 +12,7 @@
 
 - **The list is here, whole.** Each row has one outcome:
   - **Built before** (33): a behaviour, or the page drawer, did it before this record.
-  - **Built here** (24): it was missing, and is built with this record.
+  - **Built here** (29): it was missing, and is built with this record.
   - **Done elsewhere** (21): an atom, the browser, the page drawer or state does it, so a behaviour would be a second way.
   - **Left out** (12): not built on purpose, with the reason and what to use.
 - **No behaviour is code without a user.** Each one built here comes with a recipe that uses it.
@@ -99,7 +99,7 @@
 | 73 | Say a message aloud | Built before | Behaviour `live-region`, and the atom `announce` |
 | 74 | A message that goes by itself | Built before | Behaviour `timed-dismiss` |
 | 75 | Slides that change by themselves | Built before | Behaviour `slides`, only once a person presses play. Slides that start alone are left out |
-| 76 | Text that scrolls by itself | Left out | Many people cannot read it, and it must have a stop button (WCAG 2.2.2). Use plain text |
+| 76 | Text that scrolls by itself | Left out | Many people cannot read it, and it must have a stop button (WCAG 2.2.2). Use plain text. Changed by [0209](0209-slides-pictures-frames-and-files.md): row 92 moves only after a press, and pauses |
 | 77 | Play, pause and captions | Done elsewhere | The browser, through the atom `video` and the atom `audio` |
 | 78 | Full screen | Built here | Behaviour `full-screen`, in the recipe `stage` |
 | 79 | Load a picture only when it is near | Done elsewhere | The browser, through the atom `image` |
@@ -114,6 +114,11 @@
 | 88 | Take focus along to a new page | Built before | The page drawer ([0156](0156-when-a-step-acts-copy-share-and-focus-after-a-move.md)) |
 | 89 | Move through a set of tools as one Tab stop | Built here | Behaviour `toolbar-role`, in the recipe `toolbar` |
 | 90 | See a window nobody pressed for, once | Built here | Behaviour `open-by-itself`, in the recipe `popup-offer` |
+| 91 | Scroll a strip by a press or a drag, resting on a block | Built here | Behaviour `scroll-strip`, in the recipe `media-strip` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 92 | Move content by itself, with a pause | Built here | Behaviour `marquee`, in the recipe `marquee-row` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 93 | Uncover one picture over another | Built here | Behaviour `reveal`, in the recipe `compare-picture` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 94 | Save a file the browser makes | Built here | Behaviour `save-file`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 95 | Print one part | Built here | Behaviour `print-part`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
 
 ## Behaviours beyond the list
 

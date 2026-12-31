@@ -1,0 +1,16 @@
+{
+  "name": "reveal",
+  "kind": "behaviour",
+  "purpose": "Makes a slider show as much of a part as its value says, from the start of the line. Lay two pictures on each other in a layer and point it at the upper one to compare them: before and after, or old and new. Both stay whole and in place, and the upper one is uncovered or covered.",
+  "aliases": ["before-after", "image-comparison", "compare-slider"],
+  "targets": { "web": "../../packages/web/src/behaviours/reveal.ts" },
+  "attachesTo": ["input"],
+  "reads": {
+    "part": { "type": "handle", "required": true, "description": "The part shown more or less of, as @handle.name." }
+  },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The slider is the browser's own, so the arrow keys, Home and End move it." },
+    { "criterion": "2.5.7", "name": "Dragging Movements", "how": "A press on the slider's track moves it there, with no drag." },
+    { "criterion": "1.1.1", "name": "Non-text Content", "how": "Both pictures keep their alt text whatever part of them shows." }
+  ]
+}

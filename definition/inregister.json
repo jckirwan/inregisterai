@@ -80,7 +80,11 @@
     "../recipes/tag-field/blocks",
     "../recipes/time-limit/blocks",
     "../recipes/tree/blocks",
-    "../recipes/zoom-picture/blocks"
+    "../recipes/zoom-picture/blocks",
+    "../recipes/media-strip/blocks",
+    "../recipes/marquee-row/blocks",
+    "../recipes/compare-picture/blocks",
+    "../recipes/part-export/blocks"
   ],
   "pictureHosts": ["pictures.example.com"]
 }

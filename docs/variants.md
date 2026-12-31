@@ -98,6 +98,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `colour-field` | The browser draws it. Its one setting is its tap size, which the steps name already. |
 | `columns` | It sets room and place, which belong to the page that lays them out. |
 | `container` | It sets a width and room, which belong to the page. |
+| `embed` | What it shows is another site's. Its shape and corner are the steps already. |
 | `day-grid` | The brand draws the days. Its one setting is its tap size, which the steps name already. |
 | `disclosure` | The brand draws its words, its arrow and its room. Its one setting is its tap size. |
 | `field-error` | The brand draws every error alike, so a person knows one at sight. |

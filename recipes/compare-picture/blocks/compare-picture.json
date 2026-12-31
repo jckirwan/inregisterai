@@ -1,0 +1,70 @@
+{
+  "name": "compare-picture",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Two pictures laid on each other, with a slider that uncovers one over the other, as before and after are compared. Both stay whole. The slider moves with the arrow keys, a press on its track or a drag. It is made of a layer, two images, a slider and the reveal behaviour.",
+  "aliases": ["before-and-after", "picture-compare"],
+  "props": {
+    "before": {
+      "type": "object",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
+      "required": ["src", "alt"],
+      "description": "The picture uncovered from the start."
+    },
+    "after": {
+      "type": "object",
+      "properties": {
+        "src": { "type": "string" },
+        "alt": { "type": "string" },
+        "width": { "type": "number" },
+        "height": { "type": "number" }
+      },
+      "required": ["src", "alt"],
+      "description": "The picture under it."
+    },
+    "ratio?": "scale:ratio"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the slider is called, such as \"Show more of the old picture\"."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "layer": {
+              "fill": [
+                { "image": { "picture": "@props.after", "ratio": "@props.ratio" } },
+                {
+                  "stack": {
+                    "handle": "upper",
+                    "children": [{ "image": { "picture": "@props.before", "ratio": "@props.ratio" } }]
+                  }
+                }
+              ]
+            }
+          },
+          { "field-label": { "for": "@handle.position", "text": "@text.label" } },
+          {
+            "slider": {
+              "field": "@handle.position",
+              "name": "position",
+              "value": 50,
+              "behaviours": [{ "reveal": { "part": "@handle.upper" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
