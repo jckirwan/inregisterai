@@ -45,11 +45,11 @@
     ]
   },
   "match": {
-    "purpose": "One value when the value is the same as another, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula.",
+    "purpose": "One value when the value is the same as another, or as any of a list of others, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula. A value that is itself a list is compared with \"to\" whole.",
     "takes": {
       "type": "object",
       "properties": {
-        "to": { "description": "The value to compare with." },
+        "to": { "description": "The value to compare with, or a list of them, meaning any of them." },
         "then": { "description": "What to give when the two are the same." },
         "else": { "description": "What to give when they are not." }
       },
@@ -60,7 +60,12 @@
       { "value": "rail", "args": { "to": "rail", "then": "rail", "else": "side" }, "gives": "rail" },
       { "value": "hide", "args": { "to": "rail", "then": "rail", "else": "side" }, "gives": "side" },
       { "value": null, "args": { "to": "rail", "then": "rail", "else": "side" }, "gives": "side" },
-      { "value": 2, "args": { "to": "2", "then": true, "else": false }, "gives": false }
+      { "value": 2, "args": { "to": "2", "then": true, "else": false }, "gives": false },
+      { "value": "b", "args": { "to": ["a", "b"], "then": true, "else": false }, "gives": true },
+      { "value": "c", "args": { "to": ["a", "b"], "then": true, "else": false }, "gives": false },
+      { "value": "b", "args": { "to": ["b"], "then": true, "else": false }, "gives": true },
+      { "value": "a", "args": { "to": [], "then": true, "else": false }, "gives": false },
+      { "value": ["a", "b"], "args": { "to": ["a", "b"], "then": true, "else": false }, "gives": true }
     ]
   },
   "join": {

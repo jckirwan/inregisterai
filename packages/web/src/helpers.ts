@@ -295,8 +295,12 @@ export const HELPERS = {
   },
   // Left out (nothing, or no value at all) or empty words give the other value; any other value, even 0 or false, is kept.
   or: (value, args) => (value === undefined || value === null || value === '' ? args['else'] : value),
-  // The same as `equals`, then one of two values.
-  match: (value, args) => (same(value, args['to']) ? args['then'] : args['else']),
+  // The same as `equals`, then one of two values. A list in `to` means any of them, unless the value is a list itself.
+  match: (value, args) => {
+    const to = args['to'];
+    const met = Array.isArray(to) && !Array.isArray(value) ? listOf(to).some(one => same(value, one)) : same(value, to);
+    return met ? args['then'] : args['else'];
+  },
   // Words and numbers with a space between them; a part left out or empty is skipped.
   join: (value, args) => {
     const joined = [value, args['with'], args['then'], args['last']].map(words).filter(part => part !== '').join(' ');
