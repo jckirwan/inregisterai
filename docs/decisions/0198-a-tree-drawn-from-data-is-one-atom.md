@@ -1,6 +1,6 @@
 # 0198. A tree drawn from data is one atom
 
-**Status:** Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01. Changed by [0216](0216-marks-rows-and-clocks-take-the-rest.md), which lets rows of the atom end in blocks
 **Waits for:** the maintainer's yes at the merge.
 **Box:** Components: atoms, behaviours
 

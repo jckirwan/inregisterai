@@ -1,4 +1,5 @@
 /** The page `plots-browser.test.ts` loads in Chromium: the atoms, and one call that puts an element on it. */
+import '../../src/blocks/plot-looks-now.ts';
 import { registerOwnBlocks } from '../../../../generated/web/registered.ts';
 import { defineBlocks } from '../../src/blocks/define.ts';
 

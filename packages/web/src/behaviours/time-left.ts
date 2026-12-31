@@ -5,7 +5,7 @@ const whole = (value: unknown, other: number): number => (typeof value === 'numb
 /**
  * `time-left`: a clock that runs down from `seconds` while `active`. `tick` is raised each second with the seconds left, `warn` once
  * when `warn` seconds are left, and `done` when none are. It starts again from the top each time `round` changes, which is how a
- * person is given more time. It keeps to the clock on the wall: a tab left in the background, or a computer asleep, comes back to
+ * person is given more time. While `paused` the clock holds, and goes on with the time that was left (0216). It keeps to the clock on the wall: a tab left in the background, or a computer asleep, comes back to
  * the time that is really left.
  */
 export const behaviour: Behaviour = {
@@ -18,6 +18,9 @@ export const behaviour: Behaviour = {
     let before = 0;
     let warned = false;
     let said = -1;
+    let paused = false;
+    /** The time left while the clock is paused. */
+    let rest = 0;
     const stop = (): void => {
       if (timer !== undefined) clearTimeout(timer);
       timer = undefined;
@@ -25,7 +28,7 @@ export const behaviour: Behaviour = {
     const look = (): void => {
       stop();
       if (running === '') return;
-      const away = Math.max(0, end - Date.now());
+      const away = paused ? rest : Math.max(0, end - Date.now());
       const left = Math.ceil(away / 1000);
       if (left !== said) {
         said = left;
@@ -36,7 +39,7 @@ export const behaviour: Behaviour = {
         context.raise('warn', { left });
       }
       // What it raised may have stopped it, or begun it again.
-      if (running === '' || timer !== undefined) return;
+      if (running === '' || timer !== undefined || paused) return;
       if (left <= 0) {
         running = '';
         context.raise('done', {});
@@ -52,14 +55,28 @@ export const behaviour: Behaviour = {
         const seconds = whole(reads['seconds'], 0);
         before = whole(reads['warn'], 60);
         const key = truth(reads['active']) && seconds > 0 ? `${seconds} ${String(reads['round'] ?? '')}` : '';
-        if (key === last) return;
+        const hold = truth(reads['paused']);
+        if (key === last) {
+          if (hold === paused) return;
+          paused = hold;
+          if (paused) {
+            rest = Math.max(0, end - Date.now());
+            stop();
+          } else {
+            end = Date.now() + rest;
+            look();
+          }
+          return;
+        }
         last = key;
+        paused = hold;
         stop();
         running = key;
         warned = false;
         said = -1;
         if (key === '') return;
         end = Date.now() + seconds * 1000;
+        rest = seconds * 1000;
         look();
       },
       detach() {

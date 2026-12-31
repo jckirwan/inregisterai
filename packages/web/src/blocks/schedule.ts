@@ -86,7 +86,7 @@ const EVENT =
  * from each in a timeline or days view, and it moves when they do.
  */
 export class IrSchedule extends IrBlock {
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'size', 'follows'] as const;
+  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'size', 'follows', 'boxheight', 'cut'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -105,6 +105,8 @@ export class IrSchedule extends IrBlock {
   declare headlook: string;
   declare size: string;
   declare follows: string;
+  declare boxheight: string;
+  declare cut: string;
   #clock: ReturnType<typeof setTimeout> | undefined;
 
   /** What a person has moved since the list of events was last handed in, by id. */
@@ -399,7 +401,12 @@ export class IrSchedule extends IrBlock {
       const lanes = lanesOf(spans);
       // A week of a month keeps a line for its days' numbers, over the events.
       const top = view === 'month' ? 1 : 0;
-      if (flat) box.style.setProperty('block-size', `calc(var(--tap-compact) * ${tall * 1.5 * Math.max(1, ...lanes.map(one => one.lanes)) + top})`);
+      if (flat) {
+        // Weeks that share a named height are never less than their events need.
+        const filled = view === 'month' && this.scaleStep('boxheight', '') !== '';
+        box.style.removeProperty(filled ? 'block-size' : 'min-block-size');
+        box.style.setProperty(filled ? 'min-block-size' : 'block-size', `calc(var(--tap-compact) * ${tall * 1.5 * Math.max(1, ...lanes.map(one => one.lanes)) + top})`);
+      }
       const tiles = shown.map((item, index) => {
         let tile = box.querySelector<HTMLDivElement>(`:scope > [data-ir-event="${CSS.escape(item.id)}"]`);
         if (tile === null) {
@@ -444,6 +451,8 @@ export class IrSchedule extends IrBlock {
         style.setProperty('border-color', tint ? `var(${paint}-edge)` : 'var(--color-surface)');
         // A finger on an event that can be moved moves it. Elsewhere it scrolls the page as ever.
         style.setProperty('touch-action', edit ? 'none' : 'auto');
+        // Cut to one line each, and whole again under the pointer and in focus.
+        for (const line of [tile.children[0]!, tile.children[1]!]) line.classList.toggle('ir:ir-cut-line', this.flag('cut'));
         this.setText(tile.children[0] as HTMLElement, item.title);
         this.setText(tile.children[1] as HTMLElement, this.#when(item));
         return tile;
@@ -516,8 +525,12 @@ export class IrSchedule extends IrBlock {
     const first = columns[0]!;
     const named = view !== 'month' && columns.some(column => column.name !== '');
     const marks = view === 'month' ? 7 : (first.to - first.from) / (first.step === DAY ? DAY : 60);
-    body.className = 'ir:grid ir:w-full ir:overflow-x-auto';
+    const height = view === 'month' ? this.space(['boxheight']) : '';
+    body.className = `ir:grid ir:w-full ir:overflow-x-auto ${height}`.trim();
     body.style.removeProperty('block-size');
+    // With a height, the weeks share what the names of the days leave.
+    if (height === '') body.style.removeProperty('grid-template-rows');
+    else body.style.setProperty('grid-template-rows', `auto repeat(${columns.length}, minmax(min-content, 1fr))`);
     // Each hour or day is wide enough to press twice over, and a grid wider than its room scrolls in its own box.
     const least = view === 'month' ? '0' : `calc(var(--tap-compact) * ${marks * 2})`;
     body.style.setProperty('grid-template-columns', `${named ? 'minmax(0, 8em) ' : ''}minmax(${least}, 1fr)`);

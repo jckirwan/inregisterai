@@ -15,6 +15,8 @@ const QUIET = 'ir:text-ir-size-small ir:text-ir-muted';
  * field. It is one stop of the Tab key: the arrows go through the rows, open and fold them, Enter chooses and Space ticks.
  * With `move`, Alt and the arrows move a row, as do dragging it, and pressing its grip and then another row.
  *
+ * The slot `ends` takes any blocks, one for each row named in `endrows`, in order; each stands at the end of its row (0216).
+ *
  * In a field (`drop`) focus stays on the field and `aria-activedescendant` names the row the keys are on. It holds a
  * person's own choice, ticks, open rows and moves until the page gives new ones. It raises `select`, `tick`, `open` and
  * `move`. With no label nothing is drawn.
@@ -22,7 +24,7 @@ const QUIET = 'ir:text-ir-size-small ir:text-ir-muted';
 export class IrDataTree extends IrBlock {
   static readonly observedAttributes = [
     'label', 'items', 'data', 'window', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
-    'drop', 'search', 'shows', 'name', 'required', 'invalid', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
+    'drop', 'search', 'shows', 'endrows', 'name', 'required', 'invalid', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
   ] as const;
 
@@ -32,6 +34,14 @@ export class IrDataTree extends IrBlock {
   declare selected: unknown;
   declare ticked: unknown;
   declare open: unknown;
+  declare endrows: unknown;
+
+  /** The rows' end blocks stay in their rows, so a list that changes is handed over in order. */
+  protected override readonly takesHeld = true;
+  /** The blocks of the slot `ends`, the rows they are for, and the box each stands in at the end of its row. */
+  #endBlocks: HTMLElement[] = [];
+  #endValues: string[] = [];
+  #ends = new Map<string, HTMLElement>();
 
   #roots: TreeNode[] = [];
   #all = new Map<string, TreeNode>();
@@ -147,6 +157,7 @@ export class IrDataTree extends IrBlock {
     const status = this.#part('said', 'span');
     status.className = 'ir:sr-only';
     status.setAttribute('role', 'status');
+    this.#takeEnds();
     const parts: HTMLElement[] = [name];
     if (drop) parts.push(this.#field(name.id, tree.id));
     const panel = this.#part('panel', 'div');
@@ -172,6 +183,12 @@ export class IrDataTree extends IrBlock {
       parts.push(note);
     }
     parts.push(status);
+    if (this.#endBlocks.length > 0) {
+      // Blocks of rows that are folded away or looked past wait here, out of sight.
+      const waiting = this.#part('ends', 'span');
+      waiting.hidden = true;
+      parts.push(waiting);
+    }
     // The reason a disabled block shows is the base's, and stays last.
     const note = this.querySelector(':scope > [data-ir-reason]');
     this.fillWith(this, note === null ? parts : [...parts, note]);
@@ -285,6 +302,7 @@ export class IrDataTree extends IrBlock {
       mounted = long.pick(flat.length, flat.flatMap((one, index) => (chosen.has(one.node.value) || (at >= 0 && Math.abs(index - at) <= 12) ? [index] : [])));
     }
     const made = (mounted === undefined ? flat : mounted.map(index => flat[index]!)).map(one => this.#keep(this.#row(one, states)));
+    this.#placeEnds(made);
     this.#rows = new Map(made.map(row => [row.dataset['value'] ?? '', row]));
     if (columns) {
       let at = 0;
@@ -332,7 +350,7 @@ export class IrDataTree extends IrBlock {
       const control = this.#parts.get('control');
       if (control !== undefined) this.pass(control, 'aria-activedescendant', this.#up && active !== undefined ? active.id : null);
       if (this.#up) active?.scrollIntoView?.({ block: 'nearest' });
-    } else if (had && active !== focusedIn(this)) active?.focus();
+    } else if (had && active?.contains(focusedIn(this)) !== true) active?.focus();
   }
 
   /** The row already drawn, saying what the new one says. */
@@ -341,8 +359,65 @@ export class IrDataTree extends IrBlock {
     if (old === undefined || old.localName !== made.localName) return made;
     for (const name of old.getAttributeNames()) if (!made.hasAttribute(name)) old.removeAttribute(name);
     for (const name of made.getAttributeNames()) this.pass(old, name, made.getAttribute(name));
-    this.fillWith(old, [...made.childNodes]);
+    const end = old.querySelector<HTMLElement>(':scope > [data-ir-end]');
+    if (end === null) this.fillWith(old, [...made.childNodes]);
+    else {
+      // The box at the end stays where it is, so focus inside it is not lost.
+      const rest = [...old.childNodes].filter(node => node !== end);
+      const wanted = [...made.childNodes];
+      if (rest.length !== wanted.length || !wanted.every((node, at) => rest[at]!.isEqualNode(node))) {
+        for (const node of rest) node.remove();
+        for (const node of wanted) old.insertBefore(node, end);
+      }
+    }
     return old;
+  }
+
+  #takeEnds(): void {
+    const from: readonly Node[] = this.held ?? [...this.querySelectorAll('[data-ir-slot="ends"]')].filter(node => node.closest(this.localName) === this);
+    const blocks = from.filter((node): node is HTMLElement => node instanceof HTMLElement && node.getAttribute('data-ir-slot') === 'ends');
+    if (this.held !== undefined || blocks.length > 0) this.#endBlocks = blocks;
+    this.#endValues = listIn(this.endrows).map(String);
+  }
+
+  #endOf(value: string): HTMLElement | undefined {
+    const at = this.#endValues.indexOf(value);
+    return at < 0 ? undefined : this.#endBlocks[at];
+  }
+
+  /** Puts each row's block at its end. Only the row in hand lets Tab into it, so the tree stays one stop. */
+  #placeEnds(rows: readonly HTMLElement[]): void {
+    const holder = this.#parts.get('ends');
+    const placed = new Set<HTMLElement>();
+    for (const row of rows) {
+      const value = row.dataset['value'] ?? '';
+      const block = this.#endOf(value);
+      if (block === undefined) {
+        row.querySelector(':scope > [data-ir-end]')?.remove();
+        continue;
+      }
+      let box = this.#ends.get(value);
+      if (box === undefined) {
+        box = document.createElement('span');
+        box.setAttribute('data-ir-end', '');
+        box.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
+        this.#ends.set(value, box);
+      }
+      if (box.firstChild !== block || box.childNodes.length !== 1) box.replaceChildren(block);
+      if (box.parentNode !== row) row.append(box);
+      placed.add(block);
+      const on = value === this.#active;
+      for (const part of box.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')) {
+        if (!on && part.getAttribute('tabindex') !== '-1') {
+          part.tabIndex = -1;
+          part.dataset['irHeld'] = '';
+        } else if (on && part.dataset['irHeld'] !== undefined) {
+          part.removeAttribute('tabindex');
+          delete part.dataset['irHeld'];
+        }
+      }
+    }
+    for (const block of this.#endBlocks) if (!placed.has(block) && holder !== undefined && block.parentNode !== holder) holder.append(block);
   }
 
   /** Puts these in this order, moving only what is out of place. */
@@ -403,12 +478,16 @@ export class IrDataTree extends IrBlock {
     words.className = 'ir:min-w-0 ir:wrap-anywhere';
     words.textContent = node.label;
     row.append(words);
+    // A row with a block at its end is named by its own words, not by what the block holds.
+    const ended = this.#endOf(node.value) !== undefined;
+    const named: HTMLElement[] = [words];
     if (node.detail !== '') {
       const detail = document.createElement('span');
       const tone = /^[a-z][a-z0-9-]*$/.test(node.tone) ? `ir-tone-${node.tone}` : 'ir:text-ir-muted';
       detail.className = `ir:text-ir-size-small ir:wrap-anywhere ${tone}`;
       detail.textContent = node.detail;
       row.append(detail);
+      named.push(detail);
     }
     const after = this.#says('aftericon');
     if (after !== '') row.append(drawIcon(after));
@@ -423,6 +502,7 @@ export class IrDataTree extends IrBlock {
       why.className = QUIET;
       why.textContent = node.reason;
       row.append(why);
+      named.push(why);
     }
     if (columns && branch) {
       const arrow = mark('arrow', drawIcon('next'));
@@ -437,6 +517,10 @@ export class IrDataTree extends IrBlock {
       row.append(grip);
       row.draggable = !this.#is('readonly');
       if (this.#says('hint') !== '') row.setAttribute('aria-describedby', `${this.#id}-hint`);
+    }
+    if (ended) {
+      named.forEach((part, at) => (part.id = `${row.id}-name${at}`));
+      row.setAttribute('aria-labelledby', named.map(part => part.id).join(' '));
     }
     return row;
   }
@@ -546,6 +630,8 @@ export class IrDataTree extends IrBlock {
     const control = this.#parts.get('control');
     const fromField = drop && event.target === control;
     if (event.defaultPrevented || event.ctrlKey || event.metaKey || (!fromField && this.#nodeAt(event.target) === undefined)) return;
+    // A key in a block at the end of a row is that block's.
+    if ((event.target as Element).closest('[data-ir-end]') !== null) return;
     const rtl = this.closest('[dir]')?.getAttribute('dir') === 'rtl';
     const [into, out] = rtl ? ['ArrowLeft', 'ArrowRight'] : ['ArrowRight', 'ArrowLeft'];
     const typing = fromField && control?.localName === 'input';
@@ -653,7 +739,7 @@ export class IrDataTree extends IrBlock {
       if (this.#parts.get('control')?.contains(target)) return this.#show(this.#is('search') ? true : !this.#up);
     }
     const node = this.#nodeAt(target);
-    if (node === undefined) return;
+    if (node === undefined || target.closest('[data-ir-end]') !== null) return;
     const at = target.closest<HTMLElement>('[data-at]')?.dataset['at'];
     if (this.#carried !== '') {
       event.preventDefault();

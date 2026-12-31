@@ -3,11 +3,15 @@
  * hundred, shapes on a map and flows between places. Each draws from the same rows and series as the rest.
  */
 import { arcPath, onCircle, round } from './arc.ts';
-import { numberIn, reach, scaleOf, shareOf, spansOf } from './plot-data.ts';
-import type { Row } from './plot-data.ts';
+import { BANDS, bandsOf, numberIn, placeOf, reach, scaleOf, shareOf, spansOf } from './plot-data.ts';
+import type { Branch, Row } from './plot-data.ts';
 import { colourOf, dashOf, filled, INK, LINE, marker, patterns, plate, sector, SURFACE, wide, words, writing } from './plot-draw.ts';
 import type { Drawing, PlotGiven, Spot } from './plot-draw.ts';
 import { paint, shape } from './svg.ts';
+
+// Kept here by name too: what the key and the table need before the looks are loaded lives with the figures.
+export { BANDS, bandsOf, branches, placeOf } from './plot-data.ts';
+export type { Branch } from './plot-data.ts';
 
 /** The first series' figure in each row, nought at the least. */
 export function parted(given: PlotGiven): readonly number[] {
@@ -116,8 +120,10 @@ export function radial(given: PlotGiven): Drawing {
       const to = shareOf(scale, span.to);
       let d: string;
       if (across) {
-        const thick = (deep * 0.8) / slots.length;
-        const far = outer - row * deep - deep * 0.1 - slot * thick;
+        const share = (deep * 0.8) / slots.length;
+        // A thickness step is as thick as it says, and never more than its ring's room.
+        const thick = Math.min(given.thick ?? share, share);
+        const far = outer - row * deep - deep * 0.1 - slot * share;
         const [start, end] = [from * sweep, to * sweep];
         if (end - start <= 0) return;
         const inside = far - thick;
@@ -308,33 +314,6 @@ export function waffle(given: PlotGiven): Drawing {
   };
 }
 
-/** One slice of a sunburst: its row with the figure it stands for, how deep it lies and which top slice it is in. */
-export interface Branch {
-  readonly row: Row;
-  readonly depth: number;
-  /** The names from the top slice down to this one. */
-  readonly path: readonly string[];
-  readonly top: number;
-}
-
-/**
- * Nested rows as one list, each before the rows under it. A row stands for the sum of what is under it, or for its own figure
- * when that is more, which leaves part of the ring under it open. No deeper than eight levels.
- */
-export function branches(rows: readonly Row[], within: string, field: string, name: (row: Row) => string): readonly Branch[] {
-  const walk = (list: readonly Row[], depth: number, path: readonly string[], top: number | undefined): Branch[] =>
-    list.flatMap((row, at) => {
-      const held = Object.hasOwn(row, within) && depth < 7 ? row[within] : undefined;
-      const under = Array.isArray(held) ? held.filter((one): one is Row => typeof one === 'object' && one !== null) : [];
-      const own = [...path, name(row)];
-      const below = walk(under, depth + 1, own, top ?? at);
-      const sum = below.reduce((total, one) => total + (one.depth === depth + 1 ? Math.max(numberIn(one.row, field) ?? 0, 0) : 0), 0);
-      const value = Math.max(numberIn(row, field) ?? 0, sum, 0);
-      return [{ row: { ...row, [field]: value }, depth, path: own, top: top ?? at }, ...below];
-    });
-  return walk(rows, 0, [], undefined);
-}
-
 /** Where each slice of a sunburst starts and ends, in turns: each inside the one above it, after the ones before it. */
 export function turns(values: readonly number[], depths: readonly number[]): readonly (readonly [number, number])[] {
   const total = values.reduce((sum, one, at) => sum + (depths[at] === 0 ? one : 0), 0);
@@ -427,15 +406,6 @@ export interface MapGiven {
   readonly centre: number | undefined;
 }
 
-/** The bands a map's figures fall in: each has a pattern and a strength of its own, so a band is never told by colour alone. */
-export const BANDS = 4;
-
-export function bandsOf(values: readonly number[], min?: number, max?: number): { readonly low: number; readonly high: number; readonly of: (value: number) => number } {
-  const low = min ?? (values.length === 0 ? 0 : values.reduce((a, b) => Math.min(a, b)));
-  const high = max ?? (values.length === 0 ? 1 : values.reduce((a, b) => Math.max(a, b)));
-  return { low, high, of: value => (high === low ? BANDS - 1 : Math.min(BANDS - 1, Math.max(0, Math.floor(((value - low) / (high - low)) * BANDS)))) };
-}
-
 /** Shapes from GeoJSON, under a flat or a Mercator projection, filled by the band their figure falls in. */
 export function map(given: PlotGiven, held: MapGiven): Drawing {
   const { width, height, rows, series, id } = given;
@@ -517,9 +487,6 @@ export function map(given: PlotGiven, held: MapGiven): Drawing {
     },
   };
 }
-
-/** A node's name, or nothing when a row does not say it. */
-export const placeOf = (row: Row, field: string): string => (Object.hasOwn(row, field) && (typeof row[field] === 'string' || typeof row[field] === 'number') ? String(row[field]) : '');
 
 /** Places in columns and a band between two of them as wide as its figure. Each row of the data is one band. */
 export function flows(given: PlotGiven, source: string, target: string): Drawing {

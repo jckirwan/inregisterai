@@ -2,7 +2,7 @@
   "name": "data-tree",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A tree of any depth drawn from nested data or a data value, as rows or as columns, on the page or opened from a field as one combobox. Rows can be chosen, ticked, looked up, moved to a new parent, loaded as they are opened and marked unavailable. It is one stop of the Tab key: the arrows go through the rows, open and fold them, Enter chooses and Space ticks. To write the rows as blocks on the page, with buttons of their own, use the tree recipe.",
+  "purpose": "A tree of any depth drawn from nested data or a data value, as rows or as columns, on the page or opened from a field as one combobox. Rows can be chosen, ticked, looked up, moved to a new parent, loaded as they are opened and marked unavailable. It is one stop of the Tab key: the arrows go through the rows, open and fold them, Enter chooses and Space ticks. Any blocks can stand at the end of a row: put them in the slot ends, one for each value listed in endrows, in that order. Tab goes from the row in hand into its block.",
   "aliases": [
     "tree-select",
     "cascader",
@@ -73,6 +73,7 @@
       "enum": ["press", "hover"],
       "description": "With hover a pointer over a branch opens it too. A press and the arrows always do."
     },
+    "endrows?": ["string"],
     "move?": {
       "type": "boolean",
       "description": "Rows can be moved to another place or parent: by Alt with the arrows, by dragging, or by pressing the grip and then where it goes."
@@ -117,6 +118,11 @@
     }
   },
   "together": [
+    {
+      "if": "endrows",
+      "refuses": "drop",
+      "why": "In a field the keys stay on the field, so a control in a row could not be reached."
+    },
     { "if": "data", "refuses": "items", "why": "The rows come from one of the two." },
     { "if": "tick", "refuses": "select", "why": "A row is ticked or selected, not both." },
     { "if": "selected", "needs": "select", "why": "Selected values are kept only where rows can be selected." },
@@ -134,6 +140,7 @@
     { "if": "shows", "needs": "drop", "why": "Only a field shows the chosen words." },
     { "if": "look", "needs": "drop", "why": "It is the look of the field." }
   ],
+  "slots": ["ends"],
   "events": {
     "select": { "value": "string", "values": ["string"] },
     "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }] },

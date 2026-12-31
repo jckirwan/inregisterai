@@ -206,6 +206,8 @@ export class IrDial extends IrBlock {
     const at = share(value, turn);
     (this.#hand as HTMLElement).style.transform = `rotate(${at}turn)`;
     place(this.#thumb as HTMLElement, at);
+    // On a clock face the thumb is filled and says the chosen number, also one between the written numbers.
+    this.setText(this.#thumb as Node, this.#look === 'clock' ? words : '');
     this.setText(this.#middle as Node, this.flag('showvalue') ? words : '');
     (this.#send as HTMLInputElement).value = String(value);
     (this.#send as HTMLInputElement).disabled = off;

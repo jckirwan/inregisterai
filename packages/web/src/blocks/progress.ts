@@ -4,14 +4,14 @@ import { drawRing, dropRing, ringBlock, sectionsOf, sectionWords, SWEEPS } from 
 
 /**
  * `ir-progress`: how far along a task is. Props: `value`, `max`, `fill`, `tone`, `thickness`, `round`, `track`; on a bar `finish`,
- * `upright`, `boxheight`; on a ring or an arc `width`, `sections`, `sweep`, `turning`, `size`, `weight`, `numbertone`, `wordsplace`.
- * Text slot: `label` (required).
+ * `upright`, `boxheight`; `width`; on a ring or an arc `sections`, `sweep`, `turning`, `size`, `weight`, `numbertone`, `wordsplace`.
+ * Text slots: `label` (required), `valuewords` (what a screen reader says for the value, with `{value}` and `{max}`).
  *
  * It draws the browser's own `<progress>`, or with `look` a ring or an arc beside it, with `words` in the middle (0181). With no `value` it shows that work is going on without saying how far.
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrProgress extends IrBlock {
-  static readonly observedAttributes = ['label', 'value', 'max', 'fill', 'tone', 'thickness', 'round', 'track', 'finish', 'upright', 'boxheight', 'look', 'width', 'sections', 'sweep', 'turning', 'size', 'weight', 'numbertone', 'wordsplace', 'words'] as const;
+  static readonly observedAttributes = ['label', 'value', 'max', 'fill', 'tone', 'thickness', 'round', 'track', 'finish', 'upright', 'boxheight', 'look', 'width', 'sections', 'sweep', 'turning', 'size', 'weight', 'numbertone', 'wordsplace', 'words', 'valuewords'] as const;
 
   declare label: string;
   declare value: string;
@@ -20,6 +20,7 @@ export class IrProgress extends IrBlock {
   declare look: string;
   declare width: string;
   declare words: string;
+  declare valuewords: string;
   declare tone: string;
   declare thickness: string;
   declare round: string;
@@ -60,12 +61,15 @@ export class IrProgress extends IrBlock {
     const share = value === undefined ? undefined : Math.min(Math.max(value / (max !== undefined && max > 0 ? max : 1), 0), 1);
     const sections = look === 'bar' ? [] : sectionsOf(this.sections);
     const drawn = look === 'bar' && (finish !== 'flat' || upright);
+    // A straight bar takes the room it is given, or a width step's where one is named (0216).
+    const width = this.scaleStep('width', '');
+    const wide = width === '' ? '' : `ir:max-w-full ir-width-${width}`;
     let bar: HTMLProgressElement;
     if (look === 'bar' && !drawn) {
       dropRing(this);
       dropBar(this);
       this.style.removeProperty('inline-size');
-      this.paint('ir:block ir:min-w-0');
+      this.paint(`ir:block ir:min-w-0 ${wide}`.trim());
       if (this.#control !== undefined && this.firstElementChild === null) this.append(this.#control);
       bar = this.inner('progress');
       bar.className = `ir:ir-bar ir:block ir:w-full ${fill} ${thickness}`.trim();
@@ -76,11 +80,11 @@ export class IrProgress extends IrBlock {
       if (drawn) {
         dropRing(this);
         this.style.removeProperty('inline-size');
-        this.paint(upright ? 'ir:inline-block ir:relative' : 'ir:block ir:relative ir:min-w-0');
+        this.paint(upright ? 'ir:inline-block ir:relative' : `ir:block ir:relative ir:min-w-0 ${wide}`.trim());
         drawBar(this, bar, { share, finish, upright, tone, round, pale: track === 'pale', danger: false, classes: `${fill} ${thickness} ${this.space(['boxheight'])}` });
       } else {
         dropBar(this);
-        this.paint(ringBlock(this, this.scaleStep('width', '')));
+        this.paint(ringBlock(this, width));
         const numbertone = this.scaleStep('numbertone', '');
         drawRing(this, bar, look as 'ring' | 'arc', fill, {
           share: sections.length > 0 && value === undefined ? undefined : share,
@@ -102,7 +106,11 @@ export class IrProgress extends IrBlock {
     }
     this.#control = bar;
     bar.setAttribute('aria-label', label);
-    this.pass(bar, 'aria-valuetext', words || sectionWords(sections));
+    // The page's words for a value, with the figures written into them: "{value} of {max} files".
+    const phrase = this.getAttribute('valuewords') ?? '';
+    const written = (figure: number): string => new Intl.NumberFormat(this.locale()).format(figure);
+    const spoken = phrase === '' || value === undefined ? '' : phrase.replaceAll('{value}', written(value)).replaceAll('{max}', written(max ?? 1));
+    this.pass(bar, 'aria-valuetext', words || spoken || sectionWords(sections));
     this.pass(bar, 'max', max);
     this.pass(bar, 'value', value);
   }

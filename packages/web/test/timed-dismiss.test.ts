@@ -51,4 +51,23 @@ describe('timed-dismiss', () => {
     await wait(70);
     expect(one.said).toEqual(['dismiss', 'dismiss']);
   });
+  test('paused holds the time, and it goes on from there', async () => {
+    const one = note();
+    one.update({ paused: true });
+    await wait(70);
+    expect(one.said).toEqual([]);
+    one.update({ paused: false });
+    await wait(70);
+    expect(one.said).toEqual(['dismiss']);
+    one.update({ paused: false });
+    await wait(20);
+    expect(one.said).toEqual(['dismiss']);
+  });
+  test('counted, it says the time left as it begins and at the end', async () => {
+    const one = note();
+    one.update({ counted: true });
+    expect(one.said).toEqual(['tick']);
+    await wait(70);
+    expect(one.said).toEqual(['tick', 'tick', 'dismiss']);
+  });
 });
