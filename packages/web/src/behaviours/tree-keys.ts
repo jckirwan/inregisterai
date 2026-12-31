@@ -37,6 +37,8 @@ export const behaviour: Behaviour = {
     /** The item that holds the one stop. */
     let stop: HTMLElement | undefined;
     let entries: Entry[] = [];
+    /** Whether a person has moved the stop. Until then it follows what is selected or current, as branches open. */
+    let moved = false;
     let select = '';
     let ticks = false;
     let selected: readonly string[] = [];
@@ -109,10 +111,10 @@ export const behaviour: Behaviour = {
         });
       }
       const shown = shownNow().map(one => one.host);
-      if (stop === undefined || !shown.includes(stop)) {
+      if (!moved || stop === undefined || !shown.includes(stop)) {
         // A branch folded over the stop takes it. A tree drawn for the first time starts at the selected item, else the
         // page the person is on.
-        const over = stop?.isConnected === true ? shownNow().filter(one => partOf(one.main)?.contains(stop ?? null) === true).at(-1)?.host : undefined;
+        const over = moved && stop?.isConnected === true ? shownNow().filter(one => partOf(one.main)?.contains(stop ?? null) === true).at(-1)?.host : undefined;
         stop =
           over ??
           shownNow().find(one => select !== '' && selected.includes(valueOf(one)))?.host ??
@@ -138,6 +140,7 @@ export const behaviour: Behaviour = {
     const go = (to: Entry | undefined): void => {
       if (to === undefined) return;
       stop = to.host;
+      moved = true;
       apply();
       to.host.focus();
     };
@@ -244,7 +247,9 @@ export const behaviour: Behaviour = {
       const at = focusedIn(element);
       if (!(at instanceof HTMLElement)) return;
       const entry = entries.find(one => one.host === at || one.main === at || one.extras.includes(at));
-      if (entry !== undefined && entry.host !== stop) {
+      if (entry === undefined) return;
+      moved = true;
+      if (entry.host !== stop) {
         stop = entry.host;
         apply();
       }

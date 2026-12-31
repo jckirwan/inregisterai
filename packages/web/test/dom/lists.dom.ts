@@ -196,7 +196,11 @@ await part(async () => {
   await key('ArrowDown');
   await key(' ');
   const several = { multi: chosen.querySelector('[role=tree]')?.getAttribute('aria-multiselectable'), guide: button(chosen, 'guide').getAttribute('aria-selected'), notes: button(chosen, 'notes').getAttribute('aria-selected'), said: said() };
-  seen['tree'] = { first, mixed, all, rowNow, several };
+  const single = await draw([{ use: 'tree', props: { select: 'one', selected: ['notes'] }, text: { label: 'Files' }, slots: { items } }], { picks: ['values'] });
+  const chosenNow = (): string[] => [...single.querySelectorAll('[role=treeitem][aria-selected=true]')].map(one => one.textContent?.trim() ?? '');
+  const given = { selected: chosenNow(), stop: button(single, 'notes').tabIndex, multi: single.querySelector('[role=tree]')?.getAttribute('aria-multiselectable') };
+  await press(button(single, 'guide'));
+  seen['tree'] = { first, mixed, all, rowNow, several, one: { given, then: chosenNow(), said: said() } };
 });
 
 console.log(JSON.stringify({ ...seen, errors }));

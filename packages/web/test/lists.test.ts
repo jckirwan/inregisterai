@@ -76,4 +76,8 @@ describe('a tree that keeps what is chosen', () => {
   test('selects several with a press and Space', () => {
     expect(seen['tree'].several).toEqual({ multi: 'true', guide: 'true', notes: 'true', said: ['picks ["guide"]', 'picks ["guide","notes"]'] });
   });
+
+  test('selects one, starting at the one the page gives', () => {
+    expect(seen['tree'].one).toEqual({ given: { selected: ['notes'], stop: 0, multi: null }, then: ['guide'], said: ['picks ["guide"]'] });
+  });
 });
