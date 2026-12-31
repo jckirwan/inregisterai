@@ -628,7 +628,7 @@
   }
   & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):focus-visible {
     outline-color: currentColor;
-    outline-offset: calc(var(--ir-ring-width) * -2 - 2px);
+    outline-offset: calc(var(--ir-focus-width) * -2 - 2px);
   }
   /* Where the person's own colours replace the brand's, a shadow and a wash go, so the picked days take an edge. */
   @media (forced-colors: active) {
@@ -706,8 +706,8 @@
 /* The same ring as `ir-focus`, drawn inside the box, so a row in a scrolling list does not clip it. */
 @utility ir-focus-inset {
   &:focus-visible {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
-    outline-offset: calc(var(--ir-ring-width) * -1);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: calc(var(--ir-focus-width) * -1);
   }
 }
 
@@ -724,7 +724,7 @@
     color: var(--ir-tab-words, var(--tab-selected-text));
   }
   &:focus-visible {
-    outline-color: var(--ir-tab-ring, var(--ir-ring));
+    outline-color: var(--ir-tab-ring, var(--ir-focus-colour));
   }
 }
 
@@ -751,7 +751,7 @@
 /* Keyboard focus stays visible in every brand. It is drawn in the brand's own text colour. */
 @utility ir-focus {
   &:focus-visible {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: var(--space-1);
   }
 }
@@ -1064,7 +1064,7 @@ ir-checkbox > .ir\:justify-between {
     font-weight: var(--chosen-weight, 700);
   }
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
   }
 }
@@ -1208,11 +1208,11 @@ ir-checkbox > .ir\:justify-between {
     background: var(--slider-thumb-hover);
   }
   &:focus-visible:not([data-ir-focus-quiet])::-webkit-slider-thumb {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
   }
   &:focus-visible:not([data-ir-focus-quiet])::-moz-range-thumb {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
   }
   &:disabled {
@@ -1685,8 +1685,8 @@ ir-card.ir\:bg-ir-chosen-surface {
  * Unset, it is the tier edge in the text colour.
  */
 :focus-within {
-  --ir-ring-width: var(--focus-ring-width, var(--tier-border-width));
-  --ir-ring: color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
+  --ir-focus-width: var(--focus-ring-width, var(--tier-border-width));
+  --ir-focus-colour: color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
 }
 
 /* Every item the same width, whatever its words. */
@@ -1816,7 +1816,7 @@ input[type='range'][data-ir-disabled] {
 }
 [data-ir-field-box]:has(> input:focus-visible) {
   border-color: var(--color-line-strong);
-  outline: var(--ir-ring-width) solid var(--ir-ring);
+  outline: var(--ir-focus-width) solid var(--ir-focus-colour);
   outline-offset: var(--space-1);
 }
 
@@ -2022,12 +2022,12 @@ input[type='range'][data-ir-disabled] {
     opacity: 0;
   }
   & label:has(input:focus-visible:not([data-ir-focus-quiet])) {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: -4px;
   }
   /* A ring drawn inside the chosen segment is on its fill, so it takes the colour of its words. */
   & label:has(input:checked):has(input:focus-visible:not([data-ir-focus-quiet])) {
-    outline-color: var(--chosen-text, var(--ir-ring));
+    outline-color: var(--chosen-text, var(--ir-focus-colour));
   }
   /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */
   & > :is(ir-toggle-button, ir-button) > button {
@@ -2045,11 +2045,11 @@ input[type='range'][data-ir-disabled] {
     @apply ir:ir-chosen-words;
   }
   & > :is(ir-toggle-button, ir-button) > button:focus-visible {
-    outline: var(--ir-ring-width) solid var(--ir-ring);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: -4px;
   }
   & > :is(ir-toggle-button, ir-button) > button[aria-pressed='true']:focus-visible {
-    outline-color: var(--chosen-text, var(--ir-ring));
+    outline-color: var(--chosen-text, var(--ir-focus-colour));
   }
 }
 

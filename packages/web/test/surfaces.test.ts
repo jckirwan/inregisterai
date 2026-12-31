@@ -293,3 +293,18 @@ describe('a set of upright tabs', () => {
     await page.close();
   });
 });
+
+test('a picture beside what has focus keeps its glow: the focus ring sets none of the names a picture reads (0184)', async () => {
+  const page = await open([{ card: { body: [{ button: { label: 'Press' } }] } }]);
+  await page.locator('button').focus();
+  const halo = await page.locator('button').evaluate(button => {
+    const picture = document.createElement('i');
+    picture.style.cssText = '--ir-glow:0 0 9px 1px red;box-shadow:var(--ir-ring, 0 0 0 0 transparent), var(--ir-glow, 0 0 0 0 transparent)';
+    button.parentElement!.append(picture);
+    const seen = getComputedStyle(picture).boxShadow;
+    picture.remove();
+    return seen;
+  });
+  expect(halo).toContain('9px');
+  await page.close();
+});
