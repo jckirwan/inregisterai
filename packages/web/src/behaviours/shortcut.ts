@@ -1,5 +1,5 @@
 import { overlayStack } from '../contract/overlays.ts';
-import { setAttr, text, type Behaviour } from './behaviour.ts';
+import { partAt, setAttr, text, type Behaviour } from './behaviour.ts';
 
 /** The keys a shortcut may hold down. `Mod` is Control on most keyboards and Command on a Mac. */
 const HELD = ['Mod', 'Control', 'Alt', 'Meta', 'Shift'];
@@ -13,10 +13,12 @@ interface Keys {
  * The keys written as `Mod+K`, or nothing when they are not a shortcut. One of Mod, Control, Alt or Meta is always held, so
  * a key typed on its own, or with Shift, never does anything (WCAG 2.1.4).
  */
-function parse(written: string): Keys | undefined {
+function parse(written: string, alone: boolean): Keys | undefined {
   const parts = written.split('+');
   const key = parts.pop() ?? '';
-  if (key === '' || HELD.includes(key) || !parts.every(part => HELD.includes(part)) || !parts.some(part => part !== 'Shift')) return undefined;
+  // A key on its own works only inside a part that has focus, so it is never heard from the rest of the page (WCAG 2.1.4).
+  const single = alone && parts.length === 0 && key.length === 1 && key !== ' ';
+  if (key === '' || HELD.includes(key) || !parts.every(part => HELD.includes(part)) || (!single && !parts.some(part => part !== 'Shift'))) return undefined;
   return { held: new Set(parts), key };
 }
 
@@ -62,7 +64,8 @@ function outOfReach(control: HTMLElement): boolean {
 
 /**
  * `shortcut`: keys that press the atom's button from anywhere on the page, such as `Mod+K`. The button's control says so in
- * `aria-keyshortcuts`. With Mod, Control or Meta it works while a person types in a field too, since such keys type nothing,
+ * `aria-keyshortcuts`. With `within`, one key alone, such as `a`, works while focus is inside that part and nowhere else, so
+ * a choice can be picked by its letter. With Mod, Control or Meta it works while a person types in a field too, since such keys type nothing,
  * but for the keys a field uses itself; with Alt alone it leaves a field be. It does nothing for a key already taken, or while
  * the button is behind a modal window, unless that window is the one the button opened: then the same keys close it. It draws nothing: show the keys to people who can see with the `key` atom or in the button's words.
  */
@@ -71,6 +74,7 @@ export const behaviour: Behaviour = {
   attach(context) {
     let keys: Keys | undefined;
     let written = '';
+    let within: unknown;
     const doc = context.element.ownerDocument;
     /** The overlay the button's last press opened. */
     let opened: string | undefined;
@@ -86,6 +90,11 @@ export const behaviour: Behaviour = {
     const onKey = (event: KeyboardEvent): void => {
       if (keys === undefined || event.defaultPrevented || event.repeat || event.isComposing || !context.element.isConnected) return;
       if (!matches(keys, event) || (!worksInFields(keys) && typing(event.composedPath()[0]))) return;
+      // A key with nothing held is heard only while focus is inside the part it belongs to.
+      if (keys.held.size === 0) {
+        const part = partAt(context.element, within);
+        if (part === null || !event.composedPath().includes(part)) return;
+      }
       const control = context.control();
       if (outOfReach(control)) {
         if (opened !== undefined && overlayStack().top() === opened && overlayStack().close(opened)) event.preventDefault();
@@ -98,7 +107,8 @@ export const behaviour: Behaviour = {
     return {
       update(reads) {
         const now = text(reads['keys']);
-        keys = parse(now);
+        within = reads['within'];
+        keys = parse(now, typeof within === 'string' && within !== '');
         if (keys === undefined && now !== written && now !== '') console.warn(`InRegisterAi: "${now}" is not a shortcut, so it does nothing. Write one of Mod, Control, Alt or Meta, then "+" and a key, such as "Mod+K".`);
         written = now;
         setAttr(context.control(), 'aria-keyshortcuts', keys === undefined ? undefined : spoken(keys));

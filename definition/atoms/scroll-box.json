@@ -32,6 +32,18 @@
     },
     "contentwidth?": "scale:frame",
     "fade?": "scale:surface",
+    "fadestart?": {
+      "type": "boolean",
+      "description": "With fade, the words also fade below the start of the box, until it is scrolled back to the start."
+    },
+    "scrollbar?": {
+      "enum": ["thin", "auto", "hover"],
+      "description": "The browser's own scroll bar. Thin, the default. Auto is the browser's usual width. Hover is thin and seen only under a pointer or with focus inside; the box still scrolls by keyboard and touch."
+    },
+    "tabstop?": {
+      "enum": ["always", "needed"],
+      "description": "Whether the box is a Tab stop. Always, the default. Needed: only while what it holds overflows it and nothing in it can be reached with the keyboard, such as a box of options or links."
+    },
     "follow?": {
       "type": "boolean",
       "description": "Starts scrolled to its end and stays there as rows are added or words grow, unless the person has scrolled up; scrolling back to the end follows again. For a chat or a log. To have new rows read out too, add the live-region behaviour."
@@ -47,6 +59,7 @@
   "slots": ["body"],
   "children": "free",
   "together": [
+    { "if": "fadestart", "needs": "fade", "why": "It fades to the same surface, so the surface must be named." },
     {
       "if": "boxheight",
       "refuses": { "height": ["rest", "all"] },

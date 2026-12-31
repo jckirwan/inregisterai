@@ -138,8 +138,8 @@ export function partAt(from: Element, id: unknown): HTMLElement | null {
   return found instanceof HTMLElement ? found : null;
 }
 
-/** Words placed among the choices of a list, such as a group's title. */
-const HEADING = /^(p|h[1-6])$/;
+/** Words and rules placed among the choices of a list, such as a group's title or a divider: not choices. */
+export const SAYS_ONLY = /^(p|h[1-6]|hr)$/;
 
 /** The words of a choice. An option's are its `label`: its second line and its reason are not part of them. */
 export const choiceWords = (item: Item): string =>
@@ -160,9 +160,13 @@ export function pageOf(box: HTMLElement, item: HTMLElement | undefined): number 
   return each > 0 && box.clientHeight > 0 ? Math.max(1, Math.floor(box.clientHeight / each) - 1) : 10;
 }
 
-/** Scrolls a list that scrolls so that a choice is in its middle. The page round it does not move. */
-export function bringIn(box: HTMLElement, item: HTMLElement): void {
-  if (box.scrollHeight <= box.clientHeight) return;
+/**
+ * Scrolls a list that scrolls so that a choice is in its middle. A list that does not scroll itself but stands in a scroll box,
+ * such as a column of a time picker, scrolls that box. The page round it does not move.
+ */
+export function bringIn(list: HTMLElement, item: HTMLElement): void {
+  const box = list.scrollHeight > list.clientHeight ? list : list.closest<HTMLElement>('ir-scroll-box');
+  if (box === null || box.scrollHeight <= box.clientHeight) return;
   box.scrollTop += item.getBoundingClientRect().top - box.getBoundingClientRect().top - (box.clientHeight - item.getBoundingClientRect().height) / 2;
 }
 
@@ -173,8 +177,17 @@ export function bringIn(box: HTMLElement, item: HTMLElement): void {
 export function listedIn(context: BehaviourContext): readonly Item[] {
   const open = (item: Item): readonly Item[] => {
     if (item.element.localName === 'ir-option-group') return [...item.element.children].flatMap((one, index) => (one instanceof HTMLElement ? open({ element: one, control: context.controlOf(one), key: `${item.key}.${index + 1}` }) : []));
-    // Words among the choices, such as a group's title, are not a choice: they are not counted, filtered or moved to.
-    return HEADING.test(item.control.localName) ? [] : [item];
+    // Words and rules among the choices are not a choice: they are not counted, filtered or moved to.
+    return SAYS_ONLY.test(item.control.localName) ? [] : [item];
+  };
+  return context.items().flatMap(open);
+}
+
+/** The dividers among a list's items, those inside its groups too. */
+export function rulesIn(context: BehaviourContext): readonly Item[] {
+  const open = (item: Item): readonly Item[] => {
+    if (item.element.localName === 'ir-option-group') return [...item.element.children].flatMap((one, index) => (one instanceof HTMLElement ? open({ element: one, control: context.controlOf(one), key: `${item.key}.${index + 1}` }) : []));
+    return item.control.localName === 'hr' ? [item] : [];
   };
   return context.items().flatMap(open);
 }

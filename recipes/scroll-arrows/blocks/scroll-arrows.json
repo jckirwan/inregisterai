@@ -1,0 +1,53 @@
+{
+  "name": "scroll-arrows",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A row that scrolls sideways, with a button before it and after it that move it along. The buttons show only while the row holds more than it shows. Give it what stands in the row, and how wide that is at least. It is made of two buttons with the scroll-step behaviour round a scroll box.",
+  "aliases": ["scrolling-row", "carousel-arrows"],
+  "props": { "contentwidth?": "scale:frame" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What a screen reader calls the box that scrolls." },
+    "back": { "shape": "plain", "required": true, "purpose": "Names the button toward the start, such as \"Scroll back\"." },
+    "onward": { "shape": "plain", "required": true, "purpose": "Names the button toward the end, such as \"Scroll on\"." }
+  },
+  "slots": ["items"],
+  "composition": [
+    {
+      "row": {
+        "narrow": "keep",
+        "align": "center",
+        "grow": "second",
+        "children": [
+          {
+            "button": {
+              "icon": "back",
+              "iconalone": true,
+              "emphasis": "quiet",
+              "label": "@text.back",
+              "behaviours": [{ "scroll-step": { "box": "@handle.box", "toward": "start" } }]
+            }
+          },
+          {
+            "scroll-box": {
+              "look": "bare",
+              "height": "all",
+              "contentwidth": "@props.contentwidth",
+              "label": "@text.label",
+              "handle": "box",
+              "children": [{ "outlet": "items" }]
+            }
+          },
+          {
+            "button": {
+              "icon": "next",
+              "iconalone": true,
+              "emphasis": "quiet",
+              "label": "@text.onward",
+              "behaviours": [{ "scroll-step": { "box": "@handle.box" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

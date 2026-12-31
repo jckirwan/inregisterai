@@ -1,0 +1,7 @@
+{
+  "name": "search-select",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A list box behind a button, searched by a field in its panel."
+}

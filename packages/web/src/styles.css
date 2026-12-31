@@ -2975,6 +2975,11 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--ir-skip-height);
   }
+  /* A skipped row of a list has no room of its own, so its ring and those in it are drawn inside, where nothing cuts them. */
+  [data-ir-skip-row][data-ir-skip]:focus-visible,
+  [data-ir-skip-row][data-ir-skip] :focus-visible {
+    outline-offset: calc(-1 * var(--tier-border-width)) !important;
+  }
 }
 
 /*
@@ -3283,8 +3288,11 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);
     font-family: var(--ir-font-body);
-    font-size: var(--text-small);
     color: var(--color-text);
+    /* A row with a size of its own keeps it: the class of the step is weaker than this rule. */
+    &:where(:not([class*='ir-size-'])) {
+      font-size: var(--text-small);
+    }
     &:not([hidden]) {
       display: flex;
     }
@@ -3292,6 +3300,11 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     &:is(:hover, [aria-selected='true']:not([data-ir-picked]), [data-ir-active]) {
       background-color: var(--highlight-surface);
     }
+  }
+  & ir-option + ir-option[ruled='true'] {
+    border-block-start: var(--rule-width) solid var(--color-line);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
   /* A named group of options: its rows stand as close as the rest, and words placed in it line up with them as its title. */
   & > ir-option-group {

@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { stopWhenNeeded } from './tab-stop.ts';
 import { AFLOAT } from './floats.ts';
 import { CUT, CutWords } from './cut-words.ts';
 import { nextId } from './ids.ts';
@@ -151,7 +152,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn', 'tabstop'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -565,8 +566,17 @@ export class IrTable extends IrBlock {
     } else if (this.#marked.delete(cell)) cell.removeAttribute('aria-sort');
   }
 
+  #needed: (() => void) | undefined;
+
   /** The box that scrolls is a Tab stop, unless what it holds is a grid, whose cells the arrows reach one by one. */
   #stop(box: HTMLElement, table: HTMLElement): void {
+    // With `tabstop: needed`, only while it overflows and nothing in it takes focus.
+    if (this.getAttribute('tabstop') === 'needed') {
+      this.#needed ??= stopWhenNeeded(box, () => table.getAttribute('role') === 'grid');
+      return;
+    }
+    this.#needed?.();
+    this.#needed = undefined;
     if (table.getAttribute('role') === 'grid' || table.getAttribute('role') === 'treegrid') box.removeAttribute('tabindex');
     else if (box.getAttribute('tabindex') !== '0') box.tabIndex = 0;
   }

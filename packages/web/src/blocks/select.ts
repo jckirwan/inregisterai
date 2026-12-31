@@ -3,6 +3,9 @@ import { drawIcon, stepIcon } from './icons.ts';
 import { FIELD_CLASSES, IrField, fieldLook, inBox, moveKept, reaches } from './field.ts';
 import { OPTION_CHANGED, nativeOptions } from './options.ts';
 
+/** The choices of a select: those placed straight in it, and those in a named group. */
+const CHOICES = ':scope > ir-option, :scope > ir-option-group > ir-option';
+
 /**
  * `ir-select`: pick one from a list. Props: `field`, `name`, `value`, `required`, `maxwidth`. Slot: `options` (`option` blocks).
  * Text slots: `label`, `placeholder`. Event: `change` with `{ value }`.
@@ -103,7 +106,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
   /** A `when` or a list may add or take away a choice after the first draw, and the native list follows. */
   #watchChoices(): void {
     this.watchChildren(() => {
-      const now = this.querySelectorAll(':scope > ir-option');
+      const now = this.querySelectorAll(CHOICES);
       const changed = now.length !== this.#choices.length || [...now].some((one, index) => one !== this.#choices[index]);
       if (changed || this.querySelector(':scope > [data-ir-slot="start"], :scope > [data-ir-slot="end"]') !== null) this.redraw();
     });
@@ -155,8 +158,10 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       first.defaultSelected = true;
       lead.push(first);
     }
-    this.#choices = [...this.querySelectorAll(':scope > ir-option')];
-    select.replaceChildren(...lead, ...nativeOptions(this));
+    this.#choices = [...this.querySelectorAll(CHOICES)];
+    // A group among them is read for its choices and not drawn: the browser's list draws the group.
+    for (const group of this.querySelectorAll<HTMLElement>(':scope > ir-option-group')) group.hidden = true;
+    select.replaceChildren(...lead, ...nativeOptions(this, true));
     if (this.#drawn && [...select.options].some(option => option.value === picked)) select.value = picked;
     else {
       // Drawn for the first time, or its choice has gone: the placeholder shows, if it has one, until a value is handed over.

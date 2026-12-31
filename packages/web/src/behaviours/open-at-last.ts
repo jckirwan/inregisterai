@@ -1,7 +1,7 @@
 import { moveFocus } from '../quiet-focus.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
-const POPUPS = ['menu', 'listbox', 'tree', 'grid', 'dialog'] as const;
+const POPUPS = ['menu', 'listbox', 'tree', 'grid', 'dialog', 'none'] as const;
 
 /** What can take focus in the part it opens: the items a behaviour there named, else its buttons and links. */
 function itemsIn(panel: HTMLElement): HTMLElement[] {
@@ -33,9 +33,19 @@ export const behaviour: Behaviour = {
     let last = false;
     let panelId: unknown;
     let beside = false;
+    /** The letter pressed on a button of a list box, which the list opens at. */
+    let letter = '';
     const onKey = (event: KeyboardEvent): void => {
       // A disabled button opens nothing, so its arrows are left to the list it sits in.
       if (event.altKey || event.ctrlKey || event.metaKey || context.control().hasAttribute('data-ir-disabled')) return;
+      // A letter on the button of a list box opens it at the choice that starts with it, as the select-only combobox does.
+      if (!beside && event.key.length === 1 && event.key !== ' ' && context.control().getAttribute('aria-haspopup') === 'listbox') {
+        event.preventDefault();
+        letter = event.key.toLowerCase();
+        if (open) focusItem();
+        else context.raise('expand', { open: true });
+        return;
+      }
       const toEnd = context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
       if (beside ? event.key !== toEnd : event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
@@ -47,8 +57,11 @@ export const behaviour: Behaviour = {
       const panel = partAt(element, panelId);
       const items = panel === null ? [] : itemsIn(panel);
       const chosen = items.find(one => one.getAttribute('aria-selected') === 'true');
-      const item = last ? items[items.length - 1] : (chosen ?? items[0]);
+      const typed = letter === '' ? undefined : items.find(one => (one.textContent ?? '').trim().toLowerCase().startsWith(letter));
+      // A list with a chosen option opens at it, by either arrow.
+      const item = typed ?? chosen ?? (last ? items[items.length - 1] : items[0]);
       last = false;
+      letter = '';
       if (item !== undefined) moveFocus(item);
     };
     // With `itself`, the list takes focus as it opens, except at its last item, and its arrows go to an item from there.
@@ -96,7 +109,9 @@ export const behaviour: Behaviour = {
         beside = text(reads['side']) === 'end';
         onfocus = truth(reads['onfocus']);
         itself = truth(reads['itself']);
-        setAttr(context.control(), 'aria-haspopup', POPUPS.find(one => one === text(reads['popup'])) ?? 'menu');
+        const popup = POPUPS.find(one => one === text(reads['popup'])) ?? 'menu';
+        // With none, such as a panel of links, the button claims to open nothing of a kind; disclose still says it is open.
+        setAttr(context.control(), 'aria-haspopup', popup === 'none' ? undefined : popup);
         // After every behaviour has run, so the part is shown before focus moves into it.
         if (open && !was && !byFocus && !element.hasAttribute('data-ir-rested')) queueMicrotask(() => (itself && !last ? focusList() : focusItem()));
         if (open) byFocus = false;

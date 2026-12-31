@@ -22,7 +22,7 @@ export const behaviour: Behaviour = {
         context.raise('giveup', {});
       } else if (event.key === 'Enter' && !event.shiftKey && (control.localName !== 'textarea' || event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        context.raise('save', { value: plainOf(control as HTMLInputElement) });
+        context.raise('save', { value: control instanceof HTMLSelectElement ? control.value : plainOf(control as HTMLInputElement) });
       }
     };
     element.addEventListener('keydown', onKey);

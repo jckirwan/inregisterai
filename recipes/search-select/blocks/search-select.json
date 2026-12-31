@@ -1,0 +1,90 @@
+{
+  "name": "search-select",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Pick one option from a long fixed list by searching it: a button shows the chosen words and opens a panel with a search field over the list. Only what is in the list can be picked. The arrow keys move through the list from the search field, Enter takes the choice and Escape closes the panel. It raises change with the value. It is made of a text, a button, a card, a text field and a stack with the options look, with the disclose, anchor-position, dismiss, focus-restore, filter and active-descendant behaviours.",
+  "aliases": ["searchable-listbox", "country-picker", "combobox-button"],
+  "props": {
+    "name": { "type": "string", "description": "The name the typed search words are held under." },
+    "disabled?": { "type": "boolean", "description": "The button cannot be pressed, and says why in its reason." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The name of the field, shown above the button." },
+    "placeholder": { "shape": "plain", "required": true, "purpose": "What the button says while nothing is chosen." },
+    "search": { "shape": "plain", "required": true, "purpose": "Names the search field in the panel." },
+    "reason": { "shape": "plain", "required": false, "purpose": "Why it cannot be used. Needed with disabled." }
+  },
+  "together": [{ "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." }],
+  "slots": ["options"],
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "open": { "shape": "boolean", "start": false, "purpose": "Whether the panel is shown." },
+    "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." },
+    "typed": { "shape": "string", "start": "", "purpose": "The words in the search field." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "children": [
+          { "text": { "size": "small", "weight": "medium", "text": "@text.label" } },
+          {
+            "button": {
+              "emphasis": "secondary",
+              "fieldheight": true,
+              "expands": true,
+              "disabled": "@props.disabled",
+              "reason": "@text.reason",
+              "label": { "@local.words": "or", "else": "@text.placeholder" },
+              "handle": "trigger",
+              "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],
+              "on expand": { "set": { "local.open": "@event.open" } }
+            }
+          },
+          {
+            "card": {
+              "emphasis": "overlay",
+              "padding": 2,
+              "gap": 2,
+              "label": "@text.label",
+              "handle": "panel",
+              "behaviours": [
+                { "anchor-position": { "anchor": "@handle.trigger", "active": "@local.open" } },
+                { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+                { "focus-restore": { "active": "@local.open", "into": true } }
+              ],
+              "on dismiss": { "set": { "local.open": false } },
+              "children": [
+                {
+                  "text-field": {
+                    "name": "@props.name",
+                    "label": "@text.search",
+                    "handle": "search",
+                    "behaviours": [{ "live-value": { "value": "@local.typed" } }],
+                    "on value": { "set": { "local.typed": "@event.value" } }
+                  }
+                },
+                {
+                  "stack": {
+                    "look": "options",
+                    "gap": 0,
+                    "behaviours": [
+                      { "filter": { "typed": "@local.typed", "description": true } },
+                      { "active-descendant": { "field": "@handle.search", "open": "@local.open", "stays": true } }
+                    ],
+                    "on take": [
+                      { "set": { "local.words": "@event.words", "local.open": false, "local.typed": "" } },
+                      { "raise": { "change": { "value": "@event.value" } } }
+                    ],
+                    "children": [{ "outlet": "options" }]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

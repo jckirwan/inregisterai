@@ -34,7 +34,7 @@
         "across",
         "down"
       ],
-      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. With length it is that long and stands in the middle, such as a short line beside words. A screen reader skips a line that runs down, since what is beside it says what it parts."
+      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. With length it is that long and stands in the middle, such as a short line beside words. A screen reader skips a line that runs down, since what is beside it says what it parts, unless decorative says false."
     },
     "thickness?": "scale:thickness",
     "align?": {
@@ -44,6 +44,10 @@
         "end"
       ],
       "description": "With label, where the words sit in the line. With length, the line at that side is that long. The default is center."
+    },
+    "decorative?": {
+      "type": "boolean",
+      "description": "True: a screen reader passes over the line, such as rules drawn beside a title. False: it meets it as a separator, a line down too. Left out, a line across is met and a line down is passed over."
     }
   },
   "together": [
@@ -74,6 +78,11 @@
         "line": "gradient"
       },
       "why": "The gradient is one line, not one each side of words."
+    },
+    {
+      "if": "label",
+      "refuses": "decorative",
+      "why": "Words in the line are read as its name, so it cannot be passed over."
     }
   ],
   "text": {

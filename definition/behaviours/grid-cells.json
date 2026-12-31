@@ -15,6 +15,14 @@
       "enum": ["ascending", "descending", "none"],
       "description": "Which way the sorted column runs. Left out, none."
     },
+    "startrow": {
+      "type": "number",
+      "description": "The row, counted from 1 with the header row first, whose cell holds the Tab stop until a person moves, such as 2 to start on the first row of days. Left out, the first."
+    },
+    "startcolumn": {
+      "type": "number",
+      "description": "The place in that row, counted from 1, of the cell that holds the stop at first. Left out, the first."
+    },
     "sortable": {
       "type": "boolean",
       "description": "Whether the columns can be sorted, so every header that is not the sorted one says none. Left out, they cannot, and only the sorted one says its way."

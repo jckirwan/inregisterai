@@ -71,9 +71,11 @@
     "kind?": {
       "enum": [
         "article",
-        "status"
+        "status",
+        "alert",
+        "log"
       ],
-      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Left out, a named card is a group."
+      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Alert: a message said at once as it arrives, for what cannot wait. Log: a named run of entries with new ones added at the end, such as the messages of a chat, said as they arrive; it needs a name. Left out, a named card is a group."
     },
     "gap?": "scale:space",
     "padding?": "scale:space per screen",
@@ -207,6 +209,16 @@
         ]
       },
       "why": "The pick and tip looks bring their own fill and words."
+    },
+    {
+      "if": {
+        "kind": "log"
+      },
+      "needs": [
+        "label",
+        "labelledby"
+      ],
+      "why": "A log with no name does not say what it records."
     }
   ],
   "text": {

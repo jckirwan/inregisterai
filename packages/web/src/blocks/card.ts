@@ -75,7 +75,7 @@ const TONE_LINES: typeof TONE_EDGES = {
  * With `tone` it is a message in the page, with an edge down its start side in the tone's colour, in place of its emphasis (0055).
  * The tone is never shown by colour alone: what is inside says it, such as an icon with the same tone and the tone in words.
  * With `labelledby`, the id of a part inside it (`@handle.name`), it is a named group, so a screen reader finds it as one thing.
- * With `kind`, it is an article or a status in place of a group, named the same way (issue 356).
+ * With `kind`, it is an article, a status, an alert or a log in place of a group, named the same way (issue 356).
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
@@ -105,7 +105,7 @@ export class IrCard extends IrBlock {
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';
     const labelledby = this.getAttribute('labelledby') ?? '';
-    const kind = this.choice('kind', ['article', 'status', ''] as const, '');
+    const kind = this.choice('kind', ['article', 'status', 'alert', 'log', ''] as const, '');
     const named = label !== '' || labelledby !== '' || kind !== '';
     if (named || this.#named) {
       this.pass(this, 'role', named ? kind || 'group' : null);

@@ -26,18 +26,25 @@ const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
  * the line colour. A gradient line keeps the brand's rule gradient.
  */
 export class IrDivider extends IrBlock {
-  static readonly observedAttributes = ['length', 'line', 'tone', 'direction', 'thickness', 'label', 'align'] as const;
+  static readonly observedAttributes = ['length', 'line', 'tone', 'direction', 'thickness', 'label', 'align', 'decorative'] as const;
 
   declare length: string;
   declare line: string;
   declare tone: string;
   declare direction: string;
   declare thickness: string;
+  declare decorative: string;
 
   protected override update(): void {
     const rule = this.inner('hr');
     const label = this.getAttribute('label') ?? '';
     const down = this.choice('direction', ['across', 'down'] as const, 'across') === 'down';
+    // Left out, a line across is heard and a line down is skipped. A use says otherwise with `decorative`.
+    const skipped = this.hasAttribute('decorative') ? this.flag('decorative') : down;
+    if (skipped) rule.setAttribute('aria-hidden', 'true');
+    else rule.removeAttribute('aria-hidden');
+    if (down && !skipped) rule.setAttribute('aria-orientation', 'vertical');
+    else rule.removeAttribute('aria-orientation');
     // Words in the line name the break once: the line carries them for a screen reader, and they are drawn for the eye.
     let words = this.querySelector<HTMLElement>(':scope > span');
     if (label === '' || down) words?.remove();
@@ -54,10 +61,8 @@ export class IrDivider extends IrBlock {
       const length = this.space(['length']);
       this.paint(length === '' ? `ir:grid ir:self-stretch ir:ir-down` : `ir:grid ir:self-center ir:ir-down ir:[writing-mode:vertical-lr] ${length}`);
       rule.className = `ir:h-full ${this.#look()} ${this.space(['thickness'])}`.trim();
-      rule.setAttribute('aria-hidden', 'true');
       return;
     }
-    rule.removeAttribute('aria-hidden');
     const length = this.space(['length']);
     if (label !== '') {
       // The line on each side of the words is drawn by the stylesheet. With a length, the one at the aligned side is that long.

@@ -89,6 +89,16 @@
     "equal?": {
       "type": "boolean",
       "description": "With look steps, the steps share the width of the list, and the line between two takes what their words leave."
+    },
+    "columns?": {
+      "enum": [
+        "2",
+        "3",
+        "4",
+        "5",
+        "6"
+      ],
+      "description": "With kind bare, the items stand in a grid this many across, such as a grid of pictures. A screen reader still hears one list and how many items it has."
     }
   },
   "together": [
@@ -199,6 +209,13 @@
         "look": "steps"
       },
       "why": "Only steps have a line between them to stretch."
+    },
+    {
+      "if": "columns",
+      "needs": {
+        "kind": "bare"
+      },
+      "why": "Only a bare list is laid out as a grid: a bullet, a number or a line of items would not stand in one."
     }
   ],
   "text": {
