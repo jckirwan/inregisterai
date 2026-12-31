@@ -74,6 +74,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 ### Changed
 
 - The atoms stylesheet is about 12 KB smaller than in 0.23.0, with four more atoms in it. Neighbouring rules of one class are written inside each other, and what no supported browser reads is left out. No rule moved, and the size limit is as it was.
+- `web/definition.json` leaves out the shapes of each atom's settings, which no page reads, and is about 40% smaller. A site fixed at build time leaves out the animations its pages never play.
 - Tailwind's own properties in it are named `--ir_shadow`, where they were `--ir-tw-shadow`.
 - The check says more: a `distinctFrom` that is not a list (IR404), a local `start` that reads like a bind (IR358), a comparison between two kinds of value (IR360), pictures and columns handed on through a card (IR827, IR828, IR122), a data colour given to words by a bind (IR513), and too many hand-ons to follow (IR359). A new warning says when the arrows of a list cannot reach a control in it (IR361).
 - A loop's own name is read before any other start of a path, on the page as in the check.
@@ -101,7 +102,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 ### Upgrading from 0.23.0
 
 - Take the release, run `generate` again, and run the check. The registry goes first, then the site.
-- **The names of the new atoms are taken.** A site's own atom or block called `plot`, `schedule`, `segment-field` or `file-preview` stops the definition from loading, as does its own behaviour, helper, formatter or scale with the name of a new one. Rename the site's. One called by another name of a new atom, such as `chart` or `scheduler`, keeps its name: the site's wins, with a warning (IR133).
+- **The names of the new atoms are taken.** A site's own atom or block called `plot`, `schedule`, `segment-field` or `file-preview` stops the definition from loading, as does its own behaviour with the name of a new one. The check refuses its own helper with the name of a new one (IR319). Rename the site's. One called by another name of a new atom, such as `chart` or `scheduler`, keeps its name: the site's wins, with a warning (IR133).
 - **The check refuses some definitions that passed before**, each for something that drew wrongly or not at all: IR122, IR358, IR360, IR404, IR513, IR827 and IR828, under Changed above. Each says where it is and what to write.
 - **A tag with a `tone` takes no `wash`.** It never drew one. Take the `wash` off. The next release of the migration tool does it for you.
 - **A `table` needs `headers`.** Give one for each column.

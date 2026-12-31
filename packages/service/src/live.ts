@@ -464,8 +464,16 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
     (current().brands ??= new Map(brandStylesheetParts(registry.definition, generatorOptions).map(({ name, text }) => [name, { hash: createHash('sha256').update(text).digest('hex').slice(0, 16), value: text }])));
   const brandSheet = (): string => [...brandPieces().values()].map(part => part.value).join(BRAND_PART_JOIN);
 
-  /** The `wordpress` target's files, worked out once for each version. Nothing when the manifest does not name it. */
-  const wordpress = (): ServedFiles | undefined => (current().wordpress ??= { files: wordpressServed(registry.definition) }).files;
+  /** The `wordpress` target's files, worked out once for each version. Nothing when the manifest does not name it, or they cannot be made. */
+  const wordpress = (): ServedFiles | undefined => {
+    const now = current();
+    if (now.wordpress === undefined) {
+      // Noted before it is worked out, so a version whose files cannot be made is tried once, and not again for each reader.
+      now.wordpress = { files: undefined };
+      now.wordpress = { files: wordpressServed(registry.definition) };
+    }
+    return now.wordpress.files;
+  };
 
   /** The version of a `changed:` key, from its value: one more than its count. */
   const changedVersion = (value: string): number => Number.parseInt(value, 10) + 1;
