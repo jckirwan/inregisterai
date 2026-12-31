@@ -19,6 +19,8 @@ video player, and nothing could print a part or save a file.
    `inregister.json` (IR295 holds the list to plain host names), never the page's own site. It is sandboxed with nothing allowed
    until a setting allows it, it can never move the page, and it needs a name. No atom could do this: the others draw a file, and
    saved rich text keeps refusing a frame.
+   A server's drawing has the frame without its address, since a server cannot know the page's own site, and a frame
+   that is let do something else is loaded again as a new one.
 4. **`image` takes `stretch`, `turn`, `flip` and `faded`.** **`avatar` takes `icon`, `fromname`, `late` and `ring`,** raises
    `load` and `error`, shows the initials while a picture loads, and shrinks more than two letters to fit.
 5. **Text that scrolls by itself is built in one form only:** still until a person presses play, with a pause, still under focus,

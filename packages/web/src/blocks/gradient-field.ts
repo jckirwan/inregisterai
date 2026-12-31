@@ -12,6 +12,8 @@ interface Stop {
 
 /** A gradient needs two colours. */
 const LEAST = 2;
+/** Each stop is a row drawn and found again on every paint, so their number is bounded. */
+const MOST = 32;
 
 /**
  * `ir-gradient-field`: the colour stops of a gradient, added, moved and removed (0214). Props: `field`, `name`, `value`, `colour`,
@@ -58,7 +60,7 @@ export class IrGradientField extends IrBlock {
         list = [];
       }
     }
-    const read = (Array.isArray(list) ? list : []).flatMap(one => {
+    const read = (Array.isArray(list) ? list.slice(0, MOST) : []).flatMap(one => {
       const { at, colour } = (one ?? {}) as { at?: unknown; colour?: unknown };
       const found = typeof colour === 'string' ? readColour(colour) : undefined;
       return found === undefined ? [] : [{ at: Math.min(100, Math.max(0, Math.round(Number(at) || 0))), colour: writeColour(found, found.a < 1 ? 'hexa' : 'hex') }];
@@ -86,7 +88,7 @@ export class IrGradientField extends IrBlock {
 
   /** A new stop in the widest gap, in the colour half way along it. */
   #append(): void {
-    if (this.#locked()) return;
+    if (this.#locked() || this.#stops.length >= MOST) return;
     const order = this.#ordered();
     let [low, high] = [order[0] as Stop, order[1] as Stop];
     for (let at = 1; at < order.length - 1; at += 1) if ((order[at + 1] as Stop).at - (order[at] as Stop).at > high.at - low.at) [low, high] = [order[at] as Stop, order[at + 1] as Stop];
@@ -168,10 +170,30 @@ export class IrGradientField extends IrBlock {
     set.append(legend, strip, rows, add, sent);
     [this.#set, this.#legend, this.#strip, this.#rows, this.#add, this.#sent] = [set, legend, strip, rows, add, sent];
     this.replaceChildren(set);
-    this.closest('form')?.addEventListener('reset', () => {
-      this.#given = undefined;
-      queueMicrotask(() => this.update());
-    });
+    this.#listen();
+  }
+
+  /** The form it stands in, whose reset puts the given stops back. Let go when the field leaves the page. */
+  #form: HTMLFormElement | null = null;
+  readonly #reset = (): void => {
+    this.#given = undefined;
+    queueMicrotask(() => this.update());
+  };
+
+  #listen(): void {
+    this.#form?.removeEventListener('reset', this.#reset);
+    this.#form = this.closest('form');
+    this.#form?.addEventListener('reset', this.#reset);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.#set !== undefined) this.#listen();
+  }
+
+  disconnectedCallback(): void {
+    this.#form?.removeEventListener('reset', this.#reset);
+    this.#form = null;
   }
 
   #paint(): void {
@@ -207,7 +229,7 @@ export class IrGradientField extends IrBlock {
     });
     const add = this.#add as HTMLButtonElement;
     add.textContent = this.#word('addlabel');
-    add.hidden = this.flag('readonly');
+    add.hidden = this.flag('readonly') || this.#stops.length >= MOST;
     const sent = this.#sent as HTMLInputElement;
     sent.name = this.#word('name');
     sent.value = order.map(one => `${one.colour} ${one.at}`).join(', ');

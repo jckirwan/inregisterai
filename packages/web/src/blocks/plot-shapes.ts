@@ -439,7 +439,9 @@ export function map(given: PlotGiven, held: MapGiven): Drawing {
     const placed = ring.map(whole);
     const xs = placed.map(each => each[0]);
     const ys = placed.map(each => each[1]);
-    return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...ys) + Math.max(...ys)) / 2];
+    // One at a time: a detailed border has more points than a call takes arguments.
+    const middleOf = (list: readonly number[]): number => (list.reduce((a, b) => Math.min(a, b)) + list.reduce((a, b) => Math.max(a, b))) / 2;
+    return [middleOf(xs), middleOf(ys)];
   };
   const middle: Spot2 = held.zoom > 1 && held.centre !== undefined ? centreOf(shapes[held.centre]) : [width / 2, height / 2];
   const view = ([x, y]: Spot2): Spot2 => [round((x - middle[0]) * held.zoom + width / 2), round((y - middle[1]) * held.zoom + height / 2)];
@@ -489,11 +491,14 @@ export function map(given: PlotGiven, held: MapGiven): Drawing {
 }
 
 /** Places in columns and a band between two of them as wide as its figure. Each row of the data is one band. */
+/** The most flows drawn: placing them takes their number times the number of places. The table still lists every row. */
+export const MOST_FLOWS = 500;
+
 export function flows(given: PlotGiven, source: string, target: string): Drawing {
   const { width, height, em, rtl, rows, id } = given;
   const values = parted(given);
   const links = rows.map((row, at) => ({ from: placeOf(row, source), to: placeOf(row, target), value: values[at]! }));
-  const real = links.filter(link => link.from !== '' && link.to !== '' && link.from !== link.to && link.value > 0);
+  const real = links.filter(link => link.from !== '' && link.to !== '' && link.from !== link.to && link.value > 0).slice(0, MOST_FLOWS);
   const flowing = new Set(real);
   const names = [...new Set(real.flatMap(link => [link.from, link.to]))];
   const column = new Map(names.map(name => [name, 0]));

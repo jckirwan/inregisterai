@@ -12,15 +12,20 @@ interface Line {
 /** The sign at the start of a line that says what changed, so it is never told by colour alone. */
 const SIGNS: Readonly<Record<LineKind, string>> = { marked: '', added: '+', removed: '-' };
 
+/** The most line numbers one setting is read to. */
+const MOST_NUMBERED = 10_000;
+
 /** The line numbers a setting names, such as "2,4-6". Anything else in it names none. */
 function numbered(written: string | null): Set<number> {
   const found = new Set<number>();
+  // One budget for all the pieces, so many ranges cost no more than one.
+  let left = MOST_NUMBERED;
   for (const piece of (written ?? '').split(',')) {
     const match = /^\s*(\d{1,6})\s*(?:-\s*(\d{1,6})\s*)?$/.exec(piece);
     if (match === null) continue;
     const from = Number(match[1]);
-    const to = Math.min(Number(match[2] ?? match[1]), from + 10_000);
-    for (let at = from; at <= to; at += 1) found.add(at);
+    const to = Number(match[2] ?? match[1]);
+    for (let at = from; at <= to && left > 0; at += 1, left -= 1) found.add(at);
   }
   return found;
 }

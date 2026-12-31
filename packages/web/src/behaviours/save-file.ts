@@ -20,8 +20,9 @@ export function fileName(given: string, ending: string): string {
 /** One cell of a CSV file. A cell a spreadsheet would read as a formula starts with an apostrophe, so it is read as words. */
 function cell(value: unknown): string {
   let words = value === null || value === undefined ? '' : typeof value === 'object' ? JSON.stringify(value) : String(value);
-  if (typeof value !== 'number' && /^[=+\-@\t\r]/.test(words)) words = `'${words}`;
-  return /[",\r\n]/.test(words) ? `"${words.replace(/"/g, '""')}"` : words;
+  if (typeof value !== 'number' && /^[=+\-@\t\r\n]/.test(words)) words = `'${words}`;
+  // A spreadsheet may split on `;` or a tab, by its locale, so a cell that holds one is quoted as for a comma.
+  return /[",;\t\r\n]/.test(words) ? `"${words.replace(/"/g, '""')}"` : words;
 }
 
 /** Rows as CSV, with a first line of headings. `columns` picks the fields and their order; left out, the first row's. */

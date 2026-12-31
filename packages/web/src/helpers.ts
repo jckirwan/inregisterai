@@ -570,9 +570,16 @@ function groupedLevels(value: unknown, args: Readonly<Record<string, unknown>>):
   const rows: object[] = [];
   const taken = new Set<string>();
   /** A key not used before: two long names may be cut to the same one. */
+  // Each name remembers where its numbers got to, so the same name many times does not try them all again.
+  const reached = new Map<string, number>();
   const fresh = (wanted: string): string => {
     let key = wanted;
-    for (let next = 2; taken.has(key); next += 1) key = `${wanted} ${next}`;
+    let next = reached.get(wanted) ?? 2;
+    for (; taken.has(key); next += 1) {
+      spend(1);
+      key = `${wanted} ${next}`;
+    }
+    reached.set(wanted, next);
     taken.add(key);
     return key;
   };
