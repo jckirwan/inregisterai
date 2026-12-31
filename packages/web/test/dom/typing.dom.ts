@@ -30,6 +30,7 @@ const typed = (field: HTMLInputElement | HTMLTextAreaElement, words: string): vo
   field.dispatchEvent(new InputEvent('input', { bubbles: true, inputType: 'insertText' }));
 };
 const seen: Record<string, unknown> = {};
+const tick = (): Promise<void> => new Promise(done => setTimeout(done, 30));
 
 // Tags.
 const holder = make('div');
@@ -53,20 +54,24 @@ seen['closed'] = added.length;
 
 // A mask that restores, and a number that steps.
 const colour = make('ir-text-field', { label: 'Colour', name: 'c', mask: '******', letters: 'abcdef', restore: '', invalid: 'Six letters or digits', value: 'ff0000' });
+await tick();
 const hex = colour.querySelector('input') as HTMLInputElement;
 typed(hex, 'ff');
 hex.dispatchEvent(new FocusEvent('blur'));
 seen['restored'] = [hex.value, colour.querySelector('[role="status"]')?.textContent];
 const amount = make('ir-text-field', { label: 'Amount', name: 'a', format: 'thousands', decimals: '2', step: '0.5', value: '10' });
+await tick();
 const number = amount.querySelector('input') as HTMLInputElement;
 key(number, 'ArrowUp');
 seen['spun'] = [number.getAttribute('role'), number.value, number.getAttribute('aria-valuenow')];
 
 // File faces.
 const boxed = make('ir-file-field', { field: 'f', name: 'f', drawn: 'box', placeholder: 'Pick a file' });
+await tick();
 const face = boxed.querySelector('[data-ir-file-face="box"]');
 seen['box'] = [face?.querySelector('span')?.textContent, face?.querySelector('input[type="file"]') !== null];
 const area = make('ir-file-field', { field: 'g', name: 'g', drawn: 'area', button: 'Drop or choose', hint: 'PDF only' });
+await tick();
 const spans = [...(area.querySelectorAll('[data-ir-file-face="area"] > span') as unknown as Iterable<HTMLElement>)];
 seen['area'] = [spans[0]?.textContent, spans[1]?.textContent, (area.querySelector('input')?.getAttribute('aria-describedby') ?? '').includes(spans[1]?.id ?? '-')];
 
@@ -80,8 +85,6 @@ mentions.attach(context(list, () => list, () => {}, items)).update({ field: 'wor
 typed(words, 'hi @a');
 key(words, 'Enter');
 const put = words.value;
-words.setSelectionRange(words.value.length - 1, words.value.length - 1);
-words.value = `${put} `;
 words.setSelectionRange(put.length - 1, put.length - 1);
 key(words, 'Backspace');
 seen['mention'] = [put, words.value];
