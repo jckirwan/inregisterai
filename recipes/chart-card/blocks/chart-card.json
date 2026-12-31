@@ -35,15 +35,15 @@
         },
         "required": ["value"]
       },
-      "description": "What is drawn, at most eight. The words for series 1 are name1, and so on."
+      "description": "What is drawn, at most eight. The words for series 1 are nameone, and so on."
     },
     "kind?": "number | money | percent",
     "currency?": { "type": "string", "description": "The three-letter code of the currency, such as EUR, for money." }
   },
   "text": {
     "title": { "shape": "plain", "required": true, "purpose": "The card's heading, which also names the chart." },
-    "name1": { "shape": "plain", "required": true, "purpose": "What the first series is called." },
-    "name2": {
+    "nameone": { "shape": "plain", "required": true, "purpose": "What the first series is called." },
+    "nametwo": {
       "shape": "plain",
       "required": false,
       "purpose": "What the second series is called. Needed with two series."
@@ -65,8 +65,8 @@
                   "kind": "@props.kind",
                   "currency": "@props.currency",
                   "label": "@text.title",
-                  "name1": "@text.name1",
-                  "name2": "@text.name2"
+                  "nameone": "@text.nameone",
+                  "nametwo": "@text.nametwo"
                 }
               }
             ]

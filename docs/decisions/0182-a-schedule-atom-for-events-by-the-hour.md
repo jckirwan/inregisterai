@@ -1,6 +1,7 @@
 # 0182. A schedule atom for events by the hour
 
 **Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms; the door (one rule). Changes one line of [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): a scheduler is no longer left to a company's own block
 
 ## Context

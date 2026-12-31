@@ -64,7 +64,7 @@
         },
         "required": ["value"]
       },
-      "description": "What is drawn, at most eight. The words for series 1 are name1, and so on."
+      "description": "What is drawn, at most eight. The words for series 1 are nameone, and so on."
     },
     "lines?": {
       "type": "array",
@@ -76,7 +76,7 @@
         },
         "required": ["at"]
       },
-      "description": "Reference lines, at most four, such as a target. The words for the first are line1."
+      "description": "Reference lines, at most four, such as a target. The words for the first are lineone."
     },
     "look?": {
       "enum": ["axes", "pie", "donut", "cells"],
@@ -143,50 +143,50 @@
       "required": true,
       "purpose": "What the chart shows, such as \"Sales by month\". It names the drawing and the table. Required."
     },
-    "name1": {
+    "nameone": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 1 is called, in the key, the note and the table."
     },
-    "name2": {
+    "nametwo": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 2 is called, in the key, the note and the table."
     },
-    "name3": {
+    "namethree": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 3 is called, in the key, the note and the table."
     },
-    "name4": {
+    "namefour": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 4 is called, in the key, the note and the table."
     },
-    "name5": {
+    "namefive": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 5 is called, in the key, the note and the table."
     },
-    "name6": {
+    "namesix": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 6 is called, in the key, the note and the table."
     },
-    "name7": {
+    "nameseven": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 7 is called, in the key, the note and the table."
     },
-    "name8": {
+    "nameeight": {
       "shape": "plain",
       "required": false,
       "purpose": "What series 8 is called, in the key, the note and the table."
     },
-    "line1": { "shape": "plain", "required": false, "purpose": "What reference line 1 is called." },
-    "line2": { "shape": "plain", "required": false, "purpose": "What reference line 2 is called." },
-    "line3": { "shape": "plain", "required": false, "purpose": "What reference line 3 is called." },
-    "line4": { "shape": "plain", "required": false, "purpose": "What reference line 4 is called." },
+    "lineone": { "shape": "plain", "required": false, "purpose": "What reference line 1 is called." },
+    "linetwo": { "shape": "plain", "required": false, "purpose": "What reference line 2 is called." },
+    "linethree": { "shape": "plain", "required": false, "purpose": "What reference line 3 is called." },
+    "linefour": { "shape": "plain", "required": false, "purpose": "What reference line 4 is called." },
     "xname": {
       "shape": "plain",
       "required": false,

@@ -128,7 +128,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR241 | `Brands "chip", "pill", "tab-strip" and "modal" are near copies of brand "a" with no colour, typeface, icon set or picture of their own. A brand is a whole look a site chooses, not a way to restyle one part.` (a warning) | Remove them and give each part its look with the block's own settings, or record the gap. Said from the list of brands, so it does not matter how a page names them. See [0059](decisions/0059-a-brand-is-a-whole-look-never-one-per-part.md) |
 | IR242 | `"sales-chart-page" types the "rows" of a plot into the page, so the words in it are in no language's content.` | Put the rows, events or resources in the page's content, or take them from an answer, and bind them. See [0180](decisions/0180-one-plot-atom-draws-charts-from-numbers.md) |
 | IR243 | `"bookings-page" lets a schedule be edited with no button in "earlier", "later", "back", "forward", "shorter", "longer", so some of it can only be done by dragging or with keys.` | Put a button in each of the six slots. See [0182](decisions/0182-a-schedule-atom-for-events-by-the-hour.md) |
-| IR244 | `"two-lines-page" draws a series of a plot with no name, so its key and its table cannot say what it is.` | Give `name2`, and so on, from words or content, one for each series. |
+| IR244 | `"two-lines-page" draws a series of a plot with no name, so its key and its table cannot say what it is.` | Give `nametwo`, and so on, from words or content, one for each series. |
 
 ### Binding and helpers (IR3xx)
 

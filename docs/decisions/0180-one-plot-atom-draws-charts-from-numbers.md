@@ -1,6 +1,7 @@
 # 0180. One plot atom draws charts from numbers
 
 **Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms. Changes one line of [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): a chart is no longer left to a company's own block
 
 ## Context
@@ -12,7 +13,7 @@ A chart cannot be a composition: nothing places a part by a number. So it is an 
 ## Decision
 
 - **One atom, `plot`.** It draws bars, points, lines and areas on one or two axes, stacked, grouped, across or bare, with reference lines, a range from another field (so a candlestick's body and a range bar) and a size from another field (bubbles). `look` also draws a pie, a donut ([0181](0181-a-ring-look-and-slices-of-a-whole.md)) or a grid of cells.
-- **Figures are data, words are content.** `rows` is bound from content or an answer. Each series names its field. A series is named by `name1` to `name8`, a reference line by `line1` to `line4`, so a translation reaches them.
+- **Figures are data, words are content.** `rows` is bound from content or an answer. Each series names its field. A series is named by `nameone` to `nameeight`, a reference line by `lineone` to `linefour`, so a translation reaches them.
 - **Data colours only**, `data-1` to `data-8`, which every brand holds at 3 to 1 against the page. No new setting and no new colour pair.
 - **Never colour alone.** Each series has its own pattern on bars and slices, its own dashes on a line and its own shape on a point.
 - **A table of the same figures** is in the block for a screen reader. The drawing is hidden from it.

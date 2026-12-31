@@ -147,6 +147,22 @@ describe('a schedule', () => {
     await page.close();
   }, 30_000);
 
+  test('a name taken away and given back keeps the grid and the page buttons', async () => {
+    const page = await open();
+    const kept = await page.evaluate(() => {
+      const schedule = document.querySelector('ir-schedule')!;
+      const grid = schedule.querySelector('div');
+      schedule.setAttribute('label', '');
+      const out = schedule.querySelectorAll(':scope > [data-ir-slot]').length;
+      schedule.setAttribute('label', 'Bookings');
+      return { out, same: schedule.querySelector('div') === grid };
+    });
+    expect(kept).toEqual({ out: 6, same: true });
+    await page.click('[data-ir-event="c"]');
+    expect(await page.locator('ir-schedule > ir-button:visible').count()).toBe(6);
+    await page.close();
+  }, 30_000);
+
   test('with resources a column is one of them, and without edit nothing moves', async () => {
     const page = await open({}, { days: '1', edit: 'false', resources: [{ id: 'r1', name: 'Room one' }, { id: 'r2', name: 'Room two' }], events: [{ id: 'x', title: 'Talk', start: '2026-06-01T09:00', resource: 'r2' }] });
     expect(await page.locator('[data-ir-column="1"] [data-ir-event]').count()).toBe(1);

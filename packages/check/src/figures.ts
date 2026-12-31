@@ -6,6 +6,7 @@ import { allCards, walkCard } from './walk.ts';
 
 /** The atoms whose lists hold words as well as figures (0180, 0182), and the settings those lists are given in. */
 const BOUND: Readonly<Record<string, readonly string[]>> = { plot: ['rows'], schedule: ['events', 'resources'] };
+const NAMES = ['nameone', 'nametwo', 'namethree', 'namefour', 'namefive', 'namesix', 'nameseven', 'nameeight'] as const;
 const TOOLS = ['earlier', 'later', 'back', 'forward', 'shorter', 'longer'] as const;
 
 /**
@@ -33,7 +34,7 @@ export function checkFigures(definition: Definition): Problem[] {
         }
       }
       if (use === 'plot' && Array.isArray(props['series'])) {
-        const unnamed = props['series'].slice(0, 8).flatMap((_, at) => (text[`name${at + 1}`] === undefined ? [`name${at + 1}`] : []));
+        const unnamed = NAMES.slice(0, props['series'].length).filter(name => text[name] === undefined);
         if (unnamed.length > 0) {
           out.push(error('IR244', `"${card.name}" draws a series of a plot with no name, so its key and its table cannot say what it is.`, `${visit.where}.text`, `Give ${unnamed.map(name => `"${name}"`).join(', ')} from words or content.`));
         }

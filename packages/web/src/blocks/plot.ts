@@ -9,7 +9,8 @@ import { formatWith, type Settings } from '../format.ts';
 
 const LOOKS = ['axes', 'pie', 'donut', 'cells'] as const;
 const XKINDS = ['words', 'number', 'date', 'month'] as const;
-const NAMES = ['name1', 'name2', 'name3', 'name4', 'name5', 'name6', 'name7', 'name8'] as const;
+const NAMES = ['nameone', 'nametwo', 'namethree', 'namefour', 'namefive', 'namesix', 'nameseven', 'nameeight'] as const;
+const LINES = ['lineone', 'linetwo', 'linethree', 'linefour'] as const;
 
 interface Kept {
   drawing: Drawing | undefined;
@@ -26,7 +27,7 @@ let sizes: ResizeObserver | undefined;
 /**
  * `ir-plot`: figures drawn as bars, lines, areas and points on one or two axes, as the slices of a whole, or as a grid of
  * cells (0180, 0181). Props: `rows`, `x`, `series`, `lines`, `look`, `across`, `bare`, `xkind`, `kind`, `currency`, `endkind`,
- * `endcurrency`, `min`, `max`, `minheight`. Text slots: `label` (required), `name1` to `name8`, `line1` to `line4`, `xname`,
+ * `endcurrency`, `min`, `max`, `minheight`. Text slots: `label` (required), `nameone` to `nameeight`, `lineone` to `linefour`, `xname`,
  * `middle`.
  *
  * It draws one `<svg>`, which a screen reader passes over, beside a table of the same figures, which is not seen. The drawing
@@ -34,7 +35,7 @@ let sizes: ResizeObserver | undefined;
  * pointer. Series are told apart by pattern, dashes and shape as well as by colour. With no label nothing is drawn.
  */
 export class IrPlot extends IrBlock {
-  static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, 'line1', 'line2', 'line3', 'line4', 'xname', 'middle'] as const;
+  static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle'] as const;
 
   declare label: string;
   declare rows: unknown;
@@ -86,7 +87,7 @@ export class IrPlot extends IrBlock {
       .slice(0, 4)
       .flatMap((line, index) => {
         const at = numberIn(line, 'at');
-        return at === undefined ? [] : [{ at, axis: line['axis'] === 'end' ? ('end' as const) : ('start' as const), name: this.getAttribute(`line${index + 1}`) ?? '' }];
+        return at === undefined ? [] : [{ at, axis: line['axis'] === 'end' ? ('end' as const) : ('start' as const), name: this.getAttribute(LINES[index] as string) ?? '' }];
       });
     box.setAttribute('aria-label', label);
     box.style.setProperty('block-size', `var(--media-height-${this.scaleStep('minheight', bare ? 'short' : 'regular')})`);

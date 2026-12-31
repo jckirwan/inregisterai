@@ -43,7 +43,7 @@
                   "label": {
                     "$word": "plans.choose"
                   },
-                  "name1": {
+                  "nameone": {
                     "$word": "plans.choose"
                   }
                 }

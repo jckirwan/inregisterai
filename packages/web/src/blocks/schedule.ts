@@ -75,6 +75,13 @@ export class IrSchedule extends IrBlock {
   #drag: Drag | undefined;
   #heard = false;
 
+  /** The head and the grid, by their mark: the same two elements from draw to draw. */
+  #own = new Map<string, HTMLElement>();
+
+  #slotted(): HTMLElement[] {
+    return Array.from(this.querySelectorAll<HTMLElement>(':scope > [data-ir-slot]'));
+  }
+
   disconnectedCallback(): void {
     this.#end?.();
     this.#drag = undefined;
@@ -83,7 +90,9 @@ export class IrSchedule extends IrBlock {
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
     if (label === '') {
-      this.replaceChildren();
+      // Only the schedule's own parts go: the buttons in the slots are the page's. The parts are kept, for when a name comes back.
+      this.#own.forEach(part => part.remove());
+      this.#slotted().forEach(tool => tool.style.setProperty('display', 'none', 'important'));
       this.dataset.irMissing = 'label';
       return;
     }
@@ -159,7 +168,8 @@ export class IrSchedule extends IrBlock {
     const part = <K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, mark: string): HTMLElementTagNameMap[K] => {
       let found = parent.querySelector<HTMLElement>(`:scope > [data-ir-part="${mark}"]`);
       if (found === null) {
-        found = document.createElement(tag);
+        found = (parent === this ? this.#own.get(mark) : undefined) ?? document.createElement(tag);
+        if (parent === this) this.#own.set(mark, found);
         found.dataset['irPart'] = mark;
         // The head and the grid stand before the buttons the page put in the slots.
         parent.insertBefore(found, parent === this ? (this.querySelector(':scope > [data-ir-slot]') ?? null) : null);
@@ -171,7 +181,7 @@ export class IrSchedule extends IrBlock {
     head.setAttribute('aria-hidden', 'true');
     this.fillWith(head, ['', ...columns.map(column => column.name)].map((name, at) => {
       const cell = document.createElement('div');
-      cell.className = at === 0 ? 'ir:shrink-0' : 'ir:min-w-0 ir:text-center ir:truncate';
+      cell.className = at === 0 ? 'ir:shrink-0' : 'ir:min-w-0 ir:text-center ir:ir-clamp-1';
       cell.style.setProperty(at === 0 ? 'inline-size' : 'flex', at === 0 ? '4.5em' : '1 1 0');
       cell.textContent = name;
       return cell;
@@ -223,9 +233,9 @@ export class IrSchedule extends IrBlock {
           tile.setAttribute('role', 'button');
           tile.dataset['irEvent'] = item.id;
           const title = document.createElement('div');
-          title.className = 'ir:truncate';
+          title.className = 'ir:ir-clamp-1';
           const when = document.createElement('div');
-          when.className = 'ir:truncate';
+          when.className = 'ir:ir-clamp-1';
           when.setAttribute('aria-hidden', 'true');
           tile.append(title, ' ', when);
           box.append(tile);

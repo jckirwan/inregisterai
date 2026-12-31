@@ -1,6 +1,7 @@
 # 0181. Progress and meter take a ring look, and a plot draws slices
 
 **Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms. Changes one line of [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): pie and donut are no longer left to a company's own block
 
 ## Context

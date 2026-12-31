@@ -21,7 +21,7 @@ const ROWS = [
   { month: 'Feb', sales: 18, costs: 11, low: 5 },
   { month: 'Mar', sales: 9, costs: 14, low: 2 },
 ];
-const CHART: Settings = { label: 'Sales and costs', rows: ROWS, x: 'month', series: [{ value: 'sales' }, { value: 'costs', kind: 'line' }], name1: 'Sales', name2: 'Costs' };
+const CHART: Settings = { label: 'Sales and costs', rows: ROWS, x: 'month', series: [{ value: 'sales' }, { value: 'costs', kind: 'line' }], nameone: 'Sales', nametwo: 'Costs' };
 
 describe('a meter and a ring', () => {
   test('a meter draws the data colour its fill names', async () => {
@@ -88,7 +88,7 @@ describe('a plot', () => {
       }
     }
     const page = await pages.open();
-    await put(page, 'ir-plot', { ...CHART, lines: [{ at: 15 }], line1: 'Target' });
+    await put(page, 'ir-plot', { ...CHART, lines: [{ at: 15 }], lineone: 'Target' });
     const told = await page.evaluate(() => {
       const plot = document.querySelector('ir-plot')!;
       return { rows: [...plot.querySelectorAll('tr')].map(row => [...row.children].map(cell => cell.textContent)), bars: plot.querySelectorAll('svg rect').length, drawing: plot.querySelector('[role=application] > svg')!.getAttribute('aria-hidden'), size: plot.querySelector('[role=application]')!.getBoundingClientRect().height };
