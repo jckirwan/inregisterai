@@ -241,8 +241,8 @@ const nonText = () => {
             if (seen < 4.5) bad.push({ sel: __sel(e), what: 'placeholder of a field with no edge', ratio: +seen.toFixed(2) });
             continue;
           }
-          // A field of parts (0179) holds its value in a field nobody sees, and its own tag has the edge a person sees.
-          const whole = __srOnly(e) ? e.closest('ir-segment-field') : null;
+          // A field of parts (0179) holds its value in a field nobody sees, and the box round its parts has the edge a person sees.
+          const whole = __srOnly(e) ? e.closest('ir-segment-field')?.firstElementChild ?? null : null;
           const under = whole === null ? parent : __bg(whole.parentElement);
           const border = __edge(whole ?? e, under);
           const fill = __cr(__over(__rgba((whole === null ? s : getComputedStyle(whole)).backgroundColor), under), under);
