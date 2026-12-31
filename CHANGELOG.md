@@ -14,7 +14,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 
 - A `plot` atom draws bars, lines, areas, points, a pie, a donut and a grid of cells from bound rows: stacked, grouped or across, with a second axis, lines to compare with, ranges and bubbles. Every figure is reached with the arrow keys and stands in a table, and a series has a pattern, a dash or a shape beside its colour ([0180](docs/decisions/0180-one-plot-atom-draws-charts-from-numbers.md)). Recipe `chart-card`. IR242 refuses figures typed into a page, and IR244 a series with no name.
 - `progress` and `meter` take `look` ring or arc, `width` and `words` ([0181](docs/decisions/0181-a-ring-look-and-slices-of-a-whole.md)).
-- A `schedule` atom places events by the hour, for up to seven days, or for up to seven people or rooms on one day. With `edit`, an event is moved, resized or made by dragging or with the keys, and moved and resized with buttons ([0182](docs/decisions/0182-a-schedule-atom-for-events-by-the-hour.md)). Recipe `booking-schedule`. IR243 refuses one that can be edited and has no buttons.
+- A `schedule` atom places events by the hour, for up to seven days, or for several people or rooms on one day. With `edit`, an event is moved, resized or made by dragging or with the keys, and moved and resized with buttons ([0182](docs/decisions/0182-a-schedule-atom-for-events-by-the-hour.md)). Recipe `booking-schedule`. IR243 refuses one that can be edited and has no buttons.
 
 **Dates and sums**
 
@@ -31,7 +31,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 - `tree-keys` and the recipe `tree` keep what is selected and what is ticked, one or many. A row may hold other controls.
 - A `table` takes cells over several rows and columns (`spans`, `groupspans`, `footspans`), headings over groups, a foot, `lines` and rows that open (`detail`) ([0186](docs/decisions/0186-tables-disclosures-and-file-lists.md)). Recipe `expandable-table`.
 - `resize-parts` sizes more than two parts, parts one above the other, and the columns of a table, and `reset` puts them back ([0185](docs/decisions/0185-resize-panes-and-table-columns.md)). Recipes `three-panes`, `stacked-panes` and `resizable-head`.
-- `disclosure` takes `rank`, which puts its button in a heading, and `detail`, a second line.
+- `disclosure` takes `rank`, which puts its button in a heading, and `description`, a second line.
 
 **Fields and files**
 
@@ -53,7 +53,7 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 - A row of a menu takes `hint`, for a shortcut or a note, and shows its `tone`. A menu takes `ticks`, `hover` and `openonfocus`, and tabs take `pressonly` ([0176](docs/decisions/0176-what-menus-toolbars-and-floating-panels-take.md)).
 - The behaviour `toolbar-role` and the recipe `toolbar`: one Tab stop, and arrows between the tools.
 - `pointed`, `gap` and `atpointer` on a popover and a tooltip.
-- `open-by-itself` opens an overlay after a time, at a place in the page or as someone leaves. It waits while they type and while another is open, and does not come back once closed ([0177](docs/decisions/0177-an-overlay-may-open-by-itself.md)). Recipe `popup-offer`, IR192 to IR195.
+- `open-by-itself` opens an overlay after a time, at a place in the page or as someone leaves. It waits while they type and while another is open, and is not shown again for 30 days, or as many as it says ([0177](docs/decisions/0177-an-overlay-may-open-by-itself.md)). Recipe `popup-offer`, IR192 to IR195.
 - An overlay takes `place: top`, `height: fit` at a side, `float`, and a `backdrop` of `dim`, `solid` or `none`.
 
 **Surfaces and notices**
@@ -101,6 +101,8 @@ Twenty decision records come with this release, [0171](docs/decisions/0171-a-fie
 ### Upgrading from 0.23.0
 
 - Take the release, run `generate` again, and run the check. The registry goes first, then the site.
+- **The names of the new atoms are taken.** A site's own atom or block called `plot`, `schedule`, `segment-field` or `file-preview` stops the definition from loading, as does its own behaviour, helper, formatter or scale with the name of a new one. Rename the site's. One called by another name of a new atom, such as `chart` or `scheduler`, keeps its name: the site's wins, with a warning (IR133).
+- **The check refuses some definitions that passed before**, each for something that drew wrongly or not at all: IR122, IR358, IR360, IR404, IR513, IR827 and IR828, under Changed above. Each says where it is and what to write.
 - **A tag with a `tone` takes no `wash`.** It never drew one. Take the `wash` off. The next release of the migration tool does it for you.
 - **A `table` needs `headers`.** Give one for each column.
 - **A brand whose tip is light must set `--tip-text`** to a dark colour. Such a tip took whatever colour was round it.

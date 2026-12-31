@@ -243,9 +243,9 @@ export class IrSegmentField extends IrBlock {
   #tie(): void {
     const group = this.#group;
     if (group === undefined) return;
-    const reason = this.querySelector(':scope > [data-ir-reason]')?.id;
+    const reason = this.flag('disabled') ? this.querySelector(':scope > [data-ir-reason]')?.id : undefined;
     const said = this.#problem?.id;
-    const notes = new Set((group.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id !== '' && id !== said));
+    const notes = new Set((group.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id !== '' && id !== said && !id.startsWith('ir-reason')));
     if (reason !== undefined) notes.add(reason);
     if (said !== undefined && (this.#problem?.textContent ?? '') !== '') notes.add(said);
     this.pass(group, 'aria-describedby', [...notes].join(' '));

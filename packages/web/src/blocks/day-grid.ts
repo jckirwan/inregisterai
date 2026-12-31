@@ -190,7 +190,8 @@ export class IrDayGrid extends IrBlock {
   }
 
   #tie(): void {
-    const note = this.querySelector(':scope > [data-ir-reason]');
+    // One left from before the grid was on again is taken off by the base after this draw, and is no reason now.
+    const note = this.flag('disabled') ? this.querySelector(':scope > [data-ir-reason]') : null;
     for (const { table } of this.#months) this.pass(table, 'aria-describedby', note?.id);
   }
 

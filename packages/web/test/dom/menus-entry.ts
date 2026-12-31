@@ -65,7 +65,8 @@ const more = [
   { toolbar: { label: 'Text style', tools: [button('Bold'), { row: { gap: 1, children: [button('Left'), button('Centre')] } }, { divider: { direction: 'down' } }, button('Undo tool')] } },
   { popover: { label: 'Pointed', pointed: true, gap: 6, body: [button('In pointed')] } },
   { 'context-menu': { label: 'File actions', atpointer: true, body: [{ text: { text: 'report.pdf, a long line of words to press on' } }], items: [button('Open file')] } },
-  { 'popup-offer': { handle: 'offer', scrolled: 'half', title: 'An offer', closelabel: 'Close offer', body: [button('Take it')] } },
+  // `?offer=after` and `?offer=leaving` ask for it in the two other ways (0177).
+  { 'popup-offer': { handle: 'offer', ...({ after: { after: 'short' }, leaving: { leaving: true } }[new URLSearchParams(location.search).get('offer') ?? ''] ?? { scrolled: 'half' }), title: 'An offer', closelabel: 'Close offer', body: [button('Take it')] } },
   { 'text-field': { name: 'typing', label: 'Typing' } },
 ];
 
@@ -85,6 +86,7 @@ for (const one of [removed, redrawn, both, field, written]) entries[one.name] = 
 if (problems.length > 0) throw new Error(problems.join('\n'));
 const definition = { ...bundle, entries } as never;
 useDefinition(definition);
+if (location.search !== '') document.documentElement.style.setProperty('--popup-wait-short', '1200ms');
 const target = document.createElement('div');
 document.body.append(target);
 drawPage(target, { definition, page: 't-page' });

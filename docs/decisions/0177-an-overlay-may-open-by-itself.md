@@ -10,7 +10,7 @@ Sites show an offer or a sign-up that nobody pressed for. The overlay stack open
 
 ## Decision
 
-A behaviour, `open-by-itself`, sits on an overlay. After a short or long wait (brand settings), once the page is scrolled a quarter, half or most of the way, or when the mouse leaves the page at its top, it raises `due`. The composition answers with `open`. IR147 and IR161 stay as they are: a step still cannot open a window late, and `due` may only open the overlay it is raised on (IR192). So this is the one way, and it does nothing else.
+A behaviour, `open-by-itself`, sits on an overlay. After a short or long wait (brand settings), once the page is scrolled a quarter, half or most of the way, or when the mouse leaves the page at its top, it raises `due`. The composition answers with `open`. IR147 and IR161 stay as they are: a step still cannot open a window late, and `due` may only open the overlay it is raised on (IR192). So this is the one way, and it does nothing else. It changes one line of [0156](0156-when-a-step-acts-copy-share-and-focus-after-a-move.md), that a window never opens late: that still holds for every step, and this behaviour is the one exception.
 
 The rules are held by the behaviour and the check:
 

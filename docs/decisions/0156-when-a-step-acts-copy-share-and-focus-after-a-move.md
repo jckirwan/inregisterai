@@ -1,6 +1,6 @@
 # 0156. When a step of an event acts, copy and share, and focus after moving between pages
 
-**Status:** Accepted, 2026-12-30, #399. Built for the web
+**Status:** Accepted, 2026-12-30, #399. Built for the web. One line changed by [0177](0177-an-overlay-may-open-by-itself.md): one behaviour may open a window by itself
 **Waited for:** the maintainer's yes to the shapes below, given on 2026-12-30, which [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) proposed.
 **Box:** State: effects and timing. Components: behaviours
 

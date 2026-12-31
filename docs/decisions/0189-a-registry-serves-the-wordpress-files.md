@@ -2,7 +2,7 @@
 
 **Status:** Proposed, 2026-12-31
 **Waits for:** the maintainer to accept the new route and the new `/live` key.
-**Box:** State: the registry service. Components: subscription
+**Box:** the registry's door, and the subscription
 
 ## Context
 

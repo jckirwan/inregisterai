@@ -10,7 +10,7 @@ A rebuild of other kits' components found three gaps. A screen reader moving by 
 
 ## Decision
 
-- **Disclosure `rank`.** The words are a button inside a heading of that rank, with the body under it, as the ARIA accordion pattern has it. No `<details>` is drawn, because a heading inside a `<summary>` is lost to some screen readers. Without a rank nothing changes. `detail` is a second line.
+- **Disclosure `rank`.** The words are a button inside a heading of that rank, with the body under it, as the ARIA accordion pattern has it. No `<details>` is drawn, because a heading inside a `<summary>` is lost to some screen readers. Without a rank nothing changes. `description` is a second line.
 - **The one exception to 0068.** That button is in the disclosure's `alsoMakes`. It is the atom's one control in another shape, not a second one. The check allows it for this card of the product and no other.
 - **Table.** `spans`, `groupspans` with a `groups` slot, a `foot` slot with `footspans`, `lines`, and `detail`: each row takes one block more, drawn under it and shown only while the block is not hidden. The page opens it with a button and the `disclose` behaviour, so the table makes no control.
 - **IR247 and IR248.** A table with no headers, and groups that do not fit the columns, are refused.

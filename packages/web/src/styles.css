@@ -277,6 +277,7 @@
   --ir-chosen-words: var(--chosen-text);
   --ir-chosen-fill: color-mix(in srgb, var(--chosen-text) 0%, var(--chosen-surface, var(--pick-surface)));
   --ir-was-color-text: var(--color-text);
+  --ir-was-focus-ring-color: var(--focus-ring-color);
   --ir-was-color-muted: var(--color-muted);
   --ir-was-color-secondary: var(--color-secondary);
   --ir-was-color-accent: var(--color-accent);
@@ -306,6 +307,9 @@
   --ir-was-pages-current-text: var(--pages-current-text);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
+    /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour, unsoftened. */
+    --focus-ring-color: var(--chosen-text, var(--ir-was-focus-ring-color));
+    --focus-ring-softness: 0%;
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
     --color-secondary: var(--chosen-text, var(--ir-was-color-secondary));
     --color-accent: var(--chosen-text, var(--ir-was-color-accent));
@@ -897,38 +901,39 @@
 @utility ir-tip-arrow {
   overflow: visible;
   &::after {
+    --ir-arrow: var(--tip-arrow-size);
     content: "";
     position: absolute;
-    inline-size: var(--tip-arrow-size);
-    block-size: var(--tip-arrow-size);
+    inline-size: var(--ir-arrow);
+    block-size: var(--ir-arrow);
     background: var(--tip-surface);
     border-radius: calc(var(--radius-control) / 5);
     rotate: 45deg;
   }
   &[data-ir-arrow]::after {
-    --tip-arrow-size: var(--space-3);
+    --ir-arrow: var(--space-3);
     background: inherit;
     border: inherit;
     clip-path: polygon(0 0, 100% 0, 0 100%);
   }
   &[data-ir-side="above"]::after {
     rotate: 225deg;
-    inset-block-end: calc(var(--tip-arrow-size) / -2);
-    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    inset-block-end: calc(var(--ir-arrow) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
   &[data-ir-side="below"]::after {
-    inset-block-start: calc(var(--tip-arrow-size) / -2);
-    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    inset-block-start: calc(var(--ir-arrow) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
   &[data-ir-side="start"]::after {
     rotate: 135deg;
-    inset-inline-end: calc(var(--tip-arrow-size) / -2);
-    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    inset-inline-end: calc(var(--ir-arrow) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
   &[data-ir-side="end"]::after {
     rotate: -45deg;
-    inset-inline-start: calc(var(--tip-arrow-size) / -2);
-    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    inset-inline-start: calc(var(--ir-arrow) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
 }
 
@@ -1689,10 +1694,11 @@ ir-card.ir\:bg-ir-chosen-surface {
 }
 
 /*
- * The focus ring (0184): its width and colour, worked out once where focus is, on the focused element and what holds it.
- * Unset, it is the tier edge in the text colour.
+ * The focus ring (0184): its width and colour, worked out where the ring is drawn: the focused element, or the label or field box
+ * that draws it for the control inside. Not on all that holds it, since what is inside takes both, so a press would then style
+ * the whole page again. Unset, it is the tier edge in the text colour.
  */
-:focus-within {
+:is(:focus-visible, :is(label, [data-ir-field-box]):has(:focus-visible)) {
   --ir-focus-width: var(--focus-ring-width, var(--tier-border-width));
   --ir-focus-colour: color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
 }

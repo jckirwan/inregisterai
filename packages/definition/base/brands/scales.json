@@ -981,7 +981,7 @@
           "--radio-size": "var(--controlsize-mark-{step})",
           "--switch-width": "var(--controlsize-switch-width-{step})",
           "--switch-height": "var(--controlsize-switch-height-{step})",
-          "--switch-thumb": "calc(var(--controlsize-switch-height-{step}) - var(--tier-border-width) * 2 - 4px)",
+          "--switch-thumb": "calc(var(--controlsize-switch-height-{step}) - var(--tier-border-width) * 2 - var(--space-1))",
           "--button-padding-inline": "var(--controlsize-padding-{step})",
           "--icon-size": "var(--controlsize-icon-{step})"
         }

@@ -40,13 +40,13 @@ afterAll(async () => {
   rmSync(out, { recursive: true, force: true });
 });
 
-async function open(): Promise<Page> {
+async function open(search = ''): Promise<Page> {
   const page = await browser.newPage({ reducedMotion: 'reduce' });
   page.setDefaultTimeout(5000);
   page.on('pageerror', error => {
     throw error;
   });
-  await page.goto(`http://localhost:${server.port}/t`);
+  await page.goto(`http://localhost:${server.port}/t${search}`);
   await page.waitForSelector('body[data-ready]');
   return page;
 }
@@ -251,6 +251,35 @@ test('a popup opens by itself once, never while a person types, and closes with 
     await page.waitForTimeout(1500);
     expect(await offer.count()).toBe(0);
   }
+  await page.close();
+}, 30_000);
+
+test('a popup opens by itself after a time, and waits while another window is open', async () => {
+  const page = await open('?offer=after');
+  const offer = page.getByRole('dialog', { name: 'An offer' });
+  await page.evaluate(() => {
+    const other = document.createElement('dialog');
+    other.id = 'other';
+    other.textContent = 'Another window';
+    document.body.append(other);
+    other.showModal();
+  });
+  await page.waitForTimeout(2600);
+  expect(await offer.count()).toBe(0);
+  await page.evaluate(() => (document.getElementById('other') as HTMLDialogElement).close());
+  await offer.waitFor();
+  await page.close();
+}, 30_000);
+
+test('a popup opens by itself as the pointer leaves at the top of the page, and not at its side', async () => {
+  const page = await open('?offer=leaving');
+  const offer = page.getByRole('dialog', { name: 'An offer' });
+  const leave = (x: number, y: number): Promise<void> => page.evaluate(([clientX, clientY]) => void document.body.dispatchEvent(new MouseEvent('mouseout', { bubbles: true, relatedTarget: null, clientX: clientX!, clientY: clientY! })), [x, y]);
+  await leave(0, 300);
+  await page.waitForTimeout(400);
+  expect(await offer.count()).toBe(0);
+  await leave(300, -1);
+  await offer.waitFor();
   await page.close();
 }, 30_000);
 

@@ -64,7 +64,8 @@ describe('the gateway in a release', () => {
     const found: string[] = [];
     for (const file of files) {
       const text = readFileSync(join(release, 'web', file), 'utf8');
-      for (const mark of marks) if (text.includes(mark)) found.push(`${file}: ${mark}`);
+      // The generator for a browser writes a comment that names it, into a file for the site's server, and no page loads the generator.
+      for (const mark of marks) if (text.includes(mark) && !(file === 'tools.js' && mark === 'createGateway')) found.push(`${file}: ${mark}`);
       if (/gateway\.(c?js)\b/.test(text)) found.push(`${file}: imports the gateway`);
     }
     expect(found).toEqual([]);

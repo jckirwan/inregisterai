@@ -31,13 +31,16 @@ describe('what a page is handed (0143)', () => {
     for (const cards of [bundle.entries, bundle.helpers, bundle.formatters, bundle.behaviours]) {
       for (const card of Object.values(cards)) for (const note of ['purpose', 'aliases', 'distinctFrom', 'cases', 'file']) expect(card).not.toHaveProperty(note);
     }
-    expect(JSON.stringify(bundle.entries['button']?.['props'])).not.toContain('"description":"');
+    // An atom's code reads its own settings, so their shapes stay out. A composition's are what a site's values are held to.
+    expect(bundle.entries['button']).not.toHaveProperty('props');
+    expect(Object.keys(bundle.entries['dialog']?.['props'] ?? {}).length).toBeGreaterThan(0);
+    expect(JSON.stringify(bundle.entries['dialog']?.['props'])).not.toContain('"description":"');
     expect(JSON.stringify(sharedList(definition))).toContain(JSON.stringify(definition.entries['button']?.purpose));
   });
 
   test('what a composition writes is untouched, a setting named description too', () => {
     for (const [name, card] of Object.entries(definition.entries)) expect(bundle.entries[name]?.['composition']).toEqual(card.composition as never);
-    const card = { ...definition.entries['button'], name: 'said', props: { description: { type: 'string', description: 'Words under it.' } }, composition: [{ use: 'text', props: { description: 'kept' } }] };
+    const card = { ...definition.entries['button'], name: 'said', kind: 'composition', props: { description: { type: 'string', description: 'Words under it.' } }, composition: [{ use: 'text', props: { description: 'kept' } }] };
     const own = (webBundle({ ...definition, entries: { said: card } } as unknown as Definition) as unknown as { entries: Cards }).entries['said'];
     expect(own?.['props']).toEqual({ description: { type: 'string' } });
     expect(own?.['composition']).toEqual([{ use: 'text', props: { description: 'kept' } }]);

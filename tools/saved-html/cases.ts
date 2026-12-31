@@ -301,7 +301,7 @@ export function signatureCases(): object {
     { name: 'the service in place of a person', ...service, signature: good, passes: false },
     { name: 'other HTML', ...kept, html: `${kept.html} `, signature: good, passes: false },
     { name: 'the hash of other values', ...kept, hash: valuesHash({ ...form, language: 'en' }), signature: good, passes: false },
-    { name: 'another release, so that old HTML looks new', ...kept, release: '0.24.0', signature: good, passes: false },
+    { name: 'another release, so that old HTML looks new', ...kept, release: '0.1.0', signature: good, passes: false },
     { name: 'another hash for a piece, so that old HTML looks new', ...kept, pieces: { ...kept.pieces, atoms: '0000000000000000' }, signature: good, passes: false },
     { name: 'a piece left out', ...kept, pieces: { atoms: kept.pieces['atoms'] as string }, signature: good, passes: false },
     { name: 'the pieces in another order, which are the same', ...kept, pieces: Object.fromEntries(Object.entries(kept.pieces).reverse()), signature: good, passes: true },

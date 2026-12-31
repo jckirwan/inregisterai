@@ -60,7 +60,7 @@ const words = (text: string) => ({ use: 'text', text: { text } });
 const inSlot = (slot: string) => `ir-table [data-ir-slot="${slot}"]`;
 
 describe('a disclosure with a rank', () => {
-  const part = (summary: string, more: object = {}) => ({ use: 'disclosure', props: { rank: 3, group: 'g', ...more }, text: { summary, detail: `About ${summary}` }, slots: { body: [words(`Inside ${summary}`)] } });
+  const part = (summary: string, more: object = {}) => ({ use: 'disclosure', props: { rank: 3, group: 'g', ...more }, text: { summary, description: `About ${summary}` }, slots: { body: [words(`Inside ${summary}`)] } });
 
   test('is found by its heading, opens by key, and closes the others of its group', async () => {
     const page = await open([part('Delivery', { open: true }), part('Returns')]);

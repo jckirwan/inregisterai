@@ -461,11 +461,12 @@ export class IrTable extends IrBlock {
     this.#order = rows;
     // Each cell holds its own blocks, floats and all. The empty cells that fill out a short row hold none.
     const inside = (cells: Iterable<Element>): HTMLElement[][] => [...cells].map(cell => [...cell.children].filter((one): one is HTMLElement => one instanceof HTMLElement)).filter(blocks => blocks.length > 0);
-    const top = this.#header?.rows ?? [];
+    // By their children: a server's document has no list of rows or of cells.
+    const top = this.#header?.children ?? [];
     this.#heads = inside(top[top.length - 1]?.children ?? []);
     this.#groups = top.length > 1 ? inside(top[0]?.children ?? []) : [];
     this.#cells = inside(all.flatMap(row => [...row.children]));
-    this.#foot = inside([...(this.#footer?.rows ?? [])].flatMap(row => [...row.children]));
+    this.#foot = inside([...(this.#footer?.children ?? [])].flatMap(row => [...row.children]));
     // The list of spans reaches the table after it wakes, so until then they are read from what was drawn, and no cell moves.
     if (this.spans === undefined) this.#spans = drawnSpans(rows, top[top.length - 1]?.children.length ?? 0);
     if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, table)).observe(table, { attributes: true, attributeFilter: ['role'] });
@@ -718,11 +719,13 @@ function drawnSpans(rows: readonly HTMLTableRowElement[], columns: number): read
   const covered = new Array<number>(columns).fill(0);
   rows.forEach((row, line) => {
     let at = 0;
-    for (const cell of row.cells) {
+    for (const cell of row.children) {
       while ((covered[at] ?? 0) > 0) at += 1;
-      if (cell.colSpan > 1 || cell.rowSpan > 1) found.push({ row: line + 1, column: at + 1, across: cell.colSpan, down: cell.rowSpan });
-      covered.fill(cell.rowSpan, at, at + cell.colSpan);
-      at += cell.colSpan;
+      const across = Number(cell.getAttribute('colspan') ?? 1);
+      const down = Number(cell.getAttribute('rowspan') ?? 1);
+      if (across > 1 || down > 1) found.push({ row: line + 1, column: at + 1, across, down });
+      covered.fill(down, at, at + across);
+      at += across;
     }
     for (let column = 0; column < columns; column += 1) if ((covered[column] as number) > 0) covered[column] = (covered[column] as number) - 1;
   });

@@ -28,4 +28,4 @@ A list could keep one value only. An option held words and nothing else. A tree 
 
 ## Stays refused
 
-A disabled choice with no reason. Masking or filtering what is typed.
+A disabled choice with no reason. Filtering what is typed. Masking is [0171](0171-a-field-may-shape-what-is-typed.md)'s.

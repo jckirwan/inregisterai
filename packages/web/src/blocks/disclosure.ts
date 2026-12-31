@@ -4,7 +4,7 @@ import { nextId } from './ids.ts';
 import { rootOf } from './root.ts';
 
 /**
- * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`, `rank`. Text slots: `summary` (required), `detail`. Slot: `body` (its children).
+ * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`, `rank`. Text slots: `summary` (required), `description`. Slot: `body` (its children).
  *
  * It draws the browser's own `<details>` and `<summary>`. So the keyboard, the screen reader and the
  * open and closed state all come from the browser, with no script. The summary is the one thing that is pressed.
@@ -13,7 +13,7 @@ import { rootOf } from './root.ts';
  * `open` can be changed by the page at any time. The person opening or closing it sets it too and the block raises `change` with `{ open }`.
  * Children: `stable`.
  * With `rank` it is a heading of that rank holding a button, so a person finds each part by moving through the headings (0186).
- * `detail` is a second line under the words.
+ * `description` is a second line under the words.
  * With no summary nothing is drawn, so there is never a control with no name.
  */
 /** Each section under the brand's rule, the rule of the last one its own. A brand that draws raised sections sets a surface, a shadow and a radius, and no rules. */
@@ -35,14 +35,14 @@ const DETAIL = 'ir:block ir:text-ir-size-small ir:font-(weight:--weight-regular)
 const RANKS = ['2', '3', '4'] as const;
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'detail'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description'] as const;
 
   declare summary: string;
   declare open: string;
   declare group: string;
   declare icon: string;
   declare rank: string;
-  declare detail: string;
+  declare description: string;
 
   #details: HTMLDetailsElement | undefined;
   #words: HTMLElement | undefined;
@@ -162,9 +162,21 @@ export class IrDisclosure extends IrBlock {
     }
   }
 
+  /** Takes down what was drawn for the other of the two ways, with or without a rank, and puts what it held back to be moved. */
+  #leave(old: HTMLElement): void {
+    const held = [...(old.querySelector(':scope > div')?.childNodes ?? [])];
+    this.#details = this.#box = this.#button = this.#body = this.#words = undefined;
+    this.#applied = null;
+    this.#open = false;
+    // Why it is off is written again by the base after this draw.
+    this.replaceChildren(...held);
+  }
+
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     const rank = RANKS.find(one => one === this.getAttribute('rank'));
+    const old = rank === undefined ? this.#box : this.#details;
+    if (old !== undefined) this.#leave(old);
     if (rank !== undefined) this.#head(rank);
     const details = this.#box ?? this.#details ?? this.#build();
     const summary = this.getAttribute('summary') ?? '';
@@ -176,7 +188,7 @@ export class IrDisclosure extends IrBlock {
     delete this.dataset.irMissing;
     if (details.parentElement !== this) this.append(details);
     const icon = this.getAttribute('icon') ?? '';
-    const detail = this.getAttribute('detail') ?? '';
+    const detail = this.getAttribute('description') ?? '';
     if (this.#words !== undefined) {
       this.pass(this.#words, 'class', icon === '' ? (detail === '' ? null : 'ir:block ir:min-w-0') : 'ir:flex ir:items-center ir:gap-ir-2');
       this.fillWith(this.#words, detail === '' ? withIcon(summary, icon, 'start') : lines(summary, detail, icon));

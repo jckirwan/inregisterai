@@ -1,6 +1,6 @@
 # 0068. No atom draws a control it does not keep; the tag and the image are recipes
 
-**Status:** Accepted, 2026-12-21, #268. The maintainer decided the rich-text exception. Replaces [0064](0064-also-makes-and-the-two-controls-it-allows.md). Changed by [0186](0186-tables-disclosures-and-file-lists.md). Keeps [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0015](0015-agnostic-icon-atom.md) (icons by name)
+**Status:** Accepted, 2026-12-21, #268. The maintainer decided the rich-text exception. Replaces [0064](0064-also-makes-and-the-two-controls-it-allows.md). Changed by [0186](0186-tables-disclosures-and-file-lists.md). The parts of a typed date ([0179](0179-a-fuller-calendar-and-a-field-of-parts.md)) and the events of a schedule ([0182](0182-a-schedule-atom-for-events-by-the-hour.md)) are controls their atoms draw and keep. Keeps [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md) (only atoms are coded) and [0015](0015-agnostic-icon-atom.md) (icons by name)
 **Box:** Components: atoms, the block registry, the door (the check at the registry)
 
 ## Context

@@ -111,7 +111,7 @@ console.log(
     iconDrawn: iconHtml.includes('<path') && iconHtml.includes('M1 2h3'),
     hasTitle: html.includes('<h1') && html.includes('The wall'),
     words: ['One', 'Two', 'Three'].every(word => html.includes(word)),
-    container: html.includes('style="container: page / inline-size;"'),
+    container: /style="container: page \/ inline-size;[ "]/.test(html),
     baseRule: html.includes('[data-ir-server="s1"]{grid-template-columns:repeat(1,minmax(0,1fr))}'),
     twoColumns: html.includes('@container page (min-width: 48rem){[data-ir-server="s1"]{grid-template-columns:repeat(2,minmax(0,1fr))}'),
     threeColumns: html.includes('@container page (min-width: 72rem)'),

@@ -43,17 +43,17 @@ describe('a release as a site receives it', () => {
   test('declares no brand setting, so every block reads the brand and not a default of its own (#124)', () => {
     // A theme name declared in ir-atoms.css lands on every block, under the brand's setting of the same name, and wins.
     const whole = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
-    // A dark area, a field's look, a tick's tone and a code that is off point settings somewhere else on purpose, for what is in them
+    // A dark area, a field's look, a tick's tone, a tinted wash and a code that is off point settings somewhere else on purpose, for what is in them
     // (#530). Each is a class or a mark an atom has only when a page asks for it, so those rules alone are set aside, by name.
     // The class's own declarations only: what is folded inside its rule (`&:hover`) is still read.
-    const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)$/;
+    const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\.ir\\:\\\[--color-muted\\:var\\\(--ir-wash-words\\\)\\\]|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)$/;
     const sheet = postcss.parse(whole);
     let aside = 0;
     sheet.walkRules(HANDS_ON, rule => {
       aside += 1;
       for (const node of [...rule.nodes]) if (node.type === 'decl') node.remove();
     });
-    expect(aside).toBe(9);
+    expect(aside).toBe(10);
     const css = sheet.toString();
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);

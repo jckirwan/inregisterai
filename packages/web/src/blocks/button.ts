@@ -416,6 +416,7 @@ export class IrButton extends IrBlock {
     if (move === 'up') icon.classList.add('ir:rotate-180');
     // The label is the button's name, as the close and icon buttons named theirs: nothing else is drawn to be read.
     button.setAttribute('aria-label', spokenName(this, this.getAttribute('label') ?? ''));
+    describeBy(button, undefined);
     // A count sits over the corner of the icon: its bottom and its start are at the middle of the button, so it covers a quarter
     // of the icon at most whatever either's size, and a longer count grows away from the icon.
     const badge = this.#counted(button);
