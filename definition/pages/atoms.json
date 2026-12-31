@@ -2219,7 +2219,7 @@
                                     "children": [
                                       {
                                         "embed": {
-                                          "src": "/health-report.html",
+                                          "src": "https://example.org/",
                                           "ratio": "wide",
                                           "label": "@content.samples.embedded"
                                         }

@@ -125,7 +125,7 @@
         "icon": "string",
         "image": "string",
         "filePreview": "string",
-        "healthReport": "string",
+        "examplePage": "string",
         "embed": "string",
         "stack": "string",
         "row": "string",
@@ -187,7 +187,7 @@
         "settings": "string",
         "halfMarks": "string",
         "narrowTree": "string",
-        "healthReportInABox": "string",
+        "examplePageInABox": "string",
         "logScale": "string",
         "twoScales": "string",
         "shares": "string",
@@ -3131,18 +3131,18 @@
                                             { "heading": { "rank": 3, "size": "small", "text": "@content.w.embed" } },
                                             {
                                               "embed": {
-                                                "src": "/health-report.html",
+                                                "src": "https://example.org/",
                                                 "ratio": "wide",
-                                                "label": "@content.w.healthReport"
+                                                "label": "@content.w.examplePage"
                                               }
                                             },
                                             {
                                               "embed": {
-                                                "src": "/health-report.html",
+                                                "src": "https://example.org/",
                                                 "boxwidth": "sm",
                                                 "boxheight": "xs",
                                                 "round": "card",
-                                                "label": "@content.w.healthReportInABox"
+                                                "label": "@content.w.examplePageInABox"
                                               }
                                             }
                                           ]

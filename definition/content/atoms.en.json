@@ -338,7 +338,7 @@
     "schedule": "Bookings",
     "plotRows": [{"month": "April", "sales": 120, "costs": 90}, {"month": "May", "sales": 180, "costs": 110}, {"month": "June", "sales": 150, "costs": 130}],
     "dataTree": "Folders",
-    "embedded": "A sample health report",
+    "embedded": "An example page",
     "dataTreeItems": [{"label": "Design", "items": [{"label": "Logos"}, {"label": "Colours"}]}, {"label": "Notes", "items": [{"label": "June"}]}],
     "scheduleEvents": [{"id": "a", "title": "Planning", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Review", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Empty",

@@ -46,7 +46,7 @@ const seen: Record<string, unknown> = {};
 }
 
 {
-  const grid = await make('ir-day-grid', { month: '', view: 'year', start: '2026-12-07' });
+  const grid = await make('ir-day-grid', { month: '', view: 'month', start: '2026-12-07' });
   cell(grid, '2026-03-01').click();
   seen['view'] = [...heard];
 }

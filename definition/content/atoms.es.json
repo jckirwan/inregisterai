@@ -338,7 +338,7 @@
     "schedule": "Reservas",
     "plotRows": [{"month": "Abril", "sales": 120, "costs": 90}, {"month": "Mayo", "sales": 180, "costs": 110}, {"month": "Junio", "sales": 150, "costs": 130}],
     "dataTree": "Carpetas",
-    "embedded": "Un informe de salud de ejemplo",
+    "embedded": "Una página de ejemplo",
     "dataTreeItems": [{"label": "Diseño", "items": [{"label": "Logotipos"}, {"label": "Colores"}]}, {"label": "Notas", "items": [{"label": "Junio"}]}],
     "scheduleEvents": [{"id": "a", "title": "Planificación", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Revisión", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Vacío",
