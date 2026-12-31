@@ -1,6 +1,7 @@
 # 0174. Controls do their form duties, share a track, take a size and say more than they show
 
 **Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer's yes at the merge.
 **Box:** Components: atoms (`button`, `link`, `toggle-button`, `checkbox`, `radio`, `switch`, `slider`, `form`) and the behaviour registry; UI config and brand: base UI config
 
 ## Context

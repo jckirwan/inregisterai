@@ -1,6 +1,7 @@
 # 0173. A button, switch or download link may be put into waiting from outside
 
 **Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer's yes at the merge.
 **Box:** State: effects and timing; Components: atoms (`button`, `switch`, `outside-link`, `busy`)
 
 ## Context
