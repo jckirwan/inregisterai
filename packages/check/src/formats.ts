@@ -69,14 +69,14 @@ function pathProblem(visit: Visit, used: Card, name: string, value: string, at: 
 function columnStepsProblem(visit: Visit, used: Card, name: string, value: string, at: string): Problem | undefined {
   const steps = visit.definition.scales['column']?.steps ?? [];
   // A grid's columns are fixed, so none of them can be as narrow as what is in it.
-  const words = visit.node.props?.['look'] === 'grid' ? ['rest'] : ['fit', 'rest'];
+  const words = [...(visit.node.props?.['look'] === 'grid' ? ['rest'] : ['fit', 'rest']), 'share', 'share-2', 'share-3', 'share-4', 'share-5', 'share-6'];
   const wrong = value.split(/\s+/).filter(word => word !== '' && !words.includes(word) && !steps.map(String).includes(word));
   if (wrong.length === 0) return undefined;
   return error(
     'IR176',
     `"${visit.card.name}" gives "${used.name}" ${quoteList(wrong)} as "${name}", which ${wrong.length === 1 ? 'is' : 'are'} not ${wrong.length === 1 ? 'a step' : 'steps'} of the column scale.`,
     at,
-    `Write each column as one of the steps of the column scale: ${quoteList(steps.map(String))}, separated by spaces. ${words.length === 1 ? 'A column of a grid cannot be "fit"' : 'A column no wider than what is in it is "fit"'}, and one with no width of its own is "rest". A width is a step, never a number.`,
+    `Write each column as one of the steps of the column scale: ${quoteList(steps.map(String))}, separated by spaces. ${words.includes('fit') ? 'A column no wider than what is in it is "fit"' : 'A column of a grid cannot be "fit"'}, one with no width of its own is "rest", and columns that divide the width are "share" to "share-6". A width is a step, never a number.`,
   );
 }
 

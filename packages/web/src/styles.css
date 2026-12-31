@@ -1060,6 +1060,12 @@ ir-checkbox > .ir\:justify-between {
   --ir-table-top: 0px;
 }
 
+/* A row that takes a grid's stop (0205) is ringed as anything else in focus is. */
+ir-table tr[tabindex]:focus-visible {
+  outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+  outline-offset: calc(var(--ir-focus-width) * -1);
+}
+
 /* A radio drawn as a card to pick (#375). Chosen is a thicker edge and heavier words, so it never rests on colour, and the card does not change size. */
 @utility ir-pick-card {
   border: var(--tier-border-width) solid var(--color-line);

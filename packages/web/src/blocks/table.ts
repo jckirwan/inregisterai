@@ -4,6 +4,16 @@ import { CUT, CutWords } from './cut-words.ts';
 import { nextId } from './ids.ts';
 import { arrange } from '../render/arrange.ts';
 
+/** A head that is read aloud and not drawn (0205): its cells take no room, and what is in them shows while it holds the focus. */
+const UNSEEN_HEAD = 'ir:relative ir:p-0 ir:border-0 ir:leading-none ir:[&>*]:sr-only ir:[&>*:focus-within]:not-sr-only';
+/** A short mark between two column heads. */
+const HEAD_MARK = 'ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:[&:not(:last-child)]:after:h-(--grid-head-mark-height) ir:[&:not(:last-child)]:after:-translate-y-1/2 ir:[&:not(:last-child)]:after:border-e ir:[&:not(:last-child)]:after:border-solid ir:[&:not(:last-child)]:after:border-ir-line ir:[&:not(:last-child)]:after:content-[\'\']';
+/** A rule round the outside of the table. */
+const EDGE = 'ir:border-solid ir:border-(length:--rule-width) ir:border-ir-line';
+/** The blocks of a cell take its whole width, and so does the button or link in them. */
+const STRETCH = 'ir:[&>*]:flex! ir:[&>*]:w-full! ir:[&>*>:is(button,a)]:flex-1 ir:[&>*>:is(button,a)]:justify-center';
+/** A row whose tick box is ticked takes the chosen tint. The tick is the cue that is not colour. */
+const TICKED = 'ir:[&:has(>*>ir-checkbox_input:checked)]:[--ir-row-fill:color-mix(in_srgb,var(--color-action)_var(--row-tint),transparent)] ir:[&:has(>*>ir-checkbox_input:checked)]:bg-(--ir-row-fill) ir:[:where(ir-band[tone=strong])_&]:bg-transparent';
 const HEAD =
   'ir:border-b-(length:--table-head-line-width) ir:border-solid ir:border-(color:--table-head-line) ir:font-ir-body ir:font-(weight:--table-head-weight) ir:leading-(--table-leading) ir:text-ir-ink ir:ir-head-size';
 /** The muted small look of a head (issue 352): regular weight, so bold words in it still stand out. */
@@ -112,6 +122,11 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * `pagescroll`, with `stickyheads`, lets the page scroll both ways for a table wider than its room, from 48rem of width up:
  * the heads stop at the top of the window, below a sticky bar, and move sideways with their columns. Narrower than that the
  * box scrolls as it does without it, so no page has to be scrolled both ways on a phone or at 400% zoom (WCAG 1.4.10).
+ * `headunseen` reads the column heads aloud and does not draw them, `headrule: none` leaves out the rule under them,
+ * `headmarks` puts a short mark between them, and `edge` rules the outside of the table. `stretch` lists the columns whose
+ * blocks take the whole cell. `tintticked` tints a row whose tick box is ticked. `groupkeys`, one for each column, names the
+ * groups over the heads from data. `levels`, one for each row, draws them as a tree, opened from a button in the `treecolumn`.
+ * In `widths`, `share` to `share-6` divide the width by their parts.
  * `minwidth` is a step of the frame scale, the least width of the rows: under it the table scrolls sideways and its columns do not get narrower.
  * `stickycolumns`, 1 or 2, keeps the first columns at the start as the table scrolls sideways, such as a column of names, with
  * the row's tint on them. Where they would take more than two thirds of the box, only as many stay as leave room to scroll.
@@ -136,7 +151,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines', 'headunseen', 'headrule', 'edge', 'headmarks', 'tintticked', 'stretch', 'groupkeys', 'levels', 'treecolumn'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -166,6 +181,129 @@ export class IrTable extends IrBlock {
   declare footspans: string;
   declare detail: string;
   declare lines: string;
+  declare headunseen: string;
+  declare headrule: string;
+  declare edge: string;
+  declare headmarks: string;
+  declare tintticked: string;
+  declare stretch: string;
+  declare treecolumn: string;
+
+  #groupkeys: unknown;
+  #levels: unknown;
+  /** Whether each row that has rows under it is open. What a press said, until a new list of levels is handed in. */
+  #open = new WeakMap<HTMLTableRowElement, boolean>();
+  /** Whether rows are drawn as a tree, so what that wrote is taken off when they no longer are. */
+  #treed = false;
+  #pressed = false;
+
+  get groupkeys(): unknown {
+    return this.#groupkeys ?? this.#listOf('groupkeys');
+  }
+
+  set groupkeys(next: unknown) {
+    this.#groupkeys = next;
+    if (this.isConnected) this.redraw();
+  }
+
+  get levels(): unknown {
+    return this.#levels ?? this.#listOf('levels');
+  }
+
+  set levels(next: unknown) {
+    this.#levels = next;
+    this.#open = new WeakMap();
+    if (this.isConnected) this.redraw();
+  }
+
+  #listOf(name: string): unknown {
+    const raw = this.getAttribute(name);
+    if (raw === null || raw.trim() === '') return undefined;
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      console.warn(`InRegisterAi: the ${name} attribute of table is not JSON. It is left out.`);
+      return undefined;
+    }
+  }
+
+  /** The groups over the heads: as written, or worked out from one key for each column, with keys side by side that match as one. */
+  #groupsOver(): readonly string[] {
+    const written = (this.getAttribute('groupspans') ?? '').split(/\s+/).filter(entry => entry !== '');
+    const keys = this.groupkeys;
+    if (written.length > 0 || !Array.isArray(keys)) return written;
+    const names = (keys as readonly unknown[]).map(key => {
+      const value = typeof key === 'object' && key !== null ? (key as { group?: unknown }).group : key;
+      return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+    });
+    const out: string[] = [];
+    names.forEach((name, at) => {
+      if (name !== '' && name === names[at - 1]) out[out.length - 1] = String(Number(out[out.length - 1]) + 1);
+      else out.push(name === '' ? '-' : '1');
+    });
+    return out;
+  }
+
+  /**
+   * Draws the rows as a tree (0205): each row's cell in the tree column stands in by its level, a row with rows under it says on
+   * its button whether it is open, and rows under a closed one are hidden. A row under another says which, so the depth is not
+   * told by the room alone.
+   */
+  #tree(): void {
+    const given = this.levels;
+    const list = Array.isArray(given) ? (given as readonly unknown[]) : [];
+    if (list.length === 0 && !this.#treed) return;
+    this.#treed = list.length > 0;
+    if (!this.#pressed) {
+      this.#pressed = true;
+      this.addEventListener('press', event => this.#toggle(event));
+    }
+    const at = Math.max(1, Math.trunc(Number(this.getAttribute('treecolumn')) || 1)) - 1;
+    const level = (index: number): number => {
+      const one = list[index];
+      const value = typeof one === 'object' && one !== null ? (one as { level?: unknown }).level : one;
+      return typeof value === 'number' && value >= 1 ? Math.trunc(value) : 1;
+    };
+    /** The rows this one is under, the nearest last. */
+    const above: { readonly level: number; readonly open: boolean; readonly name: string }[] = [];
+    this.#order.forEach((row, index) => {
+      const cell = row.children[at] as HTMLElement | undefined;
+      const deep = level(index);
+      while (above.length > 0 && above[above.length - 1]!.level >= deep) above.pop();
+      const parent = index + 1 < this.#order.length && level(index + 1) > deep;
+      const one = list[index];
+      const open = this.#open.get(row) ?? !(typeof one === 'object' && one !== null && (one as { open?: unknown }).open === false);
+      const hidden = above.some(up => !up.open);
+      if (row.hidden !== hidden) row.hidden = hidden;
+      if (list.length > 0) write(row, 'data-ir-level', String(deep));
+      else row.removeAttribute('data-ir-level');
+      if (cell !== undefined) {
+        cell.style.setProperty('padding-inline-start', deep > 1 ? `calc(var(--table-cell-padding-inline) + ${deep - 1} * var(--space-5))` : '');
+        const under = above.at(-1)?.name ?? '';
+        if (under === '') cell.removeAttribute('aria-description');
+        else write(cell, 'aria-description', under);
+        const control = cell.querySelector('button');
+        if (control !== null) {
+          if (parent) write(control, 'aria-expanded', String(open));
+          else control.removeAttribute('aria-expanded');
+        }
+      }
+      if (parent) above.push({ level: deep, open, name: cell?.textContent?.trim() ?? '' });
+    });
+  }
+
+  /** A press on the button of a row that has rows under it opens or closes it, and tells the page. */
+  #toggle(event: Event): void {
+    const control = (event.target as Element).querySelector?.('button[aria-expanded]') ?? (event.target as Element).closest?.('button[aria-expanded]');
+    const row = control?.closest('tr');
+    const index = row === null || row === undefined ? -1 : this.#order.indexOf(row);
+    const column = Math.max(1, Math.trunc(Number(this.getAttribute('treecolumn')) || 1)) - 1;
+    if (!this.#treed || control === null || control === undefined || index < 0 || row?.children[column]?.contains(control) !== true) return;
+    const open = control.getAttribute('aria-expanded') !== 'true';
+    this.#open.set(row as HTMLTableRowElement, open);
+    this.#tree();
+    this.raise('expand', { row: index + 1, open });
+  }
 
   #spans: unknown;
   /** Whether a cell ran across or down when it was last drawn. What a page wrote may have, so it is so at first. */
@@ -258,7 +396,8 @@ export class IrTable extends IrBlock {
     const grid = this.choice('look', ['plain', 'grid'] as const, 'plain') === 'grid';
     const tints = this.#tints();
     const hover = this.flag('rowhover') ? ROW_HOVER : '';
-    this.#order.forEach((row, index) => write(row, 'class', `${grid ? GRID_RULE : ''} ${tints[index] || hover}`.trim()));
+    const ticked = this.flag('tintticked') ? TICKED : '';
+    this.#order.forEach((row, index) => write(row, 'class', `${grid ? GRID_RULE : ''} ${tints[index] || `${hover} ${ticked}`.trim()}`.trim()));
   }
 
   /** The tint of each row, by its place. */
@@ -412,7 +551,7 @@ export class IrTable extends IrBlock {
   }
 
   /** The columns a setting lists, counted from 1: those that hold numbers, or whose words are cut. */
-  #listed(setting: 'numeric' | 'cut'): ReadonlySet<number> {
+  #listed(setting: 'numeric' | 'cut' | 'stretch'): ReadonlySet<number> {
     const listed = (this.getAttribute(setting) ?? '').split(/[\s,]+/).map(Number);
     return new Set(listed.filter(column => Number.isInteger(column) && column > 0));
   }
@@ -428,7 +567,7 @@ export class IrTable extends IrBlock {
 
   /** The box that scrolls is a Tab stop, unless what it holds is a grid, whose cells the arrows reach one by one. */
   #stop(box: HTMLElement, table: HTMLElement): void {
-    if (table.getAttribute('role') === 'grid') box.removeAttribute('tabindex');
+    if (table.getAttribute('role') === 'grid' || table.getAttribute('role') === 'treegrid') box.removeAttribute('tabindex');
     else if (box.getAttribute('tabindex') !== '0') box.tabIndex = 0;
   }
 
@@ -528,7 +667,8 @@ export class IrTable extends IrBlock {
     const apart = `ir:border-separate ir:border-spacing-0 ${stays > 0 ? CLEAR_SIDE : ''}`;
     const edges = stuck ? (this.#wide ? apart : `${apart} ${CLEAR}`) : this.#asked() > 0 ? apart : 'ir:border-collapse';
     // Written only when it says something new: a class set again, even to the same words, has the browser style the whole table anew.
-    write(table, 'class', `ir:w-full ${edges} ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''}`.trim());
+    const unseen = this.flag('headunseen') && !grid;
+    write(table, 'class', `ir:w-full ${edges} ${this.looks(['minwidth'])} ${grid ? `ir:table-fixed ${GRID_HEAD_RULE}` : ''} ${this.flag('edge') && !grid ? EDGE : ''}`.replace(/\s+/g, ' ').trim());
     this.#stick(box, table, stuck);
     const title = (this.#title ??= document.createElement('caption'));
     write(title, 'id', `${this.#own}-caption`);
@@ -540,6 +680,9 @@ export class IrTable extends IrBlock {
     const room = grid ? '' : this.#room();
     // One column of the colgroup for each step listed. A grid in fixed columns has one more with no width, which takes what is left.
     const widths = (this.getAttribute('widths') ?? '').split(/\s+/).filter(step => /^[a-z][a-z0-9]*(-[a-z0-9]+)*$/.test(step));
+    // Columns that share the width take it by their parts: share-3 beside share is three times as wide.
+    const parts = (step: string): number => Number(/^share(?:-([2-6]))?$/.exec(step)?.[1] ?? (step === 'share' ? 1 : 0));
+    const shared = widths.reduce((sum, step) => sum + parts(step), 0);
     const fixed = `${grid} ${widths.join(' ')}`;
     if (this.#group === undefined || this.#fixed !== fixed) {
       const group = document.createElement('colgroup');
@@ -547,7 +690,8 @@ export class IrTable extends IrBlock {
         const column = document.createElement('col');
         // As an attribute, which a server's drawing carries: the property alone left the column wide until it woke.
         // A column that fits is asked to be 1px and is never narrower than what is in it. A grid's fixed columns cannot do that.
-        if (step === 'fit' && !grid) column.setAttribute('width', '1');
+        if (parts(step) > 0) column.setAttribute('width', `${Math.round((parts(step) / shared) * 10_000) / 100}%`);
+        else if (step === 'fit' && !grid) column.setAttribute('width', '1');
         else if (step !== 'fit' && step !== 'rest') column.className = `ir-colwidth-${step}`;
         group.append(column);
       }
@@ -564,21 +708,24 @@ export class IrTable extends IrBlock {
 
     const header = (this.#header ??= document.createElement('thead'));
     // The groups of columns have a row of their own over the column heads, which are always the last row.
-    const over = (this.getAttribute('groupspans') ?? '').split(/\s+/).filter(entry => entry !== '');
+    const over = this.#groupsOver();
     const top = header.lastElementChild ?? header.appendChild(document.createElement('tr'));
     let above = header.children.length > 1 ? header.firstElementChild : null;
     if (over.length === 0) above?.remove();
     else above ??= header.insertBefore(document.createElement('tr'), top);
     // With no room of the use's own, a head takes the brand's, so it may be tighter than the cells under it.
     const headRoom = room.replace(CELL_BLOCK, 'ir:py-(--table-head-padding-block)');
-    const headLook = this.choice('headlook', ['plain', 'muted'] as const, 'plain') === 'muted' ? MUTED_HEAD : HEAD;
+    const chosen = this.choice('headlook', ['plain', 'muted'] as const, 'plain') === 'muted' ? MUTED_HEAD : HEAD;
+    const headLook = this.getAttribute('headrule') === 'none' && !grid ? chosen.replace('ir:border-b-(length:--table-head-line-width)', 'ir:border-b-0') : chosen;
+    // A mark is placed from its head, which a head that stays in view already is.
+    const marks = this.flag('headmarks') && !grid ? `${HEAD_MARK} ${stuck ? '' : 'ir:relative'}` : '';
     this.#heads.forEach((head, index) => {
       let cell = top.children[index];
       if (cell === undefined) cell = top.appendChild(document.createElement('th'));
       write(cell, 'scope', 'col');
       const up = stuck ? STUCK_HEAD : '';
       const still = index < stays ? `${STAYS[index]} ${STAYS_HEAD}` : '';
-      write(cell, 'class', `${headLook} ${still === '' ? up : up.replace(' ir:ir-layer-sticky', '')} ${still} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${headRoom}`} ${this.flag('headfit') ? 'ir:ir-head-fit' : ''} ${numbers.has(index + 1) ? NUMBER : START}`);
+      write(cell, 'class', unseen ? UNSEEN_HEAD : `${headLook} ${still === '' ? up : up.replace(' ir:ir-layer-sticky', '')} ${still} ${keep} ${grid ? GRID_HEAD_FILL : HEAD_FILL} ${grid ? GRID_HEAD : `ir:align-(--table-head-align) ir:h-(--table-head-height) ${headRoom}`} ${this.flag('headfit') ? 'ir:ir-head-fit' : ''} ${marks} ${numbers.has(index + 1) ? NUMBER : START}`);
       this.#sorted(cell, index + 1);
       hold(cell, head);
     });
@@ -598,7 +745,7 @@ export class IrTable extends IrBlock {
         }
         if (tag === 'th') write(cell, 'scope', 'colgroup');
         write(cell, 'colspan', String(wide >= 1 ? wide : 1));
-        write(cell, 'class', tag === 'th' ? `${headLook} ${grid ? '' : `ir:align-(--table-head-align) ${headRoom}`} ${GROUP}` : '');
+        write(cell, 'class', unseen ? UNSEEN_HEAD : tag === 'th' ? `${headLook} ${grid ? '' : `ir:align-(--table-head-align) ${headRoom}`} ${GROUP}` : '');
         hold(cell, tag === 'th' ? this.#groups[group++] : []);
       });
       while (above.children.length > over.length) above.lastElementChild?.remove();
@@ -612,8 +759,9 @@ export class IrTable extends IrBlock {
     const lines = grid ? 'rows' : this.choice('lines', LINES, 'rows');
     const ruled = lines === 'rows' || lines === 'both' ? CELL : CELL.replace('ir:border-b-(length:--rule-width)', '');
     const between = lines === 'columns' || lines === 'both' ? BETWEEN : '';
+    const stretched = this.#listed('stretch');
     const column = (index: number, end: string): string =>
-      `${ruled} ${between} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
+      `${stretched.has(index + 1) ? STRETCH : ''} ${ruled} ${between} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
     const plain = Array.from({ length: columns }, (_, index) => column(index, ''));
     const last = lines === 'rows' || lines === 'both' ? Array.from({ length: columns }, (_, index) => column(index, LAST)) : plain;
     const body = (this.#body ??= document.createElement('tbody'));
@@ -680,7 +828,8 @@ export class IrTable extends IrBlock {
     this.#footing(columns, heading, [...this.#listed('numeric')], room);
     this.#rows = rows;
     this.#order = order;
-    const tinted = this.rowtones !== undefined || this.flag('rowhover');
+    this.#tree();
+    const tinted = this.rowtones !== undefined || this.flag('rowhover') || this.flag('tintticked');
     if (tinted || order.some(row => row.className !== (grid ? GRID_RULE : ''))) this.#tintSoon();
     // Rows that went are taken out first, so the rows that stay are already in order and are not moved.
     const wanted = new Set<Node>(drawn);
