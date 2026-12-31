@@ -326,10 +326,11 @@
       "least": "0px",
       "most": "3840px",
       "ramp": true,
-      "owns": ["boxwidth", "boxheight"],
+      "owns": ["boxwidth", "boxheight", "foldheight"],
       "css": {
         "boxwidth": { "--ir-box-width": "{setting}" },
-        "boxheight": { "--ir-box-height": "{setting}" }
+        "boxheight": { "--ir-box-height": "{setting}" },
+        "foldheight": { "--ir-box-height": "{setting}" }
       }
     },
     "ratio": {

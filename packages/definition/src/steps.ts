@@ -77,6 +77,8 @@ const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | '
   'read-number': { how: 'none' },
   sorted: { how: 'value' },
   taken: { how: 'value' },
+  // Both texts, once as the lines' words and once as their parts.
+  'text-changes': { how: 'all', of: ['value', 'with'], times: 3 },
   toggled: { how: 'all', of: ['value', 'item'] },
   'tone-for': { how: 'none' },
   total: { how: 'none' },

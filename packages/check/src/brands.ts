@@ -171,7 +171,7 @@ export function floorContrasts(definition: Definition, id: string): ReadonlyMap<
   const tokens = definition.brands[id] ?? {};
   const shared = definition.sharedTokens;
   const { floors } = brandFloors(definition, tokens, floorsRead(definition));
-  for (const { tokens: on, floor: asked } of [...floors.filter(one => !one.tinted), ...titleFloors(definition, tokens)]) {
+  for (const { tokens: on, floor: asked } of [...floors.filter(one => !one.tinted), ...titleFloors(definition, tokens), ...wordsFloors(definition, tokens)]) {
     const floor = drawnFloor(asked, on, shared);
     if (floor === undefined) continue;
     const [text, surface] = [resolveToken(floor.text, on, shared), resolveToken(floor.on, on, shared)];
@@ -515,9 +515,20 @@ function titleFloors(definition: Definition, tokens: Tokens): BrandFloor[] {
   return stops.map(stop => ({ tokens: { ...tokens, '--title-fill': stop }, floor, tinted: false }));
 }
 
+/** The floors of the gradient a text or heading with `gradient` is drawn in: small words, so the text floor. */
+function wordsFloors(definition: Definition, tokens: Tokens): BrandFloor[] {
+  const shared = definition.sharedTokens;
+  const fill = resolveToken('--words-fill', tokens, shared);
+  const stops = fill === undefined ? undefined : gradientStops(fill);
+  const ink = resolveToken('--words-fill-ink', tokens, shared);
+  if (stops === undefined || ink === undefined || parseColour(ink)?.alpha !== 0) return [];
+  const floor = raisedFloor(definition, { text: '--words-fill', on: '--color-surface', min: 4.5, kind: 'text', why: 'Words filled with a gradient must be readable on the page at every one of its colours.' });
+  return stops.map(stop => ({ tokens: { ...tokens, '--words-fill': stop }, floor, tinted: false }));
+}
+
 /** IR505: a gradient that shows through the title's letters is readable on the page at every one of its colours. */
 function checkTitleFill(id: string, tokens: Tokens, definition: Definition, out: Problem[]): void {
-  for (const one of titleFloors(definition, tokens)) checkFloor(id, one.tokens, definition.sharedTokens, one.floor, out);
+  for (const one of [...titleFloors(definition, tokens), ...wordsFloors(definition, tokens)]) checkFloor(id, one.tokens, definition.sharedTokens, one.floor, out);
 }
 
 function checkText(id: string, tokens: Tokens, out: Problem[], definition: Definition): void {

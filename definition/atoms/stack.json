@@ -75,6 +75,7 @@
     },
     "surface?": "scale:surface",
     "round?": "scale:radius per screen",
+    "foldheight?": "scale:extent",
     "shadow?": "scale:shadow per screen"
   },
   "slots": ["items"],

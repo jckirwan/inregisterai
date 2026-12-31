@@ -282,6 +282,10 @@
       "name": "rich-text",
       "what": "Des paragraphes avec du gras, de l'emphase et des liens, à partir d'un contenu structuré."
     },
+    "rich-text-editor": {
+      "name": "rich-text-editor",
+      "what": "Une zone de texte mis en forme, gardé comme contenu structuré."
+    },
     "outside-link": {
       "name": "outside-link",
       "what": "Mène vers un autre site ou télécharge un fichier. Il peut ressembler à un bouton."
@@ -507,6 +511,7 @@
     ],
     "outsideLink": "Ouvrir example.com",
     "newWindow": "s'ouvre dans une nouvelle fenêtre",
+    "editorLabel": "Notes",
     "richRunning": [{"parts": [{"text": "Un texte courant peut "}, {"text": "ouvrir le guide", "link": "https://example.com/guide", "opens": "new"}, {"text": " dans une autre fenêtre, avec des lignes aérées."}]}],
     "headPlan": [{"parts": [{"text": "Offre", "bold": true}, {"text": " ("}, {"text": "ce qu’elle comprend", "link": "/atoms"}, {"text": ")"}]}],
     "headPrice": [{"parts": [{"text": "Prix", "bold": true}, {"text": " par mois"}]}],

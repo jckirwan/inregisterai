@@ -92,6 +92,7 @@
         "ratio-box": { "name": "string", "what": "string" },
         "spacer": { "name": "string", "what": "string" },
         "rich-text": { "name": "string", "what": "string" },
+        "rich-text-editor": { "name": "string", "what": "string" },
         "outside-link": { "name": "string", "what": "string" },
         "masonry": { "name": "string", "what": "string" },
         "container": { "name": "string", "what": "string" },
@@ -230,6 +231,7 @@
         "toneLate": "string",
         "tonePlan": "string",
         "toneChosen": "string",
+        "editorLabel": "string",
         "richRunning": "rich-text",
         "headPlan": "rich-text",
         "headPrice": "rich-text",
@@ -719,6 +721,21 @@
                                           "iconsize": "small",
                                           "icontone": "muted",
                                           "newwindowlabel": "@content.samples.newWindow"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.rich-text-editor.name",
+                                    "what": "@content.atoms.rich-text-editor.what",
+                                    "children": [
+                                      {
+                                        "rich-text-editor": {
+                                          "value": "@content.samples.richText",
+                                          "readonly": true,
+                                          "label": "@content.samples.editorLabel"
                                         }
                                       }
                                     ]

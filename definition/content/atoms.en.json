@@ -282,6 +282,10 @@
       "name": "rich-text",
       "what": "Paragraphs with bold, emphasis and links, from structured content."
     },
+    "rich-text-editor": {
+      "name": "rich-text-editor",
+      "what": "A box for formatted text, kept as structured content."
+    },
     "outside-link": {
       "name": "outside-link",
       "what": "Goes to another site, or gets a file. It can look like a button."
@@ -507,6 +511,7 @@
     ],
     "outsideLink": "Open example.com",
     "newWindow": "opens in a new window",
+    "editorLabel": "Notes",
     "richRunning": [{"parts": [{"text": "Running text can "}, {"text": "open the guide", "link": "https://example.com/guide", "opens": "new"}, {"text": " in another window, with loose lines."}]}],
     "headPlan": [{"parts": [{"text": "Plan", "bold": true}, {"text": " ("}, {"text": "what is in it", "link": "/atoms"}, {"text": ")"}]}],
     "headPrice": [{"parts": [{"text": "Price", "bold": true}, {"text": " a month"}]}],

@@ -2375,5 +2375,52 @@
       { "value": "", "args": { "of": "week" }, "language": "en", "gives": [] },
       { "value": null, "args": { "of": "month" }, "language": "en", "gives": [] }
     ]
+  },
+  "text-changes": {
+    "purpose": "Compares two texts, the value as it was and \"with\" as it is, into changed lines: each with its kind (same, added or removed), its words, and its parts, of which the changed ones are the words the other side does not have. It draws nothing, so what draws it says each kind in words or with a sign, never by colour alone.",
+    "takes": {
+      "type": "object",
+      "properties": { "with": { "description": "The text as it is now." } },
+      "required": ["with"]
+    },
+    "returns": [
+      {
+        "key": "string",
+        "kind": "same | added | removed",
+        "text": "string",
+        "parts": [{ "text": "string", "changed": "boolean" }]
+      }
+    ],
+    "value": "string",
+    "cases": [
+      {
+        "value": "a",
+        "args": { "with": "a" },
+        "gives": [{ "key": "1", "kind": "same", "text": "a", "parts": [{ "text": "a", "changed": false }] }]
+      },
+      {
+        "value": "one two",
+        "args": { "with": "one six" },
+        "gives": [
+          {
+            "key": "1",
+            "kind": "removed",
+            "text": "one two",
+            "parts": [{ "text": "one ", "changed": false }, { "text": "two", "changed": true }]
+          },
+          {
+            "key": "2",
+            "kind": "added",
+            "text": "one six",
+            "parts": [{ "text": "one ", "changed": false }, { "text": "six", "changed": true }]
+          }
+        ]
+      },
+      {
+        "value": "",
+        "args": { "with": "new" },
+        "gives": [{ "key": "1", "kind": "added", "text": "new", "parts": [{ "text": "new", "changed": false }] }]
+      }
+    ]
   }
 }

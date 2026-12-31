@@ -2,6 +2,7 @@ import type { Helper, ShippedHelper } from '@inregister/definition';
 import { runSteps, StepsRefused } from '@inregister/definition/steps';
 import { isSafeAddress, isSitePath } from './address.ts';
 import { closedReason } from '@inregister/definition/constraints';
+import { compareText } from './compare-text.ts';
 import { addDays, addMonths, daysBetween, firstWeekday, isoWeek, monthOf, readDay, readMonth, readUnavailable, weekdayOf } from './blocks/dates.ts';
 import { currentDefinition, currentPage } from './defaults.ts';
 import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
@@ -694,6 +695,8 @@ export const HELPERS = {
     }
   },
   'date-days': daysOf,
+  // Words or nothing on each side; a number or a group has no lines to compare.
+  'text-changes': (value, args) => compareText(typeof value === 'string' ? letters(value) : '', typeof args['with'] === 'string' ? letters(args['with']) : '', spend),
 } as const satisfies Readonly<Record<ShippedHelper, HelperCode>>;
 
 /** Whether a name is one of the site's own helpers (0084). A shipped name is always the product's. */

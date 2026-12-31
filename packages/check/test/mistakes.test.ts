@@ -311,6 +311,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
   // A rich text link opens a new window and no words say so (#352).
   'new-window-link-in-rich-text.json': ['IR224'],
+  'struck-words-unsaid.json': ['IR330'],
   'disabled-without-reason.json': ['IR215'],
   // A select's list is the browser's, and a chosen list is read only where several may be chosen.
   'option-look-the-browser-cannot-show.json': ['IR162'],

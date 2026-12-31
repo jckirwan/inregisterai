@@ -34,6 +34,10 @@
       "enum": ["here", "new"],
       "description": "Where the link opens. Here, the default, is this window. New is a new window or tab: the link carries rel noopener noreferrer, a screen reader hears the newwindowlabel words after its name, and a block that shows icons draws the brand's new window symbol after its words. It needs newwindowlabel."
     },
+    "gradient?": {
+      "type": "boolean",
+      "description": "Fills the words with the brand's --words-fill gradient, with --words-fill-ink over it. The line under the link stays."
+    },
     "tracking?": "scale:tracking",
     "leading?": "scale:leading per screen",
     "case?": {

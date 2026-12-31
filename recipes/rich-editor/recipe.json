@@ -1,0 +1,7 @@
+{
+  "name": "rich-editor",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with a kit's editor yet, so it is not measured",
+  "notes": "The value is structured, never markup. Pasted content is taken as plain text. For links, add a text-field and a button with format-text, command link and the field's value as its address."
+}

@@ -174,6 +174,7 @@ const SHIPPED = [
   'read-number',
   'sorted',
   'taken',
+  'text-changes',
   'times',
   'toggled',
   'tone-for',

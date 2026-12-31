@@ -181,6 +181,7 @@ Run `bun run check --json` for every problem as data. The first digit of a code 
 | IR327 | `The helper "shelf.tone" has the same steps as "stock.tone", so one thing would have two names.` | Use the first, and take the second out |
 | IR328 | A `field-group` is `required` and holds checkboxes or switches and no radio. A set can require only one choice of its radios, so its mark would hold nobody to anything | Take `required` off the set. Give a box that must be ticked its own `required`, or say "choose at least one" in the set's words and hold it with a constraint |
 | IR329 | `"deep-page" names a path of 65 parts, and a path has at most 64.` | Shorten the path. To reach deep into data, hand a group inside it to a block as one setting, and read from that. Only the first 64 parts are read, so what is said of the cut path goes once it is short |
+| IR330 | `"notes-page" shows rich text with struck words in the "en" content, and gives no "strucklabel", so nobody who cannot see the line is told.` | Give the `rich-text` its `strucklabel` word, such as "Removed", or take `"strike": true` off the part. See [0210](decisions/0210-text-code-marks-and-an-editor.md) |
 
 ### Duplicates (IR4xx)
 

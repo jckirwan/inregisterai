@@ -14,6 +14,41 @@
     "default": "currentColor",
     "kind": "colour"
   },
+  "--words-fill": {
+    "purpose": "A gradient drawn inside the letters of a text or heading with gradient, such as linear-gradient(to right, #7a1f5c, #123a63). Each of its colours must be readable as small words. none keeps the plain text colour.",
+    "default": "none",
+    "kind": "gradient"
+  },
+  "--words-fill-ink": {
+    "purpose": "The colour of the letters over --words-fill. Set it to transparent when --words-fill is a gradient, so the gradient shows. currentColor keeps the text colour.",
+    "default": "currentColor",
+    "kind": "colour"
+  },
+  "--code-keyword": {
+    "purpose": "The colour of a language's own words in a coloured code sample.",
+    "default": "var(--color-action)",
+    "kind": "colour"
+  },
+  "--code-string": {
+    "purpose": "The colour of quoted words in a coloured code sample.",
+    "default": "var(--color-success)",
+    "kind": "colour"
+  },
+  "--code-number": {
+    "purpose": "The colour of numbers and variables in a coloured code sample.",
+    "default": "var(--color-warning)",
+    "kind": "colour"
+  },
+  "--code-comment": {
+    "purpose": "The colour of comments, line numbers and signs in a code sample.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--code-name": {
+    "purpose": "The colour of names, such as a function or a property, in a coloured code sample.",
+    "default": "var(--color-secondary)",
+    "kind": "colour"
+  },
   "--display-size": {
     "purpose": "The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size.",
     "default": "calc(var(--heading-size) * 2.2)"
