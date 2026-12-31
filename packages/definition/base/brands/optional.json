@@ -2508,5 +2508,150 @@
     "kind": "share",
     "least": "0%",
     "most": "100%"
+  },
+  "--wash-info": {
+    "purpose": "The fill of the info wash, a pale tint of the info tone (the muted colour). Words on it use --wash-info-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-muted) 8%, var(--color-surface))"
+  },
+  "--wash-info-text": {
+    "purpose": "The words on the info wash. At least 4.5 against --wash-info.",
+    "default": "color-mix(in srgb, var(--color-muted) 35%, var(--color-text))"
+  },
+  "--wash-pale": {
+    "purpose": "The fill of the pale wash, a pale tint of the action colour, pale. Words on it use --wash-pale-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-action) 8%, var(--color-surface))"
+  },
+  "--wash-pale-text": {
+    "purpose": "The words on the pale wash. At least 4.5 against --wash-pale.",
+    "default": "color-mix(in srgb, var(--color-action) 35%, var(--color-text))"
+  },
+  "--wash-data-1": {
+    "purpose": "The fill of the data-1 wash, a pale tint of data colour 1. Words on it use --wash-data-1-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-1) 10%, var(--color-surface))"
+  },
+  "--wash-data-1-text": {
+    "purpose": "The words on the data-1 wash. At least 4.5 against --wash-data-1.",
+    "default": "color-mix(in srgb, var(--data-1) 35%, var(--color-text))"
+  },
+  "--wash-data-2": {
+    "purpose": "The fill of the data-2 wash, a pale tint of data colour 2. Words on it use --wash-data-2-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-2) 10%, var(--color-surface))"
+  },
+  "--wash-data-2-text": {
+    "purpose": "The words on the data-2 wash. At least 4.5 against --wash-data-2.",
+    "default": "color-mix(in srgb, var(--data-2) 35%, var(--color-text))"
+  },
+  "--wash-data-3": {
+    "purpose": "The fill of the data-3 wash, a pale tint of data colour 3. Words on it use --wash-data-3-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-3) 10%, var(--color-surface))"
+  },
+  "--wash-data-3-text": {
+    "purpose": "The words on the data-3 wash. At least 4.5 against --wash-data-3.",
+    "default": "color-mix(in srgb, var(--data-3) 35%, var(--color-text))"
+  },
+  "--wash-data-4": {
+    "purpose": "The fill of the data-4 wash, a pale tint of data colour 4. Words on it use --wash-data-4-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-4) 10%, var(--color-surface))"
+  },
+  "--wash-data-4-text": {
+    "purpose": "The words on the data-4 wash. At least 4.5 against --wash-data-4.",
+    "default": "color-mix(in srgb, var(--data-4) 35%, var(--color-text))"
+  },
+  "--wash-data-5": {
+    "purpose": "The fill of the data-5 wash, a pale tint of data colour 5. Words on it use --wash-data-5-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-5) 10%, var(--color-surface))"
+  },
+  "--wash-data-5-text": {
+    "purpose": "The words on the data-5 wash. At least 4.5 against --wash-data-5.",
+    "default": "color-mix(in srgb, var(--data-5) 35%, var(--color-text))"
+  },
+  "--wash-data-6": {
+    "purpose": "The fill of the data-6 wash, a pale tint of data colour 6. Words on it use --wash-data-6-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-6) 10%, var(--color-surface))"
+  },
+  "--wash-data-6-text": {
+    "purpose": "The words on the data-6 wash. At least 4.5 against --wash-data-6.",
+    "default": "color-mix(in srgb, var(--data-6) 35%, var(--color-text))"
+  },
+  "--wash-data-7": {
+    "purpose": "The fill of the data-7 wash, a pale tint of data colour 7. Words on it use --wash-data-7-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-7) 10%, var(--color-surface))"
+  },
+  "--wash-data-7-text": {
+    "purpose": "The words on the data-7 wash. At least 4.5 against --wash-data-7.",
+    "default": "color-mix(in srgb, var(--data-7) 35%, var(--color-text))"
+  },
+  "--wash-data-8": {
+    "purpose": "The fill of the data-8 wash, a pale tint of data colour 8. Words on it use --wash-data-8-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-8) 10%, var(--color-surface))"
+  },
+  "--wash-data-8-text": {
+    "purpose": "The words on the data-8 wash. At least 4.5 against --wash-data-8.",
+    "default": "color-mix(in srgb, var(--data-8) 35%, var(--color-text))"
+  },
+  "--wash-info-edge": {
+    "purpose": "The edge that matches the info wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--wash-pale-edge": {
+    "purpose": "The edge that matches the pale wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-action)",
+    "kind": "colour"
+  },
+  "--wash-success-edge": {
+    "purpose": "The edge that matches the success wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-success)",
+    "kind": "colour"
+  },
+  "--wash-warning-edge": {
+    "purpose": "The edge that matches the warning wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-warning)",
+    "kind": "colour"
+  },
+  "--wash-danger-edge": {
+    "purpose": "The edge that matches the danger wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-danger)",
+    "kind": "colour"
+  },
+  "--wash-data-1-edge": {
+    "purpose": "The edge that matches the data-1 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-1)",
+    "kind": "colour"
+  },
+  "--wash-data-2-edge": {
+    "purpose": "The edge that matches the data-2 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-2)",
+    "kind": "colour"
+  },
+  "--wash-data-3-edge": {
+    "purpose": "The edge that matches the data-3 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-3)",
+    "kind": "colour"
+  },
+  "--wash-data-4-edge": {
+    "purpose": "The edge that matches the data-4 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-4)",
+    "kind": "colour"
+  },
+  "--wash-data-5-edge": {
+    "purpose": "The edge that matches the data-5 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-5)",
+    "kind": "colour"
+  },
+  "--wash-data-6-edge": {
+    "purpose": "The edge that matches the data-6 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-6)",
+    "kind": "colour"
+  },
+  "--wash-data-7-edge": {
+    "purpose": "The edge that matches the data-7 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-7)",
+    "kind": "colour"
+  },
+  "--wash-data-8-edge": {
+    "purpose": "The edge that matches the data-8 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-8)",
+    "kind": "colour"
   }
 }

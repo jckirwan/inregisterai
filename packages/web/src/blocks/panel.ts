@@ -44,6 +44,14 @@ const INVERSE = 'ir:ir-area ir:ir-inverse ir:bg-ir-surface';
  */
 export const FILLED = 'ir:ir-area ir:ir-filled';
 
+/** The washes that are dark or strong, so what is in them takes their words colour (0090, 0107). */
+export const FILLING_WASHES: readonly string[] = ['action', 'scrim', 'solid'];
+
+/** On a pale tint of a tone or a data colour, quiet words are drawn in the tint's own words colour, which the floors hold on it (0184). */
+export function tintWords(step: string): string {
+  return step === 'info' || step === 'pale' || step.startsWith('data-') ? 'ir:[--color-muted:var(--ir-wash-words)]' : '';
+}
+
 /**
  * The classes that draw a panel on a step of the surface scale. `fallback` is the class the block always drew with. Any step but
  * inverse is the brand's surface of that name, on which the floors hold every word the brand draws.

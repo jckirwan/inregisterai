@@ -176,3 +176,26 @@ describe('the focus ring', () => {
     await page.close();
   });
 });
+
+describe('a tinted fill and a matching edge', () => {
+  test('a card, a stack, a bar, a chip and an icon square take one, in info, pale and data colours', async () => {
+    const page = await open([
+      card([words('a')], { wash: 'info', washedge: true }),
+      stack([words('a')], { wash: 'data-1', washedge: true }),
+      { use: 'bar', props: { wash: 'pale', washedge: true }, slots: { body: [words('a')] } },
+      { use: 'tag', props: { wash: 'success', washedge: true }, text: { label: 'a' } },
+      { use: 'icon', props: { name: 'info', framed: true, wash: 'data-3', washedge: true } },
+      card([words('a')], { emphasis: 'bare', wash: 'danger', washedge: true }),
+      card([words('a')], { tone: 'warning', wash: 'warning', washedge: true }),
+    ]);
+    const edge = (selector: string, n: number) => page.locator(selector).nth(n).evaluate(element => [getComputedStyle(element).borderTopColor, getComputedStyle(element).borderTopWidth, getComputedStyle(element).backgroundColor]);
+    for (const [selector, n, colour] of [['ir-card', 0, '--color-muted'], ['ir-stack', 0, '--data-1'], ['ir-bar', 0, '--color-action'], ['ir-tag > span', 0, '--color-success'], ['ir-icon > span', 0, '--data-3'], ['ir-card', 1, '--color-danger']] as const) {
+      const [line, width, fill] = await edge(selector, n);
+      expect([selector, line]).toEqual([selector, await token(page, colour)]);
+      expect(parseFloat(width!)).toBeGreaterThanOrEqual(1);
+      expect(fill).not.toBe('rgba(0, 0, 0, 0)');
+    }
+    expect(parseFloat(await page.locator('ir-card').nth(2).evaluate(element => getComputedStyle(element).borderInlineStartWidth))).toBeGreaterThanOrEqual(4);
+    await page.close();
+  });
+});

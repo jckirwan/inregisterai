@@ -1,5 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { TIP_LOOK } from './floating.ts';
+import { FILLED, FILLING_WASHES, tintWords } from './panel.ts';
 
 const EMPHASES = ['normal', 'picked', 'plain', 'dashed', 'overlay', 'menu', 'tip', 'bare', 'raised'] as const;
 
@@ -69,7 +70,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'wash', 'washedge'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -90,7 +91,7 @@ export class IrCard extends IrBlock {
     const tip = tone === 'none' && emphasis === 'tip';
     const frame = tone !== 'none' ? `${TONE_FRAME} ${TONE_EDGES[tone]}` : tip ? EMPHASIS_CLASSES.tip : emphasis === 'menu' ? `ir:px-(--menu-padding-inline) ir:py-(--menu-padding-block) ${EMPHASIS_CLASSES[emphasis]}` : emphasis === 'overlay' && !this.hasAttribute('padding') && !this.hasAttribute('paddinginline') && !this.hasAttribute('paddingblock') ? `ir:p-(--popover-padding) ${EMPHASIS_CLASSES[emphasis]}` : `ir:p-[min(var(--space-5),8%)] ${EMPHASIS_CLASSES[emphasis]}`;
     const corners = this.space(['round']) || (tip ? 'ir:rounded-(--tip-radius)' : tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu') ? 'ir:rounded-(--panel-radius)' : tone === 'none' && emphasis === 'raised' ? '' : 'ir:rounded-ir-card');
-    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.#shadow(tone === 'none' && (emphasis === 'normal' || emphasis === 'overlay' || emphasis === 'menu'))} ${this.#box(tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu'))}`);
+    this.paint(`ir:ir-group ir:flex ir:flex-col ${this.space(['gap']) || (tip ? 'ir:gap-ir-1' : 'ir:gap-ir-3')} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${corners} ${this.#clip(emphasis === 'bare' && tone === 'none' && react === 'none')} ir:text-ir-ink ${frame} ${REACT_CLASSES[react]} ${this.space(['maxwidth'])} ${this.#shadow(tone === 'none' && (emphasis === 'normal' || emphasis === 'overlay' || emphasis === 'menu'))} ${this.#box(tone === 'none' && (emphasis === 'overlay' || emphasis === 'menu'))} ${this.#tint(tone === 'none' && (emphasis === 'bare' || emphasis === 'raised'))}`);
     // Named by its own words, or by a part inside it, it is a group a screen reader finds as one thing.
     const label = this.getAttribute('label') ?? '';
     const labelledby = this.getAttribute('labelledby') ?? '';
@@ -102,6 +103,14 @@ export class IrCard extends IrBlock {
       this.pass(this, 'aria-labelledby', labelledby);
     }
     this.#named = named;
+  }
+
+  /** A wash in place of the card's surface, and the edge that matches it, drawn round a card with none of its own. */
+  #tint(edgeless: boolean): string {
+    const wash = this.scaleStep('wash', '');
+    if (wash === '') return '';
+    const edge = this.flag('washedge') ? (edgeless ? 'ir-washedge' : 'ir-washline') : '';
+    return `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${edge}`;
   }
 
   /** The width and height one use names. Its height is the least it is, so what it holds is never cut. */

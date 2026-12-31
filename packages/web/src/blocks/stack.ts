@@ -1,7 +1,7 @@
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
-import { FILLED, surfaceClasses } from './panel.ts';
+import { FILLED, FILLING_WASHES, surfaceClasses, tintWords } from './panel.ts';
 
 /** The old names of a gap, until the check refuses them (0024). They mean steps 2, 3 and 5 of the space scale. */
 const OLD_GAPS: Readonly<Record<string, string>> = { small: '2', regular: '3', large: '5' };
@@ -98,7 +98,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge'] as const;
 
   declare gap: string;
   declare push: string;
@@ -115,7 +115,7 @@ export class IrStack extends IrBlock {
     const wash = this.scaleStep('wash', '');
     // A clear wash has no fill for words or a field to be drawn on, so it has nothing to hand them.
     // A wash of the action colour or a scrim is dark or strong, so what is in it takes the colours that read on it (0090, 0107).
-    const filled = ['action', 'scrim', 'solid'].includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
+    const filled = FILLING_WASHES.includes(wash) || (this.flag('washwords') && wash !== '' && wash !== 'clear');
     // A surface of its own takes the place of the wash's colours.
     const surface = this.scaleStep('surface', '');
     // The step is a variable that does not pass down, so what the stack holds keeps its own shadow.
@@ -127,7 +127,7 @@ export class IrStack extends IrBlock {
     const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`}`);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`);
   }
 }
 

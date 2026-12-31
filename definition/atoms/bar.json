@@ -17,6 +17,8 @@
   "targets": { "web": "../../packages/web/src/blocks/bar.ts" },
   "control": "self",
   "props": {
+    "wash?": "scale:wash",
+    "washedge?": {"type": "boolean", "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."},
     "stick?": "top | bottom",
     "hug?": "boolean",
     "bare?": {
@@ -33,6 +35,9 @@
     "paddingblock?": "scale:space per screen"
   },
   "together": [
+    {"if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one."},
+    {"if": "wash", "refuses": "surface", "why": "Both fill the bar."},
+    {"if": "bare", "refuses": "wash", "why": "Bare leaves out the box that a wash would fill."},
     {
       "if": "bare",
       "needs": "hug",

@@ -16,6 +16,7 @@
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
   "props": {
+    "washedge?": {"type": "boolean", "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."},
     "name?": "string:icon",
     "tone?": {
       "enum": ["none", "info", "success", "warning", "danger"],
@@ -35,6 +36,7 @@
     }
   },
   "together": [
+    {"if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one."},
     { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
     { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
     { "if": "fill", "refuses": "wash", "why": "Both fill the frame." },

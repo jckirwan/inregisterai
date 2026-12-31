@@ -1,6 +1,6 @@
 import { IrBlock, reflect } from './base.ts';
 import { passComing } from './whole-page.ts';
-import { surfaceClasses } from './panel.ts';
+import { FILLED, FILLING_WASHES, surfaceClasses, tintWords } from './panel.ts';
 
 const STICKS = ['top', 'bottom'] as const;
 
@@ -26,7 +26,7 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
 export class IrBar extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock'] as const;
 
   declare stick: string;
 
@@ -45,7 +45,9 @@ export class IrBar extends IrBlock {
     const hug = this.flag('hug');
     // Filled buttons bring their own surface, so the page may show round them, and a press beside them reaches it (0122).
     const bare = hug && this.flag('bare');
-    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : surfaceClasses(step, 'ir:bg-ir-surface');
+    const wash = this.scaleStep('wash', '');
+    const tinted = wash === '' ? '' : `ir-wash-${wash} ${FILLING_WASHES.includes(wash) ? FILLED : ''} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`;
+    const fill = bare ? 'ir:pointer-events-none ir:[&>*]:pointer-events-auto' : tinted || surfaceClasses(step, 'ir:bg-ir-surface');
     // Off a phone's own strips: the one at the side when it hugs a corner, and the one at the bottom when it is there.
     const corner = hug ? 'ir:ms-auto ir:w-fit ir:max-w-full ir:ir-off-side' : '';
     const foot = hug && this.#edge === 'bottom';
