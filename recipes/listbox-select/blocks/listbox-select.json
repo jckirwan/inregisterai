@@ -56,6 +56,10 @@
       "type": "string",
       "format": "icon",
       "description": "The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol."
+    },
+    "placeholdertone?": {
+      "enum": ["muted"],
+      "description": "The tone of the button's words and arrow while nothing is chosen. Left out, the placeholder is drawn as a choice is."
     }
   },
   "together": [
@@ -111,7 +115,12 @@
             "button": {
               "emphasis": { "@props.emphasis": "or", "else": "secondary" },
               "weight": "@props.weight",
-              "tone": "@props.tone",
+              "tone": {
+                "@props.placeholdertone": "match",
+                "to": "muted",
+                "then": { "@local.words": "match", "to": "", "then": "muted", "else": "@props.tone" },
+                "else": "@props.tone"
+              },
               "outline": "@props.outline",
               "shadow": "@props.shadow",
               "size": "@props.size",

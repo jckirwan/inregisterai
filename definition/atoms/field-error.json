@@ -7,7 +7,16 @@
   "targets": { "web": "../../packages/web/src/blocks/field-error.ts" },
   "control": "p",
   "props": {
-    "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." }
+    "for": { "type": "string", "format": "field", "description": "The \"field\" setting of the field this belongs to." },
+    "size?": "scale:size",
+    "iconunseen?": {
+      "type": "boolean",
+      "description": "No symbol before the words. The words must then say what is wrong, since they are the sign beside the colour."
+    },
+    "atsend?": {
+      "type": "boolean",
+      "description": "Says nothing until the form is sent and the browser finds the field wrong, then shows these words, or the browser's own when there are none, in place of the browser's bubble. The first field that is wrong takes focus. For errors under their fields with no list above them."
+    }
   },
   "text": {
     "text": {

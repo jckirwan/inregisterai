@@ -1,11 +1,11 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, FieldBox, PLACES, fieldLook, held, floatingLabel, markRequired, reaches, typedFace, wireControl } from './field.ts';
-import { drawIcon } from './icons.ts';
+import { FIELD_CLASSES, FieldBox, PLACES, describeField, fieldLook, held, floatingLabel, labelId, markRequired, reaches, typedFace, wireControl } from './field.ts';
+import { drawIcon, stepIcon } from './icons.ts';
 import { dateShape } from './read-date.ts';
 import { maskShape, plainOf, sendPlain, shaped, stepped, thousandsShape, type Shape } from './mask.ts';
 import { suggestionsId } from './options.ts';
-import { focusedIn } from './root.ts';
+import { focusedIn, rootOf } from './root.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
 const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
@@ -96,7 +96,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max', 'description', 'characters', 'endlook', 'iconsize', 'icontone'] as const;
 
   declare label: string;
   declare name: string;
@@ -138,6 +138,19 @@ export class IrTextField extends IrBlock {
   override connectedCallback(): void {
     super.connectedCallback();
     if (this.#shape !== undefined && this.#input !== undefined) sendPlain(this.#input);
+  }
+
+  /** Called by a `field-label` for this field as it arrives or leaves: an unseen label of its own then stands down, or back up. */
+  named(): void {
+    if (this.flag('labelunseen')) this.redraw();
+  }
+
+  /** Back to how it started, after its form was reset. */
+  startAgain(): void {
+    if (this.#input === undefined) return;
+    this.#write(this.getAttribute('value') ?? '');
+    this.#judge();
+    this.#lift();
   }
 
   /** Puts a value in the box, shaped where the field has a shape. */
@@ -370,7 +383,7 @@ export class IrTextField extends IrBlock {
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
     const lifted = this.getAttribute('labelplace') === 'raised' || focusedIn(input) === input || input.value !== '' || held(this, 'start').length > 0;
-    label.className = `${floatingLabel(lifted)} ${this.looks(['tracking'])}`;
+    label.className = `${floatingLabel(lifted, this.getAttribute('labelplace') === 'within')} ${this.looks(['tracking'])}`;
   }
 
   /**
@@ -430,7 +443,7 @@ export class IrTextField extends IrBlock {
     const most = this.count('maxlength') ?? 0;
     const cells = this.flag('boxes') && !boxed && most <= MOST_BOXES ? most : 0;
     const spread = cells > 0 && this.#code?.parentElement === this && this.#input?.parentElement === this.#code;
-    if (!boxed && !spread && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this && this.#input.parentElement !== this.#box?.box) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
+    if (!boxed && !spread && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this && this.#input.parentElement !== this.#box?.box) this.replaceChildren(this.#label, ...this.querySelectorAll(':scope > [data-ir-description]'), this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
     if (this.#label === undefined || this.#input === undefined) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
@@ -501,10 +514,19 @@ export class IrTextField extends IrBlock {
       for (const name of `${FIELD_CLASSES} ${IN_BOX} ${IN_CODE}`.split(' ')) this.#input.classList.remove(name);
       for (const name of (boxed ? IN_BOX : cells > 0 ? IN_CODE : FIELD_CLASSES).split(' ')) this.#input.classList.add(name);
     }
+    describeField(this, this.#input, [...this.children].find(one => one === this.#input || one === this.#code || one.hasAttribute('data-ir-field-box')) ?? null);
+    // A field's characters are a step of its card's list, and the stylesheet makes the box that wide.
+    const characters = this.count('characters');
+    if (characters === undefined) this.style.removeProperty('--ir-characters');
+    else this.style.setProperty('--ir-characters', String(characters));
     // The page's own name for the field wins. Without one the field names itself.
     const id = this.getAttribute('field') || this.#own;
     wireControl(this.#input, id);
-    this.#label.htmlFor = id;
+    // A `field-label` for this field names it, so an unseen label of its own stands down: the name is said once.
+    const named = unseen && this.getAttribute('field') !== null && rootOf(this).getElementById(labelId(id)) !== null;
+    if (named) this.#label.removeAttribute('for');
+    else this.#label.htmlFor = id;
+    this.#label.hidden = named;
     this.#label.textContent = text;
     markRequired(this.#label, this.flag('required'));
     // The room above and below the words, and the label's own size, weight and leading, are steps of the brand's scales (0063).
@@ -547,9 +569,20 @@ export class IrTextField extends IrBlock {
     this.#input.classList.toggle('ir:row-start-2', expands && !boxed);
     this.#input.classList.toggle('ir:col-start-1', expands && !boxed);
     this.#input.classList.toggle(ROOM, expands && !boxed);
+    const big = this.scaleStep('iconsize', '');
+    const toned = this.scaleStep('icontone', '');
+    const look = `${big} ${toned}`;
+    if (this.#arrow !== undefined && (this.#arrow.getAttribute('data-ir-arrow') ?? ' ') !== look) {
+      this.#arrow.remove();
+      this.#arrow = undefined;
+    }
+    // The words keep clear of the arrow at whatever size it is drawn.
+    if (expands && big !== '') this.#input.style.setProperty('padding-inline-end', `calc(var(--space-3) + var(--icon-size-${big}) + var(--space-2))`);
+    else if (this.#input.style.getPropertyValue('padding-inline-end') !== '') this.#input.style.removeProperty('padding-inline-end');
     if (expands && this.#arrow === undefined) {
-      this.#arrow = drawIcon('down');
-      this.#arrow.classList.add('ir:pointer-events-none', 'ir:row-start-2', 'ir:col-start-1', 'ir:self-center', 'ir:justify-self-end', 'ir:me-ir-3', 'ir:text-ir-ink');
+      this.#arrow = stepIcon(drawIcon('down'), big, toned);
+      this.#arrow.setAttribute('data-ir-arrow', look);
+      this.#arrow.classList.add('ir:pointer-events-none', 'ir:row-start-2', 'ir:col-start-1', 'ir:self-center', 'ir:justify-self-end', 'ir:me-ir-3', ...(toned === '' ? ['ir:text-ir-ink'] : []));
     }
     if (expands && this.#arrow !== undefined && this.#arrow.parentElement !== this.#input.parentElement) this.#input.after(this.#arrow);
     if (!expands) this.#arrow?.remove();

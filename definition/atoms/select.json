@@ -82,11 +82,19 @@
       "enum": [
         "above",
         "inside",
-        "raised"
+        "raised",
+        "within"
       ],
-      "description": "Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it."
+      "description": "Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
-    "controlsize?": "scale:controlsize"
+    "controlsize?": "scale:controlsize",
+    "endlook?": {
+      "enum": [
+        "ruled",
+        "column"
+      ],
+      "description": "What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons."
+    }
   },
   "together": [
     {
@@ -148,6 +156,17 @@
       "if": "controlsize",
       "refuses": "size",
       "why": "A control size sets the height and the words together."
+    },
+    {
+      "if": "description",
+      "refuses": {
+        "labelplace": [
+          "inside",
+          "raised",
+          "within"
+        ]
+      },
+      "why": "A label in the box is placed from the top of the field, where the description would stand."
     }
   ],
   "slots": [
@@ -179,6 +198,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A line of help between the field's own label and its box, read with the field. Where the label is a field-label, use a field-hint."
     }
   },
   "print": "hidden"

@@ -11,6 +11,16 @@
       "shape": "plain",
       "required": true,
       "purpose": "The title of the set. Read aloud before each field in it."
+    },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the person is told when a required set of checkboxes or switches is sent with none ticked, such as \"Tick at least one.\"."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the set is disabled. Shown once under it and read out with each control in it."
     }
   },
   "slots": ["body"],
@@ -33,7 +43,12 @@
     "gap?": "scale:space",
     "padding?": "scale:space",
     "paddinginline?": "scale:space",
-    "paddingblock?": "scale:space"
+    "paddingblock?": "scale:space",
+    "disabled?": {
+      "type": "boolean",
+      "description": "Every control in the set is off: each stays in the Tab order and is read with the set's one reason, so none needs a reason of its own. A set of buttons that go off together is held this way too."
+    }
   },
-  "children": "stable"
+  "children": "stable",
+  "together": [{ "if": "invalid", "needs": "required", "why": "It says what a required set asks for." }]
 }

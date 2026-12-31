@@ -70,7 +70,23 @@
       "enum": ["outlined", "filled", "underlined"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
     },
-    "size?": "scale:size per screen"
+    "size?": "scale:size per screen",
+    "labelplace?": {
+      "enum": ["above", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words."
+    },
+    "endlook?": {
+      "enum": ["ruled", "column"],
+      "description": "What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons."
+    },
+    "endsnamed?": {
+      "type": "boolean",
+      "description": "Each end of a range shows its startlabel or endlabel before its parts."
+    },
+    "divider?": {
+      "enum": ["dash", "arrow"],
+      "description": "The mark between the two ends of a range. A dash is the default."
+    }
   },
   "together": [
     {
@@ -86,7 +102,10 @@
     { "if": "separator", "refuses": { "holds": "time" }, "why": "A time has no date to separate." },
     { "if": "seconds", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has seconds." },
     { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
-    { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." }
+    { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." },
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
+    { "if": "endsnamed", "needs": "range", "why": "Only a range has two ends." },
+    { "if": "divider", "needs": "range", "why": "Only a range has two ends." }
   ],
   "events": { "change": { "value": "string", "end": "string" } },
   "text": {
@@ -139,7 +158,14 @@
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    },
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the field, drawn by the field itself, where labelplace says. Left out, name it with a field-label."
     }
   },
-  "print": "hidden"
+  "print": "hidden",
+  "slots": ["start", "end"],
+  "children": "free"
 }

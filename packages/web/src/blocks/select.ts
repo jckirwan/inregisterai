@@ -20,7 +20,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook'] as const;
 
   declare field: string;
   declare name: string;
@@ -118,7 +118,7 @@ export class IrSelect extends IrField<HTMLSelectElement> {
     select.multiple = several;
     this.pass(select, 'size', several ? this.count('rows') : null);
     const size = this.looks(['size']);
-    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' || this.labelPlace() === 'within' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
     // A standing list is the browser's own, with no arrow and no room for one.
     if (several) select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:cursor-pointer`;
     // At a controlsize step the step's height is the field's, so the room above and below the words is not added to it (0206).
@@ -172,7 +172,10 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       this.#given = undefined;
       this.applyValue(select);
     }
-    const wrapped = this.labelPlace() === 'above' || this.querySelector('[data-ir-slot="start"], [data-ir-slot="end"]') !== null;
+    // The reason drawn under a disabled select, and a description over it, make the block taller than the select, so the arrow
+    // is then placed against the select alone.
+    const taller = (this.flag('disabled') && (this.getAttribute('reason') ?? '') !== '') || (this.getAttribute('description') ?? '') !== '';
+    const wrapped = taller || this.labelPlace() === 'above' || this.querySelector('[data-ir-slot="start"], [data-ir-slot="end"]') !== null;
     let middle: HTMLElement = select;
     if (wrapped) {
       this.#mid ??= document.createElement('span');
