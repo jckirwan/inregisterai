@@ -117,7 +117,7 @@ describe('a fuller spoken name and a second line', () => {
     const at = page.locator('#words');
     for (const [role, name, description] of [
       ['link', 'Read more about pricing', ''],
-      ['link', 'Inbox, work 3 unread', ''],
+      ['link', 'Inbox, work, 3, unread', ''],
       ['button', '30 of 50 bites', ''],
       ['button', 'Pro', 'Ten seats'],
       ['link', 'Home', 'Your work'],
