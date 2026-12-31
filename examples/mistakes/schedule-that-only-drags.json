@@ -1,0 +1,92 @@
+{
+  "story": "An AI tool let a schedule be edited and gave no buttons, so a person who cannot drag or use keys cannot move an event.",
+  "entries": [
+    {
+      "name": "bookings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/bookings-page",
+      "purpose": "Shows the bookings.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$word": "plans.choose"
+                  }
+                }
+              },
+              {
+                "use": "schedule",
+                "props": {
+                  "events": {
+                    "$bind": "content.events"
+                  },
+                  "edit": true
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  },
+                  "hint": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "content": {
+        "key": "bookings-page",
+        "shape": {
+          "events": [
+            {
+              "id": "string",
+              "title": "string",
+              "start": "string"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "content": {
+    "bookings-page": {
+      "en": {
+        "events": [
+          {
+            "id": "1",
+            "title": "Meeting",
+            "start": "2026-06-01T09:00"
+          }
+        ]
+      },
+      "es": {
+        "events": [
+          {
+            "id": "1",
+            "title": "Meeting",
+            "start": "2026-06-01T09:00"
+          }
+        ]
+      },
+      "fr": {
+        "events": [
+          {
+            "id": "1",
+            "title": "Meeting",
+            "start": "2026-06-01T09:00"
+          }
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,78 @@
+{
+  "name": "chart-card",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A card with a heading and a chart of up to two series under it, such as sales and costs by month. It is made of the card, a heading and the plot. For more series, a second axis or slices, place the plot yourself.",
+  "aliases": ["chart-panel", "dashboard-chart"],
+  "props": {
+    "rows": {
+      "type": "array",
+      "items": { "type": "object", "values": {} },
+      "description": "The figures, one object for each place along the plot, such as a month. Bind it to the page's content or an answer."
+    },
+    "x?": { "type": "string", "description": "The field in each row that names it, such as month." },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "string", "description": "The field in each row that holds this series' figure." },
+          "kind": { "enum": ["bar", "line", "area", "point"], "description": "How it is drawn. A bar, unless said." },
+          "fill": {
+            "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+            "description": "Its data colour. Left out, the series take them in turn."
+          },
+          "stack": { "type": "string", "description": "Series of one kind with the same name here sit on each other." },
+          "axis": {
+            "enum": ["start", "end"],
+            "description": "Which axis it is read on. The end axis is a second one, with its own scale."
+          },
+          "from": {
+            "type": "string",
+            "description": "The field a bar or an area starts at, for a range such as a day's low and high."
+          },
+          "size": { "type": "string", "description": "The field that sets how large each point is, for bubbles." }
+        },
+        "required": ["value"]
+      },
+      "description": "What is drawn, at most eight. The words for series 1 are nameone, and so on."
+    },
+    "kind?": "number | money | percent",
+    "currency?": { "type": "string", "description": "The three-letter code of the currency, such as EUR, for money." }
+  },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "The card's heading, which also names the chart." },
+    "nameone": { "shape": "plain", "required": true, "purpose": "What the first series is called." },
+    "nametwo": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the second series is called. Needed with two series."
+    }
+  },
+  "composition": [
+    {
+      "card": [
+        {
+          "stack": {
+            "gap": 3,
+            "children": [
+              { "heading": { "rank": 3, "text": "@text.title" } },
+              {
+                "plot": {
+                  "rows": "@props.rows",
+                  "x": "@props.x",
+                  "series": "@props.series",
+                  "kind": "@props.kind",
+                  "currency": "@props.currency",
+                  "label": "@text.title",
+                  "nameone": "@text.nameone",
+                  "nametwo": "@text.nametwo"
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

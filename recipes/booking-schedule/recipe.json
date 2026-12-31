@@ -1,0 +1,15 @@
+{
+  "name": "booking-schedule",
+  "matches": [
+    {
+      "library": "mui-x",
+      "component": "EventCalendar",
+      "importFrom": "@mui/x-scheduler/event-calendar",
+      "parity": null,
+      "reason": "no page compares this component yet, so it is not measured"
+    }
+  ],
+  "parity": null,
+  "reason": "no page compares it yet, so it is not measured",
+  "notes": "Not measured yet. Day and week views and resources on one day. There is no month view, no timeline, no events that repeat and no events with no time."
+}

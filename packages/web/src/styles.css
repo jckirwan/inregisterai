@@ -1223,11 +1223,11 @@ ir-checkbox > .ir\:justify-between {
   }
   &::-webkit-progress-value {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-bar, var(--color-action));
+    background: currentColor;
   }
   &::-moz-progress-bar {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-bar, var(--color-action));
+    background: currentColor;
   }
   &::-webkit-meter-inner-element {
     display: block;
@@ -1243,7 +1243,7 @@ ir-checkbox > .ir\:justify-between {
   &::-webkit-meter-suboptimum-value {
     block-size: var(--meter-height);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: currentColor;
   }
   &::-webkit-meter-even-less-good-value {
     block-size: var(--meter-height);
@@ -1251,7 +1251,7 @@ ir-checkbox > .ir\:justify-between {
     background: var(--color-danger);
   }
   &::-moz-meter-bar {
-    background: var(--color-action);
+    background: currentColor;
   }
   @media (prefers-reduced-motion: no-preference) {
     &::-webkit-progress-value,

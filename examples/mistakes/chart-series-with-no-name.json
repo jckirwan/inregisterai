@@ -1,0 +1,95 @@
+{
+  "story": "An AI tool drew two lines and named one of them, so only a colour and a dash tell the other apart.",
+  "entries": [
+    {
+      "name": "two-lines-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/two-lines-page",
+      "purpose": "Shows sales and costs.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$word": "plans.choose"
+                  }
+                }
+              },
+              {
+                "use": "plot",
+                "props": {
+                  "rows": {
+                    "$bind": "content.rows"
+                  },
+                  "series": [
+                    {
+                      "value": "sales"
+                    },
+                    {
+                      "value": "costs"
+                    }
+                  ]
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  },
+                  "nameone": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "content": {
+        "key": "two-lines-page",
+        "shape": {
+          "rows": [
+            {
+              "sales": "number",
+              "costs": "number"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "content": {
+    "two-lines-page": {
+      "en": {
+        "rows": [
+          {
+            "sales": 3,
+            "costs": 2
+          }
+        ]
+      },
+      "es": {
+        "rows": [
+          {
+            "sales": 3,
+            "costs": 2
+          }
+        ]
+      },
+      "fr": {
+        "rows": [
+          {
+            "sales": 3,
+            "costs": 2
+          }
+        ]
+      }
+    }
+  }
+}

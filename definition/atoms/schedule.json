@@ -1,0 +1,84 @@
+{
+  "name": "schedule",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Events on a grid of time, by their start and end, over one to seven days or over several resources on one day. Events that overlap stand side by side. The grid is one stop of the Tab key, the arrows go from event to event, and End goes to a free time. With edit, an event is moved and made longer or shorter by dragging, by Alt with the arrows or by the buttons in its slots, and empty time makes a new one. For one month of days to pick from, use the calendar recipe.",
+  "aliases": ["scheduler", "event-calendar", "day-view", "week-view", "resource-view", "time-grid", "agenda"],
+  "targets": { "web": "../../packages/web/src/blocks/schedule.ts" },
+  "control": "div",
+  "drag": { "does": "move, lengthen and make events", "instead": "edit" },
+  "props": {
+    "events": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "What tells the event from the others. It is given back with each change."
+          },
+          "title": { "type": "string", "description": "What the event is called." },
+          "start": {
+            "type": "string",
+            "description": "When it starts, as a clock on the wall says it, such as 2026-06-01T09:30."
+          },
+          "end": { "type": "string", "description": "When it ends. Left out, an hour after it starts." },
+          "fill": {
+            "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+            "description": "Its data colour. The first, unless said."
+          },
+          "resource": { "type": "string", "description": "The id of the resource it belongs to." }
+        },
+        "required": ["start"]
+      },
+      "description": "The events. Bind it to the page's content or an answer."
+    },
+    "start?": {
+      "type": "string",
+      "description": "The first day shown, such as 2026-06-01, or the day of the resources. Left out, today. Bind it to a value the page's buttons change."
+    },
+    "days?": { "enum": [1, 2, 3, 4, 5, 6, 7], "description": "How many days stand side by side. One, unless said." },
+    "resources?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": { "id": { "type": "string" }, "name": { "type": "string", "description": "Heads its column." } },
+        "required": ["id"]
+      },
+      "description": "Rooms, people or other things, a column for each on the day start."
+    },
+    "from?": { "type": "number", "description": "The first hour shown, 0 to 23. 8, unless said." },
+    "to?": { "type": "number", "description": "The hour the grid ends at, 1 to 24. 18, unless said." },
+    "step?": {
+      "enum": ["quarter", "half", "hour"],
+      "description": "The step a drag, a key or a button moves by. Half an hour, unless said."
+    },
+    "edit?": {
+      "type": "boolean",
+      "description": "Events can be moved, made longer or shorter and made. Without it they can only be opened."
+    }
+  },
+  "together": [
+    { "if": "resources", "refuses": "days", "why": "A column is a day or a resource, never both." },
+    { "if": "edit", "needs": "hint", "why": "A person must be told what the keys do." }
+  ],
+  "events": {
+    "move": { "id": "string", "start": "string", "end": "string", "resource": "string" },
+    "make": { "start": "string", "end": "string", "resource": "string" },
+    "open": { "id": "string" }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the schedule shows, such as \"Room bookings\". It names the grid. Required."
+    },
+    "hint": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says after an event or a free time that can be changed, such as \"Alt and arrows move it. Alt, Shift and up or down change its end. End goes to a free time.\" Needed with edit."
+    }
+  },
+  "slots": ["earlier", "later", "back", "forward", "shorter", "longer"],
+  "children": "free"
+}

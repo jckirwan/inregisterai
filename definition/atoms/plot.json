@@ -1,0 +1,197 @@
+{
+  "name": "plot",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A chart: figures drawn as bars, lines, areas and points on one or two axes, as the slices of a whole, or as a grid of cells. The figures come from the page's content or an answer as rows, and each series names the field it draws. A screen reader gets a table of the same figures. The arrow keys and a pointer give each row's figures. Series differ by pattern, dashes and shape as well as by colour.",
+  "aliases": [
+    "chart",
+    "graph",
+    "bar-chart",
+    "line-chart",
+    "area-chart",
+    "scatter-chart",
+    "bubble-chart",
+    "pie-chart",
+    "donut-chart",
+    "sparkline",
+    "heatmap",
+    "candlestick-chart",
+    "range-bar",
+    "bullet-chart",
+    "reference-line"
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/plot.ts" },
+  "control": "div",
+  "alsoMakes": {
+    "table": "The same figures are kept as a table for a screen reader, made and drawn together with the drawing from the same rows. The table atom draws one that is seen, from one block for each cell.",
+    "caption": "The table's name is the plot's label.",
+    "thead": "The series head the columns of that table.",
+    "tbody": "The rows of the data are its rows.",
+    "tr": "Each row of the data is a row.",
+    "th": "Each series and each row is headed by its name.",
+    "td": "Each figure is a cell.",
+    "ul": "The key to the colours, patterns and shapes is a list that says nothing a screen reader needs, since the table heads say it.",
+    "li": "Each series is one line of the key."
+  },
+  "props": {
+    "rows": {
+      "type": "array",
+      "items": { "type": "object", "values": {} },
+      "description": "The figures, one object for each place along the plot, such as a month. Bind it to the page's content or an answer."
+    },
+    "x?": { "type": "string", "description": "The field in each row that names it, such as month." },
+    "series": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "string", "description": "The field in each row that holds this series' figure." },
+          "kind": { "enum": ["bar", "line", "area", "point"], "description": "How it is drawn. A bar, unless said." },
+          "fill": {
+            "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+            "description": "Its data colour. Left out, the series take them in turn."
+          },
+          "stack": { "type": "string", "description": "Series of one kind with the same name here sit on each other." },
+          "axis": {
+            "enum": ["start", "end"],
+            "description": "Which axis it is read on. The end axis is a second one, with its own scale."
+          },
+          "from": {
+            "type": "string",
+            "description": "The field a bar or an area starts at, for a range such as a day's low and high."
+          },
+          "size": { "type": "string", "description": "The field that sets how large each point is, for bubbles." }
+        },
+        "required": ["value"]
+      },
+      "description": "What is drawn, at most eight. The words for series 1 are nameone, and so on."
+    },
+    "lines?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": { "type": "number", "description": "The figure the line is drawn at." },
+          "axis": { "enum": ["start", "end"] }
+        },
+        "required": ["at"]
+      },
+      "description": "Reference lines, at most four, such as a target. The words for the first are lineone."
+    },
+    "look?": {
+      "enum": ["axes", "pie", "donut", "cells"],
+      "description": "Marks on axes, the default. A pie or a donut shows each row's share of the first series. Cells are a grid with a line for each series, where a larger figure is a larger, fuller square."
+    },
+    "across?": {
+      "type": "boolean",
+      "description": "The rows run down the plot and the figures across it, for long names."
+    },
+    "bare?": {
+      "type": "boolean",
+      "description": "No axes, labels or key: a small line of figures beside words, such as a trend."
+    },
+    "xkind?": {
+      "enum": ["words", "number", "date", "month"],
+      "description": "What the field x holds: words, the default, a number placed where it falls, a day or a month."
+    },
+    "kind?": "number | money | percent",
+    "currency?": { "type": "string", "description": "The three-letter code of the currency, such as EUR, for money." },
+    "endkind?": "number | money | percent",
+    "endcurrency?": { "type": "string", "description": "The currency of the end axis." },
+    "min?": { "type": "number", "description": "The lowest the axes go. Left out, it follows the figures." },
+    "max?": { "type": "number", "description": "The highest the axes go." },
+    "minheight?": "scale:mediaheight"
+  },
+  "together": [
+    {
+      "if": "lines",
+      "refuses": { "look": ["pie", "donut", "cells"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "across",
+      "refuses": { "look": ["pie", "donut", "cells"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "bare",
+      "refuses": { "look": ["pie", "donut", "cells"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "min",
+      "refuses": { "look": ["pie", "donut", "cells"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "max",
+      "refuses": { "look": ["pie", "donut", "cells"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "endkind",
+      "refuses": { "look": ["pie", "donut", "cells"] },
+      "why": "It is about axes, and this look has none."
+    },
+    { "if": "middle", "needs": { "look": "donut" }, "why": "Only a donut has a hole to put words in." },
+    { "if": "currency", "needs": { "kind": "money" }, "why": "A currency is only written for money." },
+    { "if": "endcurrency", "needs": { "endkind": "money" }, "why": "A currency is only written for money." }
+  ],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the chart shows, such as \"Sales by month\". It names the drawing and the table. Required."
+    },
+    "nameone": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 1 is called, in the key, the note and the table."
+    },
+    "nametwo": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 2 is called, in the key, the note and the table."
+    },
+    "namethree": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 3 is called, in the key, the note and the table."
+    },
+    "namefour": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 4 is called, in the key, the note and the table."
+    },
+    "namefive": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 5 is called, in the key, the note and the table."
+    },
+    "namesix": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 6 is called, in the key, the note and the table."
+    },
+    "nameseven": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 7 is called, in the key, the note and the table."
+    },
+    "nameeight": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What series 8 is called, in the key, the note and the table."
+    },
+    "lineone": { "shape": "plain", "required": false, "purpose": "What reference line 1 is called." },
+    "linetwo": { "shape": "plain", "required": false, "purpose": "What reference line 2 is called." },
+    "linethree": { "shape": "plain", "required": false, "purpose": "What reference line 3 is called." },
+    "linefour": { "shape": "plain", "required": false, "purpose": "What reference line 4 is called." },
+    "xname": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Heads the column of the rows' names in the table, such as \"Month\". Left out, the label does."
+    },
+    "middle": { "shape": "plain", "required": false, "purpose": "Shown in the hole of a donut, such as the total." }
+  }
+}

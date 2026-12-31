@@ -97,7 +97,9 @@
         "table": { "name": "string", "what": "string" },
         "disclosure": { "name": "string", "what": "string" },
         "overlay": { "name": "string", "what": "string" },
-        "option-group": { "name": "string", "what": "string" }
+        "option-group": { "name": "string", "what": "string" },
+        "plot": { "name": "string", "what": "string" },
+        "schedule": { "name": "string", "what": "string" }
       },
       "samples": {
         "starredBy": "string",
@@ -282,7 +284,13 @@
         "rowName1": "string",
         "rowName2": "string",
         "rowWork1": "string",
-        "rowWork2": "string"
+        "rowWork2": "string",
+        "plot": "string",
+        "plotSales": "string",
+        "plotCosts": "string",
+        "schedule": "string",
+        "plotRows": [{ "month": "string", "sales": "number", "costs": "number" }],
+        "scheduleEvents": [{ "id": "string", "title": "string", "start": "string", "end": "string" }]
       },
       "lines": ["string"],
       "molecules": {
@@ -2064,6 +2072,41 @@
                                           "high": 80,
                                           "optimum": 20,
                                           "label": "@content.samples.storage"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.plot.name",
+                                    "what": "@content.atoms.plot.what",
+                                    "children": [
+                                      {
+                                        "plot": {
+                                          "rows": "@content.samples.plotRows",
+                                          "x": "month",
+                                          "series": [{ "value": "sales" }, { "value": "costs", "kind": "line" }],
+                                          "label": "@content.samples.plot",
+                                          "nameone": "@content.samples.plotSales",
+                                          "nametwo": "@content.samples.plotCosts"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.schedule.name",
+                                    "what": "@content.atoms.schedule.what",
+                                    "children": [
+                                      {
+                                        "schedule": {
+                                          "events": "@content.samples.scheduleEvents",
+                                          "start": "2026-06-01",
+                                          "from": 8,
+                                          "to": 12,
+                                          "label": "@content.samples.schedule"
                                         }
                                       }
                                     ]
