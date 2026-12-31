@@ -31,6 +31,16 @@ describe('the data grid is composed of atoms and a behaviour (#229, 0053)', () =
     expect(seen['roles']).toEqual({ table: 'grid', heads: ['columnheader', 'columnheader', 'columnheader'], cell: 'gridcell', sort: [null, 'none', 'none'], stops: 1, shown: [['Jon', '14'], ['Cersei', '31']] });
   });
 
+  test('with cells over several columns and rows, the arrows keep their column, reach every cell, and a heading over a group is not the sorted one', () => {
+    expect(seen['spans']).toEqual({
+      downThree: ['C', 'c1', 'c2', 'c3', 'c3', 'c2', 'c1', 'C', 'Group', 'C'],
+      downTwo: ['B', 'b1', 'sum', 'c3', 'c2', 'b1'],
+      across: ['a2', 'b1', 'c1', 'c2', 'b1', 'B'],
+      sort: [null, null, null, 'ascending', 'none'],
+      moved: ['3:3', '4:3', '5:3', '4:3'],
+    });
+  });
+
   test("a header's button sorts by its column, again turns the order round, and aria-sort says which way; the arrow is the brand's icon", () => {
     expect(seen['ascending']).toEqual({ shown: [['Arya', '11'], ['Cersei', '31']], sort: [null, 'ascending', 'none'], arrows: 1 });
     expect(seen['descending']).toEqual({ shown: [['Jon', '14'], ['Cersei', '31']], sort: [null, 'descending', 'none'] });
