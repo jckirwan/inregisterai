@@ -4,6 +4,7 @@
  * IR184 one of these is missing, or is not the kind of value it must be. A card of any kind, whoever wrote it. `find` reads every
  *       purpose, so one card without its own would stop it for everyone. A card nothing could read is left out of the rest of
  *       the check, which goes on for every other card.
+ * IR329 a bind path of more parts than any data needs. It is cut here, so no other rule follows the whole of it.
  */
 import { SHIPPED_HELPERS } from '@inregister/definition';
 import type { Definition } from '@inregister/definition';
@@ -34,6 +35,32 @@ const PARTS = {
   calls: { backend: { fits: value => isGroup(value) && ((isText(value['method']) && isText(value['path'])) || (typeof value['reads'] === 'boolean' && value['method'] === undefined && value['path'] === undefined)), is: '{ "method": "GET", "path": "/plans" }, or { "api": "shop", "reads": true } for a call the site sends with a connector', stops: true } },
 } as const satisfies Record<string, Readonly<Record<string, Part>>>;
 
+/** The most parts a bind path has. The sample's longest has 5. */
+export const MOST_BIND_PARTS = 64;
+
+/** A value with each longer bind path in it cut to the most, or the value itself when it holds none. */
+function cutBinds(value: unknown, trail: (string | number)[], long: (parts: number, at: string) => void): unknown {
+  if (typeof value !== 'object' || value === null) return value;
+  let copy: Record<string, unknown> | undefined;
+  for (const key in value) {
+    const held = (value as Record<string, unknown>)[key];
+    let next = held;
+    if (key === '$bind' && typeof held === 'string') {
+      const parts = held.split('.');
+      if (parts.length > MOST_BIND_PARTS) {
+        long(parts.length, trail.map(one => (typeof one === 'number' ? `[${one}]` : `.${one}`)).join('').replace(/^\./, ''));
+        next = parts.slice(0, MOST_BIND_PARTS).join('.');
+      }
+    } else if (typeof held === 'object' && held !== null) {
+      trail.push(Array.isArray(value) ? Number(key) : key);
+      next = cutBinds(held, trail, long);
+      trail.pop();
+    }
+    if (next !== held) (copy ??= (Array.isArray(value) ? [...value] : { ...value }) as Record<string, unknown>)[key] = next;
+  }
+  return copy ?? value;
+}
+
 /** What is wrong with the form of the cards, and the definition without the ones the other rules could not read. */
 export function checkForms(definition: Definition): { readonly problems: Problem[]; readonly readable: Definition } {
   const problems: Problem[] = [];
@@ -53,11 +80,26 @@ export function checkForms(definition: Definition): { readonly problems: Problem
     return left.size === 0 ? cards : Object.fromEntries(Object.entries(cards).filter(([name]) => !left.has(name)));
   };
   const file = (fallback: string) => (_name: string, card: Loose): string => (typeof card['file'] === 'string' ? card['file'] : fallback);
-  const entries = sound('entries', definition.entries, file('(a card)'));
+  /** Each card with its long paths cut, said once for each card. */
+  const short = <T>(cards: Readonly<Record<string, T>>, place: (name: string, card: Loose) => string): Readonly<Record<string, T>> => {
+    let copy: Record<string, T> | undefined;
+    for (const [name, card] of Object.entries(cards)) {
+      let said = false;
+      const next = cutBinds(card, [], (parts, at) => {
+        if (said) return;
+        said = true;
+        problems.push(error('IR329', `A value in "${name}" is bound to a path of ${parts} parts, and a path has at most ${MOST_BIND_PARTS}.`, `${place(name, isGroup(card) ? card : {})}: ${at}`, 'Shorten the path. To reach deep into data, hand a group inside it to a block as one setting, and read from that.'));
+      }) as T;
+      if (next !== card) (copy ??= { ...cards })[name] = next;
+    }
+    return copy ?? cards;
+  };
+  const entries = short(sound('entries', definition.entries, file('(a card)')), file('(a card)'));
   const behaviours = sound('behaviours', definition.behaviours ?? {}, file('(a behaviour)'));
   sound('variants', definition.variants ?? {}, file('(a variant set)'));
-  const helpers = sound('helpers', definition.helpers, name => `helpers.json: ${name}`);
+  const helpers = short(sound('helpers', definition.helpers, name => `helpers.json: ${name}`), name => `helpers.json: ${name}`);
   const calls = sound('calls', definition.contract.calls, name => `contract/calls.json: ${name}`);
+  const actions = short(definition.contract.actions, name => `contract/actions.json: ${name}`);
   if (problems.length === 0) return { problems, readable: definition };
-  return { problems, readable: { ...definition, entries, ...(definition.behaviours === undefined ? {} : { behaviours }), helpers, contract: { ...definition.contract, calls } } };
+  return { problems, readable: { ...definition, entries, ...(definition.behaviours === undefined ? {} : { behaviours }), helpers, contract: { ...definition.contract, calls, actions } } };
 }
