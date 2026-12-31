@@ -64,6 +64,8 @@ export interface Scope {
 /** One drawn copy of a composition's local values, and the way to change them or raise the composition's events (0053). */
 export interface LocalFrame {
   readonly values: Readonly<Record<string, unknown>>;
+  /** A control of this copy turned itself over, so the next value set is shown even when it is the value already held. */
+  stale?: boolean;
   set(name: string, value: unknown): void;
   raise(event: string, detail: Readonly<Record<string, unknown>>): Promise<boolean> | undefined;
 }
