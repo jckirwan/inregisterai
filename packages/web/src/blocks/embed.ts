@@ -67,9 +67,7 @@ export class IrEmbed extends IrBlock {
     const allow = this.flag('fullscreen') ? 'fullscreen' : '';
     // A loaded document keeps what it was let do when it loaded, so a frame that is let do something else is a new one.
     if (frame.hasAttribute('src') && (frame.getAttribute('sandbox') !== sandbox || frame.getAttribute('allow') !== allow)) {
-      const fresh = frame.cloneNode(false) as HTMLIFrameElement;
-      fresh.removeAttribute('src');
-      frame.replaceWith(fresh);
+      frame.replaceWith(document.createElement('iframe'));
       frame = this.inner('iframe');
     }
     const shape = boxHeight !== '' ? boxHeight : this.hasAttribute('ratio') ? this.looks(['ratio']) : 'ir:aspect-video';
