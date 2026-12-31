@@ -130,6 +130,8 @@ export function drawRing(block: HTMLElement, control: HTMLElement, look: 'ring' 
   const size = told.size === '' ? 'ir:text-ir-size-small' : told.size;
   const place = look === 'arc' && told.place === 'foot' ? 'ir:items-end' : 'ir:items-center';
   middle.className = `ir:absolute ir:inset-0 ir:flex ir:justify-center ir:text-center ir:font-ir-body ${size} ${told.weight} ${told.wordColour === '' ? 'ir:text-ir-ink' : ''} ${place}`;
+  // It has no style but the words' colour, so anything else a server's page was given goes.
+  if (middle.style.length > (told.wordColour === '' ? 0 : 1)) middle.removeAttribute('style');
   inline(middle, { color: told.wordColour });
   if (middle.childElementCount > 0 || middle.textContent !== told.words) middle.textContent = told.words;
 }

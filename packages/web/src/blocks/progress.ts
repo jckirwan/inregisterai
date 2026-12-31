@@ -77,6 +77,8 @@ export class IrProgress extends IrBlock {
     } else {
       bar = this.#control ?? this.querySelector(':scope > progress') ?? document.createElement('progress');
       bar.className = 'ir:sr-only';
+      // Read and not seen, so it has no look of its own.
+      bar.removeAttribute('style');
       if (drawn) {
         dropRing(this);
         this.style.removeProperty('inline-size');
