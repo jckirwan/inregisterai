@@ -470,7 +470,7 @@ export class IrOverlay extends IrBlock {
     if (dialog === undefined || event.key !== 'Escape' || event.defaultPrevented || !dialog.open) return;
     const at = event.target instanceof Element ? event.target : null;
     // A modal window, or a box in the top layer, has the key first.
-    if (at?.closest('[popover], dialog:modal') != null) return;
+    if (at?.closest('[popover], dialog:not([data-ir-modeless])') != null) return;
     const all = (LOOSE.get(dialog.ownerDocument) ?? []).filter(one => one.isConnected);
     const holding = all.find(one => one.#heard !== undefined && at !== null && one.#heard.contains(at));
     if ((holding ?? all[all.length - 1]) !== this) return;

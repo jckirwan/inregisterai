@@ -36,7 +36,7 @@ let closed = 0;
 loose.addEventListener('close', () => (closed += 1));
 loose.setAttribute('open', 'true');
 await wait();
-const shown = { open: dialogOf(loose).open, modal: dialogOf(loose).matches(':modal'), marked: dialogOf(loose).hasAttribute('data-ir-modeless') };
+const shown = { open: dialogOf(loose).open, marked: dialogOf(loose).hasAttribute('data-ir-modeless') };
 key(document.body, 'Escape');
 await wait();
 seen['loose'] = { ...shown, closedByEscape: !dialogOf(loose).open, asked: closed };

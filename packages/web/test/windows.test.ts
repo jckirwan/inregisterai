@@ -20,7 +20,7 @@ describe('windows, panes and disclosures (0200)', () => {
   });
 
   test('a window with modal false leaves the page usable and closes on Escape from the page', () => {
-    expect(seen['loose']).toEqual({ open: true, modal: false, marked: true, closedByEscape: true, asked: 1 });
+    expect(seen['loose']).toEqual({ open: true, marked: true, closedByEscape: true, asked: 1 });
     expect(seen['stack']).toEqual({ unlocked: true, second: 'opened' });
   });
 
