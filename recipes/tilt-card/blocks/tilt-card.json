@@ -1,0 +1,47 @@
+{
+  "name": "tilt-card",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A card that turns a little toward the pointer, with a soft light. Decoration only. Made of a card with the tilt behaviour.",
+  "aliases": [
+    "parallax-card"
+  ],
+  "text": {
+    "title": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The card's heading."
+    },
+    "body": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What it says."
+    }
+  },
+  "composition": [
+    {
+      "card": {
+        "behaviours": [
+          {
+            "tilt": {
+              "glare": true
+            }
+          }
+        ],
+        "children": [
+          {
+            "heading": {
+              "text": "@text.title",
+              "rank": 3
+            }
+          },
+          {
+            "text": {
+              "text": "@text.body"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

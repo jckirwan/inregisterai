@@ -16,6 +16,9 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
   danger: { icon: 'close', colour: 'ir:text-ir-danger' },
 };
 
+const TURNS: Readonly<Record<string, string>> = { quarter: 'ir:rotate-90', half: 'ir:rotate-180', 'three-quarters': 'ir:rotate-270' };
+const LINES: Readonly<Record<string, string>> = { thin: 'ir-icon-line-thin', thick: 'ir-icon-line-thick' };
+
 /**
  * `ir-icon`: a small symbol. Props: `name`, `tone`, `iconsize`, `icontone`, `framed`, `wash`, `fill`, `cardhover`. Text slot: `label`, for an icon that carries meaning.
  *
@@ -25,7 +28,7 @@ const TONE_LOOK: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, { read
  * `iconsize` and `icontone` are steps of the icon and tone scales for this one use: a smaller symbol, or one in a quieter colour such as the muted tone. A step of the tone scale is held readable on the brand's surfaces.
  */
 export class IrIcon extends IrBlock {
-  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'fill', 'cardhover', 'washedge', 'boxwidth', 'round', 'controlsize'] as const;
+  static readonly observedAttributes = ['label', 'name', 'tone', 'iconsize', 'icontone', 'framed', 'wash', 'fill', 'cardhover', 'washedge', 'boxwidth', 'round', 'controlsize', 'motion', 'turn', 'line'] as const;
 
   declare label: string;
   declare name: string;
@@ -35,6 +38,12 @@ export class IrIcon extends IrBlock {
   declare framed: string;
   declare fill: string;
   declare cardhover: string;
+  declare motion: string;
+  declare turn: string;
+  declare line: string;
+
+  /** The symbol last drawn, so one that changes can turn in. */
+  #drawn: string | undefined;
 
   protected override update(): void {
     const tone = this.choice('tone', TONES, 'none');
@@ -57,7 +66,15 @@ export class IrIcon extends IrBlock {
     const label = this.getAttribute('label') ?? '';
     this.pass(box, 'role', label === '' ? null : 'img');
     this.pass(box, 'aria-label', label);
-    this.fillWith(box, [stepIcon(drawIcon(this.getAttribute('name') || look?.icon || 'info'), this.scaleStep('iconsize', ''), this.scaleStep('icontone', ''))]);
+    // What moves, how far it is turned and how thick its lines are, each a named step (0201).
+    const motion = this.getAttribute('motion') ?? '';
+    const turned = TURNS[this.getAttribute('turn') ?? ''] ?? '';
+    const line = LINES[this.getAttribute('line') ?? ''] ?? '';
+    const name = this.getAttribute('name') || look?.icon || 'info';
+    const swapped = motion === 'swap' && this.#drawn !== undefined && this.#drawn !== name;
+    this.#drawn = name;
+    box.className += `${motion === 'spin' ? ' ir:motion-safe:ir-turning' : motion === 'pulse' ? ' ir:ir-beating' : swapped ? ' ir:ir-swap-in' : ''}${turned === '' ? '' : ` ${turned}`}${line === '' ? '' : ` ${line}`}`;
+    this.fillWith(box, [stepIcon(drawIcon(name), this.scaleStep('iconsize', ''), this.scaleStep('icontone', ''))]);
   }
 }
 

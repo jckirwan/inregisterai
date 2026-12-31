@@ -1,6 +1,6 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md) and by [0199](0199-what-opens-floats-and-stays-on-the-screen.md) and by [0209](0209-slides-pictures-frames-and-files.md) and by [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md).
+**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md) and by [0199](0199-what-opens-floats-and-stays-on-the-screen.md) and by [0209](0209-slides-pictures-frames-and-files.md) and by [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md) and by [0201](0201-motion-focus-timing-and-showing-parts.md).
 **Waits for:** the maintainer's yes to the list, and to the 12 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
@@ -119,6 +119,13 @@
 | 93 | Uncover one picture over another | Built here | Behaviour `reveal`, in the recipe `compare-picture` ([0209](0209-slides-pictures-frames-and-files.md)) |
 | 94 | Save a file the browser makes | Built here | Behaviour `save-file`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
 | 95 | Print one part | Built here | Behaviour `print-part`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 91 | Leave focus in a field as a button beside it is pressed | Built here | Behaviour `hold-focus` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 92 | End a button's passing state | Built here | Behaviour `revert-after` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 93 | Move a value on while work goes on | Built here | Behaviour `advance-value` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 94 | Tell the page as a part comes and goes | Built here | Behaviour `tell-arrival` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 95 | Slide one mark to the chosen item | Built here | Behaviour `slide-mark` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 96 | Make panels look like one that moves | Built here | Behaviour `share-box` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 97 | Turn a part toward the pointer | Built here | Behaviour `tilt` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 
 ## Behaviours beyond the list
 

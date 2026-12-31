@@ -1,7 +1,21 @@
-import { partAt, setAttr, tabbable, truth, type Behaviour } from './behaviour.ts';
+import { partAt, setAttr, tabbable, text, truth, type Behaviour } from './behaviour.ts';
 
 /** How long the tip waits before it shows under a resting pointer, when the brand does not say (`--tip-wait`). */
 const WAIT = 300;
+
+/** The product's named waits, in milliseconds. `normal` is the brand's `--tip-wait`. A note that may be moved onto never goes at once (WCAG 1.4.13). */
+const WAITS: Readonly<Record<string, number>> = { none: 0, short: 150, long: 800 };
+
+/** How long after a note goes that the next `warm` one still shows at once. */
+const WARM = 300;
+
+/** The notes now shown in each document, and when the last one went. */
+const SHOWN = new WeakMap<Document, { readonly open: Set<Element>; went: number }>();
+const shownIn = (doc: Document): { readonly open: Set<Element>; went: number } => {
+  let known = SHOWN.get(doc);
+  if (known === undefined) SHOWN.set(doc, (known = { open: new Set(), went: 0 }));
+  return known;
+};
 
 /**
  * The first control a person can reach in the trigger, else its first control, else the trigger. With one control it is that one
@@ -22,7 +36,8 @@ function controlOf(trigger: HTMLElement): HTMLElement {
  *
  * Focus shows it at once. A resting pointer shows it after the brand's `--tip-wait`, so a pointer passing over does not flash it.
  * Leaving waits the same time before it goes, and the pointer may move onto the note meanwhile and keep it (WCAG 1.4.13,
- * hoverable). Escape puts it away without moving focus or the pointer (dismissable). Blur puts it away at once.
+ * hoverable). `wait` and `linger` give one note its own time to show and to go, and a `warm` note shows at once while
+ * another is shown or has just gone. Escape puts it away without moving focus or the pointer (dismissable). Blur puts it away at once.
  */
 export const behaviour: Behaviour = {
   name: 'hover-tip',
@@ -35,7 +50,14 @@ export const behaviour: Behaviour = {
     let trigger: HTMLElement | null = null;
     let described: HTMLElement | null = null;
     let timer: ReturnType<typeof setTimeout> | undefined;
-    const wait = (): number => context.time('tip-wait', WAIT);
+    let opening = '';
+    let going = '';
+    let warm = false;
+    const wait = (step: string): number => WAITS[step] ?? context.time('tip-wait', WAIT);
+    const warmed = (): boolean => {
+      const notes = shownIn(doc);
+      return warm && ([...notes.open].some(one => one !== element && one.isConnected) || Date.now() - notes.went < WARM);
+    };
     const cancel = (): void => {
       clearTimeout(timer);
       timer = undefined;
@@ -46,7 +68,8 @@ export const behaviour: Behaviour = {
     };
     const later = (wanted: boolean): void => {
       cancel();
-      timer = setTimeout(() => ask(wanted), wait());
+      const after = !wanted ? wait(going === 'none' ? '' : going) : warmed() ? 0 : wait(opening);
+      timer = setTimeout(() => ask(wanted), after);
     };
     /** With focusonly, a pointer passing or resting neither shows the note nor puts it away. */
     let focusonly = false;
@@ -90,6 +113,12 @@ export const behaviour: Behaviour = {
         }
         setAttr(context.control(), 'role', 'tooltip');
         element.hidden = !open;
+        opening = text(reads['wait']);
+        going = text(reads['linger']);
+        warm = truth(reads['warm']);
+        const notes = shownIn(doc);
+        if (open) notes.open.add(element);
+        else if (notes.open.delete(element)) notes.went = Date.now();
         // As it opens and as it closes, the browser takes in `hidden` before `anchor-position` lifts the note or lets it go, or its
         // fade starts from a box in the wrong place (#276). Not as the page is first drawn, when it would lay out the page (issue 445).
         if (was !== undefined && was !== open) element.getClientRects?.();
@@ -100,6 +129,7 @@ export const behaviour: Behaviour = {
       },
       detach() {
         cancel();
+        shownIn(doc).open.delete(element);
         listen(trigger, false);
         element.removeEventListener('pointerenter', onEnter);
         element.removeEventListener('pointerleave', onLeave);

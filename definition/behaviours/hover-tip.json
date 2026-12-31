@@ -2,29 +2,88 @@
   "name": "hover-tip",
   "kind": "behaviour",
   "purpose": "Makes the atom a short note about another part, shown while that part is pointed at or has keyboard focus. Focus shows it at once; a resting pointer shows it after the brand's --tip-wait, so a pointer passing over does not flash it. Leaving waits as long before it goes, and the pointer may move onto the note meanwhile and keep it. Escape puts it away without moving focus or the pointer. It raises show with the open value it asks for, and the composition sets open. It is not named toggle, because the browser fires its own toggle event on a panel in the top layer. The note is tied to the part's first control, so a screen reader reads it after the control's own name.",
-  "aliases": ["tooltip-behaviour", "describe-on-hover", "hint-on-focus"],
-  "targets": { "web": "../../packages/web/src/behaviours/hover-tip.ts" },
+  "aliases": [
+    "tooltip-behaviour",
+    "describe-on-hover",
+    "hint-on-focus"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/hover-tip.ts"
+  },
   "reads": {
-    "open": { "type": "boolean", "required": true, "description": "Whether the note is shown." },
+    "open": {
+      "type": "boolean",
+      "required": true,
+      "description": "Whether the note is shown."
+    },
     "trigger": {
       "type": "handle",
       "required": true,
       "description": "The part the note is about, as @handle.name: pointing at it or giving it focus shows the note."
+    },
+    "focusonly": {
+      "type": "boolean",
+      "description": "With true only focus shows the note, such as a note on a field while a person types in it. A resting pointer does nothing. There is no way to show it by the pointer alone, which a keyboard could not reach."
+    },
+    "wait": {
+      "type": "string",
+      "enum": [
+        "none",
+        "short",
+        "normal",
+        "long"
+      ],
+      "description": "How long a resting pointer waits before the note shows: not at all, a short time, the brand's --tip-wait, or a long time. Left out, normal."
+    },
+    "linger": {
+      "type": "string",
+      "enum": [
+        "short",
+        "normal",
+        "long"
+      ],
+      "description": "How long the note stays once the pointer leaves, so it can be moved onto. There is no none, since a note must be able to be pointed at. Left out, normal, the brand's --tip-wait."
+    },
+    "warm": {
+      "type": "boolean",
+      "description": "Shows at once while another note is shown or has just gone, so a row of notes is read without waiting at each."
     }
-,
-    "focusonly": { "type": "boolean", "description": "With true only focus shows the note, such as a note on a field while a person types in it. A resting pointer does nothing. There is no way to show it by the pointer alone, which a keyboard could not reach." }
   },
-  "raises": { "show": { "open": "boolean" } },
-  "aria": { "control": ["role", "hidden"], "trigger": ["aria-describedby"] },
-  "keys": ["Escape"],
-  "gestures": ["hover"],
+  "raises": {
+    "show": {
+      "open": "boolean"
+    }
+  },
+  "aria": {
+    "control": [
+      "role",
+      "hidden"
+    ],
+    "trigger": [
+      "aria-describedby"
+    ]
+  },
+  "keys": [
+    "Escape"
+  ],
+  "gestures": [
+    "hover"
+  ],
   "wcag": [
     {
       "criterion": "1.4.13",
       "name": "Content on Hover or Focus",
       "how": "Escape puts it away without moving the pointer or focus, the pointer can move onto it without it going, and it stays until the pointer or focus leaves."
     },
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "Focus shows it as a pointer does, so a keyboard reaches every word in it." },
-    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "It is a tooltip, and describes the control it is about." }
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Focus shows it as a pointer does, so a keyboard reaches every word in it."
+    },
+    {
+      "criterion": "4.1.2",
+      "name": "Name, Role, Value",
+      "how": "It is a tooltip, and describes the control it is about."
+    }
   ]
 }

@@ -47,7 +47,7 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
 
 /** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slots: `label`, and `spokenlabel`, what a screen reader says in place of the letters. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'case', 'tone', 'icon', 'maxwidth', 'ring'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge', 'case', 'tone', 'icon', 'maxwidth', 'ring', 'motion'] as const;
 
   declare label: string;
   declare tone: string;
@@ -65,9 +65,10 @@ export class IrBadge extends IrBlock {
   declare paddingblock: string;
   declare dashed: string;
   declare spokenlabel: string;
+  declare motion: string;
 
   protected override update(): void {
-    this.paint('ir:inline-block ir:align-middle');
+    this.paint(`ir:inline-block ir:align-middle${this.getAttribute('motion') === 'pulse' ? ' ir:ir-ping ir-ping-close' : ''}`);
     const badge = this.inner('span');
     const inline = this.scaleStep('paddinginline', '') === '' ? 'ir:px-ir-2' : '';
     // A fill or a wash brings its own words colour, so a tone counts only with neither.

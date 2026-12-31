@@ -1,4 +1,4 @@
-import { setAttr, text, type Behaviour } from './behaviour.ts';
+import { setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
 /**
  * `live-region`: the atom is a live region, so a screen reader says what arrives in it without moving focus. It keeps `role` and
@@ -14,6 +14,9 @@ export const behaviour: Behaviour = {
         const control = context.control();
         setAttr(control, 'role', assertive ? 'alert' : 'status');
         setAttr(control, 'aria-live', assertive ? 'assertive' : 'polite');
+        const newest = truth(reads['newonly']);
+        setAttr(control, 'aria-atomic', newest ? 'false' : undefined);
+        setAttr(control, 'aria-relevant', newest ? 'additions text' : undefined);
       },
       detach() {},
     };

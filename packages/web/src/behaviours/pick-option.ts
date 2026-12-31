@@ -103,6 +103,11 @@ export const behaviour: Behaviour = {
       const item = itemOf(event.target);
       if (item !== undefined) choose(item);
     };
+    let labelled: HTMLElement | null = null;
+    let by: HTMLElement | null = null;
+    const onLabel = (): void => {
+      if (by !== null) context.controlOf(by).focus();
+    };
     element.addEventListener('keydown', onKey);
     element.addEventListener('click', onClick);
     const draw = (reads: Readonly<Record<string, unknown>>): void => {
@@ -126,7 +131,15 @@ export const behaviour: Behaviour = {
         if (item.element.hidden) item.element.hidden = false;
       }
       const button = partAt(element, reads['by']);
+      // A press on the words that name the button puts focus on it, as a press on a select's label does.
+      const caption = button === null ? null : partAt(element, reads['labelledby']);
+      if (caption !== labelled) {
+        labelled?.removeEventListener('click', onLabel);
+        caption?.addEventListener('click', onLabel);
+        labelled = caption;
+      }
       if (button !== null) {
+        by = button;
         const field = context.controlOf(button);
         // A button with a name sends what is picked with its form.
         if (button.hasAttribute('name')) setAttr(button, 'value', chosenNow.join(','));
@@ -169,6 +182,7 @@ export const behaviour: Behaviour = {
         drawn = true;
       },
       detach() {
+        labelled?.removeEventListener('click', onLabel);
         gone = true;
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('click', onClick);

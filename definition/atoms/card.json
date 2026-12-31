@@ -49,9 +49,10 @@
     "react?": {
       "enum": [
         "none",
-        "lift"
+        "lift",
+        "ring"
       ],
-      "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none."
+      "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. With ring, the focus ring is drawn round the card while something in it has focus. The default is none."
     },
     "tone?": {
       "enum": [
@@ -91,6 +92,13 @@
         "dashed"
       ],
       "description": "Where a card with a tone draws the tone's colour: a wide edge down its start side, a thin edge all round, such as a file that failed, or that edge dashed, such as a place to drop into. The default is start. Words or an icon inside still say the tone."
+    },
+    "motion?": {
+      "enum": [
+        "none",
+        "beam"
+      ],
+      "description": "With beam, a light goes twice round the card's edge as it is first drawn, then stops. Not for a person who asked for less motion. The default is none."
     }
   },
   "together": [

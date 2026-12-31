@@ -51,7 +51,33 @@
       "description": "What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none."
     },
     "round?": "scale:radius",
-    "controlsize?": "scale:controlsize"
+    "controlsize?": "scale:controlsize",
+    "line?": {
+      "enum": [
+        "thin",
+        "regular",
+        "thick"
+      ],
+      "description": "How thick the symbol's lines are, against the brand's --icon-line. The default is regular."
+    },
+    "turn?": {
+      "enum": [
+        "none",
+        "quarter",
+        "half",
+        "three-quarters"
+      ],
+      "description": "Draws the symbol turned by that much. The default is none."
+    },
+    "motion?": {
+      "enum": [
+        "none",
+        "spin",
+        "pulse",
+        "swap"
+      ],
+      "description": "What the symbol does: turns, or grows and shrinks, while work goes on, or with swap turns in when its name changes. Still for a person who asked for less motion. The default is none."
+    }
   },
   "together": [
     {
@@ -108,6 +134,13 @@
         "framed": true
       },
       "why": "It sizes the frame. An unframed symbol is sized by iconsize."
+    },
+    {
+      "if": "turn",
+      "refuses": {
+        "motion": "spin"
+      },
+      "why": "A spinning symbol has no one way up."
     }
   ],
   "text": {

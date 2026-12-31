@@ -1,0 +1,81 @@
+{
+  "name": "load-bar",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A bar that moves on by itself while a page or a list loads, fills when the work ends and then fades away. Made of progress with the advance-value behaviour in a stack that tells when it has gone.",
+  "aliases": [
+    "page-loading-bar",
+    "top-loader",
+    "navigation-progress"
+  ],
+  "props": {
+    "loading": {
+      "type": "boolean",
+      "description": "Whether the work is going on."
+    }
+  },
+  "local": {
+    "value": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "How far the bar is drawn."
+    },
+    "shown": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether the bar is on the page."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What is loading, such as \"Loading the page\"."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "when": "@local.shown",
+        "leave": "fade",
+        "pace": "slow",
+        "children": [
+          {
+            "progress": {
+              "value": "@local.value",
+              "max": 100,
+              "label": "@text.label",
+              "behaviours": [
+                {
+                  "advance-value": {
+                    "active": "@props.loading"
+                  }
+                }
+              ],
+              "on advance": {
+                "set": {
+                  "local.shown": true,
+                  "local.value": "@event.value"
+                }
+              },
+              "on done": {
+                "set": {
+                  "local.shown": false
+                }
+              }
+            }
+          }
+        ],
+        "behaviours": [
+          "tell-arrival"
+        ],
+        "on left": {
+          "set": {
+            "local.value": 0
+          }
+        },
+        "keepmounted": true
+      }
+    }
+  ]
+}

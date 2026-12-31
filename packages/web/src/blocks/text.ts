@@ -16,7 +16,7 @@ const OLD_TONES: Readonly<Record<string, string>> = { body: 'text' };
  * nothing to say (issue 294). While it is empty it is hidden from a screen reader. Never give a word of only spaces instead (IR218).
  */
 export class IrText extends IrBlock {
-  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve', 'keeplines', 'struck', 'strucklabel'] as const;
+  static readonly observedAttributes = ['text', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'measure', 'case', 'align', 'clamp', 'truncate', 'numbers', 'unseen', 'reserve', 'keeplines', 'struck', 'strucklabel', 'motion'] as const;
 
   declare text: string;
   declare tone: string;
@@ -36,6 +36,7 @@ export class IrText extends IrBlock {
   declare keeplines: string;
   declare struck: string;
   declare strucklabel: string;
+  declare motion: string;
 
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
@@ -64,6 +65,16 @@ export class IrText extends IrBlock {
       const struck = document.createElement('s');
       struck.textContent = words;
       this.fillWith(paragraph, [label, struck]);
+    } else if (this.getAttribute('motion') === 'shimmer' && words !== '') {
+      // The words stay in the muted shade and a band of the ink shade crosses them, both readable (0201).
+      paragraph.classList.add('ir-shimmer');
+      const light = document.createElement('span');
+      light.className = 'ir-shimmer-light';
+      light.setAttribute('aria-hidden', 'true');
+      const lit = document.createElement('span');
+      lit.textContent = words;
+      light.append(lit);
+      this.fillWith(paragraph, [document.createTextNode(words), light]);
     } else this.setText(paragraph, words);
     // Kept room with nothing in it says nothing: a screen reader passes over it until words arrive.
     if (reserve && words.trim() === '') paragraph.setAttribute('aria-hidden', 'true');

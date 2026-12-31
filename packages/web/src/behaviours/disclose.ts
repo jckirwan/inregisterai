@@ -4,6 +4,16 @@ import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 /** The product's fixed screen steps (the same ones a setting per screen names), not a size typed into a page. */
 const SCREENS: Readonly<Record<string, string>> = { sm: '40rem', md: '48rem', lg: '64rem', xl: '80rem', '2xl': '96rem' };
 
+/** How the part comes and, run backwards, goes (0201). Opacity, translate and scale only. */
+const KINDS: Readonly<Record<string, Keyframe>> = {
+  fade: { opacity: 0 },
+  rise: { opacity: 0, translate: '0 0.5rem' },
+  slide: { opacity: 0, translate: '-1.5rem 0' },
+  scale: { opacity: 0, scale: '0.95' },
+  unfold: { opacity: 0, scale: '1 0', transformOrigin: 'top' },
+};
+const PACES: Readonly<Record<string, readonly [string, number]>> = { quick: ['motion-quick', 1], steady: ['motion-steady', 1], slow: ['motion-steady', 2] };
+
 /**
  * `disclose`: a button that shows and hides one part. A press raises `expand` with the open value it asks for; the page sets
  * `open`. It keeps `aria-expanded` and `aria-controls` on the button's control true, and `hidden` on the part. The part
@@ -86,6 +96,7 @@ export const behaviour: Behaviour = {
       if (event instanceof KeyboardEvent) event.preventDefault();
       context.raise('expand', { open: true });
     };
+    let leaving: Animation | undefined;
     const onPress = (event: Event): void => {
       if (event.target !== element) return;
       still();
@@ -155,15 +166,39 @@ export const behaviour: Behaviour = {
           if (wanted !== undefined && wanted !== open) queueMicrotask(() => context.raise('expand', { open: wanted }));
         }
         if (panel === null) return;
-        panel.hidden = !open;
         const changed = open !== was && !first;
         first = false;
+        const kind = text(reads['motion']);
+        const from = KINDS[kind];
+        const [setting, times] = PACES[text(reads['pace'])] ?? PACES['steady']!;
+        if (open || changed) {
+          leaving?.cancel();
+          leaving = undefined;
+          panel.inert = false;
+        }
+        // With a kind of its own it plays that backwards before it goes, out of reach while it does.
+        if (changed && !open && from !== undefined && typeof panel.animate === 'function') {
+          const time = context.motion(setting) * times;
+          if (time > 0) {
+            const part = panel;
+            part.inert = true;
+            leaving = part.animate([{}, from], { duration: time, easing: 'ease-in', fill: 'forwards' });
+            leaving.onfinish = () => {
+              part.hidden = true;
+              part.inert = false;
+              leaving?.cancel();
+              leaving = undefined;
+            };
+            return;
+          }
+        }
+        if (leaving === undefined) panel.hidden = !open;
         // Nothing is read as the page is first drawn: a brand timing has the browser style the page (issue 445).
         if (!changed) return;
         // As it opens and as it closes, that is what is wanted: the browser takes in `hidden` before `anchor-position` lifts the
         // panel or lets it go, or its fade starts from a box in the wrong place, and a closed one is still drawn (#276).
-        const duration = context.motion('motion-steady');
-        if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
+        const duration = context.motion(setting) * times;
+        if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([from ?? { opacity: 0 }, {}], { duration, easing: 'ease-out' });
       },
       detach() {
         still();

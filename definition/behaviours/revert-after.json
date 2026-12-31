@@ -1,0 +1,43 @@
+{
+  "name": "revert-after",
+  "kind": "behaviour",
+  "purpose": "A button's passing state, such as Copied. While active, it raises done after a named moment, and the page sets active back to false. It takes back only what the button says, so nothing to read or press goes with it.",
+  "aliases": [
+    "reset-after",
+    "copied-time",
+    "temporary-state"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/revert-after.ts"
+  },
+  "attachesTo": [
+    "button"
+  ],
+  "raises": {
+    "done": {}
+  },
+  "reads": {
+    "active": {
+      "type": "boolean",
+      "description": "Whether the button is in its passing state.",
+      "required": true
+    },
+    "after": {
+      "type": "string",
+      "description": "How long it lasts: one, two or four seconds. Left out, short.",
+      "enum": [
+        "brief",
+        "short",
+        "medium"
+      ]
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "2.2.1",
+      "name": "Timing Adjustable",
+      "how": "No content goes and nothing is asked of a person in that time: the button is the same control throughout and can be pressed again.",
+      "alternative": "What happened is said by a live region, and what it did stays done."
+    }
+  ]
+}

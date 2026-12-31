@@ -1,6 +1,6 @@
 import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
-import { tabbable } from '../behaviours/behaviour.ts';
+import { markedFirst, tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
 import { deepFocus, quietFocus } from '../quiet-focus.ts';
@@ -411,7 +411,8 @@ export class IrOverlay extends IrBlock {
   /** Moves focus, as it opens, to the part `firstfocus` names, or to the window itself. Left out, the browser's own first focus stays. */
   #focusFirst(dialog: HTMLDialogElement): void {
     const first = this.choice('firstfocus', FIRST_FOCUS, 'start');
-    if (first === 'start') return;
+    // A node inside marked `focusfirst` takes the browser's own first focus (0201).
+    if (first === 'start') return markedFirst(dialog)?.focus();
     if (first === 'window') {
       dialog.tabIndex = -1;
       dialog.focus();

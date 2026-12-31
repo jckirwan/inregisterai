@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/amount.ts" },
   "control": "data",
   "props": {
+    "motion?": {
+      "enum": ["none", "roll"],
+      "description": "With roll, the digits that change roll into place. Still for a person who asked for less motion. The default is none."
+    },
     "value": "number",
     "kind?": "number | money | percent",
     "currency?": {

@@ -1,0 +1,41 @@
+{
+  "name": "tilt",
+  "kind": "behaviour",
+  "purpose": "The atom turns a little toward a mouse or pen over it and lies flat again as it leaves, with a soft light if asked. Decoration only.",
+  "aliases": [
+    "parallax-tilt",
+    "hover-tilt"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/tilt.ts"
+  },
+  "gestures": [
+    "hover"
+  ],
+  "reads": {
+    "amount": {
+      "type": "string",
+      "description": "How far it turns. Left out, regular.",
+      "enum": [
+        "slight",
+        "regular"
+      ]
+    },
+    "glare": {
+      "type": "boolean",
+      "description": "A soft light follows the pointer."
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "2.3.3",
+      "name": "Animation from Interactions",
+      "how": "It does not move for a person who asked for less motion, and nothing depends on it."
+    },
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Nothing is shown, said or done by it, so a keyboard misses nothing."
+    }
+  ]
+}

@@ -41,8 +41,8 @@
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
 import { ownValue } from './own.ts';
-import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
-import { ENTER_ONS, MOTION_STEPS, STEP_TIMING, isActionRef, isBind, isWordRef } from './types.ts';
+import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, MotionPace, MotionEase, MotionDelay, Reveal, OnRef, OnSteps, Schema } from './types.ts';
+import { ENTER_ONS, MOTION_STEPS, MOTION_PACES, MOTION_EASES, MOTION_DELAYS, REVEALS, STEP_TIMING, isActionRef, isBind, isWordRef } from './types.ts';
 import { hasSlot } from './registry.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
@@ -67,7 +67,7 @@ const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** A value shown by a named formatter (0067): `@order.total as money`. */
 const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
+const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
 /**
  * The slot `children` fills: a block's only slot, or the only one that is not a field's end. So a select's options stay its
@@ -412,7 +412,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, OnSteps> = {};
   const reach: Record<string, Record<string, Json>> = {};
-  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; pace?: MotionPace; ease?: MotionEase; delay?: MotionDelay; keepmounted?: boolean; focusfirst?: boolean; reveal?: Reveal; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -446,6 +446,14 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
     else if (key === 'enter' || key === 'leave') {
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
+    }
+    else if (key === 'pace' || key === 'ease' || key === 'delay' || key === 'reveal') {
+      const known = { pace: MOTION_PACES, ease: MOTION_EASES, delay: MOTION_DELAYS, reveal: REVEALS }[key] as readonly string[];
+      if (typeof value === 'string' && known.includes(value)) Object.assign(rest, { [key]: value });
+      else problems.push(`${at}: "${key}" is one of ${known.join(', ')}`);
+    } else if (key === 'keepmounted' || key === 'focusfirst') {
+      if (typeof value === 'boolean') rest[key] = value;
+      else problems.push(`${at}: "${key}" is true or false`);
     }
     else if (key.startsWith('on ')) on[key.slice(3)] = expandSteps(value, problems, `${at}.${key}`);
     // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
@@ -547,6 +555,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.enterOn !== undefined) body['enterOn'] = node.enterOn;
   if (node.stagger !== undefined) body['stagger'] = node.stagger;
   if (node.leave !== undefined) body['leave'] = node.leave;
+  for (const key of ['pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal'] as const) if (node[key] !== undefined) body[key] = node[key];
   if (node.print !== undefined) body['print'] = node.print;
   if (node.screens !== undefined) body['screens'] = node.screens;
   if (node.part !== undefined) body['part'] = node.part;

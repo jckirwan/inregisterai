@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/text.ts" },
   "control": "p",
   "props": {
+    "motion?": {
+      "enum": ["none", "shimmer"],
+      "description": "With shimmer, a brighter band crosses the words while something runs, both shades readable. Still for a person who asked for less motion. The default is none."
+    },
     "size?": "scale:size per screen",
     "weight?": "scale:weight",
     "face?": "scale:face",
@@ -43,6 +47,7 @@
     }
   },
   "together": [
+    { "if": { "motion": "shimmer" }, "refuses": "struck", "why": "Struck words are no longer running." },
     {
       "if": "keeplines",
       "needs": "clamp",

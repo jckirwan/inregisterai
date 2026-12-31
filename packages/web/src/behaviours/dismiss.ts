@@ -14,6 +14,8 @@ const OPEN = new WeakMap<Document, HTMLElement[]>();
  * something else on the page, as a Tab past its end does. Left open it would lie over what has focus (WCAG 2.4.11). It counts as
  * a press outside, so `outside: false` holds it too.
  *
+ * With `stays`, the panel is not put away as focus moves on, unless what takes focus lies wholly under it (WCAG 2.4.11).
+ *
  * With focus nowhere (a person tabbed out of it, or the page took focus away), Escape on the page still asks to put it away, so an
  * open atom is never stuck until a press outside.
  *
@@ -30,6 +32,7 @@ export const behaviour: Behaviour = {
     const { element } = context;
     let active = false;
     let outside = true;
+    let stays = false;
     let besides: HTMLElement | null = null;
     let beside = false;
     const inside = (event: Event): boolean => madeIn(event, element) || madeIn(event, besides);
@@ -118,7 +121,15 @@ export const behaviour: Behaviour = {
       const from = left;
       left = false;
       if (!active || !outside || besides === null || dialog() !== null) return;
-      if (from && !inside(event)) context.raise('dismiss', { reason: 'outside' });
+      if (from && !inside(event) && !(stays && !covered(event))) context.raise('dismiss', { reason: 'outside' });
+    };
+    /** Whether what took focus lies wholly under the atom, where a person could not see it. */
+    const covered = (event: Event): boolean => {
+      const [to] = event.composedPath();
+      if (!(to instanceof Element)) return false;
+      const over = context.control().getBoundingClientRect();
+      const under = to.getBoundingClientRect();
+      return under.width > 0 && under.left >= over.left && under.right <= over.right && under.top >= over.top && under.bottom <= over.bottom;
     };
     const doc = element.ownerDocument;
     const hearFocus = (tree: Document | ShadowRoot): void => {
@@ -145,6 +156,7 @@ export const behaviour: Behaviour = {
         }
         outside = reads['outside'] !== false;
         picks(truth(reads['onpick']));
+        stays = truth(reads['stays']);
         beside = text(reads['side']) === 'end';
         const button = partAt(element, reads['besides']);
         if (button !== besides) {
