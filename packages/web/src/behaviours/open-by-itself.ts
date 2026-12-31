@@ -5,7 +5,8 @@ import { text, truth, type Behaviour } from './behaviour.ts';
  * `open-by-itself` (0177): an overlay that asks to be opened when a time has passed, the page has been scrolled a way, or the
  * mouse leaves the page at its top. It raises `due`, and the composition opens the overlay with `{ "open": "<its handle>" }`.
  *
- * It asks once for one reader, then not again for `days`. It waits while a person types in a field, while anything else is
+ * It asks once for one reader, then not again for `days`, on any page of the site. `name` is what it is remembered by, such as its
+ * title, so a new offer is a new one. With no name, every such window without one counts as the same. It waits while a person types in a field, while anything else is
  * open over the page and while the page is in the background. It never opens anything itself.
  */
 
@@ -93,7 +94,8 @@ export const behaviour: Behaviour = {
       update(reads) {
         const days = typeof reads['days'] === 'number' && reads['days'] >= 1 ? reads['days'] : 30;
         keep = days * DAY;
-        key = `ir-shown:${context.control().id || element.id || view?.location.pathname}`;
+        // By its name, never by the page's address: one offer on every page of a site is one offer.
+        key = `ir-shown:${text(reads['name']) || element.id || 'window'}`;
         const after = text(reads['after']);
         const scrolled = text(reads['scrolled']);
         const leaving = truth(reads['leaving']);

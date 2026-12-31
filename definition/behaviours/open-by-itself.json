@@ -9,7 +9,8 @@
     "after": { "type": "string", "enum": ["short", "long"], "description": "Opens after a time on the page: the brand's --popup-wait-short or --popup-wait-long." },
     "scrolled": { "type": "string", "enum": ["quarter", "half", "most"], "description": "Opens once the page is scrolled this far down." },
     "leaving": { "type": "boolean", "description": "Opens when the mouse leaves the page at its top. A finger and a keyboard never do." },
-    "days": { "type": "number", "description": "How many days before it is shown to the same reader again. Left out, 30." }
+    "days": { "type": "number", "description": "How many days before it is shown to the same reader again. Left out, 30." },
+    "name": { "type": "string", "description": "What it is remembered by on every page of the site, such as its title. Left out, all windows with no name are remembered as one." }
   },
   "raises": { "due": {} },
   "wcag": [

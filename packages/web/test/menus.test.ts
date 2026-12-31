@@ -240,10 +240,14 @@ test('a popup opens by itself once, never while a person types, and closes with 
   await page.keyboard.press('Escape');
   await rest(page);
   expect(await offer.count()).toBe(0);
-  await page.reload();
-  await page.waitForSelector('body[data-ready]');
-  await scroll();
-  await page.waitForTimeout(1500);
-  expect(await offer.count()).toBe(0);
+  // Not after a reload, and not on another page of the same site.
+  const here = page.url();
+  for (const address of [here, `${here.replace(/[?#].*$/, '').replace(/\/$/, '')}/another-page`]) {
+    await page.goto(address);
+    await page.waitForSelector('body[data-ready]');
+    await scroll();
+    await page.waitForTimeout(1500);
+    expect(await offer.count()).toBe(0);
+  }
   await page.close();
 }, 30_000);

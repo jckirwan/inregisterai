@@ -14,7 +14,7 @@ A behaviour, `open-by-itself`, sits on an overlay. After a short or long wait (b
 
 The rules are held by the behaviour and the check:
 
-- It is shown once to a reader, then not again for `days` (30 unless said), remembered on the device.
+- It is shown once to a reader, then not again for `days` (30 unless said), remembered on the device by its `name`, which the recipe takes from its title. So one offer on every page of a site is shown once, and a new title is a new offer.
 - It waits while a person types in a field, while anything else is open over the page, and while the tab is in the background.
 - It always has a button or step that closes it (IR193), and Escape. An alert may not open this way (IR194). It names a moment (IR195).
 - Focus goes in as any window and back when it closes.

@@ -42,7 +42,8 @@
               "after": "@props.after",
               "scrolled": "@props.scrolled",
               "leaving": "@props.leaving",
-              "days": "@props.days"
+              "days": "@props.days",
+              "name": "@text.title"
             }
           },
           { "dismiss": { "active": "@open.window" } },
