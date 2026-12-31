@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.24.0 to dist/release/ with 73 atoms.
+Wrote InRegisterAi 0.24.0 to dist/release/ with 80 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).

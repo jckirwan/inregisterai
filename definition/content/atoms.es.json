@@ -1,5 +1,6 @@
 {
   "title": "Cada bloque que un agente necesita.",
+  "more": "Más ajustes y aspectos",
   "lede": "Un átomo es lo más pequeño de la página: una sola cosa, con una sola tarea, y lo único que tiene código. Cada uno está aquí con un ejemplo vivo, y al cambiar la marca o el idioma, todos lo siguen. Hay tres niveles: átomos, bloques y páginas. Un bloque se hace con átomos y otros bloques, y una página con bloques y átomos, con una ruta. Cada uno es una ficha en el registro, así un agente de IA encuentra lo más pequeño que ya hace el trabajo. Un átomo también puede tener variantes: un aspecto con nombre para ese único átomo, como una insignia discreta o una tarjeta con su propio espacio. Una variante solo apunta a los ajustes y pasos de la marca, nunca a un color o un tamaño, así que al cambiar de marca, todas las variantes la siguen.",
   "ledes": {
     "words": "El texto que lleva lo que la página tiene que decir.",

@@ -10,6 +10,7 @@
     "key": "atoms",
     "shape": {
       "title": "string",
+      "more": "string",
       "lede": "string",
       "ledes": {
         "words": "string",
@@ -566,6 +567,7 @@
                             "row": {
                               "narrow": "wrap",
                               "children": [
+                                { "link": { "to": "/atoms-more", "label": "@content.more" } },
                                 {
                                   "outside-link": {
                                     "href": "\\#words",

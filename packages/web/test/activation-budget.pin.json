@@ -1,4 +1,7 @@
 {
+  "atoms-more-page": [
+    "session"
+  ],
   "atoms-page": [
     "atoms",
     "session"

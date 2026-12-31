@@ -1,0 +1,493 @@
+{
+  "g": {
+    "words": "Words on the page",
+    "press": "Things you press",
+    "fill": "Things you fill in",
+    "status": "Status and feedback",
+    "pictures": "Pictures and media",
+    "layout": "Layout"
+  },
+  "w": {
+    "save": "Save",
+    "more": "More",
+    "name": "Name",
+    "one": "One",
+    "two": "Two",
+    "three": "Three",
+    "done": "Done",
+    "paused": "Paused",
+    "aShortNoteAboutThe": "A short note about the visit.",
+    "thisSentenceIsLongEnough": "This sentence is long enough to run over more than one line in a narrow card, so the way it breaks can be seen.",
+    "notReadyYet": "Not ready yet.",
+    "chooseOne": "Choose one",
+    "heading": "heading",
+    "text": "text",
+    "new": "new",
+    "link": "link",
+    "outsideLink": "outside-link",
+    "markedLine": "Marked line",
+    "added": "Added",
+    "removed": "Removed",
+    "codeSample": "code-sample",
+    "npmRunBuild": "npm run build",
+    "inlineCode": "inline-code",
+    "line": "line",
+    "highlight": "highlight",
+    "quote": "quote",
+    "search": "Search",
+    "key": "key",
+    "list": "list",
+    "termList": "term-list",
+    "divider": "divider",
+    "amount": "amount",
+    "notes": "Notes",
+    "lockedNotes": "Locked notes",
+    "reply": "Reply",
+    "writeAReply": "Write a reply.",
+    "richTextEditor": "rich-text-editor",
+    "button": "button",
+    "toggleButton": "toggle-button",
+    "checkbox": "checkbox",
+    "colour": "Colour",
+    "plan": "Plan",
+    "rating": "Rating",
+    "radio": "radio",
+    "switch": "switch",
+    "amountx": "Amount",
+    "code": "Code",
+    "day": "Day",
+    "startTime": "Start time",
+    "checkThisValue": "Check this value.",
+    "joinCode": "Join code",
+    "pairCode": "Pair code",
+    "year": "Year",
+    "password": "Password",
+    "topics": "Topics",
+    "textField": "text-field",
+    "numberField": "number-field",
+    "textArea": "text-area",
+    "select": "select",
+    "ctrlK": "Ctrl K",
+    "option": "option",
+    "slider": "slider",
+    "week": "Week",
+    "pickTheFirstDay": "Pick the first day.",
+    "pickTheLastDay": "Pick the last day.",
+    "dayGrid": "day-grid",
+    "hue": "Hue",
+    "level": "Level",
+    "dial": "dial",
+    "dateField": "date-field",
+    "timeField": "time-field",
+    "emptyx": "empty",
+    "yyyy": "yyyy",
+    "mm": "mm",
+    "dd": "dd",
+    "stay": "Stay",
+    "from": "From",
+    "to": "To",
+    "segmentField": "segment-field",
+    "chooseAFile": "Choose a file",
+    "dropAFileHere": "Drop a file here",
+    "photos": "Photos",
+    "fileField": "file-field",
+    "colourField": "colour-field",
+    "saturationAndBrightness": "Saturation and brightness",
+    "opacity": "Opacity",
+    "colourValue": "Colour value",
+    "fillColour": "Fill colour",
+    "lineColour": "Line colour",
+    "colourPanel": "colour-panel",
+    "fieldLabel": "field-label",
+    "fieldHint": "field-hint",
+    "fieldError": "field-error",
+    "details": "Details",
+    "fieldGroup": "field-group",
+    "badge": "badge",
+    "tag": "tag",
+    "statusDot": "status-dot",
+    "progress": "progress",
+    "meter": "meter",
+    "busy": "busy",
+    "placeholder": "placeholder",
+    "linkToTheExampleSite": "Link to the example site",
+    "qrCode": "qr-code",
+    "anaRuiz": "Ana Ruiz",
+    "avatar": "avatar",
+    "icon": "icon",
+    "image": "image",
+    "filePreview": "file-preview",
+    "healthReport": "Health report",
+    "embed": "embed",
+    "stack": "stack",
+    "row": "row",
+    "columns": "columns",
+    "container": "container",
+    "masonry": "masonry",
+    "activity": "Activity",
+    "card": "card",
+    "layer": "layer",
+    "sections": "Sections",
+    "region": "region",
+    "longNote": "Long note",
+    "scrollBox": "scroll-box",
+    "thisOneStaysOpen": "This one stays open.",
+    "disclosure": "disclosure",
+    "openOverALightVeil": "Open over a light veil",
+    "openWithNoBox": "Open with no box",
+    "openBesideThePage": "Open beside the page",
+    "openAGivingDrawer": "Open a giving drawer",
+    "overlay": "overlay",
+    "groupedColumns": "Grouped columns",
+    "rowsInLevels": "Rows in levels",
+    "tickARowToTint": "Tick a row to tint it",
+    "headingsForAScreenReader": "Headings for a screen reader only",
+    "table": "table",
+    "tintedWeek": "Tinted week",
+    "timeline": "Timeline",
+    "fortnight": "Fortnight",
+    "month": "Month",
+    "schedule": "schedule",
+    "tickedFiles": "Ticked files",
+    "dataAsATree": "Data as a tree",
+    "inColumns": "In columns",
+    "chooseFromAList": "Choose from a list",
+    "altWithTheArrowsMoves": "Alt with the arrows moves a row.",
+    "moved": "Moved.",
+    "moveRows": "Move rows",
+    "dataTree": "data-tree",
+    "sales": "Sales",
+    "costs": "Costs",
+    "radar": "Radar",
+    "radialBars": "Radial bars",
+    "funnel": "Funnel",
+    "pyramid": "Pyramid",
+    "boxesByShare": "Boxes by share",
+    "waffle": "Waffle",
+    "flows": "Flows",
+    "sunburst": "Sunburst",
+    "map": "Map",
+    "target": "Target",
+    "withATargetLine": "With a target line",
+    "zoomIn": "Zoom in",
+    "zoomOut": "Zoom out",
+    "earlier": "Earlier",
+    "later": "Later",
+    "wideBarsWithRoomTo": "Wide bars with room to zoom",
+    "cellsBySize": "Cells by size",
+    "plot": "plot",
+    "settings": "Settings",
+    "halfMarks": "Half marks",
+    "narrowTree": "Narrow tree",
+    "healthReportInABox": "Health report in a box",
+    "logScale": "Log scale",
+    "twoScales": "Two scales",
+    "shares": "Shares",
+    "smoothAndDashedLines": "Smooth and dashed lines",
+    "fadedArea": "Faded area",
+    "risesAndFalls": "Rises and falls",
+    "styledReferenceLines": "Styled reference lines",
+    "richText": "rich-text",
+    "allDayAndInOrder": "All day and in order",
+    "whatElseTheAtomsDraw": "What else the atoms draw",
+    "moreSettingsAndLooksAtom": "More settings and looks, atom by atom. Switch the brand or the language and each one follows.",
+    "backToEveryAtom": "Back to every atom"
+  },
+  "d": {
+    "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
+    "codeWas": "const total = prices.reduce((sum, p) => sum + p);\nconsole.log(total);",
+    "terms": [
+      "note",
+      "visit"
+    ],
+    "rich": [
+      {
+        "heading": 4,
+        "parts": [
+          {
+            "text": "Visit"
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "text": "Arrive by ten."
+          }
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "date": "2026-06-09",
+        "label": "Full"
+      }
+    ],
+    "swatches": [
+      {
+        "value": "#336699",
+        "label": "Blue"
+      },
+      {
+        "value": "#993366",
+        "label": "Plum"
+      }
+    ],
+    "groupkeys": [
+      "Who",
+      "Cost",
+      "Cost"
+    ],
+    "events": [
+      {
+        "id": "a",
+        "title": "Planning",
+        "start": "2026-06-01T09:00",
+        "end": "2026-06-01T10:30"
+      },
+      {
+        "id": "b",
+        "title": "Review",
+        "start": "2026-06-02T10:00",
+        "end": "2026-06-02T11:00"
+      }
+    ],
+    "tree": [
+      {
+        "label": "Design",
+        "items": [
+          {
+            "label": "Logos"
+          },
+          {
+            "label": "Colours"
+          }
+        ]
+      },
+      {
+        "label": "Notes"
+      }
+    ],
+    "object": {
+      "name": "Logos",
+      "count": 3
+    },
+    "rows": [
+      {
+        "month": "April",
+        "sales": 120,
+        "costs": 90,
+        "from": "April",
+        "to": "North"
+      },
+      {
+        "month": "May",
+        "sales": 180,
+        "costs": 110,
+        "from": "May",
+        "to": "North"
+      },
+      {
+        "month": "June",
+        "sales": 150,
+        "costs": 130,
+        "from": "June",
+        "to": "North"
+      }
+    ],
+    "sun": [
+      {
+        "name": "Home",
+        "size": 8,
+        "parts": [
+          {
+            "name": "Rooms",
+            "size": 5
+          },
+          {
+            "name": "Garden",
+            "size": 3
+          }
+        ]
+      },
+      {
+        "name": "Work",
+        "size": 4
+      }
+    ],
+    "areas": [
+      {
+        "name": "West",
+        "value": 3,
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "name": "East",
+        "value": 7,
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                1.2,
+                0
+              ],
+              [
+                2.2,
+                0
+              ],
+              [
+                2.2,
+                1
+              ],
+              [
+                1.2,
+                1
+              ],
+              [
+                1.2,
+                0
+              ]
+            ]
+          ]
+        }
+      }
+    ],
+    "points": [
+      {
+        "x": 1,
+        "sales": 3,
+        "costs": 40
+      },
+      {
+        "x": 2,
+        "sales": 30,
+        "costs": 55
+      },
+      {
+        "x": 3,
+        "sales": 300,
+        "costs": 70
+      }
+    ],
+    "changes": [
+      {
+        "month": "April",
+        "change": 120
+      },
+      {
+        "month": "May",
+        "change": -40
+      },
+      {
+        "month": "June",
+        "change": 60
+      }
+    ],
+    "rich2": [
+      {
+        "parts": [
+          {
+            "text": "under",
+            "underline": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "struck",
+            "strike": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "npm",
+            "code": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Esc",
+            "key": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "marked",
+            "mark": true,
+            "wash": "info"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "toned",
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "quote": true,
+        "parts": [
+          {
+            "text": "under"
+          }
+        ]
+      },
+      {
+        "rule": true
+      },
+      {
+        "code": "const a = 1;",
+        "language": "javascript"
+      }
+    ],
+    "events2": [
+      {
+        "id": "a",
+        "title": "Trade fair",
+        "start": "2026-06-01",
+        "end": "2026-06-02",
+        "allday": true
+      },
+      {
+        "id": "b",
+        "title": "Report",
+        "start": "2026-06-03T09:00",
+        "end": "2026-06-03T11:00",
+        "after": [
+          "a"
+        ]
+      }
+    ]
+  }
+}

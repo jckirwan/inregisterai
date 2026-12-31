@@ -90,7 +90,7 @@ describe('right to left', () => {
 
 describe('what the servers know', () => {
   test('the page routes come from the definition', () => {
-    expect(pageRoutes().sort()).toEqual(['/', '/atoms', '/demo/pricing', '/demo/signup', '/demo/team', '/how-it-works', '/starting-from-a-scan']);
+    expect(pageRoutes().sort()).toEqual(['/', '/atoms', '/atoms-more', '/demo/pricing', '/demo/signup', '/demo/team', '/how-it-works', '/starting-from-a-scan']);
   });
 
   test('a server-style site keeps one HTML file for each route', () => {

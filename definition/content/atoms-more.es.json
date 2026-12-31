@@ -1,0 +1,493 @@
+{
+  "g": {
+    "words": "Palabras en la página",
+    "press": "Cosas que se pulsan",
+    "fill": "Cosas que se rellenan",
+    "status": "Estado y avisos",
+    "pictures": "Imágenes y medios",
+    "layout": "Disposición"
+  },
+  "w": {
+    "save": "Guardar",
+    "more": "Más",
+    "name": "Nombre",
+    "one": "Uno",
+    "two": "Dos",
+    "three": "Tres",
+    "done": "Hecho",
+    "paused": "En pausa",
+    "aShortNoteAboutThe": "Una nota corta sobre la visita.",
+    "thisSentenceIsLongEnough": "Esta frase es lo bastante larga para ocupar más de una línea en una tarjeta estrecha, y así se ve cómo se parte.",
+    "notReadyYet": "Todavía no está listo.",
+    "chooseOne": "Elige una",
+    "heading": "heading",
+    "text": "text",
+    "new": "nuevos",
+    "link": "link",
+    "outsideLink": "outside-link",
+    "markedLine": "Línea marcada",
+    "added": "Añadida",
+    "removed": "Quitada",
+    "codeSample": "code-sample",
+    "npmRunBuild": "npm run build",
+    "inlineCode": "inline-code",
+    "line": "línea",
+    "highlight": "highlight",
+    "quote": "quote",
+    "search": "Buscar",
+    "key": "key",
+    "list": "list",
+    "termList": "term-list",
+    "divider": "divider",
+    "amount": "amount",
+    "notes": "Notas",
+    "lockedNotes": "Notas bloqueadas",
+    "reply": "Respuesta",
+    "writeAReply": "Escribe una respuesta.",
+    "richTextEditor": "rich-text-editor",
+    "button": "button",
+    "toggleButton": "toggle-button",
+    "checkbox": "checkbox",
+    "colour": "Color",
+    "plan": "Plan",
+    "rating": "Valoración",
+    "radio": "radio",
+    "switch": "switch",
+    "amountx": "Importe",
+    "code": "Código",
+    "day": "Día",
+    "startTime": "Hora de inicio",
+    "checkThisValue": "Revisa este valor.",
+    "joinCode": "Código de acceso",
+    "pairCode": "Código de enlace",
+    "year": "Año",
+    "password": "Contraseña",
+    "topics": "Temas",
+    "textField": "text-field",
+    "numberField": "number-field",
+    "textArea": "text-area",
+    "select": "select",
+    "ctrlK": "Ctrl K",
+    "option": "option",
+    "slider": "slider",
+    "week": "Semana",
+    "pickTheFirstDay": "Elige el primer día.",
+    "pickTheLastDay": "Elige el último día.",
+    "dayGrid": "day-grid",
+    "hue": "Tono",
+    "level": "Nivel",
+    "dial": "dial",
+    "dateField": "date-field",
+    "timeField": "time-field",
+    "emptyx": "vacío",
+    "yyyy": "aaaa",
+    "mm": "mm",
+    "dd": "dd",
+    "stay": "Estancia",
+    "from": "Desde",
+    "to": "Hasta",
+    "segmentField": "segment-field",
+    "chooseAFile": "Elegir un archivo",
+    "dropAFileHere": "Suelta un archivo aquí",
+    "photos": "Fotos",
+    "fileField": "file-field",
+    "colourField": "colour-field",
+    "saturationAndBrightness": "Saturación y brillo",
+    "opacity": "Opacidad",
+    "colourValue": "Valor del color",
+    "fillColour": "Color de relleno",
+    "lineColour": "Color de línea",
+    "colourPanel": "colour-panel",
+    "fieldLabel": "field-label",
+    "fieldHint": "field-hint",
+    "fieldError": "field-error",
+    "details": "Detalles",
+    "fieldGroup": "field-group",
+    "badge": "badge",
+    "tag": "tag",
+    "statusDot": "status-dot",
+    "progress": "progress",
+    "meter": "meter",
+    "busy": "busy",
+    "placeholder": "placeholder",
+    "linkToTheExampleSite": "Enlace al sitio de ejemplo",
+    "qrCode": "qr-code",
+    "anaRuiz": "Ana Ruiz",
+    "avatar": "avatar",
+    "icon": "icon",
+    "image": "image",
+    "filePreview": "file-preview",
+    "healthReport": "Informe de salud",
+    "embed": "embed",
+    "stack": "stack",
+    "row": "row",
+    "columns": "columns",
+    "container": "container",
+    "masonry": "masonry",
+    "activity": "Actividad",
+    "card": "card",
+    "layer": "layer",
+    "sections": "Secciones",
+    "region": "region",
+    "longNote": "Nota larga",
+    "scrollBox": "scroll-box",
+    "thisOneStaysOpen": "Esta queda abierta.",
+    "disclosure": "disclosure",
+    "openOverALightVeil": "Abrir sobre un velo claro",
+    "openWithNoBox": "Abrir sin caja",
+    "openBesideThePage": "Abrir junto a la página",
+    "openAGivingDrawer": "Abrir un cajón flexible",
+    "overlay": "overlay",
+    "groupedColumns": "Columnas agrupadas",
+    "rowsInLevels": "Filas por niveles",
+    "tickARowToTint": "Marca una fila para teñirla",
+    "headingsForAScreenReader": "Encabezados solo para lector de pantalla",
+    "table": "table",
+    "tintedWeek": "Semana teñida",
+    "timeline": "Línea de tiempo",
+    "fortnight": "Quincena",
+    "month": "Mes",
+    "schedule": "schedule",
+    "tickedFiles": "Archivos marcados",
+    "dataAsATree": "Datos en árbol",
+    "inColumns": "En columnas",
+    "chooseFromAList": "Elegir de una lista",
+    "altWithTheArrowsMoves": "Alt con las flechas mueve una fila.",
+    "moved": "Movido.",
+    "moveRows": "Mover filas",
+    "dataTree": "data-tree",
+    "sales": "Ventas",
+    "costs": "Costes",
+    "radar": "Radar",
+    "radialBars": "Barras radiales",
+    "funnel": "Embudo",
+    "pyramid": "Pirámide",
+    "boxesByShare": "Cajas por parte",
+    "waffle": "Cuadrícula de cien",
+    "flows": "Flujos",
+    "sunburst": "Rayos de sol",
+    "map": "Mapa",
+    "target": "Objetivo",
+    "withATargetLine": "Con una línea objetivo",
+    "zoomIn": "Acercar",
+    "zoomOut": "Alejar",
+    "earlier": "Antes",
+    "later": "Después",
+    "wideBarsWithRoomTo": "Barras anchas con zoom",
+    "cellsBySize": "Celdas por tamaño",
+    "plot": "plot",
+    "settings": "Ajustes",
+    "halfMarks": "Medias marcas",
+    "narrowTree": "Árbol estrecho",
+    "healthReportInABox": "Informe de salud en una caja",
+    "logScale": "Escala logarítmica",
+    "twoScales": "Dos escalas",
+    "shares": "Partes",
+    "smoothAndDashedLines": "Líneas suaves y discontinuas",
+    "fadedArea": "Área degradada",
+    "risesAndFalls": "Subidas y bajadas",
+    "styledReferenceLines": "Líneas de referencia con estilo",
+    "richText": "rich-text",
+    "allDayAndInOrder": "Todo el día y en orden",
+    "whatElseTheAtomsDraw": "Qué más dibujan los átomos",
+    "moreSettingsAndLooksAtom": "Más ajustes y aspectos, átomo por átomo. Cambia la marca o el idioma y cada uno lo sigue.",
+    "backToEveryAtom": "Volver a todos los átomos"
+  },
+  "d": {
+    "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
+    "codeWas": "const total = prices.reduce((sum, p) => sum + p);\nconsole.log(total);",
+    "terms": [
+      "nota",
+      "visita"
+    ],
+    "rich": [
+      {
+        "heading": 4,
+        "parts": [
+          {
+            "text": "Visita"
+          }
+        ]
+      },
+      {
+        "parts": [
+          {
+            "text": "Llega antes de las diez."
+          }
+        ]
+      }
+    ],
+    "notes": [
+      {
+        "date": "2026-06-09",
+        "label": "Lleno"
+      }
+    ],
+    "swatches": [
+      {
+        "value": "#336699",
+        "label": "Azul"
+      },
+      {
+        "value": "#993366",
+        "label": "Ciruela"
+      }
+    ],
+    "groupkeys": [
+      "Quién",
+      "Coste",
+      "Coste"
+    ],
+    "events": [
+      {
+        "id": "a",
+        "title": "Plan",
+        "start": "2026-06-01T09:00",
+        "end": "2026-06-01T10:30"
+      },
+      {
+        "id": "b",
+        "title": "Revisión",
+        "start": "2026-06-02T10:00",
+        "end": "2026-06-02T11:00"
+      }
+    ],
+    "tree": [
+      {
+        "label": "Diseño",
+        "items": [
+          {
+            "label": "Logotipos"
+          },
+          {
+            "label": "Colores"
+          }
+        ]
+      },
+      {
+        "label": "Notas"
+      }
+    ],
+    "object": {
+      "name": "Logotipos",
+      "count": 3
+    },
+    "rows": [
+      {
+        "month": "Abril",
+        "sales": 120,
+        "costs": 90,
+        "from": "Abril",
+        "to": "Norte"
+      },
+      {
+        "month": "Mayo",
+        "sales": 180,
+        "costs": 110,
+        "from": "Mayo",
+        "to": "Norte"
+      },
+      {
+        "month": "Junio",
+        "sales": 150,
+        "costs": 130,
+        "from": "Junio",
+        "to": "Norte"
+      }
+    ],
+    "sun": [
+      {
+        "name": "Casa",
+        "size": 8,
+        "parts": [
+          {
+            "name": "Cuartos",
+            "size": 5
+          },
+          {
+            "name": "Jardín",
+            "size": 3
+          }
+        ]
+      },
+      {
+        "name": "Trabajo",
+        "size": 4
+      }
+    ],
+    "areas": [
+      {
+        "name": "Oeste",
+        "value": 3,
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                0,
+                0
+              ],
+              [
+                1,
+                0
+              ],
+              [
+                1,
+                1
+              ],
+              [
+                0,
+                1
+              ],
+              [
+                0,
+                0
+              ]
+            ]
+          ]
+        }
+      },
+      {
+        "name": "Este",
+        "value": 7,
+        "area": {
+          "type": "Polygon",
+          "coordinates": [
+            [
+              [
+                1.2,
+                0
+              ],
+              [
+                2.2,
+                0
+              ],
+              [
+                2.2,
+                1
+              ],
+              [
+                1.2,
+                1
+              ],
+              [
+                1.2,
+                0
+              ]
+            ]
+          ]
+        }
+      }
+    ],
+    "points": [
+      {
+        "x": 1,
+        "sales": 3,
+        "costs": 40
+      },
+      {
+        "x": 2,
+        "sales": 30,
+        "costs": 55
+      },
+      {
+        "x": 3,
+        "sales": 300,
+        "costs": 70
+      }
+    ],
+    "changes": [
+      {
+        "month": "Abril",
+        "change": 120
+      },
+      {
+        "month": "Mayo",
+        "change": -40
+      },
+      {
+        "month": "Junio",
+        "change": 60
+      }
+    ],
+    "rich2": [
+      {
+        "parts": [
+          {
+            "text": "subrayado",
+            "underline": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "tachado",
+            "strike": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "npm",
+            "code": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "Esc",
+            "key": true
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "marcado",
+            "mark": true,
+            "wash": "info"
+          },
+          {
+            "text": " "
+          },
+          {
+            "text": "en color",
+            "tone": "accent"
+          }
+        ]
+      },
+      {
+        "quote": true,
+        "parts": [
+          {
+            "text": "subrayado"
+          }
+        ]
+      },
+      {
+        "rule": true
+      },
+      {
+        "code": "const a = 1;",
+        "language": "javascript"
+      }
+    ],
+    "events2": [
+      {
+        "id": "a",
+        "title": "Feria",
+        "start": "2026-06-01",
+        "end": "2026-06-02",
+        "allday": true
+      },
+      {
+        "id": "b",
+        "title": "Informe",
+        "start": "2026-06-03T09:00",
+        "end": "2026-06-03T11:00",
+        "after": [
+          "a"
+        ]
+      }
+    ]
+  }
+}

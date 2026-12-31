@@ -1,5 +1,6 @@
 {
   "title": "Every block an agent needs.",
+  "more": "More settings and looks",
   "lede": "An atom is the smallest thing on the page: one thing, doing one job, and the only kind with code. Every one is here with a live example, and when you switch the brand or the language, each one follows. There are three levels: atoms, blocks and pages. A block is made from atoms and other blocks, and a page from blocks and atoms, with a route. Each is a card in the registry, so an AI agent finds the smallest thing that already does the job. An atom can also have variants: a named look for that one atom, such as a quiet badge or a card with its own room. A variant only points at the brand's settings and steps, never at a colour or a size, so when you switch the brand, every variant follows.",
   "ledes": {
     "words": "The text that carries what the page has to say.",
