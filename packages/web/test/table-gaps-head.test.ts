@@ -12,10 +12,10 @@ afterAll(async () => {
   await pages?.close();
 });
 
-async function open(settings: Record<string, unknown>, cells: readonly string[]): Promise<Page> {
+async function open(settings: Record<string, unknown>, cells: readonly string[], groups: readonly string[] = []): Promise<Page> {
   const page = await pages.open();
   await page.evaluate(
-    ([given, words]) => {
+    ([given, words, over]) => {
       const table = document.createElement('ir-table');
       for (const [name, value] of Object.entries(given as Record<string, unknown>)) table.setAttribute(name, typeof value === 'string' ? value : JSON.stringify(value));
       const add = (slot: string, tag: string, attribute: string, word: string): void => {
@@ -24,6 +24,7 @@ async function open(settings: Record<string, unknown>, cells: readonly string[])
         block.dataset['irSlot'] = slot;
         table.append(block);
       };
+      for (const word of over as string[]) add('groups', 'ir-text', 'text', word);
       add('headers', 'ir-text', 'text', 'Name');
       add('headers', 'ir-text', 'text', 'Size');
       for (const word of words as string[]) {
@@ -32,7 +33,7 @@ async function open(settings: Record<string, unknown>, cells: readonly string[])
       }
       document.body.append(table);
     },
-    [{ caption: 'Files', ...settings }, cells] as const,
+    [{ caption: 'Files', ...settings }, cells, groups] as const,
   );
   return page;
 }
@@ -67,6 +68,22 @@ describe('a table', () => {
     const page = await open({ widths: 'share-3 share' }, ['One', '1']);
     const widths = await page.locator('col').evaluateAll(all => all.map(one => one.getAttribute('width')));
     expect(widths).toEqual(['75%', '25%']);
+    await page.close();
+  });
+
+  test('keys that are lists draw a row of groups for each, and the cells list the heads that name them (0218)', async () => {
+    const page = await open({ rowheader: 'true', groupkeys: [['2025', 'East'], ['2025', 'West']] }, ['One', '1'], ['2025', 'East', 'West']);
+    const rows = page.locator('thead tr');
+    expect(await rows.count()).toBe(3);
+    expect(await rows.nth(0).locator('th').evaluateAll(all => all.map(one => one.getAttribute('colspan')))).toEqual(['2']);
+    expect(await rows.nth(1).locator('th').count()).toBe(2);
+    const named = await page.locator('tbody td').evaluate(cell => (cell.getAttribute('headers') ?? '').split(' ').map(id => document.getElementById(id)?.localName));
+    // The group over all, the group over the column, the column head and the row head.
+    expect(named).toEqual(['th', 'th', 'th', 'th']);
+    expect((await new AxeBuilder({ page }).include('ir-table').analyze()).violations).toEqual([]);
+    await page.evaluate(() => document.querySelector('ir-table')!.setAttribute('groupkeys', '["a","a"]'));
+    expect(await rows.count()).toBe(2);
+    expect(await page.locator('tbody [headers]').count()).toBe(0);
     await page.close();
   });
 });

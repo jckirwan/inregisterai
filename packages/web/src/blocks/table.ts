@@ -36,6 +36,8 @@ const LINES = ['rows', 'columns', 'both', 'none'] as const;
 const BETWEEN = 'ir:[&:not(:last-child)]:border-e-(length:--rule-width)';
 /** A detail row is there only while its block is shown. A block that is hidden hides its row, with no script watching it. */
 const DETAIL = 'ir:[&:has(>td>[hidden])]:hidden';
+/** The most rows of groups over the column heads, so the work and the head stay small. */
+const MOST_GROUP_ROWS = 4;
 /** A group of columns is named over the middle of them. */
 const GROUP = 'ir:text-center';
 /** The foot's rule is above it, so it is told apart from the rows. */
@@ -126,7 +128,8 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * `headunseen` reads the column heads aloud and does not draw them, `headrule: none` leaves out the rule under them,
  * `headmarks` puts a short mark between them, and `edge` rules the outside of the table. `stretch` lists the columns whose
  * blocks take the whole cell. `tintticked` tints a row whose tick box is ticked. `groupkeys`, one for each column, names the
- * groups over the heads from data. `levels`, one for each row, draws them as a tree, opened from a button in the `treecolumn`.
+ * groups over the heads from data; a list as a key gives a row of groups for each name in it, and the cells then list the
+ * heads that name them in `headers`. `levels`, one for each row, draws them as a tree, opened from a button in the `treecolumn`.
  * In `widths`, `share` to `share-6` divide the width by their parts.
  * `minwidth` is a step of the frame scale, the least width of the rows: under it the table scrolls sideways and its columns do not get narrower.
  * `stickycolumns`, 1 or 2, keeps the first columns at the start as the table scrolls sideways, such as a column of names, with
@@ -228,22 +231,104 @@ export class IrTable extends IrBlock {
     }
   }
 
-  /** The groups over the heads: as written, or worked out from one key for each column, with keys side by side that match as one. */
-  #groupsOver(): readonly string[] {
+  /**
+   * The rows of groups over the heads, the top one first: as written, or worked out from the keys, one for each column. A key
+   * may be a list, one name for each row. Keys side by side that match, and match in every row above, are one group.
+   */
+  #groupsOver(): readonly (readonly string[])[] {
     const written = (this.getAttribute('groupspans') ?? '').split(/\s+/).filter(entry => entry !== '');
     const keys = this.groupkeys;
-    if (written.length > 0 || !Array.isArray(keys)) return written;
+    if (written.length > 0) return [written];
+    if (!Array.isArray(keys)) return [];
     const names = (keys as readonly unknown[]).map(key => {
-      const value = typeof key === 'object' && key !== null ? (key as { group?: unknown }).group : key;
-      return typeof value === 'string' || typeof value === 'number' ? String(value) : '';
+      const value = typeof key === 'object' && key !== null && !Array.isArray(key) ? (key as { group?: unknown }).group : key;
+      return (Array.isArray(value) ? (value as readonly unknown[]) : [value]).slice(0, MOST_GROUP_ROWS).map(one => (typeof one === 'string' || typeof one === 'number' ? String(one) : ''));
     });
-    const out: string[] = [];
-    names.forEach((name, at) => {
-      if (name !== '' && name === names[at - 1]) out[out.length - 1] = String(Number(out[out.length - 1]) + 1);
-      else out.push(name === '' ? '-' : '1');
+    const deep = names.reduce((most, column) => Math.max(most, column.length), 0);
+    return Array.from({ length: deep }, (_, row) => {
+      const out: string[] = [];
+      names.forEach((column, at) => {
+        const name = column[row] ?? '';
+        const before = names[at - 1];
+        if (name !== '' && before !== undefined && column.slice(0, row + 1).every((one, index) => one === before[index])) out[out.length - 1] = String(Number(out[out.length - 1]) + 1);
+        else out.push(name === '' ? '-' : '1');
+      });
+      return out;
     });
-    return out;
   }
+
+  /** How many row headers have been given an id, so none is given twice. */
+  #named = 0;
+
+  /**
+   * With two or more rows of groups, each column head and body cell lists the heads that name it, in `headers` (0218): a
+   * screen reader cannot always tell that from where they stand. With one row or none, `scope` says it and nothing is added.
+   */
+  #headers(columns: number, over: readonly (readonly string[])[], heading: number): void {
+    const many = over.length > 1;
+    if (!many && !this.#listedHeads) return;
+    this.#listedHeads = many;
+    const header = this.#header as HTMLTableSectionElement;
+    /** For each column, the ids of the heads over it, the top one first. */
+    const above: string[][] = Array.from({ length: columns }, () => []);
+    over.forEach((entries, row) => {
+      let at = 0;
+      entries.forEach((entry, index) => {
+        const cell = header.children[row]?.children[index];
+        const wide = Math.max(1, Number(entry) || 1);
+        if (cell !== undefined) {
+          if (many && cell.localName === 'th') {
+            write(cell, 'id', `${this.#own}-group-${row}-${index}`);
+            listed(cell, above[at] ?? []);
+            for (let column = at; column < Math.min(columns, at + wide); column += 1) above[column]?.push(`${this.#own}-group-${row}-${index}`);
+          } else {
+            cell.removeAttribute('id');
+            cell.removeAttribute('headers');
+          }
+        }
+        at += wide;
+      });
+    });
+    [...(header.lastElementChild?.children ?? [])].forEach((cell, column) => {
+      if (many) {
+        write(cell, 'id', `${this.#own}-column-${column}`);
+        listed(cell, above[column] ?? []);
+        above[column]?.push(`${this.#own}-column-${column}`);
+      } else {
+        cell.removeAttribute('id');
+        cell.removeAttribute('headers');
+      }
+    });
+    for (const section of [this.#body, this.#footer]) {
+      // How many more rows each column is covered for by a cell from above.
+      const covered = new Array<number>(columns).fill(0);
+      for (const row of section?.children ?? []) {
+        if (row.hasAttribute('data-ir-detail')) continue;
+        let name = '';
+        if (many && heading >= 0) {
+          const head = [...row.children].find(cell => cell.getAttribute('scope') === 'row');
+          if (head !== undefined) {
+            name = head.getAttribute('id') ?? '';
+            if (!name.startsWith(`${this.#own}-row-`)) head.setAttribute('id', (name = `${this.#own}-row-${(this.#named += 1)}`));
+          }
+        }
+        let at = 0;
+        for (const cell of row.children) {
+          while ((covered[at] ?? 0) > 0) at += 1;
+          const across = Number(cell.getAttribute('colspan') ?? 1);
+          covered.fill(Number(cell.getAttribute('rowspan') ?? 1), at, at + across);
+          const ids = many ? [...new Set(above.slice(at, at + across).flat())] : [];
+          if (cell.getAttribute('scope') !== 'row' && name !== '') ids.push(name);
+          listed(cell, ids);
+          at += across;
+        }
+        for (let column = 0; column < columns; column += 1) if ((covered[column] as number) > 0) covered[column] = (covered[column] as number) - 1;
+      }
+    }
+  }
+
+  /** Whether the cells list their heads, so the lists are taken off when the rows of groups go. */
+  #listedHeads = false;
 
   /**
    * Draws the rows as a tree (0205): each row's cell in the tree column stands in by its level, a row with rows under it says on
@@ -614,6 +699,8 @@ export class IrTable extends IrBlock {
       const under = row.nextElementSibling as HTMLTableRowElement | null;
       if (under?.hasAttribute('data-ir-detail') === true) this.#details.set(row, under);
     }
+    // A server's row headers may hold ids counted from 1, so new ones are counted on from the rows it drew.
+    this.#named = rows.length;
     this.#rows = new Map(rows.flatMap(row => (row.firstElementChild?.firstElementChild ? [[row.firstElementChild.firstElementChild, row] as const] : [])));
     this.#order = rows;
     // Each cell holds its own blocks, floats and all. The empty cells that fill out a short row hold none.
@@ -621,7 +708,8 @@ export class IrTable extends IrBlock {
     // By their children: a server's document has no list of rows or of cells.
     const top = this.#header?.children ?? [];
     this.#heads = inside(top[top.length - 1]?.children ?? []);
-    this.#groups = top.length > 1 ? inside(top[0]?.children ?? []) : [];
+    this.#groups = inside([...top].slice(0, -1).flatMap(row => [...row.children]));
+    this.#listedHeads = top.length > 2;
     this.#cells = inside(all.flatMap(row => [...row.children]));
     this.#foot = inside([...(this.#footer?.children ?? [])].flatMap(row => [...row.children]));
     // The list of spans reaches the table after it wakes, so until then they are read from what was drawn, and no cell moves.
@@ -717,12 +805,11 @@ export class IrTable extends IrBlock {
     const columns = this.#heads.length;
 
     const header = (this.#header ??= document.createElement('thead'));
-    // The groups of columns have a row of their own over the column heads, which are always the last row.
+    // The groups of columns have rows of their own over the column heads, which are always the last row.
     const over = this.#groupsOver();
     const top = header.lastElementChild ?? header.appendChild(document.createElement('tr'));
-    let above = header.children.length > 1 ? header.firstElementChild : null;
-    if (over.length === 0) above?.remove();
-    else above ??= header.insertBefore(document.createElement('tr'), top);
+    while (header.children.length - 1 > over.length) header.firstElementChild?.remove();
+    while (header.children.length - 1 < over.length) header.insertBefore(document.createElement('tr'), header.firstElementChild);
     // With no room of the use's own, a head takes the brand's, so it may be tighter than the cells under it.
     const headRoom = room.replace(CELL_BLOCK, 'ir:py-(--table-head-padding-block)');
     const chosen = this.choice('headlook', ['plain', 'muted'] as const, 'plain') === 'muted' ? MUTED_HEAD : HEAD;
@@ -740,9 +827,10 @@ export class IrTable extends IrBlock {
       hold(cell, head);
     });
     while (top.children.length > columns) top.lastElementChild?.remove();
-    if (over.length > 0 && above !== null) {
-      let group = 0;
-      over.forEach((entry, index) => {
+    let group = 0;
+    over.forEach((entries, line) => {
+      const above = header.children[line] as HTMLElement;
+      entries.forEach((entry, index) => {
         // "-" is one column with no group, left empty over its head.
         const wide = Number(entry);
         const tag = wide >= 1 ? 'th' : 'td';
@@ -758,8 +846,8 @@ export class IrTable extends IrBlock {
         write(cell, 'class', unseen ? UNSEEN_HEAD : tag === 'th' ? `${headLook} ${grid ? '' : `ir:align-(--table-head-align) ${headRoom}`} ${GROUP}` : '');
         hold(cell, tag === 'th' ? this.#groups[group++] : []);
       });
-      while (above.children.length > over.length) above.lastElementChild?.remove();
-    }
+      while (above.children.length > entries.length) above.lastElementChild?.remove();
+    });
 
     // Each row is kept by its first block, so rows that stay keep their <tr> and <td>, however rows before them change (0074).
     // The column that heads each row, from 0, or none.
@@ -836,6 +924,7 @@ export class IrTable extends IrBlock {
       }
     }
     this.#footing(columns, heading, [...this.#listed('numeric')], room);
+    this.#headers(columns, over, heading);
     this.#rows = rows;
     this.#order = order;
     this.#tree();
@@ -923,6 +1012,12 @@ function cellAt(row: HTMLTableRowElement, index: number, header: boolean): Eleme
 function span(cell: Element, name: 'colspan' | 'rowspan', wide: number): void {
   if (wide > 1) write(cell, name, String(wide));
   else cell.removeAttribute(name);
+}
+
+/** Says which heads name a cell, or nothing when none are listed. */
+function listed(cell: Element, ids: readonly string[]): void {
+  if (ids.length > 0) write(cell, 'headers', ids.join(' '));
+  else cell.removeAttribute('headers');
 }
 
 /** Sets an attribute only when it says something new. */

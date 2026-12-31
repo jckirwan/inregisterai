@@ -2712,5 +2712,104 @@
         "gives": [{ "key": "1", "kind": "added", "text": "new", "parts": [{ "text": "new", "changed": false }] }]
       }
     ]
+  },
+  "grouped-levels": {
+    "purpose": "A list grouped by up to four fields, as one flat list in the order a tree is drawn: a row for each group, one level for each field, and under the last level its items. Every row has a key and its level, so the same list repeats a table's cells and is its levels. A group row has the group's name as its label, the number of items under it as its count, and each total under the field's own name. An item keeps its fields, with the field named by leaf as its label. Groups come in the order they are first met, so sort the list first; items with no value are one group with an empty name, last.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "by": { "description": "The field to group by, or a list of up to four, the outermost first." },
+        "total": {
+          "description": "A number field to add up for each group, or a list of up to twelve. None may be named key, level, label, count or open."
+        },
+        "leaf": {
+          "type": "string",
+          "format": "field-of-value",
+          "description": "The field of an item that labels its row."
+        },
+        "leaves": { "type": "boolean", "description": "False gives the group rows alone, as a summary." },
+        "open": { "type": "number", "description": "How many levels start open. All of them when left out." }
+      },
+      "required": ["by"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "key": "a", "region": "East", "sales": 2, "who": "Ann" },
+          { "key": "b", "region": "West", "sales": 3, "who": "Bo" },
+          { "key": "c", "region": "East", "sales": 4, "who": "Cy" }
+        ],
+        "args": { "by": "region", "total": "sales", "leaf": "who" },
+        "gives": [
+          { "key": "/East", "level": 1, "label": "East", "count": 2, "sales": 6 },
+          { "key": "a", "region": "East", "sales": 2, "who": "Ann", "level": 2, "label": "Ann" },
+          { "key": "c", "region": "East", "sales": 4, "who": "Cy", "level": 2, "label": "Cy" },
+          { "key": "/West", "level": 1, "label": "West", "count": 1, "sales": 3 },
+          { "key": "b", "region": "West", "sales": 3, "who": "Bo", "level": 2, "label": "Bo" }
+        ]
+      },
+      {
+        "value": [{ "year": "2025", "half": "first", "n": 1 }, { "year": "2025", "half": "second", "n": 2 }],
+        "args": { "by": ["year", "half"], "total": ["n"], "leaves": false, "open": 0 },
+        "gives": [
+          { "key": "/2025", "level": 1, "label": "2025", "count": 2, "n": 3, "open": false },
+          { "key": "/2025/first", "level": 2, "label": "first", "count": 1, "n": 1 },
+          { "key": "/2025/second", "level": 2, "label": "second", "count": 1, "n": 2 }
+        ]
+      },
+      { "value": null, "args": { "by": "region" }, "gives": [] }
+    ]
+  },
+  "column-groups": {
+    "purpose": "The groups over a table's columns, from up to four fields of each column: a run is the columns side by side that share that field and every field before it. Runs come row by row, the top row first, each with a key, its level, its label and its span, which is the order the table's groups slot takes its blocks in. With part keys, each column's names instead, for the table's groupkeys. Sort the columns so those that belong together are side by side.",
+    "value": "array",
+    "takes": {
+      "type": "object",
+      "properties": {
+        "by": { "description": "The field to group by, or a list of up to four, the top row first." },
+        "part": {
+          "type": "string",
+          "enum": ["runs", "keys"],
+          "description": "Runs, the default, or each column's names."
+        }
+      },
+      "required": ["by"]
+    },
+    "returns": "array",
+    "cases": [
+      {
+        "value": [
+          { "year": "2025", "area": "East" },
+          { "year": "2025", "area": "West" },
+          { "year": "2026", "area": "West" }
+        ],
+        "args": { "by": ["year", "area"] },
+        "gives": [
+          { "key": "1-1", "level": 1, "label": "2025", "span": 2 },
+          { "key": "1-3", "level": 1, "label": "2026", "span": 1 },
+          { "key": "2-1", "level": 2, "label": "East", "span": 1 },
+          { "key": "2-2", "level": 2, "label": "West", "span": 1 },
+          { "key": "2-3", "level": 2, "label": "West", "span": 1 }
+        ]
+      },
+      {
+        "value": [{ "year": "2025", "area": "East" }],
+        "args": { "by": ["year", "area"], "part": "keys" },
+        "gives": [["2025", "East"]]
+      }
+    ]
+  },
+  "first-unread": {
+    "purpose": "The key of the first of the last so many items of a list, such as the first message not yet read, to put a marker before. Empty when the count is nothing, so no marker shows.",
+    "value": "array",
+    "takes": { "count": { "type": "number", "description": "How many items at the end are unread." } },
+    "returns": "string",
+    "cases": [
+      { "value": [{ "key": "a" }, { "key": "b" }, { "key": "c" }], "args": { "count": 2 }, "gives": "b" },
+      { "value": [{ "key": "a" }], "args": { "count": 0 }, "gives": "" },
+      { "value": [{ "key": "a" }], "args": { "count": 5 }, "gives": "a" }
+    ]
   }
 }
