@@ -658,7 +658,10 @@ const SHAPE_FIELDS = ['takes', 'returns', 'shape'] as const;
  */
 function mapActionValues(item: JsonObject, turn: (value: Json) => Json): JsonObject {
   const result: JsonObject = { ...item };
-  if (isObject(item['sets'])) result['sets'] = Object.fromEntries(Object.entries(item['sets']).map(([path, value]) => [path, turn(value)]));
+  for (const part of ['sets', 'before', 'failed']) {
+    const writes = item[part];
+    if (isObject(writes)) result[part] = Object.fromEntries(Object.entries(writes).map(([path, value]) => [path, turn(value)]));
+  }
   if (Array.isArray(item['runs'])) {
     result['runs'] = item['runs'].map(run => (isObject(run) && isObject(run['with']) ? { ...run, with: Object.fromEntries(Object.entries(run['with']).map(([name, value]) => [name, turn(value)])) } : run));
   }

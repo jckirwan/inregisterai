@@ -5,6 +5,7 @@ import type { Problem } from './problem.ts';
 import { withoutComments } from './registry.ts';
 import { allCards } from './walk.ts';
 import { closestIn, ownerOf } from './lookup.ts';
+import { writtenPaths } from '../../web/src/contract/store.ts';
 
 /**
  * Owners of state (area 6, Contract).
@@ -244,7 +245,7 @@ function checkOtherState(definition: Definition, out: Problem[]): void {
   for (const owner of Object.values(definition.owners)) for (const name of Object.keys(owner.slices)) slices[name] ??= owner;
   for (const owner of Object.values(definition.owners)) {
     for (const [name, action] of Object.entries(owner.actions)) {
-      for (const path of Object.keys(action.sets ?? {})) {
+      for (const path of writtenPaths(action)) {
         const found = sliceOfPath(slices, path);
         const holder = found === undefined ? undefined : ownValue(slices, found.slice);
         if (holder === undefined || holder.name === owner.name) continue;

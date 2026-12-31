@@ -1,7 +1,16 @@
-import type { Sent } from '../contract/fields.ts';
+import { controlsOf } from '../contract/controls.ts';
+import { valuesOf, type Sent } from '../contract/fields.ts';
 import { IrBlock, reflect } from './base.ts';
 import { IrButton } from './button.ts';
 import { blockTag } from './register.ts';
+
+/** What a field asks for when what it holds is secret. */
+const SECRET = /password|one-time-code|\bcc-/;
+
+/** What the form's fields hold, by name, for the page to keep or show (0211). A password is never among them. */
+function typedIn(form: HTMLFormElement): Readonly<Record<string, string>> {
+  return valuesOf(controlsOf(form).filter(control => control.name !== '' && control.type !== 'password' && !SECRET.test(control.getAttribute('autocomplete') ?? '')));
+}
 
 /** Asks the block round a control to show how it started. Only fields and tick boxes know how. */
 function startAgain(control: Element): void {
@@ -12,7 +21,8 @@ function startAgain(control: Element): void {
 }
 
 /**
- * `ir-form`: gathers fields and sends them. Slot: `body` (its children). Event: `submit`.
+ * `ir-form`: gathers fields and sends them. Slot: `body` (its children). Event: `submit`, with `values`: what
+ * each named field holds, but for a password.
  *
  * With `name` the form has that name, so controls elsewhere on the page can join it. A button that `resets` puts every field
  * back to how it started and raises `reset`.
@@ -46,7 +56,7 @@ export class IrForm extends IrBlock {
       if (this.#running) return;
       // Its button is read with the fields, which may be after a wait.
       (form as Sent).irSubmitter = (event as SubmitEvent).submitter;
-      const run = this.raiseAndWait('submit', {});
+      const run = this.raiseAndWait('submit', { values: typedIn(form) });
       if (run === undefined) return;
       this.#running = true;
       void run.then(() => {

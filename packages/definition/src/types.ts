@@ -1191,6 +1191,13 @@ export interface Action {
    * `{ "$change": fields }` changes the one with that key, and `{ "$drop": key }` takes it out.
    */
   readonly sets?: Readonly<Record<string, unknown>>;
+  /**
+   * List edits made as the action's call is sent, before the site answers, such as a `$put` of a waiting note or of a message
+   * as sent (0211). Only `$put`, `$change` and `$drop`, only with a `call`, and read from `args.` alone.
+   */
+  readonly before?: Readonly<Record<string, unknown>>;
+  /** List edits made when the action's call fails or is withdrawn, such as a `$change` that says so, on the same terms. */
+  readonly failed?: Readonly<Record<string, unknown>>;
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */
   readonly invalidates?: readonly string[];
   /**

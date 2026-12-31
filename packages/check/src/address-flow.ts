@@ -1,6 +1,7 @@
 import { SHIPPED_HELPERS, stepsProblem, addressFields, isActionRef, isBind, isPage, ownValue, raisedIn, schemaAt, stepsOf } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 import { ownerOf } from './lookup.ts';
+import { writesOf } from '../../web/src/contract/store.ts';
 
 /**
  * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661), and which
@@ -692,7 +693,7 @@ export function traceValues(definition: Definition): Trace {
         const asked = union(places.read(`args ${name}`, ''), places.read(`asked ${name}`, ''));
         const answer = answerOf(action.call, action.call === undefined ? 'what a call answered' : `what "${action.call}" answered`, asked);
         const env: Env = { vars: {}, action: { name, answer } };
-        for (const [path, value] of Object.entries(action.sets ?? {})) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
+        for (const [path, value] of writesOf(action)) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
         for (const run of action.runs ?? []) for (const [arg, value] of Object.entries(run.with ?? {})) places.write(`args ${run.action}`, arg, valueOf(value, env));
       }
       for (const card of Object.values(definition.entries)) {

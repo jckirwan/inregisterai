@@ -1,3 +1,4 @@
+import { writesOf, writtenPaths } from './store.ts';
 /**
  * What a definition from a registry shuts until a build (0060, 0124). A page is checked against the contract that comes
  * with it, and a site may draw that page over another contract: what it was built with. Where the two differ about what is
@@ -57,7 +58,7 @@ export function shutBy(held: Holding, offered: Pick<WebContract, 'state' | 'acti
   const writes = (kind: (path: string) => boolean, action: Action | undefined, seen: Set<Action> = new Set()): boolean => {
     if (action === undefined || seen.has(action)) return false;
     seen.add(action);
-    return Object.keys(action.sets ?? {}).some(kind) || (action.runs ?? []).some(run => writes(kind, ownValue(held.actions, run.action), seen));
+    return writtenPaths(action).some(kind) || (action.runs ?? []).some(run => writes(kind, ownValue(held.actions, run.action), seen));
   };
   const addressed = (path: string): boolean => inAddress(held.state, path);
   // The door has judged every input the offered action writes to public state: a page that gives a visitor's value there is
@@ -67,13 +68,13 @@ export function shutBy(held: Holding, offered: Pick<WebContract, 'state' | 'acti
     const is = ownValue(offered.actions, name);
     // A name the registry no longer has cannot be on a page it sends.
     if (is === undefined) return false;
-    const inputsTo = (kind: (path: string) => boolean): ReadonlySet<string> => new Set(Object.entries(is.sets ?? {}).flatMap(([path, value]) => (kind(path) ? inputsOf(value) : [])));
+    const inputsTo = (kind: (path: string) => boolean): ReadonlySet<string> => new Set(writesOf(is).flatMap(([path, value]) => (kind(path) ? inputsOf(value) : [])));
     const offeredRuns = new Set((is.runs ?? []).map(run => stableText(run)));
     /** Does this build write an input to a place of this kind, itself or through what it runs, that is not among those judged? A run the registry has too is judged with the action it runs. */
     const strays = (kind: (path: string) => boolean, judged: ReadonlySet<string>): boolean => {
       const unjudged = (value: unknown): boolean => inputsOf(value).some(input => !judged.has(input));
       return (
-        Object.entries(was.sets ?? {}).some(([path, value]) => kind(path) && unjudged(value)) ||
+        writesOf(was).some(([path, value]) => kind(path) && unjudged(value)) ||
         (was.runs ?? []).some(run => !offeredRuns.has(stableText(run)) && unjudged(run) && writes(kind, ownValue(held.actions, run.action)))
       );
     };
