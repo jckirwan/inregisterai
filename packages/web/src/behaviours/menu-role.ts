@@ -62,6 +62,31 @@ export const behaviour: Behaviour = {
         item.control.click();
       }
     };
+    // With hover, a mouse that rests on a row of a submenu opens it, and one that rests on another row puts it away. A press
+    // and the arrow keys do the same, so nothing is reached only by resting.
+    let hover = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let resting: Item | undefined;
+    const still = (): void => {
+      clearTimeout(timer);
+      resting = undefined;
+    };
+    const onOver = (event: PointerEvent): void => {
+      if (!hover || event.pointerType !== 'mouse') return;
+      const item = itemOf(event.target);
+      if (item === resting) return;
+      still();
+      if (item === undefined) return;
+      resting = item;
+      timer = setTimeout(() => {
+        for (const other of choicesOf(context)) {
+          if (opensMenu(other.control) && other.element !== item.element && other.control.getAttribute('aria-expanded') === 'true') other.control.click();
+        }
+        if (opensMenu(item.control) && item.control.getAttribute('aria-expanded') !== 'true') item.control.click();
+      }, context.time('tip-wait', 300));
+    };
+    element.addEventListener('pointerover', onOver);
+    element.addEventListener('pointerleave', still);
     element.addEventListener('press', onPress);
     element.addEventListener('keydown', onKey);
     element.addEventListener('click', onClick);
@@ -85,9 +110,13 @@ export const behaviour: Behaviour = {
       update(reads) {
         by = reads['by'];
         keepopen = truth(reads['keepopen']);
+        hover = truth(reads['hover']);
         dress(by);
       },
       detach() {
+        still();
+        element.removeEventListener('pointerover', onOver);
+        element.removeEventListener('pointerleave', still);
         element.removeEventListener('press', onPress);
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('click', onClick);

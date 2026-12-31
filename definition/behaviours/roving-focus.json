@@ -1,19 +1,20 @@
 {
   "name": "roving-focus",
   "kind": "behaviour",
-  "purpose": "Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed.",
+  "purpose": "Makes the items of the atom one stop for the Tab key. The arrow keys move between them, Home and End go to the first and the last, Page Up and Page Down move by ten, and the ends wrap round. Left and Right turn round in a language read right to left. When the item holding the stop goes from the list, the one beside it takes it. A disabled item is not skipped: it takes focus as any other does, is read as disabled with its reason, and cannot be pressed.",
   "aliases": ["arrow-keys", "roving-tabindex", "keyboard-navigation"],
   "targets": { "web": "../../packages/web/src/behaviours/roving-focus.ts" },
   "items": true,
   "reads": {
     "current": { "type": "string", "description": "The key of the item that holds the stop. Left out or not found, the first." },
     "orientation": { "type": "string", "enum": ["horizontal", "vertical", "both"], "description": "Which arrow keys move. Left out, horizontal." },
+    "silent": { "type": "boolean", "description": "With true moving raises nothing, so a set of tabs that would choose on the move chooses only on a press, Enter or Space." },
     "wrap": { "type": "boolean", "description": "Whether moving past an end goes round to the other. Left out, it does." }
   },
   "raises": { "move": { "key": "string", "index": "number" } },
   "aria": { "items": ["tabindex"] },
   "focus": "To the item the arrow key, Home or End points at.",
-  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
+  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "PageUp", "PageDown"],
   "wcag": [
     { "criterion": "2.1.1", "name": "Keyboard", "how": "Every item is reached with the arrow keys, Home and End." },
     { "criterion": "2.4.3", "name": "Focus Order", "how": "The set is one stop in the Tab key's path, so a person passes it with one press." }

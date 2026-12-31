@@ -1968,10 +1968,38 @@ input[type='range'][data-ir-disabled] {
     letter-spacing: var(--tracking-normal) !important;
     text-transform: none !important;
     text-decoration-line: none !important;
-    color: var(--color-text) !important;
     box-shadow: none !important;
     &:is(:hover, :focus-visible) {
       background-color: var(--highlight-surface) !important;
+    }
+  }
+  /* A row with a tone of its own, such as a delete in danger, keeps it. */
+  & button:where(:not([class*='ir-tone-'])) {
+    color: var(--color-text) !important;
+  }
+  & [data-ir-hint='words'] {
+    color: var(--color-muted);
+  }
+}
+
+/* The ticks of a menu drawn bare (0176): no box and no circle, only the mark when ticked. The row still says ticked. */
+@utility ir-menu-ticks {
+  & :is(ir-checkbox, ir-radio) input {
+    appearance: none !important;
+    position: relative;
+    border: 0 !important;
+    background: none !important;
+    &:checked::after {
+      content: "";
+      position: absolute;
+      inset-block-start: 15%;
+      inset-inline-start: 35%;
+      inline-size: 30%;
+      block-size: 55%;
+      border-style: solid;
+      border-width: 0 0.15em 0.15em 0;
+      border-color: var(--color-text);
+      rotate: 45deg;
     }
   }
 }

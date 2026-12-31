@@ -87,3 +87,87 @@ describe('focus-restore gives focus back', () => {
     await page.close();
   }, 30_000);
 });
+
+const shown = (page: Page, words: string): Promise<boolean> => page.getByText(words, { exact: true }).isVisible();
+const colourOf = (page: Page, words: string): Promise<string> => page.getByRole('menuitem', { name: words }).evaluate(element => getComputedStyle(element).color);
+
+describe('a menu row', () => {
+  test('keeps its tone, has its hint at the far end, and stays one menu item', async () => {
+    const page = await open();
+    await enter(page, 'Actions');
+    expect(await colourOf(page, 'Delete Gone for good')).not.toBe(await colourOf(page, 'Copy Ctrl C'));
+    const row = await page.getByRole('menuitem', { name: 'Copy Ctrl C' }).boundingBox();
+    const hint = await page.getByText('Ctrl C', { exact: true }).boundingBox();
+    expect((row?.x ?? 0) + (row?.width ?? 0) - ((hint?.x ?? 0) + (hint?.width ?? 0))).toBeLessThan(24);
+    expect(await page.getByRole('menuitem', { name: 'Export' }).getAttribute('aria-disabled')).toBe('true');
+    expect(await shown(page, 'Save first')).toBe(true);
+    const seen: string[] = [];
+    for (let at = 0; at < 5; at += 1) {
+      seen.push(await focused(page));
+      await page.keyboard.press('ArrowDown');
+    }
+    expect(seen.map(one => one.slice(0, 4))).toEqual(['Copy', 'Dele', 'Expo', 'grid', 'More']);
+    await page.keyboard.press('PageDown');
+    expect(await focused(page)).toBe('More');
+    await page.keyboard.press('PageUp');
+    expect(await focused(page)).toContain('Copy');
+    const box = page.getByRole('menuitemcheckbox', { name: 'Grid' });
+    expect(await box.evaluate(input => getComputedStyle(input).borderTopWidth)).toBe('0px');
+    await page.close();
+  }, 30_000);
+
+  test('resting the pointer opens a submenu, and resting on another row puts it away', async () => {
+    const page = await open();
+    await named(page, 'Actions').click();
+    await page.getByRole('menuitem', { name: 'More' }).hover();
+    await page.waitForTimeout(700);
+    expect(await shown(page, 'Deep')).toBe(true);
+    await page.getByRole('menuitem', { name: 'Copy Ctrl C' }).hover();
+    await page.waitForTimeout(700);
+    expect(await shown(page, 'Deep')).toBe(false);
+    expect(await shown(page, 'Grid')).toBe(true);
+    await page.close();
+  }, 30_000);
+});
+
+test('with one menu of a bar open, hovering another switches to it', async () => {
+  const page = await open();
+  await page.getByRole('menuitem', { name: 'File' }).hover();
+  await page.waitForTimeout(500);
+  expect(await shown(page, 'New file')).toBe(false);
+  await page.getByRole('menuitem', { name: 'File' }).click();
+  await rest(page);
+  await page.getByRole('menuitem', { name: 'Edit' }).hover();
+  await rest(page);
+  expect([await shown(page, 'New file'), await shown(page, 'Undo')]).toEqual([false, true]);
+  await page.close();
+}, 30_000);
+
+test('a menu that opens on focus shows its list and leaves focus on the button', async () => {
+  const page = await open();
+  await named(page, 'On focus').focus();
+  await page.keyboard.press('Shift+Tab');
+  await page.keyboard.press('Tab');
+  await rest(page);
+  expect([await focused(page), await shown(page, 'Inside focus')]).toEqual(['On focus', true]);
+  await page.keyboard.press('ArrowDown');
+  await rest(page);
+  expect(await focused(page)).toBe('Inside focus');
+  await page.keyboard.press('Escape');
+  await rest(page);
+  expect([await focused(page), await shown(page, 'Inside focus')]).toEqual(['On focus', false]);
+  await page.close();
+}, 30_000);
+
+test('tabs that choose on a press only move focus with the arrows', async () => {
+  const page = await open();
+  await page.getByRole('tab', { name: 'One' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await rest(page);
+  expect(await focused(page)).toBe('Two');
+  expect(await page.getByRole('tab', { name: 'One' }).getAttribute('aria-selected')).toBe('true');
+  await page.keyboard.press('Enter');
+  await rest(page);
+  expect(await page.getByRole('tab', { name: 'Two' }).getAttribute('aria-selected')).toBe('true');
+  await page.close();
+}, 30_000);

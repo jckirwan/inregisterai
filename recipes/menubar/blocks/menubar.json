@@ -6,6 +6,10 @@
   "aliases": ["menu-bar", "application-menu", "file-menu-bar"],
   "props": {
     "gap?": "scale:space per screen",
+    "hover?": {
+      "type": "boolean",
+      "description": "With true, and one menu open, a mouse over another menu's button carries the open menu to it."
+    },
     "look?": {
       "enum": ["plain", "bar"],
       "description": "How the bar is drawn. Plain is a row of menus. Bar holds them in one edge, as an editor's menu bar does. The default is plain."
@@ -26,7 +30,7 @@
         "look": { "@props.look": "match", "to": "bar", "then": "bar", "else": "none" },
         "gap": { "@props.gap": "or", "else": 1 },
         "narrow": "wrap",
-        "behaviours": [{ "menubar-role": { "label": "@text.label" } }],
+        "behaviours": [{ "menubar-role": { "label": "@text.label", "hover": "@props.hover" } }],
         "children": [{ "outlet": "menus" }]
       }
     }

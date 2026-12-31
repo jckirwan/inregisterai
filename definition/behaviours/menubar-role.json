@@ -11,6 +11,10 @@
   },
   "items": true,
   "reads": {
+    "hover": {
+      "type": "boolean",
+      "description": "With true, and one menu of the bar open, a mouse over another button carries the open menu to it. Press and the arrow keys work as before."
+    },
     "label": {
       "type": "string",
       "description": "What a screen reader calls the bar, such as \"Editor\". Give label or labelledby."

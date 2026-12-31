@@ -1,4 +1,4 @@
-import { choicesOf, partAt, setAttr, text, type Behaviour, type Item } from './behaviour.ts';
+import { choicesOf, partAt, setAttr, text, truth, type Behaviour, type Item } from './behaviour.ts';
 
 /**
  * `menubar-role`: the atom is a bar of menus, as an editor's File, Edit and View (#227). Its items are menus placed side by side; the
@@ -83,6 +83,16 @@ export const behaviour: Behaviour = {
       current = one.key;
       apply(buttons);
     };
+    // With hover, and one menu of the bar open, a mouse over another button carries the open menu to it.
+    let hover = false;
+    const onOver = (event: PointerEvent): void => {
+      if (!hover || event.pointerType !== 'mouse') return;
+      const buttons = choicesOf(context);
+      const to = buttons.findIndex(one => event.target instanceof Node && one.control.contains(event.target));
+      const from = buttons.findIndex(one => one.control.getAttribute('aria-expanded') === 'true');
+      if (to >= 0 && from >= 0 && to !== from) go(buttons, to, true, from);
+    };
+    element.addEventListener('pointerover', onOver);
     element.addEventListener('keydown', onKey);
     element.addEventListener('focusin', onFocus);
     return {
@@ -90,6 +100,7 @@ export const behaviour: Behaviour = {
         apply(choicesOf(context));
       },
       update(reads) {
+        hover = truth(reads['hover']);
         const control = context.control();
         const by = partAt(element, reads['labelledby'])?.id;
         const label = text(reads['label']);
@@ -99,6 +110,7 @@ export const behaviour: Behaviour = {
         apply(choicesOf(context));
       },
       detach() {
+        element.removeEventListener('pointerover', onOver);
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('focusin', onFocus);
       },

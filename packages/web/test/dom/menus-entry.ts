@@ -41,6 +41,26 @@ const field = card('t-field', open, [
   },
 ]);
 
+const menus = [
+  {
+    menu: {
+      label: 'Actions',
+      hover: true,
+      ticks: 'bare',
+      items: [
+        button('Copy', undefined, { hint: 'Ctrl C', hintlook: 'key' }),
+        button('Delete', undefined, { tone: 'danger', hint: 'Gone for good' }),
+        button('Export', undefined, { disabled: true, reason: 'Save first' }),
+        { checkbox: { name: 'grid', label: 'Grid' } },
+        { menu: { side: 'end', label: 'More', trigger: { arrowplace: 'end', arrowicon: 'next' }, items: [button('Deep')] } },
+      ],
+    },
+  },
+  { menubar: { label: 'Editor', hover: true, menus: [{ menu: { label: 'File', items: [button('New file')] } }, { menu: { label: 'Edit', items: [button('Undo')] } }] } },
+  { menu: { label: 'On focus', openonfocus: true, items: [button('Inside focus')] } },
+  { tabs: { label: 'Sections', pressonly: true, tabs: [{ key: 'one', label: 'One' }, { key: 'two', label: 'Two' }], panels: [] } },
+];
+
 const written = {
   name: 't-page',
   level: 'page',
@@ -48,7 +68,7 @@ const written = {
   route: '/t',
   purpose: 'Test page.',
   frame: 'plain',
-  composition: [{ 't-removed': {} }, { 't-redrawn': {} }, { 't-both': {} }, { 't-field': {} }],
+  composition: [{ 't-removed': {} }, { 't-redrawn': {} }, { 't-both': {} }, { 't-field': {} }, ...menus],
 };
 
 const problems: string[] = [];

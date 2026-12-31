@@ -18,6 +18,10 @@
       "type": "handle", "press": true,
       "description": "The part that names the menu, as @handle.name: the button that opens it."
     },
+    "hover": {
+      "type": "boolean",
+      "description": "With true a mouse that rests on the row of a submenu, for the brand's --tip-wait, opens it, and one that rests on another row puts it away. Press and the arrow keys work as before."
+    },
     "keepopen": {
       "type": "boolean",
       "description": "With true picking a radio keeps the menu open, so several choices can be made in a row. Left out, a pick closes it. A box always keeps it open."

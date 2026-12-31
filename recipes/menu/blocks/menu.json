@@ -35,7 +35,19 @@
       "type": "number",
       "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. For a bell with a number on its corner, give trigger.icon and trigger.iconframe too."
     },
-    "badgetone?": "scale:wash"
+    "badgetone?": "scale:wash",
+    "hover?": {
+      "type": "boolean",
+      "description": "With true a mouse that rests on the row of a submenu opens it. Press and the arrow keys work as before."
+    },
+    "openonfocus?": {
+      "type": "boolean",
+      "description": "With true the list shows as soon as its button has keyboard focus. Focus stays on the button until an arrow key moves it in."
+    },
+    "ticks?": {
+      "enum": ["box", "bare"],
+      "description": "How a checkbox or a radio among the items is drawn. Box is as anywhere else. Bare draws only the mark when it is ticked. The default is box."
+    }
   },
   "text": {
     "label": {
@@ -70,7 +82,7 @@
         "handle": "trigger",
         "behaviours": [
           { "disclose": { "open": "@local.open", "panel": "@handle.panel" } },
-          { "open-at-last": { "open": "@local.open", "panel": "@handle.list", "side": "@props.side" } }
+          { "open-at-last": { "open": "@local.open", "panel": "@handle.list", "side": "@props.side", "onfocus": "@props.openonfocus" } }
         ],
         "on expand": { "set": { "local.open": "@event.open" } }
       }
@@ -97,13 +109,13 @@
         "children": [
           {
             "stack": {
-              "look": "menu",
+              "look": { "@props.ticks": "match", "to": "bare", "then": "menu-ticks", "else": "menu" },
               "gap": 0,
               "handle": "list",
               "behaviours": [
                 { "roving-focus": { "orientation": "vertical" } },
                 "type-ahead",
-                { "menu-role": { "by": "@handle.trigger", "keepopen": "@props.keepopen" } }
+                { "menu-role": { "by": "@handle.trigger", "keepopen": "@props.keepopen", "hover": "@props.hover" } }
               ],
               "on done": { "set": { "local.open": false } },
               "children": [{ "outlet": "items" }]
