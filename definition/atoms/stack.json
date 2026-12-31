@@ -73,6 +73,15 @@
       "type": "boolean",
       "description": "With wash, words and everything else inside take the wash's words colour (--wash-warning-text for warning, and so on), as they do in a stack filled with the action wash, and what has a surface of its own, such as a field, a card or a main button, takes the fill and the words. A tone written inside is not drawn. Without it they keep the page's colours. The action, solid and scrim washes always do this."
     },
+    "scrim?": {
+      "enum": ["light"],
+      "description": "With wash scrim, the light scrim in place of the dark one, by the brand's --wash-scrim-light settings. Its words are dark."
+    },
+    "scrimfade?": {
+      "enum": ["up", "down"],
+      "description": "With wash scrim, the scrim runs to its solid colour toward the top or the bottom."
+    },
+    "backdropblur?": "scale:blur",
     "surface?": "scale:surface",
     "round?": "scale:radius per screen",
     "shadow?": "scale:shadow per screen"
@@ -80,6 +89,9 @@
   "slots": ["items"],
   "children": "free",
   "together": [
+    { "if": "scrim", "needs": { "wash": "scrim" }, "why": "It picks which scrim, so the stack must be one." },
+    { "if": "scrimfade", "needs": { "wash": "scrim" }, "why": "It runs the scrim to solid, so the stack must be one." },
+    { "if": "backdropblur", "needs": "wash", "why": "A blur shows only through a fill that is see-through." },
     {
       "if": "pin",
       "needs": { "look": "notices" },

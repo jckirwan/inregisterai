@@ -2439,8 +2439,27 @@ input[type='range'][data-ir-disabled] {
   @media (prefers-reduced-motion: no-preference) {
     transition: rotate var(--motion-quick) var(--motion-ease);
   }
-  button[aria-expanded="true"] > & {
+  button[aria-expanded="true"] > &:not([data-ir-turn]) {
     rotate: 180deg;
+  }
+}
+
+/* One stack's scrim: the light one, one that runs to solid at an end, and a blur of what is behind it (0200). */
+@utility ir-scrim-light {
+  --wash-scrim-color: var(--wash-scrim-light-color);
+  --wash-scrim: var(--wash-scrim-light);
+  --wash-scrim-text: var(--wash-scrim-light-text);
+}
+@utility ir-scrim-fade-up {
+  background-image: linear-gradient(to top, transparent, var(--wash-scrim-color));
+}
+@utility ir-scrim-fade-down {
+  background-image: linear-gradient(to bottom, transparent, var(--wash-scrim-color));
+}
+@utility ir-blur-behind {
+  backdrop-filter: blur(var(--ir-blur, var(--blur-none)));
+  @media (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
   }
 }
 
@@ -2466,7 +2485,7 @@ input[type='range'][data-ir-disabled] {
 /* A dialog fades in and rises a little. */
 @utility ir-motion-dialog {
   @media (prefers-reduced-motion: no-preference) {
-    transition-property: opacity, translate, overlay, display;
+    transition-property: opacity, translate, scale, overlay, display;
     transition-duration: var(--motion-steady);
     transition-timing-function: var(--motion-ease);
     transition-behavior: allow-discrete;

@@ -58,6 +58,8 @@ export const behaviour: Behaviour = {
         on = now;
         const control = context.control();
         const native = control instanceof HTMLDialogElement;
+        // A window that leaves the page usable holds nobody (0200).
+        if (on && control.hasAttribute('data-ir-modeless')) return;
         if (on) {
           setAttr(control, 'aria-modal', 'true');
           if (!native) marked = inertOutside(element);

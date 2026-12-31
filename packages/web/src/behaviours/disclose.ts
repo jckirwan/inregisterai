@@ -66,10 +66,19 @@ export const behaviour: Behaviour = {
         first = false;
         // Nothing is read as the page is first drawn: a brand timing has the browser style the page (issue 445).
         if (!changed) return;
+        const settled = (): void => void context.raise('settled', { open });
         // As it opens and as it closes, that is what is wanted: the browser takes in `hidden` before `anchor-position` lifts the
         // panel or lets it go, or its fade starts from a box in the wrong place, and a closed one is still drawn (#276).
-        const duration = context.motion('motion-steady');
-        if (open && duration > 0 && typeof panel.animate === 'function') panel.animate([{ opacity: 0 }, { opacity: 1 }], { duration, easing: 'ease-out' });
+        const duration = context.motion(text(reads['pace']) === 'quick' ? 'motion-quick' : 'motion-steady');
+        if (!open || duration <= 0 || typeof panel.animate !== 'function') {
+          settled();
+          return;
+        }
+        // Only where it starts is said, so it ends where the page draws it. Only the move and the fade are animated.
+        const way = text(reads['way']);
+        const from = way === 'down' ? '0 calc(var(--motion-rise) * -1)' : way === 'across' ? `calc(var(--motion-slide, 24px) * ${context.rightToLeft() ? 1 : -1}) 0` : undefined;
+        const run = panel.animate([{ opacity: 0, ...(from === undefined ? {} : { translate: from }) }, { opacity: 1, ...(from === undefined ? {} : { translate: '0 0' }) }], { duration, easing: 'ease-out' });
+        run?.finished?.then(settled, () => {});
       },
       detach() {
         element.removeEventListener('press', onPress);

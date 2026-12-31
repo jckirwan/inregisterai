@@ -1344,6 +1344,27 @@
     "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
     "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
   },
+  "--wash-scrim-light-color": {
+    "purpose": "The colour of the light scrim, a stack with scrim light. Solid. The default is white.",
+    "default": "#FFFFFF",
+    "kind": "colour"
+  },
+  "--wash-scrim-light-strength": {
+    "purpose": "How much of --wash-scrim-light-color the light scrim lays over what is behind it, from 0% to 100%. The check measures its words over a pure white and a pure black picture, so too little is refused. The default is 80%.",
+    "default": "80%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-scrim-light": {
+    "purpose": "The fill of the light scrim. Leave it as it is: it is made from --wash-scrim-light-color and --wash-scrim-light-strength.",
+    "default": "color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)"
+  },
+  "--wash-scrim-light-text": {
+    "purpose": "The words on the light scrim. Solid. At least 4.5 over any picture. The default is near black.",
+    "default": "#111111",
+    "kind": "colour"
+  },
   "--wash-scrim-text": {
     "purpose": "The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white.",
     "default": "#ffffff"
@@ -1533,6 +1554,31 @@
     "scale": "shadow",
     "values": [
       "none"
+    ]
+  },
+  "--dialog-top": {
+    "purpose": "How far below the top of the screen a window stands when its place is top. The default is the panel margin.",
+    "default": "var(--panel-margin)",
+    "kind": "length",
+    "least": "0px",
+    "most": "640px",
+    "step": "4px"
+  },
+  "--drawer-push": {
+    "purpose": "How far a window that gives way (giveway) moves aside while another is open over it. The default is the fifth space step.",
+    "default": "var(--space-5)",
+    "kind": "length",
+    "least": "0px",
+    "most": "480px",
+    "step": "4px"
+  },
+  "--popover-hold-page": {
+    "purpose": "Whether an open popover that holds the page holds it still. Hold, or free to leave the page scrollable; any other word is refused (IR525).",
+    "default": "hold",
+    "kind": "keyword",
+    "values": [
+      "hold",
+      "free"
     ]
   },
   "--drawer-shadow": {
@@ -1882,6 +1928,30 @@
     "least": "0px",
     "most": "160px",
     "step": "1px"
+  },
+  "--disclosure-hover-line": {
+    "purpose": "The line drawn under a disclosure's words while a pointer is over them: underline or none. The default is none.",
+    "default": "none",
+    "kind": "keyword",
+    "values": [
+      "none",
+      "underline"
+    ]
+  },
+  "--disclosure-filled-surface": {
+    "purpose": "The fill of an open disclosure with look filled. The default is the highlight surface.",
+    "default": "var(--highlight-surface)",
+    "kind": "colour"
+  },
+  "--disclosure-nested-surface": {
+    "purpose": "The ground under what a disclosure with look nested opens. The default is the highlight surface.",
+    "default": "var(--highlight-surface)",
+    "kind": "colour"
+  },
+  "--disclosure-nested-tone": {
+    "purpose": "The colour of the words of an open disclosure with look nested. The default is the action colour.",
+    "default": "var(--color-action)",
+    "kind": "colour"
   },
   "--disclosure-icon-tone": {
     "purpose": "The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default.",

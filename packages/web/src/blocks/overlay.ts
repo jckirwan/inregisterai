@@ -4,6 +4,7 @@ import { tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
 import { focusBack } from './focus-back.ts';
 import { deepFocus, quietFocus } from '../quiet-focus.ts';
+import { rootOf } from './root.ts';
 import { blurClasses, surfaceClasses } from './panel.ts';
 
 /** The way in and out of a centred overlay, and of the page behind it. Still for a person who asked for less motion. */
@@ -55,9 +56,20 @@ type Side = (typeof SIDES)[number];
 const SIDE_LOOK: Readonly<Record<Side, string>> = {
   end: 'ir:ms-auto ir:me-0',
   start: 'ir:me-auto ir:ms-0',
-  bottom: 'ir:mt-auto ir:mb-0',
-  top: 'ir:mb-auto ir:mt-0',
+  bottom: 'ir:mt-auto ir:mb-0 ir:mx-auto',
+  top: 'ir:mb-auto ir:mt-0 ir:mx-auto',
 };
+
+/** Where one that gives way moves to while another window is open over it: away from that one, by the brand's `--drawer-push`. */
+const UNDER_LOOK: Readonly<Record<Side, string>> = {
+  end: 'ir:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]! ir:rtl:data-ir-under:[translate:var(--drawer-push)_0]!',
+  start: 'ir:data-ir-under:[translate:var(--drawer-push)_0]! ir:rtl:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]!',
+  bottom: 'ir:data-ir-under:[translate:0_calc(var(--drawer-push)*-1)]!',
+  top: 'ir:data-ir-under:[translate:0_var(--drawer-push)]!',
+};
+
+/** A centred one gives way by drawing back a little. */
+const UNDER_CENTRED = 'ir:data-ir-under:[scale:0.95]!';
 
 /** Where a slide starts from, off the edge it comes in from (`--ir-from`, read by `ir-motion-drawer`). */
 const FROM_LOOK: Readonly<Record<Side, string>> = {
@@ -90,12 +102,23 @@ const CORNER_LOOK: Readonly<Record<Side, string>> = {
 const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
 
 /** What the page behind a window is covered with: the brand's dimming, the brand's backdrop colour alone, or nothing (0184). */
-const BACKDROPS = ['dim', 'solid', 'none'] as const;
+const BACKDROPS = ['dim', 'solid', 'none', 'scrim'] as const;
 const BACKDROP_CLASSES: Readonly<Record<(typeof BACKDROPS)[number], string>> = {
   dim: '',
   solid: 'ir:backdrop:bg-(--dialog-backdrop)!',
   none: 'ir:backdrop:bg-transparent!',
+  scrim: 'ir:backdrop:bg-(--wash-scrim)!',
 };
+
+/** With `bare`, no surface of its own: only what it holds shows on the scrim behind it, drawn in the scrim's words colour. */
+const BARE = 'ir:ir-area ir:ir-filled ir-wash-scrim ir:bg-transparent! ir:border-0 ir:shadow-none';
+
+/** A window that leaves the page usable is not in the browser's top layer, so it is held to the screen and layered by the product. */
+const MODELESS_SIDE = 'ir:fixed ir:inset-0 ir:ir-layer-drawer';
+const MODELESS = 'ir:fixed ir:inset-0 ir:ir-layer-dialog';
+
+/** The windows that leave the page usable and are open, in each document, the last opened last: Escape closes that one first. */
+const LOOSE = new WeakMap<Document, IrOverlay[]>();
 
 const MOTIONS = ['slide', 'spring', 'fade', 'none'] as const;
 
@@ -157,6 +180,9 @@ type Part = (typeof PARTS)[number];
  * `firstfocus` (`start`, `body`, `footer` or `window`) and `stacking`, which only the overlay stack reads. Text slot: `label`. Slots: `top`,
  * `body` and `footer`. Event: `close`.
  *
+ * With `modal` false the page behind stays usable: it is shown, not made modal, and Escape anywhere closes it. With `bare` it has
+ * no surface of its own, on a `scrim` backdrop. With `giveway` it moves aside while another window is open over it (0200).
+ *
  * Its control is one `<dialog>`, made once and kept (0053), holding three parts made once: the top, the body and the footer. What the
  * page puts in each slot goes in its part. It does only what the browser does: `showModal()` keeps the page behind out of reach, and
  * Escape closes it. It traps no focus, closes on no press outside, and keeps no open state of its own: those are behaviours and the stack.
@@ -191,7 +217,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop', 'modal', 'bare', 'giveway'] as const;
 
   declare open: string;
   declare width: string;
@@ -233,6 +259,7 @@ export class IrOverlay extends IrBlock {
 
   disconnectedCallback(): void {
     this.#acted = undefined;
+    this.#loose(false);
     const dialog = this.#heard;
     // A modal dialog taken off the page would come back shown but not modal, so it is closed, without telling the page.
     if (dialog?.open === true) {
@@ -253,6 +280,9 @@ export class IrOverlay extends IrBlock {
     for (const name of PARTS) if (parts[name].parentNode !== dialog) dialog.append(parts[name]);
     for (const node of placed) parts[this.#partOf(node)].append(node);
     dialog.addEventListener('close', () => {
+      this.#loose(false);
+      this.#makeWay(false);
+      dialog.removeAttribute('data-ir-under');
       if (this.#quiet) {
         this.#quiet = false;
         return;
@@ -327,10 +357,14 @@ export class IrOverlay extends IrBlock {
     const room = this.space(['padding']) || 'ir:p-ir-4';
     const topShown = parts.top.childElementCount > 0;
     const footerEmpty = parts.footer.childElementCount === 0;
+    // With no padding there is nothing to take less of where two parts meet.
+    const none = this.getAttribute('padding') === '0';
+    // A window with no surface has nothing to hide what scrolls under a part that stays, so its parts scroll with it.
+    const bare = this.flag('bare');
     parts.top.hidden = !topShown;
-    parts.top.className = `${TOP} ${scrollsBody ? '' : STICKY_TOP} ${room} ${TOP_MEETS}`.replace(/\s+/g, ' ').trim();
+    parts.top.className = `${TOP} ${scrollsBody || bare ? '' : STICKY_TOP} ${room} ${none ? '' : TOP_MEETS}`.replace(/\s+/g, ' ').trim();
     const body = parts.body;
-    body.className = `${scrollsBody ? `${SCROLL_BODY} ${topShown ? '' : BODY_AT_TOP} ${footerEmpty ? BODY_AT_END : ''}` : BODY} ${room} ${topShown ? BODY_UNDER_TOP : ''} ${tall && !scrollsBody ? 'ir:grow' : ''}`.replace(/\s+/g, ' ').trim();
+    body.className = `${scrollsBody ? `${SCROLL_BODY} ${topShown ? '' : BODY_AT_TOP} ${footerEmpty ? BODY_AT_END : ''}` : BODY} ${room} ${topShown && !none ? BODY_UNDER_TOP : ''} ${tall && !scrollsBody ? 'ir:grow' : ''}`.replace(/\s+/g, ' ').trim();
     if (scrollsBody) {
       // A body that scrolls on its own is a region a person can reach with the keyboard, named as the window is.
       body.tabIndex = 0;
@@ -342,15 +376,17 @@ export class IrOverlay extends IrBlock {
       for (const name of ['tabindex', 'role', 'aria-labelledby', 'aria-label']) body.removeAttribute(name);
     }
     // With footerbar the footer is a bar of its own: the brand's footer surface under a thin line, with the room all round.
-    const bar = this.flag('footerbar') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:bg-(--footer-surface)! ir:before:mb-(--rule-width)' : FOOTER_MEETS;
-    parts.footer.className = `${FOOTER} ${scrollsBody ? STILL_FOOTER : STICKY_FOOTER} ${footerEmpty ? EMPTY_FOOTER : `${room} ${bar}`}`.replace(/\s+/g, ' ').trim();
+    const bar = this.flag('footerbar') ? 'ir:border-t-(length:--rule-width) ir:border-solid ir:border-ir-line ir:bg-(--footer-surface)! ir:before:mb-(--rule-width)' : none ? '' : FOOTER_MEETS;
+    parts.footer.className = `${FOOTER} ${scrollsBody ? STILL_FOOTER : bare ? '' : STICKY_FOOTER} ${bare ? 'ir:before:hidden' : ''} ${footerEmpty ? EMPTY_FOOTER : `${room} ${bar}`}`.replace(/\s+/g, ' ').trim();
     this.#atEnd();
   }
 
   /** The classes for a height step, on a centred overlay that is not full width. */
   #tall(): string {
     const width = this.scaleStep('width', '');
-    if (width === 'full' || this.getAttribute('side') !== null) return '';
+    const side = this.getAttribute('side');
+    // A side drawer fills the height; a sheet from the top or the bottom may rest at a height step.
+    if (width === 'full' || side === 'start' || side === 'end') return '';
     const height = this.scaleStep('height', '');
     return height === '' || height === 'fit' ? '' : `ir-height-${height} ${TALL}`;
   }
@@ -363,12 +399,12 @@ export class IrOverlay extends IrBlock {
     const tall = side === 'start' || side === 'end';
     const fit = this.scaleStep('height', '') === 'fit';
     inline(dialog, {
-      // Near the top (`place`), the brand's panel margin below the edge.
-      'margin-top': side === null && this.getAttribute('place') === 'top' && this.scaleStep('width', '') !== 'full' ? 'var(--panel-margin)' : '',
+      // Near the top (`place`), the brand's `--dialog-top` below the edge.
+      'margin-top': side === null && this.getAttribute('place') === 'top' && this.scaleStep('width', '') !== 'full' ? 'var(--dialog-top)' : '',
       inset: float ? 'var(--panel-margin)' : '',
       'max-inline-size': float ? 'calc(100% - var(--panel-margin) * 2)' : '',
       'block-size': float && tall && !fit ? room : '',
-      'max-block-size': float && fit ? room : '',
+      'max-block-size': float && fit ? (tall ? room : `min(var(--sheet-max), ${room})`) : '',
     });
   }
 
@@ -382,14 +418,82 @@ export class IrOverlay extends IrBlock {
       const float = this.flag('float') && !full;
       const fit = this.scaleStep('height', '') === 'fit' && !full;
       const corners = float ? (round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`) : round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`;
-      const sized = full ? SIDE_FULL : `${SIDE_SIZE[side]} ${width === '' ? '' : `ir-panel-${width}`} ${corners}`;
+      const across = side === 'top' || side === 'bottom';
+      let own = SIDE_SIZE[side];
+      // A width step narrows a sheet from the top or the bottom, which then stands in the middle of its edge.
+      if (across && width !== '') own = own.replace('ir:w-full', 'ir:w-[min(var(--ir-panel),100%)]');
+      // A sheet is as tall as what is in it with fit, and never taller than the brand allows. With another step it rests at that height.
+      if (across && fit) own = own.replace('ir:h-auto', 'ir:h-fit');
+      const sized = full ? SIDE_FULL : `${own} ${width === '' ? '' : `ir-panel-${width}`} ${corners}`;
       // As tall as what is in it, and never taller than the screen.
       const size = fit ? sized.replace('ir:h-dvh ir:max-h-none', 'ir:h-fit ir:max-h-dvh') : sized;
-      return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
+      const tall = across && !full ? this.#tall().replace('ir:h-[min(var(--ir-panel-height),calc(100dvh-var(--panel-margin)*2))]', 'ir:h-[min(var(--ir-panel-height),100dvh)]! ir:max-h-dvh!') : '';
+      const under = this.flag('giveway') ? UNDER_LOOK[side] : '';
+      // The auto margin across a sheet is for one narrowed by a width step; at the full width there is none to share.
+      return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]} ${tall} ${under}`;
     }
-    if (full) return `${CENTRED_MOTION} ${FULL}`;
+    const under = this.flag('giveway') ? UNDER_CENTRED : '';
+    if (full) return `${CENTRED_MOTION} ${FULL} ${under}`;
     const box = this.flag('hug') && width === '' ? HUG : PANEL;
-    return `${CENTRED_MOTION} ${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`} ${this.#tall()}`;
+    return `${CENTRED_MOTION} ${box} ${round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`} ${width === '' ? '' : `ir-panel-${width}`} ${this.#tall()} ${under}`;
+  }
+
+  /** Whether it leaves the page behind usable. */
+  #modeless(): boolean {
+    return this.getAttribute('modal') === 'false';
+  }
+
+  /** The windows this one moved aside as it opened, which it puts back as it closes. */
+  #gave: HTMLDialogElement[] = [];
+
+  /** As it opens, every open window that gives way moves aside; as it closes, the ones it moved come back. */
+  #makeWay(open: boolean): void {
+    if (!open) {
+      for (const one of this.#gave) one.removeAttribute('data-ir-under');
+      this.#gave = [];
+      return;
+    }
+    for (const one of rootOf(this).querySelectorAll<IrOverlay>('ir-overlay[giveway]')) {
+      const dialog = one.#heard;
+      if (one === this || dialog === undefined || !dialog.open || !one.flag('giveway') || dialog.hasAttribute('data-ir-under')) continue;
+      dialog.setAttribute('data-ir-under', '');
+      this.#gave.push(dialog);
+    }
+  }
+
+  /**
+   * Escape anywhere on the page puts away the newest window that leaves the page usable, so what it covers can always be seen
+   * (WCAG 2.4.11). It is asked as the browser asks a modal window: a cancel a behaviour may hold.
+   */
+  readonly #onEscape = (event: KeyboardEvent): void => {
+    const dialog = this.#heard;
+    if (dialog === undefined || event.key !== 'Escape' || event.defaultPrevented || !dialog.open) return;
+    const at = event.target instanceof Element ? event.target : null;
+    // A modal window, or a box in the top layer, has the key first.
+    if (at?.closest('[popover], dialog:modal') != null) return;
+    const all = (LOOSE.get(dialog.ownerDocument) ?? []).filter(one => one.isConnected);
+    const holding = all.find(one => one.#heard !== undefined && at !== null && one.#heard.contains(at));
+    if ((holding ?? all[all.length - 1]) !== this) return;
+    event.preventDefault();
+    if (dialog.dispatchEvent(new Event('cancel', { cancelable: true }))) this.#close(dialog);
+  };
+
+  /** Keeps the list of open windows that leave the page usable, and hears Escape for this one while it is on it. */
+  #loose(on: boolean): void {
+    const doc = this.ownerDocument;
+    const all = (LOOSE.get(doc) ?? []).filter(one => one !== this);
+    LOOSE.set(doc, on ? [...all, this] : all);
+    doc.removeEventListener('keydown', this.#onEscape);
+    if (on) doc.addEventListener('keydown', this.#onEscape);
+  }
+
+  /** Closes the dialog. One that leaves the page usable takes focus back only when it still holds it, so a person is never moved. */
+  #close(dialog: HTMLDialogElement): void {
+    if (this.#modeless()) {
+      const at = deepFocus(dialog.ownerDocument);
+      if (at !== null && at !== dialog.ownerDocument.body && !dialog.contains(at)) this.#back = undefined;
+    }
+    dialog.close();
   }
 
   /** Before it opens, every set of tabs inside goes back to its first tab, when `resettabs` asks. */
@@ -440,9 +544,12 @@ export class IrOverlay extends IrBlock {
     }
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
-    const fill = surfaceClasses(this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    const bare = this.flag('bare');
+    const fill = bare ? BARE : surfaceClasses(this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
+    const modeless = this.#modeless();
+    const loose = modeless ? (SIDES.some(one => one === this.getAttribute('side')) ? MODELESS_SIDE : MODELESS) : '';
     this.#float(dialog);
-    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', '')), BACKDROP_CLASSES[this.choice('backdrop', BACKDROPS, 'dim')]]
+    dialog.className = [bare ? '' : EDGE_CLASSES[this.choice('edge', EDGES, 'card')], loose, FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', '')), BACKDROP_CLASSES[this.choice('backdrop', BACKDROPS, 'dim')]]
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();
@@ -452,6 +559,7 @@ export class IrOverlay extends IrBlock {
     if (labelledby !== null || this.#labelled) this.pass(dialog, 'aria-labelledby', labelledby);
     this.#labelled = labelledby !== null;
     this.pass(dialog, 'role', this.flag('alert') ? 'alertdialog' : null);
+    dialog.toggleAttribute('data-ir-modeless', modeless);
     if (this.getAttribute('firstfocus') !== 'window') dialog.removeAttribute('tabindex');
     this.#route();
     this.#describe(dialog);
@@ -467,12 +575,16 @@ export class IrOverlay extends IrBlock {
       this.#resetTabs(dialog);
       this.#describe(dialog);
       this.#back = focusBack(deepFocus(dialog.ownerDocument), dialog);
-      dialog.showModal();
+      if (modeless) {
+        dialog.show();
+        this.#loose(true);
+      } else dialog.showModal();
+      this.#makeWay(true);
       this.#focusFirst(dialog);
       quietFocus(dialog.ownerDocument);
       this.#atEnd();
     } else if (wanted) this.#back = focusBack(earlyOpener(dialog), dialog);
-    else if (dialog.open) dialog.close();
+    else if (dialog.open) this.#close(dialog);
   }
 }
 

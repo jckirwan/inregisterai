@@ -1,0 +1,95 @@
+{
+  "name": "snap-sheet",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A sheet from the bottom of the screen that rests at three heights: a third, more than half and nearly all of it. Its handle is dragged or moved with the Up and Down keys, and a button on each side does the same with a press. Open it with { \"open\": \"<handle>\" }.",
+  "aliases": ["snap-points", "bottom-sheet"],
+  "drag": { "does": "size the sheet", "instead": "button" },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "The sheet's heading, which is also its name." },
+    "sizelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the handle, such as \"Height of the sheet\"."
+    },
+    "lesslabel": { "shape": "plain", "required": true, "purpose": "What the button that makes it shorter says." },
+    "morelabel": { "shape": "plain", "required": true, "purpose": "What the button that makes it taller says." },
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "slots": ["body"],
+  "print": "hidden",
+  "local": { "size": { "shape": "number", "start": 60, "purpose": "How tall it is, out of 100 of the screen." } },
+  "composition": [
+    {
+      "overlay": {
+        "side": "bottom",
+        "labelledby": "@handle.title",
+        "handle": "window",
+        "behaviours": [{ "dismiss": { "active": "@open.window" } }, { "trap-focus": { "active": "@open.window" } }],
+        "top": [
+          {
+            "row": {
+              "gap": 2,
+              "align": "center",
+              "narrow": "keep",
+              "grow": "first",
+              "children": [
+                { "heading": { "rank": 2, "text": "@text.title", "handle": "title" } },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "chevron-down",
+                    "emphasis": "text",
+                    "label": "@text.lesslabel",
+                    "on press": {
+                      "set": { "local.size": { "@local.size": "plus", "by": -30, "least": 30, "most": 90 } }
+                    }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "ellipsis-vertical",
+                    "emphasis": "text",
+                    "label": "@text.sizelabel",
+                    "behaviours": [
+                      {
+                        "resize-parts": {
+                          "part": "@handle.window",
+                          "size": "@local.size",
+                          "points": ["30", "60", "90"]
+                        }
+                      }
+                    ],
+                    "on resize": { "set": { "local.size": "@event.size" } }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "chevron-up",
+                    "emphasis": "text",
+                    "label": "@text.morelabel",
+                    "on press": {
+                      "set": { "local.size": { "@local.size": "plus", "by": 30, "least": 30, "most": 90 } }
+                    }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "close",
+                    "emphasis": "text",
+                    "label": "@text.closelabel",
+                    "on press": { "close": "window" }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "body": [{ "stack": { "gap": 3, "children": [{ "outlet": "body" }] } }]
+      }
+    }
+  ]
+}

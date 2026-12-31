@@ -26,15 +26,21 @@ const OVERHANG: Readonly<Record<string, string>> = {
  * `ir-layer`: draws blocks on top of each other in one place. Slots: `fill`, `top-start`, `top`, `top-end`, `start`, `center`,
  * `end`, `bottom-start`, `bottom`, `bottom-end`. The first block sets the size of the place, and the others sit over it at the
  * spot their slot names. Blocks drawn later are on top. Reading order is the order the blocks were given. With `hug` it is as wide as what it holds, and with `width` as wide as a step of the media scale, never wider than its place; with `inset`, every block but the fill stands back from the edge by that step.
+ * With `waiting`, the first block in fill is busy and out of reach; a second one in fill covers it, the whole screen with `wholescreen`.
  */
 export class IrLayer extends IrBlock {
-  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang', 'stretch'] as const;
+  static readonly observedAttributes = ['hug', 'width', 'inset', 'overhang', 'stretch', 'waiting', 'wholescreen'] as const;
 
   declare hug: string;
   declare inset: string;
   declare width: string;
   declare overhang: string;
   declare stretch: string;
+
+  /** What had focus inside the content when it was blocked, to give it back to. */
+  #held: HTMLElement | undefined;
+  /** The content that is blocked now. */
+  #blocked: HTMLElement | undefined;
 
   #watch: MutationObserver | undefined;
 
@@ -48,8 +54,39 @@ export class IrLayer extends IrBlock {
     }
   }
 
+  /**
+   * While `waiting`, the first thing in fill is busy and out of reach of a pointer, the keyboard and a screen reader. What
+   * covers it is placed over it by the page. Focus that was inside waits on the layer and goes back when the wait ends.
+   */
+  #block(content: HTMLElement | undefined): void {
+    const next = this.flag('waiting') ? content : undefined;
+    const before = this.#blocked;
+    if (before === next) return;
+    this.#blocked = next;
+    if (next !== undefined) {
+      const at = this.ownerDocument.activeElement;
+      if (at instanceof HTMLElement && next.contains(at)) {
+        this.#held = at;
+        this.tabIndex = -1;
+        this.focus({ preventScroll: true });
+      }
+      next.inert = true;
+      next.setAttribute('aria-busy', 'true');
+      return;
+    }
+    if (before !== undefined) {
+      before.inert = false;
+      before.removeAttribute('aria-busy');
+    }
+    const held = this.#held;
+    this.#held = undefined;
+    if (held?.isConnected === true && this.ownerDocument.activeElement === this) held.focus({ preventScroll: true });
+    this.removeAttribute('tabindex');
+  }
+
   /** Gives each child the spot its slot names. A child with no slot, or an unknown one, fills the place. */
   #place(): void {
+    let content: HTMLElement | undefined;
     for (const child of [...this.children]) {
       if (!(child instanceof HTMLElement)) continue;
       const slot = child.dataset['irSlot'] ?? '';
@@ -57,7 +94,13 @@ export class IrLayer extends IrBlock {
       const placed = PLACES[slot] ?? PLACES['fill'] ?? '';
       // A picture asked to cover, with no shape of its own, is as tall as the layer when something beside it is taller.
       const covers = placed === PLACES['fill'] && child.matches('ir-image[fit=cover]:not([ratio],[maxheight])');
-      const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''}`.replace(/\s+/g, ' ').trim().split(' ');
+      let over = '';
+      if (placed === PLACES['fill']) {
+        // The second thing in fill is what covers the first while it waits, over the whole screen when asked.
+        if (content === undefined) content = child;
+        else if (this.flag('waiting') && this.flag('wholescreen')) over = 'ir:fixed ir:inset-0 ir:ir-layer-dialog';
+      }
+      const classes = `${across ? placed.replace('justify-self-center', 'justify-self-stretch') : placed} ${covers ? 'ir:ir-fill-children' : ''} ${this.flag('overhang') ? (OVERHANG[slot] ?? '') : ''} ${over}`.replace(/\s+/g, ' ').trim().split(' ');
       // Not `data-ir-place`, which marks the site's own content (0106): the page drawer leaves alone all that is inside it (issue 449).
       const earlier = (child.dataset['irSpot'] ?? '').split(' ').filter(one => one !== '');
       if (earlier.join(' ') === classes.join(' ')) continue;
@@ -65,6 +108,7 @@ export class IrLayer extends IrBlock {
       child.classList.add(...classes);
       child.dataset['irSpot'] = classes.join(' ');
     }
+    this.#block(content);
   }
 }
 

@@ -17,7 +17,8 @@ function itemsIn(panel: HTMLElement): HTMLElement[] {
  * `open-at-last`: the button that opens a list, as a menu button is. The Down arrow on it asks to open the list, and the Up arrow
  * asks to open it at its last item: each raises `expand` with `open: true`, which the page answers as it answers a press. When
  * `open` turns true, focus goes to the first item of the part `panel` points at, or to the last after the Up arrow. It keeps
- * `aria-haspopup` on the button's control true, saying what it opens (`popup`, a menu unless said).
+ * `aria-haspopup` on the button's control true, saying what it opens (`popup`, a menu unless said). With `itself`, opening puts
+ * focus on the list and not on an item of it, and the arrows, Home and End go to an item from there.
  *
  * In a list of choices that has a chosen one (an option marked `aria-selected`), opening goes to the chosen one, as a select does
  * (#227). With `side` at `end`, the button opens a menu beside it, as a submenu's does: the arrow toward the end (Right, or Left in
@@ -50,6 +51,30 @@ export const behaviour: Behaviour = {
       last = false;
       if (item !== undefined) moveFocus(item);
     };
+    // With `itself`, the list takes focus as it opens, except at its last item, and its arrows go to an item from there.
+    const focusList = (): void => {
+      const panel = partAt(element, panelId);
+      if (panel === null) return;
+      const list = panel.querySelector<HTMLElement>('[role=menu], [role=listbox]') ?? panel;
+      if (!list.hasAttribute('tabindex')) list.tabIndex = -1;
+      if (heard !== list) {
+        heard?.removeEventListener('keydown', onList);
+        list.addEventListener('keydown', onList);
+        heard = list;
+      }
+      moveFocus(list);
+    };
+    let itself = false;
+    let heard: HTMLElement | undefined;
+    const onList = (event: KeyboardEvent): void => {
+      if (event.target !== heard || event.defaultPrevented) return;
+      const items = itemsIn(heard!);
+      const item = event.key === 'ArrowDown' || event.key === 'Home' ? items[0] : event.key === 'ArrowUp' || event.key === 'End' ? items[items.length - 1] : undefined;
+      if (item === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      moveFocus(item);
+    };
     // With onfocus, the list shows as soon as the button has keyboard focus, and focus stays on the button.
     let onfocus = false;
     let byFocus = false;
@@ -70,15 +95,17 @@ export const behaviour: Behaviour = {
         panelId = reads['panel'];
         beside = text(reads['side']) === 'end';
         onfocus = truth(reads['onfocus']);
+        itself = truth(reads['itself']);
         setAttr(context.control(), 'aria-haspopup', POPUPS.find(one => one === text(reads['popup'])) ?? 'menu');
         // After every behaviour has run, so the part is shown before focus moves into it.
-        if (open && !was && !byFocus) queueMicrotask(focusItem);
+        if (open && !was && !byFocus) queueMicrotask(() => (itself && !last ? focusList() : focusItem()));
         if (open) byFocus = false;
         else last = false;
       },
       detach() {
         element.removeEventListener('focusin', onFocus);
         element.removeEventListener('keydown', onKey);
+        heard?.removeEventListener('keydown', onList);
       },
     };
   },

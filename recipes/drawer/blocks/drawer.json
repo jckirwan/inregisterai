@@ -13,11 +13,22 @@
     "close-drawer"
   ],
   "props": {
+    "modal?": {
+      "type": "boolean",
+      "description": "With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none."
+    },
+    "backdrop?": {
+      "enum": ["dim", "solid", "none", "scrim"],
+      "description": "What covers the page behind it. The default is dim."
+    },
+    "bare?": { "type": "boolean", "description": "With true it has no surface of its own, on the scrim backdrop." },
+    "giveway?": { "type": "boolean", "description": "With true it moves aside while another window is open over it." },
     "side?": {
       "enum": ["end", "start", "bottom", "top"],
       "description": "Which edge it slides in from. End and start follow the reading direction: end is the right in English and the left in Arabic. Bottom is a sheet that rises from the bottom, and top comes down from the top. They may grow as tall as the brand's --sheet-max. The default is end."
     },
     "width?": "scale:panel",
+    "height?": "scale:panelheight",
     "motion?": {
       "enum": ["slide", "spring", "fade", "none"],
       "description": "How it comes and goes. Slide moves it in from its edge. Spring does the same at the brand's spring pace, going a little past and settling back. Fade lets it appear where it stands. None shows and hides it at once. The times and paces are the brand's motion settings, and nothing moves for a person who asked for less motion. The default is slide."
@@ -57,6 +68,21 @@
   },
   "together": [
     {
+      "if": { "modal": false },
+      "needs": { "backdrop": "none" },
+      "why": "A window that leaves the page usable covers nothing behind it."
+    },
+    {
+      "if": "bare",
+      "needs": { "backdrop": "scrim" },
+      "why": "With no surface of its own, only the scrim keeps what it holds readable."
+    },
+    {
+      "if": { "side": ["end", "start"] },
+      "refuses": { "height": ["half", "tall", "full"] },
+      "why": "A drawer at the start or the end fills the height."
+    },
+    {
       "if": { "width": "full" },
       "refuses": "round",
       "why": "A drawer at the full width fills the whole screen edge to edge, so it has no corner that faces the page to round."
@@ -87,10 +113,15 @@
       "overlay": {
         "side": { "@props.side": "or", "else": "end" },
         "width": "@props.width",
+        "height": "@props.height",
         "motion": "@props.motion",
         "surface": "@props.surface",
         "backdropblur": "@props.backdropblur",
         "padding": "@props.padding",
+        "modal": "@props.modal",
+        "backdrop": "@props.backdrop",
+        "bare": "@props.bare",
+        "giveway": "@props.giveway",
         "footerbar": "@props.footerbar",
         "round": "@props.round",
         "labelledby": "@handle.title",

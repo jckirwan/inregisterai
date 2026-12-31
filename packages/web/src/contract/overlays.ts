@@ -20,7 +20,7 @@
  *   two pages, is stepped over, so Back and Forward each move one page. An open popover holding the link closes too.
  * - **Anything can ask whether an overlay is open:** `isOpen`, `opened`, `top`, and `subscribe` for each change.
  * - **A second overlay is refused while one is open**, unless it is marked stacking, such as a confirm on top of an edit
- *   dialog. A refused or unknown open is reported, never silent.
+ *   dialog. One that leaves the page usable (`modal` false) refuses none, and holds no scroll (0200). A refused or unknown open is reported, never silent.
  *
  * - **Code names an overlay as a page does.** `open`, `close`, `dismiss` and `isOpen` take the overlay's handle, such as
  *   `menu`, or its whole id. A handle that two overlays share opens neither.
@@ -142,14 +142,18 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     });
   };
 
+  /** An overlay with `modal` false leaves the page usable: it locks no scroll, stops no other from opening and keeps focus where it is. */
+  const modeless = (id: string): boolean => known.get(id)?.element?.getAttribute?.('modal') === 'false';
+
   const lock = (): void => {
     const root = doc?.documentElement;
     if (root === undefined) return;
-    if (stack.length > 0 && !root.hasAttribute(OVERLAY_OPEN_ATTRIBUTE)) {
+    const held = stack.some(one => !modeless(one.id));
+    if (held && !root.hasAttribute(OVERLAY_OPEN_ATTRIBUTE)) {
       before = root.style.overflow;
       root.style.overflow = 'hidden';
       root.setAttribute(OVERLAY_OPEN_ATTRIBUTE, '');
-    } else if (stack.length === 0 && root.hasAttribute(OVERLAY_OPEN_ATTRIBUTE)) {
+    } else if (!held && root.hasAttribute(OVERLAY_OPEN_ATTRIBUTE)) {
       root.style.overflow = before ?? '';
       before = undefined;
       root.removeAttribute(OVERLAY_OPEN_ATTRIBUTE);
@@ -168,8 +172,14 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
    * site has moved on, a step back would undo that move (0053), so the entry is left and stepped over later.
    */
   const closeFrom = (index: number, fromBack: boolean, moving = false): void => {
-    const gone = stack.splice(index).reverse();
-    for (const one of gone) focusBack = one.opener;
+    // One that leaves the page usable goes alone: what was opened after it is not on top of it in the same way.
+    const gone = stack[index] !== undefined && modeless(stack[index].id) ? stack.splice(index, 1) : stack.splice(index).reverse();
+    for (const one of gone) {
+      const element = known.get(one.id)?.element;
+      const at = doc?.activeElement;
+      // A window that left the page usable gives focus back only when it still holds it, or nothing does.
+      if (!modeless(one.id) || at === null || at === undefined || at === doc?.body || element?.contains(at) === true) focusBack = one.opener;
+    }
     const entries = gone.slice(fromBack ? 1 : 0).filter(one => one.entry > 0);
     const first = entries[0];
     if (first !== undefined && win?.history !== undefined) {
@@ -252,9 +262,9 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       known.set(id, entry);
       return () => {
         if (known.get(id) !== entry) return;
-        known.delete(id);
         const at = stack.findIndex(one => one.id === id);
         if (at >= 0) closeFrom(at, false);
+        known.delete(id);
       };
     },
     open(name, from) {
@@ -267,7 +277,7 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
       }
       if (stack.some(one => one.id === id)) return 'already';
       const top = stack[stack.length - 1];
-      if (top !== undefined && entry.stacking !== true) {
+      if (top !== undefined && entry.stacking !== true && stack.some(one => !modeless(one.id))) {
         report('refused', id, `"${id}" was asked to open while "${top.id}" is open, and it is not marked stacking. Close "${top.id}" first, or mark "${id}" stacking if it belongs on top, such as a confirm.`);
         return 'refused';
       }
@@ -304,9 +314,11 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     },
     dismiss(id) {
       const top = stack[stack.length - 1];
-      if (dismissed || top === undefined || !names(top.id, id)) return false;
+      // The top one, or one that leaves the page usable, wherever it is.
+      const at = top !== undefined && names(top.id, id) ? stack.length - 1 : stack.findLastIndex(one => names(one.id, id) && modeless(one.id));
+      if (dismissed || at < 0) return false;
       dismissed = true;
-      closeFrom(stack.length - 1, false);
+      closeFrom(at, false);
       return true;
     },
     isOpen: id => indexOf(id) >= 0,
@@ -324,9 +336,9 @@ export function createOverlayStack(host: OverlayHost = {}): OverlayStack {
     prune(gone) {
       for (const [id, entry] of [...known]) {
         if (entry.element === undefined || !gone(entry.element)) continue;
-        known.delete(id);
         const at = stack.findIndex(one => one.id === id);
         if (at >= 0) closeFrom(at, false);
+        known.delete(id);
       }
     },
   };

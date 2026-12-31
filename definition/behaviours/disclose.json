@@ -39,6 +39,16 @@
       "type": "boolean",
       "description": "When given, how it starts instead of by the screen: when first drawn, it asks to be folded or open, then follows open."
     },
+    "way": {
+      "type": "string",
+      "enum": ["fade", "down", "across"],
+      "description": "How the part arrives. Fade is the default. Down also slides it down, and across slides it in from the start side."
+    },
+    "pace": {
+      "type": "string",
+      "enum": ["quick", "steady"],
+      "description": "How long it takes, by the brand's motion-quick or motion-steady. Steady is the default."
+    },
     "escape": {
       "type": "boolean",
       "description": "Escape in the open part, or on the button, asks to fold it and puts focus back on the button."
@@ -46,6 +56,9 @@
   },
   "raises": {
     "expand": {
+      "open": "boolean"
+    },
+    "settled": {
       "open": "boolean"
     }
   },
@@ -63,6 +76,7 @@
   ],
   "focus": "Back to the button when Escape folds the part.",
   "motion": [
+    "motion-quick",
     "motion-steady"
   ],
   "wcag": [

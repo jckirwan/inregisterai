@@ -28,6 +28,10 @@
       "type": "boolean",
       "description": "With true the list shows as soon as the button has keyboard focus, and focus stays on the button until an arrow key moves it in. A press by a mouse does not count as focus."
     },
+    "itself": {
+      "type": "boolean",
+      "description": "With true focus goes to the list itself as it opens, and the arrows, Home and End go to an item from there. The Up arrow on the button still goes to the last item."
+    },
     "popup": {
       "type": "string",
       "enum": [
@@ -56,6 +60,9 @@
   "aria": {
     "control": [
       "aria-haspopup"
+    ],
+    "panel": [
+      "tabindex"
     ]
   },
   "focus": "To the first item of the list when it opens, to its last after the Up arrow, or to the chosen option of a list that has one.",
@@ -63,7 +70,9 @@
     "ArrowDown",
     "ArrowUp",
     "ArrowRight",
-    "ArrowLeft"
+    "ArrowLeft",
+    "Home",
+    "End"
   ],
   "wcag": [
     {

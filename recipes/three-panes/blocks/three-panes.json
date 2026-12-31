@@ -5,6 +5,12 @@
   "purpose": "Three parts side by side with a handle between each pair, such as folders, a list and the thing picked. Each handle sizes the part before it, by drag or by keys, between limits, and a button on each side does the same. One button, or Enter on a handle, gives the parts their starting sizes. On a narrow place they stand one under the other.",
   "aliases": ["three-column-splitter", "multi-pane"],
   "drag": { "does": "share the room between the parts", "instead": "button" },
+  "props": {
+    "collapsible?": {
+      "type": "boolean",
+      "description": "With true a part can be folded away: by Enter on its handle where no reset size is given, or by a drag past half its smallest size."
+    }
+  },
   "text": {
     "firstlabel": {
       "shape": "plain",
@@ -83,6 +89,7 @@
                       {
                         "resize-parts": {
                           "part": "@handle.first",
+                          "collapsible": "@props.collapsible",
                           "size": "@local.first",
                           "least": 15,
                           "most": 40,
@@ -135,6 +142,7 @@
                       {
                         "resize-parts": {
                           "part": "@handle.second",
+                          "collapsible": "@props.collapsible",
                           "size": "@local.second",
                           "least": 15,
                           "most": 40,

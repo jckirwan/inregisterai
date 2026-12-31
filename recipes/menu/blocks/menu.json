@@ -14,6 +14,10 @@
     "language-menu-with-flag"
   ],
   "props": {
+    "focuslist?": {
+      "type": "boolean",
+      "description": "With true focus goes to the menu itself as it opens, and the arrows go to an item from there."
+    },
     "field?": {
       "type": "string",
       "description": "The name of the menu's button on the page, when it shows only a value, such as \"Newest\". A field-label with the same \"for\" must stand with it: a screen reader says the label and then the value."
@@ -87,7 +91,8 @@
               "open": "@local.open",
               "panel": "@handle.list",
               "side": "@props.side",
-              "onfocus": "@props.openonfocus"
+              "onfocus": "@props.openonfocus",
+              "itself": "@props.focuslist"
             }
           }
         ],
