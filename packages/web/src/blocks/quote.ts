@@ -6,7 +6,7 @@ import { IrBlock, reflect } from './base.ts';
  * It draws a real `<blockquote>`. The source goes in a `<cite>` under the words.
  */
 export class IrQuote extends IrBlock {
-  static readonly observedAttributes = ['text', 'source', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate'] as const;
+  static readonly observedAttributes = ['text', 'source', 'size', 'weight', 'face', 'tone', 'align', 'clamp', 'truncate', 'edge'] as const;
 
   declare text: string;
   declare source: string;
@@ -21,7 +21,9 @@ export class IrQuote extends IrBlock {
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     const figure = this.inner('figure');
-    figure.className = 'ir:ir-frame-quote ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1 ir:ps-ir-4';
+    // With no line the panel it stands in marks it, and gives it its room.
+    const line = this.choice('edge', ['line', 'none'] as const, 'line') === 'line';
+    figure.className = `${line ? 'ir:ir-frame-quote ir:ps-ir-4' : ''} ir:flex ir:flex-col ir:gap-ir-2 ir:py-ir-1`;
     const quote = document.createElement('blockquote');
     const words = document.createElement('p');
     // A quotation is set at the lede size and in the text tone, unless a page names a step.

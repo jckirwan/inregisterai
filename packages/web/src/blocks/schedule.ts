@@ -55,7 +55,7 @@ const EVENT =
  * nothing is drawn.
  */
 export class IrSchedule extends IrBlock {
-  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint'] as const;
+  static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint'] as const;
 
   declare label: string;
   declare events: unknown;
@@ -289,9 +289,12 @@ export class IrSchedule extends IrBlock {
         style.setProperty('block-size', `${Math.round(((span.end - span.start) / (to - from)) * 10_000) / 100}%`);
         style.setProperty('inset-inline-start', `${Math.round((lane / wide) * 10_000) / 100}%`);
         style.setProperty('inline-size', `${Math.round(10_000 / wide) / 100}%`);
-        style.setProperty('background', `var(--data-${item.colour})`);
-        style.setProperty('color', `var(--data-${item.colour}-text)`);
-        style.setProperty('border-color', 'var(--color-surface)');
+        // A tint is the data colour's wash, with that colour as its edge so the event is still seen on the grid.
+        const tint = this.flag('tint');
+        const paint = tint ? `--wash-data-${item.colour}` : `--data-${item.colour}`;
+        style.setProperty('background', `var(${paint})`);
+        style.setProperty('color', `var(${paint}-text)`);
+        style.setProperty('border-color', tint ? `var(${paint}-edge)` : 'var(--color-surface)');
         // A finger on an event that can be moved moves it. Elsewhere it scrolls the page as ever.
         style.setProperty('touch-action', edit ? 'none' : 'auto');
         this.setText(tile.children[0] as HTMLElement, item.title);

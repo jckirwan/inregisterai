@@ -15,7 +15,9 @@
     "card-corner",
     "card-radius"
   ],
-  "targets": { "web": "../../packages/web/src/blocks/card.ts" },
+  "targets": {
+    "web": "../../packages/web/src/blocks/card.ts"
+  },
   "control": "self",
   "props": {
     "leastwidth?": "scale:extent",
@@ -27,16 +29,38 @@
     "boxwidth?": "scale:extent",
     "boxheight?": "scale:extent",
     "emphasis?": {
-      "enum": ["normal", "picked", "plain", "dashed", "overlay", "menu", "tip", "bare", "raised"],
+      "enum": [
+        "normal",
+        "picked",
+        "plain",
+        "dashed",
+        "overlay",
+        "menu",
+        "tip",
+        "bare",
+        "raised"
+      ],
       "description": "How the card is framed. Normal is the brand's card. Picked marks the one chosen. Plain and dashed sit on the page's surface. Overlay is the overlay's edge and surface, as wide as the brand's --popover-width and no wider than its --overlay-width-max, for a panel that opens over the page. Menu is the same edge and surface for a menu's list: as wide as its longest row, never under the brand's --menu-width-min. Tip is a tooltip's note: the brand's --tip-surface, with --tip-text as the colour of the words inside, little room round them, and no edge. A tip wraps at the brand's --tip-width-max. Bare has no frame, surface or room of its own, for a card that only names what it holds, such as rows that are loading. Raised is the raised surface with no edge, shadow or corners, such as a bar across the top of a page. With padding 0 a card clips what it holds to its corners, except a bare one with no shadow and no react. The default is normal."
     },
-    "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
+    "picked?": {
+      "type": "boolean",
+      "description": "Marks the card as the one the person chose."
+    },
     "react?": {
-      "enum": ["none", "lift"],
+      "enum": [
+        "none",
+        "lift"
+      ],
       "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none."
     },
     "tone?": {
-      "enum": ["none", "info", "success", "warning", "danger"],
+      "enum": [
+        "none",
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
       "description": "Makes the card a message in the page: a thin edge, and a wider one down its start side in the tone's colour, a brand setting, in place of its emphasis. Put something in it that says the tone too, such as an icon with the same tone and the tone in words, so it never rests on colour alone. The default is none."
     },
     "labelledby?": {
@@ -44,7 +68,10 @@
       "description": "A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing."
     },
     "kind?": {
-      "enum": ["article", "status"],
+      "enum": [
+        "article",
+        "status"
+      ],
       "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Left out, a named card is a group."
     },
     "gap?": "scale:space",
@@ -55,7 +82,16 @@
     "paddingend?": "scale:space per screen",
     "maxwidth?": "scale:maxwidth",
     "shadow?": "scale:shadow per screen",
-    "round?": "scale:radius per screen"
+    "round?": "scale:radius per screen",
+    "fill?": "scale:fill",
+    "toneedge?": {
+      "enum": [
+        "start",
+        "around",
+        "dashed"
+      ],
+      "description": "Where a card with a tone draws the tone's colour: a wide edge down its start side, a thin edge all round, such as a file that failed, or that edge dashed, such as a place to drop into. The default is start. Words or an icon inside still say the tone."
+    }
   },
   "together": [
     {
@@ -63,7 +99,11 @@
       "refuses": "boxwidth",
       "why": "A box width is one width and a least width lets the card grow, so only one of them can."
     },
-    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
+    {
+      "if": "washedge",
+      "needs": "wash",
+      "why": "The edge matches the wash, so it does nothing without one."
+    },
     {
       "if": "wash",
       "refuses": "picked",
@@ -71,22 +111,50 @@
     },
     {
       "if": "wash",
-      "refuses": { "emphasis": ["picked", "tip"] },
+      "refuses": {
+        "emphasis": [
+          "picked",
+          "tip"
+        ]
+      },
       "why": "The pick and tip looks bring their own fill and words, which a wash would take over."
     },
-    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide the card is, so only one of them can." },
     {
-      "if": { "kind": "status" },
-      "needs": ["label", "labelledby"],
+      "if": "boxwidth",
+      "refuses": "maxwidth",
+      "why": "Both say how wide the card is, so only one of them can."
+    },
+    {
+      "if": {
+        "kind": "status"
+      },
+      "needs": [
+        "label",
+        "labelledby"
+      ],
       "why": "A status with no name does not say what it is about."
     },
     {
-      "if": { "tone": ["info", "success", "warning", "danger"] },
+      "if": {
+        "tone": [
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ]
+      },
       "refuses": "emphasis",
       "why": "A tone draws the card as a message, in place of its emphasis, so only one of them can say how it is framed."
     },
     {
-      "if": { "tone": ["info", "success", "warning", "danger"] },
+      "if": {
+        "tone": [
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ]
+      },
       "refuses": "picked",
       "why": "A message in the page is not something a person picks, and the pick look would hide the tone's edge."
     },
@@ -94,6 +162,43 @@
       "if": "labelledby",
       "refuses": "label",
       "why": "A group has one name: the words of a part inside it, or a label of its own, not both."
+    },
+    {
+      "if": "toneedge",
+      "needs": {
+        "tone": [
+          "info",
+          "success",
+          "warning",
+          "danger"
+        ]
+      },
+      "why": "It places the tone's edge, so there must be a tone."
+    },
+    {
+      "if": "fill",
+      "refuses": "wash",
+      "why": "Both fill the card."
+    },
+    {
+      "if": "fill",
+      "refuses": "tone",
+      "why": "A tone draws the card as a message on the page's surface, which a full data fill would cover."
+    },
+    {
+      "if": "fill",
+      "refuses": "picked",
+      "why": "A picked card is drawn with the pick colours, which a fill would hide."
+    },
+    {
+      "if": "fill",
+      "refuses": {
+        "emphasis": [
+          "picked",
+          "tip"
+        ]
+      },
+      "why": "The pick and tip looks bring their own fill and words."
     }
   ],
   "text": {
@@ -103,6 +208,8 @@
       "purpose": "Names the card as a group a screen reader says, such as the panel a popover opens. Leave it out for a card that is only a framed surface."
     }
   },
-  "slots": ["body"],
+  "slots": [
+    "body"
+  ],
   "children": "free"
 }

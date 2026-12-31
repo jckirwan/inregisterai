@@ -88,6 +88,10 @@
       "enum": ["up", "down"],
       "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both."
     },
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "With fieldheight, the button that opens a field's list is drawn as a text field with that look is: a line all round, the brand's filled field surface with a line under it, or a line under it alone."
+    },
     "fieldheight?": {
       "type": "boolean",
       "description": "Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis."
@@ -199,6 +203,9 @@
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
     },
+    { "if": "look", "needs": "fieldheight", "why": "It is a look of a button drawn as a field." },
+    { "if": "look", "refuses": "wash", "why": "Both fill the button." },
+    { "if": "look", "refuses": "tone", "why": "The field's own words colour is what is held readable on its fill." },
     { "if": "fieldheight", "refuses": "density", "why": "Both set how tall the button is." },
     {
       "if": "fieldheight",

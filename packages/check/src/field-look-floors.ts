@@ -18,7 +18,8 @@ function* fieldsUsed(definition: Definition): Generator<{ readonly node: Composi
   for (const card of allCards(definition)) {
     const left = [...(card.composition ?? [])];
     for (let node = left.pop(); node !== undefined; node = left.pop()) {
-      if (node.use !== undefined && FIELDS.includes(node.use)) yield { node, card: card.name, file: card.file };
+      // A button drawn as a field, with a field's look, is held as a field is.
+      if (node.use !== undefined && (FIELDS.includes(node.use) || (node.use === 'button' && node.props?.['look'] !== undefined))) yield { node, card: card.name, file: card.file };
       for (const [, children] of childLists(node)) left.push(...children);
     }
   }
@@ -63,7 +64,7 @@ export function fieldZoom(definition: Definition): Problem[] {
   const out = problemList();
   const scale = definition.scales['size'];
   if (scale === undefined) return out;
-  const sized = [...fieldsUsed(definition)].flatMap(used => given(definition, used.node, 'size').map(size => ({ ...used, size })));
+  const sized = [...fieldsUsed(definition)].filter(used => used.node.use !== 'button').flatMap(used => given(definition, used.node, 'size').map(size => ({ ...used, size })));
   for (const { node, card, file, size } of sized) {
     const step = typeof size === 'string' ? size.trim().split(/\s+/)[0] : undefined;
     const known = scale.steps.find(one => String(one) === step);

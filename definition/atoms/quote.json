@@ -16,6 +16,10 @@
   },
   "props": {
     "size?": "scale:size",
+    "edge?": {
+      "enum": ["line", "none"],
+      "description": "Whether the quotation has its line down the start side. None takes it off, such as in a panel that has a bar of its own. The default is line."
+    },
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",

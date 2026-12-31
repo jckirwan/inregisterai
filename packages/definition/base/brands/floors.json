@@ -1116,6 +1116,12 @@
     "why": "The words on the warning wash must be readable on it."
   },
   { "text": "--wash-info-text", "on": "--wash-info", "min": 4.5, "kind": "text", "why": "The words on the info wash must be readable on it." },
+  { "text": "--wash-success-solid-text", "on": "--wash-success-solid", "min": 4.5, "kind": "text", "why": "The words on the success-solid wash must be readable on it." },
+  { "text": "--wash-warning-solid-text", "on": "--wash-warning-solid", "min": 4.5, "kind": "text", "why": "The words on the warning-solid wash must be readable on it." },
+  { "text": "--wash-danger-solid-text", "on": "--wash-danger-solid", "min": 4.5, "kind": "text", "why": "The words on the danger-solid wash must be readable on it." },
+  { "text": "--wash-info-solid-text", "on": "--wash-info-solid", "min": 4.5, "kind": "text", "why": "The words on the info-solid wash must be readable on it." },
+  { "text": "--wash-secondary-solid-text", "on": "--wash-secondary-solid", "min": 4.5, "kind": "text", "why": "The words on the secondary-solid wash must be readable on it." },
+  { "text": "--wash-faint-text", "on": "--wash-faint", "min": 4.5, "kind": "text", "why": "The words on the faint wash must be readable on it." },
   { "text": "--wash-pale-text", "on": "--wash-pale", "min": 4.5, "kind": "text", "why": "The words on the pale wash must be readable on it." },
   { "text": "--wash-data-1-text", "on": "--wash-data-1", "min": 4.5, "kind": "text", "why": "The words on the data-1 wash must be readable on it." },
   { "text": "--wash-data-2-text", "on": "--wash-data-2", "min": 4.5, "kind": "text", "why": "The words on the data-2 wash must be readable on it." },

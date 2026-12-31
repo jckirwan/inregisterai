@@ -13,7 +13,9 @@
     "solid-icon-tile",
     "icon-tile"
   ],
-  "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
+  "targets": {
+    "web": "../../packages/web/src/blocks/icon.ts"
+  },
   "control": "span",
   "props": {
     "boxwidth?": "scale:extent",
@@ -23,7 +25,13 @@
     },
     "name?": "string:icon",
     "tone?": {
-      "enum": ["none", "info", "success", "warning", "danger"],
+      "enum": [
+        "none",
+        "info",
+        "success",
+        "warning",
+        "danger"
+      ],
       "description": "Draws the symbol in the colour of a message's tone, a brand setting. With no name it draws the tone's own symbol, so a tone never rests on colour alone. Left out, or none, the symbol is in the colour of the words around it, and a name is needed (IR173)."
     },
     "iconsize?": "scale:icon",
@@ -35,20 +43,48 @@
     "wash?": "scale:wash",
     "fill?": "scale:fill",
     "cardhover?": {
-      "enum": ["none", "nudge", "action"],
+      "enum": [
+        "none",
+        "nudge",
+        "action"
+      ],
       "description": "What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none."
-    }
+    },
+    "round?": "scale:radius",
+    "controlsize?": "scale:controlsize"
   },
   "together": [
     {
       "if": "boxwidth",
-      "needs": { "framed": true },
+      "needs": {
+        "framed": true
+      },
       "why": "It sizes the frame, and an unframed symbol has none. Use iconsize for the symbol."
     },
-    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
-    { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
-    { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
-    { "if": "fill", "refuses": "wash", "why": "Both fill the frame." },
+    {
+      "if": "washedge",
+      "needs": "wash",
+      "why": "The edge matches the wash, so it does nothing without one."
+    },
+    {
+      "if": "wash",
+      "needs": {
+        "framed": true
+      },
+      "why": "The fill is the frame's, and an unframed symbol has none."
+    },
+    {
+      "if": "fill",
+      "needs": {
+        "framed": true
+      },
+      "why": "The fill is the frame's, and an unframed symbol has none."
+    },
+    {
+      "if": "fill",
+      "refuses": "wash",
+      "why": "Both fill the frame."
+    },
     {
       "if": "fill",
       "refuses": "icontone",
@@ -58,6 +94,20 @@
       "if": "icontone",
       "refuses": "tone",
       "why": "Both set the colour of the symbol, so the order of the CSS would decide which one shows. Use tone for a message's colour, or icontone for a step of the tone scale."
+    },
+    {
+      "if": "round",
+      "needs": {
+        "framed": true
+      },
+      "why": "It shapes the frame, and an unframed symbol has none."
+    },
+    {
+      "if": "controlsize",
+      "needs": {
+        "framed": true
+      },
+      "why": "It sizes the frame. An unframed symbol is sized by iconsize."
     }
   ],
   "text": {

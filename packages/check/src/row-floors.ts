@@ -16,6 +16,8 @@ function asked(definition: Definition): { readonly tones: boolean; readonly hove
   let hover = false;
   const visit = (nodes: readonly CompositionNode[]): void => {
     for (const node of nodes) {
+      // A stack's rows under a pointer are tinted as a table's are.
+      if (node.use === 'stack') hover ||= node.props?.['rowhover'] !== undefined && node.props['rowhover'] !== false;
       if (node.use === 'table') {
         tones ||= node.props?.['rowtones'] !== undefined;
         hover ||= node.props?.['rowhover'] !== undefined && node.props['rowhover'] !== false;
