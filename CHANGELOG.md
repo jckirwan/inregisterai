@@ -6,9 +6,9 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.25.0 - 2027-01-01
 
-Twenty-seven decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0218. Each says what is left out, and why.
+Twenty-eight decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0220. There is no 0219. Each says what is left out, and why.
 
-TODO(screens): add record 0220, a site says where each screen step starts, and set the count above.
+A site may say where each screen step starts: `screens` in `inregister.json`, in rem, such as `"md": "56.25rem"` ([0220](docs/decisions/0220-a-site-says-where-each-screen-step-starts.md)). A site that loads the release's `ir-atoms.css` loads the `web/ir-atoms.screens-<hash>.css` that `generate` writes in its place. IR388 to IR390 refuse widths that cannot work.
 
 ### Added
 
@@ -82,7 +82,7 @@ TODO(screens): add record 0220, a site says where each screen step starts, and s
 - Helpers for dates, lists and runs, such as `now`, `date-at`, `date-gap`, `numbered`, `appended`, `by-day` and `computed`. Formatters `signed`, `clock` and `long-date-ordinal`, with more formatter settings. An action takes `before` and `failed` (IR363), and a form's `submit` carries `values`. Behaviours `watch-value`, `color-scheme`, `reading-direction` and `focus-place`. Recipes `appearance` and `focus-spot` ([0211](docs/decisions/0211-more-named-operations-and-page-state.md)).
 - An icon's name may come from data whose shape has a fixed list of names. `select` and `link` take `iconsize` and `icontone`. A variant may set a button's `iconframe` and a toggle button's `mark: none` ([0212](docs/decisions/0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md)).
 
-TODO(screens): add what the second pass on the sample pages brings that a site can use, or take this line out.
+- Recipe `timed-notice`: a notice whose time runs down, with a button to pause it. IR373 refuses `window` on a table with spans, detail or levels.
 
 ### Refused, for accessibility
 
@@ -139,7 +139,6 @@ Some asks were left out on purpose. Each record says which, and these come up mo
 - A brand file that lists every setting by hand needs `--thickness-hairline`, `--thickness-thin`, `--thickness-thick` and `--thickness-heavy` (IR501). One made of a base and its own changes needs nothing.
 - Where a site keeps what `list-files` raises in state of its own, give its shape `bytes` and `size`.
 - A site that registered a recipe keeps its own card. To get what is new in one, such as `calendar`, register it again.
-- TODO(screens): add any upgrade step the screen steps bring.
 
 ## 0.24.0 - 2026-12-31
 
