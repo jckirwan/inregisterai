@@ -205,6 +205,8 @@ export function wireControl(control: HTMLElement, field: string): void {
   const wrong = erred(page, field);
   if (control.localName !== 'fieldset') {
     mark(control, wrong);
+    // A field typed in parts says it on each part, since focus is never on the group (0202).
+    for (const part of control.querySelectorAll<HTMLElement>('[data-ir-seg]')) mark(part, wrong);
     return;
   }
   // A group's one error is every field's in it (0172). The set itself takes no `aria-invalid`: its controls do.

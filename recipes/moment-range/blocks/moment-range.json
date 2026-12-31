@@ -1,0 +1,342 @@
+{
+  "name": "moment-range",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A start and an end that are each a day and a time, with ready ranges to pick in one press and a summary of what is picked. Use date-range where no time is needed. It is made of a date-range, a segment-field for the two times, a button for each ready range, and date-time blocks for the summary.",
+  "aliases": [
+    "date-time-range-picker",
+    "datetime-range",
+    "booking-window"
+  ],
+  "props": {
+    "startname": {
+      "type": "string",
+      "description": "The name the first day is sent under."
+    },
+    "endname": {
+      "type": "string",
+      "description": "The name the last day is sent under."
+    },
+    "starttimename": {
+      "type": "string",
+      "description": "The name the first time is sent under."
+    },
+    "endtimename": {
+      "type": "string",
+      "description": "The name the last time is sent under."
+    },
+    "presets?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "startday": {
+            "type": "string"
+          },
+          "starttime": {
+            "type": "string"
+          },
+          "endday": {
+            "type": "string"
+          },
+          "endtime": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label",
+          "startday",
+          "starttime",
+          "endday",
+          "endtime"
+        ]
+      },
+      "description": "Ready ranges, such as this weekend, each with its words, days such as 2026-12-07 and times such as 09:30."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the whole group, such as \"When\"."
+    },
+    "startlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The first day's label, such as \"From\"."
+    },
+    "endlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The last day's label, such as \"To\"."
+    },
+    "timelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The label of the two times, such as \"Times\"."
+    },
+    "starttimelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the first time, such as \"From time\"."
+    },
+    "endtimelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the last time, such as \"To time\"."
+    },
+    "emptylabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for a part of a time with nothing in it, such as \"Empty\"."
+    },
+    "open": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the button that opens the calendar."
+    },
+    "previouslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The button for the month before."
+    },
+    "nextlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The button for the month after."
+    },
+    "startprompt": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What to do first in the calendar."
+    },
+    "endprompt": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What to do next in the calendar."
+    },
+    "previousreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the button for the month before cannot be pressed."
+    },
+    "nextreason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the button for the month after cannot be pressed."
+    }
+  },
+  "events": {
+    "change": {
+      "startday": "string",
+      "starttime": "string",
+      "endday": "string",
+      "endtime": "string"
+    }
+  },
+  "local": {
+    "startday": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The first day picked."
+    },
+    "endday": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The last day picked."
+    },
+    "starttime": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The first time typed."
+    },
+    "endtime": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The last time typed."
+    }
+  },
+  "print": "hidden",
+  "composition": [
+    {
+      "stack": {
+        "gap": 3,
+        "children": [
+          {
+            "date-range": {
+              "startname": "@props.startname",
+              "endname": "@props.endname",
+              "start": "@local.startday",
+              "end": "@local.endday",
+              "label": "@text.label",
+              "startlabel": "@text.startlabel",
+              "endlabel": "@text.endlabel",
+              "on change": [
+                {
+                  "set": {
+                    "local.startday": "@event.start",
+                    "local.endday": "@event.end"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "startday": "@local.startday",
+                      "starttime": "@local.starttime",
+                      "endday": "@local.endday",
+                      "endtime": "@local.endtime"
+                    }
+                  }
+                }
+              ],
+              "previouslabel": "@text.previouslabel",
+              "nextlabel": "@text.nextlabel",
+              "startprompt": "@text.startprompt",
+              "endprompt": "@text.endprompt",
+              "previousreason": "@text.previousreason",
+              "nextreason": "@text.nextreason",
+              "open": "@text.open"
+            }
+          },
+          {
+            "stack": {
+              "gap": 1,
+              "align": "start",
+              "children": [
+                {
+                  "field-label": {
+                    "for": "@handle.times",
+                    "text": "@text.timelabel"
+                  }
+                },
+                {
+                  "segment-field": {
+                    "field": "@handle.times",
+                    "name": "@props.starttimename",
+                    "endname": "@props.endtimename",
+                    "holds": "time",
+                    "range": true,
+                    "value": "@local.starttime",
+                    "end": "@local.endtime",
+                    "handle": "times",
+                    "startlabel": "@text.starttimelabel",
+                    "endlabel": "@text.endtimelabel",
+                    "emptylabel": "@text.emptylabel",
+                    "on change": [
+                      {
+                        "set": {
+                          "local.starttime": "@event.value",
+                          "local.endtime": "@event.end"
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "startday": "@local.startday",
+                            "starttime": "@local.starttime",
+                            "endday": "@local.endday",
+                            "endtime": "@local.endtime"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@one.label",
+                    "each": "@props.presets as one",
+                    "key": "@one.key",
+                    "on press": [
+                      {
+                        "set": {
+                          "local.startday": "@one.startday",
+                          "local.starttime": "@one.starttime",
+                          "local.endday": "@one.endday",
+                          "local.endtime": "@one.endtime"
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "startday": "@local.startday",
+                            "starttime": "@local.starttime",
+                            "endday": "@local.endday",
+                            "endtime": "@local.endtime"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "gap": 1,
+              "behaviours": [
+                "live-region"
+              ],
+              "children": [
+                {
+                  "row": {
+                    "gap": 2,
+                    "when": "@local.startday",
+                    "children": [
+                      {
+                        "date-time": {
+                          "value": "@local.startday"
+                        }
+                      },
+                      {
+                        "text": {
+                          "text": "@local.starttime",
+                          "when": "@local.starttime"
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "row": {
+                    "gap": 2,
+                    "when": "@local.endday",
+                    "children": [
+                      {
+                        "date-time": {
+                          "value": "@local.endday"
+                        }
+                      },
+                      {
+                        "text": {
+                          "text": "@local.endtime",
+                          "when": "@local.endtime"
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

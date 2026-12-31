@@ -22,6 +22,10 @@ describe('the colours of a calendar day', () => {
     expect(set({ '--day-today-line': '#fefefe' }).length).toBeGreaterThan(0);
   });
 
+  test("a range's edge, a closed day and a weekend's number that cannot be seen are refused", () => {
+    for (const name of ['--day-range-line', '--day-refused-text', '--day-weekend-text']) expect(codes(set({ [name]: '#fefefe' }))).toContain('IR505');
+  });
+
   test('a day may not be smaller than a target', () => {
     expect(set({ '--day-size': '20px' }).length).toBeGreaterThan(0);
   });

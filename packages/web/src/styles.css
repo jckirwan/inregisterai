@@ -592,6 +592,14 @@
     vertical-align: middle;
     border-radius: var(--day-radius, var(--radius-control));
   }
+  /* A grid asked to fill its room takes all of it, and its cells share it. */
+  ir-day-grid[fullwidth] & {
+    inline-size: 100%;
+  }
+  /* A weekend's numbers, where a brand colours them. The column's head says which days they are, so colour is not the only sign. */
+  & td[data-ir-weekend]:not(.ir\:text-ir-muted):not([data-ir-off], [data-ir-pick]) {
+    color: var(--day-weekend-text, inherit);
+  }
   /* A weekend is tinted only where the grid asks for it. What is picked or under a pointer is drawn over the tint. */
   & [data-ir-weekend] {
     background-color: var(--day-weekend-surface, var(--highlight-surface));
@@ -602,8 +610,12 @@
   & td[tabindex]:hover {
     background-color: var(--highlight-surface);
   }
+  /* The week a press would take. */
+  & td[data-ir-over] {
+    background-color: var(--highlight-surface);
+  }
   & td[aria-current='date'] {
-    text-decoration: underline;
+    text-decoration-line: var(--day-today-decoration, underline);
     text-decoration-thickness: calc(var(--rule-width) * 2);
     text-underline-offset: 0.25em;
     box-shadow: inset 0 0 0 var(--tier-border-width) var(--day-today-line, #0000);
@@ -612,15 +624,27 @@
     color: var(--color-disabled);
   }
   & td[data-ir-off='refused'] {
-    color: var(--color-muted);
+    color: var(--day-refused-text, var(--color-muted));
     text-decoration: line-through;
     cursor: not-allowed;
   }
   & td[data-ir-pick] {
     background-color: var(--day-range-surface, var(--highlight-surface));
   }
+  /* The outer corners of a band, where a brand rounds them apart from a day's own. */
+  & td[data-ir-pick='first'] {
+    border-start-start-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+    border-end-start-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+  }
+  & td[data-ir-pick='last'] {
+    border-start-end-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+    border-end-end-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+  }
   & td[data-ir-pick='between'] {
     border-radius: 0;
+    box-shadow:
+      inset 0 var(--tier-border-width) 0 var(--day-range-line, #0000),
+      inset 0 calc(var(--tier-border-width) * -1) 0 var(--day-range-line, #0000);
   }
   & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):not([data-ir-off]) {
     background-color: var(--day-picked-surface, var(--chosen-surface, var(--pick-surface)));
@@ -637,6 +661,110 @@
   @media (forced-colors: active) {
     & td[aria-selected='true'] {
       border: 1px solid Highlight;
+    }
+  }
+}
+
+/*
+ * A value picked round a circle (0202). The ring, the thumb and the hand are drawn in the brand's colours, and each part that
+ * moves only turns or is placed. The ring of hues is the one place colour is the content: the value is read out and can be
+ * written in the middle.
+ */
+@utility ir-dial {
+  --ir-thumb: max(var(--slider-thumb, 24px), 24px);
+  --ir-reach: calc(50% - var(--ir-thumb) / 2);
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  inline-size: min(100%, calc(var(--space-1) * 56));
+  ir-dial[width] & {
+    inline-size: 100%;
+  }
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ir-thumb) / 2 - var(--space-1));
+    border-radius: 50%;
+    border: calc(var(--space-1) * 2) solid var(--color-line-strong);
+  }
+  & [data-ir-thumb],
+  & [data-ir-numbers] > span {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    inset-block-start: 0;
+    block-size: var(--ir-thumb);
+    inline-size: var(--ir-thumb);
+    direction: ltr;
+  }
+  /* Placed from the middle of the face, by the share of a turn the block gives: the reach is half the face less half a thumb. */
+  & [data-ir-thumb],
+  & [data-ir-numbers] > span {
+    inset: calc(50% + var(--ir-y) * var(--ir-reach) - var(--ir-thumb) / 2) auto auto calc(50% + var(--ir-x) * var(--ir-reach) - var(--ir-thumb) / 2);
+    margin: 0;
+  }
+  & [data-ir-thumb] {
+    border-radius: 50%;
+    border: calc(var(--rule-width) * 2) solid var(--color-action);
+    background-color: var(--color-surface);
+    pointer-events: none;
+  }
+  & [data-ir-numbers] > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & [data-ir-middle] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & [data-ir-hand] {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+  }
+  &[data-ir-dial='clock'] {
+    border: var(--rule-width) solid var(--color-line);
+    & [data-ir-hand] {
+      display: block;
+    }
+    & [data-ir-hand]::before {
+      content: '';
+      position: absolute;
+      inset-block: calc(var(--ir-thumb)) 50%;
+      inset-inline: calc(50% - var(--rule-width));
+      background-color: var(--color-action);
+    }
+    &::before {
+      display: none;
+    }
+    /* The number under the thumb stays readable: the thumb is a ring round it. */
+    & [data-ir-thumb] {
+      background-color: transparent;
+    }
+  }
+  &[data-ir-dial='hues']::before {
+    border: 0;
+    background: conic-gradient(in hsl longer hue, hsl(0 90% 50%), hsl(360 90% 50%));
+    mask: radial-gradient(farthest-side, #0000 calc(100% - var(--space-1) * 4), #000 calc(100% - var(--space-1) * 4 + 1px));
+    forced-color-adjust: none;
+  }
+  &[data-ir-off] {
+    color: var(--color-disabled);
+    cursor: not-allowed;
+    border: var(--rule-width) dashed var(--color-disabled);
+    & [data-ir-thumb] {
+      border-style: dashed;
+      border-color: var(--color-disabled);
     }
   }
 }
@@ -1811,6 +1939,17 @@ ir-card.ir\:bg-ir-chosen-surface {
 .ir\:ir-switch[aria-busy='true']::after {
   --ir-spin: ir-turning 20s linear infinite;
   border-block: 2px solid var(--color-action);
+}
+
+/* A field typed in parts that is off has the dashed edge once, round them all, and none round each part. */
+[data-ir-segments][data-ir-off] {
+  border-style: dashed;
+  border-color: var(--color-disabled);
+  background-color: var(--color-surface);
+}
+[data-ir-seg][data-ir-disabled][aria-disabled='true'] {
+  border: 0;
+  background-color: transparent;
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */

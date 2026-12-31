@@ -134,6 +134,10 @@
       "name": "day-grid",
       "what": "Los días de un mes. Los botones de al lado son bloques aparte; las recetas calendar y date-range los unen."
     },
+    "dial": {
+      "name": "dial",
+      "what": "Un valor elegido alrededor de un círculo: un ángulo, un tono o una hora en la esfera de un reloj."
+    },
     "segment-field": {
       "name": "segment-field",
       "what": "Una fecha escrita parte por parte, en el orden del idioma."

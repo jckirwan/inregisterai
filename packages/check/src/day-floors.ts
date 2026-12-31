@@ -19,5 +19,8 @@ export function dayFloors(tokens: Tokens, shared: Tokens): readonly Floor[] {
     floors.push({ text: '--color-muted', on: '--day-weekend-surface', min: 4.5, kind: 'text', why: "A closed day, a day of another month and a column's name must be readable on the weekend tint." });
   }
   if (set('--day-today-line')) floors.push({ text: '--day-today-line', on: '--color-surface', min: 3, kind: 'non-text', why: 'The ring round today must be visible on the page.' });
+  if (set('--day-range-line')) floors.push({ text: '--day-range-line', on: '--color-surface', min: 3, kind: 'non-text', why: 'The edge of a picked range must be visible on the page.' });
+  if (set('--day-refused-text')) floors.push({ text: '--day-refused-text', on: '--color-surface', min: 4.5, kind: 'text', why: 'The number of a closed day must be readable.' });
+  if (set('--day-weekend-text')) floors.push({ text: '--day-weekend-text', on: first('--day-weekend-surface', '--highlight-surface'), min: 4.5, kind: 'text', why: 'The number of a weekend day must be readable on its tint.' });
   return floors;
 }
