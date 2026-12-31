@@ -151,7 +151,10 @@ export class IrSegmentField extends IrBlock {
     this.#ends.forEach((end, index) => {
       const words = this.flag('range') && this.flag('endsnamed') ? (this.getAttribute(index === 0 ? 'startlabel' : 'endlabel') ?? '') : '';
       let shown = end.box.querySelector(':scope > [data-ir-end-name]');
-      if (words === '') return shown?.remove();
+      if (words === '') {
+        shown?.remove();
+        return;
+      }
       if (shown === null) {
         shown = document.createElement('span');
         shown.setAttribute('data-ir-end-name', '');
