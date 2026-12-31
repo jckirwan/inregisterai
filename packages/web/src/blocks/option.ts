@@ -70,18 +70,22 @@ export class IrOption extends IrBlock {
   #words: HTMLSpanElement | undefined;
   #lead: HTMLElement | undefined;
   #tick: HTMLElement | undefined;
+  #far: HTMLElement | undefined;
   /** What the words were last drawn from, so a mark that changes nothing draws nothing. */
   #drawn = '';
 
   /** Short words or a key at the far end of the row, such as a command's shortcut: part of the row, and so of its name. */
   #hint(): void {
     const words = this.getAttribute('hint') ?? '';
-    let far = this.querySelector<HTMLElement>(':scope > [data-ir-hint]');
+    const drawn = [...this.querySelectorAll<HTMLElement>(':scope > [data-ir-hint]')];
+    // One drawn on a server is kept only as it was drawn, so what was changed or added in it does not stay (0170).
+    this.#far ??= drawn.find(one => one.attributes.length === 2 && one.childElementCount === 0 && one.textContent === words);
+    for (const one of drawn) if (one !== this.#far) one.remove();
     if (words === '') {
-      far?.remove();
+      this.#far?.remove();
       return;
     }
-    far ??= document.createElement('span');
+    const far = (this.#far ??= document.createElement('span'));
     const look = this.choice('hintlook', ['words', 'key'] as const, 'words');
     far.dataset['irHint'] = look;
     far.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:text-ir-size-small ir:text-ir-muted';

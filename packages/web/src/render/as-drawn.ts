@@ -156,7 +156,7 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
   'ir-figure': [{ names: {} }],
   'ir-form': [{ names: { id: ['name'], 'aria-label': ['label'] } }],
   'ir-icon': [{ names: { role: true, 'aria-label': true } }],
-  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'] } }],
+  'ir-link': [{ names: { role: ['disabled'], tabindex: ['disabled'], href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'] } }],
   'ir-overlay': [
     { names: { open: true, tabindex: true, 'aria-label': true, 'aria-labelledby': ['labelledby'], 'aria-describedby': ['describedby'], role: true } },
     { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
@@ -231,7 +231,7 @@ const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly
   'ir-option': [{ own: 'span' }],
   'ir-overlay': [{}, { at: ':scope > dialog', own: '[data-ir-part]' }, { at: ':scope > dialog > [data-ir-part]' }],
   'ir-region': [{}, { at: WRAP }],
-  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box]' }],
+  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box],[data-ir-description]' }],
   'ir-spacer': [{}],
   'ir-suggestions': [{ own: 'datalist' }],
   'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],
@@ -251,8 +251,11 @@ function childrenAt(element: Element, path: string): Element[] {
 
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
+/** The marks that tell one part of an atom's own from another of the same kind, such as a row's words and its hint. */
+const PART_MARKS = ['data-ir-hint', 'data-ir-lead', 'data-ir-icon'];
+
 /** What an atom has one of in one place: its element, by its name and by the mark that says which one it is. */
-const whichOf = (element: Element): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${element.hasAttribute('data-ir-icon') ? 'icon' : ''}`);
+const whichOf = (element: Element): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${PART_MARKS.find(mark => element.hasAttribute(mark)) ?? ''}`);
 
 /** Takes out of `holder` each element, and each run of words, that is not the drawer's and not the atom's own. */
 function clear(page: Taken, holder: ParentNode, own?: string): void {
