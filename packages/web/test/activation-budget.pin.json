@@ -6,6 +6,9 @@
     "atoms",
     "session"
   ],
+  "atoms-screen-page": [
+    "session"
+  ],
   "home-page": [
     "session",
     "signup"

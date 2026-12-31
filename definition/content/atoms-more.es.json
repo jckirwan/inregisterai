@@ -189,9 +189,28 @@
     "styledReferenceLines": "Líneas de referencia con estilo",
     "richText": "rich-text",
     "allDayAndInOrder": "Todo el día y en orden",
+    "valueOfMaxFiles": "{value} de {max} archivos",
+    "gradient": "Degradado",
+    "stop": "Parada",
+    "addAStop": "Añadir una parada",
+    "removeTheStop": "Quitar la parada",
+    "gradientField": "gradient-field",
+    "wheelColour": "Color de la rueda",
+    "menu": "Menú",
+    "noteWithAThickBar": "Nota con barra gruesa",
+    "rowsWithTheirOwnEnds": "Filas con final propio",
+    "groupsOverGroups": "Grupos sobre grupos",
+    "aButtonShownOnIts": "Un botón que aparece en su encabezado",
+    "thickDonut": "Anillo grueso",
+    "thickRadialBars": "Barras radiales gruesas",
+    "namesInBarsAcross": "Nombres en barras horizontales",
+    "namesInUprightBars": "Nombres en barras verticales",
+    "datesOverColumns": "Fechas sobre columnas",
+    "shortMonth": "Mes corto",
     "whatElseTheAtomsDraw": "Qué más dibujan los átomos",
     "moreSettingsAndLooksAtom": "Más ajustes y aspectos, átomo por átomo. Cambia la marca o el idioma y cada uno lo sigue.",
-    "backToEveryAtom": "Volver a todos los átomos"
+    "backToEveryAtom": "Volver a todos los átomos",
+    "fixedBarsAndAWaiting": "Barras fijas y una pantalla de espera"
   },
   "d": {
     "code": "const total = prices.reduce((sum, price) => sum + price, 0);\nconsole.log(total);",
@@ -487,6 +506,50 @@
         "after": [
           "a"
         ]
+      }
+    ],
+    "stops": [
+      {
+        "at": 0,
+        "colour": "#336699"
+      },
+      {
+        "at": 100,
+        "colour": "#993366"
+      }
+    ],
+    "endrows": [
+      "Diseño"
+    ],
+    "columns2": [
+      [
+        "2025",
+        "Quién"
+      ],
+      [
+        "2025",
+        "Coste"
+      ],
+      [
+        "2025",
+        "Coste"
+      ]
+    ],
+    "days": [
+      {
+        "day": "2026-05-25",
+        "count": 2,
+        "first": true
+      },
+      {
+        "day": "2026-06-01",
+        "count": 5,
+        "first": true
+      },
+      {
+        "day": "2026-06-02",
+        "count": 3,
+        "first": false
       }
     ]
   }

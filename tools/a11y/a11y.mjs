@@ -12,7 +12,7 @@ if (BASE === undefined) throw new Error('Set BASE to the address of the built si
 const OUT = process.env.OUT ?? 'out';
 const failures = [];
 const fail = (section, text) => failures.push({ section, text });
-const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms', '/atoms-more', '/starting-from-a-scan'];
+const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms', '/atoms-more', '/atoms-screen', '/starting-from-a-scan'];
 // A group may audit some brands only (A11Y_BRANDS=a,b), so a long section can be shared across groups by brand.
 const BRANDS = process.env.A11Y_BRANDS === undefined ? ['a', 'b', 'c'] : process.env.A11Y_BRANDS.split(',');
 const LANGS = ['en', 'es', 'fr'];
@@ -136,6 +136,14 @@ if (runs('states')) {
     ['drawer', 'button:has-text("Open the drawer")'],
     ['lightbox', 'ir-layer > ir-button[icon=zoom-in] button'],
   ];
+  // The waiting state over the whole screen has a page of its own: it would cover any other.
+  for (const width of WIDTHS) for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms-screen', width, brand);
+    await page.locator('ir-layer button').first().click();
+    await settle(page);
+    collect(store, await axe(page), { route: '/atoms-screen', width, brand, lang: 'en', state: 'waiting' });
+    await ctx.close();
+  }
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
     const run = async (state) => {

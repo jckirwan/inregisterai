@@ -10,7 +10,7 @@ const page = (name: string): string => readFileSync(join(definition, 'pages', `$
 const NOT_PLACED = new Set<string>([]);
 
 describe('the two atoms pages', () => {
-  const both = `${page('atoms')}\n${page('atoms-more')}`;
+  const both = `${page('atoms')}\n${page('atoms-more')}\n${page('atoms-screen')}`;
 
   test('draw every atom between them', () => {
     const atoms = readdirSync(join(definition, 'atoms')).map(file => file.replace(/\.json$/, ''));
@@ -20,6 +20,11 @@ describe('the two atoms pages', () => {
   test('link to each other', () => {
     expect(page('atoms')).toContain('"to": "/atoms-more"');
     expect(page('atoms-more')).toContain('"to": "/atoms"');
+  });
+
+  test('the page whose atoms cover the screen is reached from the second, and leads back', () => {
+    expect(page('atoms-more')).toContain('"to": "/atoms-screen"');
+    expect(page('atoms-screen')).toContain('"to": "/atoms-more"');
   });
 
   test('the second page has the same words in every language', () => {

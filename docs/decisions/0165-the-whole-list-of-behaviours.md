@@ -119,13 +119,13 @@
 | 93 | Uncover one picture over another | Built here | Behaviour `reveal`, in the recipe `compare-picture` ([0209](0209-slides-pictures-frames-and-files.md)) |
 | 94 | Save a file the browser makes | Built here | Behaviour `save-file`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
 | 95 | Print one part | Built here | Behaviour `print-part`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
-| 96 | Leave focus in a field as a button beside it is pressed | Built here | Behaviour `hold-focus` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
-| 97 | End a button's passing state | Built here | Behaviour `revert-after` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
-| 98 | Move a value on while work goes on | Built here | Behaviour `advance-value` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
-| 99 | Tell the page as a part comes and goes | Built here | Behaviour `tell-arrival` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
-| 100 | Slide one mark to the chosen item | Built here | Behaviour `slide-mark` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
-| 101 | Make panels look like one that moves | Built here | Behaviour `share-box` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
-| 102 | Turn a part toward the pointer | Built here | Behaviour `tilt` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 96 | Leave focus in a field as a button beside it is pressed | Built here | Behaviour `hold-focus`, in the recipe `show-password` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 97 | End a button's passing state | Built here | Behaviour `revert-after`, in the recipe `copy-button` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 98 | Move a value on while work goes on | Built here | Behaviour `advance-value`, in the recipe `load-bar` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 99 | Tell the page as a part comes and goes | Built here | Behaviour `tell-arrival`, in the recipe `load-bar` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 100 | Slide one mark to the chosen item | Built here | Behaviour `slide-mark`, in the recipe `sliding-toggles` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 101 | Make panels look like one that moves | Built here | Behaviour `share-box`, in the recipe `shared-panels` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 102 | Turn a part toward the pointer | Built here | Behaviour `tilt`, in the recipe `tilt-card` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 
 ## Behaviours beyond the list
 

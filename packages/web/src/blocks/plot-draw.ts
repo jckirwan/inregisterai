@@ -43,7 +43,10 @@ export interface PlotGiven {
   readonly names: readonly string[];
   /** How wide the ring of a donut or a radial bar is, in pixels, where a thickness step names it. */
   readonly thick?: number | undefined;
-  /** Plain bars that lie across write their row's name and figure inside themselves, from their start. */
+  /**
+   * Plain bars write their row's name and figure inside themselves. Across, from their start. Upright, only where the words
+   * fit, level or turned on their side; a bar too small keeps its figure above it and its name under the axis.
+   */
   readonly inside?: boolean | undefined;
   /** Words over the columns of a grid, one for each row, instead of the names under them. */
   readonly tops?: readonly string[] | undefined;
@@ -206,6 +209,9 @@ export function axes(given: PlotGiven): Drawing {
   /** Names written inside the bars are not written again beside them. */
   const inside = given.inside === true && across && given.values !== undefined;
   const named = shows(across ? 'y' : 'x') && !(inside && given.values !== 'figure');
+  /** Upright bars say a row's name inside only where it fits, so which names the axis still writes is known after the bars. */
+  const fitted = given.inside === true && !across && given.values !== undefined;
+  const carried = new Set<number>();
   const written = (side: 'start' | 'end'): readonly string[] => scales.get(side)!.marks.map(mark => given.write(mark, side));
   const gutter = (side: 'start' | 'end'): number => {
     if (bare) return 2;
@@ -249,6 +255,7 @@ export function axes(given: PlotGiven): Drawing {
   const point = (along: number, value: number): readonly [number, number] => (across ? [side(value), along] : [side(along), value]);
 
   const parts: SVGElement[] = [patterns(given.id, series.length)];
+  let rowLabels = (): void => {};
   if (!bare) {
     const grid = given.grid ?? 'value';
     for (const axis of sides) {
@@ -277,9 +284,11 @@ export function axes(given: PlotGiven): Drawing {
         const at = along0 + xShare(mark) * (along1 - along0);
         parts.push(words(side(at), bottom + em, 'middle', given.writeX(mark)));
       }
-    } else if (named) {
+    }
+    rowLabels = () => {
+      if (!named || given.numberX) return;
       labels.forEach((label, at) => {
-        if (at % every !== 0) return;
+        if (at % every !== 0 || carried.has(at)) return;
         if (across) parts.push(words(side(left - em / 2), place(at), before, label));
         else if (turned) {
           const word = words(side(place(at)), bottom + em / 2, 'end', label);
@@ -287,7 +296,8 @@ export function axes(given: PlotGiven): Drawing {
           parts.push(word);
         } else parts.push(words(side(place(at)), bottom + em, 'middle', label));
       });
-    }
+    };
+    if (!fitted) rowLabels();
   }
   if (given.xtitle) parts.push(words(side((left + right) / 2), height - em * 0.8, 'middle', given.xtitle, INK));
   if (given.ytitle) parts.push(words(side(2), em * 0.8, after, given.ytitle, INK));
@@ -301,6 +311,10 @@ export function axes(given: PlotGiven): Drawing {
   const order = (one: Series): number => ({ area: 0, bar: one.thin ? 1 : 2, line: 3, point: 4 })[one.kind];
   const drawn = series.map((one, index) => ({ one, index, spans: spans[index] as readonly (Span | undefined)[] })).sort((a, b) => order(a.one) - order(b.one));
   const over: SVGElement[] = [];
+  const inFit = (box: { width: number; height: number }, name: string, value: number, axis: 'start' | 'end'): boolean => {
+    const long = wide(writing(given.values!, name, given.write(value, axis)), em) + em / 2;
+    return (long <= box.width && em * 1.4 <= box.height) || (em * 1.4 <= box.width && long <= box.height);
+  };
   for (const { one, index, spans: own } of drawn) {
     if (one.kind === 'bar') {
       const slot = bars.indexOf(slotOf(one, index));
@@ -327,6 +341,13 @@ export function axes(given: PlotGiven): Drawing {
         } else if (inside) {
           const full = writing(given.values, given.labels[at] ?? '', given.write(span.value, one.axis));
           over.push(...plate(side(high(span.from, one.axis) + wide(full, em) / 2 + em / 2), middle[1], em, full));
+        } else if (fitted && inFit(box, given.labels[at] ?? '', span.value, one.axis)) {
+          const full = writing(given.values, given.labels[at] ?? '', given.write(span.value, one.axis));
+          const made = plate(...middle, em, full);
+          // Level where the bar is wide enough, else on its side, reading upwards.
+          if (wide(full, em) + em / 2 > box.width) for (const part of made) part.setAttribute('transform', `rotate(-90 ${round(middle[0])} ${round(middle[1])})`);
+          over.push(...made);
+          if (given.values !== 'figure') carried.add(at);
         } else if (across) {
           const past = span.to < span.from ? -1 : 1;
           const x = side(high(span.to, one.axis) + past * (wide(text, em) / 2 + em / 4));
@@ -375,6 +396,7 @@ export function axes(given: PlotGiven): Drawing {
       if (given.values !== undefined) over.push(words(x, y - em * 0.9, 'middle', writing(given.values, given.names[index] ?? '', given.write(span.value, one.axis)), INK));
     });
   }
+  if (fitted) rowLabels();
 
   given.lines.forEach(line => {
     const stroke = `var(--color-${line.tone ?? 'text'})`;

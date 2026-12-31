@@ -300,6 +300,21 @@ export function nodeTogetherProblems(node: CompositionNode, where: string, card:
   });
 }
 
+/**
+ * IR373: a windowed row of a table that also has spans, detail or levels. Those count and tie rows that may not be on the page, so
+ * the table mounts them all and the window does nothing (record 0213).
+ */
+export function windowedTableProblems(node: CompositionNode, where: string, card: string): Problem[] {
+  if (node.use !== 'table') return [];
+  const setting = ['spans', 'detail', 'levels'].find(name => ownValue((node.props ?? {}) as Readonly<Record<string, unknown>>, name) !== undefined);
+  if (setting === undefined) return [];
+  return (node.slots?.['cells'] ?? []).flatMap((cell, index) =>
+    cell.window === undefined
+      ? []
+      : [error('IR373', `A table in "${card}" has "window" on its rows and "${setting}" on the table. A table with "${setting}" is not windowed, so "window" does nothing.`, `${where}.slots.cells[${index}].window`, `Take "window" off the row, or take "${setting}" off the table.`)],
+  );
+}
+
 /** IR136 on a card: every rule names settings or words the card has, and values they take. */
 export function checkTogetherRules(card: BlockCard, out: Problem[]): void {
   const props = card.props?.properties ?? {};

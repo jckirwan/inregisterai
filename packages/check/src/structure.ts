@@ -7,7 +7,7 @@ import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
-import { checkTogetherRules, handedOnProblems, nodeTogetherProblems, togetherProblems } from './together.ts';
+import { checkTogetherRules, handedOnProblems, nodeTogetherProblems, togetherProblems, windowedTableProblems } from './together.ts';
 import { variantSettings } from './variants.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
@@ -436,6 +436,7 @@ function unknownUse(visit: Visit, use: string): Problem {
 function checkNode(visit: Visit, out: Problem[]): void {
   const { definition, card, node, where } = visit;
   out.push(...nodeTogetherProblems(node, where, card.name));
+    out.push(...windowedTableProblems(node, where, card.name));
   checkStagger(visit, out);
   const hasUse = typeof node.use === 'string';
   const hasOutlet = typeof node.outlet === 'string';

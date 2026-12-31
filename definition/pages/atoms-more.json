@@ -197,9 +197,28 @@
         "styledReferenceLines": "string",
         "richText": "string",
         "allDayAndInOrder": "string",
+        "valueOfMaxFiles": "string",
+        "gradient": "string",
+        "stop": "string",
+        "addAStop": "string",
+        "removeTheStop": "string",
+        "gradientField": "string",
+        "wheelColour": "string",
+        "menu": "string",
+        "noteWithAThickBar": "string",
+        "rowsWithTheirOwnEnds": "string",
+        "groupsOverGroups": "string",
+        "aButtonShownOnIts": "string",
+        "thickDonut": "string",
+        "thickRadialBars": "string",
+        "namesInBarsAcross": "string",
+        "namesInUprightBars": "string",
+        "datesOverColumns": "string",
+        "shortMonth": "string",
         "whatElseTheAtomsDraw": "string",
         "moreSettingsAndLooksAtom": "string",
-        "backToEveryAtom": "string"
+        "backToEveryAtom": "string",
+        "fixedBarsAndAWaiting": "string"
       },
       "d": {
         "code": "string",
@@ -246,7 +265,11 @@
             "allday?": "boolean",
             "after?": ["string"]
           }
-        ]
+        ],
+        "stops": [{ "at": "number", "colour": "string" }],
+        "endrows": ["string"],
+        "columns2": [["string"]],
+        "days": [{ "day": "string", "count": "number", "first": "boolean" }]
       }
     }
   },
@@ -274,6 +297,7 @@
                               "gap": 3,
                               "children": [
                                 { "link": { "to": "/atoms", "label": "@content.w.backToEveryAtom" } },
+                                { "link": { "to": "/atoms-screen", "label": "@content.w.fixedBarsAndAWaiting" } },
                                 { "outside-link": { "href": "\\#words", "look": "link", "label": "@content.g.words" } },
                                 { "outside-link": { "href": "\\#press", "look": "link", "label": "@content.g.press" } },
                                 { "outside-link": { "href": "\\#fill", "look": "link", "label": "@content.g.fill" } },
@@ -805,6 +829,30 @@
                                                   { "link": { "to": "/atoms", "label": "@content.w.three" } }
                                                 ]
                                               }
+                                            },
+                                            {
+                                              "list": {
+                                                "kind": "numbered",
+                                                "look": "steps",
+                                                "chosentone": "accent",
+                                                "thickness": "thick",
+                                                "overflow": "scroll",
+                                                "children": [
+                                                  { "text": { "text": "@content.w.one" } },
+                                                  { "text": { "text": "@content.w.two" } },
+                                                  { "text": { "text": "@content.w.three" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "list": {
+                                                "kind": "inline-numbered",
+                                                "children": [
+                                                  { "text": { "text": "@content.w.one" } },
+                                                  { "text": { "text": "@content.w.two" } },
+                                                  { "text": { "text": "@content.w.three" } }
+                                                ]
+                                              }
                                             }
                                           ]
                                         }
@@ -1087,6 +1135,15 @@
                                                   }
                                                 ]
                                               }
+                                            },
+                                            {
+                                              "button": {
+                                                "icon": "menu",
+                                                "iconalone": true,
+                                                "motion": "burger",
+                                                "emphasis": "secondary",
+                                                "label": "@content.w.menu"
+                                              }
                                             }
                                           ]
                                         }
@@ -1132,7 +1189,8 @@
                                                   { "toggle-button": { "withform": true, "label": "@content.w.save" } }
                                                 ]
                                               }
-                                            }
+                                            },
+                                            { "toggle-button": { "weight": "bold", "label": "@content.w.more" } }
                                           ]
                                         }
                                       }
@@ -1575,6 +1633,14 @@
                                                 "icontone": "accent",
                                                 "label": "@content.w.chooseOne"
                                               }
+                                            },
+                                            {
+                                              "text-field": {
+                                                "name": "am-pill",
+                                                "kind": "search",
+                                                "round": "round",
+                                                "label": "@content.w.search"
+                                              }
                                             }
                                           ]
                                         }
@@ -1831,6 +1897,22 @@
                                                 "children": [
                                                   { "field-label": { "for": "am-sl3", "text": "@content.w.name" } },
                                                   { "slider": { "name": "am-sl3", "nofill": true, "field": "am-sl3" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "stack": {
+                                                "gap": 1,
+                                                "children": [
+                                                  { "field-label": { "for": "am-sl4", "text": "@content.w.amountx" } },
+                                                  {
+                                                    "slider": {
+                                                      "name": "am-sl4",
+                                                      "tone": "success",
+                                                      "value": 60,
+                                                      "field": "am-sl4"
+                                                    }
+                                                  }
                                                 ]
                                               }
                                             }
@@ -2245,6 +2327,20 @@
                                                 "typedlabel": "@content.w.colourValue",
                                                 "badwords": "@content.w.checkThisValue"
                                               }
+                                            },
+                                            {
+                                              "colour-panel": {
+                                                "name": "am-panel3",
+                                                "field": "am-panel3",
+                                                "value": "\\#336699",
+                                                "parts": ["wheel", "area", "typed"],
+                                                "label": "@content.w.wheelColour",
+                                                "arealabel": "@content.w.saturationAndBrightness",
+                                                "huelabel": "@content.w.hue",
+                                                "alphalabel": "@content.w.opacity",
+                                                "typedlabel": "@content.w.colourValue",
+                                                "badwords": "@content.w.checkThisValue"
+                                              }
                                             }
                                           ]
                                         }
@@ -2372,6 +2468,38 @@
                                                   { "checkbox": { "name": "am-fg2", "label": "@content.w.one" } },
                                                   { "checkbox": { "name": "am-fg3", "label": "@content.w.two" } }
                                                 ]
+                                              }
+                                            }
+                                          ]
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "card": {
+                                    "emphasis": "plain",
+                                    "children": [
+                                      {
+                                        "stack": {
+                                          "gap": 3,
+                                          "children": [
+                                            {
+                                              "heading": {
+                                                "rank": 3,
+                                                "size": "small",
+                                                "text": "@content.w.gradientField"
+                                              }
+                                            },
+                                            {
+                                              "gradient-field": {
+                                                "field": "am-gradient",
+                                                "name": "am-gradient",
+                                                "value": "@content.d.stops",
+                                                "label": "@content.w.gradient",
+                                                "stoplabel": "@content.w.stop",
+                                                "addlabel": "@content.w.addAStop",
+                                                "removelabel": "@content.w.removeTheStop"
                                               }
                                             }
                                           ]
@@ -2621,6 +2749,15 @@
                                                 "look": "ring",
                                                 "turning": true,
                                                 "label": "@content.w.amountx"
+                                              }
+                                            },
+                                            {
+                                              "progress": {
+                                                "value": 3,
+                                                "max": 8,
+                                                "width": "thumb",
+                                                "label": "@content.w.amountx",
+                                                "valuewords": "@content.w.valueOfMaxFiles"
                                               }
                                             }
                                           ]
@@ -2896,7 +3033,7 @@
                                                       "round": "round"
                                                     }
                                                   },
-                                                  { "icon": { "name": "star", "framed": true, "controlsize": "large" } },
+                                                  { "icon": { "name": "star", "framed": true, "boxwidth": "md" } },
                                                   { "icon": { "name": "settings", "line": "thin" } },
                                                   { "icon": { "name": "settings", "line": "thick" } },
                                                   { "icon": { "name": "arrow_forward", "turn": "quarter" } },
@@ -3132,6 +3269,52 @@
                                                   }
                                                 ]
                                               }
+                                            },
+                                            {
+                                              "stack": {
+                                                "gap": 2,
+                                                "unseen": true,
+                                                "children": [
+                                                  { "link": { "to": "/atoms", "label": "@content.w.one" } },
+                                                  { "link": { "to": "/atoms", "label": "@content.w.two" } },
+                                                  { "link": { "to": "/atoms", "label": "@content.w.three" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "stack": {
+                                                "gap": 2,
+                                                "hoverwash": "action",
+                                                "children": [{ "link": { "to": "/atoms", "label": "@content.w.more" } }]
+                                              }
+                                            },
+                                            {
+                                              "stack": {
+                                                "gap": 2,
+                                                "wash": "danger-solid",
+                                                "foldcorner": "end",
+                                                "padding": 3,
+                                                "children": [{ "text": { "text": "@content.w.aShortNoteAboutThe" } }]
+                                              }
+                                            },
+                                            {
+                                              "stack": {
+                                                "look": "options",
+                                                "edge": "none",
+                                                "chosenfill": true,
+                                                "chosentone": "action",
+                                                "children": [
+                                                  { "toggle-button": { "pressed": true, "label": "@content.w.one" } },
+                                                  { "toggle-button": { "label": "@content.w.two" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "stack": {
+                                                "gap": 2,
+                                                "react": "ring",
+                                                "children": [{ "link": { "to": "/atoms", "label": "@content.w.save" } }]
+                                              }
                                             }
                                           ]
                                         }
@@ -3228,6 +3411,27 @@
                                                 "children": [
                                                   { "button": { "label": "@content.w.one" } },
                                                   { "button": { "label": "@content.w.two" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "row": {
+                                                "look": "joined",
+                                                "upright": true,
+                                                "children": [
+                                                  { "button": { "label": "@content.w.one" } },
+                                                  { "button": { "label": "@content.w.two" } },
+                                                  { "button": { "label": "@content.w.three" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "row": {
+                                                "react": "ring",
+                                                "gap": 3,
+                                                "children": [
+                                                  { "link": { "to": "/atoms", "label": "@content.w.one" } },
+                                                  { "link": { "to": "/atoms", "label": "@content.w.two" } }
                                                 ]
                                               }
                                             }
@@ -3542,6 +3746,21 @@
                                                 "waiting": true,
                                                 "fill": [{ "text": { "text": "@content.w.thisSentenceIsLongEnough" } }]
                                               }
+                                            },
+                                            {
+                                              "layer": {
+                                                "overhang": true,
+                                                "oncircle": true,
+                                                "fill": [
+                                                  {
+                                                    "avatar": {
+                                                      "name": "@content.w.name",
+                                                      "initials": "@content.w.two"
+                                                    }
+                                                  }
+                                                ],
+                                                "bottom-end": [{ "badge": { "label": "@content.w.three" } }]
+                                              }
                                             }
                                           ]
                                         }
@@ -3595,6 +3814,19 @@
                                                 "scrollbar": "hover",
                                                 "tabstop": "always",
                                                 "label": "@content.w.longNote",
+                                                "children": [
+                                                  { "text": { "text": "@content.w.thisSentenceIsLongEnough" } },
+                                                  { "text": { "text": "@content.w.thisSentenceIsLongEnough" } },
+                                                  { "text": { "text": "@content.w.thisSentenceIsLongEnough" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "scroll-box": {
+                                                "boxheight": "xs",
+                                                "thickness": "thick",
+                                                "tabstop": "always",
+                                                "label": "@content.w.noteWithAThickBar",
                                                 "children": [
                                                   { "text": { "text": "@content.w.thisSentenceIsLongEnough" } },
                                                   { "text": { "text": "@content.w.thisSentenceIsLongEnough" } },
@@ -3956,6 +4188,55 @@
                                                   { "text": { "text": "@content.w.two" } }
                                                 ]
                                               }
+                                            },
+                                            {
+                                              "table": {
+                                                "groupkeys": "@content.d.columns2",
+                                                "tabstop": "always",
+                                                "caption": "@content.w.groupsOverGroups",
+                                                "headers": [
+                                                  { "text": { "text": "@content.w.name" } },
+                                                  { "text": { "text": "@content.w.amountx" } },
+                                                  { "text": { "text": "@content.w.day" } }
+                                                ],
+                                                "cells": [
+                                                  { "text": { "text": "@content.w.one" } },
+                                                  { "text": { "text": "@content.w.two" } },
+                                                  { "text": { "text": "@content.w.three" } },
+                                                  { "text": { "text": "@content.w.two" } },
+                                                  { "text": { "text": "@content.w.three" } },
+                                                  { "text": { "text": "@content.w.one" } },
+                                                  { "text": { "text": "@content.w.three" } },
+                                                  { "text": { "text": "@content.w.one" } },
+                                                  { "text": { "text": "@content.w.two" } }
+                                                ]
+                                              }
+                                            },
+                                            {
+                                              "table": {
+                                                "tabstop": "always",
+                                                "caption": "@content.w.aButtonShownOnIts",
+                                                "headers": [
+                                                  {
+                                                    "row": [
+                                                      { "text": { "text": "@content.w.name" } },
+                                                      {
+                                                        "button": {
+                                                          "emphasis": "text",
+                                                          "icon": "more_vert",
+                                                          "iconalone": true,
+                                                          "label": "@content.w.more",
+                                                          "reveal": "hover"
+                                                        }
+                                                      }
+                                                    ]
+                                                  }
+                                                ],
+                                                "cells": [
+                                                  { "text": { "text": "@content.w.one" } },
+                                                  { "text": { "text": "@content.w.two" } }
+                                                ]
+                                              }
                                             }
                                           ]
                                         }
@@ -4022,6 +4303,16 @@
                                                 "to": 12,
                                                 "view": "timeline",
                                                 "label": "@content.w.allDayAndInOrder"
+                                              }
+                                            },
+                                            {
+                                              "schedule": {
+                                                "events": "@content.d.events",
+                                                "start": "2026-06-01",
+                                                "view": "month",
+                                                "boxheight": "lg",
+                                                "cut": true,
+                                                "label": "@content.w.shortMonth"
                                               }
                                             }
                                           ]
@@ -4097,6 +4388,14 @@
                                                 "labelunseen": true,
                                                 "aftericon": "info",
                                                 "label": "@content.w.narrowTree"
+                                              }
+                                            },
+                                            {
+                                              "data-tree": {
+                                                "items": "@content.d.tree",
+                                                "endrows": "@content.d.endrows",
+                                                "label": "@content.w.rowsWithTheirOwnEnds",
+                                                "children": [{ "badge": { "label": "@content.w.one" } }]
                                               }
                                             }
                                           ]
@@ -4383,6 +4682,65 @@
                                                 "nameone": "@content.w.sales",
                                                 "nametwo": "@content.w.costs",
                                                 "lineone": "@content.w.target"
+                                              }
+                                            },
+                                            {
+                                              "plot": {
+                                                "rows": "@content.d.rows",
+                                                "x": "month",
+                                                "series": [{ "value": "sales" }],
+                                                "look": "donut",
+                                                "thickness": "heavy",
+                                                "label": "@content.w.thickDonut",
+                                                "nameone": "@content.w.sales"
+                                              }
+                                            },
+                                            {
+                                              "plot": {
+                                                "rows": "@content.d.rows",
+                                                "x": "month",
+                                                "series": [{ "value": "sales" }],
+                                                "look": "radial",
+                                                "across": true,
+                                                "thickness": "heavy",
+                                                "label": "@content.w.thickRadialBars",
+                                                "nameone": "@content.w.sales"
+                                              }
+                                            },
+                                            {
+                                              "plot": {
+                                                "rows": "@content.d.rows",
+                                                "x": "month",
+                                                "series": [{ "value": "sales" }, { "value": "costs" }],
+                                                "across": true,
+                                                "values": "both",
+                                                "valueplace": "inside",
+                                                "label": "@content.w.namesInBarsAcross",
+                                                "nameone": "@content.w.sales",
+                                                "nametwo": "@content.w.costs"
+                                              }
+                                            },
+                                            {
+                                              "plot": {
+                                                "rows": "@content.d.rows",
+                                                "x": "month",
+                                                "series": [{ "value": "sales" }],
+                                                "values": "both",
+                                                "valueplace": "inside",
+                                                "label": "@content.w.namesInUprightBars",
+                                                "nameone": "@content.w.sales"
+                                              }
+                                            },
+                                            {
+                                              "plot": {
+                                                "rows": "@content.d.days",
+                                                "x": "day",
+                                                "xkind": "date",
+                                                "columntop": "first",
+                                                "series": [{ "value": "count" }],
+                                                "look": "cells",
+                                                "label": "@content.w.datesOverColumns",
+                                                "nameone": "@content.w.amountx"
                                               }
                                             }
                                           ]

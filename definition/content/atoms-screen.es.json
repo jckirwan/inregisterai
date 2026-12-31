@@ -1,0 +1,12 @@
+{
+  "title": "Átomos que cubren la pantalla",
+  "lede": "Las barras fijas y la pantalla de espera ocupan toda la página, así que tienen una página propia.",
+  "back": "Volver a más ajustes",
+  "more": "Barras fijas y una pantalla de espera",
+  "top": "Una barra fija arriba",
+  "corner": "Una barra fija en una esquina",
+  "show": "Mostrar la pantalla de espera",
+  "stop": "Dejar de esperar",
+  "waiting": "Guardando los cambios",
+  "body": "La página bajo una pantalla de espera no se puede usar hasta que termina."
+}

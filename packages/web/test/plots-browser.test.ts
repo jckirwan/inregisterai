@@ -252,3 +252,25 @@ describe('the ends of a funnel and a pyramid (0203)', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('names inside upright bars', () => {
+  const texts = (page: Page): Promise<string[]> => page.evaluate(() => [...document.querySelectorAll('ir-plot svg text')].map(one => one.textContent ?? ''));
+
+  test('a name that fits is written in its bar, and not again under the axis', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-plot', { label: 'Sales', rows: ROWS, x: 'month', series: [{ value: 'sales' }], nameone: 'Sales', values: 'both', valueplace: 'inside' });
+    const seen = await texts(page);
+    expect(seen.filter(one => one.includes('Jan'))).toHaveLength(1);
+    expect(seen).not.toContain('Jan');
+    expect(await axeFinds(page)).toEqual([]);
+    await page.close();
+  }, 30_000);
+
+  test('a bar too small for its name keeps the name under the axis', async () => {
+    const page = await pages.open();
+    const rows = [{ month: 'A very long name that no bar of this height could ever hold in any direction at all, however it is turned', sales: 1 }, { month: 'Feb', sales: 100 }];
+    await put(page, 'ir-plot', { label: 'Sales', rows, x: 'month', series: [{ value: 'sales' }], nameone: 'Sales', values: 'both', valueplace: 'inside' });
+    expect(await texts(page)).toContain(rows[0]!.month);
+    await page.close();
+  }, 30_000);
+});
