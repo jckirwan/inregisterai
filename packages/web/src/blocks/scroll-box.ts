@@ -1,3 +1,4 @@
+import { sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
 /** The look of the box. Every value is a brand setting. */
@@ -112,7 +113,8 @@ export class IrScrollBox extends IrBlock {
     const boxWidth = this.space(['boxwidth']);
     const boxHeight = this.space(['boxheight']);
     // A height of its own takes the place of the brand's greatest one.
-    const own = `${boxWidth === '' ? '' : `ir:ir-box-width ${boxWidth} `}${boxHeight === '' ? '' : `ir:ir-box-height ${boxHeight} `}`;
+    sizeBox(this, boxWidth !== '', boxHeight !== '');
+    const own = `${boxWidth} ${boxHeight} `;
     const sized = `${wide === '' ? 'ir:block' : `ir:grid ir:ir-content-wide ${wide}`} ${height === 'all' || boxHeight !== '' ? '' : 'ir:max-h-ir-scroll '}${own}${BOX}${height === 'rest' ? ` ${REST}` : ''}`;
     const box = `${sized} ${LOOK_CLASSES[look]}`;
     // The fade reaches past the room of the box to its edges.

@@ -1,3 +1,4 @@
+import { sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { HELD_SRC, contentPicture, followBrand, holdOtherBrands, holdPictures, registeredPictures } from './pictures.ts';
 import { onceLaidOut, onceWhole } from './once-whole.ts';
@@ -114,7 +115,7 @@ export class IrImage extends IrBlock {
     // A backing is one of the brand's surfaces behind the picture, with room round it from the space scale, inside the picture's width.
     const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'ir:box-border' : '';
     const whole = this.flag('fitscreen');
-    const shape = `${whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${boxHeight === '' ? '' : `ir:ir-box-height ${boxHeight}`}`.replace(/\s+/g, ' ').trim();
+    const shape = `${whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${boxHeight}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
@@ -125,9 +126,11 @@ export class IrImage extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth === '' ? '' : `ir:ir-box-width ${boxWidth}`} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
     this.#adopt(drawn.pictures.length, raise);
     const shown = this.#keep(drawn.pictures);
+    sizeBox(this, boxWidth !== '', false);
+    for (const picture of shown) sizeBox(picture, false, boxHeight !== '');
     // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).
     if (shown.length !== this.childNodes.length || shown.some((one, index) => this.childNodes[index] !== one)) this.replaceChildren(...shown);
     if (this.flag('presses') && !this.#pressing) {

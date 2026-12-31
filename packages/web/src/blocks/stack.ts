@@ -1,3 +1,4 @@
+import { inline } from './inline.ts';
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
@@ -32,7 +33,9 @@ const LOOKS = ['none', 'quiet', 'side', 'rail', 'menu', 'options', 'notices', 's
  * screen less room on each side, and above a bar at the bottom. It takes no presses itself, so the page under its empty room stays
  * reachable; what is placed in it does. Every value is a brand setting.
  */
-const NOTICES = 'ir:fixed ir:ir-layer-toast ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))] ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none';
+/** Where the notices stand when a use names a place (0183): a corner or the middle of an edge. Start and end follow the reading direction. */
+const PINS = ['bottom-end', 'bottom', 'bottom-start', 'end', 'start', 'top-end', 'top', 'top-start'] as const;
+const NOTICES = `ir:fixed ir:ir-layer-toast ir:w-[min(var(--notice-width),calc(100vw-var(--space-4)*2))] ir:pointer-events-none ir:*:pointer-events-auto ir:[&>*]:w-full ir:[&>*]:max-w-none ir:end-(--notice-inset) ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))]`;
 
 /**
  * The menu look (0055): every button placed in the stack is drawn as a row of a list, as a menu's items are, not as a brand button.
@@ -98,7 +101,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset'] as const;
 
   declare gap: string;
   declare push: string;
@@ -106,6 +109,23 @@ export class IrStack extends IrBlock {
   declare look: string;
   declare washwords: string;
   declare padding: string;
+
+  /** Where the notices stand when a use names a place (`pin`) or a distance, the bottom end corner unless it says another (0183). */
+  #place(look: string): void {
+    const pin = look === 'notices' && (this.hasAttribute('pin') || this.hasAttribute('offset')) ? this.choice('pin', PINS, 'bottom-end') : '';
+    const off = 'var(--ir-offset, var(--notice-inset))';
+    const [top, start, end] = [pin.startsWith('top'), pin.endsWith('start'), pin === 'start' || pin === 'end'];
+    const centred = pin === 'top' || pin === 'bottom';
+    inline(this, {
+      top: pin === '' ? '' : top ? `calc(var(--ir-bar-top, 0px) + ${off})` : end ? '50%' : 'auto',
+      bottom: pin === '' ? '' : top || end ? 'auto' : `calc(var(--ir-bar-bottom, 0px) + ${off})`,
+      // Zero is said as the space step, which a browser keeps as two words where it would join two plain ones into one.
+      'inset-inline-start': pin === '' ? '' : centred ? 'var(--space-0)' : start ? off : 'auto',
+      'inset-inline-end': pin === '' ? '' : centred ? 'var(--space-0)' : start ? 'auto' : off,
+      'margin-inline': centred ? 'auto' : '',
+      translate: end ? '0px -50%' : '',
+    });
+  }
 
   protected override update(): void {
     const named = this.scaleStep('gap', '3');
@@ -127,7 +147,8 @@ export class IrStack extends IrBlock {
     const centred = align.first === 'center' || (this.getAttribute('align') ?? '').includes('center');
     const aligned = `${ALIGN_CLASSES[align.first ?? 'start']} ${align.stepped ? `${align.first === 'start' ? 'ir:text-start' : ''} ${centred ? 'ir:*:max-w-full' : ''} ${align.classes}` : ''}`;
     // The sections look takes its room from the brand's rhythm, not a step.
-    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`);
+    this.#place(look);
+    this.paint(`ir:flex ir:min-w-0 ir:flex-col ${look === 'sections' ? '' : this.perScreen('gap') || `ir-gap-${gap}`} ${PUSH_CLASSES[push]} ${aligned} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.looks(['wash', 'round'])} ${shadow === '' ? '' : `ir:[box-shadow:var(--ir-shadow)] ${shadow}`} ${look === 'notices' ? `${NOTICES} ${this.space(['offset'])}` : height === 'stays' ? LOOK_CLASSES[look].replace('ir:h-full ', '') : LOOK_CLASSES[look]} ${HEIGHT_CLASSES[height]} ${this.choice('edge', ['line', 'none'] as const, 'line') === 'none' ? 'ir:border-e-0' : ''} ${filled || surface === 'inverse' ? 'ir:[print-color-adjust:exact]' : ''} ${surface === '' ? (filled ? FILLED : '') : `ir:text-ir-ink ${surfaceClasses(surface, '')}`} ${tintWords(wash)} ${this.flag('washedge') ? 'ir-washedge' : ''}`);
   }
 }
 

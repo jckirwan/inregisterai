@@ -199,3 +199,97 @@ describe('a tinted fill and a matching edge', () => {
     await page.close();
   });
 });
+
+describe('a place for notices and for a bar that hugs', () => {
+  for (const [pin, x, y] of [['bottom-end', 'end', 'bottom'], ['bottom', 'middle', 'bottom'], ['bottom-start', 'start', 'bottom'], ['top-end', 'end', 'top'], ['top', 'middle', 'top'], ['top-start', 'start', 'top'], ['start', 'start', 'middle'], ['end', 'end', 'middle']] as const) {
+    test(`notices at ${pin}, a named distance from the edge`, async () => {
+      const page = await open([stack([card([words('a')])], { look: 'notices', pin, offset: 5 })], 900);
+      const [found, gap] = [await box(page, 'ir-stack'), parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--space-5')))];
+      if (x === 'start') expect(found.x).toBeCloseTo(gap, 0);
+      else if (x === 'end') expect(900 - found.x - found.width).toBeCloseTo(gap, 0);
+      else expect(found.x + found.width / 2).toBeCloseTo(450, 0);
+      if (y === 'top') expect(found.y).toBeCloseTo(gap, 0);
+      else if (y === 'bottom') expect(700 - found.y - found.height).toBeCloseTo(gap, 0);
+      else expect(found.y + found.height / 2).toBeCloseTo(350, 0);
+      await page.close();
+    });
+  }
+
+  test('a bar that hugs stands where at and offset say, and keeps that room', async () => {
+    const page = await open([{ use: 'spacer', props: { size: 'fill' } }, { use: 'bar', props: { stick: 'bottom', hug: true, at: 'start', offset: 5 }, slots: { body: [{ use: 'button', text: { label: 'Help' } }] } }], 900);
+    const gap = parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--space-5')));
+    const found = await box(page, 'ir-bar');
+    expect(700 - found.y - found.height).toBeCloseTo(gap, 0);
+    expect(found.x).toBeLessThan(100);
+    const room = await page.evaluate(() => document.documentElement.style.getPropertyValue('--ir-bar-bottom'));
+    expect(parseFloat(room)).toBeGreaterThanOrEqual(found.height + gap - 1);
+    await page.close();
+  });
+});
+
+describe('a window', () => {
+  const win = (props: Record<string, unknown>) => ({ use: 'overlay', props: { open: true, label: 'w', ...props }, slots: { body: [words('a')] } });
+
+  test('near the top stands below the edge at its own width', async () => {
+    const page = await open([win({ place: 'top', width: 'small' })], 900);
+    const found = await box(page, 'ir-overlay dialog');
+    const margin = parseFloat(await page.$eval('[data-brand]', element => getComputedStyle(element).getPropertyValue('--panel-margin')));
+    expect(found.y).toBeGreaterThanOrEqual(margin || 32);
+    expect(found.y).toBeLessThan((margin || 32) + 8);
+    await page.close();
+  });
+
+  test('at an edge is as tall as its content, and floats off the edge with round corners', async () => {
+    const page = await open([win({ side: 'end', height: 'fit', float: true, motion: 'none' })], 900);
+    const found = await box(page, 'ir-overlay dialog');
+    expect(found.height).toBeLessThan(400);
+    expect(900 - found.x - found.width).toBeGreaterThan(8);
+    expect(parseFloat(await style(page, 'ir-overlay dialog', 'border-top-right-radius'))).toBeGreaterThan(0);
+    await page.close();
+  });
+
+  test('can leave the page behind it as it is', async () => {
+    const page = await open([win({ backdrop: 'none' })]);
+    expect(await page.$eval('ir-overlay dialog', element => getComputedStyle(element, '::backdrop').backgroundColor)).toBe('rgba(0, 0, 0, 0)');
+    await page.close();
+  });
+});
+
+describe('tabs and segments', () => {
+  const tabs = (props: Record<string, unknown>) => row([{ use: 'button', text: { label: 'A' } }, { use: 'button', text: { label: 'A much longer tab' } }], props);
+
+  for (const look of ['tabs', 'pills', 'track', 'cards', 'outline'] as const) {
+    test(`${look} may share the width equally`, async () => {
+      const page = await open([tabs({ look, equal: true })]);
+      expect((await box(page, 'ir-row button', 0)).width).toBeCloseTo((await box(page, 'ir-row button', 1)).width, 0);
+      await page.close();
+    });
+
+    test(`${look} may stand upright`, async () => {
+      const page = await open([tabs({ look, upright: true })]);
+      expect((await box(page, 'ir-row button', 1)).y).toBeGreaterThan((await box(page, 'ir-row button', 0)).y + 20);
+      await page.close();
+    });
+  }
+
+  test('segments may be equal, upright, and raised on a track', async () => {
+    const radio = (label: string) => ({ use: 'radio', props: { name: 'r', value: label }, text: { label } });
+    const page = await open([row([radio('A'), radio('A much longer one')], { look: 'segments', equal: true, raised: true }), row([radio('A'), radio('B')], { look: 'segments', upright: true })]);
+    expect((await box(page, 'ir-radio', 0)).width).toBeCloseTo((await box(page, 'ir-radio', 1)).width, 0);
+    expect(await style(page, 'ir-row', 'background-color')).not.toBe('rgba(0, 0, 0, 0)');
+    expect((await box(page, 'ir-radio', 3)).y).toBeGreaterThan((await box(page, 'ir-radio', 2)).y + 20);
+    await page.close();
+  });
+});
+
+describe('a set of upright tabs', () => {
+  test('says it is vertical and moves with the up and down arrows', async () => {
+    const page = await open([{ use: 'tab-set', props: { upright: true, look: 'tabs', tabs: [{ key: 'a', label: 'One' }, { key: 'b', label: 'Two' }] }, text: { title: 'Sections' } }]);
+    const list = page.getByRole('tablist', { name: 'Sections' });
+    expect(await list.getAttribute('aria-orientation')).toBe('vertical');
+    await page.getByRole('tab', { name: 'One' }).focus();
+    await page.keyboard.press('ArrowDown');
+    expect(await page.getByRole('tab', { name: 'Two' }).getAttribute('aria-selected')).toBe('true');
+    await page.close();
+  });
+});

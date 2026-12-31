@@ -1,3 +1,4 @@
+import { inline, sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { TIP_LOOK } from './floating.ts';
 import { FILLED, FILLING_WASHES, tintWords } from './panel.ts';
@@ -117,7 +118,10 @@ export class IrCard extends IrBlock {
   #box(floating: boolean): string {
     const width = this.space(['boxwidth']);
     const height = this.space(['boxheight']);
-    return `${width === '' ? '' : `ir:ir-box-width ${floating ? 'ir:ir-box-float ' : ''}${width}`} ${height === '' ? '' : `ir:ir-box-least-height ${height}`}`;
+    sizeBox(this, width !== '', height !== '', true);
+    // A floating card stays on the screen, whatever width it names.
+    inline(this, { 'max-inline-size': floating && width !== '' ? 'calc(100vw - var(--space-4) * 2)' : '' });
+    return `${width} ${height}`;
   }
 
   /**
@@ -125,7 +129,7 @@ export class IrCard extends IrBlock {
    */
   #shadow(framed: boolean): string {
     const step = this.space(['shadow']);
-    return step === '' || framed ? step : `ir:[box-shadow:var(--ir-shadow,none)] ${step}`;
+    return step === '' || framed ? step : `ir:[box-shadow:var(--ir-shadow)] ${step}`;
   }
 
   /**

@@ -84,7 +84,8 @@ export const behaviour: Behaviour = {
         current = text(reads['current']);
         // The page has answered, or chosen something else: either way its value is the one to follow now.
         if (moved === current || current !== was) moved = undefined;
-        orientation = text(reads['orientation']) || 'horizontal';
+        // A row that stands its items upright moves with the up and down arrows unless told otherwise (0184).
+        orientation = text(reads['orientation']) || (context.element.getAttribute('upright') === 'true' ? 'vertical' : 'horizontal');
         wrap = reads['wrap'] !== false;
         apply(choicesOf(context));
       },

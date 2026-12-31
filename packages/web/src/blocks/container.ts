@@ -1,3 +1,4 @@
+import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
 const SIZES = ['sm', 'md', 'lg', 'xl', '2xl', 'full'] as const;
@@ -12,19 +13,6 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
   lg: 'ir:max-w-(--ir-breakpoint-lg)',
   xl: 'ir:max-w-(--ir-breakpoint-xl)',
   '2xl': 'ir:max-w-(--ir-breakpoint-2xl)',
-  full: 'ir:max-w-none',
-};
-
-/**
- * With `step` the container utility jumps at every breakpoint, so this stops it at the one `max` names. It is said from that
- * screen up, so it comes after the utility's own widths and a narrower screen still steps.
- */
-const STEP_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
-  sm: 'ir:container ir:sm:max-w-(--ir-breakpoint-sm)',
-  md: 'ir:container ir:md:max-w-(--ir-breakpoint-md)',
-  lg: 'ir:container ir:lg:max-w-(--ir-breakpoint-lg)',
-  xl: 'ir:container ir:xl:max-w-(--ir-breakpoint-xl)',
-  '2xl': 'ir:container ir:2xl:max-w-(--ir-breakpoint-2xl)',
   full: 'ir:max-w-none',
 };
 
@@ -51,12 +39,16 @@ export class IrContainer extends IrBlock {
     const padding = this.space(['padding', 'paddinginline', 'paddingblock']);
     const frame = this.scaleStep('frame', '');
     if (frame !== '') {
+      inline(this, { 'inline-size': '' });
       this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ir-frame-${frame} ${padding}`);
       return;
     }
     const max = this.choice('max', SIZES, 'xl');
     const steps = max !== 'full' && this.choice('widen', WIDENS, 'step') === 'step';
-    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? STEP_CLASSES[max] : SIZE_CLASSES[max]} ${padding}`);
+    // The container utility jumps at every breakpoint, so its width stops it at the one `max` names.
+    // Said as `inline-size`, the width first: a server's document keeps that and drops the same words as `width`.
+    inline(this, { 'inline-size': steps ? `min(var(--ir-breakpoint-${max}), 100%)` : '' });
+    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? 'ir:container' : SIZE_CLASSES[max]} ${padding}`);
   }
 }
 

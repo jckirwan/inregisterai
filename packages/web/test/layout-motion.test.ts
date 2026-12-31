@@ -62,7 +62,7 @@ describe('columns split at the screen size they name, and take a frame and space
 
 describe('a container takes a frame step and padding per screen (#127)', () => {
   test('left alone it draws exactly what it drew before', () => {
-    expect(sorted(seen.layout['containerDefault'])).toEqual(sorted(['ir:mx-auto', 'ir:block', 'ir:w-full', 'ir:min-w-0', 'ir:container', 'ir:xl:max-w-(--ir-breakpoint-xl)']));
+    expect(sorted(seen.layout['containerDefault'])).toEqual(sorted(['ir:mx-auto', 'ir:block', 'ir:w-full', 'ir:min-w-0', 'ir:container']));
   });
 
   test('a frame step takes the place of Tailwind’s container widths', () => {

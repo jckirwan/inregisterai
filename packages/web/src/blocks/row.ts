@@ -42,7 +42,10 @@ const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start:
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'bar'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar'] as const;
+
+/** The looks that draw a set of tabs. */
+const TABBED: readonly string[] = ['tabs', 'pills', 'track', 'cards', 'outline'];
 
 /**
  * The `bar` look: a bar of menus side by side, as an editor's File, Edit and View, held in one edge. The bar's own room is
@@ -64,6 +67,8 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   tabs: '',
   pills: '',
   track: '',
+  cards: '',
+  outline: '',
   bar: BAR,
 };
 
@@ -87,7 +92,13 @@ const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--high
 const TABS_TRACK =
   'ir:w-fit ir:rounded-ir-control ir:bg-ir-highlight ir:p-[3px] ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--color-surface)] ir:[&_button[aria-selected=true]]:shadow-(--shadow-low)';
 
-const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track', string>> = { tabs: TABS_UNDERLINE, pills: TABS_PILL, track: TABS_TRACK };
+const TAB_LOOKS: Readonly<Record<'tabs' | 'pills' | 'track' | 'cards' | 'outline', string>> = {
+  tabs: TABS_UNDERLINE,
+  pills: TABS_PILL,
+  track: TABS_TRACK,
+  cards: 'ir:ir-tabs-cards!',
+  outline: 'ir:ir-tabs-outline!',
+};
 
 const OVERFLOWS = ['wrap', 'scroll'] as const;
 
@@ -148,7 +159,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised'] as const;
 
   declare spread: string;
   declare align: string;
@@ -203,14 +214,14 @@ export class IrRow extends IrBlock {
     const growing = grow === 'first' && narrow === 'keep' ? { ...GROW_CLASSES.first, grow: 'ir:*:first:grow' } : GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
-      this.paint(SEGMENTS);
+      this.paint(`${SEGMENTS} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
-    if (look === 'tabs' || look === 'pills' || look === 'track') {
+    if (TABBED.includes(look)) {
       // Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the row holds no words of its own.
       const numbered = this.flag('numbers');
       this.paint(
-        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look]} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
+        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
       );
       return;
     }
@@ -223,7 +234,7 @@ export class IrRow extends IrBlock {
       return;
     }
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? growing.align : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[look]} ${each}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? growing.align : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[look]} ${each} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`,
     );
   }
 }

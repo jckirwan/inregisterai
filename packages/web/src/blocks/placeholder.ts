@@ -1,3 +1,4 @@
+import { inline, sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
 const SHAPES = ['line', 'block', 'circle', 'row'] as const;
@@ -27,8 +28,12 @@ export class IrPlaceholder extends IrBlock {
     const kind = this.choice('shape', SHAPES, 'line');
     const width = this.space(['boxwidth']);
     const height = this.space(['boxheight']);
-    // A circle stays round, so its width is its height too.
-    const sized = `${width === '' ? '' : `${kind === 'circle' ? 'ir:ir-box-square!' : 'ir:ir-box-width!'} ${width}`} ${height === '' ? '' : `ir:ir-box-height! ${height}`}`;
+    // A circle keeps its shape, so its width is its height too.
+    const round = kind === 'circle' && width !== '';
+    sizeBox(shape, width !== '', height !== '' && !round);
+    if (round) inline(shape, { 'block-size': 'auto' });
+    inline(shape, { 'aspect-ratio': round ? '1 / 1' : '' });
+    const sized = `${width} ${height}`;
     shape.className = `ir:bg-ir-line ir:motion-safe:ir-breathing ${SHAPE_CLASSES[kind]} ${sized}`.trim();
   }
 }

@@ -1,0 +1,22 @@
+/**
+ * Places and sizes one block from its own style attribute, where a class for each would grow every page's stylesheet. Every
+ * value is a brand setting read by name, never a typed length. An empty value takes the property off again. The atoms' own
+ * classes are important, so these are too.
+ */
+export function inline(element: HTMLElement, styles: Readonly<Record<string, string>>): void {
+  for (const [name, value] of Object.entries(styles)) {
+    if (element.style.getPropertyValue(name) !== value) element.style.setProperty(name, value, 'important');
+  }
+}
+
+/**
+ * The size of one box (0184), from the extent steps its classes set. A width is never more than the room there is. A height
+ * is the least the box is when `least` is true, so nothing is cut.
+ */
+export function sizeBox(element: HTMLElement, width: boolean, height: boolean, least = false): void {
+  inline(element, {
+    'inline-size': width ? 'min(var(--ir-box-width), 100%)' : '',
+    'block-size': height && !least ? 'var(--ir-box-height)' : '',
+    'min-block-size': height && least ? 'var(--ir-box-height)' : '',
+  });
+}

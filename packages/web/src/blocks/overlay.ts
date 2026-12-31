@@ -1,3 +1,4 @@
+import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { tabbable } from '../behaviours/behaviour.ts';
 import { earlyOpener, openedEarly } from '../early-press.ts';
@@ -87,6 +88,14 @@ const CORNER_LOOK: Readonly<Record<Side, string>> = {
 
 /** At the full step an overlay on any side fills the whole screen. */
 const SIDE_FULL = 'ir:h-dvh ir:max-h-none ir:w-full';
+
+/** What the page behind a window is covered with: the brand's dimming, the brand's backdrop colour alone, or nothing (0184). */
+const BACKDROPS = ['dim', 'solid', 'none'] as const;
+const BACKDROP_CLASSES: Readonly<Record<(typeof BACKDROPS)[number], string>> = {
+  dim: '',
+  solid: 'ir:backdrop:bg-(--dialog-backdrop)!',
+  none: 'ir:backdrop:bg-transparent!',
+};
 
 const MOTIONS = ['slide', 'spring', 'fade', 'none'] as const;
 
@@ -182,7 +191,7 @@ export class IrOverlay extends IrBlock {
   protected override readonly drawsOnConnect = true;
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar'] as const;
+  static readonly observedAttributes = ['open', 'width', 'height', 'size', 'padding', 'round', 'edge', 'backdropblur', 'label', 'labelledby', 'stacking', 'hug', 'scrolling', 'resettabs', 'side', 'motion', 'surface', 'alert', 'describedby', 'firstfocus', 'shadow', 'footerbar', 'place', 'float', 'backdrop'] as const;
 
   declare open: string;
   declare width: string;
@@ -346,6 +355,23 @@ export class IrOverlay extends IrBlock {
     return height === '' || height === 'fit' ? '' : `ir-height-${height} ${TALL}`;
   }
 
+  /** Where it stands off an edge: near the top, or a side that floats, by the brand's panel margin (0184). */
+  #float(dialog: HTMLElement): void {
+    const side = this.getAttribute('side');
+    const float = side !== null && this.flag('float') && this.scaleStep('width', '') !== 'full';
+    const room = 'calc(100dvh - var(--panel-margin) * 2)';
+    const tall = side === 'start' || side === 'end';
+    const fit = this.scaleStep('height', '') === 'fit';
+    inline(dialog, {
+      // Near the top (`place`), the brand's panel margin below the edge.
+      'margin-top': side === null && this.getAttribute('place') === 'top' && this.scaleStep('width', '') !== 'full' ? 'var(--panel-margin)' : '',
+      inset: float ? 'var(--panel-margin)' : '',
+      'max-inline-size': float ? 'calc(100% - var(--panel-margin) * 2)' : '',
+      'block-size': float && tall && !fit ? room : '',
+      'max-block-size': float && fit ? room : '',
+    });
+  }
+
   /** The classes that place and size it: centred, hugging what it holds, full, or against a side. */
   #placed(): string {
     const width = this.scaleStep('width', '');
@@ -353,7 +379,12 @@ export class IrOverlay extends IrBlock {
     const side = SIDES.find(one => one === this.getAttribute('side'));
     const round = full ? '' : this.scaleStep('round', '');
     if (side !== undefined) {
-      const size = full ? SIDE_FULL : `${SIDE_SIZE[side]} ${width === '' ? '' : `ir-panel-${width}`} ${round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`}`;
+      const float = this.flag('float') && !full;
+      const fit = this.scaleStep('height', '') === 'fit' && !full;
+      const corners = float ? (round === '' ? 'ir:rounded-ir-card' : `ir-round-${round}`) : round === '' ? '' : `ir-corner-${round} ${CORNER_LOOK[side]}`;
+      const sized = full ? SIDE_FULL : `${SIDE_SIZE[side]} ${width === '' ? '' : `ir-panel-${width}`} ${corners}`;
+      // As tall as what is in it, and never taller than the screen.
+      const size = fit ? sized.replace('ir:h-dvh ir:max-h-none', 'ir:h-fit ir:max-h-dvh') : sized;
       return `ir:m-0 ${size} ir:max-w-none ${sideMotion(this.choice('motion', MOTIONS, 'slide'), side)} ${SIDE_LOOK[side]}`;
     }
     if (full) return `${CENTRED_MOTION} ${FULL}`;
@@ -410,7 +441,8 @@ export class IrOverlay extends IrBlock {
 
     const scrollsBody = this.choice('scrolling', SCROLLS, 'dialog') === 'body';
     const fill = surfaceClasses(this.scaleStep('surface', ''), 'ir:bg-ir-overlay');
-    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', ''))]
+    this.#float(dialog);
+    dialog.className = [EDGE_CLASSES[this.choice('edge', EDGES, 'card')], FILL, fill, scrollsBody ? STILL : 'ir:overflow-auto', this.#placed(), this.space(['size']) || 'ir:text-ir-size-body', this.space(['shadow']) || this.#ownShadow(), blurClasses(this.scaleStep('backdropblur', '')), BACKDROP_CLASSES[this.choice('backdrop', BACKDROPS, 'dim')]]
       .join(' ')
       .replace(/\s+/g, ' ')
       .trim();
