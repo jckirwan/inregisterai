@@ -1,6 +1,7 @@
 # 0185. Panes and table columns are resized by the same behaviour
 
 **Status:** Proposed, 2026-12-31. Built for the web
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: behaviours. Widens row 42 of [0165](0165-the-whole-list-of-behaviours.md)
 
 ## Context
