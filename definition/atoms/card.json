@@ -18,6 +18,7 @@
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "control": "self",
   "props": {
+    "leastwidth?": "scale:extent",
     "wash?": "scale:wash",
     "washedge?": {
       "type": "boolean",
@@ -57,6 +58,11 @@
     "round?": "scale:radius per screen"
   },
   "together": [
+    {
+      "if": "leastwidth",
+      "refuses": "boxwidth",
+      "why": "A box width is one width and a least width lets the card grow, so only one of them can."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     {
       "if": "wash",

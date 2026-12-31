@@ -884,6 +884,11 @@ export interface Scale {
   readonly minPixels?: number;
   /** When each step is a group of settings, such as `--button-quiet-surface` and `--button-quiet-text`, what each setting adds to the step's name. */
   readonly suffixes?: readonly string[];
+  /**
+   * Settings a step may also read, each with `{step}` in its name, against the product's own setting whose kind it takes.
+   * A step a site adds may leave one out: what is drawn then takes the product's.
+   */
+  readonly companions?: Readonly<Record<string, string>>;
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
   /**

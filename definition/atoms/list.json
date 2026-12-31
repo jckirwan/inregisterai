@@ -7,6 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/list.ts" },
   "control": "self",
   "props": {
+    "controlsize?": "scale:controlsize",
     "kind?": {
       "enum": ["bullets", "numbered", "bare", "inline"],
       "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
@@ -32,6 +33,11 @@
     "gap?": "scale:space"
   },
   "together": [
+    {
+      "if": "controlsize",
+      "needs": { "look": "pages" },
+      "why": "It sizes the squares of the pages look. Other lists take size for their words."
+    },
     {
       "if": "markertone",
       "refuses": { "kind": ["bare", "inline"] },

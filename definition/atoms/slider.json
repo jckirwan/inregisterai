@@ -6,7 +6,9 @@
   "aliases": ["range"],
   "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
   "control": "input",
+  "together": [{ "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." }],
   "props": {
+    "controlsize?": "scale:controlsize",
     "bigstep?": {
       "type": "number",
       "description": "How far Page Up and Page Down move. Left out, the browser moves a tenth of the line."

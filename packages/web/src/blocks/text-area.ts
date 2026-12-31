@@ -1,6 +1,6 @@
 import { reflect } from './base.ts';
 import { layJson } from './json-layout.ts';
-import { FIELD_BASE, IrField, fieldLook, inBox, reaches } from './field.ts';
+import { FIELD_BASE, IrField, fieldLook, inBox, reaches, typedFace } from './field.ts';
 
 /**
  * `ir-text-area`: several lines of typed input. Props: `field`, `name`, `value`, `required`, `rows`, `maxrows`, `resize`, `paddingblock`, `readonly`, `minlength`, `maxlength`, `format`. Text slots: `placeholder`, `invalid`. Event: `change` with `{ value }`.
@@ -8,7 +8,7 @@ import { FIELD_BASE, IrField, fieldLook, inBox, reaches } from './field.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face'] as const;
 
   declare field: string;
   declare name: string;
@@ -71,6 +71,7 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
     }
     if ((rows !== undefined || most !== undefined) && room !== '') area.style.setProperty('--ir-pad', `var(--space-${room})`);
     else area.style.removeProperty('--ir-pad');
+    typedFace(area, this.scaleStep('face', ''));
     this.pass(area, 'placeholder', this.getAttribute('placeholder'));
     this.pass(area, 'minlength', this.count('minlength'));
     this.pass(area, 'maxlength', this.count('maxlength'));

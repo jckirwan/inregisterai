@@ -384,7 +384,10 @@ function splitArgs(inside: string): string[] {
 
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
 function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
-  for (const [setting, floor] of Object.entries(LEAST_SETTINGS)) {
+  // The words of a controlsize step a site adds are held like the product's own (record 0206).
+  const added = (definition.scales['controlsize']?.steps ?? []).map(step => `--controlsize-text-${String(step)}`);
+  const held: Record<string, { pixels: number; why: string }> = { ...Object.fromEntries(added.map(name => [name, { pixels: LEAST_WORDS, why: 'the smallest any text may be (record 0030)' }])), ...LEAST_SETTINGS };
+  for (const [setting, floor] of Object.entries(held)) {
     // Words are the one floor a site may lower, on purpose (0082).
     const lowered = floor.pixels === LEAST_WORDS && allowed !== undefined;
     const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;

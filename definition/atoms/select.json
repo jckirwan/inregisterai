@@ -3,8 +3,17 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "Pick one from a list. To start with nothing chosen and no words, give value \"\" and no placeholder. An iPhone zooms the page in when a person enters a field whose words are under 16px, so where size is smaller on a wide screen keep 16px on a phone, such as \"lede md:small\"; the check warns (IR535).",
-  "aliases": ["dropdown", "picker", "empty-select", "blank-select", "nothing-selected", "borderless-select"],
-  "targets": { "web": "../../packages/web/src/blocks/select.ts" },
+  "aliases": [
+    "dropdown",
+    "picker",
+    "empty-select",
+    "blank-select",
+    "nothing-selected",
+    "borderless-select"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/blocks/select.ts"
+  },
   "control": "select",
   "alsoMakes": {
     "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
@@ -14,7 +23,10 @@
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
     },
-    "name": { "type": "string", "description": "The name the value is sent under." },
+    "name": {
+      "type": "string",
+      "description": "The name the value is sent under."
+    },
     "value?": {
       "type": "string",
       "description": "The value of the option picked to start with. With \"\", or any value no option has, and no placeholder, nothing is chosen and no words show, while the field-label still names it for a screen reader. Do not write a blank placeholder."
@@ -25,11 +37,19 @@
     },
     "chosen?": {
       "type": "array",
-      "items": { "type": "string" },
+      "items": {
+        "type": "string"
+      },
       "description": "With multiple, the values of the choices picked to start with."
     },
-    "rows?": { "type": "number", "description": "With multiple, how many choices show at once." },
-    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "rows?": {
+      "type": "number",
+      "description": "With multiple, how many choices show at once."
+    },
+    "required?": {
+      "type": "boolean",
+      "description": "The field must be filled in before the form is sent."
+    },
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
@@ -43,7 +63,12 @@
       "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
     },
     "look?": {
-      "enum": ["outlined", "filled", "underlined", "bare"],
+      "enum": [
+        "outlined",
+        "filled",
+        "underlined",
+        "bare"
+      ],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill at rest, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error."
     },
     "arrowicon?": {
@@ -54,36 +79,91 @@
     "iconsize?": "scale:icon",
     "icontone?": "scale:tone",
     "labelplace?": {
-      "enum": ["above", "inside", "raised"],
+      "enum": [
+        "above",
+        "inside",
+        "raised"
+      ],
       "description": "Where the select's own label sits. Above is the default. Inside draws it in the select's box, resting while the placeholder is picked and lifting onto the border once there is a choice. Raised keeps it on the border. It is then the select's name, so use no field-label for it."
-    }
+    },
+    "controlsize?": "scale:controlsize"
   },
   "together": [
-    { "if": "chosen", "needs": "multiple", "why": "One choice is given as value." },
-    { "if": "rows", "needs": "multiple", "why": "A list that drops down shows as many as fit." },
-    { "if": "multiple", "refuses": "value", "why": "Several choices are given as chosen." },
+    {
+      "if": "chosen",
+      "needs": "multiple",
+      "why": "One choice is given as value."
+    },
+    {
+      "if": "rows",
+      "needs": "multiple",
+      "why": "A list that drops down shows as many as fit."
+    },
+    {
+      "if": "multiple",
+      "refuses": "value",
+      "why": "Several choices are given as chosen."
+    },
     {
       "if": "multiple",
       "refuses": "placeholder",
       "why": "A standing list shows its choices, with nothing to stand in their place."
     },
-    { "if": "multiple", "refuses": "labelplace", "why": "A label inside would lie over the choices." },
-    { "if": "multiple", "refuses": "arrowicon", "why": "A standing list has no arrow." },
+    {
+      "if": "multiple",
+      "refuses": "labelplace",
+      "why": "A label inside would lie over the choices."
+    },
+    {
+      "if": "multiple",
+      "refuses": "arrowicon",
+      "why": "A standing list has no arrow."
+    },
     {
       "if": "fullwidth",
       "needs": "maxwidth",
       "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
     },
-    { "if": "labelplace", "needs": "label", "why": "There must be words to place inside." },
+    {
+      "if": "labelplace",
+      "needs": "label",
+      "why": "There must be words to place inside."
+    },
     {
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    },
+    {
+      "if": "controlsize",
+      "refuses": "tap",
+      "why": "A control size sets the height and the words together."
+    },
+    {
+      "if": "controlsize",
+      "refuses": "density",
+      "why": "A control size sets the height and the words together."
+    },
+    {
+      "if": "controlsize",
+      "refuses": "size",
+      "why": "A control size sets the height and the words together."
     }
   ],
-  "slots": ["options", "start", "end"],
+  "slots": [
+    "options",
+    "start",
+    "end"
+  ],
   "children": "free",
-  "events": { "change": { "value": "string", "values": ["string"] } },
+  "events": {
+    "change": {
+      "value": "string",
+      "values": [
+        "string"
+      ]
+    }
+  },
   "text": {
     "label": {
       "shape": "plain",

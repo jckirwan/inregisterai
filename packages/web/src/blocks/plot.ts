@@ -42,7 +42,7 @@ const willMeasure = (): boolean => toText.now === 0 && typeof ResizeObserver ===
  * pointer. Series are told apart by pattern, dashes and shape as well as by colour. With no label nothing is drawn.
  */
 export class IrPlot extends IrBlock {
-  static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle'] as const;
+  static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size'] as const;
 
   declare label: string;
   declare rows: unknown;
@@ -82,7 +82,8 @@ export class IrPlot extends IrBlock {
       return;
     }
     delete this.dataset.irMissing;
-    this.paint('ir:flex ir:flex-col ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink');
+    // The size of the legend's and the axes' words is small unless a step of the size scale is named (0206).
+    this.paint(`ir:flex ir:flex-col ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink`);
     // What a server drew: rows and series are handed over, and are not in the HTML, so one with figures is left as it is until they come.
     const server = this.#box === undefined ? (this.firstElementChild as HTMLElement | null) : null;
     if (server !== null && (!this.rows || !this.series) && this.querySelector(':scope table > tbody > tr') !== null) return;

@@ -495,7 +495,8 @@ export abstract class IrBlock extends ElementBase {
    */
   protected scaleStep(name: string, fallback: string): string {
     const value = this.getAttribute(name);
-    return value !== null && /^(\d+|[a-z][a-z0-9]*)(-[a-z0-9]+)*$/.test(value) ? value : fallback;
+    // The same names the check takes (IR515), so a step such as `2xl` is read.
+    return value !== null && /^[a-z0-9][a-z0-9-]*$/.test(value) ? value : fallback;
   }
 
   /**
@@ -547,9 +548,9 @@ export abstract class IrBlock extends ElementBase {
     if (written === null || !/\s/.test(written)) return '';
     const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
-    const plain = /^(\d+(?:-\d+)?|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
+    const plain = /^[a-z0-9][a-z0-9-]*$/;
     if (rest.length === 0 || !plain.test(first)) return '';
-    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(\d+(?:-\d+)?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(part));
+    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):([a-z0-9][a-z0-9-]*)$/.exec(part));
     if (sized.some(match => match === null)) return '';
     return [`ir-${name}-${first}`, ...sized.map(match => `ir:${match?.[1] ?? ''}:ir-${name}-${match?.[2] ?? ''}`)].join(' ');
   }

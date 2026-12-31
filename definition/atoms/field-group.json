@@ -15,6 +15,9 @@
   },
   "slots": ["body"],
   "props": {
+    "labelsize?": "scale:size",
+    "labelweight?": "scale:weight",
+    "labeltone?": "scale:tone",
     "field?": {
       "type": "string",
       "description": "The name of the set on the page. A field-hint or field-error with the same \"for\" is the whole set's, and an error marks every field in it as not valid."

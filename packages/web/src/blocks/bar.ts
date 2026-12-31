@@ -27,7 +27,7 @@ const STICK_CLASSES: Readonly<Record<(typeof STICKS)[number], string>> = {
 export class IrBar extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock', 'at', 'offset'] as const;
+  static readonly observedAttributes = ['stick', 'hug', 'bare', 'edge', 'surface', 'wash', 'washedge', 'padding', 'paddinginline', 'paddingblock', 'at', 'offset', 'layer'] as const;
 
   declare stick: string;
 
@@ -64,7 +64,7 @@ export class IrBar extends IrBlock {
       'inset-block-start': offset !== '' && !foot ? 'var(--ir-offset)' : '',
       'inset-block-end': offset !== '' && foot ? away('bottom') : '',
     });
-    this.paint(`ir:sticky ir:ir-layer-sticky ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${foot ? stick?.replace('ir:[inset-block-end:0]', 'ir:ir-off-foot') : stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
+    this.paint(`ir:sticky ${this.choice('layer', ['bar', 'badge'] as const, 'bar') === 'badge' ? 'ir:ir-layer-badge' : 'ir:ir-layer-sticky'} ir:flex ir:min-w-0 ir:flex-wrap ir:items-center ir:border-solid ir:border-ir-line ${fill} ${step === '' ? '' : 'ir:text-ir-ink'} ir-gap-3 ${foot ? stick?.replace('ir:[inset-block-end:0]', 'ir:ir-off-foot') : stick} ${corner} ${this.space(['padding', 'paddinginline', 'paddingblock']) || 'ir:px-ir-4 ir:py-ir-2'}`);
     if (typeof ResizeObserver === 'function') {
       IrBar.#watch ??= new ResizeObserver(entries => {
         const bars = entries.map(one => one.target as IrBar).filter(bar => bar.isConnected);

@@ -1,4 +1,4 @@
-import { inline } from './inline.ts';
+import { holdBox, inline } from './inline.ts';
 import { ownValue } from '../own.ts';
 import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
@@ -103,7 +103,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
 
 /** `ir-stack`: places blocks one under another. Props: `gap`, `push`, `align`, `look`, `edge`, `height`, `padding`, `paddinginline`, `paddingblock`, `paddingstart`, `paddingend`, `wash`, `washwords`, `round`, `shadow`, `surface`. Slot: `items` (its children). */
 export class IrStack extends IrBlock {
-  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset'] as const;
+  static readonly observedAttributes = ['gap', 'push', 'align', 'look', 'edge', 'height', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'wash', 'washwords', 'round', 'shadow', 'surface', 'washedge', 'pin', 'offset', 'boxwidth', 'boxheight'] as const;
 
   declare gap: string;
   declare push: string;
@@ -130,6 +130,11 @@ export class IrStack extends IrBlock {
   }
 
   protected override update(): void {
+    this.#draw();
+    holdBox(this, this.space(['boxwidth']), this.space(['boxheight']));
+  }
+
+  #draw(): void {
     const named = this.scaleStep('gap', '3');
     const gap = ownValue(OLD_GAPS, named) ?? named;
     const push = this.choice('push', PUSHES, 'none');

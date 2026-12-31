@@ -16,6 +16,7 @@
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
   "props": {
+    "boxwidth?": "scale:extent",
     "washedge?": {
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
@@ -39,6 +40,11 @@
     }
   },
   "together": [
+    {
+      "if": "boxwidth",
+      "needs": { "framed": true },
+      "why": "It sizes the frame, and an unframed symbol has none. Use iconsize for the symbol."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
     { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },

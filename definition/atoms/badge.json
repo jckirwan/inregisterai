@@ -15,6 +15,10 @@
     }
   },
   "props": {
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "The letter case of the label, as on a heading. The words stay as written for a screen reader."
+    },
     "washedge?": {
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."

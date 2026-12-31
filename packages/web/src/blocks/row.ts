@@ -1,3 +1,4 @@
+import { holdBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 import { placeByScreen } from './place.ts';
 
@@ -159,7 +160,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised'] as const;
+  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight'] as const;
 
   declare spread: string;
   declare align: string;
@@ -200,6 +201,11 @@ export class IrRow extends IrBlock {
   }
 
   protected override update(): void {
+    this.#draw();
+    holdBox(this, this.space(['boxwidth']), this.space(['boxheight']));
+  }
+
+  #draw(): void {
     this.#again();
     this.watchChildren(() => this.#again());
     const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });

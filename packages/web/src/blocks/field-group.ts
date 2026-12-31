@@ -16,7 +16,7 @@ export class IrFieldGroup extends IrBlock {
   // Its error is found by the set's id, which is on the page only (issue 184), and a server's HTML may have been cleaned of it.
   protected override readonly drawsOnConnect = true;
 
-  static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock', 'field', 'required'] as const;
+  static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock', 'field', 'required', 'labelsize', 'labelweight', 'labeltone'] as const;
 
   declare legend: string;
 
@@ -32,7 +32,10 @@ export class IrFieldGroup extends IrBlock {
       set.prepend(legend);
     }
     // A legend is not one of the set's flex items, so the gap does not reach it: the bare title keeps its own room under it.
-    legend.className = `${bare ? 'ir:p-0 ir:pb-ir-1 ir:text-ir-muted' : 'ir:px-ir-2 ir:text-ir-ink'} ir:font-ir-body ir:text-ir-size-small`;
+    // The title's size, weight and tone for this one use (0206), each a step, in place of small and the look's colour.
+    const [size, weight, tone] = [this.scaleStep('labelsize', ''), this.scaleStep('labelweight', ''), this.scaleStep('labeltone', '')];
+    const colour = tone !== '' ? `ir-tone-${tone}` : bare ? 'ir:text-ir-muted' : 'ir:text-ir-ink';
+    legend.className = `${bare ? 'ir:p-0 ir:pb-ir-1' : 'ir:px-ir-2'} ${colour} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-small' : `ir-size-${size}`} ${weight === '' ? '' : `ir-weight-${weight}`}`.trimEnd();
     const words = this.getAttribute('legend') ?? '';
     const required = this.flag('required');
     // The words and the mark are made anew, and what is there stays only when it is just those: a server may have put more in (0170).
