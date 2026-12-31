@@ -32,7 +32,8 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
  * With `multiple`, taking a choice ticks or unticks it, the list stays open and the field keeps what was typed; `take` says
- * every chosen value, and `aria-selected` says which are chosen. With `tabtakes`, Tab takes the active choice on its way out.
+ * every chosen value, and `aria-selected` says which are chosen. With `sends` each chosen value also goes with the field's form.
+ * With `value` the field starts with that choice's words. With `tabtakes`, Tab takes the active choice on its way out.
  * With `openonfocus`, the list is asked to open when the field takes focus. Page Up and Page Down move by the choices the list
  * shows at once, and the list opens at its chosen one.
  *
@@ -57,13 +58,33 @@ export const behaviour: Behaviour = {
     let picked: readonly string[] = [];
     let page: string | undefined;
     let wasVisible = false;
+    /** The choice the field starts with (`value`), and the one already put in it, so it goes in once. */
+    let starts = '';
+    let started = '';
+    /** With `multiple`, the name every chosen value is sent under (`sends`), each as a hidden field beside the one typed in. */
+    let sends = '';
+    let sent: HTMLInputElement[] = [];
     /** The choice the list opens at: a chosen one, when one is shown. */
-    const chosenIn = (list: readonly Item[]): Item | undefined => list.find(item => (multiple ? picked.includes(valueOf(item)) : item.element.hasAttribute('data-ir-chosen')));
+    const chosenIn = (list: readonly Item[]): Item | undefined => list.find(item => (multiple ? picked.includes(valueOf(item)) : item.element.hasAttribute('data-ir-chosen') || (starts !== '' && valueOf(item) === starts)));
 
     const shownItems = (): Item[] => listedIn(context).filter(item => !item.element.hidden);
     const shown = (): boolean => !element.hidden;
 
+    const send = (): void => {
+      const values = sends !== '' && multiple && field !== null ? picked : [];
+      if (values.length === 0 && sent.length === 0) return;
+      for (const old of sent) old.remove();
+      sent = values.map(value => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = sends;
+        input.value = value;
+        return input;
+      });
+      field?.after(...sent);
+    };
     const mark = (): void => {
+      send();
       for (const item of listedIn(context)) {
         // With several choices, selected says which are chosen, and the active one is marked for the eye apart from that.
         const taken = multiple && picked.includes(valueOf(item));
@@ -246,6 +267,13 @@ export const behaviour: Behaviour = {
         // The browser's own history of what was typed would sit on top of the list.
         setAttr(field, 'autocomplete', 'off');
       }
+      if (!multiple && starts !== '' && starts !== started && field !== null) {
+        const first = listedIn(context).find(item => valueOf(item) === starts);
+        if (first !== undefined) {
+          started = starts;
+          if (field.value === '') field.value = wordsOf(first);
+        }
+      }
       mark();
       ready();
       // As the list opens, it is scrolled to the chosen one.
@@ -268,6 +296,8 @@ export const behaviour: Behaviour = {
         multiple = truth(reads['multiple']);
         tabTakes = truth(reads['tabtakes']);
         openOnFocus = truth(reads['openonfocus']);
+        starts = typeof reads['value'] === 'string' ? reads['value'] : '';
+        sends = typeof reads['sends'] === 'string' ? reads['sends'] : '';
         const key = JSON.stringify(listed(reads['chosen']));
         if (key !== page) picked = listed(reads['chosen']);
         page = key;
@@ -277,6 +307,8 @@ export const behaviour: Behaviour = {
       },
       detach() {
         unwatch();
+        for (const old of sent) old.remove();
+        sent = [];
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('mousedown', onDown);
         element.removeEventListener('click', onPress);

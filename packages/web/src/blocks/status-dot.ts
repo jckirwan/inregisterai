@@ -15,7 +15,7 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring', 'motion', 'round'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring', 'motion', 'round', 'width'] as const;
 
   declare label: string;
   declare state: string;
@@ -48,6 +48,12 @@ export class IrStatusDot extends IrBlock {
     const tone = this.scaleStep('tone', '');
     if (tone !== '') dot.classList.add(`ir-tone-${tone}`, 'ir-dot-tone');
     if (this.hasAttribute('ring')) dot.classList.add(...this.looks(['ring']).split(' ').filter(name => name !== ''), 'ir:[box-shadow:var(--ir-ring)]');
+    // A swatch of a legend at another size: a step of the media scale for its width, and as tall as it is wide.
+    const wide = this.looks(['width']);
+    if (wide !== '') {
+      dot.classList.remove('ir:size-ir-dot');
+      dot.classList.add(...wide.split(' '), 'ir:aspect-square');
+    }
   }
 }
 

@@ -159,6 +159,11 @@
       "name": "colour-field",
       "what": "Pick a colour."
     },
+    "colour-panel": {
+      "name": "colour-panel",
+      "what": "A colour from sliders and typed words.",
+      "hue": "Hue"
+    },
     "field-label": {
       "name": "field-label",
       "what": "Names a field. Read aloud by screen readers."

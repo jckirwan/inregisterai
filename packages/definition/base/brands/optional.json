@@ -3104,5 +3104,33 @@
     "purpose": "The edge that matches the data-8 wash, drawn by washedge. At least 3 against the page.",
     "default": "var(--data-8)",
     "kind": "colour"
+  },
+  "--segment-line": {
+    "purpose": "The line round a row of segments and between them. The default is the box line colour.",
+    "default": "var(--color-line)",
+    "kind": "colour"
+  },
+  "--tick-wrong-surface": {
+    "purpose": "The fill of a drawn box that is ticked and marked wrong. The default is the action colour. The mark in it is drawn in the button's words colour, so keep that readable on it.",
+    "default": "var(--color-action)",
+    "kind": "colour"
+  },
+  "--tab-frame-line": {
+    "purpose": "The edge of a tab that is not chosen, in a row of tabs drawn as cards. The default, transparent, draws none.",
+    "default": "transparent",
+    "kind": "colour"
+  },
+  "--tab-frame-surface": {
+    "purpose": "The fill of a tab that is not chosen, in a row of tabs drawn as cards. The default, transparent, draws none. The tab's words are held readable on the page surface, so keep the fill close to it.",
+    "default": "transparent",
+    "kind": "colour"
+  },
+  "--tab-rail-width": {
+    "purpose": "The line under a row of tabs, or beside an upright one. The default is the rule width. 0px draws the chosen tab's bar with no rail.",
+    "default": "var(--rule-width)",
+    "kind": "length",
+    "least": "0px",
+    "most": "8px",
+    "step": "1px"
   }
 }

@@ -180,7 +180,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `days-bound-to-a-month-nothing-sets.json` | A page binds the days to a month in shared state that nothing on it sets | IR181 |
 | `toned-tick-lost-on-a-card.json` | A tick in a tone on a picked card filled with nearly that colour | IR505 |
 | `wash-gradient-end-unreadable.json` | A wash that runs to a colour the words fade out on | IR505 |
-| `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and no fill, so only the colour would change | IR136 |
+| `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and a fill for the pressed state alone, so only the colour would change | IR136 |
 | `filled-mark-without-an-icon.json` | A toggle button asks for a filled symbol and names no symbol | IR136 |
 | `filled-mark-with-no-filled-symbol.json` | A toggle button asks for a filled form no brand's set has | IR803 |
 | `filled-symbol-drawn-the-same.json` | A filled symbol drawn the same as the outlined one | IR833 |

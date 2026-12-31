@@ -2,8 +2,19 @@
   "name": "radio",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. With tone its chosen circle is in that colour (a card draws no circle).",
-  "aliases": ["radio-button", "radio-card", "choice-card", "picture-radio", "theme-picker"],
+  "purpose": "One choice out of a few. Radios with the same name work as a set. With look card it is a card to pick, such as a theme with a small picture of it above its name. With tone its chosen circle is in that colour (a card draws no circle). With look chip it is a round filled chip, with look swatch a bare swatch, and with markicon a symbol such as a star.",
+  "aliases": [
+    "radio-button",
+    "radio-card",
+    "choice-card",
+    "picture-radio",
+    "theme-picker",
+    "rating",
+    "stars",
+    "chip",
+    "swatch-picker",
+    "segmented-choice"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
   "control": "input",
   "props": {
@@ -36,24 +47,63 @@
       "description": "An icon before the words of the label, by name from the brand's icon set, such as a phone beside \"Text message\". It is hidden from a screen reader, which reads the words."
     },
     "look?": {
-      "enum": ["none", "card"],
-      "description": "With card the radio is a card: what is in content sits above the label, the dot is not drawn, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. It is still a radio, read out and moved with the arrow keys. padding is the room inside it, a step of the space scale, never less than its chosen edge takes; left out, step 3. The default is none."
+      "enum": ["none", "card", "chip", "swatch", "outline"],
+      "description": "With card the radio is a card: what is in content sits above the label, the dot is not drawn unless controlplace says where it goes, and the chosen card has a thicker edge in the picking colour and heavier words, so it does not rest on colour. With chip it is a round chip, filled and ticked when chosen. With swatch only what is in content shows, or with nothing there a disc in its tone, and the chosen one has a ring and a tick; its label is read and not drawn. With outline it is a clear circle with a ringed dot, drawn from the brand's settings. It is still a radio, read out and moved with the arrow keys. padding is the room inside a card, never less than its chosen edge takes; left out, step 3. The default is none."
     },
     "padding?": "scale:space",
     "drawn?": {
       "type": "boolean",
       "description": "Draws the box from the brand's settings (its line, surface, action colour and corner radius) instead of the browser's own box. The default is the browser's."
-    }
+    },
+    "controlplace?": {
+      "enum": ["start", "end", "top", "bottom"],
+      "description": "Where the circle sits: before the words, at the end of the line, above them or below them. On a card, saying it draws the circle there and the whole card still presses it. The default is start."
+    },
+    "labelunseen?": {
+      "type": "boolean",
+      "description": "The label is read aloud and not drawn. It still names the radio, and the radio keeps its tap size."
+    },
+    "chosenfill?": {
+      "type": "boolean",
+      "description": "With look card, the chosen card is filled in the brand's chosen surface, with its words in the chosen words colour, on top of the thicker edge."
+    },
+    "markicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "A symbol drawn in place of the box, by name from the brand's icon set: empty while off and its filled form, the name with -filled, while on, so the set must hold both."
+    },
+    "iconsize?": "scale:icon",
+    "upto?": {
+      "type": "boolean",
+      "description": "With markicon, in a set side by side in one row: every symbol up to the chosen one is filled, as a star rating is, and under a mouse every symbol up to the one pointed at. Each is still one radio of the set, with its own words."
+    },
+    "markpart?": {
+      "enum": ["first", "second"],
+      "description": "With markicon, draws only that half of the symbol, so two radios side by side with no gap make one symbol with half steps. Each half is at least 24px wide."
+    },
+    "wordstone?": "scale:tone",
+    "chosentone?": "scale:tone"
   },
   "together": [
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
     { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
-    { "if": { "look": "card" }, "refuses": "drawn", "why": "A card draws no dot, so there is no box to draw." },
+    {
+      "if": { "look": "card" },
+      "refuses": "drawn",
+      "why": "A card draws its own dot or none, so there is no box to draw."
+    },
     {
       "if": "padding",
       "needs": { "look": "card" },
       "why": "The padding is the room inside a card, and only a radio drawn as a card has one."
-    }
+    },
+    { "if": "chosenfill", "needs": { "look": "card" }, "why": "It fills the chosen card." },
+    { "if": "upto", "needs": "markicon", "why": "It fills symbols." },
+    { "if": "markpart", "needs": "markicon", "why": "It draws half of a symbol." },
+    { "if": "iconsize", "needs": "markicon", "why": "It sizes the symbol in place of the box." },
+    { "if": "markicon", "refuses": "drawn", "why": "The symbol stands where the box would." },
+    { "if": "description", "refuses": "labelunseen", "why": "Words that are not drawn have no second line." },
+    { "if": "chosentone", "needs": "look", "why": "It colours the chosen chip or the filled card." }
   ],
   "text": {
     "spokenlabel": {

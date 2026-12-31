@@ -533,6 +533,17 @@
  * The steps look of a list (0087): each button's number in a ring before its words, filled for the current step and gone for a
  * done one, which shows the check symbol, and a short line to the next step. One class, since it is one look.
  */
+/* Steps that share the width of their list: each takes the same room, and the line after it fills what its words leave. */
+@utility ir-steps-equal {
+  width: 100%;
+  & > :not(:last-child) {
+    flex: 1 1 0;
+  }
+  & > :not(:last-child)::after {
+    flex: 1 1 var(--space-4);
+  }
+}
+
 @utility ir-steps {
   counter-reset: ir-step;
   & > * {
@@ -1277,6 +1288,239 @@ ir-table tr[tabindex]:focus-visible {
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * The other ways a checkbox or a radio is drawn (0195): a chip, a bare swatch, a symbol in place of the box, a ringed dot, and
+ * a card that fills. Each chosen one is told by a shape or an edge as well as by colour.
+ */
+/* The chosen fill in a tone: the tone is the fill and the page's surface colour its words. */
+@utility ir-chosen-toned {
+  --chosen-surface: var(--color-action);
+  --chosen-text: var(--color-surface);
+  --chosen-line: var(--color-action);
+}
+.ir\:ir-segments > [data-ir-reason] {
+  align-self: center;
+  padding-inline: var(--space-3);
+}
+
+/* The value over a slider's thumb, only while the slider is pointed at, focused or dragged. */
+[data-ir-used]:not(:focus-within, :hover, :active) > [data-ir-bubble] {
+  opacity: 0;
+}
+
+@utility ir-pick-filled {
+  &:has(input:checked) {
+    background-color: var(--chosen-surface, var(--pick-surface));
+    @apply ir:ir-chosen-words;
+  }
+}
+@utility ir-pick-chip {
+  border: var(--tier-border-width) solid var(--color-line);
+  border-radius: calc(var(--radius-control) * 99);
+  padding-inline: var(--space-3);
+  &:has(> input:checked) {
+    border-color: var(--chosen-line, var(--pick-line));
+    background-color: var(--chosen-surface, var(--pick-surface));
+    @apply ir:ir-chosen-words;
+  }
+  & > [data-ir-picktick] {
+    display: none;
+  }
+  & > input:checked ~ [data-ir-picktick] {
+    display: inline-flex;
+  }
+  &:has(> [aria-invalid="true"]) {
+    border-color: var(--color-danger);
+  }
+  &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: 2px;
+  }
+}
+@utility ir-pick-swatch {
+  min-inline-size: var(--tap-min);
+  border-radius: calc(var(--radius-control) * 99);
+  &[data-ir-bare]::before {
+    content: "";
+    inline-size: var(--tap-min);
+    block-size: var(--tap-min);
+    border-radius: inherit;
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+  }
+  & > [data-ir-picktick] {
+    display: none;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: fit-content;
+    block-size: fit-content;
+    border-radius: 50%;
+    padding: 1px;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  &:has(> input:checked) {
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--pick-line);
+  }
+  & > input:checked ~ [data-ir-picktick] {
+    display: inline-flex;
+  }
+  &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: 5px;
+  }
+}
+@utility ir-tick-outline {
+  &.ir\:ir-tick-drawn:checked {
+    background: var(--pick-surface);
+  }
+  &.ir\:ir-tick-drawn[type="radio"]:checked::after {
+    background: var(--color-action);
+  }
+}
+@utility ir-tick-mixed-square {
+  &.ir\:ir-tick-drawn:indeterminate {
+    background: var(--pick-surface);
+  }
+  &.ir\:ir-tick-drawn:indeterminate::after {
+    inset: 22%;
+    background: var(--color-action);
+  }
+}
+/* A ticked box that is wrong takes the brand's fill for it, which is the action colour unless the brand says another. */
+.ir\:ir-tick-drawn[aria-invalid="true"]:is(:checked, :indeterminate) {
+  background-color: var(--tick-wrong-surface, var(--color-action));
+  border-color: var(--tick-wrong-surface, var(--color-action));
+}
+
+/* The symbol that stands for the box (`markicon`). The input before it is read and pressed, and not drawn. */
+[data-ir-boxicon] {
+  display: inline-flex;
+  & > [data-ir-when-mark="on"] {
+    display: none;
+  }
+  &[data-ir-half] {
+    --ir-half: max(24px, calc(var(--tap-min) * 0.75));
+    inline-size: var(--ir-half);
+    block-size: calc(var(--ir-half) * 2);
+    overflow: hidden;
+    & > * {
+      flex: none;
+      inline-size: calc(var(--ir-half) * 2);
+      block-size: calc(var(--ir-half) * 2);
+    }
+  }
+  &[data-ir-half="second"] > * {
+    margin-inline-start: calc(var(--ir-half) * -1);
+  }
+}
+input:checked ~ [data-ir-boxicon] > [data-ir-when-mark="off"],
+ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir-when-mark="off"] {
+  display: none;
+}
+input:checked ~ [data-ir-boxicon] > [data-ir-when-mark="on"],
+ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir-when-mark="on"] {
+  display: inline-block;
+}
+label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
+  outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+  outline-offset: 2px;
+}
+/* Under a mouse, a rating shows what a press would choose: every symbol up to the one pointed at. */
+@media (hover: hover) {
+  :has(> ir-radio[upto="true"]:hover) > ir-radio[upto="true"] [data-ir-boxicon] {
+    & > [data-ir-when-mark="on"] {
+      display: inline-block;
+    }
+    & > [data-ir-when-mark="off"] {
+      display: none;
+    }
+  }
+  :has(> ir-radio[upto="true"]:hover) > ir-radio[upto="true"]:hover ~ ir-radio[upto="true"] [data-ir-boxicon] {
+    & > [data-ir-when-mark="on"] {
+      display: none;
+    }
+    & > [data-ir-when-mark="off"] {
+      display: inline-block;
+    }
+  }
+}
+
+/* A switch's knob drawn another way (`knob`). The ring is in the box line colour, which holds against the page. */
+.ir\:ir-switch.ir\:ir-switch-ring:not(:checked)::after {
+  background: var(--highlight-surface);
+  box-shadow: inset 0 0 0 2px var(--pick-line);
+}
+.ir\:ir-switch.ir\:ir-switch-tone {
+  --switch-thumb-on: var(--color-action);
+  --switch-track-on-mix: 50%;
+}
+
+/* Words inside a switch's track and a symbol on its knob. The track grows to hold the longer word. */
+[data-ir-track] {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  font-size: var(--text-small);
+  &[style*="--ir-words"] {
+    --switch-height: max(24px, calc(var(--text-small) * 2));
+    --switch-thumb: calc(var(--switch-height) - 4px);
+    --switch-width: calc(var(--ir-words) + var(--switch-height) + 1em);
+  }
+  & > [data-ir-trackwords] {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    line-height: 1;
+  }
+  & > [data-ir-trackwords="on"] {
+    inset-inline-start: 0.5em;
+    color: var(--button-text);
+  }
+  & > [data-ir-trackwords="off"] {
+    inset-inline-end: 0.5em;
+    color: var(--color-text);
+  }
+  & > input:checked ~ [data-ir-trackwords="off"],
+  & > input:not(:checked) ~ [data-ir-trackwords="on"],
+  & > input:checked ~ [data-ir-knobicon] > [data-ir-when-mark="off"],
+  & > input:not(:checked) ~ [data-ir-knobicon] > [data-ir-when-mark="on"] {
+    display: none;
+  }
+  & > [data-ir-knobicon] {
+    position: absolute;
+    inset-block: 0;
+    margin-block: auto;
+    inset-inline-start: max(0px, calc((var(--switch-height) - var(--switch-thumb)) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--switch-thumb);
+    block-size: var(--switch-thumb);
+    pointer-events: none;
+    color: var(--pick-surface);
+    & > * {
+      inline-size: calc(var(--switch-thumb) * 0.7);
+      block-size: calc(var(--switch-thumb) * 0.7);
+    }
+  }
+  & > input:checked ~ [data-ir-knobicon] {
+    translate: calc(var(--switch-width) - var(--switch-height)) 0;
+    color: var(--color-action);
+  }
+  &:dir(rtl) > input:checked ~ [data-ir-knobicon] {
+    translate: calc(var(--switch-height) - var(--switch-width)) 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & > [data-ir-knobicon] {
+      transition: translate var(--motion-quick) var(--motion-ease);
+    }
   }
 }
 
@@ -2215,12 +2459,34 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   border-block-end: var(--rule-width) solid var(--color-line);
   --ir-tab-fill: var(--color-surface);
   & button {
-    border: var(--rule-width) solid transparent;
+    border: var(--rule-width) solid var(--tab-frame-line, transparent);
     border-radius: var(--radius-control) var(--radius-control) 0 0;
+    background-color: var(--tab-frame-surface, transparent);
   }
   & button[aria-selected='true'] {
     border-color: var(--color-line) var(--color-line) var(--color-surface);
     margin-block-end: calc(var(--rule-width) * -1);
+  }
+}
+
+/* The chosen tab's bar and the rail on the other side: above a row of tabs, or at the reading end of an upright one (0195). */
+@utility ir-tabs-bar-start {
+  &:not([upright='true']) {
+    border-block-end: 0;
+    border-block-start: var(--tab-rail-width, var(--rule-width)) solid var(--color-line);
+    & button[aria-selected='true']::after {
+      top: var(--tab-bar-offset);
+      bottom: auto;
+    }
+  }
+}
+@utility ir-tabs-bar-end {
+  &[upright='true'] {
+    border-inline-start: 0;
+    border-inline-end: var(--tab-rail-width, var(--rule-width)) solid var(--color-line);
+    & button[aria-selected='true']::after {
+      inset-inline: auto 0;
+    }
   }
 }
 
@@ -2241,7 +2507,7 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   align-items: stretch;
   &[look='tabs'] {
     border-block-end: 0;
-    border-inline-start: var(--rule-width) solid var(--color-line);
+    border-inline-start: var(--tab-rail-width, var(--rule-width)) solid var(--color-line);
   }
   & button {
     justify-content: flex-start;
@@ -2809,7 +3075,20 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   }
   & > * + * {
     border-inline-start: 0;
-    border-block-start: var(--rule-width) solid var(--color-line);
+    border-block-start: var(--rule-width) solid var(--segment-line, var(--color-line));
+  }
+  /* In a column every segment's press and its fill are as wide as the row. */
+  & > * > :is(button, label) {
+    inline-size: 100%;
+  }
+}
+
+/* The chosen segment of a raised row on the page's surface, as a marker lifted off its track, in place of the brand's chosen fill. */
+@utility ir-segments-surface {
+  &.ir\:ir-segments label:has(input:checked),
+  &.ir\:ir-segments > * > button[aria-pressed='true'] {
+    background-color: var(--color-surface);
+    color: var(--color-text);
   }
 }
 
@@ -2820,16 +3099,19 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
 @utility ir-segments {
   display: inline-flex;
   overflow: hidden;
-  border: var(--tier-border-width) solid var(--color-line);
+  border: var(--tier-border-width) solid var(--segment-line, var(--color-line));
   border-radius: var(--radius-control);
   & > * + * {
-    border-inline-start: var(--rule-width) solid var(--color-line);
+    border-inline-start: var(--rule-width) solid var(--segment-line, var(--color-line));
   }
   & label {
     justify-content: center;
     padding-inline: var(--space-3);
-    gap: 0;
     background-color: var(--field-surface);
+  }
+  /* No room between the input, which is not seen, and the words, unless a `gap` asks for room between a symbol and them. */
+  & label:not([class*='ir-gap-']) {
+    gap: 0;
   }
   & input {
     position: absolute;
@@ -2963,6 +3245,30 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     border: 0 !important;
     background: none !important;
     &:checked::after { content: "\2713"; }
+  }
+  /* A box drawn from settings keeps its mark here, in the row's own colour: a tick for a box, a dot for a radio (0195). */
+  & input.ir\:ir-tick-drawn:is(:checked, :indeterminate)::after {
+    content: "\2713";
+    position: static;
+    translate: none;
+    rotate: none;
+    inline-size: auto;
+    block-size: auto;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  & input.ir\:ir-tick-drawn:indeterminate::after {
+    content: "\2013";
+  }
+  & input.ir\:ir-tick-drawn[type="radio"]:checked::after {
+    content: "";
+    display: block;
+    margin: auto;
+    inline-size: var(--radio-dot);
+    block-size: var(--radio-dot);
+    border-radius: 50%;
+    background: currentColor;
   }
 }
 
@@ -3487,6 +3793,11 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
   @media (prefers-reduced-transparency: reduce) {
     backdrop-filter: none;
   }
+}
+
+/* The arrow of an open submenu keeps pointing to the side its submenu is on. */
+[role='menu'] button[aria-expanded='true'] > .ir\:ir-motion-turn {
+  rotate: 0deg;
 }
 
 /* The page behind a dialog or a drawer fades in as it dims, and fades out again. */
@@ -4512,4 +4823,79 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   [data-ir-tilt='glare']:hover::after {
     opacity: 1;
   }
+}
+
+/*
+ * The parts of a colour panel (0195): a column of the area, the sliders and the rest. The colours drawn are the value's own,
+ * set by the block as custom properties. Black and white here are the two ends of a colour, not a look. A chosen swatch has a
+ * ring and a tick, so it never rests on colour.
+ */
+[data-ir-panel] {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+  min-inline-size: min(16rem, 100%);
+}
+[data-ir-opens] {
+  display: inline-block;
+}
+@utility ir-colour-track {
+  --ir-checks: repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
+  --slider-thumb-ring: var(--color-text);
+  --slider-thumb-ring-width: 2px;
+}
+[data-ir-area] {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  margin: calc(var(--tap-min) / 2);
+  border: var(--rule-width) solid var(--color-line-strong);
+  background: linear-gradient(to top, black, transparent), linear-gradient(to right, white, var(--ir-hue));
+  cursor: crosshair;
+  touch-action: none;
+  forced-color-adjust: none;
+}
+[data-ir-knob] {
+  position: absolute;
+  box-sizing: border-box;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  margin: calc(var(--tap-min) / -2);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px black;
+  background: var(--ir-colour);
+}
+[data-ir-swatches] {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  & > label {
+    position: relative;
+    display: inline-flex;
+    cursor: pointer;
+  }
+  & input:checked + [data-ir-chip] {
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--pick-line);
+  }
+  & input:checked + [data-ir-chip]::after {
+    content: "\2713";
+    color: var(--ir-mark);
+    font-weight: 700;
+  }
+  & input:focus-visible + [data-ir-chip] {
+    outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
+    outline-offset: 5px;
+  }
+}
+[data-ir-chip] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  border-radius: calc(var(--radius-control) * 99);
+  background: linear-gradient(var(--ir-colour), var(--ir-colour)), repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+  forced-color-adjust: none;
 }

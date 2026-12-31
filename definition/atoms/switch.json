@@ -48,12 +48,30 @@
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."
     },
-    "required?": { "type": "boolean", "description": "It must be on before the form is sent." }
+    "required?": { "type": "boolean", "description": "It must be on before the form is sent." },
+    "knob?": {
+      "enum": ["plain", "ring", "tone"],
+      "description": "How the knob is drawn. Plain is the brand's. With ring the knob that is off is a light disc with a ring in the box line colour. With tone the knob that is on takes the tick's colour and its track a half share of it. The knob's place still says on or off."
+    },
+    "knobicon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "A symbol on the knob, by name from the brand's icon set: its plain form while off and the name with -filled while on. It is a picture, not read out."
+    },
+    "enter?": {
+      "enum": ["flips", "sends"],
+      "description": "What Enter does. Flips is the default. With sends, Enter sends the form round it, as from a text field, and leaves the switch as it is."
+    }
   },
   "together": [
     { "if": "description", "refuses": "labelunseen", "why": "Words that are not drawn have no second line." },
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
-    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." }
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
+    {
+      "if": { "knob": "tone" },
+      "refuses": "onwords",
+      "why": "Words cannot be held readable on a half share of a colour."
+    }
   ],
   "text": {
     "spokenlabel": {
@@ -71,6 +89,16 @@
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    },
+    "onwords": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A short word inside the track while on, such as On. It is a picture: the switch itself says on."
+    },
+    "offwords": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A short word inside the track while off, such as Off. It is a picture: the switch itself says off."
     }
   },
   "events": { "change": { "value": "boolean" } },
