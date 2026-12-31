@@ -1,0 +1,70 @@
+{
+  "name": "voice-field",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A text area a person may type in or speak into. The button starts listening and stops it, and says whether it is pressed. Words that show it is listening stand beside it. Where the browser cannot listen, the button is not shown.",
+  "aliases": ["dictation-field", "dictation", "speak-to-type"],
+  "props": {
+    "name": { "type": "string", "description": "The name the words are sent under." },
+    "field": { "type": "string", "description": "The name of the field on the page." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field." },
+    "speak": { "shape": "plain", "required": true, "purpose": "What the button says, such as \"Dictate\". It is pressed while listening." },
+    "listening": { "shape": "plain", "required": true, "purpose": "Shown and read out while it listens, such as \"Listening\"." },
+    "failed": { "shape": "plain", "required": true, "purpose": "Shown and read out when the browser could not listen, such as \"The microphone could not be used\"." }
+  },
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "listening": { "shape": "boolean", "start": false, "purpose": "Whether it listens now." },
+    "failed": { "shape": "boolean", "start": false, "purpose": "Whether the last try did not work." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          { "field-label": { "for": "@props.field", "text": "@text.label" } },
+          {
+            "text-area": {
+              "name": "@props.name",
+              "field": "@props.field",
+              "handle": "words",
+              "on change": { "raise": { "change": { "value": "@event.value" } } }
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "align": "center",
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "outline",
+                    "label": "@text.speak",
+                    "behaviours": [{ "dictate": { "field": "@handle.words" } }],
+                    "on listening": [{ "set": { "local.listening": "@event.listening" } }, { "set": { "local.failed": false } }],
+                    "on failed": { "set": { "local.failed": true } }
+                  }
+                },
+                { "text": { "size": "small", "tone": "muted", "text": "@text.listening", "when": "@local.listening" } },
+                { "text": { "size": "small", "tone": "danger", "text": "@text.failed", "when": "@local.failed" } }
+              ]
+            }
+          },
+          {
+            "announce": {
+              "text": {
+                "@local.failed": "match",
+                "to": true,
+                "then": "@text.failed",
+                "else": { "@local.listening": "match", "to": true, "then": "@text.listening", "else": "" }
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

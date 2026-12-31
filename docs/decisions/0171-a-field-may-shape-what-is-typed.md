@@ -1,6 +1,6 @@
 # 0171. A field may shape what is typed, and sends the plain value
 
-**Status:** Proposed, 2026-12-31. Replaces rows 51 and 52 of [0165](0165-the-whole-list-of-behaviours.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md)
+**Status:** Proposed, 2026-12-31. Replaces rows 51 and 52 of [0165](0165-the-whole-list-of-behaviours.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md) and by [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms (`text-field`)
 

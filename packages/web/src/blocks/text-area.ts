@@ -1,6 +1,7 @@
 import { reflect } from './base.ts';
 import { layJson } from './json-layout.ts';
 import { FIELD_BASE, IrField, fieldLook, inBox, reaches, typedFace } from './field.ts';
+import { Marks } from './marks.ts';
 
 /**
  * `ir-text-area`: several lines of typed input. Props: `field`, `name`, `value`, `required`, `rows`, `maxrows`, `resize`, `paddingblock`, `readonly`, `minlength`, `maxlength`, `format`. Text slots: `placeholder`, `invalid`. Event: `change` with `{ value }`.
@@ -8,7 +9,7 @@ import { FIELD_BASE, IrField, fieldLook, inBox, reaches, typedFace } from './fie
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs'] as const;
 
   declare field: string;
   declare name: string;
@@ -17,6 +18,8 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
 
   /** The browser's message on the field is this block's own, so it is this block's to take off again. */
   #refused = false;
+
+  #marks: Marks | undefined;
 
   protected override make(): HTMLTextAreaElement {
     const area = document.createElement('textarea');
@@ -82,6 +85,15 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
       area.className = inBox(area.className);
       // What stands at the ends lines up with the first line of words.
       area.parentElement?.classList.add('ir:items-start');
+    }
+    const signs = this.getAttribute('signs') ?? '';
+    if (signs !== '') {
+      // The copy is placed by the box's own place, so what holds the box is what it is placed in.
+      area.parentElement?.classList.add('ir:relative');
+      (this.#marks ??= new Marks(area)).draw(signs);
+    } else {
+      this.#marks?.remove();
+      this.#marks = undefined;
     }
   }
 }

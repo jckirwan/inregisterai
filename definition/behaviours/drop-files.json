@@ -1,12 +1,42 @@
 {
   "name": "drop-files",
   "kind": "behaviour",
-  "purpose": "Files let go over the atom, or pasted while focus is in it, are given to the file field \"field\" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves. A file let go beside it does not open in place of the page.",
-  "aliases": ["dropzone", "file-drop", "drag-and-drop-upload", "paste-image"],
-  "targets": { "web": "../../packages/web/src/behaviours/drop-files.ts" },
-  "reads": { "field": { "type": "handle", "required": true, "description": "The file-field that takes the files." } },
-  "raises": { "over": { "over": "boolean" }, "refused": { "count": "number" } },
-  "gestures": ["drag"],
+  "purpose": "Files let go over the atom, or pasted while focus is in it, are given to the file field \"field\" points at, which tells the page as if they had been chosen there. The field takes as many as it would by itself and only the kinds it accepts, and refused says how many were left out. It raises over as a file is carried over the atom and as it leaves, and fits says whether the field takes what is carried, judged by its kind alone. With words, text let go over the atom or pasted on it raises words. A file let go beside it does not open in place of the page.",
+  "aliases": [
+    "dropzone",
+    "file-drop",
+    "drag-and-drop-upload",
+    "paste-image"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/drop-files.ts"
+  },
+  "reads": {
+    "field": {
+      "type": "handle",
+      "required": true,
+      "description": "The file-field that takes the files."
+    },
+    "words": {
+      "type": "boolean",
+      "description": "With true, text let go over the atom, or pasted while focus is in it outside a field, raises words with it."
+    }
+  },
+  "raises": {
+    "over": {
+      "over": "boolean",
+      "fits": "boolean"
+    },
+    "refused": {
+      "count": "number"
+    },
+    "words": {
+      "value": "string"
+    }
+  },
+  "gestures": [
+    "drag"
+  ],
   "wcag": [
     {
       "criterion": "2.1.1",

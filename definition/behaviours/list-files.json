@@ -1,7 +1,7 @@
 {
   "name": "list-files",
   "kind": "behaviour",
-  "purpose": "Tells the page what files a file field holds, each time that changes: each one's name and how much of it is sent. It raises list, and the page draws the list from blocks of its own, with a file-preview for a picture. A file larger than maxsize is taken out, and the event says how many were. No file is kept in state.",
+  "purpose": "Tells the page what files a file field holds, each time that changes: each one's name, its size and how much of it is sent. It raises list, and the page draws the list from blocks of its own, with a file-preview for a picture. A file larger than maxsize is taken out, and the event says how many were. No file is kept in state.",
   "aliases": [
     "chosen-files",
     "upload-queue",
@@ -30,6 +30,8 @@
           "key": "string",
           "at": "number",
           "name": "string",
+          "bytes": "number",
+          "size": "string",
           "sending": "boolean",
           "sent": "number"
         }

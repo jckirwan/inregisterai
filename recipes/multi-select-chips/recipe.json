@@ -1,0 +1,7 @@
+{
+  "name": "multi-select-chips",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Several choices from a list, narrowed by typing, drawn as tags inside the field. Nothing typed becomes a choice of its own."
+}

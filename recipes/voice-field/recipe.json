@@ -1,0 +1,7 @@
+{
+  "name": "voice-field",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A text area with a button that writes what a person says. It uses the dictate behaviour."
+}

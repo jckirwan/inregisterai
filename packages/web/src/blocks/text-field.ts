@@ -3,7 +3,7 @@ import { IrBlock, reflect } from './base.ts';
 import { FIELD_CLASSES, FieldBox, PLACES, fieldLook, held, floatingLabel, markRequired, reaches, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 import { dateShape } from './read-date.ts';
-import { maskShape, plainOf, sendPlain, shaped, thousandsShape, type Shape } from './mask.ts';
+import { maskShape, plainOf, sendPlain, shaped, stepped, thousandsShape, type Shape } from './mask.ts';
 import { suggestionsId } from './options.ts';
 import { focusedIn } from './root.ts';
 
@@ -58,7 +58,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
 
 /**
  * `ir-text-field`: one line of typed input with a real `<label>` tied to the `<input>`.
- * Slots: `start` and `end`. Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `minlength`, `maxlength`, `digits`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`, `fullwidth`, `boxes`, `letters`, `boxgroup`, `joined`, `boxgap`, `boxwidth`, `invalidtone`. Text slots: `label` (required), `placeholder`, `invalid`.
+ * Slots: `start` and `end`. Props: `name`, `value`, `kind`, `autocomplete`, `field`, `suggestions`, `minlength`, `maxlength`, `digits`, `maxwidth`, `gap`, `size`, `tracking`, `face`, `labelunseen`, `fullwidth`, `boxes`, `letters`, `boxgroup`, `joined`, `boxgap`, `boxwidth`, `invalidtone`, `wraps`, `mask`, `maskletters`, `restore`, `format`, `decimals`, `step`, `min`, `max`. Text slots: `label` (required), `placeholder`, `invalid`.
  * Event: `change` with `{ value }`.
  *
  * `value` is what the field holds to start with. It is handed to the input only when the page changes it, so what a person
@@ -86,13 +86,17 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * unit in words, or a button such as one that shows a password. Words there are read with the field. A label inside a field
  * with something at its start is always up, since its resting place is taken.
  *
+ * With `wraps` (0194) what stands at the start, such as tags, shares lines with the typing and wraps inside the field.
+ * With `restore` an unfinished masked value goes back to the last finished one as the person leaves, and `invalid` is read out.
+ * With `step` a grouped number moves by it with the Up and Down keys, between `min` and `max`, and says it is a spin button.
+ *
  * With `boxes` (0117) a code of `maxlength` digits is drawn in that many boxes. It is still one input, so a paste, a code the
  * phone offers, the arrows and a screen reader all work as in any field.
  *
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max'] as const;
 
   declare label: string;
   declare name: string;
@@ -119,6 +123,12 @@ export class IrTextField extends IrBlock {
   #shapedBy = '';
   /** The plain value the page was last told, or last gave. */
   #said = '';
+  /** The last value that filled the shape, which `restore` goes back to. */
+  #good = '';
+  /** Where `restore` says that it put a value back. */
+  #status: HTMLSpanElement | undefined;
+  /** Whether this block gave the input its spin button role, so it is this block's to take off. */
+  #spins = false;
 
   /** What is typed in the field right now, without the marks of a mask or a format. */
   get value(): string {
@@ -133,8 +143,62 @@ export class IrTextField extends IrBlock {
   /** Puts a value in the box, shaped where the field has a shape. */
   #write(value: string): void {
     const input = this.#input as HTMLInputElement;
-    input.value = this.#shape?.write(value) ?? value;
-    this.#said = plainOf(input);
+    const shape = this.#shape;
+    input.value = shape === undefined ? value : shape.write(shape.settle?.(value) ?? value);
+    this.#said = this.#good = plainOf(input);
+    this.#spin();
+  }
+
+  /** Whether `restore` is on and what is typed does not fill the shape. */
+  #unfinished(): boolean {
+    const plain = plainOf(this.#input as HTMLInputElement);
+    return this.flag('restore') && this.#shape !== undefined && plain !== '' && !this.#shape.complete(plain);
+  }
+
+  /** As the person leaves: fixed decimals are filled in, and with `restore` an unfinished value goes back to the last good one. */
+  #settle(): void {
+    const input = this.#input as HTMLInputElement;
+    const shape = this.#shape as Shape;
+    if (this.#unfinished()) {
+      input.value = shape.write(this.#good);
+      if (this.#status !== undefined) this.#status.textContent = this.getAttribute('invalid');
+      this.#judge();
+    } else if (shape.settle !== undefined) input.value = shape.write(shape.settle(plainOf(input)));
+    this.#spin();
+  }
+
+  /** The least, the most and the step of a grouped number, where the use gives them. */
+  #number(name: 'step' | 'min' | 'max'): number | undefined {
+    const value = Number.parseFloat(this.getAttribute(name) ?? '');
+    return Number.isFinite(value) ? value : undefined;
+  }
+
+  /** A number that steps is a spin button, and says what it is at and its ends. */
+  #spin(): void {
+    const input = this.#input;
+    const on = this.#shape !== undefined && this.getAttribute('format') === 'thousands' && (this.#number('step') ?? 0) > 0;
+    if (input === undefined || (!on && !this.#spins)) return;
+    this.#spins = on;
+    const plain = plainOf(input);
+    this.pass(input, 'role', on ? 'spinbutton' : null);
+    this.pass(input, 'aria-valuenow', on && plain !== '' && Number.isFinite(Number(plain)) ? plain : null);
+    this.pass(input, 'aria-valuetext', on && input.value !== '' ? input.value : null);
+    this.pass(input, 'aria-valuemin', on ? (this.#number('min')?.toString() ?? null) : null);
+    this.pass(input, 'aria-valuemax', on ? (this.#number('max')?.toString() ?? null) : null);
+  }
+
+  /** Up and Down step a number that has a `step`. */
+  #step(event: KeyboardEvent): void {
+    const input = this.#input as HTMLInputElement;
+    const by = this.#number('step') ?? 0;
+    if (!this.#spins || by <= 0 || input.readOnly || this.flag('disabled') || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
+    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return;
+    event.preventDefault();
+    const shape = this.#shape as Shape;
+    const next = stepped(plainOf(input), event.key === 'ArrowUp' ? by : -by, this.#number('min'), this.#number('max'));
+    input.value = shape.write(shape.settle?.(next) ?? next);
+    input.dispatchEvent(new Event('input', { bubbles: true }));
+    this.#tell();
   }
 
   /** Tells the page the value, when it is not the one it has. Writing shaped words can keep the browser from raising change. */
@@ -152,17 +216,19 @@ export class IrTextField extends IrBlock {
   #reshape(): void {
     const input = this.#input as HTMLInputElement;
     const mask = this.getAttribute('mask') ?? '';
+    const letters = this.getAttribute('maskletters') ?? '';
+    const decimals = this.getAttribute('decimals') === null ? undefined : Math.max(0, Math.min(20, Math.trunc(Number(this.getAttribute('decimals'))) || 0));
     const format = mask === '' ? (this.getAttribute('format') ?? '') : '';
     const shows = this.getAttribute('dateshows') ?? '';
     const display = this.getAttribute('datedisplay') ?? '';
-    const named = format === 'thousands' ? thousandsShape : format === 'date' ? (locale: string) => dateShape(locale, shows, display) : undefined;
-    const by = mask !== '' ? `mask ${mask}` : named !== undefined ? `${format} ${this.locale()} ${shows} ${display}` : '';
+    const named = format === 'thousands' ? thousandsShape : format === 'date' ? (locale: string, _decimals?: number) => dateShape(locale, shows, display) : undefined;
+    const by = mask !== '' ? `mask ${mask} ${letters}` : named !== undefined ? `${format} ${this.locale()} ${shows} ${display} ${decimals ?? ''}` : '';
     if (by === this.#shapedBy) return;
     const plain = plainOf(input);
     this.#shapedBy = by;
-    this.#shape = mask !== '' ? maskShape(mask) : named?.(this.locale());
+    this.#shape = mask !== '' ? maskShape(mask, letters) : named?.(this.locale(), decimals);
     input.value = this.#shape?.write(plain) ?? plain;
-    this.#said = plainOf(input);
+    this.#said = this.#good = plainOf(input);
     if (this.#shape !== undefined) sendPlain(input);
   }
 
@@ -375,17 +441,28 @@ export class IrTextField extends IrBlock {
       shaped(input, () => this.#shape);
       for (const name of ['focus', 'blur', 'input']) input.addEventListener(name, () => this.#lift());
       input.addEventListener('blur', () => {
-        if (this.#shape !== undefined) this.#tell();
+        if (this.#shape === undefined) return;
+        this.#settle();
+        this.#tell();
       });
       input.addEventListener('keydown', event => {
-        if (event.key === 'Enter' && !event.isComposing && this.#shape !== undefined) this.#tell();
+        if (event.key === 'Enter' && !event.isComposing && this.#shape !== undefined && !this.#unfinished()) this.#tell();
+        this.#step(event);
       });
-      input.addEventListener('input', () => this.#judge());
+      input.addEventListener('input', () => {
+        this.#judge();
+        const plain = plainOf(input);
+        if (this.#shape !== undefined && (plain === '' || this.#shape.complete(plain))) this.#good = plain;
+        if (this.#status !== undefined) this.#status.textContent = '';
+        this.#spin();
+      });
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
-        if (this.#shape !== undefined) this.#tell();
-        else this.raise('change', { value: input.value });
+        // An unfinished value that is about to be put back is not told.
+        if (this.#shape !== undefined) {
+          if (!this.#unfinished()) this.#tell();
+        } else this.raise('change', { value: input.value });
       });
       // What the page put at the ends stays; anything drawn before, such as a server's parts, goes.
       for (const child of [...this.children]) if (!child.hasAttribute('data-ir-slot') && !child.hasAttribute('data-ir-field-box')) child.remove();
@@ -402,6 +479,14 @@ export class IrTextField extends IrBlock {
       const arrow = this.#arrow === undefined ? [] : [this.#arrow];
       this.#box.frame(this, [this.#input, ...arrow], this.scaleStep('density', ''));
     } else this.#box?.unframe(this, this.#input);
+    this.#box?.box.toggleAttribute('data-ir-wraps', this.flag('wraps'));
+    // Made before there is anything to say, so a screen reader is listening by then.
+    if (this.flag('restore') && this.#status === undefined) {
+      this.#status = document.createElement('span');
+      this.#status.setAttribute('role', 'status');
+      this.#status.className = 'ir:sr-only';
+    }
+    if (this.#status !== undefined && this.#status.parentElement !== this) this.append(this.#status);
     if (cells > 0) this.#spread(this.#input, cells);
     else if (this.#code !== undefined) {
       this.#code.remove();
@@ -488,6 +573,7 @@ export class IrTextField extends IrBlock {
     const code = hints.plain === true || this.flag('letters');
     this.pass(this.#input, 'autocapitalize', code ? 'off' : null);
     this.pass(this.#input, 'spellcheck', code ? 'false' : null);
+    this.#spin();
     this.#judge();
   }
 }

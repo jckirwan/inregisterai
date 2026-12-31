@@ -1,0 +1,51 @@
+{
+  "name": "mention-field",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Several lines of words where typing @ offers names beside the caret. The name taken is put in and underlined, and Backspace takes it away whole. The words are plain text, so they send and read as written. It raises change with the words and mention with each name put in.",
+  "aliases": ["mentions-input", "comment-with-mentions"],
+  "props": {
+    "name": { "type": "string", "description": "The name the words are sent under." },
+    "field": { "type": "string", "description": "The name of the field on the page." },
+    "people": {
+      "type": "array",
+      "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] },
+      "description": "Who can be named: the key is what is put in, with no space in it, and the label is what the list shows."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Comment\"." },
+    "hint": { "shape": "plain", "required": true, "purpose": "How to name someone, such as \"Type @ to name a person\"." }
+  },
+  "print": "hidden",
+  "events": { "change": { "value": "string" }, "mention": { "value": "string" } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          { "field-label": { "for": "@props.field", "text": "@text.label" } },
+          {
+            "text-area": {
+              "name": "@props.name",
+              "field": "@props.field",
+              "signs": "@",
+              "handle": "words",
+              "on change": { "raise": { "change": { "value": "@event.value" } } }
+            }
+          },
+          { "field-hint": { "for": "@props.field", "text": "@text.hint" } },
+          {
+            "stack": {
+              "look": "options",
+              "gap": 0,
+              "behaviours": [{ "mentions": { "field": "@handle.words" } }],
+              "on mention": { "raise": { "mention": { "value": "@event.value" } } },
+              "children": [{ "option": { "each": "@props.people as person", "key": "@person.key", "value": "@person.key", "label": "@person.label" } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
