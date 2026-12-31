@@ -44,6 +44,7 @@
     "tap?": "scale:tap",
     "controlsize?": "scale:controlsize",
     "wash?": "scale:wash",
+    "weight?": "scale:weight",
     "outline?": "scale:edge",
     "iconalone?": {
       "type": "boolean",

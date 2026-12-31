@@ -41,6 +41,7 @@
       "description": "Any number of options may be chosen. A press ticks or unticks one and the list stays open."
     },
     "chosen?": ["string"],
+    "required?": { "type": "boolean", "description": "A choice must be made before the form is sent." },
     "tabtakes?": { "type": "boolean", "description": "Tab on an option chooses it and goes on. Only with one choice." },
     "tap?": "scale:tap",
     "disabled?": {
@@ -79,6 +80,7 @@
   ],
   "text": {
     "reason": { "shape": "plain", "required": false, "purpose": "Why the list cannot be used. Needed with disabled." },
+    "invalid": { "shape": "plain", "required": false, "purpose": "What is said when a required list has no choice. Left out, the browser's own words." },
     "label": {
       "shape": "plain",
       "required": true,
@@ -175,7 +177,7 @@
                           "field": "@props.field",
                           "multiple": "@props.multiple",
                           "chosen": "@props.chosen",
-                          "tabtakes": "@props.tabtakes"
+                          "tabtakes": "@props.tabtakes", "required": "@props.required", "invalid": "@text.invalid"
                         }
                       },
                       { "roving-focus": { "orientation": "vertical" } },

@@ -24,13 +24,17 @@
     },
     "multiple": { "type": "boolean", "description": "With true any number of options may be chosen. Left out, one." },
     "chosen": { "type": "list", "description": "With multiple, the values of the chosen options. A person's picks are kept until the page gives a new list." },
-    "tabtakes": { "type": "boolean", "description": "With true, Tab on an option chooses it and goes on, as some listboxes do. Only with one choice." }
+    "tabtakes": { "type": "boolean", "description": "With true, Tab on an option chooses it and goes on, as some listboxes do. Only with one choice." },
+    "required": { "type": "boolean", "description": "A choice must be made: the form the list sits in is not sent without one, and says why under it, or in a field-error for the same field with atsend. The label takes the brand's required mark." },
+    "invalid": { "type": "string", "description": "The words said when a required list has no choice. Left out, the browser's own." },
+    "disabled": { "type": "boolean", "description": "The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button." },
+    "reason": { "type": "string", "description": "Why the list cannot be used, shown under it and read with it." }
   },
   "raises": { "choose": { "value": "string", "words": "string", "values": ["string"] }, "named": { "words": "string" } },
   "aria": {
-    "control": ["role", "aria-labelledby", "aria-multiselectable", "aria-orientation"],
+    "control": ["role", "aria-labelledby", "aria-multiselectable", "aria-orientation", "aria-disabled", "aria-describedby", "aria-invalid", "aria-required"],
     "items": ["role", "aria-selected", "hidden"],
-    "by": ["role", "aria-controls", "aria-labelledby", "aria-describedby", "aria-invalid", "id"]
+    "by": ["role", "aria-controls", "aria-labelledby", "aria-describedby", "aria-invalid", "aria-required", "id"]
   },
   "keys": ["Enter", "Space", "Tab"],
   "wcag": [

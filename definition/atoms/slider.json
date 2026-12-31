@@ -28,6 +28,7 @@
     }
   ],
   "props": {
+    "tone?": "scale:tone",
     "controlsize?": "scale:controlsize",
     "bigstep?": {
       "type": "number",

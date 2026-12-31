@@ -17,7 +17,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'round', 'paddinginline', 'withform', 'restwash', 'pressededge'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'round', 'paddinginline', 'withform', 'restwash', 'pressededge', 'weight'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -131,7 +131,9 @@ export class IrToggleButton extends IrBlock {
     const edge = pressed && shape !== 'none' ? this.scaleStep('pressededge', '') : '';
     if (edge !== '') this.#button.classList.remove('ir:aria-pressed:ir-frame-pick');
     const outline = bare ? this.looks(['controlsize', 'round']) : edge !== '' ? `ir-outline-${edge} ${this.looks(['controlsize', 'round'])}` : this.looks(['outline', 'controlsize', 'round']);
-    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${outline}`.split(' ').filter(name => name !== ''));
+    // `weight` is the words' weight while not pressed. A pressed one keeps the brand's chosen weight, so weight still tells them apart.
+    const heavy = pressed ? '' : this.looks(['weight']);
+    this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${outline} ${heavy}`.split(' ').filter(name => name !== ''));
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.

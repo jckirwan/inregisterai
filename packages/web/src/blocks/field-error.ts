@@ -42,7 +42,8 @@ export class IrFieldError extends IrNote {
   readonly #invalid = (event: Event): void => {
     const control = event.target as HTMLInputElement;
     const field = this.getAttribute('for') ?? '';
-    if (field === '' || control.id !== field) return;
+    // A list drawn by the page is held by an input that stands for it (0214).
+    if (field === '' || (control.dataset['irStandsFor'] ?? control.id) !== field) return;
     event.preventDefault();
     // Held back, the browser goes to no field, so the first one wrong takes the focus here.
     const first = [...(control.form?.elements ?? [])].find(one => (one as HTMLInputElement).willValidate && !(one as HTMLInputElement).validity.valid);
@@ -54,7 +55,7 @@ export class IrFieldError extends IrNote {
   /** A field being put right takes its words down, or says what is wrong now. */
   readonly #typed = (event: Event): void => {
     const control = event.target as HTMLInputElement;
-    if (this.#refusal === undefined || control.id !== this.getAttribute('for')) return;
+    if (this.#refusal === undefined || (control.dataset['irStandsFor'] ?? control.id) !== this.getAttribute('for')) return;
     if (control.validity.valid) this.refuse();
     else this.refuse(this.getAttribute('text') || control.validationMessage, true);
   };
@@ -66,7 +67,7 @@ export class IrFieldError extends IrNote {
   #listen(on: boolean): void {
     const root = on ? rootOf(this) : undefined;
     if (root === this.#heard) return;
-    for (const [name, heard] of [['invalid', this.#invalid], ['input', this.#typed], ['change', this.#typed], ['reset', this.#cleared]] as const) {
+    for (const [name, heard] of [['invalid', this.#invalid], ['input', this.#typed], ['change', this.#typed], ['ir-filled', this.#typed], ['reset', this.#cleared]] as const) {
       this.#heard?.removeEventListener(name, heard, true);
       root?.addEventListener(name, heard, true);
     }

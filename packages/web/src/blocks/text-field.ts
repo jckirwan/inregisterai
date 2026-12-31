@@ -97,7 +97,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max', 'description', 'characters', 'endlook', 'iconsize', 'icontone'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max', 'description', 'characters', 'endlook', 'iconsize', 'icontone', 'round'] as const;
 
   declare label: string;
   declare name: string;
@@ -611,6 +611,17 @@ export class IrTextField extends IrBlock {
     this.pass(this.#input, 'spellcheck', code ? 'false' : null);
     this.#spin();
     this.#judge();
+    this.#rounded();
+  }
+
+  /** `round`: how round the field's own edge is, such as a pill search field. It goes on whichever part draws the edge. */
+  #rounded(): void {
+    const step = this.scaleStep('round', '');
+    for (const part of [this.#input, this.#box?.box]) {
+      if (part === undefined) continue;
+      for (const name of [...part.classList]) if (name.startsWith('ir-round-') && name !== `ir-round-${step}`) part.classList.remove(name);
+      if (step !== '') part.classList.add(`ir-round-${step}`);
+    }
   }
 }
 
