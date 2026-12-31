@@ -4,6 +4,7 @@
  */
 import { closedReason, ruleHolds } from '@inregister/definition/constraints';
 import type { Constraint, StateSlice } from '@inregister/definition';
+import { plainOf } from '../blocks/mask.ts';
 import { ownValue } from '../own.ts';
 import { argsToJudge, collectFields, filesOf, scopeOf, valuesOf } from './fields.ts';
 import type { Control } from './fields.ts';
@@ -119,7 +120,7 @@ export function judgeInputs({ must, constraints, origin, needed, args, messageFo
               const input = inputs.find(one => one.name === refusal.field);
               const given = ownValue(args, refusal.field);
               // A value the args give in place of what the field holds is not the field's to answer for.
-              if (input === undefined || (given !== undefined && String(given) !== input.value)) return [];
+              if (input === undefined || (given !== undefined && String(given) !== plainOf(input))) return [];
               const words = refusal.said ?? messageFor?.(refusal.name, refusal.constraint);
               if (words === undefined || words === '' || input.willValidate === false) {
                 unshown ??= input;

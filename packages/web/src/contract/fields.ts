@@ -3,6 +3,7 @@ const FIELD_SCOPE = 'ir-form, form, ir-card';
 
 import type { Schema } from '@inregister/definition';
 import { fileFields, isFile } from '@inregister/definition/schema';
+import { plainOf } from '../blocks/mask.ts';
 import { clearMarks, report } from './marks.ts';
 
 export type Control = HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement;
@@ -80,7 +81,7 @@ export function chosenFiles(origin: Element, takes: Schema | undefined): Files {
   );
 }
 
-/** What these fields would send, by name. */
+/** What these fields would send, by name: the plain value of one with a mask or a format (0171). */
 export function valuesOf(inputs: readonly Control[]): Readonly<Record<string, string>> {
-  return Object.fromEntries(inputs.filter(sends).map(input => [input.name, input.value]));
+  return Object.fromEntries(inputs.filter(sends).map(input => [input.name, plainOf(input)]));
 }

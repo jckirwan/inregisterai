@@ -161,6 +161,23 @@ describe('a shaped field', () => {
   });
 });
 
+describe('what an action is sent', () => {
+  test('a shaped field gives its plain value, to the call and to its rules', async () => {
+    await open(`const phone = block('text-field', { label: 'Phone', name: 'phone', field: 'phone', mask: '(###) ###-####', invalid: 'Ten digits' });
+      const sum = block('text-field', { label: 'Sum', name: 'sum', field: 'sum', format: 'thousands' }); show(block('card', {}, [phone, sum])); window.phone = phone;
+      window.counted = []; count(phone, 12, window.counted);`);
+    await page.locator('#phone').pressSequentially('5551234567');
+    await page.locator('#sum').pressSequentially('1234567');
+    const plain = { phone: '5551234567', sum: '1234567' };
+    expect(await read<unknown>(`collectFields(window.phone)`)).toEqual(plain);
+    expect(await read<unknown>(`judgeInputs({ must: { phone: ['ten'] }, constraints: { ten: { rule: 'max-length', length: 10 } }, origin: window.phone, needed: [], args: {} })`)).toEqual({ fields: plain });
+    // An arg that gives the field's own value is still the field's to answer for.
+    await read(`document.activeElement.blur()`);
+    expect(await read<unknown>(`(judgeInputs({ must: { phone: ['short'] }, constraints: { short: { rule: 'max-length', length: 5 } }, origin: window.phone, needed: [], args: { phone: '5551234567' }, messageFor: () => 'Too long' }), document.querySelector('#phone').validationMessage)`)).toBe('Too long');
+    expect(await read<unknown>(`window.counted.at(-1).used`)).toBe(10);
+  });
+});
+
 describe('required and invalid', () => {
   test('one error marks every box of its set, and a required set holds its radios to it', async () => {
     await open(`const set = block('field-group', { legend: 'Ways', field: 'ways' }, [block('checkbox', { label: 'Post', field: 'post' }), block('checkbox', { label: 'Phone', drawn: 'true' })]);
