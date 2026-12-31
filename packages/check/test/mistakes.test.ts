@@ -395,6 +395,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'distinct-from-not-a-list.json': ['IR404'],
   'local-start-is-a-bind.json': ['IR358'],
   'equals-another-kind.json': ['IR360'],
+  'settings-handed-on-too-far.json': ['IR359'],
+  'arrows-pass-the-buttons-by.json': ['IR361'],
   'announce-with-nothing-to-say.json': ['IR170'],
   'mark-current-twice.json': ['IR171'],
   'fold-with-no-container.json': ['IR172'],

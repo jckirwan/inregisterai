@@ -141,3 +141,21 @@ describe('equals against a value that is another kind', () => {
     expect(codes(checkWith(d => addComposite(d, coded(['ok', 'missing'], 'missing'))))).not.toContain('IR360');
   });
 });
+
+describe('roving-focus over controls it does not reach', () => {
+  const press: CompositionNode = { use: 'button', text: { label: { $bind: 'text.a' } as never } };
+  const set = (items: readonly CompositionNode[]) =>
+    codes(checkWith(d => addComposite(d, card('a-set', { composition: [{ use: 'stack', behaviours: [{ use: 'roving-focus' }], slots: { items } }], text: { a: { shape: 'plain', required: true, purpose: 'A.' } } }))));
+  const row = (...items: CompositionNode[]): CompositionNode => ({ use: 'row', slots: { items } });
+  test('buttons inside rows are warned about', () => {
+    expect(set([row(press), row(press)])).toContain('IR361');
+    expect(set([{ use: 'card', slots: { body: [row(press)] } }])).toContain('IR361');
+  });
+  test('buttons straight in the set, or in an option-group, are reached', () => {
+    expect(set([press, press])).not.toContain('IR361');
+    expect(set([{ use: 'option-group', slots: { options: [press] } }, press])).not.toContain('IR361');
+  });
+  test('a part with its own roving-focus looks after itself', () => {
+    expect(set([{ use: 'row', behaviours: [{ use: 'roving-focus' }], slots: { items: [press] } }, press])).not.toContain('IR361');
+  });
+});

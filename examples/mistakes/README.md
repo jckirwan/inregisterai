@@ -19,6 +19,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `distinct-from-not-a-list.json` | A card writes one `distinctFrom` entry without the brackets | IR404 |
 | `local-start-is-a-bind.json` | A card's local value starts with a bind, which would be drawn as words | IR358 |
 | `equals-another-kind.json` | A status code listed as numbers is compared with the words "404" | IR360 |
+| `settings-handed-on-too-far.json` | Cards hand parts of a setting down, two ways each, more deeply than the check follows | IR359 |
+| `arrows-pass-the-buttons-by.json` | `roving-focus` sits over buttons that are each inside a row (a warning) | IR361 |
 | `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `toned-button-on-a-dark-fill.json` | A brand makes its second button dark, and a button there names a tone that cannot be read on it | IR528 |
