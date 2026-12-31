@@ -34,7 +34,7 @@ describe('a browser is driven by Node', () => {
     for (const pattern of ['**/*.test.ts', '{packages,apps}/*/test/**/*.ts', 'tools/**/*.ts']) {
       for (const path of new Bun.Glob(pattern).scanSync({ cwd: root, dot: false })) {
         const parts = path.split('/');
-        if (!parts.includes('node_modules') && !parts.includes('fixtures') && !path.startsWith('tools/browser/')) files.add(path);
+        if (!parts.includes('node_modules') && !parts.includes('out') && !parts.includes('fixtures') && !path.startsWith('tools/browser/')) files.add(path);
       }
     }
     expect(files.size).toBeGreaterThan(100);
