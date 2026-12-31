@@ -77,7 +77,11 @@ function compare(host: Card, composite: Card): string | undefined {
   const { body } = read(composite);
   if (body.length < 3) return undefined;
   const said = (code: string, where: string, score: number): string => [code, where, host.name, composite.name, score === 1 ? 100 : Math.round(score * 100)].join(' | ');
-  const names = (one: Card, other: Card): boolean => ((one as BlockCard).distinctFrom ?? []).some(item => item.name === other.name);
+  const names = (one: Card, other: Card): boolean => {
+    // One mistake writes it as something that is no list, which sets nothing apart.
+    const apart: unknown = (one as BlockCard).distinctFrom;
+    return Array.isArray(apart) && apart.some(item => (item as { name?: unknown } | null)?.name === other.name);
+  };
   const distinct = names(host, composite) || names(composite, host);
   const whole = isComposite(host) ? likeness(read(host).body, body) : 0;
   // Two that are alike as a whole are said once, whichever way they are met.
