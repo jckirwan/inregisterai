@@ -166,7 +166,8 @@ const BUILT_AT_RUN_TIME = /^ir:(sm|md|lg|xl|2xl):ir-/;
 /**
  * The atoms' stylesheet without the rules only left-out code asks for. A rule goes when it needs a utility class (`ir:…`)
  * that the release's code writes somewhere and the kept code writes nowhere. Every other rule stays, so a class made while
- * the page runs, which no code spells out, keeps its rule.
+ * the page runs, which no code spells out, keeps its rule. An animation goes when only the rules left out played it, and the kept
+ * code does not name it.
  */
 export function trimStylesheet(css: string, kept: string, all: string): string {
   // The code is read with no backslashes (`codeOf`), so a class is looked for the same way.
@@ -175,10 +176,22 @@ export function trimStylesheet(css: string, kept: string, all: string): string {
     return name.startsWith('ir:') && !BUILT_AT_RUN_TIME.test(name) && !kept.includes(name) && all.includes(name);
   };
   const root = postcss.parse(css);
+  const played = (): Set<string> => {
+    const names = new Set<string>();
+    root.walkDecls(({ value }) => {
+      for (const [name] of value.matchAll(/[\w-]+/g)) names.add(name);
+    });
+    return names;
+  };
+  const before = played();
   root.walkRules(rule => {
     const selectors = rule.selectors.filter(selector => !requiredClasses(selector).some(unused));
     if (selectors.length === 0) rule.remove();
     else if (selectors.length < rule.selectors.length) rule.selectors = selectors;
+  });
+  const after = played();
+  root.walkAtRules('keyframes', rule => {
+    if (before.has(rule.params) && !after.has(rule.params) && !kept.includes(rule.params)) rule.remove();
   });
   // A rule or at-rule left holding nothing goes too.
   let emptied = true;

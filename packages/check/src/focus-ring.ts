@@ -29,7 +29,10 @@ export function checkFocusRing(id: string, tokens: Readonly<Record<string, strin
   if (own === undefined && /^0(\.0+)?%$/.test(softness.trim())) return;
   const colour = own ?? read('--color-text');
   if (colour === undefined) return;
-  for (const surface of SURFACES) {
+  // What a picked card holds is ringed in the card's own words, on the card's own fill (0184).
+  const chosen = read('--chosen-text');
+  const pairs = [...SURFACES.map(surface => [surface, colour] as const), ...(chosen === undefined ? [] : [['--chosen-surface', chosen] as const])];
+  for (const [surface, colour] of pairs) {
     const behind = read(surface);
     if (behind === undefined) continue;
     const result = measureContrast(`color-mix(in srgb, ${colour}, ${behind} ${softness})`, behind, read('--color-surface'));

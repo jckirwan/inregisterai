@@ -307,9 +307,8 @@
   --ir-was-pages-current-text: var(--pages-current-text);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
-    /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour, unsoftened. */
+    /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour. */
     --focus-ring-color: var(--chosen-text, var(--ir-was-focus-ring-color));
-    --focus-ring-softness: 0%;
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
     --color-secondary: var(--chosen-text, var(--ir-was-color-secondary));
     --color-accent: var(--chosen-text, var(--ir-was-color-accent));

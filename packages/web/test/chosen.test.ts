@@ -111,7 +111,6 @@ describe('the colours of a chosen control (#360)', () => {
     // These stay the brand's own: the pick box keeps its colours, and the rest are a panel's alone. A filled field takes
   // the card's own fill (--ir-chosen-fill, in field.ts) before --field-filled-surface.
     const kept = ['--card-top-color', '--pick-surface', '--pick-line', '--button-surface', '--button-text', '--button-border-color', '--chosen-surface', '--chosen-text', '--chosen-line', '--ir-area-ring', '--ir-area-words', '--ir-area-fill', '--ir-under', '--field-filled-surface', '--focus-ring-softness', ...Object.keys(INVERSE_SETTINGS).filter(one => /^--(?:button-quiet|nav-current|side-link)-/.test(one))];
-    expect(utility).toContain('  --focus-ring-softness: 0%;');
     for (const name of Object.keys(INVERSE_SETTINGS).filter(one => !kept.includes(one))) expect([name, utility.includes(`  ${name}: var(`)]).toEqual([name, true]);
   });
 
