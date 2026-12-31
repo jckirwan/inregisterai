@@ -51,7 +51,7 @@ describe('the one list of web registrations', () => {
     expect(calls).toEqual(coded);
     // The tooltip left the sample's own coded blocks for a composition (#226); close-button and icon-button became recipes over button (#291).
     // The plot and the schedule (0180, 0182).
-    expect(coded.length).toBe(78);
+    expect(coded.length).toBe(79);
   });
 
   test('a block from outside the product is written the same way as one inside it', () => {

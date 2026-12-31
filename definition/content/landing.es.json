@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "El valor está en las reglas.",
-        "text": "La revisión tiene más de 320 reglas, cada una con una solución clara, escritas para que un agente pueda actuar ante un rechazo en el mismo turno. Un registro casero empieza sin ninguna."
+        "text": "La revisión tiene más de 330 reglas, cada una con una solución clara, escritas para que un agente pueda actuar ante un rechazo en el mismo turno. Un registro casero empieza sin ninguna."
       },
       {
         "title": "Tiene que ser la única puerta.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Construye la versión.",
-        "text": "Es una carpeta: el entorno web, 70 bloques, la revisión y el servicio de registro. Necesitas Bun para construirla. Después, todo funciona con Node 20 o posterior.",
+        "text": "Es una carpeta: el entorno web, 73 bloques, la revisión y el servicio de registro. Necesitas Bun para construirla. Después, todo funciona con Node 20 o posterior.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {

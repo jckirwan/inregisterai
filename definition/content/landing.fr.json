@@ -200,7 +200,7 @@
     "items": [
       {
         "title": "La valeur, ce sont les règles.",
-        "text": "La vérification compte plus de 320 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
+        "text": "La vérification compte plus de 330 règles, chacune avec une correction claire, écrites pour qu'un agent puisse agir sur un refus dans le même tour. Un registre fait maison commence sans aucune."
       },
       {
         "title": "Ce doit être la seule porte.",
@@ -222,7 +222,7 @@
     "steps": [
       {
         "title": "Construisez la version.",
-        "text": "C'est un dossier : l'exécution web, 70 blocs, la vérification et le service de registre. Il faut Bun pour la construire. Ensuite, tout tourne avec Node 20 ou plus récent.",
+        "text": "C'est un dossier : l'exécution web, 73 blocs, la vérification et le service de registre. Il faut Bun pour la construire. Ensuite, tout tourne avec Node 20 ou plus récent.",
         "code": "git clone https://github.com/jckirwan/inregisterai\ncd inregisterai\nbun install\nbun run release"
       },
       {
