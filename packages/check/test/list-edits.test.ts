@@ -1,5 +1,5 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import { checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import { addComposite, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
@@ -40,5 +40,28 @@ describe('a list edit in sets', () => {
     expect(said({ $change: { key: bind('args.key'), message: 5 } })).toContain('IR610');
     expect(said({ $change: { key: bind('args.key'), nothing: 'x' } })).toContain('IR362');
     expect(said({ $change: { key: bind('args.nothing') } })).toContain('IR609');
+  });
+});
+
+describe('a timed note from a list the page keeps', () => {
+  const press = (raise: boolean) => ({ use: 'button', props: { iconframe: 'square', icon: 'close' }, text: { label: bind('text.close') }, ...(raise ? { on: { press: { raise: 'close', args: { key: bind('note.key') } } } } : {}) });
+  const notes = (raise: boolean) =>
+    codes(
+      checkWith(d =>
+        addComposite(d, {
+          name: 'two-notes',
+          level: 'block',
+          props: { type: 'object', properties: { notes: { type: 'array', items: item } } } as never,
+          text: { close: { shape: 'plain', required: true, purpose: 'Closes.' } },
+          events: { close: { type: 'object', properties: { key: { type: 'string' } } } },
+          composition: [{ use: 'card', each: bind('props.notes'), as: 'note', key: bind('note.key'), behaviours: [{ use: 'timed-dismiss', with: { active: true } }], slots: { body: [press(raise)] } }],
+        }),
+      ),
+    );
+  test('has its way out in a press that raises the card event', () => {
+    expect(notes(true)).not.toContain('IR153');
+  });
+  test('and none without it', () => {
+    expect(notes(false)).toContain('IR153');
   });
 });

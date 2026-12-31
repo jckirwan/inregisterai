@@ -1,6 +1,7 @@
 # 0188. A site's own block may sit close to another
 
 **Status:** Proposed, 2026-12-31
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: the block registry, the check
 
 ## Context
