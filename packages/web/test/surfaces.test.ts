@@ -295,7 +295,7 @@ describe('a set of upright tabs', () => {
 });
 
 test('a picture beside what has focus keeps its glow: the focus ring sets none of the names a picture reads (0184)', async () => {
-  const page = await open([{ card: { body: [{ button: { label: 'Press' } }] } }]);
+  const page = await open([{ use: 'card', slots: { body: [{ use: 'button', text: { label: 'Press' } }] } }]);
   await page.locator('button').focus();
   const halo = await page.locator('button').evaluate(button => {
     const picture = document.createElement('i');
