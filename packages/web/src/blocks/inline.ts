@@ -10,6 +10,19 @@ export function inline(element: HTMLElement, styles: Readonly<Record<string, str
 }
 
 /**
+ * `boxwidth` and `boxheight` on a stack or a row (0206): the classes of the steps, then the size. The width never passes the
+ * room and the height is the least it is. A block that names neither, and never did, is not touched.
+ */
+export function holdBox(element: HTMLElement, width: string, height: string): void {
+  const names = `${width} ${height}`.split(' ').filter(name => name !== '');
+  // Only a block that was given a box has a style to take back.
+  if (names.length === 0 && !element.hasAttribute('style')) return;
+  for (const one of [...element.classList]) if (/^ir-box(width|height)-/.test(one) && !names.includes(one)) element.classList.remove(one);
+  if (names.length > 0) element.classList.add(...names);
+  sizeBox(element, width !== '', height !== '', true);
+}
+
+/**
  * The size of one box (0184), from the extent steps its classes set. A width is never more than the room there is. A height
  * is the least the box is when `least` is true, so nothing is cut.
  */

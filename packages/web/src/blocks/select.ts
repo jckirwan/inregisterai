@@ -17,7 +17,7 @@ import { OPTION_CHANGED, nativeOptions } from './options.ts';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'controlsize'] as const;
 
   declare field: string;
   declare name: string;
@@ -77,10 +77,12 @@ export class IrSelect extends IrField<HTMLSelectElement> {
 
   protected override update(): void {
     this.#watchChoices();
-    this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${this.labelPlace() === 'above' ? this.shape() : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))} ${this.looks(['controlsize'])}`);
     const select = this.control();
     const size = this.looks(['size']);
     select.className = `${size === '' ? FIELD_CLASSES : FIELD_CLASSES.replace('ir:text-ir-size-body', size)} ir:appearance-none ir:cursor-pointer ${this.labelPlace() === 'inside' ? 'ir:has-[option:checked:disabled]:text-transparent ir:focus:has-[option:checked:disabled]:text-ir-muted ir:[&>option]:text-ir-ink' : 'ir:has-[option:checked:disabled]:text-ir-muted'} ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]`;
+    // At a controlsize step the step's height is the field's, so the room above and below the words is not added to it (0206).
+    if (this.scaleStep('controlsize', '') !== '') select.classList.remove('ir:py-ir-2');
     // The arrow at the end is drawn here, so every brand shows the same one. A press on it goes through to the select.
     const arrow = this.getAttribute('arrowicon') || 'down';
     if (this.#chevron === undefined || !this.contains(this.#chevron) || this.#chevron.getAttribute('data-ir-icon') !== arrow) {

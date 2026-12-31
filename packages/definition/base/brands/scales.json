@@ -322,14 +322,15 @@
       "purpose": "How wide or how tall one box is on one use: a card (a panel, a popover, a menu), a picture, an avatar, a scrolling area or a placeholder, without changing any other in the brand. boxwidth is never wider than the room the box is given. One scale for both, and for all of them. The steps must not shrink as they go up.",
       "steps": ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"],
       "reads": "--extent-{step}",
-      "kind": "length",
+      "kind": "length-or-share",
       "least": "0px",
       "most": "3840px",
       "ramp": true,
-      "owns": ["boxwidth", "boxheight"],
+      "owns": ["boxwidth", "boxheight", "leastwidth"],
       "css": {
         "boxwidth": { "--ir-box-width": "{setting}" },
-        "boxheight": { "--ir-box-height": "{setting}" }
+        "boxheight": { "--ir-box-height": "{setting}" },
+        "leastwidth": { "--ir-least-width": "{setting}" }
       }
     },
     "ratio": {
@@ -515,10 +516,14 @@
       "most": "3840px",
       "ramp": true,
       "owns": [
-        "colwidth"
+        "colwidth",
+        "leastcolumn"
       ],
       "css": {
-        "colwidth": "inline-size"
+        "colwidth": "inline-size",
+        "leastcolumn": {
+          "--ir-least-column": "{setting}"
+        }
       }
     },
     "icon": {
@@ -967,6 +972,7 @@
       "most": "160px",
       "ramp": true,
       "minPixels": 24,
+      "companions": {"--controlsize-text-{step}": "--controlsize-text-small", "--controlsize-mark-{step}": "--controlsize-mark-small", "--controlsize-switch-width-{step}": "--controlsize-switch-width-small", "--controlsize-switch-height-{step}": "--controlsize-switch-height-small", "--controlsize-padding-{step}": "--controlsize-padding-small", "--controlsize-icon-{step}": "--controlsize-icon-small"},
       "owns": [
         "controlsize"
       ],
@@ -974,16 +980,20 @@
         "controlsize": {
           "--tap-min": "{setting}",
           "--button-height": "{setting}",
+          "--field-height": "{setting}",
+          "--tab-height": "{setting}",
+          "--pages-size": "{setting}",
+          "--slider-thumb": "var(--controlsize-mark-{step},var(--controlsize-mark-small))",
           "--control-height": "{setting}",
-          "--text-body": "var(--controlsize-text-{step})",
-          "--button-size": "var(--controlsize-text-{step})",
-          "--tick-size": "var(--controlsize-mark-{step})",
-          "--radio-size": "var(--controlsize-mark-{step})",
-          "--switch-width": "var(--controlsize-switch-width-{step})",
-          "--switch-height": "var(--controlsize-switch-height-{step})",
-          "--switch-thumb": "calc(var(--controlsize-switch-height-{step}) - var(--tier-border-width) * 2 - var(--space-1))",
-          "--button-padding-inline": "var(--controlsize-padding-{step})",
-          "--icon-size": "var(--controlsize-icon-{step})"
+          "--text-body": "var(--controlsize-text-{step},var(--controlsize-text-small))",
+          "--button-size": "var(--controlsize-text-{step},var(--controlsize-text-small))",
+          "--tick-size": "var(--controlsize-mark-{step},var(--controlsize-mark-small))",
+          "--radio-size": "var(--controlsize-mark-{step},var(--controlsize-mark-small))",
+          "--switch-width": "var(--controlsize-switch-width-{step},var(--controlsize-switch-width-small))",
+          "--switch-height": "var(--controlsize-switch-height-{step},var(--controlsize-switch-height-small))",
+          "--switch-thumb": "calc(var(--controlsize-switch-height-{step},var(--controlsize-switch-height-small)) - var(--tier-border-width) * 2 - var(--space-1))",
+          "--button-padding-inline": "var(--controlsize-padding-{step},var(--controlsize-padding-small))",
+          "--icon-size": "var(--controlsize-icon-{step},var(--controlsize-icon-small))"
         }
       }
     }

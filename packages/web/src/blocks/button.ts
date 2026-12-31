@@ -1,3 +1,4 @@
+import { inline } from './inline.ts';
 import type { Adds } from '../contract/fields.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
 import { describeBy, descriptionOf, spokenName } from './described.ts';
@@ -79,7 +80,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth'] as const;
 
   declare label: string;
   declare value: string;
@@ -191,7 +192,17 @@ export class IrButton extends IrBlock {
   protected override update(): void {
     this.#hold.outside(this.flag('waiting'));
     this.#draw();
+    this.#least();
     this.#carry();
+  }
+
+  /** `leastwidth`: the button is at least this step of the extent scale wide, never more than its room, and grows with its words. */
+  #least(): void {
+    const step = this.space(['leastwidth']);
+    for (const one of [...this.classList]) if (one.startsWith('ir-leastwidth-') && one !== step) this.classList.remove(one);
+    if (step !== '') this.classList.add(step);
+    const control = this.querySelector('button');
+    if (control !== null && (step !== '' || control.hasAttribute('style'))) inline(control, { 'min-inline-size': step === '' ? '' : 'min(var(--ir-least-width), 100%)' });
   }
 
   #draw(): void {
@@ -412,7 +423,8 @@ export class IrButton extends IrBlock {
     const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round', 'controlsize']);
     if (frame === 'square') {
       const bare = emphasis === 'text';
-      button.className = `${bare ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`} ir:relative ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2 ${look}`.replace(/\s+/g, ' ').trim();
+      const room = this.scaleStep('controlsize', '') === '' ? 'ir:p-ir-2' : 'ir:p-ir-1';
+      button.className = `${bare ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`} ir:relative ir:min-h-ir-tap ir:min-w-ir-tap ${room} ${look}`.replace(/\s+/g, ' ').trim();
     } else {
       const compact = this.scaleStep('density', this.getAttribute('size') === 'small' ? 'compact' : '') === 'compact';
       button.className = `${BUTTON_LOOK} ir:relative ${compact ? 'ir:px-ir-3 ir:py-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2'} ${this.emphasisClass()} ${look}`.replace(/\s+/g, ' ').trim();

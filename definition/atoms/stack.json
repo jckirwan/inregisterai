@@ -26,6 +26,8 @@
   "targets": { "web": "../../packages/web/src/blocks/stack.ts" },
   "control": "self",
   "props": {
+    "boxwidth?": "scale:extent",
+    "boxheight?": "scale:extent",
     "pin?": {
       "enum": ["bottom-end", "bottom", "bottom-start", "end", "start", "top-end", "top", "top-start"],
       "description": "Where notices stand: a corner of the screen or the middle of an edge. Start and end follow the reading direction. Only with look notices. The default is bottom-end."
@@ -80,6 +82,8 @@
   "slots": ["items"],
   "children": "free",
   "together": [
+    {"if": "boxwidth", "refuses": {"look": ["rail", "notices"]}, "why": "A rail narrows to its symbols and notices keep to the screen, so a width of its own would fight them."},
+    {"if": "boxheight", "refuses": {"height": ["auto", "screen"]}, "why": "Both say how tall the stack is, so only one of them can."},
     {
       "if": "pin",
       "needs": { "look": "notices" },

@@ -18,6 +18,7 @@
   "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
   "control": "self",
   "props": {
+    "leastcolumn?": "scale:column",
     "min?": {
       "enum": ["regular", "wide", "full"],
       "description": "How wide a column must be before another fits beside it. With full, every block takes the whole width."
@@ -68,6 +69,9 @@
     "paddingblock?": "scale:space per screen"
   },
   "together": [
+    {"if": "leastcolumn", "refuses": "min", "why": "Each says how the columns are laid out, so only one of them can."},
+    {"if": "leastcolumn", "refuses": "columns", "why": "Each says how the columns are laid out, so only one of them can."},
+    {"if": "leastcolumn", "refuses": "proportions", "why": "Each says how the columns are laid out, so only one of them can."},
     {
       "if": "sidewidth",
       "needs": { "proportions": ["side:rest", "rest:side"] },

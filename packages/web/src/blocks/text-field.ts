@@ -91,7 +91,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'controlsize'] as const;
 
   declare label: string;
   declare name: string;
@@ -271,7 +271,7 @@ export class IrTextField extends IrBlock {
     // With no label drawn, the grid's empty first row would still keep its gap, so a field that opens a list has none.
     const unseen = this.flag('labelunseen');
     const apart = unseen && expands ? '' : `${this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : ''} ${this.space(['gap'])}`;
-    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))} ${this.looks(['controlsize'])}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
       // Out of its box first, so the same input goes back, and what the page put at its ends with it, when the words do.
@@ -358,7 +358,8 @@ export class IrTextField extends IrBlock {
     // The room above and below the words, and the label's own size, weight and leading, are steps of the brand's scales (0063).
     const block = this.scaleStep('paddingblock', '');
     for (const name of [...this.#input.classList]) if (name.startsWith('ir-paddingblock-')) this.#input.classList.remove(name);
-    this.#input.classList.toggle('ir:py-ir-2', block === '');
+    // At a controlsize step the step's height is the field's, so no room is added above and below the words (0206).
+    this.#input.classList.toggle('ir:py-ir-2', block === '' && this.scaleStep('controlsize', '') === '');
     if (block !== '') this.#input.classList.add(`ir-paddingblock-${block}`);
     // The size of the typed words and their tracking are steps too. Left out, the field keeps the brand's body size and no tracking of its own.
     for (const name of [...this.#input.classList]) if (name.startsWith('ir-size-') || name.startsWith('ir:md:ir-size-') || name.startsWith('ir:lg:ir-size-') || name.startsWith('ir-tracking-')) this.#input.classList.remove(name);

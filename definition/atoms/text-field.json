@@ -32,6 +32,7 @@
     "label": "The label and the input of a field are made once together and kept (0053), so a behaviour can write to both. The field-label atom is a separate element that is drawn again."
   },
   "props": {
+    "controlsize?": "scale:controlsize",
     "name": "string",
     "value?": {
       "type": "string",
@@ -136,6 +137,9 @@
     }
   },
   "together": [
+    {"if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together."},
+    {"if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together."},
+    {"if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together."},
     { "if": "mask", "needs": "invalid", "why": "An unfinished one is refused, and needs words that say it." },
     { "if": "mask", "refuses": "format", "why": "Each says how the words are shaped." },
     {

@@ -10,6 +10,7 @@
     "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
   },
   "props": {
+    "controlsize?": "scale:controlsize",
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
@@ -47,6 +48,9 @@
     }
   },
   "together": [
+    {"if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together."},
+    {"if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together."},
+    {"if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together."},
     {
       "if": "fullwidth",
       "needs": "maxwidth",

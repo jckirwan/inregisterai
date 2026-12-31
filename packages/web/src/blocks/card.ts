@@ -71,7 +71,7 @@ const TONE_EDGES: Readonly<Record<Exclude<(typeof TONES)[number], 'none'>, strin
  * With a `label` it is a named group by its own words, such as the panel a popover opens. Without either it says nothing of its own.
  */
 export class IrCard extends IrBlock {
-  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'wash', 'washedge'] as const;
+  static readonly observedAttributes = ['emphasis', 'picked', 'react', 'tone', 'labelledby', 'gap', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'label', 'maxwidth', 'shadow', 'round', 'kind', 'boxwidth', 'boxheight', 'leastwidth', 'wash', 'washedge'] as const;
 
   /** Whether the card named itself last time, so the group goes when the name does. */
   #named = false;
@@ -121,7 +121,9 @@ export class IrCard extends IrBlock {
     sizeBox(this, width !== '', height !== '', true);
     // A floating card stays on the screen, whatever width it names.
     inline(this, { 'max-inline-size': floating && width !== '' ? 'calc(100vw - var(--space-4) * 2)' : '' });
-    return `${width} ${height}`;
+    const least = this.space(['leastwidth']);
+    inline(this, { 'min-inline-size': least === '' ? '' : 'min(var(--ir-least-width), 100%)' });
+    return `${width} ${height} ${least}`;
   }
 
   /**

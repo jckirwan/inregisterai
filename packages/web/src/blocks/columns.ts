@@ -9,6 +9,9 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
   full: 'ir:ir-grid-columns-full',
 };
 
+/** As many columns as fit, each at least the step's width, and never wider than the room. */
+const LEAST = 'ir:grid-cols-[repeat(auto-fill,minmax(min(var(--ir-least-column),100%),1fr))]';
+
 /** The splits of one of seven, the fifths, quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width at either end. */
 const PROPORTIONS = ['1:1', '1:2', '1:3', '1:4', '2:1', '3:1', '4:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest', 'rest:side'] as const;
 type Proportion = (typeof PROPORTIONS)[number];
@@ -95,7 +98,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 export class IrColumns extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock', 'leastcolumn'] as const;
 
   declare min: string;
   declare columns: string;
@@ -152,7 +155,10 @@ export class IrColumns extends IrBlock {
     }
     // Left from proportions, which a change of setting took off.
     this.style.removeProperty('--ir-split');
-    const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
+    // `leastcolumn` is a step of the column scale, which a site adds to, in place of the two widths of `min` (0206).
+    const least = this.space(['leastcolumn']);
+    const fitted = least === '' ? MIN_CLASSES[this.choice('min', MINS, 'regular')] : `${LEAST} ${least}`;
+    const layout = screen ?? (this.#following ? '' : fitted);
     this.paint(`ir:grid ir:min-w-0 ${own} ${layout} ${around}`);
   }
 

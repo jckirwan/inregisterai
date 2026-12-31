@@ -22,6 +22,8 @@
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",
   "props": {
+    "boxwidth?": "scale:extent",
+    "boxheight?": "scale:extent",
     "upright?": {
       "type": "boolean",
       "description": "With a tabs look or segments, the items stand one under another, the chosen one marked at its start side, and a screen reader is told the set is vertical. With tabs, the up and down arrows then move between them."

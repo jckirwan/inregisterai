@@ -21,7 +21,7 @@ function placeAlong(part: HTMLElement, share: number, upright: boolean): void {
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
 export class IrSlider extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth', 'controlsize'] as const;
 
   declare field: string;
   declare name: string;
@@ -161,6 +161,10 @@ export class IrSlider extends IrInputField {
 
   protected override update(): void {
     super.update();
+    // One slider's thumb and row at a step of the controlsize scale (0206).
+    const sized = this.space(['controlsize']);
+    for (const one of [...this.classList]) if (one.startsWith('ir-controlsize-') && one !== sized) this.classList.remove(one);
+    if (sized !== '') this.classList.add(sized);
     const input = this.querySelector('input');
     if (input === null) return;
     if (this.#bound !== input) {
