@@ -781,9 +781,22 @@
     &::before {
       display: none;
     }
-    /* The number under the thumb stays readable: the thumb is a ring round it. */
+    /* The chosen number is written in the filled thumb, over the hand's end and the number under it. */
     & [data-ir-thumb] {
-      background-color: transparent;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--button-surface);
+      color: var(--button-text);
+      font-weight: 600;
+    }
+    @media (forced-colors: active) {
+      & [data-ir-thumb] {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background-color: Highlight;
+        color: HighlightText;
+      }
     }
   }
   &[data-ir-dial='hues']::before {
@@ -800,6 +813,10 @@
       border-style: dashed;
       border-color: var(--color-disabled);
     }
+  }
+  &[data-ir-dial='clock'][data-ir-off] [data-ir-thumb] {
+    background: var(--color-surface);
+    color: var(--color-disabled);
   }
 }
 

@@ -185,9 +185,14 @@
       "enum": ["figure", "name", "both"],
       "description": "Writes each figure, its name or both on the marks, where there is room."
     },
+    "thickness?": "scale:thickness",
+    "columntop?": {
+      "type": "string",
+      "description": "The field in each row that says what is written over its column of cells: words, or true for the row's own name, such as the first day of each month. The names under the columns are then left out."
+    },
     "valueplace?": {
       "enum": ["inside", "outside"],
-      "description": "A pie or donut writes on its slices, or outside them with a line to each."
+      "description": "A pie or donut writes on its slices, or outside them with a line to each. On plain bars across, inside writes each row's name and figure in its bar."
     },
     "shown?": {
       "type": "array",
@@ -513,6 +518,8 @@
     },
     { "if": { "shade": "tint" }, "refuses": { "cellsize": "small" }, "why": "A small cell has no room for its figure." },
     { "if": "valueplace", "needs": "values", "why": "It places what is written." },
+    { "if": "thickness", "needs": { "look": ["donut", "radial"] }, "why": "Only a ring has a thickness. Radial bars are rings with across." },
+    { "if": "columntop", "needs": { "look": "cells" }, "why": "Only a grid has columns to write over." },
     { "if": { "look": "map" }, "needs": "shape", "why": "A map draws the shapes of its rows." },
     { "if": "shape", "needs": { "look": "map" }, "why": "Only a map draws shapes." },
     { "if": "projection", "needs": { "look": "map" }, "why": "Only a map is projected." },

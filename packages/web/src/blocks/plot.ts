@@ -1,22 +1,23 @@
 import { IrBlock, reflect } from './base.ts';
 import { nextId } from './ids.ts';
-import { listOf, numberIn, seriesOf } from './plot-data.ts';
-import type { Row, Series } from './plot-data.ts';
+import { BANDS, bandsOf, branches, listOf, numberIn, placeOf, seriesOf } from './plot-data.ts';
+import type { Branch, Row, Series } from './plot-data.ts';
 import { axes, cells, colourOf, dashOf, filled, marker, patterns, slices } from './plot-draw.ts';
 import type { Drawing, PlotGiven, RefLine } from './plot-draw.ts';
-import { BANDS, bandsOf, branches, flows, funnel, map, placeOf, pyramid, radar, radial, sunburst, tree, waffle } from './plot-shapes.ts';
-import type { Branch } from './plot-shapes.ts';
+import { held, loadLooks } from './plot-looks.ts';
 import { paint, shape } from './svg.ts';
 import { formatWith, type Settings } from '../format.ts';
 import { toText } from '../server/to-text.ts';
 
 const LOOKS = ['axes', 'pie', 'donut', 'cells', 'radar', 'radial', 'funnel', 'pyramid', 'tree', 'waffle', 'map', 'flows', 'sunburst'] as const;
+/** The looks whose drawing is loaded when first asked for. */
+const LOADED: readonly string[] = ['radar', 'radial', 'funnel', 'pyramid', 'tree', 'waffle', 'map', 'flows', 'sunburst'];
 /** The looks where each row is a part of the first series, so the key names the rows. */
 const PARTS: readonly string[] = ['pie', 'donut', 'funnel', 'pyramid', 'tree', 'waffle', 'sunburst'];
 /** The parts whose note also says each one's share of the whole. */
 const SHARED_OUT: readonly string[] = ['pie', 'donut', 'pyramid', 'tree', 'waffle', 'sunburst'];
 /** The settings of a plot that only say how it is drawn, read off its attributes. */
-const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle'] as const;
+const SETTINGS = ['keyplace', 'keyalign', 'nokey', 'note', 'follow', 'xmin', 'xmax', 'barwidth', 'round', 'grid', 'axes', 'scale', 'endscale', 'values', 'valueplace', 'shown', 'turnlabels', 'cellsize', 'cellgap', 'shade', 'shape', 'projection', 'source', 'target', 'within', 'zoom', 'maxwidth', 'xtitle', 'ytitle', 'thickness', 'columntop'] as const;
 /** The buttons a plot that can be zoomed takes, by the slot each is put in. */
 const TOOLS = ['zoomin', 'zoomout', 'earlier', 'later'] as const;
 type Tool = (typeof TOOLS)[number];
@@ -114,10 +115,15 @@ export class IrPlot extends IrBlock {
     delete this.dataset.irMissing;
     // The size of the legend's and the axes' words is small unless a step of the size scale is named (0206).
     const zoomed = this.flag('zoom');
-    this.paint(`ir:flex ${zoomed ? 'ir:flex-row ir:flex-wrap ir:justify-end' : 'ir:flex-col'} ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink ${this.looks(['maxwidth'])}`.trim());
+    this.paint(`ir:flex ${zoomed ? 'ir:flex-row ir:flex-wrap ir:justify-end' : 'ir:flex-col'} ir:gap-ir-2 ir:min-w-0 ir:font-ir-body ${this.looks(['size']) || 'ir:text-ir-size-small'} ir:text-ir-ink ${this.looks(['maxwidth'])} ${this.space(['thickness'])}`.trim());
     // What a server drew: rows and series are handed over, and are not in the HTML, so one with figures is left as it is until they come.
     const server = this.#box === undefined ? (this.firstElementChild as HTMLElement | null) : null;
     if (server !== null && (!this.rows || !this.series) && this.querySelector(':scope table > tbody > tr') !== null) return;
+    // A look not yet loaded leaves what a server drew as it is, so nothing moves while it comes.
+    if (server !== null && !held.looks && LOADED.includes(this.getAttribute('look') ?? '') && server.querySelector(':scope > svg') !== null) {
+      this.#later();
+      return;
+    }
     // Over what a server drew, the whole plot is drawn off the page first, and only put there when the two differ (0170).
     const into: HTMLElement = server === null ? this : document.createElement('div');
     if (server !== null) this.#id = /^(.*ir-plot-\d+)-/.exec(server.querySelector('pattern')?.id ?? this.querySelector(':scope > ul pattern')?.id ?? '')?.[1];
@@ -399,6 +405,11 @@ export class IrPlot extends IrBlock {
     // A server has no sizes: it draws at these, and the browser draws again at the box's own.
     const width = sized.clientWidth || 600;
     const height = sized.clientHeight || 300;
+    // The box keeps its height while a look is loaded, so the drawing comes without moving the page.
+    if (LOADED.includes(told.look) && !held.looks) {
+      this.#later();
+      return;
+    }
     const style = this.isConnected && typeof getComputedStyle === 'function' ? getComputedStyle(this) : undefined;
     // With no size there is no type to measure by either, so a page never laid out gets what a server draws.
     const laidOut = sized.clientWidth > 0;
@@ -422,6 +433,9 @@ export class IrPlot extends IrBlock {
       write: (value, axis) => this.#write(value, axis),
       writeX: value => this.#write(value, 'x'),
       middle: this.getAttribute('middle') ?? '',
+      thick: this.#thick(box),
+      inside: this.getAttribute('valueplace') === 'inside',
+      tops: this.#tops(told),
       barShare: { thin: 0.4, regular: 0.8, wide: 1 }[this.choice('barwidth', ['thin', 'regular', 'wide'] as const, 'regular')],
       round: this.hasAttribute('round') ? this.scaleStep('round', 'control') : undefined,
       grid: this.choice('grid', ['value', 'rows', 'both', 'none'] as const, 'value'),
@@ -451,6 +465,35 @@ export class IrPlot extends IrBlock {
     this.#kept = { ...this.#kept, drawing, width: sized.clientWidth, height: sized.clientHeight };
   }
 
+  /** Draws again once the looks have come. */
+  #later(): void {
+    void loadLooks().then(() => {
+      if (held.looks && this.isConnected) this.redraw();
+    });
+  }
+
+  /** How wide a thickness step is, in the drawing's own pixels. Read only where one is named. */
+  #thick(box: HTMLElement): number | undefined {
+    if (!this.hasAttribute('thickness') || !this.isConnected) return undefined;
+    const probe = document.createElement('span');
+    probe.style.setProperty('position', 'absolute');
+    probe.style.setProperty('inline-size', 'var(--ir-thickness)');
+    box.append(probe);
+    const wide = probe.offsetWidth;
+    probe.remove();
+    return wide || undefined;
+  }
+
+  /** The words over the columns of a grid that the rows ask for: a row's own words, or its name where the field says true. */
+  #tops(told: { rows: readonly Row[]; labels: readonly string[] }): readonly string[] | undefined {
+    const field = this.getAttribute('columntop') ?? '';
+    if (field === '') return undefined;
+    return told.rows.map((row, at) => {
+      const said = Object.hasOwn(row, field) ? row[field] : undefined;
+      return said === true ? (told.labels[at] ?? '') : typeof said === 'string' ? said : '';
+    });
+  }
+
   #id: string | undefined;
   /** The nested rows of a sunburst, as one list. */
   #tree: readonly Branch[] = [];
@@ -463,23 +506,23 @@ export class IrPlot extends IrBlock {
       case 'cells':
         return cells(given);
       case 'radar':
-        return radar(given);
+        return held.looks!.radar(given);
       case 'radial':
-        return radial(given);
+        return held.looks!.radial(given);
       case 'funnel':
-        return funnel(given);
+        return held.looks!.funnel(given);
       case 'pyramid':
-        return pyramid(given);
+        return held.looks!.pyramid(given);
       case 'tree':
-        return tree(given);
+        return held.looks!.tree(given);
       case 'waffle':
-        return waffle(given);
+        return held.looks!.waffle(given);
       case 'sunburst':
-        return sunburst(given, this.#tree);
+        return held.looks!.sunburst(given, this.#tree);
       case 'map':
-        return map(given, { shape: this.getAttribute('shape') ?? '', mercator: this.getAttribute('projection') === 'mercator', zoom: this.#near, centre: this.#centre });
+        return held.looks!.map(given, { shape: this.getAttribute('shape') ?? '', mercator: this.getAttribute('projection') === 'mercator', zoom: this.#near, centre: this.#centre });
       case 'flows':
-        return flows(given, this.getAttribute('source') ?? '', this.getAttribute('target') ?? '');
+        return held.looks!.flows(given, this.getAttribute('source') ?? '', this.getAttribute('target') ?? '');
       default:
         return axes(given);
     }

@@ -189,3 +189,42 @@ export function reach(series: readonly Series[], spans: readonly (readonly (Span
   });
   return ends(all) ?? [0, 1];
 }
+
+/** One slice of a sunburst: its row with the figure it stands for, how deep it lies and which top slice it is in. */
+export interface Branch {
+  readonly row: Row;
+  readonly depth: number;
+  /** The names from the top slice down to this one. */
+  readonly path: readonly string[];
+  readonly top: number;
+}
+
+/**
+ * Nested rows as one list, each before the rows under it. A row stands for the sum of what is under it, or for its own figure
+ * when that is more, which leaves part of the ring under it open. No deeper than eight levels.
+ */
+export function branches(rows: readonly Row[], within: string, field: string, name: (row: Row) => string): readonly Branch[] {
+  const walk = (list: readonly Row[], depth: number, path: readonly string[], top: number | undefined): Branch[] =>
+    list.flatMap((row, at) => {
+      const held = Object.hasOwn(row, within) && depth < 7 ? row[within] : undefined;
+      const under = Array.isArray(held) ? held.filter((one): one is Row => typeof one === 'object' && one !== null) : [];
+      const own = [...path, name(row)];
+      const below = walk(under, depth + 1, own, top ?? at);
+      const sum = below.reduce((total, one) => total + (one.depth === depth + 1 ? Math.max(numberIn(one.row, field) ?? 0, 0) : 0), 0);
+      const value = Math.max(numberIn(row, field) ?? 0, sum, 0);
+      return [{ row: { ...row, [field]: value }, depth, path: own, top: top ?? at }, ...below];
+    });
+  return walk(rows, 0, [], undefined);
+}
+
+/** The bands a map's figures fall in: each has a pattern and a strength of its own, so a band is never told by colour alone. */
+export const BANDS = 4;
+
+export function bandsOf(values: readonly number[], min?: number, max?: number): { readonly low: number; readonly high: number; readonly of: (value: number) => number } {
+  const low = min ?? (values.length === 0 ? 0 : values.reduce((a, b) => Math.min(a, b)));
+  const high = max ?? (values.length === 0 ? 1 : values.reduce((a, b) => Math.max(a, b)));
+  return { low, high, of: value => (high === low ? BANDS - 1 : Math.min(BANDS - 1, Math.max(0, Math.floor(((value - low) / (high - low)) * BANDS)))) };
+}
+
+/** A node's name, or nothing when a row does not say it. */
+export const placeOf = (row: Row, field: string): string => (Object.hasOwn(row, field) && (typeof row[field] === 'string' || typeof row[field] === 'number') ? String(row[field]) : '');

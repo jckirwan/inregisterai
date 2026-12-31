@@ -41,6 +41,12 @@ export interface PlotGiven {
   readonly writeX: (value: number) => string;
   /** What each series is called. */
   readonly names: readonly string[];
+  /** How wide the ring of a donut or a radial bar is, in pixels, where a thickness step names it. */
+  readonly thick?: number | undefined;
+  /** Plain bars that lie across write their row's name and figure inside themselves, from their start. */
+  readonly inside?: boolean | undefined;
+  /** Words over the columns of a grid, one for each row, instead of the names under them. */
+  readonly tops?: readonly string[] | undefined;
   /** Words in the middle of a donut. */
   readonly middle: string;
   /** How wide the bars of one row are together, as a share of the row's room. */
@@ -197,7 +203,9 @@ export function axes(given: PlotGiven): Drawing {
   const shows = (axis: 'x' | 'y'): boolean => !bare && (given.axes ?? 'both') !== 'none' && given.axes !== (axis === 'x' ? 'y' : 'x');
   /** The figures are written up the side, or along the bottom when the plot lies across. */
   const figured = shows(across ? 'x' : 'y');
-  const named = shows(across ? 'y' : 'x');
+  /** Names written inside the bars are not written again beside them. */
+  const inside = given.inside === true && across && given.values !== undefined;
+  const named = shows(across ? 'y' : 'x') && !(inside && given.values !== 'figure');
   const written = (side: 'start' | 'end'): readonly string[] => scales.get(side)!.marks.map(mark => given.write(mark, side));
   const gutter = (side: 'start' | 'end'): number => {
     if (bare) return 2;
@@ -215,7 +223,7 @@ export function axes(given: PlotGiven): Drawing {
   const lastBelow = bare ? '' : across ? (figured ? given.write(scales.get('start')!.marks.at(-1) ?? 0, 'start') : '') : named && xScale !== undefined ? given.writeX(xMarks.at(-1) ?? 0) : '';
   const left = gutter('start');
   // Bars that lie across write their figure past their end, so the longest needs room there.
-  const past = given.values !== undefined && across && series.some(one => one.kind === 'bar' && one.stack === '' && one.from === '')
+  const past = given.values !== undefined && across && !inside && series.some(one => one.kind === 'bar' && one.stack === '' && one.from === '')
     ? long(series.flatMap((one, index) => rows.flatMap(row => { const value = numberIn(row, one.value); return value === undefined ? [] : [writing(given.values, given.names[index] ?? '', given.write(value, one.axis))]; }))) + em / 2
     : 0;
   const right = width - Math.max(gutter('end') + past, lastBelow === '' ? 0 : wide(lastBelow, em) / 2 + 2);
@@ -316,6 +324,9 @@ export function axes(given: PlotGiven): Drawing {
         const middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
         if (one.stack !== '' || one.from !== '') {
           if (wide(text, em) <= box.width && em * 1.2 <= box.height) over.push(...plate(...middle, em, text));
+        } else if (inside) {
+          const full = writing(given.values, given.labels[at] ?? '', given.write(span.value, one.axis));
+          over.push(...plate(side(high(span.from, one.axis) + wide(full, em) / 2 + em / 2), middle[1], em, full));
         } else if (across) {
           const past = span.to < span.from ? -1 : 1;
           const x = side(high(span.to, one.axis) + past * (wide(text, em) / 2 + em / 4));
@@ -432,7 +443,7 @@ export function slices(given: PlotGiven, hole: boolean): Drawing {
   const cy = round(height / 2);
   const lead = given.outside === true && given.values !== undefined;
   const outer = round(Math.max(Math.min(width, height) / 2 - (lead ? given.em * 2.5 : 2), 1));
-  const inner = hole ? round(outer * 0.6) : 0;
+  const inner = hole ? round(given.thick === undefined ? outer * 0.6 : Math.max(outer - given.thick, 0)) : 0;
   const parts: SVGElement[] = [patterns(id, 8)];
   const spots: Spot[] = [];
   const ends: number[] = [];
@@ -482,7 +493,11 @@ export function slices(given: PlotGiven, hole: boolean): Drawing {
  * never only a colour. With `tint` every cell is one size, a larger value is a fuller tint, and its figure is written in it.
  */
 export function cells(given: PlotGiven): Drawing {
-  const { width, height, em, rtl, rows, series, labels, names } = given;
+  const { width, em, rtl, rows, series, labels, names } = given;
+  // Words over chosen columns take a line above the grid, and no names are written under it.
+  const tops = given.tops;
+  const head = tops === undefined ? 0 : em * 1.6;
+  const height = given.height - head;
   const side = (x: number): number => (rtl ? width - x : x);
   const left = Math.min(Math.max(0, ...names.map(name => name.length)) * em * 0.6 + em, width / 3);
   const turned = given.turn === true;
@@ -522,7 +537,7 @@ export function cells(given: PlotGiven): Drawing {
   const every = Math.max(1, Math.ceil((turned ? em * 1.2 : Math.max(0, ...labels.map(label => label.length)) * em * 0.6 + em / 2) / Math.max(across, 1)));
   const under = down * series.length;
   labels.forEach((label, at) => {
-    if (at % every !== 0) return;
+    if (tops !== undefined || at % every !== 0) return;
     const x = side(left + across * (at + 0.5));
     if (!turned) parts.push(words(x, under + em, 'middle', label));
     else {
@@ -532,6 +547,16 @@ export function cells(given: PlotGiven): Drawing {
     }
   });
   parts.push(...over);
-  const spots = rows.map((_, at) => ({ x: side(left + across * (at + 0.5)), y: down / 2 }));
-  return { parts, spots, nearest: (x, y) => (side(x) < left || y > under || side(x) > left + across * rows.length || rows.length === 0 ? undefined : Math.min(rows.length - 1, Math.floor((side(x) - left) / across))) };
+  const spots = rows.map((_, at) => ({ x: side(left + across * (at + 0.5)), y: head + down / 2 }));
+  if (tops !== undefined) {
+    const moved = shape('g', { transform: `translate(0 ${round(head)})` });
+    moved.append(...parts);
+    parts.length = 0;
+    parts.push(moved);
+    // Each from the start of its column, so the last of a month is not cut.
+    tops.forEach((top, at) => {
+      if (top !== '') parts.push(words(side(left + across * at), em * 0.8, rtl ? 'end' : 'start', top));
+    });
+  }
+  return { parts, spots, nearest: (x, y) => (side(x) < left || y - head > under || side(x) > left + across * rows.length || rows.length === 0 ? undefined : Math.min(rows.length - 1, Math.floor((side(x) - left) / across))) };
 }
