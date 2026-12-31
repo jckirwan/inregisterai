@@ -100,4 +100,14 @@ for (const language of ['en', 'fr']) {
   seen['fixed'] = { off, sent: sent(field), readonly: part(field, 'day').getAttribute('aria-readonly'), heard: [...heard] };
 }
 
+{
+  const field = await make('en', { separator: 'dot', dayplaceholder: 'DD', monthplaceholder: 'MM', yearplaceholder: 'YYYY' });
+  const note = document.createElement('ir-field-error');
+  note.setAttribute('for', 'arrive');
+  note.setAttribute('text', 'Pick a date');
+  field.after(note);
+  await turn();
+  seen['chosen'] = { shown: shown(field), wrong: parts(field).map(one => one.getAttribute('aria-invalid')) };
+}
+
 console.log(JSON.stringify(seen));

@@ -39,6 +39,10 @@
       "enum": ["dmy", "mdy", "ymd"],
       "description": "The order of a date's parts. Left out, as the page's language and region write it."
     },
+    "separator?": {
+      "enum": ["slash", "dot", "hyphen", "space"],
+      "description": "The mark between the parts of a date. Left out, as the page's language and region write it."
+    },
     "hourcycle?": {
       "enum": ["12", "24"],
       "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
@@ -79,12 +83,43 @@
     { "if": "range", "needs": "startlabel", "why": "A screen reader must hear which end a part is in." },
     { "if": "range", "needs": "endlabel", "why": "A screen reader must hear which end a part is in." },
     { "if": "order", "refuses": { "holds": "time" }, "why": "A time has no date to order." },
+    { "if": "separator", "refuses": { "holds": "time" }, "why": "A time has no date to separate." },
     { "if": "seconds", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has seconds." },
     { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
     { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." }
   ],
   "events": { "change": { "value": "string", "end": "string" } },
   "text": {
+    "yearplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty year part, such as \"YYYY\". Left out, dashes."
+    },
+    "monthplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty month part, such as \"MM\". Left out, dashes."
+    },
+    "dayplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty day part, such as \"DD\". Left out, dashes."
+    },
+    "hourplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty hour part, such as \"hh\". Left out, dashes."
+    },
+    "minuteplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty minute part, such as \"mm\". Left out, dashes."
+    },
+    "secondplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty second part, such as \"ss\". Left out, dashes."
+    },
     "emptylabel": {
       "shape": "plain",
       "required": true,

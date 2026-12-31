@@ -1,0 +1,11 @@
+{
+  "name": "moment-range",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with another kit yet, so it is not measured",
+  "notes": "Not measured. Send the date-range and calendar cards with it.",
+  "uses": [
+    "date-range",
+    "calendar"
+  ]
+}

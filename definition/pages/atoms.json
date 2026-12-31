@@ -54,6 +54,7 @@
         "switch": { "name": "string", "what": "string" },
         "slider": { "name": "string", "what": "string" },
         "day-grid": { "name": "string", "what": "string" },
+        "dial": { "name": "string", "what": "string" },
         "date-field": { "name": "string", "what": "string" },
         "segment-field": { "name": "string", "what": "string" },
         "time-field": { "name": "string", "what": "string" },
@@ -1658,6 +1659,25 @@
                                           "month": "@state.atoms.month",
                                           "start": "2026-05-07",
                                           "on month": { "atoms.showMonth": { "month": "@event.month" } }
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.dial.name",
+                                    "what": "@content.atoms.dial.what",
+                                    "children": [
+                                      {
+                                        "dial": {
+                                          "field": "atoms-dial",
+                                          "name": "angle",
+                                          "value": 90,
+                                          "max": 359,
+                                          "wrap": true,
+                                          "showvalue": true,
+                                          "label": "@content.atoms.dial.name"
                                         }
                                       }
                                     ]

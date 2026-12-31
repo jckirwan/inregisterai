@@ -33,8 +33,8 @@ describe('the grid of days (0086)', () => {
   });
 
   test('it says which months a button may go to, and keeps its cells as the month changes', () => {
-    expect(seen['told']).toEqual([{ month: { month: '2026-12', previous: '', next: '2027-01', year: '2026', monthofyear: '12' } }]);
-    expect(seen['moved']).toEqual({ day: '2027-01-09', sameCells: true, told: { month: { month: '2027-01', previous: '2026-12', next: '', year: '2027', monthofyear: '01' } } });
+    expect(seen['told']).toEqual([{ month: { month: '2026-12', previous: '', next: '2027-01', year: '2026', monthofyear: '12', title: 'December 2026', above: 'month' } }]);
+    expect(seen['moved']).toEqual({ day: '2027-01-09', sameCells: true, told: { month: { month: '2027-01', previous: '2026-12', next: '', year: '2027', monthofyear: '01', title: 'January 2027', above: 'month' } } });
   });
 
   test('the keys move by a day, a week and a month, and turn round in a language read right to left', () => {
@@ -67,7 +67,7 @@ describe('what a brand and a page may ask of the grid (0179)', () => {
 
   test('two months show no day twice, keep one stop and follow it', () => {
     expect(seen['two']).toMatchObject({ names: ['December 2026', 'January 2027'], repeated: 0, after: ['January 2027', 'February 2027'], stops: 1 });
-    expect(seen['two'].told).toEqual({ month: { month: '2026-12', previous: '2026-11', next: '2027-01', year: '2026', monthofyear: '12' } });
+    expect(seen['two'].told).toEqual({ month: { month: '2026-12', previous: '2026-11', next: '2027-01', year: '2026', monthofyear: '12', title: 'December 2026 – January 2027', above: 'month' } });
   });
 
   test('a grid that is off says why and picks nothing, and one that is read only says so', () => {

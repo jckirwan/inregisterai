@@ -2501,6 +2501,38 @@
     "default": "initial",
     "kind": "colour"
   },
+  "--day-range-line": {
+    "purpose": "A line along the top and bottom of the days between the ends of a picked range, in this colour. Left unset, there is none. It must be seen on the page (3).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-range-radius": {
+    "purpose": "How round the two outer corners at each end of a picked range are. Left unset, a day's own roundness.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "999px",
+    "step": "1px"
+  },
+  "--day-refused-text": {
+    "purpose": "The number of a day that cannot be picked, which stays struck through. Left unset, the muted colour. Words on the page (4.5).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-weekend-text": {
+    "purpose": "The number of a weekend day, where the grid marks weekends. Left unset, the colour of any day. Words on the page and on the weekend tint (4.5).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-today-decoration": {
+    "purpose": "Whether today is underlined: underline, the default, or none. A screen reader is told which day is today either way.",
+    "default": "underline",
+    "kind": "keyword",
+    "values": [
+      "underline",
+      "none"
+    ]
+  },
   "--day-size": {
     "purpose": "How wide and tall a day of a calendar is, such as 40px. Never under 24px. Left unset, a day is as wide as a field is tall, and as tall as the brand's tap size.",
     "default": "initial",

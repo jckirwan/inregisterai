@@ -2,8 +2,16 @@
   "name": "day-grid",
   "level": "atom",
   "kind": "coded",
-  "purpose": "The days of one month, or two, to pick one day, a first and a last, or several. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.",
-  "aliases": ["month-grid", "month-view"],
+  "purpose": "The days of one month, or two, to pick one day, a week, a first and a last, or several. With unit it is a grid of months, quarters, years or decades instead. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.",
+  "aliases": [
+    "month-grid",
+    "month-view",
+    "month-picker",
+    "quarter-picker",
+    "year-picker",
+    "week-picker",
+    "decade-picker"
+  ],
   "targets": { "web": "../../packages/web/src/blocks/day-grid.ts" },
   "control": "table",
   "remakes": ["months", "weeknumbers"],
@@ -22,8 +30,8 @@
       "description": "The month shown, such as 2026-12. Bind it to a value that the buttons beside the grid change, since the grid has none. Empty, it shows the month of the picked day, or of today."
     },
     "pick?": {
-      "enum": ["one", "range", "several"],
-      "description": "What a person picks: one day, the default, a first and a last day, or several separate days."
+      "enum": ["one", "range", "several", "week"],
+      "description": "What a person picks: one day, the default, a first and a last day, several separate days, or a whole week in one press."
     },
     "days?": {
       "type": "array",
@@ -61,8 +69,8 @@
       "description": "The day a week starts on. Left out, the page's language and region decide."
     },
     "weekdaynames?": {
-      "enum": ["short", "narrow"],
-      "description": "How the days of the week head the columns: short, the default, or one letter. A screen reader hears the whole name."
+      "enum": ["short", "narrow", "two"],
+      "description": "How the days of the week head the columns: short, the default, one letter, or two letters where the language's script can be cut so. A screen reader hears the whole name."
     },
     "outside?": {
       "type": "boolean",
@@ -85,10 +93,77 @@
       "type": "boolean",
       "description": "The days picked are shown and read, and cannot be changed. The keys still move."
     },
+    "unit?": {
+      "enum": ["day", "month", "quarter", "year", "decade"],
+      "description": "What a cell is and what is picked, day by default. A month is written 2026-12, a quarter 2026-Q4, a year 2026 and a decade by its first year, such as 2020."
+    },
+    "view?": {
+      "enum": ["day", "month", "quarter", "year", "decade"],
+      "description": "A level above unit, shown to move about by: a press goes down a level, picks nothing and raises view. Bind it to a value the heading button sets. Empty or equal to unit, the grid picks."
+    },
+    "notes?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "date": { "type": "string", "description": "The day, such as 2026-12-25." },
+          "label": {
+            "type": "string",
+            "description": "A few words for the day, in the page's language, such as a booking's name."
+          }
+        },
+        "required": ["date", "label"]
+      },
+      "description": "Words drawn in a day under its number, and read out with it. Two for one day are both written."
+    },
+    "promptunseen?": {
+      "type": "boolean",
+      "description": "The words under a range that say what to do next are read out and not drawn."
+    },
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The grid takes the whole width it is given, and its cells share it."
+    },
     "tap?": "scale:tap"
   },
   "together": [
-    { "if": "end", "needs": { "pick": "range" }, "why": "Only a range has a last day." },
+    { "if": "end", "needs": [{ "pick": "range" }, { "pick": "week" }], "why": "Only a range or a week has a last day." },
+    {
+      "if": { "pick": "week" },
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days make a week."
+    },
+    {
+      "if": "outside",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days have months either side."
+    },
+    {
+      "if": "weekends",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days have a weekend."
+    },
+    {
+      "if": "weeknumbers",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days are in numbered weeks."
+    },
+    {
+      "if": "weekdaynames",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days have weekday heads."
+    },
+    {
+      "if": "months",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days are laid out by month."
+    },
+    {
+      "if": "notes",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Notes are written in days."
+    },
+    { "if": "promptunseen", "needs": { "pick": "range" }, "why": "Only a range has words under it." },
     { "if": "days", "needs": { "pick": "several" }, "why": "Only several days are a list." },
     { "if": "start", "refuses": { "pick": "several" }, "why": "Several days are given in days." },
     {
@@ -108,6 +183,14 @@
     }
   ],
   "text": {
+    "quarter1": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the first quarter's cell says, such as \"Q1\". Left out, its months are written."
+    },
+    "quarter2": { "shape": "plain", "required": false, "purpose": "The same for the second quarter." },
+    "quarter3": { "shape": "plain", "required": false, "purpose": "The same for the third quarter." },
+    "quarter4": { "shape": "plain", "required": false, "purpose": "The same for the fourth quarter." },
     "weekheading": {
       "shape": "plain",
       "required": false,
@@ -131,7 +214,16 @@
   },
   "events": {
     "change": { "start": "string", "end": "string", "days": ["string"] },
-    "month": { "month": "string", "previous": "string", "next": "string", "year": "string", "monthofyear": "string" }
+    "month": {
+      "month": "string",
+      "previous": "string",
+      "next": "string",
+      "year": "string",
+      "monthofyear": "string",
+      "title": "string",
+      "above": "string"
+    },
+    "view": { "view": "string", "month": "string" }
   },
   "print": "hidden"
 }

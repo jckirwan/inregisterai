@@ -13,6 +13,23 @@ const FIELD_NAMES: Readonly<Record<Part, string>> = { year: 'year', month: 'mont
 /** Shown in a part with nothing in it. It is a mark in every language, and a screen reader hears the `emptylabel` words. */
 const BLANK = '-';
 
+/** The marks a site may choose to stand between the parts of a date. */
+const SEPARATORS: Readonly<Record<string, string>> = { slash: '/', dot: '.', hyphen: '-', space: ' ' };
+
+const DATE_PARTS: ReadonlySet<Part> = new Set<Part>(['year', 'month', 'day']);
+
+/** The pieces with the chosen mark between the parts of the date, and none after its last part. */
+function separated(made: readonly Piece[], separator: string | undefined): readonly Piece[] {
+  if (separator === undefined) return made;
+  const dated = (one: Piece | undefined): boolean => one !== undefined && 'part' in one && DATE_PARTS.has(one.part);
+  return made.flatMap((one, index): Piece[] => {
+    if ('part' in one || !dated(made[index - 1])) return [one];
+    if (dated(made[index + 1])) return [{ mark: separator }];
+    // A mark some languages put after a date goes. The one before a time stays as a space.
+    return made[index + 1] === undefined ? [] : [{ mark: ' ' }];
+  });
+}
+
 /** One end: what is filled in, what was typed of the part in hand, and the hidden input that sends it. */
 interface End {
   filled: Filled;
@@ -24,7 +41,8 @@ interface End {
 /**
  * `ir-segment-field`: a date, a time, or both, typed as separate parts that the brand draws (0179). Props: `field`, `name`,
  * `value`, `holds`, `range`, `end`, `endname`, `order`, `hourcycle`, `seconds`, `step`, `min`, `max`, `required`, `disabled`,
- * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`.
+ * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`, `separator`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`,
+ * and a `...placeholder` for each part.
  * Event: `change` with `{ value, end }`.
  *
  * Each part is a spin button of its own: Up and Down change it by one, Page Up and Page Down by more, Home and End go to its
@@ -33,7 +51,7 @@ interface End {
  * own kind, so a form, `required`, `min` and `max` work as with `date-field`.
  */
 export class IrSegmentField extends IrBlock {
-  static readonly observedAttributes = ['field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder'] as const;
 
   declare field: string;
   declare name: string;
@@ -94,7 +112,7 @@ export class IrSegmentField extends IrBlock {
     const cycle = this.getAttribute('hourcycle');
     this.#shape = { holds, seconds: this.flag('seconds'), twelve: cycle === '12' || (cycle !== '24' && holds !== 'date' && twelveHours(locale)) };
     this.paint(`ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
-    const built = [holds, two, this.#shape.seconds, this.#shape.twelve, locale, this.getAttribute('order') ?? ''].join(' ');
+    const built = [holds, two, this.#shape.seconds, this.#shape.twelve, locale, this.getAttribute('order') ?? '', this.getAttribute('separator') ?? ''].join(' ');
     if (built !== this.#built) this.#build(built, locale, two);
     const group = this.#group as HTMLElement;
     const given = [this.getAttribute('value'), this.getAttribute('end')];
@@ -132,9 +150,10 @@ export class IrSegmentField extends IrBlock {
     this.#given = [];
     const group = document.createElement('div');
     group.setAttribute('role', 'group');
+    group.dataset['irSegments'] = '';
     // A part is replaced by what is typed, so a caret in it would point at nothing.
     group.style.setProperty('caret-color', 'transparent');
-    const made: readonly Piece[] = layout(locale, this.#shape, this.getAttribute('order') ?? '');
+    const made: readonly Piece[] = separated(layout(locale, this.#shape, this.getAttribute('order') ?? ''), SEPARATORS[this.getAttribute('separator') ?? '']);
     this.#order = made.flatMap(one => ('part' in one ? [one.part] : []));
     const names = new Intl.DisplayNames(locale, { type: 'dateTimeField' });
     this.#ends = Array.from({ length: two ? 2 : 1 }, (_, which) => {
@@ -263,9 +282,17 @@ export class IrSegmentField extends IrBlock {
     this.pass(group, 'aria-describedby', [...notes].join(' '));
   }
 
+  /** The group and every part say the value is not valid, so it is heard on the part a person is in (0202). */
+  #mark(wrong: boolean): void {
+    for (const one of [this.#group, ...this.#all]) {
+      if (wrong) one?.setAttribute('aria-invalid', 'true');
+      else one?.removeAttribute('aria-invalid');
+    }
+  }
+
   #complain(message: string): void {
     this.setText(this.#problem as Node, message);
-    if (message !== '') this.#group?.setAttribute('aria-invalid', 'true');
+    if (message !== '') this.#mark(true);
     this.#tie();
   }
 
@@ -293,12 +320,13 @@ export class IrSegmentField extends IrBlock {
       const at = new Date(Date.UTC(2000, 0, 1, value === 1 ? 13 : 1));
       return value === undefined ? BLANK + BLANK : (new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(at).find(one => one.type === 'dayPeriod')?.value ?? '');
     }
-    if (value === undefined) return BLANK.repeat(part === 'year' ? 4 : 2);
+    if (value === undefined) return this.getAttribute(`${part}placeholder`) || BLANK.repeat(part === 'year' ? 4 : 2);
     return new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: part === 'year' ? 4 : 2 }).format(value);
   }
 
   #draw(): void {
     const off = this.flag('disabled');
+    this.pass(this.#group as HTMLElement, 'data-ir-off', off ? 'true' : null);
     const fixed = this.flag('readonly');
     const empty = this.getAttribute('emptylabel') ?? '';
     for (const end of this.#ends) {
@@ -336,7 +364,7 @@ export class IrSegmentField extends IrBlock {
     this.#told = now;
     if ((this.#problem?.textContent ?? '') !== '') {
       this.setText(this.#problem as Node, '');
-      this.#group?.removeAttribute('aria-invalid');
+      this.#mark(false);
       this.#tie();
     }
     this.raise('change', { value: valueOf(this.#ends[0]?.filled ?? {}, this.#shape), end: this.#ends[1] === undefined ? '' : valueOf(this.#ends[1].filled, this.#shape) });

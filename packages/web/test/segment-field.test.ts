@@ -59,3 +59,9 @@ describe('the field of parts (0179)', () => {
     expect(seen['fixed']).toEqual({ off: { sent: 'arrive=2026-12-07', disabled: 'true', editable: false, tied: true }, sent: 'arrive=2026-12-07', readonly: 'true', heard: [] });
   });
 });
+
+describe('separators, words for an empty part and an error (0202)', () => {
+  test('the chosen mark and words are drawn, and every part is marked as not valid', () => {
+    expect(seen['chosen']).toEqual({ shown: 'MM.DD.YYYY', wrong: ['true', 'true', 'true'] });
+  });
+});
