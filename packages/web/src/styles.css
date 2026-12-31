@@ -743,6 +743,10 @@
 
 /* Keyboard focus stays visible in every brand. It is drawn in the brand's own text colour. */
 @utility ir-focus {
+  /* A checkbox, a radio or a switch marked wrong, alone or by its set's error (0172). The error's words say it too. Before the focus ring, which wins. */
+  &[aria-invalid="true"]:where([type="checkbox"], [type="radio"]) {
+    outline: var(--tier-border-width) solid var(--color-danger);
+  }
   &:focus-visible {
     outline: var(--tier-border-width) solid var(--color-text);
     outline-offset: var(--space-1);
@@ -1044,6 +1048,10 @@ ir-checkbox > .ir\:justify-between {
     border-color: var(--chosen-line, var(--pick-line));
     padding: max(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px, 0px);
     font-weight: var(--chosen-weight, 700);
+  }
+  /* A card's own input is not drawn, so the card's edge says it is wrong. */
+  &:has([aria-invalid="true"]) {
+    border-color: var(--color-danger);
   }
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--tier-border-width) solid var(--color-text);
@@ -1681,47 +1689,29 @@ input[type='range'][data-ir-disabled] {
  * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
  * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
  */
-/* The box has the height, at any density, so the control in it fills it and asks for none of its own. */
-[data-ir-field-box] > input,
-[data-ir-field-box] > [data-ir-mid] > select {
+/* The box has the height, at any density, so the control in it (`data-ir-framed`) fills it and asks for none of its own. */
+[data-ir-framed]:not(textarea) {
   min-block-size: 0 !important;
 }
-[data-ir-field-box]:has(> :is(input, textarea):focus-visible, > [data-ir-mid] > select:focus-visible) {
+[data-ir-field-box]:has([data-ir-framed]:focus-visible) {
   border-color: var(--color-line-strong);
   outline: var(--tier-border-width) solid var(--color-text);
   outline-offset: var(--space-1);
 }
 
-[data-ir-field-box]:has(> :is(input, textarea)[aria-invalid='true'], > [data-ir-mid] > select[aria-invalid='true']) {
+[data-ir-field-box]:has([data-ir-framed][aria-invalid='true']) {
   border-color: var(--color-danger);
 }
 
-[data-ir-field-box]:has(> :is(input, textarea)[data-ir-disabled], > [data-ir-mid] > select[data-ir-disabled]) {
+[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
   border-style: dashed;
   border-color: var(--color-disabled);
   background-color: var(--color-surface);
 }
 
-[data-ir-field-box] > :is(input, textarea)[data-ir-disabled][aria-disabled='true'],
-[data-ir-field-box] > [data-ir-mid] > select[data-ir-disabled][aria-disabled='true'] {
+[data-ir-framed][aria-disabled='true'] {
   border: 0;
   background-color: transparent;
-}
-
-/*
- * What is marked as wrong and has no edge of its own, or one the field rules do not reach (0172): a checkbox, a radio or a
- * switch, alone or in a group with an error. The words of the error say it too, so colour is not the only sign.
- */
-:is(input[type='checkbox'], input[type='radio'])[aria-invalid='true'] {
-  border-color: var(--color-danger);
-
-  &:not(:focus-visible) {
-    outline: var(--tier-border-width, 1px) solid var(--color-danger);
-    outline-offset: 1px;
-  }
-}
-label:has(> input.ir\:sr-only[aria-invalid='true']) {
-  border-color: var(--color-danger);
 }
 
 /*

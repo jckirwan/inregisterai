@@ -92,6 +92,11 @@ export function moveKept(parent: Element, node: Element, before: Node | null = n
 /** What a press is for itself, in a field's box. Anywhere else in the box, a press is a press on the field. */
 const PRESSED = 'a, button, input, select, textarea, label, summary, [tabindex], [popover], [role]:not([role="img"], [role="presentation"])';
 
+/** Marks the control a box is drawn round, or what wraps it, for the stylesheet: `data-ir-framed`. */
+function framed(middle: HTMLElement | undefined, on: boolean): void {
+  (middle?.firstElementChild?.localName === 'select' ? middle.firstElementChild : middle)?.toggleAttribute('data-ir-framed', on);
+}
+
 /** The box of one field, made when something first stands at an end and kept. */
 export class FieldBox {
   readonly box = document.createElement('div');
@@ -121,6 +126,7 @@ export class FieldBox {
   frame(host: HTMLElement, middle: readonly HTMLElement[], step: string): void {
     const given = { start: held(host, 'start'), end: held(host, 'end') };
     const first = middle[0];
+    framed(first, true);
     if (this.box.parentElement !== host) host.insertBefore(this.box, first?.parentElement === host ? first : null);
     const { start, end } = this.#ends;
     if (start.parentElement !== this.box) this.box.prepend(start);
@@ -144,6 +150,7 @@ export class FieldBox {
   /** Takes the box away once nothing is left in either end, and puts the control back. */
   unframe(host: HTMLElement, middle: HTMLElement): void {
     if (this.box.parentElement !== host) return;
+    framed(middle, false);
     moveKept(host, middle, this.box);
     this.box.remove();
   }

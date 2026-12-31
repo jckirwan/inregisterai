@@ -198,6 +198,7 @@ export class IrTextField extends IrBlock {
     }
     const code = this.#code;
     if (input.parentElement !== code) {
+      input.setAttribute('data-ir-framed', '');
       code.replaceChildren(input);
       this.append(code);
     }
@@ -327,6 +328,7 @@ export class IrTextField extends IrBlock {
     else if (this.#code !== undefined) {
       this.#code.remove();
       this.#input.style.removeProperty('--ir-pitch');
+      if (!boxed) this.#input.removeAttribute('data-ir-framed');
     }
     // The box carries the edge, so the input in it takes none of the field's own look. Its classes for a face, a size, room
     // and density are added below and by the base, so only the frame is swapped, and only when it changes.

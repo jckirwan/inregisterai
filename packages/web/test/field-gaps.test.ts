@@ -165,7 +165,7 @@ describe('required and invalid', () => {
     await read(`window.set.after(block('field-error', { for: 'ways', text: 'Choose one' }))`);
     expect(await read<unknown>(marks)).toEqual(['true', 'true']);
     expect(await read<string>(`document.querySelector('fieldset').getAttribute('aria-describedby')`)).toBe('ways-error');
-    expect(await read<boolean>(`getComputedStyle(document.querySelectorAll('input')[1]).borderTopColor === getComputedStyle(document.querySelector('ir-field-error p')).color`)).toBe(true);
+    expect(await read<boolean>(`getComputedStyle(document.querySelectorAll('input')[1]).outlineColor === getComputedStyle(document.querySelector('ir-field-error p')).color`)).toBe(true);
     await read(`document.querySelector('ir-field-error').setAttribute('text', '')`);
     expect(await read<unknown>(marks)).toEqual([null, null]);
     expect(await read<unknown>(`[...document.querySelectorAll('input[type=radio], input[role=switch]')].map(one => one.required)`)).toEqual([true, true]);

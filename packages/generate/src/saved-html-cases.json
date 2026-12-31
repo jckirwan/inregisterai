@@ -2849,6 +2849,7 @@
       "aria-disabled": "plain",
       "class": "classes",
       "data-ir-disabled": "plain",
+      "data-ir-framed": "plain",
       "id": "id",
       "name": "words",
       "required": "plain"
@@ -3754,6 +3755,7 @@
       "aria-invalid": "plain",
       "class": "classes",
       "data-ir-disabled": "plain",
+      "data-ir-framed": "plain",
       "data-ir-readonly": "plain",
       "id": "id",
       "name": "words",
@@ -3858,6 +3860,7 @@
       "autocomplete": "plain",
       "class": "classes",
       "data-ir-disabled": "plain",
+      "data-ir-framed": "plain",
       "data-ir-readonly": "plain",
       "dir": "plain",
       "enterkeyhint": "plain",
