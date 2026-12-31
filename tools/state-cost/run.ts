@@ -36,7 +36,7 @@ import { piecesOf } from '../../packages/definition/src/pieces-of.ts';
 import { INDEX_KEY, pieceKey } from '../../packages/definition/src/pieces.ts';
 import { changedKey } from '../../packages/definition/src/plan.ts';
 import { listCost } from './list.ts';
-import type { ListBudget } from './list.ts';
+import type { ListBudget, LongBudget } from './list.ts';
 import { tableCost } from './table.ts';
 import type { TableBudget } from './table.ts';
 import { costDefinition, PARTS } from './page.ts';
@@ -48,7 +48,7 @@ const wide = args.includes('--wide');
 const json = args.includes('--json');
 const only = args.includes('--only') ? args[args.indexOf('--only') + 1] : undefined;
 const css = args.includes('--css') ? readFileSync(args[args.indexOf('--css') + 1] as string, 'utf8') : undefined;
-const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { steps: Record<string, Budget>; firstPaint: Budget; list: Record<string, ListBudget>; table: Record<string, TableBudget> };
+const budgets = JSON.parse(readFileSync(join(import.meta.dir, 'budgets.json'), 'utf8')) as { steps: Record<string, Budget>; firstPaint: Budget; list: Record<string, ListBudget>; long: LongBudget; table: Record<string, TableBudget> };
 const listLines: string[] = [];
 
 // 1. A stand-in registry: the /live protocol of the real one, and a way for the runner to push a value.
@@ -254,7 +254,7 @@ try {
   }
 
   if (!wide && (only === undefined || STEPS.every(step => !step.name.includes(only)) || only.startsWith('list'))) {
-    const list = await listCost(browser, budgets.list, only);
+    const list = await listCost(browser, budgets.list, only, budgets.long);
     failures.push(...list.failures);
     listLines.push(...list.lines);
   }

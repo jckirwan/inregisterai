@@ -479,6 +479,12 @@ export interface CompositionNode {
   readonly delay?: MotionDelay;
   /** With `when`: what the node draws stays on the page, out of sight and out of reach, so what was typed in it is kept (0201). */
   readonly keepmounted?: boolean;
+  /**
+   * With `each` and `key`: only the rows near what is seen are on the page (0213), with the first, the last, the focused and the
+   * chosen ones. `current` names the chosen key or keys, so a chosen row far away is mounted too. `words` is what typing looks
+   * for in a row; left out, the item's own words, its label or its name.
+   */
+  readonly window?: boolean | { readonly current?: unknown; readonly words?: unknown };
   /** Where focus goes first when a behaviour moves focus into something that holds this node (0201). */
   readonly focusfirst?: boolean;
   /**

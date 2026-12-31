@@ -19,6 +19,8 @@ import { keepScheme } from './part-scheme.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
 import { drawEarly } from '../blocks/early.ts';
+import { Strip, placeRow } from '../blocks/windowed.ts';
+import type { Rows } from '../blocks/windowed.ts';
 import { arrange } from './arrange.ts';
 import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
@@ -99,6 +101,8 @@ export interface Drawing {
   adoption?: Adoption | undefined;
   /** While a long page is drawn in steps: how far this step goes (0121). */
   steps?: Steps | undefined;
+  /** Some list on this page mounts only the rows near what is seen (0213), so what atoms hold is told where it stands. */
+  windowed?: boolean;
   /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
   leaving?: Node[] | undefined;
   /** Told what each node drew and the scope it was drawn in, once, as it is made. A server marks the page with it (issue 410). */
@@ -303,19 +307,43 @@ const NOTHING: Body = { nodes: () => [], update: () => undefined };
  */
 function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let items = new Map<string, Piece>();
+  // Long rows (0213): only the rows near what is seen are mounted. Nothing is made for a list that does not ask.
+  const strip = node.window === undefined || node.window === false ? undefined : new Strip(() => drawing.refresh?.());
+  if (strip !== undefined) drawing.windowed = true;
+  let known: { readonly list: unknown; readonly ids: readonly { base: string; id: string }[]; readonly at: ReadonlyMap<string, number> } | undefined;
   const draw = (at: CompositionNode, where: Scope): void => {
     const list = resolveValue(at.each, where);
-    const { each: _each, as: name = 'item', key, stagger, ...once } = at;
+    const { each: _each, as: name = 'item', key, stagger, window: asked, ...once } = at;
     const next = new Map<string, Piece>();
+    const all: readonly unknown[] = Array.isArray(list) ? list : [];
+    const scoped = (index: number): Scope => ({ ...where, vars: { ...where.vars, [name]: all[index] } });
     const counted = new Map<string, number>();
-    (Array.isArray(list) ? list : []).forEach((item: unknown, index: number) => {
-      const named: Scope = { ...where, vars: { ...where.vars, [name]: item } };
-      const found = key === undefined ? undefined : resolveValue(key, named);
+    const identify = (index: number): { base: string; id: string } => {
+      const found = key === undefined ? undefined : resolveValue(key, scoped(index));
       const base = typeof found === 'string' || typeof found === 'number' ? String(found) : `#${index}`;
       // Two items with the same key are still two items: the second is known by its key and how many came before it.
       const seen = counted.get(base) ?? 0;
       counted.set(base, seen + 1);
-      const id = seen === 0 ? base : `${base}~${seen}`;
+      return { base, id: seen === 0 ? base : `${base}~${seen}` };
+    };
+    let mounted: readonly number[] | undefined;
+    if (strip !== undefined) {
+      // Every key is read once for each list handed over, not on each drawing as a person scrolls.
+      if (known?.list !== list) {
+        const ids = all.map((_, index) => identify(index));
+        known = { list, ids, at: new Map(ids.map((one, index) => [one.id, index])) };
+        strip.forget();
+      }
+      const current = typeof asked === 'object' && asked.current !== undefined ? resolveValue(asked.current, where) : undefined;
+      const chosen = (Array.isArray(current) ? current : [current]).flatMap(one => {
+        const found = typeof one === 'string' || typeof one === 'number' ? known!.at.get(String(one)) : undefined;
+        return found === undefined ? [] : [found];
+      });
+      mounted = strip.pick(all.length, chosen);
+    }
+    (mounted ?? all.map((_, index) => index)).forEach(index => {
+      const named = scoped(index);
+      const { base, id } = known === undefined ? identify(index) : known.ids[index]!;
       // A part the list repeats is addressed by its item's key, so it keeps its ids when the list reorders (0053).
       const inner: Scope = { ...named, repeat: [...(where.repeat ?? []), base.startsWith('#') ? index : id] };
       const old = items.get(id);
@@ -329,11 +357,33 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       // A behaviour over the list knows each item by its key, so it can keep its ARIA true when the list changes (0053).
       if (key !== undefined) for (const one of piece.nodes()) itemKeys.set(one, id);
     });
-    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), at.leave);
+    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), strip === undefined ? at.leave : undefined);
     items = next;
+    if (strip !== undefined && mounted !== undefined) {
+      const words = typeof asked === 'object' ? asked.words : undefined;
+      const rows: Rows = {
+        count: all.length,
+        words: index => wordsOf(words === undefined ? all[index] : resolveValue(words, scoped(index))),
+        reveal(index) {
+          strip.asked = index;
+          drawing.refresh?.();
+          const found = items.get(known?.ids[index]?.id ?? '')?.nodes()[0];
+          return found instanceof HTMLElement ? found : undefined;
+        },
+      };
+      strip.hold(mounted.map(index => ({ index, nodes: items.get(known!.ids[index]!.id)?.nodes() ?? [] })), rows);
+    }
   };
   draw(node, scope);
   return { nodes: () => [...items.values()].flatMap(piece => piece.nodes()), update: draw };
+}
+
+/** The words typing looks for in a row: what the node says, or the item's own words, label or name. */
+function wordsOf(item: unknown): string {
+  if (typeof item === 'string' || typeof item === 'number') return String(item);
+  const named = item as { readonly label?: unknown; readonly name?: unknown } | null | undefined;
+  const found = named?.label ?? named?.name;
+  return typeof found === 'string' ? found : '';
 }
 
 /** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
@@ -624,11 +674,15 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
   handHeld(element, held);
+  const placeRows = (): void => {
+    if (drawing.windowed === true) for (const one of held) placeRow(one);
+  };
   placeHandle(node, [element], scope, drawing);
   addresses.set(element, addressOf(scope));
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
   if (adopted === undefined) drawEarly(element, drawing.language.id, drawing.language.locale);
+  placeRows();
   hear([element]);
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
@@ -658,6 +712,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
         drawing.leaving = outer;
         if (leaving !== undefined) takeOut(element, leaving);
       }
+      placeRows();
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);

@@ -143,7 +143,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       const table = controlIn(element, options.source());
       // By its name, not its class, so it works wherever the page is drawn.
       if (table.localName !== 'table') return [];
-      return [...(table as HTMLTableElement).rows].map(row => [...row.cells]);
+      return [...(table as HTMLTableElement).rows].filter(row => !row.hasAttribute('data-ir-gap')).map(row => [...row.cells]);
     },
     raise(event, detail = {}) {
       const send = (): Promise<boolean> | undefined => {

@@ -1,3 +1,4 @@
+import { Strip, rowAt } from './windowed.ts';
 import { isSafeAddress } from '../address.ts';
 import { IrBlock, reflect } from './base.ts';
 import { asData, byValue, chainOf, columnsOf, listIn, move, parse, rowsOfData, shown, tickStates, toggleTick, type Shown, type Tick, type TreeNode } from './data-tree-model.ts';
@@ -20,7 +21,7 @@ const QUIET = 'ir:text-ir-size-small ir:text-ir-muted';
  */
 export class IrDataTree extends IrBlock {
   static readonly observedAttributes = [
-    'label', 'items', 'data', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
+    'label', 'items', 'data', 'window', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'name', 'required', 'invalid', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
   ] as const;
@@ -53,6 +54,9 @@ export class IrDataTree extends IrBlock {
   #parts = new Map<string, HTMLElement>();
   /** The rows drawn, by value, and the columns, so what stays is not taken out: focus stays, and a link pressed still goes. */
   #rows = new Map<string, HTMLElement>();
+  /** Long rows (0213): which are mounted, and every one that is shown, mounted or not. */
+  #strip: Strip | undefined;
+  #shown: readonly Shown[] = [];
   #groups: HTMLElement[] = [];
   #id = '';
 
@@ -265,7 +269,17 @@ export class IrDataTree extends IrBlock {
     const states = this.#is('tick') ? tickStates(this.#roots, new Set(this.#ticked)) : undefined;
     const held = focusedIn(this);
     const had = held !== null && tree.contains(held as Node);
-    const made = flat.map(one => this.#keep(this.#row(one, states)));
+    // Columns stay whole: each is one branch's rows.
+    const long = this.#is('window') && !columns ? (this.#strip ??= new Strip(() => this.#draw())) : undefined;
+    let mounted: number[] | undefined;
+    if (long !== undefined) {
+      if (flat.length !== this.#shown.length) long.forget();
+      this.#shown = flat;
+      const chosen = new Set(this.#selected);
+      const at = flat.findIndex(one => one.node.value === this.#active);
+      mounted = long.pick(flat.length, flat.flatMap((one, index) => (chosen.has(one.node.value) || (at >= 0 && Math.abs(index - at) <= 12) ? [index] : [])));
+    }
+    const made = (mounted === undefined ? flat : mounted.map(index => flat[index]!)).map(one => this.#keep(this.#row(one, states)));
     this.#rows = new Map(made.map(row => [row.dataset['value'] ?? '', row]));
     if (columns) {
       let at = 0;
@@ -284,6 +298,22 @@ export class IrDataTree extends IrBlock {
     } else {
       tree.className = 'ir:flex ir:flex-col';
       this.#place(tree, made);
+    }
+    if (long !== undefined && mounted !== undefined) {
+      long.hold(mounted.map((index, at) => ({ index, nodes: [made[at]!] })), {
+        count: flat.length,
+        words: index => flat[index]?.node.label ?? '',
+        reveal: index => {
+          long.asked = index;
+          this.#draw();
+          return this.#rowOf(flat[index]?.node.value ?? '');
+        },
+      });
+      for (const row of made) {
+        const place = rowAt(row)!;
+        row.style.marginBlockStart = place.before > 0.5 ? `${Math.round(place.before)}px` : '';
+        row.style.marginBlockEnd = place.after > 0.5 ? `${Math.round(place.after)}px` : '';
+      }
     }
     tree.setAttribute('role', 'tree');
     tree.setAttribute('aria-labelledby', `${this.#id}-label`);
@@ -578,6 +608,12 @@ export class IrDataTree extends IrBlock {
     } else if (key === 'Escape' && this.#carried !== '') {
       this.#carried = '';
       this.#draw();
+    } else if (key.length === 1 && !typing && this.#is('window') && this.#says('layout') !== 'columns') {
+      const letter = key.toLocaleLowerCase();
+      const from = this.#shown.findIndex(one => one.node === node);
+      const found = [...this.#shown.slice(from + 1), ...this.#shown.slice(0, from)].find(one => one.node.label.toLocaleLowerCase().startsWith(letter));
+      if (found === undefined) return;
+      this.#go(found.node.value);
     } else if (key.length === 1 && !typing) {
       const letter = key.toLocaleLowerCase();
       const found = [...near.slice(at + 1), ...near.slice(0, at)].find(row => this.#all.get(row.dataset['value'] ?? '')?.label.toLocaleLowerCase().startsWith(letter));

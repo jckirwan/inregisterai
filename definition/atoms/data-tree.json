@@ -49,6 +49,10 @@
       "values": {},
       "description": "A JSON object, shown as a tree of its keys and values. Text of JSON works too."
     },
+    "window?": {
+      "type": "boolean",
+      "description": "Only the rows near what is seen are on the page, for a tree of thousands. Keys and typing still reach every row. Find in page finds only the rows on the page. Rows layout only. Give the tree a boxheight or let the page scroll."
+    },
     "layout?": {
       "enum": ["tree", "columns"],
       "description": "Rows one under another, or a column for each level. Tree, unless said."
