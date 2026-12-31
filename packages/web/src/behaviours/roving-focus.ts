@@ -3,15 +3,13 @@ import { choicesOf, text, type Behaviour, type Item } from './behaviour.ts';
 /**
  * `roving-focus`: the atom's items are one stop for the Tab key. The item whose key is `current` holds the stop (the first
  * when none is); the arrow keys move it, and focus with it, Home and End go to the ends, and the ends wrap unless `wrap` is
- * false. Page Up and Page Down move by ten. Left and Right turn round in a language read right to left. Each move raises `move` with the key and place.
+ * false. Left and Right turn round in a language read right to left. Each move raises `move` with the key and place.
  *
  * A disabled item is one of the items (the ARIA Authoring Practices, for menus, listboxes, tabs and toolbars), so a person
  * can reach it and hear why it is disabled. The block itself holds back only the keys that would act on it.
  *
  * When the item holding the stop goes from the list, the one now in its place takes it, and focus follows if it was there.
  */
-const PAGE = 10;
-
 export const behaviour: Behaviour = {
   name: 'roving-focus',
   attach(context) {
@@ -49,9 +47,6 @@ export const behaviour: Behaviour = {
         ArrowUp: down ? from - 1 : undefined,
         Home: 0,
         End: last,
-        // A page is ten items, and stops at the ends.
-        PageUp: Math.max(0, from - PAGE),
-        PageDown: Math.min(last, from + PAGE),
       };
       const wanted = steps[event.key];
       if (wanted === undefined) return;

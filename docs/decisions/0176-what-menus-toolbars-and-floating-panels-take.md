@@ -11,7 +11,7 @@ A rebuild of other kits' components could not draw a menu row with a shortcut, n
 
 - **A menu row** is still one button. It takes a `hint` at its far end, as quiet words or a key, and keeps a `tone` of its own. `arrowplace: end` puts a submenu's arrow at the far end. A menu may draw its ticks bare. The check holds the tone and the quiet words readable on the menu and on the row under a pointer.
 - **Resting** the mouse may open a submenu and, with one menu of a bar open, switch to another. It is asked for with `hover`. Press and the keys do all of it too.
-- **On focus** a menu may show its list, asked for with `openonfocus`. Tabs choose as focus moves, as before, and `pressonly` turns that off. Page Up and Page Down move ten items.
+- **On focus** a menu may show its list, asked for with `openonfocus`. Tabs choose as focus moves, as before, and `pressonly` turns that off.
 - **A toolbar** is a new behaviour, `toolbar-role`: one Tab stop over every control in it, those in nested rows too, with groups and separators a screen reader meets.
 - **A panel** may draw an arrow to what opened it, take its gap as a step of the space scale, and open beside where the mouse or finger was. A key opens it beside its button.
 - **Focus goes back** also when the panel is removed from the page, or its opener was drawn again.
