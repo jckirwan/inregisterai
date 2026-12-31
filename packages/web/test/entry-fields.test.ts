@@ -18,6 +18,14 @@ describe('words read and set out as a field is left (0193)', () => {
     expect(shape.complete(shape.read('soon'))).toBe(false);
   });
 
+  test('a day can be written in another named form and read back, and is sent the same', () => {
+    for (const [shows, display, words] of [['numeric', '', '05/01/2027'], ['date', 'long', '5 January 2027']] as const) {
+      const shape = dateShape('en-GB', shows, display);
+      expect(shape.write('2027-01-05')).toBe(words);
+      expect(shape.read(words)).toBe('2027-01-05');
+    }
+  });
+
   test('JSON is set out on lines with nothing but the space changed', () => {
     expect(layJson('{"a":12345678901234567890,"b":[],"c":"x, y"}')).toBe('{\n  "a": 12345678901234567890,\n  "b": [],\n  "c": "x, y"\n}');
     expect(layJson('{a:1}')).toBeUndefined();
