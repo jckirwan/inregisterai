@@ -20,7 +20,16 @@ export function waitingLink(host: HTMLElement, link: HTMLAnchorElement): void {
     else link.removeAttribute(name);
   }
   link.classList.toggle('ir:relative', on);
-  // The words stay in their place, so the link keeps its width, and are still read.
+  // The words stay in their place, so the link keeps its width, and are still read. A link with no icon holds its words as
+  // bare text, which cannot be hidden, so they are put in a span first.
+  if (on) {
+    for (const node of [...link.childNodes]) {
+      if (node.nodeType !== 3 || node.textContent === '') continue;
+      const span = link.ownerDocument.createElement('span');
+      node.replaceWith(span);
+      span.append(node);
+    }
+  }
   for (const part of link.children) if (!part.hasAttribute('data-ir-ring')) part.classList.toggle('ir:opacity-0', on);
   const ring = link.querySelector(':scope > [data-ir-ring]');
   if (!on) ring?.remove();

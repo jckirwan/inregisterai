@@ -31,9 +31,25 @@
       "description": "Draws the badge's edge dashed, such as for a draft. It is drawn at least as thick as the brand's rule, so a brand with no badge edge still shows the dashes."
     },
     "wash?": "scale:wash",
-    "outline?": "scale:edge"
+    "outline?": "scale:edge",
+    "tone?": "scale:tone",
+    "case?": {
+      "enum": ["none", "upper", "lower", "title"],
+      "description": "How the letters are drawn. The words stay as written for a screen reader."
+    },
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "A symbol drawn before the words, at the brand's badge icon size, by name from the brand's icon set. It is hidden from a screen reader."
+    }
   },
   "together": [
-    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." }
+    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
+    {
+      "if": "tone",
+      "refuses": "wash",
+      "why": "A tone colours the words and a wash brings its own words colour, so only one of them can."
+    },
+    { "if": "tone", "refuses": "fill", "why": "A fill brings its own words colour, so only one of them can." }
   ]
 }

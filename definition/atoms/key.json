@@ -6,5 +6,40 @@
   "aliases": ["kbd", "keyboard-key"],
   "targets": { "web": "../../packages/web/src/blocks/key.ts" },
   "control": "kbd",
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What is written on the key." } }
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "What is written on the key." } },
+  "props": {
+    "size?": "scale:size",
+    "face?": "scale:face",
+    "weight?": "scale:weight",
+    "tone?": "scale:tone",
+    "wash?": "scale:wash",
+    "washedge?": {
+      "type": "boolean",
+      "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
+    },
+    "round?": "scale:radius",
+    "edge?": {
+      "enum": ["line", "none"],
+      "description": "Whether the key has its raised edge. None, for a flat chip, needs a wash. Line is the default."
+    },
+    "icon?": {
+      "type": "string",
+      "format": "icon",
+      "description": "A symbol drawn before the words, by name from the brand's icon set."
+    },
+    "iconalone?": {
+      "type": "boolean",
+      "description": "With true and an icon, only the symbol shows. The words are what a screen reader says."
+    }
+  },
+  "together": [
+    {
+      "if": "tone",
+      "refuses": "wash",
+      "why": "A tone colours the words and a wash brings its own words colour, so only one of them can."
+    },
+    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
+    { "if": { "edge": "none" }, "needs": "wash", "why": "With no edge and no fill, nothing would mark the key." },
+    { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." }
+  ]
 }

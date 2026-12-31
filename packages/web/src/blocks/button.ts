@@ -62,6 +62,8 @@ const MOVES = ['up', 'down'] as const;
  * With `arrow` set to `none`, a button that opens a box draws no arrow after its words. With `arrowicon`, the arrow is that icon, by name from the assets registry, instead of the brand's down symbol.
  * With `hint`, quiet words stand at the far end, or a key with `hintlook: key`, such as a menu row's shortcut. With `arrowplace: end`
  * the arrow of a button that opens a box stands at the far end too.
+ * With an `image` in its `picture` slot the picture is the button, named by `label`. `current` says it is the chosen one
+ * (`aria-current`), marked as `currentmark` says. `waitingplace: beside` keeps the words while it waits, and `fullwidth` fills its place.
  * With `fieldheight` the button stands at the brand's field height, not its button height: a button drawn as a field, such as a select's trigger.
  * With `iconalone` and an icon, only the icon shows: the label stays as the name a screen reader says, and a button that opens
  * something draws no arrow.
@@ -79,7 +81,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'waitingplace', 'current', 'currentmark', 'fullwidth'] as const;
 
   declare label: string;
   declare value: string;
@@ -114,13 +116,29 @@ export class IrButton extends IrBlock {
   declare done: string;
   declare donelabel: string;
   declare round: string;
+  declare waitingplace: string;
+  declare current: string;
+  declare currentmark: string;
+  declare fullwidth: string;
 
   #button: HTMLButtonElement | undefined;
   #named = false;
   #words: HTMLSpanElement | undefined;
   #icon: HTMLElement | undefined;
   #badge: HTMLElement | undefined;
-  readonly #hold = new Hold(this, () => ({ button: this.#button, hide: [this.#words, this.#icon, this.#badge].filter((part): part is HTMLElement => part !== undefined) }));
+  /** What the page put in the picture slot, taken once. */
+  #pictures: ChildNode[] | undefined;
+  /** Whether this button set its own `aria-current`, so that it takes off only what it put on. */
+  #marked = false;
+  #guards = false;
+
+  /** What the page put inside the block. A button drawn on a server already holds its button: what is in it there is the page's. */
+  #given(): ChildNode[] {
+    const drawn = this.querySelector(':scope > button');
+    const from = drawn === null ? [...this.childNodes] : [...drawn.childNodes];
+    return from.filter(node => node instanceof Element && node.localName === 'ir-image');
+  }
+  readonly #hold = new Hold(this, () => ({ button: this.#button, beside: this.getAttribute('waitingplace') === 'beside', hide: [this.#words, this.#icon, this.#badge].filter((part): part is HTMLElement => part !== undefined) }));
 
   /** Holds the button until a run ends. A form calls this on its submit button while the form's action runs. */
   hold(run: Promise<unknown>): void {
@@ -191,10 +209,51 @@ export class IrButton extends IrBlock {
   protected override update(): void {
     this.#hold.outside(this.flag('waiting'));
     this.#draw();
+    this.#mark();
     this.#carry();
   }
 
+  /** A picture as the whole button: the button holds it and is named by its label, never by the picture. */
+  #drawPicture(pictures: readonly ChildNode[]): void {
+    this.paint('ir:inline-block ir:max-w-full');
+    delete this.dataset.irMissing;
+    const button = this.#control();
+    if (!this.#guards) {
+      this.#guards = true;
+      this.guardChildren(() => [this.#button]);
+    }
+    button.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
+    button.className = `ir:ir-focus ir:relative ir:block ir:max-w-full ir:min-h-ir-tap ir:min-w-ir-tap ir:cursor-pointer ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-transparent ir:p-0 ${this.looks(['round'])} ${this.flag('cover') ? 'ir:ir-cover' : ''}`.replace(/\s+/g, ' ').trim();
+    button.setAttribute('aria-label', spokenName(this, this.getAttribute('label') ?? ''));
+    describeBy(button, undefined);
+    this.#words = undefined;
+    this.#icon = undefined;
+    this.#badge = undefined;
+    this.#put(button, pictures);
+    this.#hold.paint();
+  }
+
+  /** `current` says this is the chosen one. Without it, what a behaviour set stays. */
+  #mark(): void {
+    const button = this.#button;
+    if (button === undefined) return;
+    if (this.flag('current')) {
+      button.setAttribute('aria-current', 'true');
+      this.#marked = true;
+    } else if (this.#marked) {
+      button.removeAttribute('aria-current');
+      this.#marked = false;
+    }
+    const mark = this.choice('currentmark', ['bar', 'line', 'fill', ''] as const, '') || (this.flag('current') ? 'bar' : '');
+    if (mark !== '') button.classList.add(`ir-current-${mark}`);
+  }
+
   #draw(): void {
+    this.#pictures ??= this.#given();
+    if (this.#pictures.length > 0) {
+      this.#drawPicture(this.#pictures);
+      return;
+    }
     const move = MOVES.find(one => one === this.getAttribute('move'));
     const iconName = move === undefined ? (this.getAttribute('icon') ?? '') : 'down';
     // An icon shown alone in a frame of its own (0066 audit): the frames the close button and the icon button had.
@@ -207,7 +266,8 @@ export class IrButton extends IrBlock {
     const opens = this.hasAttribute('data-ir-opens') || this.flag('expands');
     // A button that opens something hugs its words, unless it is given a width step: then it is that wide, never wider than its place.
     const wide = opens && !bare && this.scaleStep('maxwidth', '') !== '';
-    this.paint(`${wide ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
+    const full = this.flag('fullwidth');
+    this.paint(`${wide || full ? 'ir:block ir:w-full' : opens || bare ? 'ir:inline-block' : 'ir:block'} ${this.flag('nowrap') ? 'ir:shrink-0' : ''} ${this.space(['maxwidth'])}`);
     // The button is made once, with its listener, and kept: a redraw puts the same one back (0053).
     const control = this.#control();
     // Its words name it, and a count writes the name again below. One a server's HTML has goes too.
@@ -235,10 +295,10 @@ export class IrButton extends IrBlock {
     // With padded, a text button takes the room the brand's buttons have, so only its look is a link's.
     const plain = bare && !this.flag('padded');
     const room = plain && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : plain ? `${NAV_ITEM} ${compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
-    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize'])} ${this.letterCase()}`;
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize', 'round'])} ${this.letterCase()}`;
     // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
     const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));
-    control.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()}${emphasis === 'secondary' && this.flag('dashed') ? ' ir-edge-dashed' : ''} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
+    control.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || full || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()}${emphasis === 'secondary' && this.flag('dashed') ? ' ir-edge-dashed' : ''} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
     // With cover, an empty layer over the card it sits in presses it, as a link's does: the button is then no anchor of its own.
     if (this.flag('cover')) control.className = control.className.replace(' ir:relative ', ' ir:ir-cover ');
     // The words sit in a span of their own, so the spinner can take their place to the eye while they stay for a screen reader.

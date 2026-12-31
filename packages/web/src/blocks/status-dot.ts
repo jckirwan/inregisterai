@@ -9,17 +9,20 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
 };
 
 /**
- * `ir-status-dot`: a small mark for online, away or offline. Prop: `state`. Text slot: `label` (required).
+ * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `motion`. Text slot: `label` (required).
  *
  * The three marks differ in shape: a filled dot, a ring, and a ring with a bar through it. Colour is never the only sign.
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'motion'] as const;
 
   declare label: string;
   declare state: string;
   declare fill: string;
+  declare tone: string;
+  declare iconsize: string;
+  declare motion: string;
 
   protected override update(): void {
     const label = this.getAttribute('label') ?? '';
@@ -34,6 +37,15 @@ export class IrStatusDot extends IrBlock {
     dot.setAttribute('role', 'img');
     dot.setAttribute('aria-label', label);
     dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ir:rounded-full ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill'])}`;
+    // A step of the icon scale sizes the mark, and a tone colours it. A tone is held readable on the brand's surfaces.
+    const size = this.scaleStep('iconsize', '');
+    if (size !== '') {
+      dot.classList.remove('ir:size-ir-dot');
+      dot.classList.add(`ir-iconsize-${size}`);
+    }
+    const tone = this.scaleStep('tone', '');
+    if (tone !== '') dot.classList.add(`ir-tone-${tone}`, 'ir-dot-tone');
+    if (this.choice('motion', ['none', 'pulse'] as const, 'none') === 'pulse') dot.classList.add('ir-dot-pulse');
   }
 }
 
