@@ -366,7 +366,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         element.addEventListener(eventName, event => {
           if (drawing.failed === true) return;
           // What the page last handed this node may be out of date while a walk waits, so what reads it has the walk made first.
-          if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName))) drawing.catchUp?.();
+          if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName), current().scope.vars)) drawing.catchUp?.();
           const { node, scope } = current();
           const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
@@ -394,7 +394,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
           /** The page as it is when a step that waited acts, or nothing once the block or its page has gone (0134). */
           const byThen = (): Scope | undefined => {
             if (drawing.gone === true || !origin.isConnected || !stillOn(origin)) return undefined;
-            if (drawing.walks === 'asked' && readsHanded(written)) drawing.catchUp?.();
+            if (drawing.walks === 'asked' && readsHanded(written, scope.vars)) drawing.catchUp?.();
             return { ...current().scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
           };
           const now = (ref: OnRef): boolean =>
@@ -414,7 +414,8 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
 }
 
 /** Whether the steps of an event read anything but the event itself and the composition's own values, which are always as they are now. */
-const readsHanded = (written: OnSteps | undefined): boolean => written !== undefined && pathsIn(written, path => !path.startsWith('event.') && !path.startsWith('local.')).length > 0;
+const readsHanded = (written: OnSteps | undefined, vars: Scope['vars']): boolean =>
+  written !== undefined && pathsIn(written, path => Object.hasOwn(vars, path.split('.')[0] ?? '') || (!path.startsWith('event.') && !path.startsWith('local.'))).length > 0;
 
 /** Does an event carry a list, such as everything ticked in a group? */
 const carriesMany = (event: unknown): boolean => typeof event === 'object' && event !== null && Object.values(event).some(Array.isArray);
