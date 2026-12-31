@@ -30,6 +30,7 @@ import { renameReservedPrivateNames } from './private-names.ts';
 import { readme } from './readme.ts';
 import { copyRecipes } from './recipes.ts';
 import { keepTopLevelNamesApart } from './top-level-names.ts';
+import { noTestKey } from './no-test-key.ts';
 import { workerStandIns } from './worker-stand-ins.ts';
 
 const ROOT = resolve(import.meta.dir, '..', '..', '..');
@@ -165,7 +166,7 @@ writeFileSync(
     '',
   ].join('\n'),
 );
-const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true });
+const server = await Bun.build({ entrypoints: [join(entryDir, 'server.ts')], outdir: join(out, 'web'), naming: 'server.js', target: 'node', format: 'esm', minify: true, plugins: [noTestKey] });
 if (!server.success) throw new AggregateError(server.logs, 'The server drawer did not build.');
 
 // 2b1. The worker of `web/editor.js`, for a browser: the drawer of `web/server.js` with the same server document. What that document asks
@@ -181,7 +182,7 @@ writeFileSync(
     '',
   ].join('\n'),
 );
-const blockWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-block-worker.ts')], outdir: join(out, 'web'), naming: 'draw-block-worker.js', target: 'browser', format: 'esm', minify: true, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [workerStandIns] });
+const blockWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-block-worker.ts')], outdir: join(out, 'web'), naming: 'draw-block-worker.js', target: 'browser', format: 'esm', minify: true, define: { 'process.env.NODE_ENV': '"production"' }, plugins: [workerStandIns, noTestKey] });
 if (!blockWorker.success) throw new AggregateError(blockWorker.logs, 'The worker that draws blocks did not build.');
 
 // 2a0. The gateway's entry file (0060), built below in 2c2 and given types with the others. The registry's own mode (`only`: every
@@ -216,7 +217,7 @@ for (const [format, naming] of [['esm', 'react.js'], ['cjs', 'react.cjs']] as co
 // 2b2. The same runtime as CommonJS, for tools that cannot load an ES module (Jest by default). Each file is one piece with
 //      no splitting, so a block's code is in it once. The ES module build above stays the one a bundler should use.
 for (const [entry, target] of [['core.ts', 'browser'], ['index.ts', 'browser'], ['server.ts', 'node'], ['mui.ts', 'browser']] as const) {
-  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true, define: KEEP_MODE });
+  const built = await Bun.build({ entrypoints: [join(entryDir, entry)], outdir: join(out, 'web'), naming: entry.replace(/\.ts$/, '.cjs'), target, format: 'cjs', minify: true, define: KEEP_MODE, plugins: [noTestKey] });
   if (!built.success) throw new AggregateError(built.logs, `The CommonJS build of ${entry} did not build.`);
 }
 
@@ -300,7 +301,7 @@ writeFileSync(
     '',
   ].join('\n'),
 );
-const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true });
+const drawWorker = await Bun.build({ entrypoints: [join(entryDir, 'draw-worker.ts')], outdir: join(out, 'web'), naming: 'draw-worker.js', target: 'node', format: 'esm', minify: true, plugins: [noTestKey] });
 if (!drawWorker.success) throw new AggregateError(drawWorker.logs, 'The drawing process did not build.');
 
 // 2c2. The gateway (0060), for a site's own server: `web/gateway.js` and `web/gateway.cjs`, for Node only. It holds a visitor's
@@ -376,6 +377,7 @@ const cli = await Bun.build({
   target: 'node',
   format: 'esm',
   banner: '#!/usr/bin/env node',
+  plugins: [noTestKey],
 });
 if (!cli.success) throw new AggregateError(cli.logs, 'The command line tool did not build.');
 
