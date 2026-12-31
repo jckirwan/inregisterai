@@ -125,6 +125,14 @@
 --chosen-text: #111A34;
 --chosen-line: #111A34;
 --chosen-weight: 600;
+  --day-picked-surface: #111A34;
+  --day-picked-text: #FDFDFE;
+  --day-picked-line: #111A34;
+  --day-range-surface: #EEF0F6;
+  --day-weekend-surface: #F4F5F9;
+  --day-today-line: #111A34;
+  --day-size: 40px;
+  --day-radius: 12px;
 --toggle-surface: #FDFDFE;
 --reason-place: beside;
 --required-mark: asterisk;

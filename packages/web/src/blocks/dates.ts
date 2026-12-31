@@ -140,12 +140,24 @@ export function firstWeekday(language: string): number {
   return ((locale.getWeekInfo?.() ?? locale.weekInfo)?.firstDay ?? 1) % 7;
 }
 
-/** The seven days of the week in order, short to see and long to hear. */
-export function weekdays(language: string): readonly { readonly short: string; readonly long: string }[] {
-  const first = firstWeekday(language);
+/** The seven days of the week in order from `first`, short or one letter to see, and long to hear. */
+export function weekdays(language: string, first = firstWeekday(language), form: 'short' | 'narrow' = 'short'): readonly { readonly short: string; readonly long: string; readonly day: number }[] {
   return Array.from({ length: 7 }, (_, index) => {
+    const number = (first + index) % 7;
     // 2 January 2000 was a Sunday.
-    const day = utc(2000, 1, 2 + ((first + index) % 7));
-    return { short: format(language, { weekday: 'short' }).format(day), long: format(language, { weekday: 'long' }).format(day) };
+    const day = utc(2000, 1, 2 + number);
+    return { short: format(language, { weekday: form }).format(day), long: format(language, { weekday: 'long' }).format(day), day: number };
   });
+}
+
+/** The days of the weekend for the language and its region, from 0 for Sunday. A browser that cannot say gives Saturday and Sunday. */
+export function weekendDays(language: string): readonly number[] {
+  const locale = new Intl.Locale(language) as Intl.Locale & { getWeekInfo?: () => { weekend?: number[] }; weekInfo?: { weekend?: number[] } };
+  return ((locale.getWeekInfo?.() ?? locale.weekInfo)?.weekend ?? [6, 7]).map(day => day % 7);
+}
+
+/** A day's week number in ISO 8601: a week starts on Monday and belongs to the year its Thursday is in. */
+export function isoWeek(day: string): number {
+  const thursday = addDays(day, 3 - ((weekdayOf(day) + 6) % 7));
+  return Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1;
 }

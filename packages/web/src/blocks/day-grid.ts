@@ -1,13 +1,27 @@
 import { IrBlock, reflect } from './base.ts';
-import { addDays, addMonths, dayNumber, firstRefused, firstWeekday, fullDay, held, monthAndYear, monthOf, readDay, readMonth, readUnavailable, today, weekdayOf, weekdays, type Unavailable } from './dates.ts';
+import { addDays, addMonths, dayNumber, firstRefused, firstWeekday, fullDay, held, isoWeek, monthAndYear, monthOf, readDay, readMonth, readUnavailable, today, weekdayOf, weekdays, weekendDays, type Unavailable } from './dates.ts';
 
 const ROWS = 6;
 const DAYS = 7;
 
+/** The days a week may start on, by name, from 0 for Sunday. */
+const STARTS = ['sunday', 'monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'] as const;
+
+/** One month's table, made once: its heads, its cells a week at a time, and the week numbers where they are asked for. */
+interface Month {
+  readonly table: HTMLTableElement;
+  readonly caption: HTMLTableCaptionElement | undefined;
+  readonly corner: HTMLTableCellElement | undefined;
+  readonly heads: readonly HTMLTableCellElement[];
+  readonly cells: readonly HTMLTableCellElement[];
+  readonly weeks: readonly HTMLTableCellElement[];
+}
+
 /**
- * `ir-day-grid`: the days of one month, to pick one day or a first and a last (0086). Props: `month`, `pick`, `start`, `end`,
- * `min`, `max`, `unavailable`, `tap`. Text slots: `startprompt`, `endprompt`. Events: `change` with `{ start, end }`, and `month`
- * with `{ month, previous, next }`.
+ * `ir-day-grid`: the days of a month, to pick one day, a first and a last, or several (0086, 0179). Props: `month`, `pick`,
+ * `start`, `end`, `days`, `min`, `max`, `unavailable`, `tap`, `firstday`, `weekdaynames`, `outside`, `weekends`, `weeknumbers`,
+ * `months`, `disabled`, `readonly`. Text slots: `startprompt`, `endprompt`, `weekheading`, `reason`. Events: `change` with
+ * `{ start, end }`, or `{ days }` with several, and `month` with `{ month, previous, next, year, monthofyear }`.
  *
  * It is the date grid of the ARIA Authoring Practices: a real `<table>` that says it is a grid, named by its month, and one
  * stop for the Tab key. The arrow keys move by a day and a week, Home and End to the ends of the week, Page Up and Page Down
@@ -21,7 +35,7 @@ const DAYS = 7;
  * The cells are made once and written again, so focus and a pointer stay where they are as the month changes.
  */
 export class IrDayGrid extends IrBlock {
-  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'min', 'max', 'unavailable', 'tap', 'startprompt', 'endprompt'] as const;
+  static readonly observedAttributes = ['month', 'pick', 'start', 'end', 'days', 'min', 'max', 'unavailable', 'tap', 'firstday', 'weekdaynames', 'outside', 'weekends', 'weeknumbers', 'months', 'disabled', 'readonly', 'reason', 'startprompt', 'endprompt', 'weekheading'] as const;
 
   /**
    * Words the days a server drew in a calendar before it wakes, in a turn of its own (0147). Nothing is written: they are kept with every
@@ -48,14 +62,20 @@ export class IrDayGrid extends IrBlock {
   declare max: string;
 
   #unavailable: unknown;
-  #table: HTMLTableElement | undefined;
+  #days: unknown;
+  /** The days picked, with several. */
+  #several: readonly string[] = [];
+  /** The first month shown. */
+  #from = '';
+  #shape = '';
+  #row: HTMLElement | undefined;
+  #months: readonly Month[] = [];
   #cells: readonly HTMLTableCellElement[] = [];
-  #heads: readonly HTMLTableCellElement[] = [];
   #prompt: HTMLElement | undefined;
   #why: HTMLElement | undefined;
 
   /** What the page last gave, so a pick is kept until the page gives something new. */
-  #given: { readonly start: string; readonly end: string; readonly month: string } | undefined;
+  #given: { readonly start: string; readonly end: string; readonly month: string; readonly days: string } | undefined;
   #first = '';
   #last = '';
   /** The end of a range picked so far, while the other is waited for. */
@@ -84,8 +104,40 @@ export class IrDayGrid extends IrBlock {
     if (this.isConnected) this.update();
   }
 
+  /** The days picked with several, as a list, or as JSON in the attribute. */
+  get days(): unknown {
+    if (this.#days !== undefined) return this.#days;
+    const raw = this.getAttribute('days');
+    if (raw === null || raw.trim() === '') return undefined;
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      console.warn('InRegisterAi: the days attribute of day-grid is not JSON. No day is picked.');
+      return undefined;
+    }
+  }
+
+  set days(next: unknown) {
+    this.#days = next;
+    if (this.isConnected) this.update();
+  }
+
+  get #pick(): 'one' | 'range' | 'several' {
+    return this.choice('pick', ['one', 'range', 'several'] as const, 'one');
+  }
+
   get #range(): boolean {
-    return this.choice('pick', ['one', 'range'] as const, 'one') === 'range';
+    return this.#pick === 'range';
+  }
+
+  get #count(): number {
+    return this.getAttribute('months') === '2' ? 2 : 1;
+  }
+
+  /** The day a week starts on: the page's, or else the language's. */
+  get #start(): number {
+    const named = STARTS.indexOf(this.getAttribute('firstday') as (typeof STARTS)[number]);
+    return named < 0 ? firstWeekday(this.locale()) : named;
   }
 
   get #least(): string {
@@ -103,7 +155,9 @@ export class IrDayGrid extends IrBlock {
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
     this.#make();
-    const now = { start: readDay(this.getAttribute('start')), end: readDay(this.getAttribute('end')), month: readMonth(this.getAttribute('month')) };
+    const given = this.days;
+    const days = Array.isArray(given) ? given.map(readDay).filter(day => day !== '').sort() : [];
+    const now = { start: readDay(this.getAttribute('start')), end: readDay(this.getAttribute('end')), month: readMonth(this.getAttribute('month')), days: days.join(' ') };
     const before = this.#given;
     this.#given = now;
     if (before === undefined || before.start !== now.start || before.end !== now.end) {
@@ -113,48 +167,104 @@ export class IrDayGrid extends IrBlock {
       this.#anchor = '';
       if (before === undefined || moved) this.#day = this.#first;
     }
+    if (before === undefined || before.days !== now.days) {
+      this.#several = days;
+      if (this.#day === '') this.#day = days[0] ?? '';
+    }
     if (this.#day === '') this.#day = today();
     // The month moves the stop with it, to the same date of that month.
-    if (now.month !== '' && now.month !== before?.month && now.month !== monthOf(this.#day)) {
-      const day = addMonths(`${now.month}-01`, 0);
-      this.#day = addDays(day, Math.min(Number(this.#day.slice(8)), Number(addDays(addMonths(day, 1), -1).slice(8))) - 1);
+    if (now.month !== '' && now.month !== before?.month && now.month !== this.#from) {
+      this.#from = now.month;
+      if (!this.#shows(this.#day)) {
+        const day = `${now.month}-01`;
+        this.#day = addDays(day, Math.min(Number(this.#day.slice(8)), Number(addDays(addMonths(day, 1), -1).slice(8))) - 1);
+      }
     }
     this.#day = this.#hold(this.#day);
     this.#draw();
     // Put on the page once it is written, so the browser hears of one new table and not of each cell's every name.
-    if (this.#table?.parentElement !== this) this.replaceChildren(this.#table as HTMLElement, this.#prompt as HTMLElement, this.#why as HTMLElement);
+    if (this.#row?.parentElement !== this) this.replaceChildren(this.#row as HTMLElement, this.#prompt as HTMLElement, this.#why as HTMLElement);
+    // Why the grid is off is written by the base after this draw, and is tied to each month then.
+    if (this.flag('disabled')) queueMicrotask(() => this.#tie());
+    else this.#tie();
+  }
+
+  #tie(): void {
+    const note = this.querySelector(':scope > [data-ir-reason]');
+    for (const { table } of this.#months) this.pass(table, 'aria-describedby', note?.id);
+  }
+
+  /** Whether a day's month is one of those shown. */
+  #shows(day: string): boolean {
+    const month = monthOf(day);
+    return month >= this.#from && month <= monthOf(addMonths(`${this.#from}-01`, this.#count - 1));
   }
 
   #make(): void {
-    if (this.#table !== undefined) return;
+    if (this.#prompt === undefined) {
+      const row = document.createElement('div');
+      row.className = 'ir:flex ir:flex-wrap ir:items-start ir:gap-ir-4';
+      const prompt = document.createElement('div');
+      // Said when it changes, so a person who cannot see the grid knows the first day was taken and the last is wanted.
+      prompt.setAttribute('role', 'status');
+      const why = document.createElement('div');
+      for (const line of [prompt, why]) line.className = 'ir:pt-ir-1 ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted ir:empty:hidden';
+      this.#row = row;
+      this.#prompt = prompt;
+      this.#why = why;
+    }
+    // A table is made once, and again only where its shape changes: how many months, and whether weeks are numbered.
+    const shape = `${this.#count} ${this.flag('weeknumbers')}`;
+    if (shape === this.#shape) return;
+    this.#shape = shape;
+    this.#months = Array.from({ length: this.#count }, () => this.#month(this.flag('weeknumbers'), this.#count > 1));
+    this.#cells = this.#months.flatMap(one => one.cells);
+    this.#row?.replaceChildren(...this.#months.map(one => one.table));
+  }
+
+  #month(numbered: boolean, captioned: boolean): Month {
     const table = document.createElement('table');
     table.className = 'ir:ir-days ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
     table.setAttribute('role', 'grid');
+    // Two months side by side each say which they are, to the eye. The table's name says it to a screen reader.
+    const caption = captioned ? document.createElement('caption') : undefined;
+    if (caption !== undefined) {
+      caption.setAttribute('aria-hidden', 'true');
+      caption.className = 'ir:pb-ir-1 ir:text-ir-size-small';
+      table.append(caption);
+    }
     const row = (): HTMLTableRowElement => document.createElement('tr');
     const head = document.createElement('thead');
     const names = row();
-    this.#heads = Array.from({ length: DAYS }, () => {
-      const cell = document.createElement('th');
-      cell.scope = 'col';
-      cell.className = 'ir:text-ir-size-small ir:text-ir-muted';
-      return cell;
-    });
-    names.append(...this.#heads);
+    const cell = (scope: 'col' | 'row'): HTMLTableCellElement => {
+      const made = document.createElement('th');
+      made.scope = scope;
+      made.className = 'ir:text-ir-size-small ir:text-ir-muted';
+      return made;
+    };
+    const corner = numbered ? cell('col') : undefined;
+    const heads = Array.from({ length: DAYS }, () => cell('col'));
+    names.append(...(corner === undefined ? [] : [corner]), ...heads);
     head.append(names);
     const body = document.createElement('tbody');
     const cells: HTMLTableCellElement[] = [];
+    const weeks: HTMLTableCellElement[] = [];
     for (let week = 0; week < ROWS; week += 1) {
       const line = row();
+      if (numbered) {
+        const number = cell('row');
+        weeks.push(number);
+        line.append(number);
+      }
       for (let index = 0; index < DAYS; index += 1) {
-        const cell = document.createElement('td');
-        cell.setAttribute('role', 'gridcell');
-        cell.className = 'ir:ir-focus-inset';
-        cells.push(cell);
-        line.append(cell);
+        const day = document.createElement('td');
+        day.setAttribute('role', 'gridcell');
+        day.className = 'ir:ir-focus-inset';
+        cells.push(day);
+        line.append(day);
       }
       body.append(line);
     }
-    this.#cells = cells;
     table.append(head, body);
     table.addEventListener('keydown', event => this.#onKey(event));
     table.addEventListener('click', event => {
@@ -172,14 +282,7 @@ export class IrDayGrid extends IrBlock {
       this.#over = '';
       this.#draw();
     });
-    const prompt = document.createElement('div');
-    // Said when it changes, so a person who cannot see the grid knows the first day was taken and the last is wanted.
-    prompt.setAttribute('role', 'status');
-    const why = document.createElement('div');
-    for (const line of [prompt, why]) line.className = 'ir:pt-ir-1 ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted ir:empty:hidden';
-    this.#table = table;
-    this.#prompt = prompt;
-    this.#why = why;
+    return { table, caption, corner, heads, cells, weeks };
   }
 
   /** The day a press or a key fell on, or nothing for a head, an empty cell or a day out of reach. */
@@ -193,65 +296,97 @@ export class IrDayGrid extends IrBlock {
   }
 
   #draw(): void {
-    const table = this.#table;
-    if (table === undefined) return;
+    if (this.#months.length === 0) return;
     const language = this.locale();
-    const month = monthOf(this.#day);
+    const count = this.#count;
+    // The months shown follow the day that holds the stop: it is never off the screen.
+    const at = monthOf(this.#day);
+    if (this.#from === '' || at < this.#from) this.#from = at;
+    else if (!this.#shows(this.#day)) this.#from = monthOf(addMonths(`${at}-01`, 1 - count));
     const refused = this.#refused();
     const now = today();
     const pass = (element: Element, name: string, value: string | undefined): void => this.pass(element, name, value);
-    pass(table, 'aria-label', monthAndYear(language, month));
-    pass(table, 'aria-multiselectable', this.#range ? 'true' : undefined);
-    weekdays(language).forEach(({ short, long }, index) => {
-      const head = this.#heads[index];
-      if (head === undefined) return;
-      pass(head, 'abbr', long);
-      pass(head, 'aria-label', long);
-      this.setText(head, short);
-    });
+    const several = this.#pick === 'several';
+    const off = this.flag('disabled');
+    const fixed = this.flag('readonly');
+    const outside = this.flag('outside');
+    const weekend = this.flag('weekends') ? weekendDays(language) : [];
+    const first = this.#start;
+    const names = weekdays(language, first, this.choice('weekdaynames', ['short', 'narrow'] as const, 'short'));
     // While the other end is waited for, the range is drawn as far as the pointer, or else the stop, so it is seen before it is picked.
-    const reach = this.#anchor === '' ? '' : this.#over || this.#day;
-    const [first, last] = this.#anchor === '' ? [this.#first, this.#last || this.#first] : [this.#anchor, reach].sort() as [string, string];
-    const start = `${month}-01`;
-    const skipped = (weekdayOf(start) - firstWeekday(language) + DAYS) % DAYS;
-    this.#cells.forEach((cell, index) => {
-      const day = addDays(start, index - skipped);
-      const inside = monthOf(day) === month;
-      if (index % DAYS === 0) {
-        // A row with no day of the month keeps its height, so the grid is as tall in every month, and is not read out.
-        const empty = !inside && index > skipped;
-        pass(cell.parentElement as Element, 'aria-hidden', empty ? 'true' : undefined);
+    const reaching = this.#anchor === '' ? '' : this.#over || this.#day;
+    const [from, to] = this.#anchor === '' ? [this.#first, this.#last || this.#first] : ([this.#anchor, reaching].sort() as [string, string]);
+    this.#months.forEach((shown, which) => {
+      const month = monthOf(addMonths(`${this.#from}-01`, which));
+      const { table } = shown;
+      const name = monthAndYear(language, month);
+      pass(table, 'aria-label', name);
+      if (shown.caption !== undefined) this.setText(shown.caption, name);
+      pass(table, 'aria-multiselectable', this.#range || several ? 'true' : undefined);
+      pass(table, 'aria-disabled', off ? 'true' : undefined);
+      pass(table, 'aria-readonly', fixed ? 'true' : undefined);
+      if (shown.corner !== undefined) {
+        const word = this.getAttribute('weekheading') ?? '';
+        pass(shown.corner, 'aria-label', word);
+        pass(shown.corner, 'abbr', word);
       }
-      if (!inside) {
-        for (const name of ['data-ir-day', 'data-ir-pick', 'data-ir-off', 'aria-label', 'aria-selected', 'aria-current', 'aria-disabled', 'tabindex']) pass(cell, name, undefined);
-        this.setText(cell, '');
-        return;
-      }
-      const reach = this.#hold(day) === day;
-      const why = reach ? firstRefused(day, day, refused)?.reason : undefined;
-      const picked = first !== '' && day >= first && day <= last;
-      const chosen = this.#anchor === '' ? picked : day === this.#anchor;
-      pass(cell, 'data-ir-day', day);
-      pass(cell, 'data-ir-pick', !picked ? undefined : first === last ? 'only' : day === first ? 'first' : day === last ? 'last' : 'between');
-      pass(cell, 'data-ir-off', !reach ? 'outside' : why === undefined ? undefined : 'refused');
-      pass(cell, 'aria-label', why === undefined ? fullDay(language, day) : `${fullDay(language, day)}, ${why}`);
-      pass(cell, 'aria-selected', String(chosen));
-      pass(cell, 'aria-current', day === now ? 'date' : undefined);
-      pass(cell, 'aria-disabled', reach && why === undefined ? undefined : 'true');
-      // A day out of reach is never the stop, so nothing has to say why. A refused day is, and says it.
-      pass(cell, 'tabindex', !reach ? undefined : day === this.#day ? '0' : '-1');
-      this.setText(cell, dayNumber(language, day));
+      names.forEach(({ short, long, day }, index) => {
+        const head = shown.heads[index];
+        if (head === undefined) return;
+        pass(head, 'abbr', long);
+        pass(head, 'aria-label', long);
+        pass(head, 'data-ir-weekend', weekend.includes(day) ? 'true' : undefined);
+        this.setText(head, short);
+      });
+      const start = `${month}-01`;
+      const skipped = (weekdayOf(start) - first + DAYS) % DAYS;
+      shown.cells.forEach((cell, index) => {
+        const day = addDays(start, index - skipped);
+        const inside = monthOf(day) === month;
+        // Days of the months either side are drawn when asked for, and with two months only at the outer ends, so none shows twice.
+        const drawn = inside || (outside && (index < skipped ? which === 0 : which === count - 1));
+        if (index % DAYS === 0) {
+          // A row with no day of the month keeps its height, so the grid is as tall in every month, and is not read out.
+          const empty = !inside && index > skipped && !drawn;
+          pass(cell.parentElement as Element, 'aria-hidden', empty ? 'true' : undefined);
+          const number = shown.weeks[index / DAYS];
+          // The week is numbered by its Thursday, which every row of seven days has one of.
+          if (number !== undefined) this.setText(number, empty ? '' : String(isoWeek(addDays(day, (4 - first + DAYS) % DAYS))));
+        }
+        if (!drawn) {
+          for (const name of ['data-ir-day', 'data-ir-pick', 'data-ir-off', 'data-ir-out', 'data-ir-weekend', 'aria-label', 'aria-selected', 'aria-current', 'aria-disabled', 'tabindex']) pass(cell, name, undefined);
+          this.setText(cell, '');
+          return;
+        }
+        const reach = this.#hold(day) === day;
+        const why = reach ? firstRefused(day, day, refused)?.reason : undefined;
+        const picked = several ? this.#several.includes(day) : from !== '' && day >= from && day <= to;
+        const chosen = !several && this.#anchor !== '' ? day === this.#anchor : picked;
+        pass(cell, 'data-ir-day', day);
+        pass(cell, 'data-ir-pick', !picked ? undefined : several || from === to ? 'only' : day === from ? 'first' : day === to ? 'last' : 'between');
+        pass(cell, 'data-ir-off', !reach || off ? 'outside' : why === undefined ? undefined : 'refused');
+        pass(cell, 'data-ir-out', inside ? undefined : 'true');
+        pass(cell, 'data-ir-weekend', weekend.includes(weekdayOf(day)) ? 'true' : undefined);
+        pass(cell, 'aria-label', why === undefined ? fullDay(language, day) : `${fullDay(language, day)}, ${why}`);
+        pass(cell, 'aria-selected', String(chosen));
+        pass(cell, 'aria-current', day === now ? 'date' : undefined);
+        pass(cell, 'aria-disabled', !off && reach && why === undefined ? undefined : 'true');
+        // A day out of reach is never the stop, so nothing has to say why. A refused day is, and says it.
+        pass(cell, 'tabindex', !reach ? undefined : day === this.#day ? '0' : '-1');
+        this.setText(cell, dayNumber(language, day));
+      });
     });
-    this.setText(this.#prompt as Node, !this.#range ? '' : (this.getAttribute(this.#anchor === '' ? 'startprompt' : 'endprompt') ?? ''));
+    this.setText(this.#prompt as Node, !this.#range || off || fixed ? '' : (this.getAttribute(this.#anchor === '' ? 'startprompt' : 'endprompt') ?? ''));
     this.setText(this.#why as Node, firstRefused(this.#day, this.#day, refused)?.reason ?? '');
-    this.#tell(month);
+    this.#tell(this.#from);
   }
 
   /** Says which month is shown, and the ones either side that hold a day in reach, once it is on the page and each time it changes. */
   #tell(month: string): void {
     const before = addDays(`${month}-01`, -1);
-    const after = addMonths(`${month}-01`, 1);
-    const detail = { month, previous: this.#hold(before) === before ? monthOf(before) : '', next: this.#hold(after) === after ? monthOf(after) : '' };
+    // The next month is one on, and is offered while the month after the last one shown has a day in reach.
+    const after = addMonths(`${month}-01`, this.#count);
+    const detail = { month, previous: this.#hold(before) === before ? monthOf(before) : '', next: this.#hold(after) === after ? monthOf(addMonths(`${month}-01`, 1)) : '', year: month.slice(0, 4), monthofyear: month.slice(5) };
     const said = Object.values(detail).join(' ');
     if (said === this.#told) return;
     this.#told = said;
@@ -274,7 +409,7 @@ export class IrDayGrid extends IrBlock {
     const day = this.#dayAt(event.target);
     if (day === '') return;
     const forward = getComputedStyle(this).direction === 'rtl' ? -1 : 1;
-    const inWeek = (weekdayOf(day) - firstWeekday(this.locale()) + DAYS) % DAYS;
+    const inWeek = (weekdayOf(day) - this.#start + DAYS) % DAYS;
     const months = event.shiftKey ? 12 : 1;
     const moves: Readonly<Record<string, () => string>> = {
       ArrowRight: () => addDays(day, forward),
@@ -299,7 +434,14 @@ export class IrDayGrid extends IrBlock {
 
   #press(day: string): void {
     const refused = this.#refused();
-    if (firstRefused(day, day, refused) !== undefined) return this.#move(day);
+    if (this.flag('disabled')) return;
+    if (this.flag('readonly') || firstRefused(day, day, refused) !== undefined) return this.#move(day);
+    if (this.#pick === 'several') {
+      this.#several = this.#several.includes(day) ? this.#several.filter(one => one !== day) : [...this.#several, day].sort();
+      this.#move(day);
+      this.raise('change', { start: '', end: '', days: [...this.#several] });
+      return;
+    }
     if (!this.#range) {
       this.#first = day;
       this.#move(day);

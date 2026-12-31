@@ -2,7 +2,7 @@ import type { Helper, ShippedHelper } from '@inregister/definition';
 import { runSteps, StepsRefused } from '@inregister/definition/steps';
 import { isSafeAddress, isSitePath } from './address.ts';
 import { closedReason } from '@inregister/definition/constraints';
-import { addDays, addMonths, daysBetween, firstWeekday, monthOf, readDay, readMonth, readUnavailable, weekdayOf } from './blocks/dates.ts';
+import { addDays, addMonths, daysBetween, firstWeekday, isoWeek, monthOf, readDay, readMonth, readUnavailable, weekdayOf } from './blocks/dates.ts';
 import { currentDefinition, currentPage } from './defaults.ts';
 import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
 
@@ -134,12 +134,6 @@ function numbersOf(list: readonly unknown[], field: string): readonly number[] {
 
 /** The day of the week a week may be said to start on, from 0 for Sunday. */
 const WEEKDAYS: Readonly<Record<string, number>> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
-
-/** A day as its ISO 8601 week number: the week belongs to the year its Thursday is in. */
-function isoWeek(day: string): number {
-  const thursday = addDays(day, 3 - ((weekdayOf(day) + 6) % 7));
-  return Math.floor(daysBetween(`${thursday.slice(0, 4)}-01-01`, thursday) / 7) + 1;
-}
 
 /** The days of the week or month that holds a day or a month (0178). */
 function daysOf(value: unknown, args: Readonly<Record<string, unknown>>, language: string): readonly { key: string; date: string; outside: boolean }[] {
