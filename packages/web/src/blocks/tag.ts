@@ -59,7 +59,7 @@ export class IrTag extends IrBlock {
     const edgeless = filled && this.choice('edge', ['line', 'none'] as const, 'line') === 'none';
     const frame = edgeless ? BADGE_LOOK.replace('ir:ir-frame-badge ', '') : BADGE_LOOK;
     const tight = this.scaleStep('leading', '') === '' ? '' : this.looks(['leading']);
-    const look = tone === '' ? `${(tight === '' ? frame : frame.replace('ir:leading-none', ''))} ${this.looks(['fill', 'wash', 'outline'])}` : `${TONE_LOOK} ${tone}`;
+    const look = tone === '' ? `${(tight === '' ? frame : frame.replace('ir:leading-none', ''))} ${this.looks(['fill', 'wash', 'outline'])}` : `${TONE_LOOK} ${tone} ${this.looks(['outline'])}`;
     tag.className = `${look} ${badgeSteps(name => (name === 'paddinginline' ? '' : this.scaleStep(name, '')), 'ir:min-h-(--tag-height)')} ${side} ${this.looks(['tracking'])} ${tight} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
     const words = document.createElement('span');
     this.setText(words, this.getAttribute('label') ?? '');

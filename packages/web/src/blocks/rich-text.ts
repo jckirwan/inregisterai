@@ -97,6 +97,9 @@ const LINK_LOOK = 'ir:ir-focus ir:underline ir:decoration-(length:--rule-width) 
 const LIST_LOOK = 'ir:flex ir:min-w-0 ir:flex-col ir:gap-ir-1 ir:ps-ir-5 ir:marker:text-ir-muted';
 
 /** A heading inside rich text: the brand's heading face, sized by its level from the type scale. */
+/** The brand's heading face, weight, case and tracking for each level. Level 5 and 6 take the smallest rank's. */
+const HEADING_TYPE: Readonly<Record<RichHeading, string>> = { 2: 'ir:ir-type-heading-2', 3: 'ir:ir-type-heading-3', 4: 'ir:ir-type-heading-4', 5: 'ir:ir-type-heading-4', 6: 'ir:ir-type-heading-4' };
+
 const HEADING_SIZE: Readonly<Record<RichHeading, string>> = { 2: 'ir-size-heading', 3: 'ir-size-title', 4: 'ir-size-lede', 5: 'ir-size-body', 6: 'ir-size-body' };
 
 /** A list being drawn, and the item last added to it, which a deeper list goes inside. */
@@ -252,7 +255,7 @@ export class IrRichText extends IrBlock {
       if (level === undefined) warn(`InRegisterAi: rich-text was given a heading of level ${JSON.stringify(block.heading)}. Only 2 to 6 are drawn as headings, so it is drawn as a paragraph.`);
       else {
         const heading = document.createElement(`h${level}`);
-        heading.className = `ir-type-heading ir:leading-tight ${this.#tone() === '' ? 'ir:text-ir-ink ' : ''}${HEADING_SIZE[level]}`;
+        heading.className = `${HEADING_TYPE[level]} ir:leading-tight ${this.#tone() === '' ? 'ir:text-ir-ink ' : ''}${HEADING_SIZE[level]}`;
         this.#parts(heading, block, warn);
         return heading;
       }

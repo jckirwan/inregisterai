@@ -16,6 +16,19 @@ const SIZE_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
 };
 
 /**
+ * With `step` the container utility jumps at every breakpoint, so this stops it at the one `max` names. It is said from that
+ * screen up, so it comes after the utility's own widths and a narrower screen still steps.
+ */
+const STEP_CLASSES: Readonly<Record<(typeof SIZES)[number], string>> = {
+  sm: 'ir:container ir:sm:max-w-(--ir-breakpoint-sm)',
+  md: 'ir:container ir:md:max-w-(--ir-breakpoint-md)',
+  lg: 'ir:container ir:lg:max-w-(--ir-breakpoint-lg)',
+  xl: 'ir:container ir:xl:max-w-(--ir-breakpoint-xl)',
+  '2xl': 'ir:container ir:2xl:max-w-(--ir-breakpoint-2xl)',
+  full: 'ir:max-w-none',
+};
+
+/**
  * `ir-container`: holds what is inside to a set width, centred. Props: `max`, `widen`, `frame`, `padding`, `paddinginline`,
  * `paddingblock`. Slot: `body` (its children).
  *
@@ -43,7 +56,7 @@ export class IrContainer extends IrBlock {
     }
     const max = this.choice('max', SIZES, 'xl');
     const steps = max !== 'full' && this.choice('widen', WIDENS, 'step') === 'step';
-    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? 'ir:container' : ''} ${SIZE_CLASSES[max]} ${padding}`);
+    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? STEP_CLASSES[max] : SIZE_CLASSES[max]} ${padding}`);
   }
 }
 

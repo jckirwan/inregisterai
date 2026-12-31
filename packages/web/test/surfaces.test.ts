@@ -1,0 +1,122 @@
+import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
+import { mkdtempSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
+import type { Browser, Page } from 'playwright';
+import { chromium } from '../../../tools/browser/playwright.ts';
+import { loadDefinition } from '@inregister/definition';
+import { brandStylesheet } from '../../generate/src/web.ts';
+import { blockElementNames, blocksStylesheet } from '../../release/src/css.ts';
+
+/** Surfaces: sizes, tints, pins, windows, tabs and the focus ring, and the bugs found in them, in a real browser. */
+
+const ROOT = join(import.meta.dir, '..', '..', '..');
+
+let browser: Browser;
+let server: ReturnType<typeof Bun.serve>;
+let out: string;
+
+beforeAll(async () => {
+  out = mkdtempSync(join(tmpdir(), 'surfaces-'));
+  const built = Bun.spawnSync(['bun', 'build', join(ROOT, 'tools', 'keys', 'entry.ts'), '--target=browser', `--outfile=${join(out, 'app.js')}`, '--define', 'process.env.NODE_ENV="development"'], { stdout: 'pipe', stderr: 'pipe' });
+  if (built.exitCode !== 0) throw new Error(built.stderr.toString());
+  const definition = loadDefinition(join(ROOT, 'definition'));
+  const atoms = await blocksStylesheet(join(import.meta.dir, '..', 'src'), blockElementNames(definition), (definition.manifest.registerFrom ?? []).map(folder => resolve(definition.root, folder)));
+  const sheets: Record<string, string> = { '/atoms.css': atoms, '/brand.css': brandStylesheet(definition) };
+  server = Bun.serve({
+    port: 0,
+    fetch: request => {
+      const url = new URL(request.url);
+      if (url.pathname === '/app.js') return new Response(Bun.file(join(out, 'app.js')), { headers: { 'content-type': 'text/javascript' } });
+      const sheet = sheets[url.pathname];
+      if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
+      return new Response('<!doctype html><html lang="en"><head><meta charset="utf-8"><title>Parts</title><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brand.css"><style>body{margin:0}*{transition:none!important}</style></head><body><script type="module" src="/app.js"></script></body></html>', { headers: { 'content-type': 'text/html' } });
+    },
+  });
+  browser = await chromium.launch();
+}, 120_000);
+
+afterAll(async () => {
+  await browser?.close();
+  server?.stop(true);
+  rmSync(out, { recursive: true, force: true });
+}, 30_000);
+
+async function open(composition: readonly unknown[], width = 390): Promise<Page> {
+  const page = await browser.newPage({ viewport: { width, height: 700 } });
+  await page.goto(`http://localhost:${server.port}/`);
+  await page.waitForFunction(() => Reflect.get(window, 'ready') === true);
+  await page.evaluate(card => (Reflect.get(window, 'mountPage') as (card: unknown) => void)(card), { name: 't', level: 'page', kind: 'composition', purpose: 't', route: '/t', composition });
+  return page;
+}
+
+const box = async (page: Page, selector: string, n = 0) => (await page.locator(selector).nth(n).boundingBox())!;
+const style = (page: Page, selector: string, property: string): Promise<string> => page.$eval(selector, (element, name) => getComputedStyle(element).getPropertyValue(name), property);
+/** The colour a brand setting gives, as the page computes it. */
+const token = (page: Page, name: string): Promise<string> =>
+  page.evaluate(one => {
+    const probe = document.createElement('i');
+    probe.style.color = `var(${one})`;
+    document.querySelector('[data-brand]')!.append(probe);
+    const colour = getComputedStyle(probe).color;
+    probe.remove();
+    return colour;
+  }, name);
+
+const words = (text: string) => ({ use: 'text', text: { text } });
+const long = words('A very long message that wants all of the room on this narrow line of the page, and more than that');
+const row = (items: readonly unknown[], props: Record<string, unknown> = {}) => ({ use: 'row', props, slots: { items } });
+const stack = (items: readonly unknown[], props: Record<string, unknown> = {}) => ({ use: 'stack', props, slots: { items } });
+
+const card = (items: readonly unknown[], props: Record<string, unknown> = {}) => ({ use: 'card', props, slots: { body: items } });
+
+describe('a heading in rich text', () => {
+  test('is drawn as the heading atom of the same rank', async () => {
+    const page = await open([{ use: 'rich-text', props: { value: [{ heading: 2, parts: [{ text: 'Title' }] }] } }, { use: 'heading', props: { rank: 2 }, text: { text: 'Title' } }]);
+    for (const property of ['font-weight', 'font-family', 'text-transform', 'letter-spacing']) {
+      expect(await style(page, 'ir-rich-text h2', property)).toBe(await style(page, 'ir-heading h2', property));
+    }
+    expect(Number(await style(page, 'ir-rich-text h2', 'font-weight'))).toBeGreaterThan(400);
+    await page.close();
+  });
+});
+
+describe('a container that steps', () => {
+  for (const [widen, width, wanted] of [['step', 900, 768], ['step', 1200, 1024], ['step', 1800, 1280], ['step', 500, 436], ['fill', 900, 836]] as const) {
+    test(`with widen ${widen} is ${wanted} wide on a ${width} screen`, async () => {
+      const page = await open([{ use: 'container', props: { widen }, slots: { body: [words('x')] } }], width);
+      expect((await box(page, 'ir-container')).width).toBe(wanted);
+      await page.close();
+    });
+  }
+});
+
+describe("a menu's card straight in a row", () => {
+  test("keeps the brand's least menu width", async () => {
+    const page = await open([row([card([words('a')], { emphasis: 'menu' })]), stack([card([words('a')], { emphasis: 'menu' })])], 900);
+    const [inRow, inStack] = [await style(page, 'ir-row ir-card', 'min-width'), await style(page, 'ir-stack ir-card', 'min-width')];
+    expect(parseFloat(inStack)).toBeGreaterThan(0);
+    expect(inRow).toBe(inStack);
+    await page.close();
+  });
+});
+
+describe('a card with a shadow step', () => {
+  for (const props of [{ emphasis: 'raised' }, { emphasis: 'bare' }, { emphasis: 'plain' }, { emphasis: 'dashed' }, { picked: true }, { tone: 'info' }, { emphasis: 'tip' }, { emphasis: 'normal' }]) {
+    test(`${JSON.stringify(props)} draws it, and none without one`, async () => {
+      const page = await open([card([words('a')], { ...props, shadow: 'floating' }), card([words('a')], props)]);
+      const wanted = await style(page, 'ir-card', 'box-shadow');
+      expect(wanted).not.toBe('none');
+      if (!('picked' in props) && props.emphasis !== 'normal') expect(await page.locator('ir-card').nth(1).evaluate(element => getComputedStyle(element).boxShadow)).toBe('none');
+      await page.close();
+    });
+  }
+});
+
+describe('a tag with a tone', () => {
+  test('takes the edge its outline names', async () => {
+    const page = await open([{ use: 'tag', props: { tone: 'accent', outline: 'none' }, text: { label: 'a' } }]);
+    expect(await style(page, 'ir-tag > span', 'border-top-color')).toBe('rgba(0, 0, 0, 0)');
+    await page.close();
+  });
+});
