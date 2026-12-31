@@ -409,7 +409,7 @@ export class IrDataTree extends IrBlock {
       made.className = 'ir:flex ir:items-center ir:gap-ir-2 ir:ms-auto ir:ps-ir-2';
       const ends = [...row.querySelectorAll<HTMLElement>(':scope > [data-ir-end]')];
       const ours = this.#ends.get(value);
-      const drawn = this.#endValues.includes(value) ? ends.find(one => one.cloneNode(false).isEqualNode(made)) : undefined;
+      const drawn = this.#endValues.includes(value) ? ends.find(one => one.localName === 'span' && one.getAttributeNames().length === 2 && one.getAttribute('data-ir-end') === '' && one.getAttribute('class') === made.className) : undefined;
       // Until the drawer has said what the slot holds, a server's end stays as it is.
       const box = block === undefined ? (ours === undefined && this.held === undefined ? drawn : undefined) : (ours ?? drawn ?? made);
       for (const one of ends) if (one !== box) one.remove();
