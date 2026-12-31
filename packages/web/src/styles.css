@@ -2732,6 +2732,19 @@ ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer
 }
 
 /*
+ * A plot has no width of its own: its drawing fills the box it is given. In a row it takes a share of the room, from the width
+ * of its own middle height, and shrinks with the row. In a box that centres what it holds it takes the whole width.
+ */
+ir-row > ir-plot {
+  flex: 1 1 auto;
+  inline-size: var(--media-height-regular);
+}
+
+ir-stack[align*='center'] > ir-plot {
+  align-self: stretch;
+}
+
+/*
  * A card is the group its parts react to. A link in it may cover the whole card (ir-cover), so a press anywhere follows it.
  * Every other control in the card is lifted above the cover, so it can still be pressed on its own.
  */

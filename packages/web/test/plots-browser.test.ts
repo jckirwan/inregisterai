@@ -172,3 +172,57 @@ describe('a plot', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('the faults and settings of 0203', () => {
+  test('a bare plot takes the height it is given, and a plot in a row has width', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-plot', { ...CHART, bare: 'true', minheight: 'tall' });
+    expect(await page.locator('ir-plot [role="application"]').evaluate(box => box.clientHeight)).toBeGreaterThan(56);
+    await page.evaluate(() => {
+      const plot = document.querySelector('ir-plot')!;
+      const row = document.createElement('ir-row');
+      plot.replaceWith(row);
+      row.append(plot);
+    });
+    expect((await page.locator('ir-plot').boundingBox())!.width).toBeGreaterThan(200);
+    await page.close();
+  }, 30_000);
+
+  test('the axis ends at its most, and the key of cells has no pattern', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-plot', { ...CHART, min: '0', max: '120' });
+    const words = await page.locator('ir-plot [role="application"] > svg text').allTextContents();
+    expect(words).toContain('120');
+    expect(words).not.toContain('150');
+    await put(page, 'ir-plot', { ...CHART, look: 'cells' });
+    expect(await page.locator('ir-plot > ul pattern').count()).toBe(0);
+    await page.close();
+  }, 30_000);
+
+  for (const look of ['radar', 'radial', 'funnel', 'pyramid', 'tree', 'waffle', 'flows', 'map']) {
+    test(`${look} is drawn, moved through by keys and passes axe`, async () => {
+      const page = await pages.open();
+      const rows = ROWS.map((row, at) => ({ ...row, to: 'Total', shape: { type: 'Polygon', coordinates: [[[at, 0], [at + 1, 0], [at + 1, 1], [at, 0]]] } }));
+      const own = look === 'flows' ? { source: 'month', target: 'to' } : look === 'map' ? { shape: 'shape' } : {};
+      await put(page, 'ir-plot', { ...CHART, rows, look, ...own });
+      expect(await page.locator('ir-plot [role="application"] > svg > *').count()).toBeGreaterThan(1);
+      await page.locator('ir-plot [role="application"]').focus();
+      await page.keyboard.press('ArrowRight');
+      expect(await page.locator('ir-plot [role="status"]').textContent()).toContain('Jan');
+      expect(await axeFinds(page)).toEqual([]);
+      await page.close();
+    }, 30_000);
+  }
+
+  test('a note can list its series, and a zoomed plot shows some rows and keeps them all in its table', async () => {
+    const page = await pages.open();
+    await put(page, 'ir-plot', { ...CHART, note: 'list', zoom: 'true' });
+    await page.locator('ir-plot [role="application"]').focus();
+    await page.keyboard.press('ArrowRight');
+    expect(await page.locator('ir-plot [role="status"]').textContent()).toBe('Jan\nSales: 12\nCosts: 8');
+    await page.keyboard.press('+');
+    expect(await page.locator('ir-plot [role="status"]').textContent()).toContain(' – ');
+    expect(await page.locator('ir-plot tbody tr').count()).toBe(3);
+    await page.close();
+  }, 30_000);
+});

@@ -8,6 +8,7 @@ import { allCards, walkCard } from './walk.ts';
 const BOUND: Readonly<Record<string, readonly string[]>> = { plot: ['rows'], schedule: ['events', 'resources'] };
 const NAMES = ['nameone', 'nametwo', 'namethree', 'namefour', 'namefive', 'namesix', 'nameseven', 'nameeight'] as const;
 const TOOLS = ['earlier', 'later', 'back', 'forward', 'shorter', 'longer'] as const;
+const ZOOM = ['zoomin', 'zoomout', 'earlier', 'later'] as const;
 
 /**
  * The plots a use of a block draws, by the setting their series come from: for each series in turn, the texts that name it.
@@ -59,6 +60,7 @@ function chartsFor(definition: Definition): (use: string) => Charts {
  * IR243 a schedule that can be edited has no button for something a drag does
  * IR244 a series of a plot has no name, so its colour, pattern and shape are all that tell it from the others,
  *       in the plot itself or in a block that hands its series on
+ * IR283 a plot that can be zoomed has no button for something a pinch or a drag does
  */
 export function checkFigures(definition: Definition): Problem[] {
   const out = problemList();
@@ -76,6 +78,12 @@ export function checkFigures(definition: Definition): Problem[] {
         const missing = TOOLS.filter(slot => (slots[slot] ?? []).length === 0);
         if (missing.length > 0) {
           out.push(error('IR243', `"${card.name}" lets a schedule be edited with no button in ${missing.map(slot => `"${slot}"`).join(', ')}, so some of it can only be done by dragging or with keys.`, `${visit.where}.slots`, 'Put a button in each of the slots earlier, later, back, forward, shorter and longer.'));
+        }
+      }
+      if (use === 'plot' && props['zoom'] !== undefined && props['zoom'] !== false) {
+        const missing = ZOOM.filter(slot => (slots[slot] ?? []).length === 0);
+        if (missing.length > 0) {
+          out.push(error('IR283', `"${card.name}" lets a plot be zoomed with no button in ${missing.map(slot => `"${slot}"`).join(', ')}, so some of it can only be done by pinching, dragging or with keys.`, `${visit.where}.slots`, 'Put a button in each of the slots zoomin, zoomout, earlier and later.'));
         }
       }
       for (const [series, names] of chartsOf(use)) {

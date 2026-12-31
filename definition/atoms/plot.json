@@ -2,7 +2,7 @@
   "name": "plot",
   "level": "atom",
   "kind": "coded",
-  "purpose": "A chart: figures drawn as bars, lines, areas and points on one or two axes, as the slices of a whole, or as a grid of cells. The figures come from the page's content or an answer as rows, and each series names the field it draws. A screen reader gets a table of the same figures. The arrow keys and a pointer give each row's figures. Series differ by pattern, dashes and shape as well as by colour.",
+  "purpose": "A chart: figures drawn as bars, lines, areas and points on one or two axes, as the slices of a whole, round a centre, as a funnel, a pyramid or tiles, as a grid of cells, as shapes on a map or as flows between places. The figures come from the page's content or an answer as rows, and each series names the field it draws. A screen reader gets a table of the same figures. The arrow keys and a pointer give each row's figures. Series differ by pattern, dashes and shape as well as by colour.",
   "aliases": [
     "chart",
     "graph",
@@ -18,7 +18,19 @@
     "candlestick-chart",
     "range-bar",
     "bullet-chart",
-    "reference-line"
+    "reference-line",
+    "radar-chart",
+    "treemap",
+    "heat-map",
+    "radial-bar-chart",
+    "funnel-chart",
+    "pyramid-chart",
+    "treemap",
+    "waffle-chart",
+    "map",
+    "geo-chart",
+    "sankey-chart",
+    "matrix-chart"
   ],
   "targets": { "web": "../../packages/web/src/blocks/plot.ts" },
   "control": "div",
@@ -60,7 +72,25 @@
             "type": "string",
             "description": "The field a bar or an area starts at, for a range such as a day's low and high."
           },
-          "size": { "type": "string", "description": "The field that sets how large each point is, for bubbles." }
+          "size": { "type": "string", "description": "The field that sets how large each point is, for bubbles." },
+          "curve": {
+            "enum": ["straight", "smooth", "step"],
+            "description": "How its line goes from point to point. Straight, unless said."
+          },
+          "dots": { "type": "boolean", "description": "Marks its points, also along an area or a bare line." },
+          "gradient": { "type": "boolean", "description": "An area fades from its line to where it starts." },
+          "dash": {
+            "enum": ["solid", "dashed", "dotted"],
+            "description": "The dashes of its line. Left out, each series has its own."
+          },
+          "thin": {
+            "type": "boolean",
+            "description": "A thin bar behind the others, such as the wick of a candlestick."
+          },
+          "fall": {
+            "enum": ["data-1", "data-2", "data-3", "data-4", "data-5", "data-6", "data-7", "data-8"],
+            "description": "The data colour of a bar that ends below where it starts. Such a bar is hollow too."
+          }
         },
         "required": ["value"]
       },
@@ -71,16 +101,45 @@
       "items": {
         "type": "object",
         "properties": {
-          "at": { "type": "number", "description": "The figure the line is drawn at." },
-          "axis": { "enum": ["start", "end"] }
+          "at": {
+            "type": "number",
+            "description": "The figure the line is drawn at. On the axis x, a figure of a number axis, or else the row it stands at, counted from 1."
+          },
+          "axis": {
+            "enum": ["start", "end", "x"],
+            "description": "The axis the figure is on. The axis x draws the line across the rows."
+          },
+          "tone": {
+            "enum": ["text", "muted", "action", "danger", "success", "warning"],
+            "description": "Its colour. The text colour, unless said."
+          },
+          "dash": { "enum": ["solid", "dashed", "dotted"], "description": "Its dashes. Dashed, unless said." },
+          "strong": { "type": "boolean", "description": "A thicker line." },
+          "place": {
+            "enum": ["start", "middle", "end"],
+            "description": "Where its name stands along it. The end, unless said."
+          }
         },
         "required": ["at"]
       },
       "description": "Reference lines, at most four, such as a target. The words for the first are lineone."
     },
     "look?": {
-      "enum": ["axes", "pie", "donut", "cells"],
-      "description": "Marks on axes, the default. A pie or a donut shows each row's share of the first series. Cells are a grid with a line for each series, where a larger figure is a larger, fuller square."
+      "enum": [
+        "axes",
+        "pie",
+        "donut",
+        "cells",
+        "radar",
+        "radial",
+        "funnel",
+        "pyramid",
+        "tree",
+        "waffle",
+        "map",
+        "flows"
+      ],
+      "description": "Marks on axes, the default. A pie or a donut shows each row's share of the first series. Cells are a grid with a line for each series. Radar draws a polygon for each series round a centre, and radial bars round a centre, or rings with across. A funnel, a pyramid, a tree of tiles and a waffle of a hundred squares show the rows of the first series. A map fills each row's shape by its figure. Flows draw a band from each row's source to its target."
     },
     "across?": {
       "type": "boolean",
@@ -100,39 +159,202 @@
     "endcurrency?": { "type": "string", "description": "The currency of the end axis." },
     "min?": { "type": "number", "description": "The lowest the axes go. Left out, it follows the figures." },
     "max?": { "type": "number", "description": "The highest the axes go." },
-    "minheight?": "scale:mediaheight"
+    "minheight?": "scale:mediaheight",
+    "xmin?": { "type": "number", "description": "The lowest figure of a number axis along the rows." },
+    "xmax?": { "type": "number", "description": "The highest figure of a number axis along the rows." },
+    "scale?": {
+      "enum": ["even", "log"],
+      "description": "How the start axis is divided. A log axis goes by tens and holds only figures above nought."
+    },
+    "endscale?": { "enum": ["even", "log"], "description": "How the end axis is divided." },
+    "barwidth?": { "enum": ["thin", "regular", "wide"], "description": "How much of a row's room its bars take." },
+    "round?": "scale:radius",
+    "grid?": {
+      "enum": ["value", "rows", "both", "none"],
+      "description": "The lines behind the marks: at the figures, the default, at the rows, both or none."
+    },
+    "axes?": {
+      "enum": ["both", "x", "y", "none"],
+      "description": "Which axes are written: along the bottom, up the side, both or neither."
+    },
+    "turnlabels?": { "type": "boolean", "description": "Turns the labels along the bottom on their side." },
+    "values?": {
+      "enum": ["figure", "name", "both"],
+      "description": "Writes each figure, its name or both on the marks, where there is room."
+    },
+    "valueplace?": {
+      "enum": ["inside", "outside"],
+      "description": "A pie or donut writes on its slices, or outside them with a line to each."
+    },
+    "shown?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The value fields of the series to draw, such as the ones a person chose. Left out, all of them. Each keeps its name, colour and pattern."
+    },
+    "keyplace?": { "enum": ["below", "above"], "description": "Where the key stands. Below, unless said." },
+    "keyalign?": { "enum": ["start", "center", "end"], "description": "Which side the key stands to." },
+    "nokey?": {
+      "type": "boolean",
+      "description": "Leaves out the key of a grid of cells, whose lines are named beside them."
+    },
+    "note?": {
+      "enum": ["line", "list"],
+      "description": "The note says a row in one line, or with a line for each series."
+    },
+    "follow?": {
+      "type": "boolean",
+      "description": "The note also follows the pointer within a row: up and down, or along when the plot lies across."
+    },
+    "zoom?": {
+      "type": "boolean",
+      "description": "A person can narrow and move what is shown, by the buttons in the slots, the keys, a pinch or a drag."
+    },
+    "cellsize?": {
+      "enum": ["fit", "small", "regular", "large"],
+      "description": "How large a cell is. Fit, the default, fills the room."
+    },
+    "cellgap?": { "enum": ["none", "small", "regular"], "description": "The room between cells." },
+    "shade?": {
+      "enum": ["size", "tint"],
+      "description": "A larger figure is a larger and fuller cell, or, with tint, a fuller cell of the same size with its figure written in it."
+    },
+    "shape?": {
+      "type": "string",
+      "description": "The field in each row that holds its GeoJSON geometry or feature, for a map."
+    },
+    "projection?": { "enum": ["flat", "mercator"], "description": "How a map lays the round earth flat." },
+    "source?": { "type": "string", "description": "The field in each row that names where its flow starts." },
+    "target?": { "type": "string", "description": "The field in each row that names where its flow ends." },
+    "maxwidth?": "scale:maxwidth"
   },
   "together": [
     {
       "if": "lines",
-      "refuses": { "look": ["pie", "donut", "cells"] },
-      "why": "It is about axes, and this look has none."
-    },
-    {
-      "if": "across",
-      "refuses": { "look": ["pie", "donut", "cells"] },
-      "why": "It is about axes, and this look has none."
-    },
-    {
-      "if": "bare",
-      "refuses": { "look": ["pie", "donut", "cells"] },
-      "why": "It is about axes, and this look has none."
-    },
-    {
-      "if": "min",
-      "refuses": { "look": ["pie", "donut", "cells"] },
-      "why": "It is about axes, and this look has none."
-    },
-    {
-      "if": "max",
-      "refuses": { "look": ["pie", "donut", "cells"] },
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
       "why": "It is about axes, and this look has none."
     },
     {
       "if": "endkind",
-      "refuses": { "look": ["pie", "donut", "cells"] },
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
       "why": "It is about axes, and this look has none."
     },
+    {
+      "if": "xmin",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "xmax",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "grid",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "axes",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "scale",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "endscale",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "barwidth",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "xtitle",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "ytitle",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "bare",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "map", "flows"]
+      },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "zoom",
+      "refuses": {
+        "look": ["pie", "donut", "cells", "radar", "radial", "funnel", "pyramid", "tree", "waffle", "flows"]
+      },
+      "why": "Only rows along an axis, and a map, can be zoomed."
+    },
+    {
+      "if": "across",
+      "refuses": { "look": ["pie", "donut", "cells", "radar", "funnel", "pyramid", "tree", "waffle", "map", "flows"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "min",
+      "refuses": { "look": ["pie", "donut", "funnel", "pyramid", "tree", "waffle", "flows"] },
+      "why": "It is about axes, and this look has none."
+    },
+    {
+      "if": "max",
+      "refuses": { "look": ["pie", "donut", "funnel", "pyramid", "tree", "waffle", "flows"] },
+      "why": "It is about axes, and this look has none."
+    },
+    { "if": "zoom", "refuses": "bare", "why": "A bare plot has no room for buttons or a note of what is shown." },
+    { "if": "xmin", "needs": { "xkind": "number" }, "why": "Only a number axis has ends to set." },
+    { "if": "xmax", "needs": { "xkind": "number" }, "why": "Only a number axis has ends to set." },
+    { "if": "nokey", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
+    { "if": "cellsize", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
+    { "if": "cellgap", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
+    { "if": "shade", "needs": { "look": "cells" }, "why": "Only a grid has cells." },
+    {
+      "if": { "shade": "tint" },
+      "needs": "values",
+      "why": "A tint alone is colour alone, so each figure is written in its cell."
+    },
+    { "if": { "shade": "tint" }, "refuses": { "cellsize": "small" }, "why": "A small cell has no room for its figure." },
+    { "if": "valueplace", "needs": "values", "why": "It places what is written." },
+    { "if": { "look": "map" }, "needs": "shape", "why": "A map draws the shapes of its rows." },
+    { "if": "shape", "needs": { "look": "map" }, "why": "Only a map draws shapes." },
+    { "if": "projection", "needs": { "look": "map" }, "why": "Only a map is projected." },
+    { "if": { "look": "flows" }, "needs": "source", "why": "A flow goes from a source to a target." },
+    { "if": { "look": "flows" }, "needs": "target", "why": "A flow goes from a source to a target." },
+    { "if": "source", "needs": { "look": "flows" }, "why": "Only flows have places." },
+    { "if": "target", "needs": { "look": "flows" }, "why": "Only flows have places." },
     { "if": "middle", "needs": { "look": "donut" }, "why": "Only a donut has a hole to put words in." },
     { "if": "currency", "needs": { "kind": "money" }, "why": "A currency is only written for money." },
     { "if": "endcurrency", "needs": { "endkind": "money" }, "why": "A currency is only written for money." }
@@ -192,6 +414,11 @@
       "required": false,
       "purpose": "Heads the column of the rows' names in the table, such as \"Month\". Left out, the label does."
     },
-    "middle": { "shape": "plain", "required": false, "purpose": "Shown in the hole of a donut, such as the total." }
-  }
+    "middle": { "shape": "plain", "required": false, "purpose": "Shown in the hole of a donut, such as the total." },
+    "xtitle": { "shape": "plain", "required": false, "purpose": "Names the axis along the bottom, on the drawing." },
+    "ytitle": { "shape": "plain", "required": false, "purpose": "Names the axis up the side, above it." }
+  },
+  "drag": { "does": "move along the rows of a zoomed plot", "instead": "zoom" },
+  "slots": ["zoomin", "zoomout", "earlier", "later"],
+  "children": "free"
 }
