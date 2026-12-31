@@ -47,6 +47,10 @@
   "slots": ["body"],
   "children": "free",
   "together": [
-    {"if": "boxheight", "refuses": {"height": ["rest", "all"]}, "why": "Rest and all take the box's height from what is round it or in it, so a height of its own would fight it."}
+    {
+      "if": "boxheight",
+      "refuses": { "height": ["rest", "all"] },
+      "why": "Rest and all take the box's height from what is round it or in it, so a height of its own would fight it."
+    }
   ]
 }

@@ -36,6 +36,6 @@
     }
   },
   "together": [
-    {"if": "boxwidth", "refuses": "width", "why": "Both say how big the avatar is, so only one of them can."}
+    { "if": "boxwidth", "refuses": "width", "why": "Both say how big the avatar is, so only one of them can." }
   ]
 }

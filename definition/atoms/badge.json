@@ -15,7 +15,10 @@
     }
   },
   "props": {
-    "washedge?": {"type": "boolean", "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."},
+    "washedge?": {
+      "type": "boolean",
+      "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
+    },
     "fill?": "scale:fill",
     "size?": "scale:size",
     "face?": "scale:face",
@@ -31,6 +34,6 @@
     "outline?": "scale:edge"
   },
   "together": [
-    {"if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one."}
+    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." }
   ]
 }

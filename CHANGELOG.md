@@ -4,6 +4,112 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.24.0 - 2026-12-31
+
+Twenty decision records come with this release, [0171](docs/decisions/0171-a-field-may-shape-what-is-typed.md) to 0190. Each says what is left out, and why.
+
+### Added
+
+**Charts and a schedule**
+
+- A `plot` atom draws bars, lines, areas, points, a pie, a donut and a grid of cells from bound rows: stacked, grouped or across, with a second axis, lines to compare with, ranges and bubbles. Every figure is reached with the arrow keys and stands in a table, and a series has a pattern, a dash or a shape beside its colour ([0180](docs/decisions/0180-one-plot-atom-draws-charts-from-numbers.md)). Recipe `chart-card`. IR242 refuses figures typed into a page, and IR244 a series with no name.
+- `progress` and `meter` take `look` ring or arc, `width` and `words` ([0181](docs/decisions/0181-a-ring-look-and-slices-of-a-whole.md)).
+- A `schedule` atom places events by the hour, for up to seven days, or for up to seven people or rooms on one day. With `edit`, an event is moved, resized or made by dragging or with the keys, and moved and resized with buttons ([0182](docs/decisions/0182-a-schedule-atom-for-events-by-the-hour.md)). Recipe `booking-schedule`. IR243 refuses one that can be edited and has no buttons.
+
+**Dates and sums**
+
+- A `segment-field` atom: a date, a time or both, typed part by part in the brand's look, or a range in one edge ([0179](docs/decisions/0179-a-fuller-calendar-and-a-field-of-parts.md)).
+- The grid of days shows the days of the months beside it, a tint for the weekend, week numbers and two months. It takes a first day of the week, several picked days, `disabled` with a reason, and `readonly`. The calendar recipe jumps to a month and a year.
+- Eight brand settings for a day, `--day-*`: the picked fill, its text and its line, the band of a range, the weekend, today, the size and the shape. Each colour has a floor.
+- Helpers `times`, `divided`, `average`, `least`, `most`, `date-add`, `date-test`, `date-part` and `date-days`. `join` takes a named mark, and there are more date forms ([0178](docs/decisions/0178-helpers-for-sums-and-plain-days.md)).
+
+**Lists, trees and tables**
+
+- `listbox-select`, `combobox` and the new recipe `option-list` take several choices: `multiple` and `chosen` ([0175](docs/decisions/0175-lists-take-several-choices-and-a-tree-keeps-them.md)).
+- An `option` takes `icon`, `size`, a second line in `description`, and `disabled` with a `reason`. The browser's own select cannot draw them, and IR162 says so.
+- Page Up and Page Down in lists and menus. `tabtakes`: Tab takes the active choice. `openonfocus` on a combobox and a menu.
+- `tree-keys` and the recipe `tree` keep what is selected and what is ticked, one or many. A row may hold other controls.
+- A `table` takes cells over several rows and columns (`spans`, `groupspans`, `footspans`), headings over groups, a foot, `lines` and rows that open (`detail`) ([0186](docs/decisions/0186-tables-disclosures-and-file-lists.md)). Recipe `expandable-table`.
+- `resize-parts` sizes more than two parts, parts one above the other, and the columns of a table, and `reset` puts them back ([0185](docs/decisions/0185-resize-panes-and-table-columns.md)). Recipes `three-panes`, `stacked-panes` and `resizable-head`.
+- `disclosure` takes `rank`, which puts its button in a heading, and `detail`, a second line.
+
+**Fields and files**
+
+- `number-field`, `date-field`, `time-field`, `text-area` and `select` take `start`, `end`, `label` and `labelplace`, as `text-field` does ([0172](docs/decisions/0172-every-field-may-hold-things-in-its-edge-and-a-set-has-one-error.md)).
+- `text-field` takes `mask`, such as `(###) ###-####`, and `format: thousands`. The plain value is what is sent and what an event says ([0171](docs/decisions/0171-a-field-may-shape-what-is-typed.md)). IR230 refuses words in a mask.
+- `field-group` takes `field` and `required`, so one `field-error` speaks for the set. `radio` and `switch` take `required`. IR328 refuses a required set of checkboxes, which no browser holds anyone to.
+- `file-field` takes `multiple`, `folder`, `capture`, and `disabled` with a `reason`. Behaviours `list-files` and `unpick-file`, atom `file-preview`, recipe `upload-list`.
+
+**Controls**
+
+- `controlsize`, small or large, on a checkbox, radio, switch, button and toggle button. None is ever under 24px.
+- `description`, a second line that describes a control and is no part of its name. `spokenlabel`, a fuller name for a screen reader, which must hold the words that are shown (IR235). `iconplace: top`.
+- `waiting` on a button, a switch and an outside link, for work the site does itself ([0173](docs/decisions/0173-a-button-or-switch-may-be-put-into-waiting-from-outside.md)). `readonly` on a checkbox, a switch and a slider.
+- A slider takes `upright`, `marks` (IR236), `showvalue` and `bigstep`. The behaviour `one-track` puts two or more on one track. Recipe `price-bands`.
+- Form duties: `name`, `value` and `resets` on a button, `value` on a switch, `name` and `reset` on a form, and the behaviours `join-form` and `send-when-full` ([0174](docs/decisions/0174-controls-do-form-duties-share-a-track-and-take-a-size.md)). Recipes `side-actions-form` and `code-check`.
+
+**Menus, panels and windows**
+
+- A row of a menu takes `hint`, for a shortcut or a note, and shows its `tone`. A menu takes `ticks`, `hover` and `openonfocus`, and tabs take `pressonly` ([0176](docs/decisions/0176-what-menus-toolbars-and-floating-panels-take.md)).
+- The behaviour `toolbar-role` and the recipe `toolbar`: one Tab stop, and arrows between the tools.
+- `pointed`, `gap` and `atpointer` on a popover and a tooltip.
+- `open-by-itself` opens an overlay after a time, at a place in the page or as someone leaves. It waits while they type and while another is open, and does not come back once closed ([0177](docs/decisions/0177-an-overlay-may-open-by-itself.md)). Recipe `popup-offer`, IR192 to IR195.
+- An overlay takes `place: top`, `height: fit` at a side, `float`, and a `backdrop` of `dim`, `solid` or `none`.
+
+**Surfaces and notices**
+
+- One card, picture, avatar, scrolling area or placeholder takes a width and a height from the new scale `extent`: `boxwidth` and `boxheight` ([0184](docs/decisions/0184-sizes-windows-tabs-and-rings-by-named-steps.md)).
+- Washes `info`, `pale` and `data-1` to `data-8`, with `washedge`, on a card and a bar too.
+- `--focus-ring-width`, `--focus-ring-color` and `--focus-ring-softness`. A brand's ring is at least 2px wide (IR558) and 3 to 1 against the page (IR559).
+- Tabs take the looks `cards` and `outline`, `upright`, `equal` and `raised`.
+- Notices stand at any of eight places, and a bar that hugs its content at a named corner ([0183](docs/decisions/0183-notices-and-a-hugging-bar-may-stand-at-any-named-place.md)).
+- Notes are a list in state that any part of a page adds to: `$put`, `$change` and `$drop` in an action's `sets` (IR362), with `stay` and `of` on `timed-dismiss` ([0187](docs/decisions/0187-notes-are-a-list-in-state-that-any-part-changes.md)). Recipe `notices`.
+
+**The registry and the release**
+
+- The registry serves the WordPress files at `/wordpress/<file>`, each with an `ETag`. `/wordpress/index.json` lists them with their hashes, and `/live` says when they change ([0189](docs/decisions/0189-a-registry-serves-the-wordpress-files.md)).
+- `@inregisterai/release/tools` is the check and the generator for a browser. It writes the same files as the command line, byte for byte ([0190](docs/decisions/0190-the-check-and-the-generator-run-in-a-browser.md)).
+- A site's own card may say `"own": true`. Its closeness to one of the product's blocks (IR403) is then a warning ([0188](docs/decisions/0188-a-sites-own-block-may-sit-close-to-another.md)).
+
+### Changed
+
+- The atoms stylesheet is about 12 KB smaller than in 0.23.0, with four more atoms in it. Neighbouring rules of one class are written inside each other, and what no supported browser reads is left out. No rule moved, and the size limit is as it was.
+- Tailwind's own properties in it are named `--ir_shadow`, where they were `--ir-tw-shadow`.
+- The check says more: a `distinctFrom` that is not a list (IR404), a local `start` that reads like a bind (IR358), a comparison between two kinds of value (IR360), pictures and columns handed on through a card (IR827, IR828, IR122), a data colour given to words by a bind (IR513), and too many hand-ons to follow (IR359). A new warning says when the arrows of a list cannot reach a control in it (IR361).
+- A loop's own name is read before any other start of a path, on the page as in the check.
+- `--tip-text` is an optional brand setting that takes the page's surface colour, and its contrast floor holds in a release.
+- What a button or link says beyond its words, such as a count or a hint, is parted from them by a comma.
+- Words a WordPress site's saved HTML may hold for dates and numbers come from a fixed list of about 60 languages, so every machine writes the same file.
+- A combobox opens at the chosen option. In a tree, Tab goes to the chosen item until a person moves.
+- The search name `toolbar` finds the recipe `toolbar`, and no longer `action-row`.
+
+### Fixed
+
+- No file of the release holds a private key. Four held the public test key of a library they are built with, which made secret scanners stop a commit.
+- WordPress theme files name a brand's fonts as the stylesheet does, `--ir-font-*`.
+- The guides say to read a drawn page's data only from its own `script[id=...]`.
+- A `table` with no headers passed the check and drew nothing (IR247). Groups of columns that do not fit are refused too (IR248).
+- `match` with a list in `to` never matched.
+- The check stopped with an error on a `distinctFrom` that is not a list.
+- A loop named `event`, or any other start of a path, drew nothing.
+- A meter draws the data colour its `fill` names.
+- A field kept neither focus nor the caret when something was first put in its edge. A press on a list or a menu row in that edge went to the field. A part of `end` drawn on a condition landed in `start`. A `select` kept its first options when they changed.
+- A disabled checkbox or radio that is chosen shows its mark, and a disabled radio no longer holds the arrow keys. A bound `pressed` on a toggle button follows its value.
+- Focus goes back to the right control when a card is taken out on a condition, when the button that opened a panel is drawn again, and when `to` names a field.
+- Headings in rich text have their brand sizes. `widen: step` on a container works. A menu in a row keeps its least width. A shadow step is drawn on any card. A tag with a `tone` draws its outline.
+
+### Upgrading from 0.23.0
+
+- Take the release, run `generate` again, and run the check. The registry goes first, then the site.
+- **A tag with a `tone` takes no `wash`.** It never drew one. Take the `wash` off. The next release of the migration tool does it for you.
+- **A `table` needs `headers`.** Give one for each column.
+- **A brand whose tip is light must set `--tip-text`** to a dark colour. Such a tip took whatever colour was round it.
+- **A brand is refused when a toned row or a hint in a menu cannot be read** on `--highlight-surface` or `--color-overlay`. Pick a colour that can.
+- A brand file that lists every setting by hand needs the new ones, or the check says which are missing (IR501). One made of a base and its own changes needs nothing.
+- The id of a `suggestions` list is `<name>-suggestions`. Site code, and a `<datalist>` a site writes itself, must use it.
+- Site CSS that reads `--ir-tw-*` finds nothing. Those names were never a setting: use the brand's.
+- A `select`'s options carry `data-ir-slot="options"`, and drawn pages have other bytes for the same page. A site that compares saved HTML sees each block change once.
+
 ## 0.23.0 - 2026-12-30
 
 ### Added

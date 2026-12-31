@@ -15,6 +15,10 @@
     }
   },
   "together": [
-    {"if": "boxheight", "refuses": {"shape": "circle"}, "why": "A circle is as tall as it is wide. Name its size with boxwidth."}
+    {
+      "if": "boxheight",
+      "refuses": { "shape": "circle" },
+      "why": "A circle is as tall as it is wide. Name its size with boxwidth."
+    }
   ]
 }

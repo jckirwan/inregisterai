@@ -65,8 +65,12 @@
     "error": { "type": "object", "properties": {}, "required": [] }
   },
   "together": [
-    {"if": "boxwidth", "refuses": "width", "why": "Both say how wide the picture is, so only one of them can."},
-    {"if": "boxheight", "refuses": "maxheight", "why": "Both say how tall the picture is, so only one of them can."},
-    {"if": "boxheight", "refuses": "ratio", "why": "A ratio gives the picture its height from its width, so a height of its own would fight it."}
+    { "if": "boxwidth", "refuses": "width", "why": "Both say how wide the picture is, so only one of them can." },
+    { "if": "boxheight", "refuses": "maxheight", "why": "Both say how tall the picture is, so only one of them can." },
+    {
+      "if": "boxheight",
+      "refuses": "ratio",
+      "why": "A ratio gives the picture its height from its width, so a height of its own would fight it."
+    }
   ]
 }

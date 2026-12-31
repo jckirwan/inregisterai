@@ -19,7 +19,10 @@
   "control": "self",
   "props": {
     "wash?": "scale:wash",
-    "washedge?": {"type": "boolean", "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."},
+    "washedge?": {
+      "type": "boolean",
+      "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
+    },
     "boxwidth?": "scale:extent",
     "boxheight?": "scale:extent",
     "emphasis?": {
@@ -54,10 +57,18 @@
     "round?": "scale:radius per screen"
   },
   "together": [
-    {"if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one."},
-    {"if": "wash", "refuses": "picked", "why": "A picked card is drawn with the pick colours, which a wash would hide."},
-    {"if": "wash", "refuses": {"emphasis": ["picked", "tip"]}, "why": "The pick and tip looks bring their own fill and words, which a wash would take over."},
-    {"if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide the card is, so only one of them can."},
+    { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
+    {
+      "if": "wash",
+      "refuses": "picked",
+      "why": "A picked card is drawn with the pick colours, which a wash would hide."
+    },
+    {
+      "if": "wash",
+      "refuses": { "emphasis": ["picked", "tip"] },
+      "why": "The pick and tip looks bring their own fill and words, which a wash would take over."
+    },
+    { "if": "boxwidth", "refuses": "maxwidth", "why": "Both say how wide the card is, so only one of them can." },
     {
       "if": { "kind": "status" },
       "needs": ["label", "labelledby"],

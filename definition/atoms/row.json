@@ -22,9 +22,18 @@
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",
   "props": {
-    "upright?": {"type": "boolean", "description": "With a tabs look or segments, the items stand one under another, the chosen one marked at its start side, and a screen reader is told the set is vertical. With tabs, the up and down arrows then move between them."},
-    "equal?": {"type": "boolean", "description": "Gives every item the same width, whatever its words, such as tabs, segments or steps that share a row."},
-    "raised?": {"type": "boolean", "description": "With look segments, the segments sit on a muted track and the chosen one is raised off it."},
+    "upright?": {
+      "type": "boolean",
+      "description": "With a tabs look or segments, the items stand one under another, the chosen one marked at its start side, and a screen reader is told the set is vertical. With tabs, the up and down arrows then move between them."
+    },
+    "equal?": {
+      "type": "boolean",
+      "description": "Gives every item the same width, whatever its words, such as tabs, segments or steps that share a row."
+    },
+    "raised?": {
+      "type": "boolean",
+      "description": "With look segments, the segments sit on a muted track and the chosen one is raised off it."
+    },
     "spread?": {
       "enum": ["start", "center", "end", "apart", "around", "evenly"],
       "responsive": true,
@@ -79,11 +88,19 @@
     "paddingend?": "scale:space per screen"
   },
   "together": [
-    {"if": "upright", "needs": {"look": ["segments", "tabs", "pills", "track", "cards", "outline"]}, "why": "Only a set of tabs or segments has a direction of its own. A list of anything else is a stack."},
-    {"if": "raised", "needs": {"look": "segments"}, "why": "Only segments sit on a track to be raised from. A row of tabs has the track look."},
-    {"if": "equal", "refuses": "grow", "why": "Both say how the room is shared."},
-    {"if": "equal", "refuses": "spread", "why": "Items of equal width leave no room to spread."},
-    {"if": "equal", "refuses": "overlap", "why": "Overlapping items keep their own width."},
+    {
+      "if": "upright",
+      "needs": { "look": ["segments", "tabs", "pills", "track", "cards", "outline"] },
+      "why": "Only a set of tabs or segments has a direction of its own. A list of anything else is a stack."
+    },
+    {
+      "if": "raised",
+      "needs": { "look": "segments" },
+      "why": "Only segments sit on a track to be raised from. A row of tabs has the track look."
+    },
+    { "if": "equal", "refuses": "grow", "why": "Both say how the room is shared." },
+    { "if": "equal", "refuses": "spread", "why": "Items of equal width leave no room to spread." },
+    { "if": "equal", "refuses": "overlap", "why": "Overlapping items keep their own width." },
     {
       "if": "overlap",
       "refuses": "gap",
