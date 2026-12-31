@@ -1,0 +1,66 @@
+{
+  "story": "An AI tool wrote the words of a phone number into the field's mask.",
+  "entries": [
+    {
+      "name": "contact-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/contact-page",
+      "purpose": "Asks a person a few things.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 2
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "text-field",
+                "props": {
+                  "field": "phone",
+                  "name": "phone",
+                  "mask": "Phone ###"
+                },
+                "text": {
+                  "label": {
+                    "$word": "signup.submit"
+                  },
+                  "invalid": {
+                    "$word": "signup.submit"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

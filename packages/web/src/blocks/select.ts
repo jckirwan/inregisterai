@@ -125,6 +125,11 @@ export class IrSelect extends IrField<HTMLSelectElement> {
       if (select.parentElement !== this.#mid) moveKept(this.#mid, select);
       if (this.#chevron.parentElement !== this.#mid) this.#mid.append(this.#chevron);
       middle = this.#mid;
+    } else if (this.#mid !== undefined && this.contains(this.#mid)) {
+      // As it is drawn with neither: the select and its arrow straight in the block.
+      moveKept(this, select, this.#mid);
+      this.append(this.#chevron);
+      this.#mid.remove();
     }
     if (this.furnish(select, middle)) select.className = inBox(select.className);
   }

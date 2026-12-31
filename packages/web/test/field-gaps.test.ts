@@ -90,6 +90,14 @@ describe('a field and what stands at its ends', () => {
     expect(await read<string>(`document.querySelector('input[type=number]').value`)).toBe('12');
   });
 
+  test('is still whole when a browser takes over what a server drew', async () => {
+    for (const name of ['select', 'text-field', 'number-field', 'text-area']) {
+      await open(`window.takeOver('${name}', { field: 'f', name: 'f', labelplace: 'above' }, { label: 'Size' })`);
+      expect(await read<unknown>(`(() => { const control = document.querySelector('input, select, textarea'); const box = control.closest('[data-ir-field-box]');
+        return [control.labels[0]?.textContent, box.querySelector('[data-ir-affix=end] > ir-text')?.getAttribute('value'), document.querySelectorAll('input, select, textarea').length, document.querySelectorAll('[data-ir-field-box]').length, document.querySelectorAll('[data-ir-affix] > *').length]; })()`)).toEqual(['Size', 'kg', 1, 1, 2]);
+    }
+  });
+
   test('a select shows a choice added or taken away after it was drawn', async () => {
     await open(`const a = block('option', { value: 'a', label: 'A' }); const select = block('select', { field: 's', name: 's' }, [a]); show(select); window.select = select;`);
     const choices = `[...document.querySelectorAll('select option')].map(one => one.value)`;

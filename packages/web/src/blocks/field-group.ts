@@ -13,6 +13,8 @@ const LOOKS = ['framed', 'bare'] as const;
  */
 export class IrFieldGroup extends IrBlock {
   protected override readonly handsOn = true;
+  // Its error is found by the set's id, which is on the page only (issue 184), and a server's HTML may have been cleaned of it.
+  protected override readonly drawsOnConnect = true;
 
   static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock', 'field', 'required'] as const;
 

@@ -1821,6 +1821,25 @@
    }
   },
   "ir-date-field": {
+   "div": {
+    "attributes": {
+     "class": "classes",
+     "data-ir-field-box": "plain"
+    },
+    "classes": [
+     "ir:bg-ir-field-surface",
+     "ir:flex",
+     "ir:gap-ir-2",
+     "ir:has-[[data-ir-affix=end]_button]:pe-ir-1",
+     "ir:ir-frame-field",
+     "ir:items-center",
+     "ir:min-h-ir-field",
+     "ir:min-w-0",
+     "ir:px-ir-field-x",
+     "ir:rounded-ir-control",
+     "ir:w-full"
+    ]
+   },
    "input": {
     "attributes": {
      "aria-describedby": "id",
@@ -1841,15 +1860,21 @@
     },
     "classes": [
      "ir:bg-ir-field-surface",
+     "ir:bg-transparent",
+     "ir:border-0",
+     "ir:flex-1",
      "ir:font-ir-body",
      "ir:ir-focus",
      "ir:ir-frame-field",
      "ir:ir-picker-icon",
      "ir:min-h-ir-field",
      "ir:min-w-0",
+     "ir:outline-none",
+     "ir:px-0",
      "ir:px-ir-field-x",
      "ir:py-ir-2",
      "ir:rounded-ir-control",
+     "ir:self-stretch",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
      "ir:w-full"
@@ -1864,8 +1889,7 @@
     "needs": {
      "aria-describedby": [
       [
-       "disabled",
-       "reason"
+       "field"
       ]
      ],
      "aria-disabled": [
@@ -1887,6 +1911,8 @@
      "field": "words",
      "fullwidth": "plain",
      "id": "id",
+     "label": "words",
+     "labelplace": "plain",
      "look": "plain",
      "max": "words",
      "maxwidth": "plain",
@@ -1903,6 +1929,9 @@
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:flex",
+     "ir:flex-col",
+     "ir:gap-ir-2",
      "ir:ir-look-filled",
      "ir:ir-look-outlined",
      "ir:ir-look-underlined",
@@ -1914,6 +1943,7 @@
      "ir:max-xl:hidden",
      "ir:md:hidden",
      "ir:min-w-0",
+     "ir:relative",
      "ir:sm:hidden",
      "ir:w-full",
      "ir:xl:hidden"
@@ -1928,18 +1958,63 @@
      ]
     }
    },
-   "span": {
+   "label": {
     "attributes": {
      "class": "classes",
+     "for": "id"
+    },
+    "classes": [
+     "ir:-translate-y-1/2",
+     "ir:absolute",
+     "ir:font-ir-body",
+     "ir:font-medium",
+     "ir:ms-(--field-border-width)",
+     "ir:origin-left",
+     "ir:pointer-events-none",
+     "ir:px-ir-1",
+     "ir:scale-75",
+     "ir:start-(--field-padding-inline)",
+     "ir:text-ir-ink",
+     "ir:text-ir-size-body",
+     "ir:text-ir-size-small",
+     "ir:top-0",
+     "ir:z-10"
+    ],
+    "steps": [
+     "ir-label"
+    ],
+    "placements": [
+     "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10"
+    ]
+   },
+   "span": {
+    "attributes": {
+     "aria-hidden": "plain",
+     "class": "classes",
+     "data-ir-affix": "plain",
      "data-ir-reason": "plain",
+     "data-ir-required": "plain",
      "id": "id"
     },
     "classes": [
      "ir:block",
+     "ir:empty:hidden",
+     "ir:flex",
      "ir:font-ir-body",
+     "ir:gap-ir-1",
+     "ir:items-center",
+     "ir:shrink-0",
      "ir:text-ir-muted",
      "ir:text-ir-size-small"
-    ]
+    ],
+    "needs": {
+     "aria-hidden": [
+      [
+       "label",
+       "required"
+      ]
+     ]
+    }
    }
   },
   "ir-date-time": {
@@ -2584,12 +2659,14 @@
      "data-ir-enter": "plain",
      "data-ir-made": "plain",
      "data-ir-print": "plain",
+     "field": "words",
      "gap": "plain",
      "legend": "words",
      "look": "plain",
      "padding": "plain",
      "paddingblock": "plain",
      "paddinginline": "plain",
+     "required": "plain",
      "style": "style"
     },
     "classes": [
@@ -2625,6 +2702,20 @@
      "ir:text-ir-muted",
      "ir:text-ir-size-small"
     ]
+   },
+   "span": {
+    "attributes": {
+     "aria-hidden": "plain",
+     "data-ir-required": "plain"
+    },
+    "classes": [],
+    "needs": {
+     "aria-hidden": [
+      [
+       "required"
+      ]
+     ]
+    }
    }
   },
   "ir-field-hint": {
@@ -3117,6 +3208,7 @@
      "ir:sm:[text-align:var(--ir-text-sm)]",
      "ir:text-[length:calc(var(--heading-size)*0.85)]",
      "ir:text-[length:var(--display-size)]",
+     "ir:text-center",
      "ir:text-end",
      "ir:text-ir-ink",
      "ir:text-start",
@@ -4184,6 +4276,25 @@
    }
   },
   "ir-number-field": {
+   "div": {
+    "attributes": {
+     "class": "classes",
+     "data-ir-field-box": "plain"
+    },
+    "classes": [
+     "ir:bg-ir-field-surface",
+     "ir:flex",
+     "ir:gap-ir-2",
+     "ir:has-[[data-ir-affix=end]_button]:pe-ir-1",
+     "ir:ir-frame-field",
+     "ir:items-center",
+     "ir:min-h-ir-field",
+     "ir:min-w-0",
+     "ir:px-ir-field-x",
+     "ir:rounded-ir-control",
+     "ir:w-full"
+    ]
+   },
    "input": {
     "attributes": {
      "aria-describedby": "id",
@@ -4206,15 +4317,21 @@
     },
     "classes": [
      "ir:bg-ir-field-surface",
+     "ir:bg-transparent",
+     "ir:border-0",
+     "ir:flex-1",
      "ir:font-ir-body",
      "ir:ir-field-plain",
      "ir:ir-focus",
      "ir:ir-frame-field",
      "ir:min-h-ir-field",
      "ir:min-w-0",
+     "ir:outline-none",
+     "ir:px-0",
      "ir:px-ir-field-x",
      "ir:py-ir-2",
      "ir:rounded-ir-control",
+     "ir:self-stretch",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
      "ir:w-full"
@@ -4230,8 +4347,7 @@
     "needs": {
      "aria-describedby": [
       [
-       "disabled",
-       "reason"
+       "field"
       ]
      ],
      "aria-disabled": [
@@ -4259,6 +4375,8 @@
      "field": "words",
      "fullwidth": "plain",
      "id": "id",
+     "label": "words",
+     "labelplace": "plain",
      "look": "plain",
      "max": "plain",
      "maxwidth": "plain",
@@ -4277,6 +4395,9 @@
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:flex",
+     "ir:flex-col",
+     "ir:gap-ir-2",
      "ir:ir-look-filled",
      "ir:ir-look-outlined",
      "ir:ir-look-underlined",
@@ -4288,6 +4409,7 @@
      "ir:max-xl:hidden",
      "ir:md:hidden",
      "ir:min-w-0",
+     "ir:relative",
      "ir:sm:hidden",
      "ir:w-full",
      "ir:xl:hidden"
@@ -4302,18 +4424,63 @@
      ]
     }
    },
-   "span": {
+   "label": {
     "attributes": {
      "class": "classes",
+     "for": "id"
+    },
+    "classes": [
+     "ir:-translate-y-1/2",
+     "ir:absolute",
+     "ir:font-ir-body",
+     "ir:font-medium",
+     "ir:ms-(--field-border-width)",
+     "ir:origin-left",
+     "ir:pointer-events-none",
+     "ir:px-ir-1",
+     "ir:scale-75",
+     "ir:start-(--field-padding-inline)",
+     "ir:text-ir-ink",
+     "ir:text-ir-size-body",
+     "ir:text-ir-size-small",
+     "ir:top-0",
+     "ir:z-10"
+    ],
+    "steps": [
+     "ir-label"
+    ],
+    "placements": [
+     "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10"
+    ]
+   },
+   "span": {
+    "attributes": {
+     "aria-hidden": "plain",
+     "class": "classes",
+     "data-ir-affix": "plain",
      "data-ir-reason": "plain",
+     "data-ir-required": "plain",
      "id": "id"
     },
     "classes": [
      "ir:block",
+     "ir:empty:hidden",
+     "ir:flex",
      "ir:font-ir-body",
+     "ir:gap-ir-1",
+     "ir:items-center",
+     "ir:shrink-0",
      "ir:text-ir-muted",
      "ir:text-ir-size-small"
-    ]
+    ],
+    "needs": {
+     "aria-hidden": [
+      [
+       "label",
+       "required"
+      ]
+     ]
+    }
    }
   },
   "ir-option": {
@@ -4327,6 +4494,7 @@
      "data-ir-listed-by": "plain",
      "data-ir-made": "plain",
      "data-ir-print": "plain",
+     "data-ir-slot": "plain",
      "hidden": "plain",
      "id": "id",
      "label": "words",
@@ -4452,10 +4620,8 @@
      "ir:no-underline",
      "ir:p-ir-2",
      "ir:px-ir-2",
-     "ir:px-ir-4",
      "ir:px-ir-button-x",
      "ir:px-ir-button-x-compact",
-     "ir:px-ir-button-x-quiet",
      "ir:px-ir-button-x-secondary",
      "ir:py-ir-2",
      "ir:py-ir-button-y",
@@ -5119,6 +5285,7 @@
      "id": "id",
      "name": "words",
      "readonly": "plain",
+     "required": "plain",
      "type": [
       "radio"
      ],
@@ -5175,6 +5342,7 @@
      "name": "words",
      "padding": "plain",
      "reason": "words",
+     "required": "plain",
      "size": "plain",
      "style": "style",
      "tap": "plain",
@@ -5250,6 +5418,7 @@
      "data-ir-icon": "plain",
      "data-ir-lead": "plain",
      "data-ir-reason": "plain",
+     "data-ir-required": "plain",
      "id": "id"
     },
     "classes": [
@@ -5265,7 +5434,6 @@
     "needs": {
      "aria-hidden": [
       [
-       "icon",
        "label"
       ]
      ]
@@ -6268,6 +6436,28 @@
    }
   },
   "ir-select": {
+   "div": {
+    "attributes": {
+     "class": "classes",
+     "data-ir-field-box": "plain"
+    },
+    "classes": [
+     "ir:bg-ir-field-surface",
+     "ir:flex",
+     "ir:gap-ir-2",
+     "ir:has-[[data-ir-affix=end]_button]:pe-ir-1",
+     "ir:ir-frame-field",
+     "ir:items-center",
+     "ir:min-h-ir-field",
+     "ir:min-w-0",
+     "ir:px-ir-field-x",
+     "ir:rounded-ir-control",
+     "ir:w-full"
+    ],
+    "steps": [
+     "ir-density"
+    ]
+   },
    "ir-select": {
     "attributes": {
      "arrowicon": "plain",
@@ -6298,6 +6488,9 @@
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:flex",
+     "ir:flex-col",
+     "ir:gap-ir-2",
      "ir:ir-look-bare",
      "ir:ir-look-filled",
      "ir:ir-look-outlined",
@@ -6334,6 +6527,7 @@
      "ir:-translate-y-1/2",
      "ir:absolute",
      "ir:font-ir-body",
+     "ir:font-medium",
      "ir:ms-(--field-border-width)",
      "ir:origin-left",
      "ir:pointer-events-none",
@@ -6341,18 +6535,16 @@
      "ir:scale-75",
      "ir:start-(--field-padding-inline)",
      "ir:text-ir-ink",
-     "ir:text-ir-muted",
      "ir:text-ir-size-body",
+     "ir:text-ir-size-small",
      "ir:top-0",
-     "ir:top-[calc(var(--field-height)/2)]",
      "ir:z-10"
     ],
     "steps": [
      "ir-label"
     ],
     "placements": [
-     "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10",
-     "ir:absolute ir:start-(--field-padding-inline) ir:top-[calc(var(--field-height)/2)] ir:z-10"
+     "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10"
     ]
    },
    "option": {
@@ -6388,7 +6580,10 @@
      "ir:[&>option]:text-ir-ink",
      "ir:appearance-none",
      "ir:bg-ir-field-surface",
+     "ir:bg-transparent",
+     "ir:border-0",
      "ir:cursor-pointer",
+     "ir:flex-1",
      "ir:focus:has-[option:checked:disabled]:text-ir-muted",
      "ir:font-ir-body",
      "ir:has-[option:checked:disabled]:text-ir-muted",
@@ -6397,10 +6592,13 @@
      "ir:ir-frame-field",
      "ir:min-h-ir-field",
      "ir:min-w-0",
+     "ir:outline-none",
      "ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]",
+     "ir:px-0",
      "ir:px-ir-field-x",
      "ir:py-ir-2",
      "ir:rounded-ir-control",
+     "ir:self-stretch",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
      "ir:w-full"
@@ -6415,8 +6613,7 @@
     "needs": {
      "aria-describedby": [
       [
-       "disabled",
-       "reason"
+       "field"
       ]
      ],
      "aria-disabled": [
@@ -6430,7 +6627,9 @@
     "attributes": {
      "aria-hidden": "plain",
      "class": "classes",
+     "data-ir-affix": "plain",
      "data-ir-icon": "plain",
+     "data-ir-mid": "plain",
      "data-ir-reason": "plain",
      "data-ir-required": "plain",
      "id": "id"
@@ -6439,10 +6638,17 @@
      "ir:-translate-y-1/2",
      "ir:absolute",
      "ir:block",
+     "ir:empty:hidden",
      "ir:end-ir-3",
+     "ir:flex",
+     "ir:flex-1",
      "ir:font-ir-body",
+     "ir:gap-ir-1",
      "ir:inline-flex",
+     "ir:items-center",
+     "ir:min-w-0",
      "ir:pointer-events-none",
+     "ir:relative",
      "ir:shrink-0",
      "ir:size-ir-icon",
      "ir:text-ir-ink",
@@ -7019,6 +7225,7 @@
      "id": "id",
      "name": "words",
      "readonly": "plain",
+     "required": "plain",
      "role": [
       "switch"
      ],
@@ -7078,6 +7285,7 @@
      "leading": "plain",
      "name": "words",
      "reason": "words",
+     "required": "plain",
      "size": "plain",
      "style": "style",
      "tap": "plain",
@@ -7151,6 +7359,7 @@
      "data-ir-icon": "plain",
      "data-ir-lead": "plain",
      "data-ir-reason": "plain",
+     "data-ir-required": "plain",
      "id": "id"
     },
     "classes": [
@@ -7167,7 +7376,6 @@
     "needs": {
      "aria-hidden": [
       [
-       "icon",
        "label"
       ]
      ]
@@ -7814,6 +8022,26 @@
    }
   },
   "ir-text-area": {
+   "div": {
+    "attributes": {
+     "class": "classes",
+     "data-ir-field-box": "plain"
+    },
+    "classes": [
+     "ir:bg-ir-field-surface",
+     "ir:flex",
+     "ir:gap-ir-2",
+     "ir:has-[[data-ir-affix=end]_button]:pe-ir-1",
+     "ir:ir-frame-field",
+     "ir:items-center",
+     "ir:items-start",
+     "ir:min-h-ir-field",
+     "ir:min-w-0",
+     "ir:px-ir-field-x",
+     "ir:rounded-ir-control",
+     "ir:w-full"
+    ]
+   },
    "ir-text-area": {
     "attributes": {
      "class": "classes",
@@ -7826,6 +8054,8 @@
      "field": "words",
      "fullwidth": "plain",
      "id": "id",
+     "label": "words",
+     "labelplace": "plain",
      "look": "plain",
      "maxwidth": "plain",
      "name": "words",
@@ -7840,6 +8070,9 @@
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:flex",
+     "ir:flex-col",
+     "ir:gap-ir-2",
      "ir:ir-look-bare",
      "ir:ir-look-filled",
      "ir:ir-look-outlined",
@@ -7852,6 +8085,7 @@
      "ir:max-xl:hidden",
      "ir:md:hidden",
      "ir:min-w-0",
+     "ir:relative",
      "ir:sm:hidden",
      "ir:w-full",
      "ir:xl:hidden"
@@ -7866,18 +8100,63 @@
      ]
     }
    },
-   "span": {
+   "label": {
     "attributes": {
      "class": "classes",
+     "for": "id"
+    },
+    "classes": [
+     "ir:-translate-y-1/2",
+     "ir:absolute",
+     "ir:font-ir-body",
+     "ir:font-medium",
+     "ir:ms-(--field-border-width)",
+     "ir:origin-left",
+     "ir:pointer-events-none",
+     "ir:px-ir-1",
+     "ir:scale-75",
+     "ir:start-(--field-padding-inline)",
+     "ir:text-ir-ink",
+     "ir:text-ir-size-body",
+     "ir:text-ir-size-small",
+     "ir:top-0",
+     "ir:z-10"
+    ],
+    "steps": [
+     "ir-label"
+    ],
+    "placements": [
+     "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10"
+    ]
+   },
+   "span": {
+    "attributes": {
+     "aria-hidden": "plain",
+     "class": "classes",
+     "data-ir-affix": "plain",
      "data-ir-reason": "plain",
+     "data-ir-required": "plain",
      "id": "id"
     },
     "classes": [
      "ir:block",
+     "ir:empty:hidden",
+     "ir:flex",
      "ir:font-ir-body",
+     "ir:gap-ir-1",
+     "ir:items-center",
+     "ir:shrink-0",
      "ir:text-ir-muted",
      "ir:text-ir-size-small"
-    ]
+    ],
+    "needs": {
+     "aria-hidden": [
+      [
+       "label",
+       "required"
+      ]
+     ]
+    }
    },
    "textarea": {
     "attributes": {
@@ -7896,16 +8175,22 @@
     "classes": [
      "ir:[field-sizing:content]",
      "ir:bg-ir-field-surface",
+     "ir:bg-transparent",
      "ir:block",
+     "ir:border-0",
+     "ir:flex-1",
      "ir:font-ir-body",
      "ir:ir-focus",
      "ir:ir-frame-field",
      "ir:min-h-ir-area",
      "ir:min-w-0",
+     "ir:outline-none",
+     "ir:px-0",
      "ir:px-ir-field-x",
      "ir:py-ir-3",
      "ir:resize-y",
      "ir:rounded-ir-control",
+     "ir:self-stretch",
      "ir:supports-[field-sizing:content]:resize-none",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
@@ -7919,10 +8204,6 @@
     },
     "needs": {
      "aria-describedby": [
-      [
-       "disabled",
-       "reason"
-      ],
       [
        "field"
       ]
@@ -7991,6 +8272,7 @@
      "class": "classes",
      "data-ir-disabled": "plain",
      "data-ir-readonly": "plain",
+     "dir": "plain",
      "enterkeyhint": "plain",
      "id": "id",
      "inputmode": "plain",
@@ -8099,6 +8381,7 @@
      "expands": "plain",
      "face": "plain",
      "field": "words",
+     "format": "plain",
      "fullwidth": "plain",
      "gap": "plain",
      "id": "id",
@@ -8111,6 +8394,7 @@
      "labelunseen": "plain",
      "labelweight": "plain",
      "look": "plain",
+     "mask": "words",
      "maxlength": "plain",
      "maxwidth": "plain",
      "minlength": "plain",
@@ -8267,6 +8551,25 @@
    }
   },
   "ir-time-field": {
+   "div": {
+    "attributes": {
+     "class": "classes",
+     "data-ir-field-box": "plain"
+    },
+    "classes": [
+     "ir:bg-ir-field-surface",
+     "ir:flex",
+     "ir:gap-ir-2",
+     "ir:has-[[data-ir-affix=end]_button]:pe-ir-1",
+     "ir:ir-frame-field",
+     "ir:items-center",
+     "ir:min-h-ir-field",
+     "ir:min-w-0",
+     "ir:px-ir-field-x",
+     "ir:rounded-ir-control",
+     "ir:w-full"
+    ]
+   },
    "input": {
     "attributes": {
      "aria-describedby": "id",
@@ -8287,15 +8590,21 @@
     },
     "classes": [
      "ir:bg-ir-field-surface",
+     "ir:bg-transparent",
+     "ir:border-0",
+     "ir:flex-1",
      "ir:font-ir-body",
      "ir:ir-focus",
      "ir:ir-frame-field",
      "ir:ir-picker-icon",
      "ir:min-h-ir-field",
      "ir:min-w-0",
+     "ir:outline-none",
+     "ir:px-0",
      "ir:px-ir-field-x",
      "ir:py-ir-2",
      "ir:rounded-ir-control",
+     "ir:self-stretch",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
      "ir:w-full"
@@ -8310,8 +8619,7 @@
     "needs": {
      "aria-describedby": [
       [
-       "disabled",
-       "reason"
+       "field"
       ]
      ],
      "aria-disabled": [
@@ -8333,6 +8641,8 @@
      "field": "words",
      "fullwidth": "plain",
      "id": "id",
+     "label": "words",
+     "labelplace": "plain",
      "look": "plain",
      "max": "words",
      "maxwidth": "plain",
@@ -8349,6 +8659,9 @@
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:flex",
+     "ir:flex-col",
+     "ir:gap-ir-2",
      "ir:ir-look-filled",
      "ir:ir-look-outlined",
      "ir:ir-look-underlined",
@@ -8360,6 +8673,7 @@
      "ir:max-xl:hidden",
      "ir:md:hidden",
      "ir:min-w-0",
+     "ir:relative",
      "ir:sm:hidden",
      "ir:w-full",
      "ir:xl:hidden"
@@ -8374,18 +8688,63 @@
      ]
     }
    },
-   "span": {
+   "label": {
     "attributes": {
      "class": "classes",
+     "for": "id"
+    },
+    "classes": [
+     "ir:-translate-y-1/2",
+     "ir:absolute",
+     "ir:font-ir-body",
+     "ir:font-medium",
+     "ir:ms-(--field-border-width)",
+     "ir:origin-left",
+     "ir:pointer-events-none",
+     "ir:px-ir-1",
+     "ir:scale-75",
+     "ir:start-(--field-padding-inline)",
+     "ir:text-ir-ink",
+     "ir:text-ir-size-body",
+     "ir:text-ir-size-small",
+     "ir:top-0",
+     "ir:z-10"
+    ],
+    "steps": [
+     "ir-label"
+    ],
+    "placements": [
+     "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10"
+    ]
+   },
+   "span": {
+    "attributes": {
+     "aria-hidden": "plain",
+     "class": "classes",
+     "data-ir-affix": "plain",
      "data-ir-reason": "plain",
+     "data-ir-required": "plain",
      "id": "id"
     },
     "classes": [
      "ir:block",
+     "ir:empty:hidden",
+     "ir:flex",
      "ir:font-ir-body",
+     "ir:gap-ir-1",
+     "ir:items-center",
+     "ir:shrink-0",
      "ir:text-ir-muted",
      "ir:text-ir-size-small"
-    ]
+    ],
+    "needs": {
+     "aria-hidden": [
+      [
+       "label",
+       "required"
+      ]
+     ]
+    }
    }
   },
   "ir-toggle-button": {
@@ -8725,6 +9084,7 @@
      "data-ir-listed-by": "plain",
      "data-ir-made": "plain",
      "data-ir-place": "plain",
+     "data-ir-slot": "plain",
      "hidden": "plain",
      "id": "id",
      "role": [

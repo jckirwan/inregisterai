@@ -1,6 +1,6 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web
+**Status:** Accepted, 2026-12-30, #489. Built for the web. Rows 51 and 52 changed by [0171](0171-a-field-may-shape-what-is-typed.md)
 **Waits for:** the maintainer's yes to the list, and to the 12 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
