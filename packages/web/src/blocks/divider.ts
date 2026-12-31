@@ -2,14 +2,6 @@ import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
 const LINES = ['solid', 'dashed', 'gradient', 'dotted'] as const;
-const THICKNESSES = ['thin', 'medium', 'thick'] as const;
-/** Thin is the brand's rule width. The other two are steps up from it, so a brand's heavier rules stay in proportion. */
-const THICK: Readonly<Record<(typeof THICKNESSES)[number], string>> = {
-  thin: '',
-  medium: 'ir:ir-thick ir:[--ir-thick:max(2px,calc(var(--rule-width)*2))]',
-  thick: 'ir:ir-thick ir:[--ir-thick:max(4px,calc(var(--rule-width)*4))]',
-};
-const ALIGNS = ['start', 'center', 'end'] as const;
 
 /** The fill of the line: the brand's line colour, or the brand's rule gradient. */
 const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
@@ -20,7 +12,7 @@ const LINE_CLASSES: Readonly<Record<(typeof LINES)[number], string>> = {
 };
 
 /**
- * `ir-divider`: a line between two sections. Props: `length`, `line`, `tone`, `direction`, `thickness`, `thickness`, `align`. Text slot: `label`, words in the middle of the line. It draws a real `<hr>`, which screen readers announce as a break.
+ * `ir-divider`: a line between two sections. Props: `length`, `line`, `tone`, `direction`, `thickness`, `align`. Text slot: `label`, words in the middle of the line. It draws a real `<hr>`, which screen readers announce as a break.
  *
  * Without `length` it runs the full width of its place, so in a row set to grow it, it fills the rest of the row. With `length`
  * it is as long as that step of the space scale (`ir-length-6` reads `--space-6`), and never longer than its place.
@@ -44,7 +36,6 @@ export class IrDivider extends IrBlock {
 
   protected override update(): void {
     const rule = this.inner('hr');
-    const thickness = THICK[this.choice('thickness', THICKNESSES, 'thin')];
     const label = this.getAttribute('label') ?? '';
     const down = this.choice('direction', ['across', 'down'] as const, 'across') === 'down';
     // Words in the line name the break once: the line carries them for a screen reader, and they are drawn for the eye.
@@ -61,7 +52,7 @@ export class IrDivider extends IrBlock {
       // With a length it is that tall and stands in the middle, such as a short line beside words. Without one it is as tall
       // as its place. A length is said along the line, so the writing mode turns it to run down.
       const length = this.space(['length']);
-      this.paint(length === '' ? `ir:grid ir:self-stretch ir:ir-down ${thickness}` : `ir:grid ir:self-center ir:ir-down ir:[writing-mode:vertical-lr] ${thickness} ${length}`);
+      this.paint(length === '' ? `ir:grid ir:self-stretch ir:ir-down` : `ir:grid ir:self-center ir:ir-down ir:[writing-mode:vertical-lr] ${length}`);
       rule.className = `ir:h-full ${this.#look()} ${this.space(['thickness'])}`.trim();
       rule.setAttribute('aria-hidden', 'true');
       return;
@@ -73,11 +64,11 @@ export class IrDivider extends IrBlock {
       const stub = this.scaleStep('length', '');
       inline(this, { '--ir-stub': stub === '' ? '' : `var(--space-${stub})` });
       const tone = this.looks(['tone']);
-      this.paint(`ir:ir-titled ir:ir-titled-${this.choice('align', ALIGNS, 'center')} ${thickness} ${this.#dashes()} ${tone === '' ? '' : `ir:[--ir-titled-colour:currentColor] ${tone}`}`);
+      this.paint(`ir:ir-titled ir:ir-titled-${this.choice('align', ALIGNS, 'center')} ${this.#dashes()} ${tone === '' ? '' : `ir:[--ir-titled-colour:currentColor] ${tone}`}`);
       rule.className = 'ir:sr-only';
       return;
     }
-    this.paint(`ir:block ir:min-w-0 ${length === '' ? '' : 'ir:max-w-full'} ${thickness} ${length}`);
+    this.paint(`ir:block ir:min-w-0 ${length === '' ? '' : 'ir:max-w-full'} ${length}`);
     rule.className = `${this.#look()} ${this.space(['thickness'])}`.trim();
   }
 

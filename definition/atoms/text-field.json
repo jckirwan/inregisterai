@@ -561,6 +561,52 @@
       "if": "density",
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
+    },
+    {
+      "if": "description",
+      "refuses": {
+        "labelplace": [
+          "inside",
+          "raised",
+          "within"
+        ]
+      },
+      "why": "A label in the box is placed from the top of the field, where the description would stand."
+    },
+    {
+      "if": "characters",
+      "refuses": "fullwidth",
+      "why": "Each says how wide the field is."
+    },
+    {
+      "if": "characters",
+      "refuses": "maxwidth",
+      "why": "Each says how wide the field is."
+    },
+    {
+      "if": "characters",
+      "refuses": "boxes",
+      "why": "The boxes say how wide the field is."
+    },
+    {
+      "if": "characters",
+      "refuses": "expands",
+      "why": "A field that opens a list is laid out in the width of its row."
+    },
+    {
+      "if": "description",
+      "refuses": "expands",
+      "why": "A field that opens a list has no row for the line."
+    },
+    {
+      "if": "iconsize",
+      "needs": "expands",
+      "why": "It sizes the arrow, so it needs one."
+    },
+    {
+      "if": "icontone",
+      "needs": "expands",
+      "why": "It colours the arrow, so it needs one."
     }
   ],
   "text": {
