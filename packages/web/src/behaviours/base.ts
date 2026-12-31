@@ -24,6 +24,7 @@ import { behaviour as withinCount } from './within-count.ts';
 import { behaviour as markCurrent } from './mark-current.ts';
 import { behaviour as menuRole } from './menu-role.ts';
 import { behaviour as menubarRole } from './menubar-role.ts';
+import { behaviour as oneTrack } from './one-track.ts';
 import { behaviour as openAtLast } from './open-at-last.ts';
 import { behaviour as pickOne } from './pick-one.ts';
 import { behaviour as pickOption } from './pick-option.ts';
@@ -42,15 +43,20 @@ import { behaviour as trapFocus } from './trap-focus.ts';
 import { behaviour as typeAhead } from './type-ahead.ts';
 import { behaviour as countLeft } from './count-left.ts';
 import { behaviour as dropFiles } from './drop-files.ts';
+import { behaviour as listFiles } from './list-files.ts';
+import { behaviour as unpickFile } from './unpick-file.ts';
 import { behaviour as editKeys } from './edit-keys.ts';
 import { behaviour as foldOverflow } from './fold-overflow.ts';
 import { behaviour as fullScreen } from './full-screen.ts';
 import { behaviour as gatherErrors } from './gather-errors.ts';
 import { behaviour as holdUnsaved } from './hold-unsaved.ts';
+import { behaviour as joinForm } from './join-form.ts';
+import { behaviour as sendWhenFull } from './send-when-full.ts';
 import { behaviour as keepApart } from './keep-apart.ts';
 import { behaviour as keepAwake } from './keep-awake.ts';
 import { behaviour as markInView } from './mark-in-view.ts';
 import { behaviour as moveBetween } from './move-between.ts';
+import { behaviour as openByItself } from './open-by-itself.ts';
 import { behaviour as openContext } from './open-context.ts';
 import { behaviour as panZoom } from './pan-zoom.ts';
 import { behaviour as removeItem } from './remove-item.ts';
@@ -59,9 +65,10 @@ import { behaviour as showAdded } from './show-added.ts';
 import { behaviour as tagEntry } from './tag-entry.ts';
 import { behaviour as tickRange } from './tick-range.ts';
 import { behaviour as timeLeft } from './time-left.ts';
+import { behaviour as toolbarRole } from './toolbar-role.ts';
 import { behaviour as treeKeys } from './tree-keys.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, keepApart, keepAwake, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, withinCount];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, listFiles, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, oneTrack, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, unpickFile, withinCount, openByItself, toolbarRole];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

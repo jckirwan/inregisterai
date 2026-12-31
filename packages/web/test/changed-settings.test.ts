@@ -81,8 +81,8 @@ afterAll(async () => {
 /** Every change of one setting that leaves the block drawn differently from one that had the value from the start. */
 function differences(setting: Setting): Promise<string[]> {
   return page.evaluate(async ({ atom, name, values, given }) => {
-    // A turn, and for a block that places on the next frame two frames, so it has done it.
-    const turn = (): Promise<void> => new Promise(done => (atom === 'masonry' ? requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))) : setTimeout(done, 0)));
+    // A turn, and for a block that places or draws on the next frame two frames, so it has done it.
+    const turn = (): Promise<void> => new Promise(done => (['masonry', 'plot'].includes(atom) ? requestAnimationFrame(() => requestAnimationFrame(() => setTimeout(done, 0))) : setTimeout(done, 0)));
     document.body.replaceChildren();
     const host = document.createElement('div');
     host.dataset['brand'] = 'a';

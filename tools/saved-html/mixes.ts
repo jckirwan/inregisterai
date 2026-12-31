@@ -74,6 +74,10 @@ export const screenMixesOf = (definition: WebDefinition) => function* (card: Pic
   for (const [name, shape] of all) if (shape.responsive !== true) for (const value of valuesOf(lists, name, shape)) yield { props: { ...together, [name]: value }, text };
 };
 
+/** The definition a page is given, with what each atom takes put back on its card (`shapes.ts`). */
+export const withShapes = (definition: WebDefinition, shapes: Readonly<Record<string, object | undefined>>): WebDefinition =>
+  ({ ...definition, entries: Object.fromEntries(Object.entries(definition.entries).map(([name, card]) => [name, shapes[name] === undefined ? card : { ...card, props: shapes[name] }])) }) as unknown as WebDefinition;
+
 /** The definition with a composition of one atom, `zq-probe`, whose settings and words are the atom's own. */
 export function probeOf(definition: WebDefinition, card: BlockCard, more: object = {}): WebDefinition {
   const bound = (from: string, names: readonly string[]): object => Object.fromEntries(names.map(name => [name, { $bind: `${from}.${name}` }]));

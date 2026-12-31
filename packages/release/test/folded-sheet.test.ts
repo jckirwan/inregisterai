@@ -1,0 +1,67 @@
+/**
+ * The atoms stylesheet is written in fewer bytes after it is scoped (`folded`): what neighbouring rules start with is written
+ * once, and what no supported browser reads is left out. Every rule keeps its place, matches the same and weighs the same.
+ */
+import { describe, expect, test } from 'bun:test';
+import { folded, scopedToBlocks } from '../src/css.ts';
+
+const M = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
+const of = (css: string): string => folded(scopedToBlocks(css, ['ir-button'], '1.0.0')).replace(/\s*\n\s*/g, '').replaceAll(M, ':M');
+
+describe('neighbouring rules of one class', () => {
+  test('are written inside the rule for the class', () => {
+    expect(of('.ir\\:x{color:red}.ir\\:x:hover{color:blue}.ir\\:x[hidden]:before{color:green}')).toContain('.ir\\:x:M{color:red!important;&:hover{color:blue!important}&[hidden]:before{color:green!important}}');
+  });
+
+  test('with no rule for the class alone, sit in a rule that declares nothing', () => {
+    expect(of('.ir\\:x:hover{color:red}.ir\\:x:focus{color:blue}')).toContain('.ir\\:x:M{&:hover{color:red!important}&:focus{color:blue!important}}');
+  });
+
+  // Inside a rule with no mark, the mark's own `&` would mean that rule and not the page, so these are left as they are.
+  test('that reach another element are left as they are', () => {
+    expect(of('.ir\\:x>a{color:red}.ir\\:x button:hover{color:blue}')).toContain('.ir\\:x>a:M{color:red!important}.ir\\:x button:hover:M{color:blue!important}');
+    expect(of('.ir\\:x{color:red}.ir\\:x>a{color:blue}')).toContain('.ir\\:x:M{color:red!important}.ir\\:x>a:M{color:blue!important}');
+  });
+
+  test('keep a list as a list, with each selector inside', () => {
+    expect(of('.ir\\:x{color:red}.ir\\:x:hover,.ir\\:x:focus{color:blue}')).toContain('.ir\\:x:M{color:red!important;&:hover,&:focus{color:blue!important}}');
+    expect(of('.ir\\:x{color:red}.ir\\:x:hover,.ir\\:y:hover{color:blue}')).toContain('.ir\\:x:M{color:red!important}.ir\\:x:hover:M,.ir\\:y:hover:M{color:blue!important}');
+  });
+
+  test('are folded only as neighbours, so no rule moves past another', () => {
+    expect(of('.ir\\:x{color:red}.ir\\:y{color:blue}.ir\\:x:hover{color:green}')).toContain('.ir\\:x:M{color:red!important}.ir\\:y:M{color:blue!important}.ir\\:x:hover:M{color:green!important}');
+  });
+
+  test('take their media rules with them, and a test said twice in a row is said once', () => {
+    expect(of('.ir\\:x{color:red}@media print{.ir\\:x{color:blue}}@media print{.ir\\:x:hover{color:green}}')).toContain('.ir\\:x:M{color:red!important;@media print{&{color:blue!important}&:hover{color:green!important}}}');
+    expect(of('@media print{.ir\\:x{color:red}}@media print{.ir\\:y{color:blue}}')).toContain('@media print{.ir\\:x:M{color:red!important}.ir\\:y:M{color:blue!important}}');
+  });
+});
+
+describe('a Tailwind name', () => {
+  test('that is read and never set is written as its fallback', () => {
+    const css = of('@property --tw-ordinal{syntax:"*";inherits:false}@property --tw-numeric-spacing{syntax:"*";inherits:false}.ir\\:x{--tw-numeric-spacing:tabular-nums;font-variant-numeric:var(--tw-ordinal, ) var(--tw-numeric-spacing, )}');
+    expect(css).toContain('font-variant-numeric:var(--ir_numeric-spacing, )!important');
+    expect(css).not.toContain('--ir_ordinal');
+  });
+});
+
+describe('what no supported browser reads', () => {
+  test('is left out: the stand-in for @property, and the value before a color-mix()', () => {
+    const css = of('@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*{--ir-m:1}}.ir\\:x{color:red;width:1px}@supports (color:color-mix(in lab, red, red)){.ir\\:x{color:color-mix(in oklab,red 50%,transparent)}}');
+    expect(css).not.toContain('@supports');
+    expect(css).not.toContain('--ir-m');
+    expect(css).toContain('.ir\\:x:M{width:1px;&{color:color-mix(in oklab,red 50%,transparent)!important}}');
+  });
+
+  test('a test a supported browser can fail stays', () => {
+    expect(of('@supports (field-sizing:content){.ir\\:x{resize:none}}')).toContain('@supports (field-sizing:content)');
+  });
+
+  test("a Tailwind name nothing reads goes, with its @property; one that is read stays", () => {
+    const css = of('@property --tw-leading{syntax:"*";inherits:false}@property --tw-shadow{syntax:"*";inherits:false}.ir\\:x{--tw-leading:2;line-height:2}.ir\\:y{--tw-shadow:0 0 red;box-shadow:var(--tw-shadow)}');
+    expect(css).not.toContain('--ir_leading');
+    expect(css).toContain('@property --ir_shadow');
+    expect(css).toContain('--ir_shadow:0 0 red');
+  });
+});

@@ -7,6 +7,15 @@
   "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
   "control": "input",
   "props": {
+    "value?": { "type": "string", "description": "What is sent when it is on. The default is \"on\"." },
+    "waiting?": {
+      "type": "boolean",
+      "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
+    },
+    "readonly?": {
+      "type": "boolean",
+      "description": "It cannot be changed, and says so. It is drawn as usual, stays in the Tab order and is sent with its form."
+    },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "checked?": { "type": "boolean", "description": "Whether it starts on." },
     "field?": {
@@ -23,6 +32,7 @@
     "tracking?": "scale:tracking",
     "gap?": "scale:space",
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "tone?": "scale:tone",
     "track?": "scale:edge",
     "controlplace?": {
@@ -37,9 +47,25 @@
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so only the switch shows, as the switch in a row of a table. It still names the switch for a screen reader, and the switch keeps its tap size."
-    }
+    },
+    "required?": { "type": "boolean", "description": "It must be on before the form is sent." }
   },
+  "together": [
+    { "if": "description", "refuses": "labelunseen", "why": "Words that are not drawn have no second line." },
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." }
+  ],
   "text": {
+    "spokenlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A fuller name a screen reader says in place of the words shown, such as \"Read more about pricing\" on a button that shows \"Read more\". It must hold those words, so a person who speaks to their computer can say what they see."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line under the words, such as what a plan holds. It is read after the name, as the control's description."
+    },
     "label": { "shape": "plain", "required": true, "purpose": "Names the switch. Pressing the words flips it too." },
     "reason": {
       "shape": "plain",

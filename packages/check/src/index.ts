@@ -11,6 +11,8 @@ import { checkConstraints } from './constraints.ts';
 import { checkContract } from './contract.ts';
 import { checkImages } from './images.ts';
 import { checkPictures } from './pictures.ts';
+import { checkHandedColumns } from './formats.ts';
+import { checkUnreached } from './unreached.ts';
 import { checkRichText } from './rich-text.ts';
 import { checkPicks } from './picks.ts';
 import { checkReach } from './reach.ts';
@@ -26,6 +28,8 @@ import { checkRegistry } from './registry.ts';
 import { checkScales } from './scales.ts';
 import { checkVariants } from './variants.ts';
 import { checkStructure } from './structure.ts';
+import { checkTables } from './tables.ts';
+import { checkFigures } from './figures.ts';
 import { checkText } from './text.ts';
 import { checkUnusedAssets } from './unused-assets.ts';
 
@@ -62,10 +66,12 @@ export const RULES: readonly Rule[] = [
   { run: checkBehaviours, readsBrands: true },
   { run: checkOneOf },
   { run: checkPicks },
+  { run: checkTables },
   { run: checkOwn },
   { run: checkFields },
   { run: checkReach },
   { run: checkText },
+  { run: checkFigures },
   { run: checkHelpers },
   { run: checkFormatters },
   { run: checkDuplicates },
@@ -80,6 +86,8 @@ export const RULES: readonly Rule[] = [
   { run: checkRegistry },
   { run: assetProblems, readsBrands: true },
   { run: checkPictures },
+  { run: checkHandedColumns },
+  { run: checkUnreached },
   { run: checkRichText },
 ];
 

@@ -20,6 +20,8 @@
   "targets": { "web": "../../packages/web/src/blocks/scroll-box.ts" },
   "control": "self",
   "props": {
+    "boxwidth?": "scale:extent",
+    "boxheight?": "scale:extent",
     "look?": {
       "enum": ["framed", "bare"],
       "description": "How the box is drawn. Framed, the default, has an edge and room inside it. Bare has neither, so a list in it is flush with what is round it, such as a list of chats in a side column; its focus ring, and the rings of what is in it, are drawn inside."
@@ -43,5 +45,12 @@
     }
   },
   "slots": ["body"],
-  "children": "free"
+  "children": "free",
+  "together": [
+    {
+      "if": "boxheight",
+      "refuses": { "height": ["rest", "all"] },
+      "why": "Rest and all take the box's height from what is round it or in it, so a height of its own would fight it."
+    }
+  ]
 }

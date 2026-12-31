@@ -38,6 +38,7 @@ import { livePaths, pathsIn, reads } from './bindings.ts';
 import { behaving, host, itemKeys, notePart } from './behave.ts';
 import type { Behaving, Host } from './behave.ts';
 import { followPress, followSaid } from './put-back.ts';
+import type { TurnsOver } from './put-back.ts';
 import { handleDepths, handleIdIn, isBind, reachOf, resolveText, resolveValue, settingsOf, withVariant } from './resolve.ts';
 import { holdsHanded } from '../blocks/base.ts';
 import { pagePlace } from './places.ts';
@@ -366,7 +367,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
         element.addEventListener(eventName, event => {
           if (drawing.failed === true) return;
           // What the page last handed this node may be out of date while a walk waits, so what reads it has the walk made first.
-          if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName))) drawing.catchUp?.();
+          if (drawing.walks === 'asked' && readsHanded(ownValue(current().node.on, eventName), current().scope.vars)) drawing.catchUp?.();
           const { node, scope } = current();
           const written = ownValue(node.on, eventName);
           // A coded block answers only its own event, not one that bubbled up from a block inside it.
@@ -394,7 +395,7 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
           /** The page as it is when a step that waited acts, or nothing once the block or its page has gone (0134). */
           const byThen = (): Scope | undefined => {
             if (drawing.gone === true || !origin.isConnected || !stillOn(origin)) return undefined;
-            if (drawing.walks === 'asked' && readsHanded(written)) drawing.catchUp?.();
+            if (drawing.walks === 'asked' && readsHanded(written, scope.vars)) drawing.catchUp?.();
             return { ...current().scope, event: withEvent.event, ...(scope.local === undefined ? {} : { local: scope.local }) };
           };
           const now = (ref: OnRef): boolean =>
@@ -414,7 +415,8 @@ function hearer(current: () => { node: CompositionNode; scope: Scope }, drawing:
 }
 
 /** Whether the steps of an event read anything but the event itself and the composition's own values, which are always as they are now. */
-const readsHanded = (written: OnSteps | undefined): boolean => written !== undefined && pathsIn(written, path => !path.startsWith('event.') && !path.startsWith('local.')).length > 0;
+const readsHanded = (written: OnSteps | undefined, vars: Scope['vars']): boolean =>
+  written !== undefined && pathsIn(written, path => Object.hasOwn(vars, path.split('.')[0] ?? '') || (!path.startsWith('event.') && !path.startsWith('local.'))).length > 0;
 
 /** Does an event carry a list, such as everything ticked in a group? */
 const carriesMany = (event: unknown): boolean => typeof event === 'object' && event !== null && Object.values(event).some(Array.isArray);
@@ -480,6 +482,20 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const cardSlots = (): readonly string[] => ownValue(drawing.source.entries, now.node.use ?? '')?.slots ?? [];
   /** An overlay with a handle is on the overlay stack, which says whether it is open (0053). */
   let stacked: ReturnType<typeof onStack> | undefined;
+  // A control that turns itself over holds what was pressed, not what was last written to it. Bound to a local value, whose
+  // owner is here to be asked at once, it is shown the value again on the next walk (0053). Data is left to 0093, since a
+  // save may still be out.
+  const written = ownValue(node.props, (element as Partial<TurnsOver>).turns ?? '');
+  const owned = reads(written, 'local.') ? (element as unknown as TurnsOver).turns : undefined;
+  let turned = false;
+  if (owned !== undefined) {
+    element.addEventListener('change', event => {
+      if (event.target !== element) return;
+      turned = true;
+      // Setting a local value to what it already holds then walks the page too.
+      if (now.scope.local !== undefined) now.scope.local.stale = true;
+    });
+  }
   const sync = (): void => {
     const props = settingsOf(now.node, now.scope);
     withVariant(props, now.node.use, drawing.source.variants);
@@ -492,10 +508,15 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       props['open'] = drawing.overlays.isOpen(key);
     }
     for (const [name, resolved] of Object.entries(props)) {
-      if (settings.has(name) && same(settings.get(name), resolved)) continue;
+      // A behaviour may have told it something else (press-one), which its attribute then says.
+      const moved = name === owned && (turned || (typeof resolved === 'boolean' && element.getAttribute(name) !== String(resolved)));
+      if (!moved && settings.has(name) && same(settings.get(name), resolved)) continue;
       setProp(element, name, resolved, settings.get(name));
+      // A tick a person changed shows it without a change of its attribute.
+      if (moved) (element as unknown as TurnsOver).putBack(resolved);
       settings.set(name, resolved);
     }
+    turned = false;
     for (const name of [...settings.keys()]) {
       if (Object.hasOwn(props, name)) continue;
       setProp(element, name, undefined, settings.get(name));

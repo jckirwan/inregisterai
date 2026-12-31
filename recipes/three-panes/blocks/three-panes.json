@@ -1,0 +1,177 @@
+{
+  "name": "three-panes",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Three parts side by side with a handle between each pair, such as folders, a list and the thing picked. Each handle sizes the part before it, by drag or by keys, between limits, and a button on each side does the same. One button, or Enter on a handle, gives the parts their starting sizes. On a narrow place they stand one under the other.",
+  "aliases": ["three-column-splitter", "multi-pane"],
+  "drag": { "does": "share the room between the parts", "instead": "button" },
+  "text": {
+    "firstlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the handle after the first part, such as \"Size of the list\"."
+    },
+    "firstlesslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes the first part smaller says."
+    },
+    "firstmorelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes the first part larger says."
+    },
+    "secondlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the handle after the second part, such as \"Size of the list\"."
+    },
+    "secondlesslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes the second part smaller says."
+    },
+    "secondmorelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that makes the second part larger says."
+    },
+    "resetlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that gives every part its starting size says, such as \"Reset sizes\"."
+    }
+  },
+  "slots": ["first", "second", "third"],
+  "local": {
+    "first": { "shape": "number", "start": 30, "purpose": "The first part's size, out of 100." },
+    "second": { "shape": "number", "start": 30, "purpose": "The second part's size, out of 100." }
+  },
+  "composition": [
+    {
+      "row": {
+        "grow": "last",
+        "narrow": "stack",
+        "align": "stretch",
+        "gap": 2,
+        "children": [
+          { "stack": { "handle": "first", "children": [{ "outlet": "first" }] } },
+          {
+            "stack": {
+              "gap": 1,
+              "align": "center",
+              "handle": "firstbar",
+              "children": [
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-left",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.firstlesslabel",
+                    "on press": { "set": { "local.first": { "@local.first": "plus", "by": -5, "least": 15 } } }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "ellipsis-vertical",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.firstlabel",
+                    "behaviours": [
+                      {
+                        "resize-parts": {
+                          "part": "@handle.first",
+                          "size": "@local.first",
+                          "least": 15,
+                          "most": 40,
+                          "reset": 30,
+                          "controls": "@handle.firstbar"
+                        }
+                      }
+                    ],
+                    "on resize": { "set": { "local.first": "@event.size" } }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-right",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.firstmorelabel",
+                    "on press": { "set": { "local.first": { "@local.first": "plus", "by": 5, "most": 40 } } }
+                  }
+                }
+              ]
+            }
+          },
+          { "stack": { "handle": "second", "children": [{ "outlet": "second" }] } },
+          {
+            "stack": {
+              "gap": 1,
+              "align": "center",
+              "handle": "secondbar",
+              "children": [
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-left",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.secondlesslabel",
+                    "on press": { "set": { "local.second": { "@local.second": "plus", "by": -5, "least": 15 } } }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "ellipsis-vertical",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.secondlabel",
+                    "behaviours": [
+                      {
+                        "resize-parts": {
+                          "part": "@handle.second",
+                          "size": "@local.second",
+                          "least": 15,
+                          "most": 40,
+                          "reset": 30,
+                          "controls": "@handle.secondbar"
+                        }
+                      }
+                    ],
+                    "on resize": { "set": { "local.second": "@event.size" } }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "chevron-right",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.secondmorelabel",
+                    "on press": { "set": { "local.second": { "@local.second": "plus", "by": 5, "most": 40 } } }
+                  }
+                },
+                {
+                  "button": {
+                    "iconframe": "padded",
+                    "icon": "close",
+                    "emphasis": "text",
+                    "tap": "compact",
+                    "label": "@text.resetlabel",
+                    "on press": [{ "set": { "local.first": 30 } }, { "set": { "local.second": 30 } }]
+                  }
+                }
+              ]
+            }
+          },
+          { "stack": [{ "outlet": "third" }] }
+        ]
+      }
+    }
+  ]
+}

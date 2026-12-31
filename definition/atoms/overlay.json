@@ -7,6 +7,18 @@
   "targets": { "web": "../../packages/web/src/blocks/overlay.ts" },
   "control": "dialog",
   "props": {
+    "place?": {
+      "enum": ["center", "top"],
+      "description": "Where a window with no side stands: the middle of the screen, or near its top, the brand's panel margin below the edge, at its own width. The default is center."
+    },
+    "float?": {
+      "type": "boolean",
+      "description": "With true an overlay on a side stands off the edge by the brand's panel margin, with every corner rounded."
+    },
+    "backdrop?": {
+      "enum": ["dim", "solid", "none"],
+      "description": "What covers the page behind it. Dim is the brand's backdrop, solid its backdrop colour with nothing through it, and none leaves the page as it is. The page is out of reach either way. The default is dim."
+    },
     "open?": {
       "type": "boolean",
       "description": "Whether it is shown. The overlay stack sets it, and a page never does (IR147). Changing it to true opens it as the browser's modal window, and changing it to false closes it."
@@ -69,6 +81,23 @@
     "surface?": "scale:surface"
   },
   "together": [
+    { "if": "place", "refuses": "side", "why": "A side already says where it stands." },
+    {
+      "if": { "width": "full" },
+      "refuses": "place",
+      "why": "An overlay at the full width fills the screen, so it has no place to move to."
+    },
+    { "if": "float", "needs": "side", "why": "Only an overlay on a side stands against an edge to float off." },
+    {
+      "if": { "width": "full" },
+      "refuses": "float",
+      "why": "An overlay at the full width fills the screen edge to edge."
+    },
+    {
+      "if": { "backdrop": "none" },
+      "refuses": { "edge": "none" },
+      "why": "With nothing behind it dimmed, a window with no edge cannot be told from the page."
+    },
     {
       "if": "hug",
       "refuses": "width",
@@ -91,8 +120,8 @@
     },
     {
       "if": "side",
-      "refuses": "height",
-      "why": "An overlay on a side fills the height, or grows as tall as the brand's sheet allows, so a height step has nothing to set."
+      "refuses": { "height": ["half", "tall", "full"] },
+      "why": "An overlay on a side fills the height, or grows as tall as the brand's sheet allows. Only fit, as tall as what is in it, changes that."
     },
     {
       "if": { "width": "full" },

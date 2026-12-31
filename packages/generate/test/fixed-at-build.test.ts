@@ -22,6 +22,16 @@ describe('what a site fixed at build time may leave out (0089)', () => {
     expect(trimStylesheet('.ir\\:md\\:ir-gap-4{a:1}', '', '"ir:md:ir-gap-4"')).toContain('a:1');
   });
 
+  test('an animation goes with the rules that played it, and stays where a kept rule or the kept code plays it', () => {
+    const css = '.ir\\:unused{animation:ir-a 1s}.ir\\:used{animation:ir-b 1s}@keyframes ir-a{to{a:1}}@keyframes ir-b{to{a:1}}@keyframes ir-c{to{a:1}}';
+    const out = trimStylesheet(css, '"ir:used"', '"ir:used ir:unused"');
+    expect(out).not.toContain('ir-a');
+    expect(out).toContain('@keyframes ir-b');
+    // Nothing in the sheet ever played it, so a brand or a script may.
+    expect(out).toContain('@keyframes ir-c');
+    expect(trimStylesheet(css, '"ir:used" "ir-a"', '"ir:used ir:unused"')).toContain('@keyframes ir-a');
+  });
+
   test('reads the classes a selector needs, and not those inside brackets', () => {
     expect(requiredClasses('.ir\\:md\\:w-\\[1\\.5rem\\]:is(.ir\\:other *) .b')).toEqual(['ir:md:w-[1.5rem]', 'b']);
   });

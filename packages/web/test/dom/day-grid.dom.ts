@@ -34,6 +34,7 @@ const press = (grid: HTMLElement, key: string, more: KeyboardEventInit = {}): st
   stop(grid).dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true, ...more }));
   return stop(grid).dataset['irDay'] ?? '';
 };
+const cells = (grid: HTMLElement, selected: string): (string | undefined)[] => [...grid.querySelectorAll(`td[aria-selected="${selected}"]`)].map(one => (one as HTMLElement).dataset['irDay']);
 const seen: Record<string, unknown> = {};
 
 for (const language of ['en', 'es', 'fr']) {
@@ -94,6 +95,62 @@ for (const language of ['en', 'es', 'fr']) {
   press(grid, 'Enter', { repeat: true });
   range.push(prompt());
   seen['range'] = range;
+}
+
+{
+  const grid = await make('en', { month: '', start: '2026-12-07', outside: 'true', weekends: 'true', weeknumbers: 'true', weekheading: 'Week', firstday: 'monday', weekdaynames: 'narrow' });
+  const cells = (): HTMLElement[] => [...grid.querySelectorAll('td')] as HTMLElement[];
+  const head = [...grid.querySelectorAll('thead th')];
+  seen['shape'] = {
+    head: head.map(one => one.textContent).join(''),
+    corner: head[0]?.getAttribute('aria-label'),
+    weeks: [...grid.querySelectorAll('th[scope=row]')].map(one => one.textContent).join(' '),
+    first: cells()[0]?.dataset['irDay'],
+    quiet: cells()[0]?.classList.contains('ir:text-ir-muted'),
+    weekend: cells().filter((one, index) => index < 7 && one.hasAttribute('data-ir-weekend')).length,
+  };
+  press(grid, 'Home');
+  const home = stop(grid).dataset['irDay'];
+  heard.length = 0;
+  (grid.querySelector('td[data-ir-day="2027-01-02"]') as HTMLElement).click();
+  await turn();
+  seen['outsidePick'] = { home, heard: [...heard], stop: stop(grid).dataset['irDay'] };
+}
+
+{
+  const grid = await make('en', { month: '2026-12', pick: 'several', days: JSON.stringify(['2026-12-07']) });
+  heard.length = 0;
+  const day = (number: string): HTMLElement => grid.querySelector(`td[data-ir-day="2026-12-${number}"]`) as HTMLElement;
+  day('09').click();
+  day('07').click();
+  seen['several'] = { heard: heard.filter(one => 'change' in (one as object)), picked: cells(grid, 'true'), many: grid.querySelector('table')?.getAttribute('aria-multiselectable') };
+}
+
+{
+  const grid = await make('en', { month: '2026-12', months: '2', outside: 'true', max: '2027-03-31' });
+  await turn();
+  const names = [...grid.querySelectorAll('table')].map(one => one.getAttribute('aria-label'));
+  const days = [...grid.querySelectorAll('td[data-ir-day]')].map(one => (one as HTMLElement).dataset['irDay']);
+  const told = heard.at(-1);
+  press(grid, 'PageDown');
+  press(grid, 'PageDown');
+  await turn();
+  seen['two'] = { names, repeated: days.length - new Set(days).size, told, after: [...grid.querySelectorAll('table')].map(one => one.getAttribute('aria-label')), stops: grid.querySelectorAll('td[tabindex="0"]').length };
+}
+
+{
+  const grid = await make('en', { month: '', start: '2026-12-07', disabled: 'true', reason: 'Booking is closed' });
+  heard.length = 0;
+  (grid.querySelector('td[data-ir-day="2026-12-09"]') as HTMLElement).click();
+  const table = grid.querySelector('table') as HTMLElement;
+  const note = grid.querySelector('[data-ir-reason]') as HTMLElement;
+  seen['off'] = { heard: [...heard], disabled: table.getAttribute('aria-disabled'), why: note?.textContent, tied: table.getAttribute('aria-describedby') === note?.id, stops: grid.querySelectorAll('td[tabindex="0"]').length };
+  grid.removeAttribute('disabled');
+  grid.setAttribute('readonly', 'true');
+  await turn();
+  heard.length = 0;
+  (grid.querySelector('td[data-ir-day="2026-12-09"]') as HTMLElement).click();
+  seen['fixed'] = { heard: [...heard], only: table.getAttribute('aria-readonly'), disabled: table.getAttribute('aria-disabled'), stop: stop(grid).dataset['irDay'], picked: cells(grid, 'true') };
 }
 
 console.log(JSON.stringify(seen));

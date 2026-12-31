@@ -83,6 +83,16 @@ const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'value' | '
   values: { how: 'value' },
   where: { how: 'value' },
   'with-field': { how: 'all', of: ['value', 'key', 'to'] },
+  // The sums and dates of 0178 give a number, a yes or no, a day, or a few weeks of days of their own.
+  times: { how: 'none' },
+  divided: { how: 'none' },
+  average: { how: 'none' },
+  least: { how: 'none' },
+  most: { how: 'none' },
+  'date-add': { how: 'none' },
+  'date-test': { how: 'none' },
+  'date-part': { how: 'none' },
+  'date-days': { how: 'none' },
 };
 
 /** How often an answer may hold each thing: `value`, `args.<name>`, `words` typed in the card, and anything else `typed` there. */

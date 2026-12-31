@@ -1,5 +1,5 @@
 /** The spinner a working button shows. It has the look of the `busy` block's ring, drawn in the button's own text colour. */
-const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:ir-turning';
+export const RING = 'ir:ir-ring-current ir:pointer-events-none ir:absolute ir:inset-0 ir:m-auto ir:block ir:size-ir-icon ir:motion-safe:ir-turning';
 
 /**
  * What a block raises on itself as it starts to wait for its own run. It is not an event of any card: only the
@@ -75,6 +75,20 @@ export class Hold {
     };
     run.then(end, end);
     this.#host.dispatchEvent(new CustomEvent<HoldStarted>(HOLD_STARTED, { bubbles: true, composed: true, detail: { run } }));
+  }
+
+  /** Lets go of the run a `waiting` setting holds. */
+  #outside: (() => void) | undefined;
+
+  /** Put into the working state from outside, and taken out of it (0173): as for a run of its own, with its spinner. */
+  outside(on: boolean): void {
+    if (on === (this.#outside !== undefined)) return;
+    if (!on) {
+      this.#outside?.();
+      this.#outside = undefined;
+      return;
+    }
+    this.start(new Promise<void>(done => (this.#outside = done)));
   }
 
   /** Holds for a run another button of the group started. Hands back the way to let go, which works once. */

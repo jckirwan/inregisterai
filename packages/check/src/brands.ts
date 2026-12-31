@@ -2,9 +2,12 @@ import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, PAPER, 
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
+import { checkFocusRing } from './focus-ring.ts';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { dayFloors } from './day-floors.ts';
 import { lineFloors } from './line-floors.ts';
+import { menuFloors } from './menu-floors.ts';
 import { navFloors } from './nav-floors.ts';
 import { tickFloors, tickUses } from './tick-floors.ts';
 import { fieldLookFloors, fieldZoom } from './field-look-floors.ts';
@@ -91,6 +94,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
+    checkFocusRing(id, tokens, definition.sharedTokens, out);
   }
   out.push(...checkButtonFills(definition), ...fieldZoom(definition));
   return out;
@@ -99,7 +103,25 @@ export function checkBrands(definition: Definition): Problem[] {
 /** What the floors of every brand are read from, worked out once for a definition. */
 function floorsRead(definition: Definition) {
   const rows = rowFloors(definition);
-  return { rows, fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
+  return { rows, menus: menuFloors(definition), fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
+}
+
+/** A tint of a tone or a data colour (0184). */
+const TINT = /^--wash-(?:info|pale|data-\d+)$/;
+
+/**
+ * The floor of each edge a brand gives a wash of its own (0184). Left to the product an edge is a colour the floors above already
+ * hold against the page, so only the brand's own is measured.
+ */
+function washEdgeFloors(definition: Definition, tokens: Tokens): Floor[] {
+  return Object.entries(definition.optionalSettings)
+    .filter(([name, setting]) => /^--wash-[a-z0-9-]+-edge$/.test(name) && tokens[name] !== undefined && tokens[name] !== setting.default)
+    .map(([name]) => ({ text: name, on: '--color-surface', min: 3, kind: 'non-text', why: 'The edge that matches a wash must be seen on the page.' }));
+}
+
+/** Whether a floor is on such a tint as the product mixes it: the brand wrote none of it. */
+function mixedTint(definition: Definition, tokens: Tokens, floor: Floor): boolean {
+  return TINT.test(floor.on) && tokens[floor.on] === definition.optionalSettings[floor.on]?.default;
 }
 
 interface BrandFloor {
@@ -111,7 +133,7 @@ interface BrandFloor {
 
 /** Every floor one brand is held to, each with the settings it is read in. */
 function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<typeof floorsRead>): { readonly floors: readonly BrandFloor[]; readonly hover: ReturnType<typeof toggleHoverFloors> } {
-  const { rows, fields, ticks, rowLooks } = read;
+  const { rows, menus, fields, ticks, rowLooks } = read;
   const shared = definition.sharedTokens;
   const hover = toggleHoverFloors(definition, tokens);
   const onRows = { ...tokens, ...rows.tints };
@@ -119,10 +141,12 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const press = pressFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
-    ...at(tokens, [...definition.floors, ...fields]),
+    ...at(tokens, [...definition.floors.filter(floor => !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fields, ...menus]),
+    ...at(tokens, definition.floors.filter(floor => mixedTint(definition, tokens, floor)), true),
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),
     ...at(tokens, navFloors(definition, tokens)),
+    ...at(tokens, dayFloors(tokens, shared)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
     ...at({ ...tokens, ...press.tints }, press.floors, true),
@@ -408,7 +432,8 @@ function checkKinds(definition: Definition, out: Problem[]): void {
       if (setting.kind !== undefined && !fromLibrary.has(name)) out.push(error('IR537', `The optional setting "${name}" says a kind, and the scale "${scale}" says it for the step that reads it, so the two could disagree.`, `brands/optional.json: ${name}`, `Take "kind", "least", "most" and "values" off "${name}". The scale "${scale}" holds it.`));
       continue;
     }
-    if (setting.kind === undefined && (fromLibrary.has(name) || readByLibraryScale(definition, name))) continue;
+    // A setting that kinds.json gives a kind, and optional.json a default, has one kind said once.
+    if (setting.kind === undefined && (fromLibrary.has(name) || Object.hasOwn(definition.settingKinds ?? {}, name) || readByLibraryScale(definition, name))) continue;
     const fault = kindFault(setting, definition);
     if (fault !== undefined) {
       out.push(error('IR537', `The optional setting "${name}" ${fault}, so any value could be written for it.`, `brands/optional.json: ${name}`, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));
@@ -418,7 +443,7 @@ function checkKinds(definition: Definition, out: Problem[]): void {
     const at = `brands/kinds.json: ${name}`;
     const scale = said.get(name);
     const optional = ownValue(definition.optionalSettings, name);
-    const where = scale !== undefined ? `the scale "${scale}"` : optional !== undefined && (optional.kind !== undefined || !fromLibrary.has(name)) ? 'brands/optional.json' : undefined;
+    const where = scale !== undefined ? `the scale "${scale}"` : optional?.kind !== undefined ? 'brands/optional.json' : undefined;
     const fault = kindFault(rule, definition, true);
     if (where !== undefined) out.push(error('IR537', `"${name}" has a kind in brands/kinds.json, and ${where} already says it, so the two could disagree.`, at, `Take "${name}" out of brands/kinds.json.`));
     else if (fault !== undefined) out.push(error('IR537', `The setting "${name}" ${fault}, so any value could be written for it.`, at, `Give "${name}" a "kind". A measured kind also takes a "least" and a "most", or a "scale" whose steps it names.`));

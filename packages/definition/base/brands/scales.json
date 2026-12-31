@@ -44,6 +44,9 @@
         "overlap": {
           "--ir-overlap": "{setting}"
         },
+        "offset": {
+          "--ir-offset": "{setting}"
+        },
         "paddingend": "padding-block-end",
         "paddingstart": "padding-block-start",
         "tagpadding": {
@@ -60,7 +63,8 @@
         "paddingend",
         "paddingstart",
         "tagpadding",
-        "overlap"
+        "overlap",
+        "offset"
       ]
     },
     "size": {
@@ -312,6 +316,20 @@
           "--button-height": "{setting}",
           "--field-height": "{setting}"
         }
+      }
+    },
+    "extent": {
+      "purpose": "How wide or how tall one box is on one use: a card (a panel, a popover, a menu), a picture, an avatar, a scrolling area or a placeholder, without changing any other in the brand. boxwidth is never wider than the room the box is given. One scale for both, and for all of them. The steps must not shrink as they go up.",
+      "steps": ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"],
+      "reads": "--extent-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "3840px",
+      "ramp": true,
+      "owns": ["boxwidth", "boxheight"],
+      "css": {
+        "boxwidth": { "--ir-box-width": "{setting}" },
+        "boxheight": { "--ir-box-height": "{setting}" }
       }
     },
     "ratio": {
@@ -878,7 +896,7 @@
       }
     },
     "wash": {
-      "purpose": "A fill with its own words colour: the brand's muted wash, a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), or a see-through layer that keeps words readable over any picture (scrim). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, solid or scrim also points the colours of what is in it at that pair.",
+      "purpose": "A fill with its own words colour: a pale tint in the info tone (info), of the action colour (pale) or of a data colour (data-1 to data-8), the brand's muted wash, a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), or a see-through layer that keeps words readable over any picture (scrim). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, solid or scrim also points the colours of what is in it at that pair.",
       "steps": [
         "muted",
         "danger",
@@ -887,7 +905,17 @@
         "success",
         "warning",
         "scrim",
-        "solid"
+        "solid",
+        "info",
+        "pale",
+        "data-1",
+        "data-2",
+        "data-3",
+        "data-4",
+        "data-5",
+        "data-6",
+        "data-7",
+        "data-8"
       ],
       "reads": "--wash-{step}",
       "kind": "colour",
@@ -901,7 +929,9 @@
       "css": {
         "wash": {
           "background-color": "{setting}",
-          "color": "{setting}-text"
+          "color": "{setting}-text",
+          "--ir-wash-edge": "{setting}-edge",
+          "--ir-wash-words": "{setting}-text"
         }
       }
     },
@@ -922,6 +952,38 @@
         "track": {
           "--ir-track": "{setting}",
           "--ir-thumb": "var(--pick-surface)"
+        }
+      }
+    },
+    "controlsize": {
+      "purpose": "One control smaller or larger as a whole: its mark or track, its words, its symbol, the room inside it and its height, together. A use with no step is the brand's usual size. No step may be under 24px, the WCAG 2.2 AA floor (record 0029).",
+      "steps": [
+        "small",
+        "large"
+      ],
+      "reads": "--controlsize-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
+      "ramp": true,
+      "minPixels": 24,
+      "owns": [
+        "controlsize"
+      ],
+      "css": {
+        "controlsize": {
+          "--tap-min": "{setting}",
+          "--button-height": "{setting}",
+          "--control-height": "{setting}",
+          "--text-body": "var(--controlsize-text-{step})",
+          "--button-size": "var(--controlsize-text-{step})",
+          "--tick-size": "var(--controlsize-mark-{step})",
+          "--radio-size": "var(--controlsize-mark-{step})",
+          "--switch-width": "var(--controlsize-switch-width-{step})",
+          "--switch-height": "var(--controlsize-switch-height-{step})",
+          "--switch-thumb": "calc(var(--controlsize-switch-height-{step}) - var(--tier-border-width) * 2 - var(--space-1))",
+          "--button-padding-inline": "var(--controlsize-padding-{step})",
+          "--icon-size": "var(--controlsize-icon-{step})"
         }
       }
     }

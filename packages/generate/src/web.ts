@@ -26,7 +26,7 @@ import { printStylesheet } from './print.ts';
  */
 /** A property reads a setting by its name. A value that is already a var(...) is left as it is, so it is never wrapped twice. */
 function readOf(value: string): string {
-  return value.startsWith('var(') ? value : `var(${webSettingName(value)})`;
+  return value.startsWith('var(') || value.startsWith('calc(') ? value : `var(${webSettingName(value)})`;
 }
 
 export function webSettingName(name: string): string {
@@ -619,7 +619,7 @@ export function scaleRules(definition: Definition): string {
       for (const step of scale.steps) {
         const own = stepSetting(scale, step);
         // A string is one or more properties that read the step's setting. An object says what each property reads.
-        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own))}`);
+        const declarations = typeof property === 'string' ? property.split(',').map(one => `${one}:var(${webSettingName(own)})`) : Object.entries(property).map(([name, read]) => `${name}:${readOf(read.replaceAll('{setting}', () => own).replaceAll('{step}', String(step)))}`);
         // One direction of a gap names its class twice, so it beats \`gap\`, whichever rule comes later (#355).
         const named = setting === 'gapinline' || setting === 'gapblock' ? `ir-${setting}-${step}.ir-${setting}-${step}` : `ir-${setting}-${step}`;
         const held = ON_CHILDREN.has(setting) ? '>*' : '';
@@ -780,13 +780,13 @@ export function webRegistrations(definition: Definition, outDir: string): string
   // A released library's blocks are registered inside the library's own web code, so only the definition's own are listed.
   const coded = Object.values(definition.entries)
     .filter(card => card.kind === 'coded' && !definition.locked.includes(card.name) && definition.sources[card.name]?.['web'] !== undefined)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
   // A library is reached through `release.ts`, written beside this file, so one place says where the release is found.
   const registerFrom = definition.library === undefined ? importSpecifier(from, webRegister()) : './release';
   // Behaviours (0053) are registered the same way, from their cards: the product's base and a company's own.
   const behaviours = Object.values(definition.behaviours ?? {})
     .filter(card => !definition.locked.includes(card.name) && definition.behaviourSources?.[card.name]?.['web'] !== undefined)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const lines = [`// ${GENERATED_NOTE}`];
   if (coded.length === 0 && behaviours.length === 0) return `${lines.join('\n')}\n// This definition has no coded blocks or behaviours of its own.\nexport function registerOwnBlocks(): void {}\n`;
   if (coded.length > 0) lines.push(`import { register } from '${registerFrom}';`);
@@ -813,7 +813,7 @@ export const ownerChunkAddress = (owner: string): string => `/owners/${owner}.js
 function codedOwners(definition: Definition): Owner[] {
   return Object.values(definition.owners)
     .filter(owner => owner.code?.['web'] !== undefined)
-    .sort((a, b) => a.name.localeCompare(b.name));
+    .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 }
 
 /**
@@ -1040,7 +1040,7 @@ export function sharedList(definition: Definition): SharedList {
     })),
     leftOut: definition.leftOut.map(item => ({ name: item.name, aliases: [...(item.aliases ?? [])], reason: item.reason, instead: item.instead, use: [...(item.use ?? [])] })),
     behaviours: Object.values(definition.behaviours ?? {})
-      .sort((a, b) => a.name.localeCompare(b.name))
+      .sort((a, b) => a.name.localeCompare(b.name, 'en'))
       .map(card => ({
         name: card.name,
         aliases: [...(card.aliases ?? [])],

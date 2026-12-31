@@ -1,6 +1,6 @@
 # 0143. A page gets what it draws from, not what a card says for its readers
 
-**Status:** Accepted, 2026-12-28, with the merge of the pull request for #405. It settles what [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md) left open, the card text for people and tools, and takes that step out of [0089](0089-a-site-may-be-fixed-at-build-time.md), since every site now has it
+**Status:** Accepted, 2026-12-28, with the merge of the pull request for #405. It settles what [0124](0124-a-site-follows-an-index-and-fetches-what-changed.md) left open, the card text for people and tools, and takes that step out of [0089](0089-a-site-may-be-fixed-at-build-time.md), since every site now has it. [0191](0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md) leaves out more
 **Box:** Components: block registry and page registry (what a site is handed from them). State: WebSocket
 
 ## Context

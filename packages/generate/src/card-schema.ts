@@ -1,4 +1,4 @@
-import { PRINT_USES, SCREENS_USES, STEP_TIMING, STEP_WAIT, STEP_WAITS, handledParts, tiedToAnId } from '@inregister/definition';
+import { PRINT_USES, SCREENS_USES, STEP_TIMING, STEP_WAIT, STEP_WAITS, handledParts, tiedToAnId, mainSlot } from '@inregister/definition';
 import type { BlockCard, Definition, PageCard, Schema } from '@inregister/definition';
 import type { OutputFile } from './index.ts';
 
@@ -63,7 +63,7 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
       ...Object.fromEntries(Object.entries(card.props?.properties ?? {}).map(([name, shape]) => [name, setting(shape)])),
       ...reachable(card, definition),
       ...Object.fromEntries(words.map(([name]) => [name, { anyOf: [BIND, WORD, WRITTEN_OUT] }])),
-      ...(slots.length === 1 ? { children: CHILDREN } : {}),
+      ...(mainSlot(slots) !== undefined ? { children: CHILDREN } : {}),
       ...Object.fromEntries(slots.map(slot => [slot, CHILDREN])),
       ...Object.fromEntries(events.map(event => [`on ${event}`, { anyOf: [...ON_STEP, { type: 'array', minItems: 1, items: { anyOf: ON_STEP } }] }])),
       each: { anyOf: [{ type: 'string', pattern: '^@\\S+( as \\S+)?$' }, WRITTEN_OUT] },
@@ -95,7 +95,7 @@ function body(card: BlockCard | PageCard, definition: Definition, behaviours: re
  * before the check is run. It is a first look only: the check is still what decides.
  */
 export function cardSchema(definition: Definition): JsonSchema {
-  const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name));
+  const cards = Object.values(definition.entries).filter(card => card.level !== 'page').sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const behaviours = Object.keys(definition.behaviours ?? {}).sort();
   const placed = cards.map(card => {
     const written = body(card, definition, behaviours);

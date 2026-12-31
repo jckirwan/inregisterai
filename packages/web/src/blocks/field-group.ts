@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { markRequired, wireControl } from './field.ts';
 
 const LOOKS = ['framed', 'bare'] as const;
 
@@ -6,12 +7,16 @@ const LOOKS = ['framed', 'bare'] as const;
  * `ir-field-group`: a set of fields that belong together, with a title. Text slot: `legend`. Slot: `body` (its children).
  *
  * It draws a real `<fieldset>` with a `<legend>`, so a screen reader reads the title before each field in the set.
+ * With `field` it is named on the page: a `field-hint` or `field-error` for that name is the whole set's, and an error
+ * marks every field in it as not valid. With `required` its title takes the brand's required mark, and its radios are required.
  * With `look: bare` (issue 357) there is no frame and no room round the set, and the title is small and muted, the first space step over its fields.
  */
 export class IrFieldGroup extends IrBlock {
   protected override readonly handsOn = true;
+  // Its error is found by the set's id, which is on the page only (issue 184), and a server's HTML may have been cleaned of it.
+  protected override readonly drawsOnConnect = true;
 
-  static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock', 'field', 'required'] as const;
 
   declare legend: string;
 
@@ -28,7 +33,16 @@ export class IrFieldGroup extends IrBlock {
     }
     // A legend is not one of the set's flex items, so the gap does not reach it: the bare title keeps its own room under it.
     legend.className = `${bare ? 'ir:p-0 ir:pb-ir-1 ir:text-ir-muted' : 'ir:px-ir-2 ir:text-ir-ink'} ir:font-ir-body ir:text-ir-size-small`;
-    legend.textContent = this.getAttribute('legend') ?? '';
+    const words = this.getAttribute('legend') ?? '';
+    const required = this.flag('required');
+    // The words and the mark are made anew, and what is there stays only when it is just those: a server may have put more in (0170).
+    const title = document.createElement('legend');
+    title.textContent = words;
+    markRequired(title, required);
+    this.fillWith(legend, [...title.childNodes]);
+    // One choice of a required set of radios must be made, which the browser holds them to (0172).
+    for (const radio of set.querySelectorAll<HTMLInputElement>('input[type="radio"]')) radio.required = required || radio.closest('[required="true"]:not(ir-field-group)') !== null;
+    wireControl(set, this.getAttribute('field') ?? '');
   }
 }
 

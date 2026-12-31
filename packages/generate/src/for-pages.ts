@@ -21,7 +21,7 @@ function undescribed(value: unknown): unknown {
 }
 
 /** What a card says for people and tools. */
-const CARD_NOTES: ReadonlySet<string> = new Set(['file', 'purpose', 'aliases', 'distinctFrom', 'together', 'drag', 'alsoMakes', 'madeFrom', 'builtOn', 'remakes', 'targets']);
+const CARD_NOTES: ReadonlySet<string> = new Set(['file', 'purpose', 'aliases', 'distinctFrom', 'own', 'together', 'drag', 'alsoMakes', 'madeFrom', 'builtOn', 'remakes', 'targets']);
 
 /** Each word or local value of a card, without its own `purpose`. One level only: further in, `purpose` may be a field's name. */
 const unsaid = (all: unknown, change: (value: Plain) => Plain = value => value): unknown =>
@@ -44,10 +44,16 @@ const CARD_PARTS: Readonly<Record<string, (part: unknown) => unknown>> = {
   local: part => unsaid(part, value => ({ ...value, ...(value['shape'] === undefined ? {} : { shape: undescribed(value['shape']) }) })),
 };
 
+/**
+ * A composition's settings are held to their shapes when a site hands one its values (`blockProblems`). An atom's are not: its
+ * code reads its own settings, and the check held each use of it to the card. So an atom's shapes stay with the definition.
+ */
+const unread = (card: object, key: string): boolean => CARD_NOTES.has(key) || (key === 'props' && (card as { readonly kind?: unknown }).kind === 'coded');
+
 export const cardForPages = (card: object): Plain =>
   Object.fromEntries(
     Object.entries(card)
-      .filter(([key]) => !CARD_NOTES.has(key))
+      .filter(([key]) => !unread(card, key))
       .map(([key, value]) => [key, Object.hasOwn(CARD_PARTS, key) ? CARD_PARTS[key]!(value) : value]),
   );
 

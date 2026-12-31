@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, renameS
 import { createHash } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import { dirname, isAbsolute, join, relative, resolve } from 'node:path';
-import { SIDE_NAMES, SIDE_WORDS, sideFile, FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords, isFileName, isInside, readCode } from '@inregister/definition';
+import { SIDE_NAMES, SIDE_WORDS, sideFile, FORMATTER_KINDS, SHIPPED_HELPERS, LEGACY_OWNER, expandCardComposition, expandCardShapes, expandItems, expandNode, loadDefinition, ownerFromFile, ownerToFile, ownValue, wordArea, print, shortenCard, shortenItems, shortenNode, variantKey, variantKeys, MOST_NESTED, nestsPast, iconsMeant, fillOptional, ownWords, isFileName, isInside, readCode, mainSlot } from '@inregister/definition';
 import { cannedAnswers, cannedFile } from './canned.ts';
 import { childLists as listsInside, firstFamily, inAtomsFolder, isReadableFont, isWordRef, sniffImage, unsafeSvg } from '@inregister/definition';
 import type { BehaviourCard, BlockCard, CompositionNode, Definition, FontAsset, IconSet, ImageAsset, PageCard, PluralForms, WrittenCard } from '@inregister/definition';
@@ -1792,7 +1792,7 @@ export class Registry {
       else if (what === 'append') {
         const parent = found.list[found.index] as CompositionNode & { slots?: Record<string, CompositionNode[]> };
         const slots = ownValue(entries, parent.use ?? '')?.slots ?? [];
-        const slot = edit.slot ?? (slots.length === 1 ? slots[0] : undefined);
+        const slot = edit.slot ?? mainSlot(slots);
         if (slot === undefined || !slots.includes(slot)) return `"${parent.use ?? ''}" has ${slots.length === 0 ? 'no slots' : `the slots ${slots.join(', ')}`}. Say which with "slot".`;
         const slotsNow = { ...(parent.slots ?? {}) };
         slotsNow[slot] = [...(ownValue(slotsNow, slot) ?? []), placed as CompositionNode];

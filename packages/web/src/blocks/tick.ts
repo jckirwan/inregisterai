@@ -1,4 +1,5 @@
 import { IrBlock } from './base.ts';
+import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { markRequired, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
 
@@ -38,6 +39,28 @@ export abstract class IrTick extends IrBlock {
     if (drawn === undefined) return [...this.childNodes];
     // After the input, the symbol if it has one, and the words.
     return this.pagesOwn([...drawn.childNodes].filter(node => !(node instanceof Element && node.hasAttribute('data-ir-lead'))).slice(2));
+  }
+
+  /** Back to how it started, after its form was reset. */
+  startAgain(): void {
+    this.show(this.getAttribute('checked') === 'true');
+    if (this.#input !== undefined) this.#input.indeterminate = this.getAttribute('mixed') === 'true';
+    this.#keepMark();
+  }
+
+  /**
+   * A drawn box or radio that is disabled still shows what was chosen: filled in the disabled colour, with its mark in the
+   * surface's colour, a pair the floor on the disabled colour already holds to 3 to 1. Written on the box itself, so the
+   * atoms' stylesheet carries nothing for it.
+   */
+  #keepMark(): void {
+    const input = this.#input;
+    if (input === undefined) return;
+    const held = this.flag('disabled') && input.classList.contains('ir:ir-tick-drawn') && (input.checked || input.indeterminate);
+    for (const [name, value] of [['border-color', 'var(--color-disabled)'], ['background-color', 'var(--color-disabled)'], ['--button-text', 'var(--color-surface)']] as const) {
+      if (held) input.style.setProperty(name, value, 'important');
+      else input.style.removeProperty(name);
+    }
   }
 
   /** What the `change` event carries as `value`. */
@@ -80,6 +103,10 @@ export abstract class IrTick extends IrBlock {
       const label = document.createElement('label');
       const input = document.createElement('input');
       input.type = this.type;
+      // A read only box, and a switch that is waiting, take no press. Cancelling the click puts the tick back.
+      input.addEventListener('click', event => {
+        if (this.flag('readonly') || this.flag('waiting')) event.preventDefault();
+      });
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
@@ -104,7 +131,7 @@ export abstract class IrTick extends IrBlock {
     const shape = card ? 'ir:relative ir:flex ir:flex-col ir:ir-pick-card' : end ? 'ir:flex ir:w-full ir:justify-between' : this.hasAttribute('leading') ? 'ir:flex ir:w-fit' : 'ir:inline-flex';
     // The room inside a card, when `padding` names a step: the card's edge reads it, so the class says it and does not take it.
     const room = card ? this.scaleStep('padding', '') : '';
-    if (label !== undefined) label.className = `${shape} ${room === '' ? '' : `ir-pickroom-${room} `}ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap'])}`.trim();
+    if (label !== undefined) label.className = `${shape} ${room === '' ? '' : `ir-pickroom-${room} `}ir:min-h-ir-tap ir:cursor-pointer ir:items-center ${this.scaleStep('gap', '') === '' ? KIND_GAP[this.localName] ?? 'ir:gap-ir-2' : ''} ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${this.looks(['size', 'weight', 'leading', 'tracking', 'gap', 'controlsize'])}`.trim();
     const input = this.#input;
     // A checkbox or a radio the page asks to have drawn is drawn from the brand's settings, not the browser's (0063). A switch is always drawn.
     input.className = this.flag('drawn') && this.type !== undefined && !this.drawnAs.includes('ir-switch') ? `${this.drawnAs} ir:ir-tick-drawn`.replace('ir:accent-ir-action', '') : this.drawnAs;
@@ -120,6 +147,10 @@ export abstract class IrTick extends IrBlock {
     const value = this.getAttribute('value');
     if (value !== null) input.value = value;
     input.required = this.flag('required');
+    if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
+    else input.removeAttribute('aria-readonly');
+    if (this.flag('readonly')) input.classList.replace('ir:cursor-pointer', 'ir:cursor-default');
+    else input.classList.replace('ir:cursor-default', 'ir:cursor-pointer');
     this.dress(input);
     wireControl(input, this.getAttribute('field') ?? '');
     // The setting says how it starts. After that, what the person chose is kept.
@@ -129,12 +160,25 @@ export abstract class IrTick extends IrBlock {
       input.checked = checked === 'true';
       this.marked(input.checked);
     }
-    this.#words.textContent = text;
-    markRequired(this.#words, input.required);
+    // With a second line the words are a column of the label and that line. The line describes the control and is no part of its name.
+    const second = descriptionOf(this);
+    let line: HTMLElement = this.#words;
+    if (second !== undefined) {
+      line = document.createElement('span');
+      line.textContent = text;
+      this.#words.replaceChildren(line, second);
+    } else this.#words.textContent = text;
+    markRequired(line, this.flag('required'));
+    describeBy(input, second);
+    const spoken = spokenName(this, text);
+    if (second === undefined && spoken === text) input.removeAttribute('aria-label');
+    else input.setAttribute('aria-label', spoken);
     this.#lead(card);
     // A box in a grid's row is named by its words for a screen reader, and shows only the box (issue 229).
     // With the control at the end, the words keep the symbol beside them and push the control away.
-    this.#words.className = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+    const placed = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
+    this.#words.className = second === undefined ? placed : `ir:flex ir:flex-col ${placed}`.trim();
+    this.#keepMark();
   }
 
   /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */

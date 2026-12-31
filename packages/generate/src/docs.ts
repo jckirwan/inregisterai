@@ -152,7 +152,7 @@ function indexTable(definition: Definition, cards: readonly Card[], from: 'block
   return table(['Name', 'Level', 'Purpose'], cards.map(card => [linkTo(definition, card.name, from), card.level, card.purpose]));
 }
 
-const byName = (a: Card, b: Card): number => a.name.localeCompare(b.name);
+const byName = (a: Card, b: Card): number => a.name.localeCompare(b.name, 'en');
 
 function blocksPage(definition: Definition, base: string): OutputFile {
   const able = drawableTargets(definition);
@@ -213,7 +213,7 @@ function compositionsPage(definition: Definition, base: string): OutputFile {
  * it raises, the ARIA it keeps true and where, its keys and gestures, the WCAG criteria it meets, and what it needs beside it.
  */
 function behavioursPage(definition: Definition, base: string): OutputFile {
-  const all = Object.values(definition.behaviours ?? {}).sort((a, b) => a.name.localeCompare(b.name));
+  const all = Object.values(definition.behaviours ?? {}).sort((a, b) => a.name.localeCompare(b.name, 'en'));
   const lines: string[] = [
     '# Behaviours',
     '',
@@ -422,7 +422,7 @@ function leftOutPage(definition: Definition): OutputFile {
 
 /** The formatters (0067): each one's kind, its settings, and its worked cases, which every platform's code must give. */
 function formattersPage(definition: Definition): OutputFile {
-  const all = Object.entries(definition.formatters ?? {}).sort(([a], [b]) => a.localeCompare(b));
+  const all = Object.entries(definition.formatters ?? {}).sort(([a], [b]) => a.localeCompare(b, 'en'));
   const lines: string[] = [
     '# Formatters',
     '',
@@ -451,7 +451,7 @@ function formattersPage(definition: Definition): OutputFile {
 
 /** The named helpers (0008, 0069): each one's value, args and answer, and the worked cases every platform's code must give. */
 function helpersPage(definition: Definition): OutputFile {
-  const all = Object.entries(definition.helpers).sort(([a], [b]) => a.localeCompare(b));
+  const all = Object.entries(definition.helpers).sort(([a], [b]) => a.localeCompare(b, 'en'));
   const gives = (helper: (typeof all)[number][1]): string => (helper.keepsShape === true ? 'the shape of its value' : typeText(helper.returns));
   const lines: string[] = [
     '# Helpers',

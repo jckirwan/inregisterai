@@ -64,8 +64,8 @@ describe('the cards of the interactive blocks', () => {
   });
 
   test('the combobox is a field: it takes a name, a field name, a value, a tap step and the room and size of a text field, and raises change', () => {
-    expect(Object.keys(card('combobox')?.props?.properties ?? {}).sort()).toEqual(['autoselect', 'field', 'name', 'paddingblock', 'required', 'size', 'tap', 'value']);
-    expect(Object.keys(card('combobox')?.events ?? {})).toEqual(['change']);
+    expect(Object.keys(card('combobox')?.props?.properties ?? {}).sort()).toEqual(['autoselect', 'chosen', 'field', 'multiple', 'name', 'openonfocus', 'paddingblock', 'required', 'size', 'tabtakes', 'tap', 'value']);
+    expect(Object.keys(card('combobox')?.events ?? {})).toEqual(['change', 'picks']);
   });
 
   test('the combobox and suggestions each say when to use which', () => {

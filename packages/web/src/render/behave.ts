@@ -36,6 +36,8 @@ export interface Host {
   settle(): void;
   /** Whether the atom is still on the page. */
   alive(): boolean;
+  /** The atom left the page while the page stays. */
+  leaving(): void;
   detach(): void;
 }
 
@@ -236,6 +238,9 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
       }
     },
     alive: () => element.isConnected && options.still(element),
+    leaving() {
+      for (const { one } of attached) one.leaving?.();
+    },
     detach: detachAll,
   };
   state.hosts.add(result);
@@ -253,6 +258,7 @@ export function settleBehaviours(state: Behaving | undefined): void {
   try {
     for (const one of [...state.hosts]) {
       if (!one.alive()) {
+        one.leaving();
         one.detach();
         state.hosts.delete(one);
         state.pending.delete(one);

@@ -124,15 +124,19 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
  * An atom not here writes none.
  */
 const WRITES: Readonly<Record<string, readonly string[]>> = {
+  'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end'],
+  'ir-container': ['style:inline-size'],
+  'ir-image': ['style:inline-size'],
+  'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate'],
   'ir-brand-section': ['data-brand'],
-  'ir-card': ['role', 'aria-label', 'aria-labelledby'],
+  'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-block-size', 'style:max-inline-size'],
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
   'ir-list': ['role', 'aria-labelledby'],
   'ir-masonry': ['style:grid-template-columns', 'style:grid-auto-rows', 'style:row-gap'],
   'ir-option': ['hidden'],
   'ir-option-group': ['role', 'aria-label'],
-  'ir-scroll-box': ['role', 'aria-label', 'tabindex'],
+  'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:block-size'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
   'ir-toggle-button': ['pressed'],
@@ -145,13 +149,13 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
  */
 const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly names: Readonly<Record<string, readonly string[] | true>> }[]>> = {
   'ir-badge': [{ names: {} }],
-  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled'] } }],
+  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], value: ['value'], name: ['submits'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled', 'waiting'], 'aria-busy': ['waiting'] } }],
   'ir-disclosure': [{ names: { name: true, open: true } }],
-  'ir-field-group': [{ names: {} }],
+  'ir-field-group': [{ names: { id: ['field'], 'aria-describedby': ['field'] } }],
   'ir-figure': [{ names: {} }],
-  'ir-form': [{ names: {} }],
+  'ir-form': [{ names: { id: ['name'] } }],
   'ir-icon': [{ names: { role: true, 'aria-label': true } }],
-  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true } }],
+  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'] } }],
   'ir-overlay': [
     { names: { open: true, tabindex: true, 'aria-label': true, 'aria-labelledby': ['labelledby'], 'aria-describedby': ['describedby'], role: true } },
     { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
@@ -159,14 +163,15 @@ const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly 
     { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
   ],
   'ir-text': [{ names: { 'aria-hidden': true } }],
-  'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'] } }],
+  'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'], 'aria-label': ['spokenlabel', 'description'] } }],
 };
 
 /** Takes off the elements an atom keeps what it does not write there. One look at the names of one element, for nearly every atom. */
 function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
   // A behaviour that makes a table a grid says it on every cell itself. With none, no cell has a part to play.
   if (atom.localName === 'ir-table' && !behaves) {
-    const [box] = atom.children;
+    // Its box need not be the first thing in it: tools for its head stand before it.
+    const box = atom.querySelector(':scope > div > table')?.parentElement;
     for (const one of box?.querySelectorAll(':scope > table[role],:scope > table > * > tr > [role],:scope > table > * > tr > [tabindex],:scope > table > tbody > tr > [aria-sort]') ?? []) for (const name of ['role', 'tabindex', ...(one.closest('thead') === null ? ['aria-sort'] : [])]) one.removeAttribute(name);
   }
   for (const { at, names } of INSIDE[atom.localName] ?? []) {
@@ -180,10 +185,10 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
       if (element.localName.includes('-') || page.made(element)) break;
       // A tab pressed before the runtime came says so here, and the set of tabs reads it, then writes it anew (0145).
       if (name === 'aria-selected' && atom.closest('[data-ir-early-tab]') !== null) continue;
-      // Why it is off is tied to it by the atom, with an id of its own.
-      const reason = name === 'aria-describedby' ? atom.querySelector(':scope > [data-ir-reason]')?.id : undefined;
-      if (reason === undefined || reason === '') element.removeAttribute(name);
-      else if (element.getAttribute(name) !== reason) element.setAttribute(name, reason);
+      // Its second line and why it is off are tied to it by the atom, each with an id of its own.
+      const ties = name === 'aria-describedby' ? [atom.hasAttribute('description') ? element.querySelector('[data-ir-description]')?.id : undefined, atom.querySelector(':scope > [data-ir-reason]')?.id].filter(Boolean).join(' ') : '';
+      if (ties === '') element.removeAttribute(name);
+      else if (element.getAttribute(name) !== ties) element.setAttribute(name, ties);
     }
   }
 }
@@ -193,6 +198,7 @@ const WRITES_ON_HELD: Readonly<Record<string, readonly string[]>> = {
   'ir-layer': ['class'],
   'ir-list': ['role'],
   'ir-masonry': ['style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
+  'ir-schedule': ['style:display'],
   'ir-term-list': ['role', 'style:order'],
 };
 
@@ -217,14 +223,14 @@ const OWN_PARTS = '[data-ir-wrap],[data-ir-separator]';
 const OPEN: ReadonlySet<string> = new Set('bar brand-section card columns container layer list masonry option-group ratio-box row scroll-box stack term-list'.split(' ').map(name => `ir-${name}`));
 const WRAP = ':scope > [data-ir-wrap]';
 const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly own?: string }[]>> = {
-  'ir-disclosure': [{ own: 'details' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }],
+  'ir-disclosure': [{ own: 'details,div' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }, { at: ':scope > div', own: 'h2,h3,h4,div' }, { at: ':scope > div > div' }],
   'ir-field-group': [{}, { at: WRAP, own: 'legend' }],
   'ir-figure': [{}, { at: WRAP, own: 'figcaption' }],
   'ir-form': [{}, { at: WRAP }],
   'ir-option': [{ own: 'span' }],
   'ir-overlay': [{}, { at: ':scope > dialog', own: '[data-ir-part]' }, { at: ':scope > dialog > [data-ir-part]' }],
   'ir-region': [{}, { at: WRAP }],
-  'ir-select': [{ own: 'select,label,[data-ir-icon]' }],
+  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box]' }],
   'ir-spacer': [{}],
   'ir-suggestions': [{ own: 'datalist' }],
   'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],

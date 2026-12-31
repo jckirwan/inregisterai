@@ -108,6 +108,9 @@ export abstract class IrBlock extends ElementBase {
     this.classList.add(...this.#painted);
   }
 
+  /** A disabled radio holds back its arrow keys, since they would choose another. The radio moves on by itself. */
+  protected arrowFrom(_key: string): void {}
+
   /**
    * Calls `run` on the next turn after the page adds, removes or moves a child of the block, so a block that keeps its children where
    * they are (`free` or `keyed`, see the card's `children`) can keep what it mirrors onto them true. `run` must settle: it
@@ -300,6 +303,9 @@ export abstract class IrBlock extends ElementBase {
   #whole = true;
   #tip: ReasonTip | undefined;
 
+  /** More classes for the reason drawn beside a disabled block, such as one that gives it a line of its own. */
+  protected readonly reasonClasses: string = '';
+
   /** Whether a disabled block shows its reason on request: the brand says so in force here (`--reason-place: request`, 0120). */
   protected get reasonOnRequest(): boolean {
     if (!this.#whole) return this.#tip !== undefined;
@@ -309,7 +315,7 @@ export abstract class IrBlock extends ElementBase {
   /** What the box with the reason opens beside: the button, the tick with its words, or the field's own control. */
   #pressed(): HTMLElement | null {
     const tick = this.querySelector(':scope > label > input')?.parentElement;
-    return this.querySelector<HTMLElement>(':scope > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
+    return this.querySelector<HTMLElement>(':scope > button, :scope > div > :is(h2, h3, h4) > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
   }
 
   /**
@@ -379,8 +385,12 @@ export abstract class IrBlock extends ElementBase {
             // A button or a tick box does nothing with a key but Enter and Space, so every other key goes on to the list
             // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
             const radio = target instanceof HTMLInputElement && target.type === 'radio';
-            if (key !== 'Enter' && key !== ' ' && (radio || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
-              if (radio && key.startsWith('Arrow')) event.preventDefault();
+            // An option of a list is its own control, and the list round it moves on from it the same way.
+            if (key !== 'Enter' && key !== ' ' && (radio || target === this || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
+              if (radio && key.startsWith('Arrow')) {
+                event.preventDefault();
+                this.arrowFrom(key);
+              }
               return;
             }
           }
@@ -405,7 +415,7 @@ export abstract class IrBlock extends ElementBase {
       if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.#pressed());
       else {
         this.#tip = this.#tip?.stop();
-        note.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+        note.className = `ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted ${this.reasonClasses}`.trimEnd();
       }
       // Only what changed is touched, so a redraw takes nothing out and puts nothing back (issue 184).
       if (note.textContent !== reason) note.textContent = reason;

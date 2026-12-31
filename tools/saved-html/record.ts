@@ -13,13 +13,14 @@ import { BREAKPOINT_NAMES, PRINT_USES, SCREENS_USES, loadDefinition } from '../.
 import type { BlockCard } from '../../packages/definition/src/index.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
 import { placementOf } from '../../packages/web/src/saved-html.ts';
-import { ID, WORDS, mixesOf, probeOf, screenMixesOf } from './mixes.ts';
+import { ID, WORDS, mixesOf, probeOf, screenMixesOf, withShapes } from './mixes.ts';
+import { atomShapes } from './shapes.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
 
 const ROOT = join(import.meta.dir, '..', '..');
 registerOwnBlocks();
 const { renderBlockToHtml, renderPageToHtml } = await import('../../packages/web/src/server/render-html.ts');
-const { definition } = await import('../../packages/web/src/definition.ts');
+const definition = withShapes((await import('../../packages/web/src/definition.ts')).definition, atomShapes());
 const mixes = mixesOf(definition);
 
 /** What an attribute holds: an address, words a person meets, the id of an element, classes, a style, one of a few values, or anything plain. */
@@ -43,7 +44,9 @@ type Atom = Record<string, Part>;
 /** What says to a screen reader or the keyboard what an element is. On what an atom holds, each is written for a reason: a setting of the atom's, or a behaviour. */
 const TELLS = /^(?:aria-.+|role|tabindex)$/;
 /** For one of those, or for words said, on one element of an atom: the settings the atom had each time with no behaviour near, one such drawing, and the settings whose value it said each time. */
-interface Reason { with?: readonly string[]; from?: readonly string[]; mix?: { readonly card: BlockCard; readonly props: object; readonly text: object } }
+/** The two settings a control may be named by: its words, and a fuller name that holds them (0174). */
+const NAMES: readonly string[] = ['label', 'spokenlabel'];
+interface Reason { with?: readonly string[]; from?: readonly string[]; named?: boolean; mix?: { readonly card: BlockCard; readonly props: object; readonly text: object } }
 const reasons = new Map<string, Reason>();
 /** The behaviours that may write in the drawing being noted, or nothing when it is of a page, which has many. */
 let near: ReadonlySet<string> | undefined;
@@ -82,7 +85,11 @@ function noteReasons(atom: Element, element: Element): void {
     const key = `${atom.localName} ${element.localName} ${name}`;
     const reason = reasons.get(key) ?? {};
     reasons.set(key, reason);
-    if (value !== '') reason.from = kept(reason.from, settings.flatMap(([setting, said]) => (said !== '' && (value === said || value.startsWith(`${said}, `)) ? [setting] : [])));
+    const says = settings.flatMap(([setting, said]) => (said !== '' && (value === said || value.startsWith(`${said}, `)) ? [setting] : []));
+    if (value !== '') {
+      reason.from = kept(reason.from, says);
+      reason.named = (reason.named ?? true) && says.some(setting => NAMES.includes(setting));
+    }
     if (near === undefined) continue;
     if (near.size === 0) {
       reason.with = kept(reason.with, settings.map(([setting]) => setting));
@@ -258,7 +265,13 @@ const partOf = (atom: string, tag: string, { attributes, classes, screens, place
     return one === undefined ? [] : [[attribute, one]];
   }));
   const reached = told(key => (TELLS.test(key.split(' ')[2] ?? '') ? needs.get(key) : undefined));
-  const from = told(key => (SAID.includes(key.split(' ')[2] ?? '') && reasons.get(key)?.from?.length ? reasons.get(key)?.from : undefined));
+  const from = told(key => {
+    const reason = reasons.get(key);
+    if (!SAID.includes(key.split(' ')[2] ?? '') || reason === undefined) return undefined;
+    // Named by one of the two each time: by either, where the atom takes both.
+    if (reason.named === true && Object.hasOwn((definition.entries as unknown as Record<string, BlockCard>)[key.split(' ')[0]?.replace(/^ir-/, '') ?? '']?.text ?? {}, 'spokenlabel')) return NAMES;
+    return reason.from?.length ? reason.from : undefined;
+  });
   return {
     attributes: Object.fromEntries(sorted(attributes).map(([attribute, seen]) => [attribute, holds(tag, attribute, seen)])),
     classes: [...classes].filter(one => one.startsWith('ir:')).sort(),
@@ -280,6 +293,25 @@ const tellers = Object.fromEntries([...new Set([...reasons.keys()].map(key => ke
 }));
 /** What a field's words, hint and error beside it have written on its control: it has them by its `field` (`wireControl`). */
 const WIRED = ['aria-describedby', 'aria-invalid', 'aria-labelledby'];
+/**
+ * What an atom writes for more than one reason, where any one is enough: a control is described by the hint and error of its
+ * `field`, by its second line (`description`, 0174) or by why it is off (`reason`), and is off when it is `disabled` or
+ * `waiting` (0173). What every drawing had in common says none of them, so each is said here, for an atom that takes it.
+ */
+const ANY_OF: Readonly<Record<string, readonly (readonly string[])[]>> = { 'aria-describedby': [['field'], ['description'], ['disabled', 'reason']], 'aria-disabled': [['disabled'], ['waiting']] };
+for (const key of reasons.keys()) {
+  const [atom = '', , attribute = ''] = key.split(' ');
+  const card = (definition.entries as unknown as Record<string, BlockCard>)[atom.replace(/^ir-/, '')];
+  if (ANY_OF[attribute] === undefined || card === undefined) continue;
+  const takes = (name: string): boolean => Object.hasOwn(card.props?.properties ?? {}, name) || Object.hasOwn(card.text ?? {}, name);
+  // A text field with no field round it is also described by what stands before and after its box, and has a label of its own.
+  const sets = [...ANY_OF[attribute].filter(set => set.every(takes)), ...(key === 'ir-text-field input aria-describedby' ? [['label']] : [])];
+  if (sets.length < 2) continue;
+  needs.set(key, sets.map(set => [...set]));
+}
+// A slider says its number and the words of the mark it stands on. The marks are a list, which is not on its tag, so no setting there is the reason.
+needs.set('ir-slider input aria-valuetext', [[]]);
+reasons.set('ir-slider input aria-valuetext', {});
 for (const [seen, by] of behaved) {
   const [atom = '', tag = '', attribute = '', ...settings] = (seen.split('|')[0] as string).split(' ');
   const key = `${atom} ${tag} ${attribute}`;

@@ -2,6 +2,7 @@ import { afterAll, beforeAll, describe, expect, test } from 'bun:test';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import postcss from 'postcss';
 import { loadDefinition } from '@inregister/definition';
 import { assertParses } from '../src/css.ts';
 import { reservedPrivateNames } from '../src/private-names.ts';
@@ -28,6 +29,13 @@ describe('a release as a site receives it', () => {
     expect(readFileSync(join(out, 'release', 'web', 'tailwind.css'), 'utf8').split('\n')[0]).toContain("the atoms' Tailwind v4 preset");
   });
 
+  test('holds no private key in any file', () => {
+    const release = join(out, 'release');
+    const files = [...new Bun.Glob('**/*').scanSync(release)];
+    expect(files.length).toBeGreaterThan(100);
+    expect(files.filter(file => readFileSync(join(release, file), 'utf8').includes('PRIVATE KEY'))).toEqual([]);
+  });
+
   test('has a stylesheet a site build can parse', () => {
     assertParses(readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8'));
   });
@@ -35,11 +43,18 @@ describe('a release as a site receives it', () => {
   test('declares no brand setting, so every block reads the brand and not a default of its own (#124)', () => {
     // A theme name declared in ir-atoms.css lands on every block, under the brand's setting of the same name, and wins.
     const whole = readFileSync(join(out, 'release', 'web', 'ir-atoms.css'), 'utf8');
-    // A dark area, a field's look, a tick's tone and a code that is off point settings somewhere else on purpose, for what is in them
+    // A dark area, a field's look, a tick's tone, a tinted wash and a code that is off point settings somewhere else on purpose, for what is in them
     // (#530). Each is a class or a mark an atom has only when a page asks for it, so those rules alone are set aside, by name.
-    const HANDS_ON = /(?<=^|[{}])(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)\{[^{}]*\}/g;
-    expect(whole.match(HANDS_ON)?.length).toBe(9);
-    const css = whole.replace(HANDS_ON, '');
+    // The class's own declarations only: what is folded inside its rule (`&:hover`) is still read.
+    const HANDS_ON = /^(?:\.ir\\:ir-(?:area|inverse|filled|look-(?:outlined|filled|underlined|bare)|tick-toned)|\.ir\\:\\\[--color-muted\\:var\\\(--ir-wash-words\\\)\\\]|\[data-ir-code\]>\.ir\\:border-dashed):where\(\[data-ir-atom\],\[data-ir-atom\] \*,&,& \*\)$/;
+    const sheet = postcss.parse(whole);
+    let aside = 0;
+    sheet.walkRules(HANDS_ON, rule => {
+      aside += 1;
+      for (const node of [...rule.nodes]) if (node.type === 'decl') node.remove();
+    });
+    expect(aside).toBe(10);
+    const css = sheet.toString();
     const definition = loadDefinition(join(ROOT, 'definition'));
     const settings = new Set([...Object.keys(definition.sharedTokens), ...Object.values(definition.brands).flatMap(tokens => Object.keys(tokens))]);
     // What a chosen control holds is handed the colour the control had, unless the brand gives a chosen one (#360): the value ends

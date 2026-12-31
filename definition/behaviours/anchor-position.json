@@ -22,6 +22,9 @@
       "enum": ["tip", "panel"],
       "description": "Which brand distance sits between it and the part: the brand's --tip-offset for a tooltip, or its --panel-offset for a popover or a menu. Left out, the second space step."
     },
+    "space": { "type": "string", "description": "The gap as a step of the space scale, such as \"4\". It takes the place of gap." },
+    "arrow": { "type": "boolean", "description": "Whether it draws a small arrow that points at the part, on the side they meet. Its width is the brand's --tip-arrow-size, else the third space step." },
+    "atpointer": { "type": "boolean", "description": "Whether it opens beside where the mouse or finger was, not beside the part, such as a menu at a right click. Opened by a key it sits beside the part. It does not follow the pointer: it stays put so the pointer can reach it." },
     "samewidth": { "type": "boolean", "description": "Whether it is as wide as the part it sits beside, such as a list of choices under its field. Left out, it is as wide as what it holds." }
   },
   "wcag": [{ "criterion": "1.4.10", "name": "Reflow", "how": "It stays inside the screen at 320 pixels wide, going to the other side or along an edge instead of off it." }]

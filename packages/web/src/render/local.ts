@@ -48,7 +48,9 @@ export function localFrame(card: () => Card, changed: () => void, raiseOn: () =>
     values,
     set(name, value) {
       // A value the card does not declare is refused by the check (IR309). One that slips by is not kept.
-      if (!Object.hasOwn((card() as BlockCard).local ?? {}, name) || same(values[name], value)) return;
+      // With a control that turned itself over, the same value walks the page too, to show it again.
+      if (!Object.hasOwn((card() as BlockCard).local ?? {}, name) || (same(values[name], value) && !frame.stale)) return;
+      frame.stale = false;
       values[name] = value;
       changed();
     },

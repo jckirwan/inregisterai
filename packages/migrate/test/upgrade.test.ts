@@ -299,3 +299,17 @@ describe("a variant of a library's set is asked for within the set's name (0070,
     expect([...new Set(shipped.map(([, set]) => set.as))].sort()).toEqual(['ir', 'mui', 'shadcn']);
   });
 });
+
+describe('a tag with a tone and a wash (0184)', () => {
+  const block = (tag: object) => upgradeDefinition(new Map<string, unknown>([['blocks/a.json', { name: 'a', level: 'block', composition: [{ tag }] }]]), () => undefined);
+
+  test('loses the wash it never drew', () => {
+    const { changed, done } = block({ tone: 'accent', wash: 'action', label: 'x' });
+    expect(changed.get('blocks/a.json')).toEqual({ name: 'a', level: 'block', composition: [{ tag: { tone: 'accent', label: 'x' } }] });
+    expect(done.length).toBe(1);
+  });
+
+  test('keeps a wash that is drawn', () => {
+    expect(block({ wash: 'muted', label: 'x' }).changed.size).toBe(0);
+  });
+});

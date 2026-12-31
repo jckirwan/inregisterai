@@ -1,6 +1,6 @@
 # 0113. A bar may hold a corner
 
-**Status:** Accepted, 2026-12-26, with the merge of #394. Issue #375.
+**Status:** Accepted, 2026-12-26, with the merge of #394. Issue #375. Changed by [0183](0183-notices-and-a-hugging-bar-may-stand-at-any-named-place.md) (proposed): other corners and a distance
 
 **Box:** Components: atoms.
 

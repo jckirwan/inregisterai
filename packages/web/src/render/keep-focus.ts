@@ -24,6 +24,32 @@ interface Level {
 /** Each block's place in the page tree with its `each` keys, so one drawn again is known as the same one (0053). */
 export const addresses = new WeakMap<Element, string>();
 
+/** What had focus before the last walk, for what a walk takes off the page before anyone could note it. */
+export const heldBefore = new WeakMap<Document, Element>();
+
+/** Where an element is, so one drawn again in its place is found (`focus-restore`). */
+export interface Spot {
+  readonly address: string;
+  readonly nth: number;
+}
+
+export function spotOf(element: Element): Spot | undefined {
+  for (let at: Node | null = element; at !== null; at = parentOf(at)) {
+    if (!(at instanceof Element)) continue;
+    const address = addresses.get(at);
+    if (address !== undefined) return { address, nth: Math.max(0, reachable(at).indexOf(element as HTMLElement)) };
+  }
+  return undefined;
+}
+
+/** The thing to press now standing where `spot` was, if the page drew one. */
+export function atSpot(doc: Document, { address, nth }: Spot): HTMLElement | undefined {
+  const all = withinOf(doc.body);
+  const block = all.find(one => addresses.get(one) === address && !gone(one));
+  const found = block === undefined ? [] : reachable(block);
+  return found[nth] ?? found[0];
+}
+
 /** One replacement that took focus away: what left, the pressed one first, and which of its things to press held focus. */
 export interface Way {
   readonly left: readonly string[];
@@ -71,6 +97,8 @@ function arrived({ inside, before, after }: Level): Element[] {
 export function keepFocus(root: HTMLElement, ways: Way[]): () => void {
   const doc = root.ownerDocument;
   const held = deepFocus(doc);
+  if (held !== null && held !== doc.body) heldBefore.set(doc, held);
+  else heldBefore.delete(doc);
   const levels: Level[] = [];
   for (let at: Node | null = held; at !== null && at !== root; at = parentOf(at)) {
     const inside = at.parentNode;

@@ -1,0 +1,60 @@
+{
+  "name": "expandable-table",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A table whose rows open for detail. Each record has a button that shows and hides what else is known about it, under its row. Made of the table atom with detail set and the expandable-row recipe.",
+  "aliases": ["expandable-rows", "master-detail-table"],
+  "props": {
+    "records": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": { "type": "string" },
+          "name": { "type": "string" },
+          "value": { "type": "string" },
+          "more": { "type": "string" }
+        },
+        "required": ["key", "name", "value", "more"]
+      },
+      "description": "The rows, each with a key, a name, a value and its detail."
+    }
+  },
+  "text": {
+    "caption": { "shape": "plain", "required": true, "purpose": "What the table shows." },
+    "togglehead": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The head of the column of buttons, read and not drawn, such as \"Details\"."
+    },
+    "namehead": { "shape": "plain", "required": true, "purpose": "The head of the names." },
+    "valuehead": { "shape": "plain", "required": true, "purpose": "The head of the values." },
+    "showlabel": { "shape": "plain", "required": true, "purpose": "What each button says before the row's name." }
+  },
+  "composition": [
+    {
+      "table": {
+        "detail": true,
+        "widths": "fit rest rest",
+        "caption": "@text.caption",
+        "headers": [
+          { "text": { "unseen": true, "text": "@text.togglehead" } },
+          { "text": { "text": "@text.namehead" } },
+          { "text": { "text": "@text.valuehead" } }
+        ],
+        "cells": [
+          {
+            "expandable-row": {
+              "name": "@record.name",
+              "value": "@record.value",
+              "more": "@record.more",
+              "showlabel": "@text.showlabel",
+              "each": "@props.records as record",
+              "key": "@record.key"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

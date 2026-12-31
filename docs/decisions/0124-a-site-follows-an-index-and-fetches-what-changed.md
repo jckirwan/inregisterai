@@ -1,6 +1,6 @@
 # 0124. A site follows an index and fetches only what changed, and app state is one of the pieces
 
-**Status:** Accepted, 2026-12-26, #386 and #382. Built
+**Status:** Accepted, 2026-12-26, #386 and #382. Built. One more live key, `wordpress`, by [0189](0189-a-registry-serves-the-wordpress-files.md)
 **Box:** State: WebSocket and the state registry (just in time); the subscription in each layer
 
 Adds to [0004](0004-one-state-registry-register-and-listen.md), [0006](0006-first-paint-from-a-snapshot.md) and [0023](0023-state-pieces-tiers-file-and-one-api-cache.md). It replaces one part of [0012](0012-state-slices-keys-and-owners.md), that registering a key again never resets it: a value that a newer declaration no longer fits, or keeps another way, goes back to its start. It takes as built: an owner the site does not hold answers `absent` (#381), and a project's socket opens with a one-time code (#380).

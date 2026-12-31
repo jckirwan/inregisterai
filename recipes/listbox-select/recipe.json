@@ -37,7 +37,7 @@
         "InputLabel / label": "the label above the button, or labelplace: inside, which rests it on the button and raises it onto the edge",
         "value": "value",
         "MenuItem value": "option value + word `label`",
-        "multiple": "gap: one value only",
+        "multiple": "multiple on listbox-select, with chosen and picks",
         "native": "select is always native",
         "Select look": "emphasis: secondary, outline: faint, weight: regular, tone: text, shadow: none, case: none, size: body, maxwidth: full, fieldheight"
       },

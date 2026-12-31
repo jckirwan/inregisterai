@@ -20,6 +20,15 @@ const CELL = 'ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-lin
  */
 const HEAD_FILL = 'ir:bg-[linear-gradient(var(--table-head-surface),var(--table-head-surface))]';
 const GRID_HEAD_FILL = 'ir:bg-[linear-gradient(to_top,transparent_var(--table-head-line-width),var(--table-head-surface)_var(--table-head-line-width))]';
+/** Which rules a plain table draws round its cells (0186). Rows is today's look: a rule under every row. */
+const LINES = ['rows', 'columns', 'both', 'none'] as const;
+const BETWEEN = 'ir:[&:not(:last-child)]:border-e-(length:--rule-width)';
+/** A detail row is there only while its block is shown. A block that is hidden hides its row, with no script watching it. */
+const DETAIL = 'ir:[&:has(>td>[hidden])]:hidden';
+/** A group of columns is named over the middle of them. */
+const GROUP = 'ir:text-center';
+/** The foot's rule is above it, so it is told apart from the rows. */
+const FOOT = 'ir:border-t-(length:--rule-width) ir:font-(weight:--table-head-weight)';
 /** The last row of a plain table ends in the brand's last rule, which may be none. A grid keeps its rule under every row. */
 const LAST = 'ir:border-b-(length:--table-last-rule-width)';
 /** The grid look: a frame round the table, a header of its own height, rows of one height, and a thin mark between header cells. */
@@ -111,6 +120,10 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * widen the column. The full words show in a note over the page, so no row moves (0118, `cut-words.ts`): when a mouse rests on
  * the cell, when the keyboard is on it or on a control in it, and when a finger touches the words. On a touch screen a link is
  * not cut, since a touch follows it. A screen reader always reads the words in full, and paper shows them.
+ * `spans` lists the cells of the body that run across columns or down rows, each with the row and column it starts at (0186).
+ * `groupspans` names groups of columns over the heads: one entry each, a number of columns for a block of the `groups` slot, or
+ * `-` for one column with none. The `foot` slot draws a foot, its cells as wide as `footspans` says. With `detail`, each row
+ * takes one block more, drawn in a row of its own under it, hidden while the block is. `lines` says which rules are drawn.
  * With `nowrap` the words in a cell stay on one line and the table scrolls sideways instead.
  * `numeric` lists the columns (counted from 1, such as `2 3`) whose numbers sit at the end of the cell. Their digits are drawn as the brand's `--table-numbers` says: all one width, so they line up, unless it sets another.
  * The number of headers is the number of columns. A row that is short is filled out with empty cells.
@@ -123,7 +136,7 @@ const CLEAR = 'ir:[&_tbody_:is(a,button,input,select,textarea,summary,[tabindex]
  * With no caption, or no headers, nothing is drawn, so a table is never unnamed or without column names.
  */
 export class IrTable extends IrBlock {
-  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut'] as const;
+  static readonly observedAttributes = ['caption', 'numeric', 'rowheader', 'captionunseen', 'captionplace', 'padding', 'look', 'widths', 'minheight', 'firstweight', 'nowrap', 'minwidth', 'headlook', 'paddinginline', 'paddingblock', 'rowtones', 'rowhover', 'stickyheads', 'pagescroll', 'rowheadercolumn', 'sortcolumn', 'direction', 'stickycolumns', 'headfit', 'cut', 'spans', 'groupspans', 'footspans', 'detail', 'lines'] as const;
 
   declare caption: string;
   declare numeric: string;
@@ -149,6 +162,49 @@ export class IrTable extends IrBlock {
   declare direction: string;
   declare stickycolumns: string;
   declare cut: string;
+  declare groupspans: string;
+  declare footspans: string;
+  declare detail: string;
+  declare lines: string;
+
+  #spans: unknown;
+  /** Whether a cell ran across or down when it was last drawn. What a page wrote may have, so it is so at first. */
+  #ran = true;
+  #groups: HTMLElement[][] = [];
+  #foot: HTMLElement[][] = [];
+  #footer: HTMLTableSectionElement | undefined;
+  /** The row under each row that holds its detail. */
+  readonly #details = new WeakMap<HTMLTableRowElement, HTMLTableRowElement>();
+
+  get spans(): unknown {
+    if (this.#spans !== undefined) return this.#spans;
+    const raw = this.getAttribute('spans');
+    if (raw === null || raw.trim() === '') return undefined;
+    try {
+      return JSON.parse(raw) as unknown;
+    } catch {
+      console.warn('InRegisterAi: the spans attribute of table is not JSON. No cell is spanned.');
+      return undefined;
+    }
+  }
+
+  set spans(next: unknown) {
+    this.#spans = next;
+    if (this.isConnected) this.redraw();
+  }
+
+  /** How far the cell that starts at a row and column of the body runs, both counted from 1. */
+  #spanned(): ReadonlyMap<string, { readonly across: number; readonly down: number }> {
+    const given = this.spans;
+    const whole = (value: unknown): number => (typeof value === 'number' && Number.isInteger(value) && value > 1 ? value : 1);
+    return new Map(
+      (Array.isArray(given) ? (given as readonly unknown[]) : []).flatMap(one => {
+        if (typeof one !== 'object' || one === null) return [];
+        const { row, column, across, down } = one as Record<string, unknown>;
+        return [[`${Number(row)},${Number(column)}`, { across: whole(across), down: whole(down) }] as const];
+      }),
+    );
+  }
 
   /** The heads this table has said are sorted, so it takes back only what it said: a behaviour may say its own. */
   readonly #marked = new WeakSet<Element>();
@@ -289,7 +345,7 @@ export class IrTable extends IrBlock {
 
   /** Keeps only as many columns as leave a third of the box to scroll in, and says how wide they are. */
   #columnsFit(box: HTMLElement): void {
-    const heads = [...(this.#header?.firstElementChild?.children ?? [])].slice(0, this.#asked()) as HTMLElement[];
+    const heads = [...(this.#header?.lastElementChild?.children ?? [])].slice(0, this.#asked()) as HTMLElement[];
     let width = 0;
     let held = 0;
     for (const head of heads) {
@@ -339,13 +395,20 @@ export class IrTable extends IrBlock {
    */
   #take(): void {
     const from = this.held ?? [...this.children];
-    const given = (slot: string): HTMLElement[][] => inCells(from.filter((child): child is HTMLElement => child instanceof HTMLElement && child.dataset.irSlot === slot));
+    // Sorted by slot in one pass: a long table holds thousands, and is drawn again on each letter typed.
+    const slots: Record<string, HTMLElement[]> = { headers: [], cells: [], groups: [], foot: [] };
+    for (const child of from) if (child instanceof HTMLElement) slots[child.getAttribute('data-ir-slot') ?? '']?.push(child);
+    const given = (slot: string): HTMLElement[][] => inCells(slots[slot] ?? []);
     const heads = given('headers');
     const cells = given('cells');
+    const groups = given('groups');
+    const foot = given('foot');
     // What the drawer holds is the whole truth, even when it is empty, so rows set to none leave no old row on screen.
     // Its own children are kept only until new ones come, as a server's page or a framework hands them over.
     if (this.held !== undefined || heads.length > 0) this.#heads = heads;
     if (this.held !== undefined || cells.length > 0) this.#cells = cells;
+    if (this.held !== undefined || groups.length > 0) this.#groups = groups;
+    if (this.held !== undefined || foot.length > 0) this.#foot = foot;
   }
 
   /** The columns a setting lists, counted from 1: those that hold numbers, or whose words are cut. */
@@ -386,19 +449,34 @@ export class IrTable extends IrBlock {
     this.#own = /^(.*ir-table-\d+)-caption$/.exec(table.caption?.id ?? '')?.[1] ?? nextId('ir-table');
     write(box, 'role', 'region');
     write(box, 'aria-labelledby', `${this.#own}-caption`);
-    table.tHead?.firstElementChild?.removeAttribute('class');
+    table.tHead?.lastElementChild?.removeAttribute('class');
+    // The rows of the head and the foot take no class of their own, and a column's head runs over its own column alone.
+    for (const cell of table.tHead?.lastElementChild?.children ?? []) cell.removeAttribute('colspan');
+    for (const row of table.tFoot?.children ?? []) row.removeAttribute('class');
     // Which way a column is sorted is this table's to take off, though a server wrote it.
     for (const cell of table.tHead?.querySelectorAll('[aria-sort]') ?? []) this.#marked.add(cell);
     this.#header = table.tHead ?? undefined;
     this.#body = table.tBodies[0];
+    this.#footer = table.tFoot ?? undefined;
     this.#group = table.querySelector<HTMLTableColElement>(':scope > colgroup') ?? undefined;
-    const rows = [...(this.#body?.children ?? [])] as HTMLTableRowElement[];
+    const all = [...(this.#body?.children ?? [])] as HTMLTableRowElement[];
+    const rows = all.filter(row => !row.hasAttribute('data-ir-detail'));
+    for (const row of rows) {
+      const under = row.nextElementSibling as HTMLTableRowElement | null;
+      if (under?.hasAttribute('data-ir-detail') === true) this.#details.set(row, under);
+    }
     this.#rows = new Map(rows.flatMap(row => (row.firstElementChild?.firstElementChild ? [[row.firstElementChild.firstElementChild, row] as const] : [])));
     this.#order = rows;
     // Each cell holds its own blocks, floats and all. The empty cells that fill out a short row hold none.
     const inside = (cells: Iterable<Element>): HTMLElement[][] => [...cells].map(cell => [...cell.children].filter((one): one is HTMLElement => one instanceof HTMLElement)).filter(blocks => blocks.length > 0);
-    this.#heads = inside(this.#header?.firstElementChild?.children ?? []);
-    this.#cells = inside(rows.flatMap(row => [...row.children]));
+    // By their children: a server's document has no list of rows or of cells.
+    const top = this.#header?.children ?? [];
+    this.#heads = inside(top[top.length - 1]?.children ?? []);
+    this.#groups = top.length > 1 ? inside(top[0]?.children ?? []) : [];
+    this.#cells = inside(all.flatMap(row => [...row.children]));
+    this.#foot = inside([...(this.#footer?.children ?? [])].flatMap(row => [...row.children]));
+    // The list of spans reaches the table after it wakes, so until then they are read from what was drawn, and no cell moves.
+    if (this.spans === undefined) this.#spans = drawnSpans(rows, top[top.length - 1]?.children.length ?? 0);
     if (typeof MutationObserver !== 'undefined') new MutationObserver(() => this.#stop(box, table)).observe(table, { attributes: true, attributeFilter: ['role'] });
   }
 
@@ -485,7 +563,12 @@ export class IrTable extends IrBlock {
     const columns = this.#heads.length;
 
     const header = (this.#header ??= document.createElement('thead'));
-    const top = header.firstElementChild ?? header.appendChild(document.createElement('tr'));
+    // The groups of columns have a row of their own over the column heads, which are always the last row.
+    const over = (this.getAttribute('groupspans') ?? '').split(/\s+/).filter(entry => entry !== '');
+    const top = header.lastElementChild ?? header.appendChild(document.createElement('tr'));
+    let above = header.children.length > 1 ? header.firstElementChild : null;
+    if (over.length === 0) above?.remove();
+    else above ??= header.insertBefore(document.createElement('tr'), top);
     // With no room of the use's own, a head takes the brand's, so it may be tighter than the cells under it.
     const headRoom = room.replace(CELL_BLOCK, 'ir:py-(--table-head-padding-block)');
     const headLook = this.choice('headlook', ['plain', 'muted'] as const, 'plain') === 'muted' ? MUTED_HEAD : HEAD;
@@ -500,49 +583,107 @@ export class IrTable extends IrBlock {
       hold(cell, head);
     });
     while (top.children.length > columns) top.lastElementChild?.remove();
+    if (over.length > 0 && above !== null) {
+      let group = 0;
+      over.forEach((entry, index) => {
+        // "-" is one column with no group, left empty over its head.
+        const wide = Number(entry);
+        const tag = wide >= 1 ? 'th' : 'td';
+        let cell = above.children[index];
+        if (cell === undefined) cell = above.appendChild(document.createElement(tag));
+        else if (cell.localName !== tag) {
+          const made = document.createElement(tag);
+          cell.replaceWith(made);
+          cell = made;
+        }
+        if (tag === 'th') write(cell, 'scope', 'colgroup');
+        write(cell, 'colspan', String(wide >= 1 ? wide : 1));
+        write(cell, 'class', tag === 'th' ? `${headLook} ${grid ? '' : `ir:align-(--table-head-align) ${headRoom}`} ${GROUP}` : '');
+        hold(cell, tag === 'th' ? this.#groups[group++] : []);
+      });
+      while (above.children.length > over.length) above.lastElementChild?.remove();
+    }
 
     // Each row is kept by its first block, so rows that stay keep their <tr> and <td>, however rows before them change (0074).
     // The column that heads each row, from 0, or none.
     const named = Number(this.getAttribute('rowheadercolumn'));
     const heading = Number.isInteger(named) && named > 0 ? named - 1 : this.flag('rowheader') ? 0 : -1;
     // The classes of each column are worked out once, not once for each cell of a long table (issue 362).
+    const lines = grid ? 'rows' : this.choice('lines', LINES, 'rows');
+    const ruled = lines === 'rows' || lines === 'both' ? CELL : CELL.replace('ir:border-b-(length:--rule-width)', '');
+    const between = lines === 'columns' || lines === 'both' ? BETWEEN : '';
     const column = (index: number, end: string): string =>
-      `${CELL} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
+      `${ruled} ${between} ${cut.has(index + 1) ? CUT : keep} ${grid ? GRID_CELL : `ir:align-(--table-body-align) ${room}`} ${numbers.has(index + 1) ? NUMBER : START} ${index === heading ? 'ir:font-(weight:--table-row-head-weight)' : index === 0 ? lead : ''} ${index < stays ? `${STAYS[index]} ${STAYS_CELL}` : ''} ${end}`.replace(/\s+/g, ' ').trim();
     const plain = Array.from({ length: columns }, (_, index) => column(index, ''));
-    const last = Array.from({ length: columns }, (_, index) => column(index, LAST));
+    const last = lines === 'rows' || lines === 'both' ? Array.from({ length: columns }, (_, index) => column(index, LAST)) : plain;
     const body = (this.#body ??= document.createElement('tbody'));
     const rows = new Map<Node, HTMLTableRowElement>();
     const order: HTMLTableRowElement[] = [];
-    for (let start = 0; start < this.#cells.length; start += columns) {
-      const first = this.#cells[start]?.[0] as HTMLElement;
+    const drawn: HTMLTableRowElement[] = [];
+    const spans = this.#spanned();
+    const detailed = this.flag('detail');
+    // A long table is drawn again on each letter typed, so one whose cells all stand alone asks nothing of each.
+    const runs = spans.size > 0;
+    const ran = this.#ran;
+    this.#ran = runs;
+    /** How many more rows each column is covered for by a cell from above. */
+    const covered = new Array<number>(columns).fill(0);
+    for (let next = 0, line = 1; next < this.#cells.length; line += 1) {
+      const first = this.#cells[next]?.[0] as HTMLElement;
       const row = this.#rows.get(first) ?? document.createElement('tr');
       rows.set(first, row);
       order.push(row);
+      drawn.push(row);
       // A new row is drawn plain, and tinted with the rest.
       if (!row.hasAttribute('class')) row.setAttribute('class', grid ? GRID_RULE : '');
-      const looks = !grid && start + columns >= this.#cells.length ? last : plain;
-      for (let column = 0; column < columns; column += 1) {
-        const header = column === heading;
-        const tag = header ? 'th' : 'td';
-        let cell = row.children[column];
-        if (cell === undefined) cell = row.appendChild(document.createElement(tag));
-        else if (cell.localName !== tag) {
-          const made = document.createElement(tag);
-          cell.replaceWith(made);
-          cell = made;
+      const placed: { readonly at: number; readonly across: number; readonly down: number; readonly held: HTMLElement[] | undefined }[] = [];
+      for (let at = 0; at < columns; ) {
+        if ((covered[at] as number) > 0) {
+          at += 1;
+          continue;
         }
-        if (header) write(cell, 'scope', 'row');
-        write(cell, 'class', looks[column] as string);
-        hold(cell, this.#cells[start + column]);
+        const span = runs ? spans.get(`${line},${at + 1}`) : undefined;
+        let across = 1;
+        while (across < (span?.across ?? 1) && at + across < columns && covered[at + across] === 0) across += 1;
+        const down = span?.down ?? 1;
+        if (runs) covered.fill(down, at, at + across);
+        placed.push({ at, across, down, held: this.#cells[next] });
+        next += 1;
+        at += across;
       }
-      while (row.children.length > columns) row.lastElementChild?.remove();
+      if (runs) for (let at = 0; at < columns; at += 1) if ((covered[at] as number) > 0) covered[at] = (covered[at] as number) - 1;
+      const under = detailed ? this.#cells[next] : undefined;
+      if (detailed) next += 1;
+      const looks = !grid && next >= this.#cells.length ? last : plain;
+      placed.forEach(({ at, across, down, held }, index) => {
+        const cell = cellAt(row, index, at === heading);
+        if (runs || ran) {
+          span(cell, 'colspan', across);
+          span(cell, 'rowspan', down);
+        }
+        write(cell, 'class', looks[at] as string);
+        hold(cell, held);
+      });
+      while (row.children.length > placed.length) row.lastElementChild?.remove();
+      if (under !== undefined) {
+        let detail = this.#details.get(row);
+        if (detail === undefined) this.#details.set(row, (detail = document.createElement('tr')));
+        write(detail, 'data-ir-detail', '');
+        write(detail, 'class', DETAIL);
+        const cell = detail.firstElementChild ?? detail.appendChild(document.createElement('td'));
+        span(cell, 'colspan', columns);
+        write(cell, 'class', `${ruled} ${grid ? GRID_CELL : room} ${START}`.replace(/\s+/g, ' ').trim());
+        hold(cell, under);
+        drawn.push(detail);
+      }
     }
+    this.#footing(columns, heading, [...this.#listed('numeric')], room);
     this.#rows = rows;
     this.#order = order;
     const tinted = this.rowtones !== undefined || this.flag('rowhover');
     if (tinted || order.some(row => row.className !== (grid ? GRID_RULE : ''))) this.#tintSoon();
     // Rows that went are taken out first, so the rows that stay are already in order and are not moved.
-    const wanted = new Set<Node>(order);
+    const wanted = new Set<Node>(drawn);
     for (const row of [...body.children]) {
       if (wanted.has(row)) continue;
       row.remove();
@@ -550,12 +691,79 @@ export class IrTable extends IrBlock {
     }
     // Where the browser can move a node without taking it off the page, a row moved by a sort keeps its blocks as they are, and focus.
     const moveBefore = (body as { moveBefore?: (node: Node, before: Node | null) => void }).moveBefore;
-    arrange(body, order, moveBefore === undefined ? undefined : (node, before) => moveBefore.call(body, node, before));
+    arrange(body, drawn, moveBefore === undefined ? undefined : (node, before) => moveBefore.call(body, node, before));
 
-    const parts = [title, ...(widths.length > 0 ? [this.#group] : []), header, body];
+    const parts = [title, ...(widths.length > 0 ? [this.#group] : []), header, body, ...(this.#foot.length > 0 ? [this.#footer as HTMLTableSectionElement] : [])];
     if (parts.length !== table.children.length || parts.some((part, index) => table.children[index] !== part)) table.replaceChildren(...parts);
     if (table.parentElement !== box) box.replaceChildren(table);
   }
+
+  /** The foot: its cells fill it row by row, each as wide as `footspans` says for its place among them. */
+  #footing(columns: number, heading: number, numbers: readonly number[], room: string): void {
+    if (this.#foot.length === 0) {
+      this.#footer?.remove();
+      return;
+    }
+    const footer = (this.#footer ??= document.createElement('tfoot'));
+    const wide = (this.getAttribute('footspans') ?? '').split(/\s+/).map(Number);
+    let next = 0;
+    let line = 0;
+    for (; next < this.#foot.length; line += 1) {
+      // By its children: a server's document has no list of rows.
+      const row = (footer.children[line] as HTMLTableRowElement | undefined) ?? footer.appendChild(document.createElement('tr'));
+      let index = 0;
+      for (let at = 0; at < columns; index += 1) {
+        const across = Math.min(columns - at, Math.max(1, Math.trunc(wide[next] || 1)));
+        const cell = cellAt(row, index, at === heading);
+        span(cell, 'colspan', across);
+        write(cell, 'class', `${FOOT} ir:border-solid ir:border-ir-line ir:font-ir-body ir:leading-(--table-leading) ir:text-ir-ink ${room} ${numbers.includes(at + 1) ? NUMBER : START}`.replace(/\s+/g, ' ').trim());
+        hold(cell, this.#foot[next]);
+        next += 1;
+        at += across;
+      }
+      while (row.children.length > index) row.lastElementChild?.remove();
+    }
+    while (footer.children.length > line) footer.lastElementChild?.remove();
+  }
+}
+
+/** The cells of a drawn body that run across or down, as `spans` lists them. Nothing when none does. */
+function drawnSpans(rows: readonly HTMLTableRowElement[], columns: number): readonly object[] | undefined {
+  const found: object[] = [];
+  const covered = new Array<number>(columns).fill(0);
+  rows.forEach((row, line) => {
+    let at = 0;
+    for (const cell of row.children) {
+      while ((covered[at] ?? 0) > 0) at += 1;
+      const across = Number(cell.getAttribute('colspan') ?? 1);
+      const down = Number(cell.getAttribute('rowspan') ?? 1);
+      if (across > 1 || down > 1) found.push({ row: line + 1, column: at + 1, across, down });
+      covered.fill(down, at, at + across);
+      at += across;
+    }
+    for (let column = 0; column < columns; column += 1) if ((covered[column] as number) > 0) covered[column] = (covered[column] as number) - 1;
+  });
+  return found.length > 0 ? found : undefined;
+}
+
+/** The cell at a place in a row, a `th` for the row where it heads it, made once and kept. */
+function cellAt(row: HTMLTableRowElement, index: number, header: boolean): Element {
+  const tag = header ? 'th' : 'td';
+  let cell = row.children[index];
+  if (cell === undefined) cell = row.appendChild(document.createElement(tag));
+  else if (cell.localName !== tag) {
+    const made = document.createElement(tag);
+    cell.replaceWith(made);
+    cell = made;
+  }
+  if (header) write(cell, 'scope', 'row');
+  return cell;
+}
+
+/** Says how far a cell runs, and nothing for a cell of one. */
+function span(cell: Element, name: 'colspan' | 'rowspan', wide: number): void {
+  if (wide > 1) write(cell, name, String(wide));
+  else cell.removeAttribute(name);
 }
 
 /** Sets an attribute only when it says something new. */

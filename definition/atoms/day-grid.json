@@ -2,16 +2,18 @@
   "name": "day-grid",
   "level": "atom",
   "kind": "coded",
-  "purpose": "The days of one month, to pick one day or a first and a last. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.",
+  "purpose": "The days of one month, or two, to pick one day, a first and a last, or several. It is a part, not a whole control: it has no buttons to change the month, so use the calendar recipe, or date-range for a start and an end in a form. For one date in a form, use date-field.",
   "aliases": ["month-grid", "month-view"],
   "targets": { "web": "../../packages/web/src/blocks/day-grid.ts" },
   "control": "table",
+  "remakes": ["months", "weeknumbers"],
   "alsoMakes": {
     "thead": "The days of the week head the columns of the grid, as its own table's head.",
     "tbody": "The weeks of the month are the rows of its own table.",
     "tr": "Each week is a row of its own table.",
     "th": "Each day of the week heads its column.",
-    "td": "Each day is a cell a person moves to, and the cells are kept as the month changes, so focus stays."
+    "td": "Each day is a cell a person moves to, and the cells are kept as the month changes, so focus stays.",
+    "caption": "With two months, each table of its own is headed with its month."
   },
   "props": {
     "month": {
@@ -20,8 +22,13 @@
       "description": "The month shown, such as 2026-12. Bind it to a value that the buttons beside the grid change, since the grid has none. Empty, it shows the month of the picked day, or of today."
     },
     "pick?": {
-      "enum": ["one", "range"],
-      "description": "What a person picks: one day, the default, or a first and a last day."
+      "enum": ["one", "range", "several"],
+      "description": "What a person picks: one day, the default, a first and a last day, or several separate days."
+    },
+    "days?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The days picked with pick: several, such as [\"2026-12-07\", \"2026-12-09\"]."
     },
     "start?": { "type": "string", "description": "The day picked, or the first day of a range, such as 2026-12-07." },
     "end?": { "type": "string", "description": "The last day of a range, such as 2026-12-14." },
@@ -49,10 +56,46 @@
       },
       "description": "Days that cannot be picked, each with why. A person can move to one and is told the reason. A range never passes over one."
     },
+    "firstday?": {
+      "enum": ["monday", "tuesday", "wednesday", "thursday", "friday", "saturday", "sunday"],
+      "description": "The day a week starts on. Left out, the page's language and region decide."
+    },
+    "weekdaynames?": {
+      "enum": ["short", "narrow"],
+      "description": "How the days of the week head the columns: short, the default, or one letter. A screen reader hears the whole name."
+    },
+    "outside?": {
+      "type": "boolean",
+      "description": "The empty places show the days of the months either side, drawn quieter. They can be picked, and the grid moves to their month."
+    },
+    "weekends?": {
+      "type": "boolean",
+      "description": "The days of the weekend, as the page's language and region have it, take the brand's --day-weekend-surface."
+    },
+    "weeknumbers?": { "type": "boolean", "description": "A first column gives each week's ISO 8601 number." },
+    "months?": {
+      "enum": ["1", "2"],
+      "description": "How many months are shown side by side, 1 by default. They stack where there is no room."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "No day can be picked. The grid stays in the Tab order and says why, in its reason."
+    },
+    "readonly?": {
+      "type": "boolean",
+      "description": "The days picked are shown and read, and cannot be changed. The keys still move."
+    },
     "tap?": "scale:tap"
   },
   "together": [
     { "if": "end", "needs": { "pick": "range" }, "why": "Only a range has a last day." },
+    { "if": "days", "needs": { "pick": "several" }, "why": "Only several days are a list." },
+    { "if": "start", "refuses": { "pick": "several" }, "why": "Several days are given in days." },
+    {
+      "if": "weeknumbers",
+      "needs": "weekheading",
+      "why": "The column of week numbers must be named for a screen reader."
+    },
     {
       "if": { "pick": "range" },
       "needs": "startprompt",
@@ -65,6 +108,16 @@
     }
   ],
   "text": {
+    "weekheading": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says for the column of week numbers, such as \"Week\". Needed with weeknumbers."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the grid is disabled. Shown under it and read out with it."
+    },
     "startprompt": {
       "shape": "plain",
       "required": false,
@@ -77,8 +130,8 @@
     }
   },
   "events": {
-    "change": { "start": "string", "end": "string" },
-    "month": { "month": "string", "previous": "string", "next": "string" }
+    "change": { "start": "string", "end": "string", "days": ["string"] },
+    "month": { "month": "string", "previous": "string", "next": "string", "year": "string", "monthofyear": "string" }
   },
   "print": "hidden"
 }

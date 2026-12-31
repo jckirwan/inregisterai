@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.23.0 to dist/release/ with 69 atoms.
+Wrote InRegisterAi 0.24.0 to dist/release/ with 73 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -44,13 +44,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.23.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.24.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.23.0"
+"@inregister/release": "npm:@inregisterai/release@0.24.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -216,7 +216,7 @@ What it does:
 - **A site's own tools find no class name of the blocks.** Every utility a block writes has `ir:` in front (`ir:flex`, `ir:md:grid-cols-2`), and every other class a block carries starts with `ir-` (`ir-gap-4`). A site whose Tailwind reads the blocks' files, because its content globs cover `web/blocks.js` or the release's `web/blocks/*.js`, finds no name it knows, so it makes no rule of its own for a block. Without this a site's `.grid-cols-1`, in no layer, beat the blocks' `md:` columns and stacked them at every width ([0045](decisions/0045-block-utilities-carry-the-ir-prefix.md)).
 - **It brings its own reset.** Tailwind's reset is built in and kept to the blocks, so a block does not lean on a site's reset, and does not care whether there is one. The reset's settings for a whole page (the font, the line height) go on the outermost block, not on the site's `html`.
 - **A site's reset or utilities cannot undo it.** A site's styles are mostly in no layer, and a style in no layer beats every layered one. So the blocks' declarations are `!important`, which in a layer beats any style in no layer. Custom properties are never important, and neither are the few properties a block's code or animation sets on an element (listed in `packages/generate/src/layer.ts`), which no common reset touches.
-- **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir-tw-shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`, so a site's own Tailwind and the blocks never share a value. Where a block moves, turns or scales an element, `transform` is set to none there, because Tailwind 3 moves with `transform` and a site's `rotate-180` would otherwise turn it twice.
+- **Tailwind's own names are renamed.** Its custom properties (`--tw-shadow`) are `--ir_shadow`, and its animations (`spin`, `pulse`) are `ir-tw-spin` and `ir-tw-pulse`, so a site's own Tailwind and the blocks never share a value. Where a block moves, turns or scales an element, `transform` is set to none there, because Tailwind 3 moves with `transform` and a site's `rotate-180` would otherwise turn it twice.
 
 What it does not touch: any element outside the blocks, the site's `html` and `body`, and the site's own custom properties. The one rule that reaches outside is `html[style*='--ir-bar-']`, which sets scroll padding from the blocks' own settings only on a page that has a sticky bar.
 
@@ -324,7 +324,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.23.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.24.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.

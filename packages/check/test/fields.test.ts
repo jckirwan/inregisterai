@@ -1,6 +1,7 @@
 import { describe, expect, setDefaultTimeout, test } from 'bun:test';
-import type { CompositionNode } from '@inregister/definition';
+import type { CompositionNode, Definition } from '@inregister/definition';
 import { SAMPLE, addComposite, checkPage, checkWith, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
+import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
@@ -81,5 +82,28 @@ describe('two fields with one field (issue 375)', () => {
   test('two that take turns with when may share one', () => {
     const shown = { $bind: 'state.session.signedIn' };
     expect(codes(checkPage([choice('a', { when: shown }), choice('b', { when: shown, otherwise: [choice('c')] })]))).not.toContain('IR186');
+  });
+});
+
+describe('a bind path', () => {
+  const deep = (parts: number): CompositionNode => ({ use: 'text', text: { text: { $bind: `content.title${'.a'.repeat(parts - 2)}` } } });
+
+  test('of more than 64 parts is refused, and nothing longer than that is followed', () => {
+    const problems = checkPage([deep(65)]);
+    const [refused] = problems.filter(problem => problem.code === 'IR329');
+    expect(refused?.message).toBe('"test-page" names a path of 65 parts, and a path has at most 64.');
+    expect(refused?.where).toContain('composition[0]');
+    expect(problems.every(problem => problem.message.length < 400)).toBe(true);
+  });
+
+  test('of 64 parts is read as any other', () => {
+    expect(codes(checkPage([deep(64)]))).not.toContain('IR329');
+  });
+
+  test('the path a `sets` writes to is held to the same', () => {
+    const path = `notes${'.a'.repeat(5000)}`;
+    const problems = checkWith((d: Mutable<Definition>) => Object.assign(d.contract.actions, { deepen: { purpose: 'Test.', sets: { [path]: true } } }));
+    expect(problems.filter(problem => problem.code === 'IR329').map(problem => problem.where)).toEqual(['contract/actions.json: deepen: sets']);
+    expect(problems.every(problem => problem.message.length < 600)).toBe(true);
   });
 });

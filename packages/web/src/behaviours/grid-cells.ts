@@ -3,11 +3,42 @@ import { text, type Behaviour } from './behaviour.ts';
 /** What a person can operate inside a cell. The first one found takes focus in the cell's place. */
 const CONTROL = 'button, input, select, textarea, a[href], [tabindex]:not(td):not(th)';
 
+/** Where a cell stands: the columns it covers, from 0, and the last row it reaches. */
+interface Stand { readonly from: number; readonly to: number; readonly row: number; readonly last: number }
+
+const spanOf = (cell: HTMLTableCellElement, name: 'colspan' | 'rowspan'): number => Math.max(1, Number.parseInt(cell.getAttribute(name) ?? '1', 10) || 1);
+
+/** Where each cell stands, or nothing for a table in which no cell covers more than its own place: there a cell's number is its column. */
+function standsOf(rows: readonly (readonly HTMLTableCellElement[])[]): ReadonlyMap<HTMLTableCellElement, Stand> | undefined {
+  if (!rows.some(row => row.some(cell => cell.hasAttribute('colspan') || cell.hasAttribute('rowspan')))) return undefined;
+  const stands = new Map<HTMLTableCellElement, Stand>();
+  /** For each column, the last row a cell from above still covers. */
+  const covered: number[] = [];
+  rows.forEach((row, at) => {
+    // A cell reaches no further than the part of the table it is in.
+    const section = row[0]?.parentElement?.parentElement;
+    let end = at;
+    while (rows[end + 1] !== undefined && rows[end + 1]?.[0]?.parentElement?.parentElement === section) end += 1;
+    let column = 0;
+    for (const cell of row) {
+      while ((covered[column] ?? -1) >= at) column += 1;
+      const to = column + spanOf(cell, 'colspan') - 1;
+      const last = Math.min(end, at + spanOf(cell, 'rowspan') - 1);
+      stands.set(cell, { from: column, to, row: at, last });
+      for (let each = column; each <= to; each += 1) covered[each] = last;
+      column = to + 1;
+    }
+  });
+  return stands;
+}
+
 /**
  * `grid-cells`: a table is a grid a person moves round cell by cell (#229). The table says it is a grid, each cell says what
  * it is, and the grid is one stop for the Tab key: one cell, or the control in it, holds the stop. The arrow keys move to the
  * cell beside it, Home and End to the ends of the row, and Control with Home or End to the first and last cell of the grid.
  * Left and Right turn round in a language read right to left. Each move raises `move` with the row and column, from 1.
+ * Where a cell covers several columns or rows, Up and Down keep to the column they set out in, and every cell is reached
+ * from each of the places beside it.
  *
  * A cell that holds a control, such as a header's sort button or a row's box to tick, hands its stop to that control, so a
  * press of Enter or Space works it. The header of the column the rows are sorted by says which way, in `aria-sort`; with
@@ -23,6 +54,8 @@ export const behaviour: Behaviour = {
     let sortable = false;
     /** The row and column, from 0, that hold the stop. */
     let at = { row: 0, column: 0 };
+    /** The column Up and Down keep to, while they pass through cells that cover several. */
+    let lane: number | undefined;
     let applying = false;
 
     const grid = (): readonly (readonly HTMLTableCellElement[])[] => context.cells().filter(row => row.length > 0);
@@ -38,13 +71,17 @@ export const behaviour: Behaviour = {
         const rows = grid();
         if (rows.length === 0) return;
         at = { row: Math.min(at.row, rows.length - 1), column: Math.min(at.column, (rows[Math.min(at.row, rows.length - 1)]?.length ?? 1) - 1) };
+        const stands = standsOf(rows);
         rows.forEach((row, rowIndex) => {
           row.forEach((cell, columnIndex) => {
             const header = cell.localName === 'th';
             const role = header ? (cell.getAttribute('scope') === 'row' ? 'rowheader' : 'columnheader') : 'gridcell';
             if (cell.getAttribute('role') !== role) cell.setAttribute('role', role);
             if (header && cell.getAttribute('scope') !== 'row') {
-              const sorted = columnIndex + 1 === sortcolumn && (direction === 'ascending' || direction === 'descending');
+              // A heading over several columns is the heading of none of them, so the rows are not sorted by it.
+              const stand = stands?.get(cell);
+              const column = stand === undefined ? columnIndex : stand.from === stand.to ? stand.from : -1;
+              const sorted = column + 1 === sortcolumn && (direction === 'ascending' || direction === 'descending');
               // Only a header with a button to press can be sorted: a header that holds a box to tick every row is not.
               const sorts = target(cell).localName === 'button';
               const says = sorted ? direction : sortable && sorts ? 'none' : undefined;
@@ -64,6 +101,17 @@ export const behaviour: Behaviour = {
       }
     };
 
+    /** Moves the stop and focus to a cell, by its number in its row, and says the column it stands in. */
+    const go = (row: number, index: number, column: number): void => {
+      const cell = grid()[row]?.[index];
+      if (cell === undefined) return;
+      at = { row, column: index };
+      lane = undefined;
+      apply();
+      target(cell).focus();
+      context.raise('move', { row: row + 1, column: column + 1 });
+    };
+
     const onKey = (event: KeyboardEvent): void => {
       if (event.altKey || event.metaKey) return;
       const rows = grid();
@@ -76,6 +124,21 @@ export const behaviour: Behaviour = {
       const last = rows.length - 1;
       const width = (rows[from]?.length ?? 1) - 1;
       const corner = event.ctrlKey;
+      const stands = standsOf(rows);
+      const own = stands?.get(rows[from]?.[column] as HTMLTableCellElement);
+      if (stands !== undefined && own !== undefined && !corner && event.key.startsWith('Arrow')) {
+        const across = event.key === 'ArrowRight' || event.key === 'ArrowLeft';
+        const on = (event.key === 'ArrowRight') !== backwards ? own.to + 1 : own.from - 1;
+        const kept = lane !== undefined && lane >= own.from && lane <= own.to ? lane : own.from;
+        const [row, place] = across ? [from, on] : [event.key === 'ArrowDown' ? own.last + 1 : own.row - 1, kept];
+        event.preventDefault();
+        for (const [cell, stand] of stands) if (stand.row <= row && stand.last >= row && stand.from <= place && stand.to >= place) {
+          go(stand.row, rows[stand.row]?.indexOf(cell) ?? 0, stand.from);
+          lane = across ? undefined : kept;
+          return;
+        }
+        return;
+      }
       const moves: Readonly<Record<string, { row: number; column: number } | undefined>> = {
         ArrowRight: corner ? undefined : { row: from, column: column + (backwards ? -1 : 1) },
         ArrowLeft: corner ? undefined : { row: from, column: column + (backwards ? 1 : -1) },
@@ -91,11 +154,7 @@ export const behaviour: Behaviour = {
       const row = Math.min(last, Math.max(0, wanted.row));
       const next = Math.min((rows[row]?.length ?? 1) - 1, Math.max(0, wanted.column));
       const cell = rows[row]?.[next];
-      if (cell === undefined) return;
-      at = { row, column: next };
-      apply();
-      target(cell).focus();
-      context.raise('move', { row: row + 1, column: next + 1 });
+      if (cell !== undefined) go(row, next, stands?.get(cell)?.from ?? next);
     };
 
     /** A press or focus by pointer moves the stop there too, so Tab comes back to where the person was. */
@@ -106,6 +165,7 @@ export const behaviour: Behaviour = {
       const column = rows[row]?.findIndex(cell => cell.contains(event.target as Node)) ?? 0;
       if (row === at.row && column === at.column) return;
       at = { row, column };
+      lane = undefined;
       apply();
     };
 

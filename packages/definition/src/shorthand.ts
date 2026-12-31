@@ -69,6 +69,15 @@ const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
 const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
+/**
+ * The slot `children` fills: a block's only slot, or the only one that is not a field's end. So a select's options stay its
+ * `children` beside its `start` and `end` (0172).
+ */
+export function mainSlot(slots: readonly string[]): string | undefined {
+  const main = slots.length === 1 ? slots : slots.filter(slot => slot !== 'start' && slot !== 'end');
+  return main.length === 1 ? main[0] : undefined;
+}
+
 const isObject = (value: Json): value is JsonObject => typeof value === 'object' && value !== null && !Array.isArray(value);
 const isTypeName = (value: string): value is TypeName => (TYPES as readonly string[]).includes(value);
 const isStructural = (key: string): boolean => (STRUCTURAL as readonly string[]).includes(key);
@@ -445,7 +454,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       reach[handle] = { ...ownValue(reach, handle), [setting]: expandValue(value) };
     }
     else if (key === 'children') {
-      const only = known.slots.length === 1 ? known.slots[0] : undefined;
+      const only = mainSlot(known.slots);
       if (only === undefined && ownValue(cards, use) !== undefined) {
         problems.push(`${at}: "children" is for a block with one slot. "${use}" has ${known.slots.length === 0 ? 'none' : `${known.slots.join(', ')}. Name the slot`}`);
       }
@@ -548,7 +557,7 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.behaviours !== undefined) body['behaviours'] = shortenBehaviours(node.behaviours);
   for (const [event, steps] of Object.entries(node.on ?? {})) body[`on ${event}`] = shortSteps(steps);
   for (const [slot, children] of Object.entries(node.slots ?? {})) {
-    body[known.slots.length === 1 && known.slots[0] === slot ? 'children' : slot] = children.map(child => shortenNode(child, cards));
+    body[mainSlot(known.slots) === slot ? 'children' : slot] = children.map(child => shortenNode(child, cards));
   }
   const keys = Object.keys(body);
   return { [node.use]: keys.length === 1 && keys[0] === 'children' ? body['children'] : body };

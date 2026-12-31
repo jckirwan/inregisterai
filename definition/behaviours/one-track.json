@@ -1,0 +1,18 @@
+{
+  "name": "one-track",
+  "kind": "behaviour",
+  "purpose": "Lays the sliders inside the atom on one track with a thumb each, such as a lowest and a highest price or the three edges of a budget, filled from the first to the last. No thumb passes its neighbour, or comes nearer than gap. A press on the track moves the nearest thumb. Each is still its own slider with its own field-label, so give each a name. Put only sliders inside, all with the same min and max, lowest first.",
+  "aliases": ["range-slider", "two-thumbs", "multi-thumb", "dual-range"],
+  "targets": { "web": "../../packages/web/src/behaviours/one-track.ts" },
+  "items": true,
+  "reads": {
+    "gap": { "type": "number", "description": "How far apart neighbours stay. Left out, 0." }
+  },
+  "raises": { "pair": { "low": "number", "high": "number" }, "moved": { "index": "number", "value": "number" } },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Each thumb is the browser's own slider, its own stop for the Tab key, moved with its own keys." },
+    { "criterion": "2.5.7", "name": "Dragging Movements", "how": "A press on the track moves the nearest thumb, and the keys move each, with no drag." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "Each slider says its own name and value." },
+    { "criterion": "3.3.1", "name": "Error Identification", "how": "A range that ends before it begins cannot be given, so there is no error to explain." }
+  ]
+}

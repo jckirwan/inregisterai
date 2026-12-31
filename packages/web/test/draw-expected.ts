@@ -34,7 +34,7 @@ export const ADOPTING: readonly string[] = ['ir-badge', 'ir-code-sample', 'ir-fi
 export const DRAW_EXPECTED = {
   firstDraw: 'drawn into an empty element, a page takes no node out: nothing is drawn twice',
   upgrade: "a server's HTML put on the page gains only the page's element, and the atoms that adopt take no node out as they wake",
-  takeover: "the runtime adopts the server's HTML: the same elements, no node added, and none taken out but the server's own stylesheet",
+  takeover: "the runtime adopts the server's HTML: the same elements, no node added, and none taken out but the server's own stylesheet, and a plot's drawing, which is made at the size of its box",
 } as const;
 
 /** Whether one page keeps the promise for one part of the report. */

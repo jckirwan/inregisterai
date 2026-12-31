@@ -1,0 +1,7 @@
+{
+  "name": "popup-offer",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A window that opens by itself is an overlay with the open-by-itself behaviour (0177)."
+}

@@ -1,0 +1,29 @@
+{
+  "name": "toolbar",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A named row of controls, such as the tools of an editor. It is one stop for the Tab key: the arrow keys move between the controls, and Home and End go to the first and the last. Put buttons, toggle buttons and menus in tools. A row placed among them is a group, and a divider with direction down is a separator. It is made of a row with the toolbar-role behaviour.",
+  "aliases": ["tool-bar", "editor-toolbar", "action-toolbar"],
+  "distinctFrom": [{ "name": "menubar", "reason": "A menu bar holds menus only. A toolbar holds any controls." }],
+  "props": { "gap?": "scale:space per screen" },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the toolbar, such as \"Text style\"."
+    }
+  },
+  "slots": ["tools"],
+  "print": "hidden",
+  "composition": [
+    {
+      "row": {
+        "gap": { "@props.gap": "or", "else": 1 },
+        "narrow": "wrap",
+        "align": "center",
+        "behaviours": [{ "toolbar-role": { "label": "@text.label" } }],
+        "children": [{ "outlet": "tools" }]
+      }
+    }
+  ]
+}

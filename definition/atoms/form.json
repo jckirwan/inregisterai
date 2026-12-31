@@ -6,8 +6,17 @@
   "aliases": ["form-validation", "validated-form", "save-form", "disabled-submit-button", "submit-until-valid"],
   "targets": { "web": "../../packages/web/src/blocks/form.ts" },
   "control": "form",
+  "props": {
+    "name?": {
+      "type": "string",
+      "description": "The name of this form, its own on the page, so that controls elsewhere can belong to it with the join-form behaviour."
+    }
+  },
   "slots": ["body"],
   "children": "stable",
-  "events": { "submit": { "type": "object", "properties": {}, "required": [] } },
+  "events": {
+    "submit": { "type": "object", "properties": {}, "required": [] },
+    "reset": { "type": "object", "properties": {}, "required": [] }
+  },
   "print": "hidden"
 }

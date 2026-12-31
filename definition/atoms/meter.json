@@ -3,7 +3,7 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A reading within a known range, such as storage used.",
-  "aliases": ["gauge"],
+  "aliases": ["gauge", "ring-meter", "semi-circle-meter"],
   "targets": { "web": "../../packages/web/src/blocks/meter.ts" },
   "control": "meter",
   "props": {
@@ -13,13 +13,35 @@
     "low?": { "type": "number", "description": "Below this the reading counts as low." },
     "high?": { "type": "number", "description": "Above this the reading counts as high." },
     "optimum?": { "type": "number", "description": "The best reading." },
-    "fill?": "scale:fill"
+    "fill?": "scale:fill",
+    "look?": {
+      "enum": ["bar", "ring", "arc"],
+      "description": "A straight bar, the default, a whole ring, or an arc over the top half. The line's thickness is the brand setting --meter-height."
+    },
+    "width?": "scale:media"
   },
+  "together": [
+    {
+      "if": "width",
+      "needs": { "look": ["ring", "arc"] },
+      "why": "A straight bar takes the room it is given. Only a ring or an arc has a width of its own."
+    },
+    {
+      "if": "words",
+      "needs": { "look": ["ring", "arc"] },
+      "why": "Only a ring or an arc has a middle to put words in."
+    }
+  ],
   "text": {
     "label": {
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader says. Required, because nothing else names it."
+    },
+    "words": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in the middle of a ring or an arc, such as the value written out. It is also what a screen reader says for the value."
     }
   }
 }

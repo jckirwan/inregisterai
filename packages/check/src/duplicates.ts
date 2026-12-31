@@ -1,6 +1,6 @@
 import { childLists, isPage } from '@inregister/definition';
-import type { CompositionNode, Definition } from '@inregister/definition';
-import { error, problemList } from './problem.ts';
+import type { CompositionNode, Definition, DistinctFrom } from '@inregister/definition';
+import { error, problemList, warning } from './problem.ts';
 import { partsOf as handledPartsOf } from './reach.ts';
 import type { Problem } from './problem.ts';
 import { allCards } from './walk.ts';
@@ -11,7 +11,10 @@ import type { Card } from './walk.ts';
  *
  * IR401 part of a page or composite arranges blocks exactly the way an existing composite does
  * IR402 part of a page or composite arranges blocks nearly the way an existing composite does
- * IR403 two composites have bodies that match each other, exactly or nearly
+ * IR403 two composites have bodies that match each other, exactly or nearly. A warning when either card says it is a
+ *       site's own, with `"own": true` (0188)
+ * IR404 a card's mark for this is not written as one: `own` that is not true or false, or `distinctFrom` that is not a list
+ *       of `{ "name", "reason" }`
  *
  * How two arrangements are compared
  * ---------------------------------
@@ -110,8 +113,29 @@ function isComposite(card: Card): boolean {
 }
 
 function saysDistinct(card: Card, other: Card): boolean {
-  return (card.distinctFrom ?? []).some(entry => entry.name === other.name && typeof entry.reason === 'string' && entry.reason.trim() !== '');
+  return statedDistinct(card).some(entry => entry.name === other.name && typeof entry.reason === 'string' && entry.reason.trim() !== '');
 }
+
+const isEntry = (value: unknown): value is DistinctFrom => typeof value === 'object' && value !== null && !Array.isArray(value) && typeof (value as { name?: unknown }).name === 'string';
+
+/** The entries of a card's `distinctFrom` that are written as one. A card is plain JSON, so it may be anything (IR404). */
+function statedDistinct(card: Card): readonly DistinctFrom[] {
+  const written: unknown = card.distinctFrom;
+  return Array.isArray(written) ? written.filter(isEntry) : [];
+}
+
+function checkMarks(card: Card, out: Problem[]): void {
+  const written: unknown = card.distinctFrom;
+  if (written !== undefined && (!Array.isArray(written) || !written.every(isEntry))) {
+    out.push(error('IR404', `The "distinctFrom" of "${card.name}" is not a list of names and reasons.`, `${card.file}: distinctFrom`, 'Write it as a list, even for one: "distinctFrom": [{ "name": "the-other-card", "reason": "why it is a different thing" }].'));
+  }
+  const own: unknown = (card as { own?: unknown }).own;
+  if (own !== undefined && typeof own !== 'boolean') {
+    out.push(error('IR404', `The "own" of "${card.name}" is not true or false.`, `${card.file}: own`, 'Write "own": true on a block that is the site\'s own, or take "own" off.'));
+  }
+}
+
+const isOwnCard = (card: Card): boolean => (card as { own?: unknown }).own === true;
 
 function percent(score: number): string {
   return `${Math.round(score * 100)}%`;
@@ -130,11 +154,13 @@ function partHint(composite: Card): string {
 function twinProblem(host: Card, composite: Card, score: number): Problem | undefined {
   if (host.name > composite.name) return undefined;
   const where = `${host.file} and ${composite.file}`;
+  // A site's own block may sit close to another: it is said, and nothing is refused (0188).
+  const say = isOwnCard(host) || isOwnCard(composite) ? warning : error;
   if (score === 1) {
-    return error('IR403', `"${host.name}" and "${composite.name}" arrange the same blocks in the same way. They are the same thing under two names.`, where, `Keep one of them and use it in both places.${partHint(composite)}`);
+    return say('IR403', `"${host.name}" and "${composite.name}" arrange the same blocks in the same way. They are the same thing under two names.`, where, `Keep one of them and use it in both places.${partHint(composite)}`);
   }
   if (saysDistinct(host, composite) || saysDistinct(composite, host)) return undefined;
-  return error(
+  return say(
     'IR403',
     `"${host.name}" and "${composite.name}" arrange their blocks in nearly the same way (${percent(score)} alike).`,
     where,
@@ -233,6 +259,7 @@ export function checkDuplicates(definition: Definition): Problem[] {
       .filter(body => body.size >= MIN_NODES),
   );
   for (const host of cards) {
+    checkMarks(host, out);
     // A composite that is a twin of another as a whole is said to be one, whatever its parts are like.
     const twins = isComposite(host) ? bodies.like(arrangementOf(host.composition ?? [])) : new Map<number, number>();
     // The part most like each body, the first of them where several are as like.

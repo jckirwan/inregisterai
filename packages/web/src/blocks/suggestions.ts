@@ -1,5 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
-import { OPTION_CHANGED, nativeOptions } from './options.ts';
+import { OPTION_CHANGED, nativeOptions, suggestionsId } from './options.ts';
 
 /**
  * `ir-suggestions`: a list of suggestions a text-field can offer as you type. Prop: `name`. Slot: `options` (`option` blocks).
@@ -26,7 +26,9 @@ export class IrSuggestions extends IrBlock {
       });
       this.#list = list;
     }
-    this.pass(this.#list, 'id', this.getAttribute('name'));
+    this.pass(this.#list, 'id', suggestionsId(this.getAttribute('name')));
+    // A choice a `when` or a list adds or takes away is followed too.
+    this.watchChildren(() => this.update());
     this.#list.replaceChildren(...nativeOptions(this));
   }
 }

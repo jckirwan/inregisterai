@@ -1,0 +1,55 @@
+{
+  "story": "An AI tool grouped three columns over a table that has two.",
+  "entries": [
+    {
+      "name": "grouped-wrong",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "composition": [
+        {
+          "use": "table",
+          "text": {
+            "caption": {
+              "$word": "nav.pricing"
+            }
+          },
+          "props": {
+            "groupspans": "3"
+          },
+          "slots": {
+            "headers": [
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$word": "nav.pricing"
+                  }
+                }
+              },
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$word": "nav.pricing"
+                  }
+                }
+              }
+            ],
+            "groups": [
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$word": "nav.pricing"
+                  }
+                }
+              }
+            ],
+            "cells": []
+          }
+        }
+      ]
+    }
+  ]
+}

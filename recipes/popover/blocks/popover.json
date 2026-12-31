@@ -6,6 +6,15 @@
   "aliases": ["flyout", "popout", "disclosure-panel"],
   "props": {
     "buttontap?": "scale:tap",
+    "gap?": "scale:space",
+    "pointed?": {
+      "type": "boolean",
+      "description": "With true it draws a small arrow that points at what it is about."
+    },
+    "atpointer?": {
+      "type": "boolean",
+      "description": "With true it opens beside where the mouse or finger was. Opened by a key it sits beside its button."
+    },
     "align?": {
       "enum": ["start", "center", "end"],
       "description": "Where the panel lines up along its button: with its start, its middle or its end. The default is start."
@@ -65,7 +74,10 @@
               "anchor": "@handle.trigger",
               "active": "@local.open",
               "align": "@props.align",
-              "gap": "panel"
+              "gap": "panel",
+              "space": "@props.gap",
+              "arrow": "@props.pointed",
+              "atpointer": "@props.atpointer"
             }
           },
           { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },

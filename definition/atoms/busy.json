@@ -6,7 +6,7 @@
   "aliases": ["spinner", "loader", "loading"],
   "targets": { "web": "../../packages/web/src/blocks/busy.ts" },
   "control": "div",
-  "props": { "size?": "scale:icon" },
+  "props": { "tone?": "scale:tone", "size?": "scale:icon" },
   "text": {
     "label": {
       "shape": "plain",

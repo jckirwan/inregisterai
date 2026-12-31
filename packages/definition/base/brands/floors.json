@@ -1114,5 +1114,15 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words on the warning wash must be readable on it."
-  }
+  },
+  { "text": "--wash-info-text", "on": "--wash-info", "min": 4.5, "kind": "text", "why": "The words on the info wash must be readable on it." },
+  { "text": "--wash-pale-text", "on": "--wash-pale", "min": 4.5, "kind": "text", "why": "The words on the pale wash must be readable on it." },
+  { "text": "--wash-data-1-text", "on": "--wash-data-1", "min": 4.5, "kind": "text", "why": "The words on the data-1 wash must be readable on it." },
+  { "text": "--wash-data-2-text", "on": "--wash-data-2", "min": 4.5, "kind": "text", "why": "The words on the data-2 wash must be readable on it." },
+  { "text": "--wash-data-3-text", "on": "--wash-data-3", "min": 4.5, "kind": "text", "why": "The words on the data-3 wash must be readable on it." },
+  { "text": "--wash-data-4-text", "on": "--wash-data-4", "min": 4.5, "kind": "text", "why": "The words on the data-4 wash must be readable on it." },
+  { "text": "--wash-data-5-text", "on": "--wash-data-5", "min": 4.5, "kind": "text", "why": "The words on the data-5 wash must be readable on it." },
+  { "text": "--wash-data-6-text", "on": "--wash-data-6", "min": 4.5, "kind": "text", "why": "The words on the data-6 wash must be readable on it." },
+  { "text": "--wash-data-7-text", "on": "--wash-data-7", "min": 4.5, "kind": "text", "why": "The words on the data-7 wash must be readable on it." },
+  { "text": "--wash-data-8-text", "on": "--wash-data-8", "min": 4.5, "kind": "text", "why": "The words on the data-8 wash must be readable on it." }
 ]

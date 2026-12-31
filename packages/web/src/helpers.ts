@@ -2,12 +2,15 @@ import type { Helper, ShippedHelper } from '@inregister/definition';
 import { runSteps, StepsRefused } from '@inregister/definition/steps';
 import { isSafeAddress, isSitePath } from './address.ts';
 import { closedReason } from '@inregister/definition/constraints';
-import { readUnavailable } from './blocks/dates.ts';
+import { addDays, addMonths, daysBetween, firstWeekday, isoWeek, monthOf, readDay, readMonth, readUnavailable, weekdayOf } from './blocks/dates.ts';
 import { currentDefinition, currentPage } from './defaults.ts';
 import { BIND_WORK, isCounting, spend, TooMuchWork, withWork } from './work.ts';
 
 /** A helper as a page has it: without what is only for the check and for readers (0143). */
 export type HelperCard = Omit<Helper, 'purpose' | 'cases'>;
+
+/** The furthest `date-add` moves a day, in its own units. */
+const MOST_DATE_STEPS = 100_000;
 
 /** The most pages a list may say it has. More than this is a mistake, and draws no links. */
 const MOST_PAGES = 1_000_000;
@@ -118,6 +121,42 @@ const fieldOf = (item: unknown, name: string): unknown => (typeof item === 'obje
 function sumOf(list: readonly unknown[], field: string): number {
   if (field !== '') spend(list.length);
   return list.reduce<number>((sum, item) => sum + (numberOf(field === '' ? item : fieldOf(item, field)) ?? 0), 0);
+}
+
+/** What `join` may put between its parts, by name, so no page types one. */
+const SEPARATORS: Readonly<Record<string, string>> = { space: ' ', none: '', hyphen: '-', comma: ', ', slash: '/', dash: ' – ', dot: ' · ' };
+
+/** The numbers of a list, or of one field of its items when a field is named. What is not a number is left out (0178). */
+function numbersOf(list: readonly unknown[], field: string): readonly number[] {
+  if (field !== '') spend(list.length);
+  return list.flatMap(item => numberOf(field === '' ? item : fieldOf(item, field)) ?? []);
+}
+
+/** The day of the week a week may be said to start on, from 0 for Sunday. */
+const WEEKDAYS: Readonly<Record<string, number>> = { sunday: 0, monday: 1, tuesday: 2, wednesday: 3, thursday: 4, friday: 5, saturday: 6 };
+
+/** The days of the week or month that holds a day or a month (0178). */
+function daysOf(value: unknown, args: Readonly<Record<string, unknown>>, language: string): readonly { key: string; date: string; outside: boolean }[] {
+  const month = readMonth(value);
+  const day = month === '' ? readDay(value) : `${month}-01`;
+  if (day === '') return [];
+  // Some six weeks of days, each a little group.
+  spend(200);
+  const named = nameOf(args['first'] ?? '');
+  const first = Object.hasOwn(WEEKDAYS, named) ? (WEEKDAYS[named] as number) : firstWeekday(language);
+  const before = (date: string): number => (weekdayOf(date) - first + 7) % 7;
+  const run = (from: string, count: number, inside: string): { key: string; date: string; outside: boolean }[] =>
+    Array.from({ length: count }, (_, index) => {
+      const date = addDays(from, index);
+      return { key: date, date, outside: inside !== '' && monthOf(date) !== inside };
+    });
+  if (args['of'] === 'week') return run(addDays(day, -before(day)), 7, '');
+  if (args['of'] !== 'month') return [];
+  const start = `${monthOf(day)}-01`;
+  const length = daysBetween(start, addMonths(start, 1));
+  if (args['whole'] !== true) return run(start, length, monthOf(day));
+  const lead = before(start);
+  return run(addDays(start, -lead), Math.ceil((lead + length) / 7) * 7, monthOf(day));
 }
 
 /** One name or a list of names, as a list. */
@@ -295,11 +334,16 @@ export const HELPERS = {
   },
   // Left out (nothing, or no value at all) or empty words give the other value; any other value, even 0 or false, is kept.
   or: (value, args) => (value === undefined || value === null || value === '' ? args['else'] : value),
-  // The same as `equals`, then one of two values.
-  match: (value, args) => (same(value, args['to']) ? args['then'] : args['else']),
-  // Words and numbers with a space between them; a part left out or empty is skipped.
+  // The same as `equals`, then one of two values. A list in `to` means any of them, unless the value is a list itself.
+  match: (value, args) => {
+    const to = args['to'];
+    const met = Array.isArray(to) && !Array.isArray(value) ? listOf(to).some(one => same(value, one)) : same(value, to);
+    return met ? args['then'] : args['else'];
+  },
+  // Words and numbers with a space, or a named separator, between them; a part left out or empty is skipped.
   join: (value, args) => {
-    const joined = [value, args['with'], args['then'], args['last']].map(words).filter(part => part !== '').join(' ');
+    const between = nameOf(args['between'] ?? '');
+    const joined = [value, args['with'], args['then'], args['last']].map(words).filter(part => part !== '').join(Object.hasOwn(SEPARATORS, between) ? SEPARATORS[between] : ' ');
     // The letters are kept and drawn too, so they count for more than being read.
     spend(8 * joined.length);
     return joined;
@@ -581,6 +625,75 @@ export const HELPERS = {
     }
   },
   not: value => value !== true,
+  // The sums and dates of 0178. Each is one sum, or one walk of a list or of a few weeks.
+  times: (value, args) => (numberOf(value) ?? 0) * (numberOf(args['by']) ?? 0),
+  divided: (value, args) => {
+    const by = numberOf(args['by']) ?? 0;
+    const whole = by === 0 ? 0 : (numberOf(value) ?? 0) / by;
+    const round = args['round'] === 'up' ? Math.ceil : args['round'] === 'down' ? Math.floor : args['round'] === 'nearest' ? Math.round : undefined;
+    return round === undefined ? whole : round(whole);
+  },
+  average: (value, args) => {
+    const numbers = numbersOf(listOf(value), nameOf(args['of'] ?? ''));
+    return numbers.length === 0 ? 0 : numbers.reduce((sum, one) => sum + one, 0) / numbers.length;
+  },
+  least: (value, args) => {
+    const numbers = numbersOf(listOf(value), nameOf(args['of'] ?? ''));
+    return numbers.length === 0 ? 0 : numbers.reduce((low, one) => Math.min(low, one));
+  },
+  most: (value, args) => {
+    const numbers = numbersOf(listOf(value), nameOf(args['of'] ?? ''));
+    return numbers.length === 0 ? 0 : numbers.reduce((high, one) => Math.max(high, one));
+  },
+  'date-add': (value, args) => {
+    const day = readDay(value);
+    const by = Math.trunc(asNumber(args['by']));
+    // A step past some thousands of years is no day.
+    if (day === '' || !Number.isFinite(by) || Math.abs(by) > MOST_DATE_STEPS) return '';
+    const unit = args['unit'];
+    return readDay(unit === 'month' ? addMonths(day, by) : unit === 'year' ? addMonths(day, 12 * by) : addDays(day, unit === 'week' ? 7 * by : by));
+  },
+  'date-test': (value, args) => {
+    const day = readDay(value);
+    const than = readDay(args['than']);
+    if (day === '' || than === '') return false;
+    switch (args['is']) {
+      case 'before':
+        return day < than;
+      case 'on-or-before':
+        return day <= than;
+      case 'same':
+        return day === than;
+      case 'on-or-after':
+        return day >= than;
+      case 'after':
+        return day > than;
+      default:
+        return false;
+    }
+  },
+  'date-part': (value, args) => {
+    const month = readMonth(value);
+    const day = readDay(value);
+    const held = month === '' ? monthOf(day) : month;
+    switch (args['part']) {
+      case 'year':
+        return held.slice(0, 4);
+      case 'month':
+        return held;
+      case 'month-of-year':
+        return held.slice(5);
+      case 'day':
+        return day === '' ? '' : String(Number(day.slice(8)));
+      case 'weekday':
+        return day === '' ? '' : String(((weekdayOf(day) + 6) % 7) + 1);
+      case 'week':
+        return day === '' ? '' : String(isoWeek(day));
+      default:
+        return '';
+    }
+  },
+  'date-days': daysOf,
 } as const satisfies Readonly<Record<ShippedHelper, HelperCode>>;
 
 /** Whether a name is one of the site's own helpers (0084). A shipped name is always the product's. */

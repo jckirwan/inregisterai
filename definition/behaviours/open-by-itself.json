@@ -1,0 +1,21 @@
+{
+  "name": "open-by-itself",
+  "kind": "behaviour",
+  "purpose": "Asks for an overlay to be opened when nobody pressed for it: after a time, once the page is scrolled a way, or when the mouse leaves the page at its top. It raises due, and the composition answers with { \"open\": \"<the overlay's handle>\" }. It asks once for one reader, then not again for days. It waits while a person types in a field and while anything else is open over the page. The overlay closes by Escape and by its own button, and focus goes back.",
+  "aliases": ["popup-trigger", "exit-intent", "timed-popup", "scroll-popup"],
+  "targets": { "web": "../../packages/web/src/behaviours/open-by-itself.ts" },
+  "attachesTo": ["dialog"],
+  "reads": {
+    "after": { "type": "string", "enum": ["short", "long"], "description": "Opens after a time on the page: the brand's --popup-wait-short or --popup-wait-long." },
+    "scrolled": { "type": "string", "enum": ["quarter", "half", "most"], "description": "Opens once the page is scrolled this far down." },
+    "leaving": { "type": "boolean", "description": "Opens when the mouse leaves the page at its top. A finger and a keyboard never do." },
+    "days": { "type": "number", "description": "How many days before it is shown to the same reader again. Left out, 30." },
+    "name": { "type": "string", "description": "What it is remembered by on every page of the site, such as its title. Left out, all windows with no name are remembered as one." }
+  },
+  "raises": { "due": {} },
+  "wcag": [
+    { "criterion": "2.1.2", "name": "No Keyboard Trap", "how": "Escape closes it, and so does its own close button." },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "Focus goes into it as it opens and back where it was when it closes. It never opens while a person types in a field." },
+    { "criterion": "2.2.4", "name": "Interruptions", "how": "It interrupts once for a reader, then not again for days, and never over something already open." }
+  ]
+}

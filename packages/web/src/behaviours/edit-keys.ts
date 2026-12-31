@@ -1,3 +1,4 @@
+import { plainOf } from '../blocks/mask.ts';
 import { moveFocus } from '../quiet-focus.ts';
 import type { Behaviour } from './behaviour.ts';
 
@@ -21,7 +22,7 @@ export const behaviour: Behaviour = {
         context.raise('giveup', {});
       } else if (event.key === 'Enter' && !event.shiftKey && (control.localName !== 'textarea' || event.ctrlKey || event.metaKey)) {
         event.preventDefault();
-        context.raise('save', { value: (control as HTMLInputElement).value });
+        context.raise('save', { value: plainOf(control as HTMLInputElement) });
       }
     };
     element.addEventListener('keydown', onKey);

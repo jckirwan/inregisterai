@@ -1,0 +1,49 @@
+{
+  "name": "code-check",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A six digit code from a message, sent as soon as it is full, with no press. Words under the field say beforehand that it sends by itself, and a button sends it too.",
+  "aliases": ["one-time-code", "verification-code", "auto-submit-code"],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Code\"." },
+    "hint": { "shape": "plain", "required": true, "purpose": "Says that it is sent when full, such as \"It is sent when the sixth digit is in\"." },
+    "invalid": { "shape": "plain", "required": true, "purpose": "Said when what is typed is not six digits." },
+    "send": { "shape": "plain", "required": true, "purpose": "What the button says." }
+  },
+  "print": "hidden",
+  "events": { "submit": {} },
+  "composition": [
+    {
+      "form": {
+        "behaviours": [{ "send-when-full": { "field": "@handle.code", "notice": "@handle.note" } }],
+        "on submit": { "raise": { "submit": {} } },
+        "children": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                { "field-label": { "for": "@handle.code", "text": "@text.label" } },
+                {
+                  "text-field": {
+                    "field": "@handle.code",
+                    "name": "code",
+                    "digits": true,
+                    "minlength": 6,
+                    "maxlength": 6,
+                    "autocomplete": "one-time-code",
+                    "required": true,
+                    "handle": "code",
+                    "label": "@text.label",
+                    "invalid": "@text.invalid"
+                  }
+                },
+                { "field-hint": { "for": "@handle.code", "text": "@text.hint", "handle": "note" } },
+                { "button": { "submits": true, "label": "@text.send" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

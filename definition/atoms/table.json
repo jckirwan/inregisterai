@@ -102,7 +102,37 @@
       "type": "boolean",
       "description": "Keeps the words of every cell on one line. The table then scrolls sideways inside its box on a narrow screen, as it does when it is wider than its room."
     },
-    "minwidth?": "scale:frame"
+    "minwidth?": "scale:frame",
+    "lines?": {
+      "enum": ["rows", "columns", "both", "none"],
+      "description": "Which rules are drawn round the cells: under each row, between columns, both, or none. Rows is the default. The rule under the column heads is the brand's and stays."
+    },
+    "spans?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "row": { "type": "number" },
+          "column": { "type": "number" },
+          "across": { "type": "number" },
+          "down": { "type": "number" }
+        },
+        "required": ["row", "column"]
+      },
+      "description": "The cells of the body that run across columns or down rows, each with the row and column it starts at, counted from 1. The cells after it flow round it, so give one block fewer for each place it covers."
+    },
+    "groupspans?": {
+      "type": "string",
+      "description": "A row over the column heads that names groups of them, written with spaces from the first column: a number is that many columns under one block of the groups slot, and \"-\" is one column with no group, such as \"- 2 3\". The numbers add up to the number of columns."
+    },
+    "footspans?": {
+      "type": "string",
+      "description": "How many columns each cell of the foot slot takes, in order, written with spaces, such as \"3 1\" for a total under four columns. A cell not listed takes one."
+    },
+    "detail?": {
+      "type": "boolean",
+      "description": "Each row takes one block more, after its cells, drawn across a row of its own under it and shown only while the block is not hidden. Open it from a button in a cell with the disclose behaviour, pointing its panel at the block, as the expandable-table recipe does."
+    }
   },
   "together": [
     {
@@ -133,6 +163,23 @@
       "why": "The grid look takes its row height from the brand's grid settings."
     },
     {
+      "if": "spans",
+      "refuses": "stickycolumns",
+      "why": "A column that stays in view is found by its place, which a cell that spans moves."
+    },
+    { "if": "spans", "refuses": "detail", "why": "A cell that runs down would be cut in two by the detail row." },
+    {
+      "if": "groupspans",
+      "refuses": "stickyheads",
+      "why": "Two rows of heads would stop at the same place and cover each other."
+    },
+    {
+      "if": "groupspans",
+      "refuses": "stickycolumns",
+      "why": "The row of groups does not travel with a column that stays."
+    },
+    { "if": "lines", "refuses": { "look": "grid" }, "why": "The grid look draws its own rules." },
+    {
       "if": "cut",
       "needs": "widths",
       "why": "The words are cut at the width of their column, so say how wide the columns are."
@@ -145,6 +192,6 @@
       "purpose": "Says what the table shows. Required, because it also names the scrolling box for a screen reader."
     }
   },
-  "slots": ["headers", "cells"],
+  "slots": ["headers", "cells", "groups", "foot"],
   "children": "stable"
 }

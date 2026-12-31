@@ -1,28 +1,21 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, fieldLook, floatingLabel, markRequired, reaches, typedFace, wireControl } from './field.ts';
+import { FIELD_CLASSES, FieldBox, PLACES, fieldLook, held, floatingLabel, markRequired, reaches, typedFace, wireControl } from './field.ts';
 import { drawIcon } from './icons.ts';
+import { maskShape, plainOf, sendPlain, shaped, thousandsShape, type Shape } from './mask.ts';
+import { suggestionsId } from './options.ts';
 import { focusedIn } from './root.ts';
 
 /** Room at the end of a field that opens a list, so typed words never run under its arrow. */
 const ROOM = 'ir:pe-[calc(var(--space-3)+var(--icon-size)+var(--space-2))]';
 
-/**
- * The field drawn as a box round its input and what stands at its ends: the box takes the field's edge, surface and ring, and
- * the input inside has none of its own. The `data-ir-field-box` rules in the stylesheet follow the input's own state.
- */
-const BOX = 'ir:ir-frame-field ir:flex ir:w-full ir:min-w-0 ir:min-h-ir-field ir:items-center ir:gap-ir-2 ir:rounded-ir-control ir:bg-ir-field-surface ir:px-ir-field-x ir:has-[[data-ir-affix=end]_button]:pe-ir-1';
 const IN_BOX = 'ir:min-w-0 ir:flex-1 ir:self-stretch ir:border-0 ir:bg-transparent ir:px-0 ir:outline-none ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:py-ir-2';
-const ENDS = ['start', 'end'] as const;
 
 /** The one input of a code drawn in boxes (0117). It lies over the boxes, and `[data-ir-code]` in the stylesheet sets one digit in the middle of each. */
 const IN_CODE = 'ir:absolute ir:inset-y-0 ir:start-0 ir:p-0 ir:tabular-nums ir:border-0 ir:bg-transparent ir:outline-none ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink';
 const CODE_BOX = 'ir:ir-frame-field ir:min-w-0 ir:flex-1 ir:min-h-ir-field ir:rounded-ir-control ir:bg-ir-field-surface';
 /** More than this is not drawn in boxes, but as a plain field. The card says the same to the check. */
 const MOST_BOXES = 12;
-
-/** Where the label sits: above the field, or inside it as a floating label that lifts onto the border once the field has focus or words. */
-const PLACES = ['above', 'inside', 'raised'] as const;
 
 const KINDS = ['text', 'email', 'search', 'tel', 'url', 'password'] as const;
 
@@ -98,7 +91,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format'] as const;
 
   declare label: string;
   declare name: string;
@@ -110,74 +103,71 @@ export class IrTextField extends IrBlock {
   #label: HTMLLabelElement | undefined;
   #input: HTMLInputElement | undefined;
   #arrow: HTMLElement | undefined;
-  #box: HTMLDivElement | undefined;
+  #box: FieldBox | undefined;
   #code: HTMLDivElement | undefined;
   #framed = 'field';
   #loose = false;
-  #ends: Record<(typeof ENDS)[number], HTMLSpanElement> | undefined;
   #own = '';
   #floating = false;
   #applied: string | null = null;
   /** The browser's message on the field is this block's own, so it is this block's to take off again. */
   #refused = false;
 
-  /** What is typed in the field right now. */
+  /** The shape of what is typed (0171), and the setting and language it was made from. */
+  #shape: Shape | undefined;
+  #shapedBy = '';
+  /** The plain value the page was last told, or last gave. */
+  #said = '';
+
+  /** What is typed in the field right now, without the marks of a mask or a format. */
   get value(): string {
-    return this.#input?.value ?? '';
+    return this.#input === undefined ? '' : plainOf(this.#input);
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    if (this.#shape !== undefined && this.#input !== undefined) sendPlain(this.#input);
+  }
+
+  /** Puts a value in the box, shaped where the field has a shape. */
+  #write(value: string): void {
+    const input = this.#input as HTMLInputElement;
+    input.value = this.#shape?.write(value) ?? value;
+    this.#said = plainOf(input);
+  }
+
+  /** Tells the page the value, when it is not the one it has. Writing shaped words can keep the browser from raising change. */
+  #tell(): void {
+    const input = this.#input as HTMLInputElement;
+    const value = plainOf(input);
+    if (value === this.#said) return;
+    this.#said = value;
+    this.raise('change', { value });
+  }
+
+  /** Makes the shape the settings ask for, and shapes anew what is already in the box when it changes. */
+  #reshape(): void {
+    const input = this.#input as HTMLInputElement;
+    const mask = this.getAttribute('mask') ?? '';
+    const thousands = mask === '' && this.getAttribute('format') === 'thousands';
+    const by = mask !== '' ? `mask ${mask}` : thousands ? `thousands ${this.locale()}` : '';
+    if (by === this.#shapedBy) return;
+    const plain = plainOf(input);
+    this.#shapedBy = by;
+    this.#shape = mask !== '' ? maskShape(mask) : thousands ? thousandsShape(this.locale()) : undefined;
+    input.value = this.#shape?.write(plain) ?? plain;
+    this.#said = plainOf(input);
+    if (this.#shape !== undefined) sendPlain(input);
   }
 
   set value(next: string | null | undefined) {
     if (this.#input !== undefined) {
-      this.#input.value = next ?? '';
+      this.#write(next ?? '');
       this.#lift();
     }
     // Set before the input is made, as React does on the first draw, it is the value to start with.
     else if (next === null || next === undefined) this.removeAttribute('value');
     else this.setAttribute('value', next);
-  }
-
-  /** What the page put in each end, where it is now: beside the input's parts, or already in the box. */
-  #held(end: (typeof ENDS)[number]): HTMLElement[] {
-    return [...this.querySelectorAll<HTMLElement>(`:scope > [data-ir-slot="${end}"], :scope > [data-ir-field-box] > [data-ir-affix] > [data-ir-slot="${end}"]`)];
-  }
-
-  /** Makes the box round the input and moves what each end holds into its place. Nothing that stays where it is is touched. */
-  #frame(start: readonly HTMLElement[], end: readonly HTMLElement[]): void {
-    const input = this.#input as HTMLInputElement;
-    if (this.#box === undefined || this.#ends === undefined) {
-      const box = document.createElement('div');
-      box.setAttribute('data-ir-field-box', '');
-      box.className = BOX;
-      // A press on the box, or on a unit or an icon in it, is a press on the field.
-      box.addEventListener('pointerdown', event => {
-        if ((event.target as Element).closest('button, a, input') !== null) return;
-        event.preventDefault();
-        this.#input?.focus();
-      });
-      const made = (name: string): HTMLSpanElement => {
-        const span = document.createElement('span');
-        span.setAttribute('data-ir-affix', name);
-        span.className = 'ir:flex ir:shrink-0 ir:items-center ir:gap-ir-1 ir:text-ir-muted ir:empty:hidden';
-        return span;
-      };
-      this.#box = box;
-      this.#ends = { start: made('start'), end: made('end') };
-    }
-    const places = this.#ends;
-    if (input.parentElement !== this.#box) this.#box.replaceChildren(places.start, input, ...(this.#arrow === undefined ? [] : [this.#arrow]), places.end);
-    for (const [name, held] of [['start', start], ['end', end]] as const) {
-      for (const one of held) {
-        if (one.parentElement !== places[name]) places[name].append(one);
-        // Words and icons describe the field; a button says its own name.
-        if (one.localName === 'ir-button' || one.localName === 'ir-toggle-button') continue;
-        if (one.id === '') one.id = nextId('ir-affix');
-        one.setAttribute('data-ir-said', '');
-      }
-    }
-    if (this.#box.parentElement !== this) this.append(this.#box);
-    // The box is the field a person sees, so a density step is its height. The base sets it on the input, which the box holds.
-    const step = this.scaleStep('density', '');
-    this.#box.className = step === '' ? BOX : `${BOX} ir-density-${step}`;
   }
 
   /**
@@ -208,6 +198,7 @@ export class IrTextField extends IrBlock {
     }
     const code = this.#code;
     if (input.parentElement !== code) {
+      input.setAttribute('data-ir-framed', '');
       code.replaceChildren(input);
       this.append(code);
     }
@@ -245,7 +236,7 @@ export class IrTextField extends IrBlock {
     const label = this.#label;
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
-    const lifted = this.getAttribute('labelplace') === 'raised' || focusedIn(input) === input || input.value !== '' || this.#held('start').length > 0;
+    const lifted = this.getAttribute('labelplace') === 'raised' || focusedIn(input) === input || input.value !== '' || held(this, 'start').length > 0;
     label.className = `${floatingLabel(lifted)} ${this.looks(['tracking'])}`;
   }
 
@@ -262,10 +253,15 @@ export class IrTextField extends IrBlock {
     }
     const words = this.getAttribute('invalid');
     const found = input.validity;
-    if (words === null || words === '' || !(found.tooShort || found.patternMismatch || found.typeMismatch)) return;
+    const plain = plainOf(input);
+    const short = this.#shape !== undefined && plain !== '' && !this.#shape.complete(plain);
+    if (words === null || words === '' || !(short || found.tooShort || found.patternMismatch || found.typeMismatch)) return;
     input.setCustomValidity(words);
     this.#refused = true;
   }
+
+  /** What the page put at the ends of a field that has lost its label, kept for when it has one again. */
+  readonly #away: Element[] = [];
 
   protected override update(): void {
     const expands = this.flag('expands');
@@ -278,15 +274,21 @@ export class IrTextField extends IrBlock {
     this.paint(`${expands ? 'ir:grid ir:min-w-0' : 'ir:flex ir:min-w-0 ir:flex-col'} ${apart} ${inside ? 'ir:relative' : ''} ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
     const text = this.getAttribute('label') ?? '';
     if (text === '') {
+      // Out of its box first, so the same input goes back, and what the page put at its ends with it, when the words do.
+      const ends = [...held(this, 'start'), ...held(this, 'end')];
+      if (this.#input !== undefined) this.#box?.unframe(this, this.#input);
+      this.#away.push(...ends);
       this.replaceChildren();
       this.dataset.irMissing = 'label';
       return;
     }
     delete this.dataset.irMissing;
+    if (this.#away.length > 0) {
+      if (this.#label !== undefined && this.#input !== undefined) this.append(this.#label, this.#input);
+      this.append(...this.#away.splice(0));
+    }
 
-    const start = this.#held('start');
-    const end = this.#held('end');
-    const boxed = start.length + end.length > 0;
+    const boxed = held(this, 'start').length + held(this, 'end').length > 0;
     // What the page shows later goes in the box too.
     this.watchChildren(() => {
       if (this.querySelector(':scope > [data-ir-slot]') !== null) this.redraw();
@@ -295,39 +297,49 @@ export class IrTextField extends IrBlock {
     const most = this.count('maxlength') ?? 0;
     const cells = this.flag('boxes') && !boxed && most <= MOST_BOXES ? most : 0;
     const spread = cells > 0 && this.#code?.parentElement === this && this.#input?.parentElement === this.#code;
-    if (!boxed && !spread && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
+    if (!boxed && !spread && this.#label !== undefined && this.#input !== undefined && this.#input.parentElement !== this && this.#input.parentElement !== this.#box?.box) this.replaceChildren(this.#label, this.#input, ...(expands && this.#arrow !== undefined ? [this.#arrow] : []));
     if (this.#label === undefined || this.#input === undefined) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
       label.className = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
       const input = document.createElement('input');
       input.className = FIELD_CLASSES;
+      // First, so whatever else hears a key sees the shaped words.
+      shaped(input, () => this.#shape);
       for (const name of ['focus', 'blur', 'input']) input.addEventListener(name, () => this.#lift());
+      input.addEventListener('blur', () => {
+        if (this.#shape !== undefined) this.#tell();
+      });
+      input.addEventListener('keydown', event => {
+        if (event.key === 'Enter' && !event.isComposing && this.#shape !== undefined) this.#tell();
+      });
       input.addEventListener('input', () => this.#judge());
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
-        this.raise('change', { value: input.value });
+        if (this.#shape !== undefined) this.#tell();
+        else this.raise('change', { value: input.value });
       });
       // What the page put at the ends stays; anything drawn before, such as a server's parts, goes.
       for (const child of [...this.children]) if (!child.hasAttribute('data-ir-slot') && !child.hasAttribute('data-ir-field-box')) child.remove();
       this.prepend(label, input);
-      // A server's box goes too: what was in it is already held, and goes in the new one.
-      for (const box of this.querySelectorAll(':scope > [data-ir-field-box]')) box.remove();
+      // A server's box goes too. One that holds the page's parts is left for the new box to take them from.
+      for (const box of this.querySelectorAll(':scope > [data-ir-field-box]')) if (box.querySelector('[data-ir-slot]') === null) box.remove();
       this.#framed = 'field';
       this.#label = label;
       this.#input = input;
     }
 
-    if (boxed) this.#frame(start, end);
-    else if (this.#box !== undefined && this.#box.parentElement === this) {
-      this.#box.replaceWith(this.#input);
-      this.#box.replaceChildren();
-    }
+    if (boxed) {
+      this.#box ??= new FieldBox(() => this.#input);
+      const arrow = this.#arrow === undefined ? [] : [this.#arrow];
+      this.#box.frame(this, [this.#input, ...arrow], this.scaleStep('density', ''));
+    } else this.#box?.unframe(this, this.#input);
     if (cells > 0) this.#spread(this.#input, cells);
     else if (this.#code !== undefined) {
       this.#code.remove();
       this.#input.style.removeProperty('--ir-pitch');
+      if (!boxed) this.#input.removeAttribute('data-ir-framed');
     }
     // The box carries the edge, so the input in it takes none of the field's own look. Its classes for a face, a size, room
     // and density are added below and by the base, so only the frame is swapped, and only when it changes.
@@ -358,14 +370,15 @@ export class IrTextField extends IrBlock {
     this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')} ${this.looks(['tracking'])}`.replace(/\s+/g, ' ').trim();
     if (unseen) this.#label.className = 'ir:sr-only';
     this.#floating = inside && !unseen;
-    this.pass(this.#input, 'list', this.getAttribute('suggestions'));
+    this.pass(this.#input, 'list', suggestionsId(this.getAttribute('suggestions')));
     // A placeholder is a short example in the empty field, never its name: the label is (issue 228).
     this.pass(this.#input, 'placeholder', this.getAttribute('placeholder'));
     // The starting value is handed over only when the page changes it, so what a person typed is kept.
+    this.#reshape();
     const value = this.getAttribute('value');
     if (value !== this.#applied) {
       this.#applied = value;
-      if (value !== null) this.#input.value = value;
+      if (value !== null) this.#write(value);
     }
     // After the value is in, so a label inside the field never sits on words the page gave (issue 375).
     this.#lift();
@@ -385,7 +398,11 @@ export class IrTextField extends IrBlock {
     const hints = KIND_HINTS[kind];
     this.#input.type = kind;
     const digits = this.flag('digits');
-    this.pass(this.#input, 'inputmode', digits ? 'numeric' : hints.mode);
+    // A mask of digits alone shows number keys, and shaped digits read from left to right in every language.
+    const mask = this.getAttribute('mask') ?? '';
+    const numbers = digits || (mask !== '' && /^[^A*]*#[^A*]*$/.test(mask));
+    this.pass(this.#input, 'inputmode', numbers ? 'numeric' : this.#shape !== undefined && mask === '' ? 'decimal' : hints.mode);
+    this.pass(this.#input, 'dir', this.#shape === undefined ? null : 'ltr');
     this.pass(this.#input, 'pattern', digits ? '[0-9]*' : null);
     this.pass(this.#input, 'minlength', this.count('minlength'));
     this.pass(this.#input, 'maxlength', this.count('maxlength'));

@@ -257,7 +257,7 @@ describe('the release stylesheet', () => {
     // The scope elements themselves are said once for an element name.
     expect(flat).toContain(`button:where(${scopes.join(',')})${either}`);
     expect(flat).toContain('{ --spacing: .25rem; }');
-    expect(flat).toContain('{ --ir-tw-shadow: 0 0 #0000; }');
+    expect(flat).toContain('{ --ir_shadow: 0 0 #0000; }');
     expect(flat).toContain('{ background: transparent!important; }');
     expect(flat).toContain(`.flex${inAScope} { display: flex!important; }`);
     expect(flat).toContain(`.a *${inAScope}::marker {`);

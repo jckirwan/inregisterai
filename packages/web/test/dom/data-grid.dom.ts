@@ -155,4 +155,30 @@ lone.takeHeld([head]);
 await tick();
 seen['emptied'] = { all, fewer, none: loneRows(), headers: lone.querySelectorAll('thead th').length };
 
+// Cells over several columns and rows: a heading over two columns, one that runs down two rows, and a wide foot.
+const { behaviour: gridCells } = await import('../../src/behaviours/grid-cells.ts');
+const spanned = document.createElement('div');
+spanned.innerHTML = '<table><thead><tr><th>-</th><th colspan="2">Group</th></tr><tr><th>A</th><th><button>B</button></th><th><button>C</button></th></tr></thead><tbody><tr><td>a1</td><td rowspan="2">b1</td><td>c1</td></tr><tr><td>a2</td><td>c2</td></tr></tbody><tfoot><tr><td colspan="2">sum</td><td>c3</td></tr></tfoot></table>';
+document.body.append(spanned);
+const spannedTable = spanned.querySelector('table') as HTMLTableElement;
+const moved: string[] = [];
+const attached = gridCells.attach({
+  element: spanned, control: () => spannedTable, cells: () => [...spannedTable.querySelectorAll('tr')].map(row => [...row.children] as HTMLTableCellElement[]), rightToLeft: () => false,
+  raise: (_name: string, detail: { row: number; column: number }) => void moved.push(`${detail.row}:${detail.column}`),
+} as never) as { update(reads: Record<string, unknown>): void };
+attached.update({ sortcolumn: 2, direction: 'ascending', sortable: true });
+const standing = (): string => words((document.activeElement as HTMLElement).closest('td, th') as Element);
+const pass = (start: string, keys: readonly string[]): string[] => {
+  const cell = [...spannedTable.querySelectorAll<HTMLElement>('td, th')].find(one => words(one) === start) as HTMLElement;
+  (cell.querySelector('button') ?? cell).focus();
+  return [start, ...keys.map(key => (press(key), standing()))];
+};
+seen['spans'] = {
+  downThree: pass('C', ['ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowDown', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowUp', 'ArrowDown']),
+  downTwo: pass('B', ['ArrowDown', 'ArrowDown', 'ArrowRight', 'ArrowUp', 'ArrowLeft']),
+  across: pass('a2', ['ArrowRight', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'ArrowUp']),
+  sort: [...spannedTable.querySelectorAll('th')].map(cell => cell.getAttribute('aria-sort')),
+  moved: moved.slice(0, 4),
+};
+
 console.log(JSON.stringify({ ...seen, errors }));

@@ -1,0 +1,74 @@
+{
+  "story": "An AI tool made a popup open a second window too when its time came, so a change nobody asked for did more than show itself.",
+  "entries": [
+    {
+      "name": "greedy-popup",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A window that opens by itself.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Its name."
+        },
+        "close": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "The close button."
+        }
+      },
+      "composition": [
+        {
+          "overlay": {
+            "handle": "window",
+            "label": "@text.title",
+            "behaviours": [
+              {
+                "open-by-itself": {
+                  "after": "short"
+                }
+              },
+              {
+                "dismiss": {
+                  "active": "@open.window"
+                }
+              },
+              {
+                "trap-focus": {
+                  "active": "@open.window"
+                }
+              }
+            ],
+            "on due": [
+              {
+                "open": "window"
+              },
+              {
+                "set": {
+                  "local.x": true
+                }
+              }
+            ],
+            "body": [
+              {
+                "button": {
+                  "label": "@text.close",
+                  "on press": {
+                    "close": "window"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "local": {
+        "x": {
+          "shape": "boolean",
+          "start": false
+        }
+      }
+    }
+  ]
+}

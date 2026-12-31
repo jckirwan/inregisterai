@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 36 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 45 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -13,9 +13,15 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 |---|---|---|---|
 | [added](#added) | list of any | the shape of its value | A list with each item of another put at the end, in its order, unless the list already holds one with the same key. An item's key is its key field, as words, or the item itself when it has none. |
 | [at](#at) | any | any | One part of a value: in a group, the field named by the key; in a list, the first item with that key. Nothing when there is none. |
+| [average](#average) | list of any | number | The average of the numbers in a list. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the average of that field across the items. |
 | [compare](#compare) | number | boolean | True when a number is below, at most, above or at least another. False when either is not a number. |
 | [count](#count) | list of any | integer | How many items a list holds, or how many fields a group has. With filled, only those that hold something: not left out, null, empty words, an empty list or false, such as how many filters are set. Anything else holds none. |
+| [date-add](#date-add) | string | string | A day moved by days, weeks, months or years, such as the day a month from now or the start of the next week's view. A day is its date alone, with no time zone. A month with no such date gives its last day. Anything that is not a day gives nothing. |
+| [date-days](#date-days) | string | list of { key: string, date: string, outside: boolean } | The days of the week or of the month that holds a day, as a list, so a page can draw a week or a month of its own, such as a schedule. Each has date, such as 2026-12-07, the same as its key, and outside, true for a day of another month. A week starts on first, or else on the day the page's language and region start it. With whole, a month is filled out to full weeks. Anything that is not a day or a month gives an empty list. |
+| [date-part](#date-part) | string | string | One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing. |
+| [date-test](#date-test) | string | boolean | True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day. |
 | [day-refusal](#day-refusal) | any | string | Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. The open-day rule judges it, so this says as a day is typed what an open-day constraint on the action says when the form is sent. |
+| [divided](#divided) | number | number | A number divided by another, such as a part by the whole for a share, or records by a page size for a count of pages. With round it gives a whole number. Dividing by 0, or a value that is not a number, gives 0. |
 | [dropped](#dropped) | list of any | the shape of its value | The items of a list whose key is none of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
 | [equals](#equals) | any | boolean | True when two values are the same. |
 | [grid-pages](#grid-pages) | any | integer | How many pages a data grid's rows fill at a size, at least 1, so the grid can say "2 of 5" and knows its last page. With no size, or one that is not a whole number above 0, it is 1. |
@@ -24,10 +30,12 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [holds](#holds) | any | boolean | True when a list holds a value, such as whether a row's key is among the chosen ones. |
 | [holds-all](#holds-all) | any | boolean | True when a list holds every one of some values, and there is at least one, as the box that ticks every row of a grid is ticked when each row is. |
 | [holds-part](#holds-part) | any | boolean | True when a list holds some of a few values but not every one, as the box that ticks every row of a grid shows it is part ticked. |
-| [join](#join) | any | string | Words put together with a space between them, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed. |
+| [join](#join) | any | string | Words put together with a space between them, or with the separator named in between, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed. |
 | [kept](#kept) | list of any | the shape of its value | The items of a list whose key is one of the keys, in the list's own order. An item's key is its key field, as words, or the item itself when it has none. |
 | [keys](#keys) | list of any | list of string | The key of each item of a list, as words, in order. An item with no key field is left out. |
-| [match](#match) | any | any | One value when the value is the same as another, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula. |
+| [least](#least) | list of any | number | The smallest of the numbers in a list, such as the low end of a scale. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the smallest of that field across the items. |
+| [match](#match) | any | any | One value when the value is the same as another, or as any of a list of others, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula. A value that is itself a list is compared with "to" whole. |
+| [most](#most) | list of any | number | The largest of the numbers in a list, such as the high end of a scale or the longest bar. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the largest of that field across the items. |
 | [moved](#moved) | list of any | the shape of its value | A list with one item moved from one place to another, both counted from 1, as a person puts a list in a new order. A place outside the list gives the list as it was. |
 | [not](#not) | boolean | boolean | True when a value is not true: false, left out, or anything else. |
 | [or](#or) | any | any | The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change. |
@@ -41,6 +49,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [read-number](#read-number) | any | any | The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself. |
 | [sorted](#sorted) | list of any | the shape of its value | The items of a list in order of one field, ascending or descending. Numbers go in order of size, and words in the order of the page's language, with digits inside words read as numbers. An item with no value in the field goes last, both ways, and items that are the same keep their own order. With by empty, or a direction that is neither, the list is as it was. |
 | [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. For one page from a page number and a page size, use grid-rows, since no helper multiplies. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
+| [times](#times) | number | number | A number multiplied by another, such as a price by a quantity or a share by 100. A value that is not a number counts as 0. |
 | [toggled](#toggled) | list of any | the shape of its value | A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row. |
 | [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
 | [total](#total) | list of any | number | The sum of the numbers in a list. An item that is not a number counts as nothing, and an empty list gives 0. With of set to a field, the sum of that field's numbers across the items. |
@@ -78,6 +87,22 @@ One part of a value: in a group, the field named by the key; in a list, the firs
 | `{"a":1}` | `{"key":"z"}` | `null` |
 | `null` | `{"key":"a"}` | `null` |
 
+## average
+
+The average of the numbers in a list. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the average of that field across the items.
+
+- **Passed:** list of any
+- **Gives:** number
+- **`of`** (may be left out): string (field-of-value). The name of a number field of each item to use, in place of the items themselves.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[1,3,8]` |  | `4` |
+| `[{"n":2},{"n":6},{"n":"9"},{"n":4}]` | `{"of":"n"}` | `4` |
+| `[4,"x",null,-1]` |  | `1.5` |
+| `[]` |  | `0` |
+| `null` |  | `0` |
+
 ## compare
 
 True when a number is below, at most, above or at least another. False when either is not a number.
@@ -113,6 +138,88 @@ How many items a list holds, or how many fields a group has. With filled, only t
 | `{"min":"","max":"950k","genres":[],"signed":false,"words":"sea"}` | `{"filled":true}` | `2` |
 | `["a","",0]` | `{"filled":true}` | `2` |
 
+## date-add
+
+A day moved by days, weeks, months or years, such as the day a month from now or the start of the next week's view. A day is its date alone, with no time zone. A month with no such date gives its last day. Anything that is not a day gives nothing.
+
+- **Passed:** string
+- **Gives:** string
+- **`by`**: integer. How far to move. Less than 0 moves back.
+- **`unit`** (may be left out): `"day"`, `"week"`, `"month"`, `"year"`. What by counts. Days when left out.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"2026-12-31"` | `{"by":1}` | `"2027-01-01"` |
+| `"2026-03-02"` | `{"by":-3}` | `"2026-02-27"` |
+| `"2026-12-07"` | `{"by":2,"unit":"week"}` | `"2026-12-21"` |
+| `"2026-01-31"` | `{"by":1,"unit":"month"}` | `"2026-02-28"` |
+| `"2028-02-29"` | `{"by":1,"unit":"year"}` | `"2029-02-28"` |
+| `"2026-02-30"` | `{"by":1}` | `""` |
+| `null` | `{"by":1}` | `""` |
+
+## date-days
+
+The days of the week or of the month that holds a day, as a list, so a page can draw a week or a month of its own, such as a schedule. Each has date, such as 2026-12-07, the same as its key, and outside, true for a day of another month. A week starts on first, or else on the day the page's language and region start it. With whole, a month is filled out to full weeks. Anything that is not a day or a month gives an empty list.
+
+- **Passed:** string
+- **Gives:** list of { key: string, date: string, outside: boolean }
+- **`of`**: `"week"`, `"month"`. Which days to give.
+- **`first`** (may be left out): `"monday"`, `"tuesday"`, `"wednesday"`, `"thursday"`, `"friday"`, `"saturday"`, `"sunday"`. The day a week starts on. Left out, the page's language and region decide.
+- **`whole`** (may be left out): boolean. Fills a month out to full weeks with days of the months either side.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"2026-12-31"` | `{"of":"week","first":"monday"}` | `[{"key":"2026-12-28","date":"2026-12-28","outside":false},{"key":"2026-12-29","date":"2026-12-29","outside":false},{"key":"2026-12-30","date":"2026-12-30","outside":false},{"key":"2026-12-31","date":"2026-12-31","outside":false},{"key":"2027-01-01","date":"2027-01-01","outside":false},{"key":"2027-01-02","date":"2027-01-02","outside":false},{"key":"2027-01-03","date":"2027-01-03","outside":false}]` |
+| `"2026-12-31"` | `{"of":"week"}` | `[{"key":"2026-12-27","date":"2026-12-27","outside":false},{"key":"2026-12-28","date":"2026-12-28","outside":false},{"key":"2026-12-29","date":"2026-12-29","outside":false},{"key":"2026-12-30","date":"2026-12-30","outside":false},{"key":"2026-12-31","date":"2026-12-31","outside":false},{"key":"2027-01-01","date":"2027-01-01","outside":false},{"key":"2027-01-02","date":"2027-01-02","outside":false}]` |
+| `"2026-12-31"` | `{"of":"week"}` | `[{"key":"2026-12-28","date":"2026-12-28","outside":false},{"key":"2026-12-29","date":"2026-12-29","outside":false},{"key":"2026-12-30","date":"2026-12-30","outside":false},{"key":"2026-12-31","date":"2026-12-31","outside":false},{"key":"2027-01-01","date":"2027-01-01","outside":false},{"key":"2027-01-02","date":"2027-01-02","outside":false},{"key":"2027-01-03","date":"2027-01-03","outside":false}]` |
+| `"2026-02"` | `{"of":"month"}` | `[{"key":"2026-02-01","date":"2026-02-01","outside":false},{"key":"2026-02-02","date":"2026-02-02","outside":false},{"key":"2026-02-03","date":"2026-02-03","outside":false},{"key":"2026-02-04","date":"2026-02-04","outside":false},{"key":"2026-02-05","date":"2026-02-05","outside":false},{"key":"2026-02-06","date":"2026-02-06","outside":false},{"key":"2026-02-07","date":"2026-02-07","outside":false},{"key":"2026-02-08","date":"2026-02-08","outside":false},{"key":"2026-02-09","date":"2026-02-09","outside":false},{"key":"2026-02-10","date":"2026-02-10","outside":false},{"key":"2026-02-11","date":"2026-02-11","outside":false},{"key":"2026-02-12","date":"2026-02-12","outside":false},{"key":"2026-02-13","date":"2026-02-13","outside":false},{"key":"2026-02-14","date":"2026-02-14","outside":false},{"key":"2026-02-15","date":"2026-02-15","outside":false},{"key":"2026-02-16","date":"2026-02-16","outside":false},{"key":"2026-02-17","date":"2026-02-17","outside":false},{"key":"2026-02-18","date":"2026-02-18","outside":false},{"key":"2026-02-19","date":"2026-02-19","outside":false},{"key":"2026-02-20","date":"2026-02-20","outside":false},{"key":"2026-02-21","date":"2026-02-21","outside":false},{"key":"2026-02-22","date":"2026-02-22","outside":false},{"key":"2026-02-23","date":"2026-02-23","outside":false},{"key":"2026-02-24","date":"2026-02-24","outside":false},{"key":"2026-02-25","date":"2026-02-25","outside":false},{"key":"2026-02-26","date":"2026-02-26","outside":false},{"key":"2026-02-27","date":"2026-02-27","outside":false},{"key":"2026-02-28","date":"2026-02-28","outside":false}]` |
+| `"2026-02-14"` | `{"of":"month","whole":true}` | `[{"key":"2026-02-01","date":"2026-02-01","outside":false},{"key":"2026-02-02","date":"2026-02-02","outside":false},{"key":"2026-02-03","date":"2026-02-03","outside":false},{"key":"2026-02-04","date":"2026-02-04","outside":false},{"key":"2026-02-05","date":"2026-02-05","outside":false},{"key":"2026-02-06","date":"2026-02-06","outside":false},{"key":"2026-02-07","date":"2026-02-07","outside":false},{"key":"2026-02-08","date":"2026-02-08","outside":false},{"key":"2026-02-09","date":"2026-02-09","outside":false},{"key":"2026-02-10","date":"2026-02-10","outside":false},{"key":"2026-02-11","date":"2026-02-11","outside":false},{"key":"2026-02-12","date":"2026-02-12","outside":false},{"key":"2026-02-13","date":"2026-02-13","outside":false},{"key":"2026-02-14","date":"2026-02-14","outside":false},{"key":"2026-02-15","date":"2026-02-15","outside":false},{"key":"2026-02-16","date":"2026-02-16","outside":false},{"key":"2026-02-17","date":"2026-02-17","outside":false},{"key":"2026-02-18","date":"2026-02-18","outside":false},{"key":"2026-02-19","date":"2026-02-19","outside":false},{"key":"2026-02-20","date":"2026-02-20","outside":false},{"key":"2026-02-21","date":"2026-02-21","outside":false},{"key":"2026-02-22","date":"2026-02-22","outside":false},{"key":"2026-02-23","date":"2026-02-23","outside":false},{"key":"2026-02-24","date":"2026-02-24","outside":false},{"key":"2026-02-25","date":"2026-02-25","outside":false},{"key":"2026-02-26","date":"2026-02-26","outside":false},{"key":"2026-02-27","date":"2026-02-27","outside":false},{"key":"2026-02-28","date":"2026-02-28","outside":false}]` |
+| `"2026-03"` | `{"of":"month","first":"monday","whole":true}` | `[{"key":"2026-02-23","date":"2026-02-23","outside":true},{"key":"2026-02-24","date":"2026-02-24","outside":true},{"key":"2026-02-25","date":"2026-02-25","outside":true},{"key":"2026-02-26","date":"2026-02-26","outside":true},{"key":"2026-02-27","date":"2026-02-27","outside":true},{"key":"2026-02-28","date":"2026-02-28","outside":true},{"key":"2026-03-01","date":"2026-03-01","outside":false},{"key":"2026-03-02","date":"2026-03-02","outside":false},{"key":"2026-03-03","date":"2026-03-03","outside":false},{"key":"2026-03-04","date":"2026-03-04","outside":false},{"key":"2026-03-05","date":"2026-03-05","outside":false},{"key":"2026-03-06","date":"2026-03-06","outside":false},{"key":"2026-03-07","date":"2026-03-07","outside":false},{"key":"2026-03-08","date":"2026-03-08","outside":false},{"key":"2026-03-09","date":"2026-03-09","outside":false},{"key":"2026-03-10","date":"2026-03-10","outside":false},{"key":"2026-03-11","date":"2026-03-11","outside":false},{"key":"2026-03-12","date":"2026-03-12","outside":false},{"key":"2026-03-13","date":"2026-03-13","outside":false},{"key":"2026-03-14","date":"2026-03-14","outside":false},{"key":"2026-03-15","date":"2026-03-15","outside":false},{"key":"2026-03-16","date":"2026-03-16","outside":false},{"key":"2026-03-17","date":"2026-03-17","outside":false},{"key":"2026-03-18","date":"2026-03-18","outside":false},{"key":"2026-03-19","date":"2026-03-19","outside":false},{"key":"2026-03-20","date":"2026-03-20","outside":false},{"key":"2026-03-21","date":"2026-03-21","outside":false},{"key":"2026-03-22","date":"2026-03-22","outside":false},{"key":"2026-03-23","date":"2026-03-23","outside":false},{"key":"2026-03-24","date":"2026-03-24","outside":false},{"key":"2026-03-25","date":"2026-03-25","outside":false},{"key":"2026-03-26","date":"2026-03-26","outside":false},{"key":"2026-03-27","date":"2026-03-27","outside":false},{"key":"2026-03-28","date":"2026-03-28","outside":false},{"key":"2026-03-29","date":"2026-03-29","outside":false},{"key":"2026-03-30","date":"2026-03-30","outside":false},{"key":"2026-03-31","date":"2026-03-31","outside":false},{"key":"2026-04-01","date":"2026-04-01","outside":true},{"key":"2026-04-02","date":"2026-04-02","outside":true},{"key":"2026-04-03","date":"2026-04-03","outside":true},{"key":"2026-04-04","date":"2026-04-04","outside":true},{"key":"2026-04-05","date":"2026-04-05","outside":true}]` |
+| `""` | `{"of":"week"}` | `[]` |
+| `null` | `{"of":"month"}` | `[]` |
+
+## date-part
+
+One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing.
+
+- **Passed:** string
+- **Gives:** string
+- **`part`**: `"year"`, `"month"`, `"month-of-year"`, `"day"`, `"weekday"`, `"week"`. The part to give.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"2026-03-07"` | `{"part":"year"}` | `"2026"` |
+| `"2026-03-07"` | `{"part":"month"}` | `"2026-03"` |
+| `"2026-03"` | `{"part":"month-of-year"}` | `"03"` |
+| `"2026-03-07"` | `{"part":"day"}` | `"7"` |
+| `"2026-12-07"` | `{"part":"weekday"}` | `"1"` |
+| `"2026-12-13"` | `{"part":"weekday"}` | `"7"` |
+| `"2027-01-01"` | `{"part":"week"}` | `"53"` |
+| `"2026-12-28"` | `{"part":"week"}` | `"53"` |
+| `"2027-01-04"` | `{"part":"week"}` | `"1"` |
+| `"2026-03"` | `{"part":"day"}` | `""` |
+| `null` | `{"part":"year"}` | `""` |
+
+## date-test
+
+True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day.
+
+- **Passed:** string
+- **Gives:** boolean
+- **`is`**: `"before"`, `"on-or-before"`, `"same"`, `"on-or-after"`, `"after"`. How the value stands to the other day.
+- **`than`**: string. The other day, such as 2026-12-07.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"2026-12-06"` | `{"is":"before","than":"2026-12-07"}` | `true` |
+| `"2026-12-07"` | `{"is":"before","than":"2026-12-07"}` | `false` |
+| `"2026-12-07"` | `{"is":"on-or-before","than":"2026-12-07"}` | `true` |
+| `"2026-12-07"` | `{"is":"same","than":"2026-12-07"}` | `true` |
+| `"2027-01-01"` | `{"is":"after","than":"2026-12-31"}` | `true` |
+| `"2026-12-07"` | `{"is":"on-or-after","than":"2026-12-07"}` | `true` |
+| `""` | `{"is":"same","than":""}` | `false` |
+| `null` | `{"is":"before","than":"2026-12-07"}` | `false` |
+
 ## day-refusal
 
 Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. The open-day rule judges it, so this says as a day is typed what an open-day constraint on the action says when the form is sent.
@@ -131,6 +238,24 @@ Why a day cannot be picked, in the page's own words, or nothing when it can. It 
 | `"2026-12-28"` | `{"in":[{"date":"2026-12-25","reason":"Closed"}],"from":"2026-12-26"}` | `""` |
 | `""` | `{"in":[{"date":"2026-12-25","reason":"Closed"}]}` | `""` |
 | `"2026-12-25"` | `{"in":null}` | `""` |
+
+## divided
+
+A number divided by another, such as a part by the whole for a share, or records by a page size for a count of pages. With round it gives a whole number. Dividing by 0, or a value that is not a number, gives 0.
+
+- **Passed:** number
+- **Gives:** number
+- **`by`**: number. The number to divide by.
+- **`round`** (may be left out): `"down"`, `"up"`, `"nearest"`. Rounds to a whole number. Left out, nothing is rounded.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `10` | `{"by":4}` | `2.5` |
+| `95` | `{"by":10,"round":"up"}` | `10` |
+| `95` | `{"by":10,"round":"down"}` | `9` |
+| `95` | `{"by":10,"round":"nearest"}` | `10` |
+| `3` | `{"by":0}` | `0` |
+| `null` | `{"by":4}` | `0` |
 
 ## dropped
 
@@ -263,13 +388,14 @@ True when a list holds some of a few values but not every one, as the box that t
 
 ## join
 
-Words put together with a space between them, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.
+Words put together with a space between them, or with the separator named in between, leaving out any that are empty, such as the words of a button and the item it acts on, or a place and a total. Each part is the page's own words or a number, so nothing is typed.
 
 - **Passed:** any value
 - **Gives:** string
 - **`with`**: any. What comes after the value.
 - **`then`** (may be left out): any. What comes after that.
 - **`last`** (may be left out): any. What comes last.
+- **`between`** (may be left out): `"space"`, `"none"`, `"hyphen"`, `"comma"`, `"slash"`, `"dash"`, `"dot"`. What is put between the parts: a space when left out, nothing, a hyphen, a comma and a space, a slash, a dash with spaces, or a middle dot with spaces.
 
 | Value | Handed | Gives |
 |---|---|---|
@@ -277,6 +403,12 @@ Words put together with a space between them, leaving out any that are empty, su
 | `"Position"` | `{"with":2,"then":"of","last":5}` | `"Position 2 of 5"` |
 | `""` | `{"with":"Milk"}` | `"Milk"` |
 | `null` | `{"with":"Milk","then":""}` | `"Milk"` |
+| `"2026"` | `{"with":"12","between":"hyphen"}` | `"2026-12"` |
+| `"Mon"` | `{"with":"7","between":"comma"}` | `"Mon, 7"` |
+| `"9"` | `{"with":"17","between":"dash"}` | `"9 – 17"` |
+| `"a"` | `{"with":"","then":"b","between":"slash"}` | `"a/b"` |
+| `1` | `{"with":2,"between":"none"}` | `"12"` |
+| `"a"` | `{"with":"b","between":"dot"}` | `"a · b"` |
 
 ## kept
 
@@ -306,13 +438,29 @@ The key of each item of a list, as words, in order. An item with no key field is
 | `[{"key":1},{"label":"none"},"loose"]` |  | `["1"]` |
 | `null` |  | `[]` |
 
+## least
+
+The smallest of the numbers in a list, such as the low end of a scale. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the smallest of that field across the items.
+
+- **Passed:** list of any
+- **Gives:** number
+- **`of`** (may be left out): string (field-of-value). The name of a number field of each item to use, in place of the items themselves.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[1,3,8]` |  | `1` |
+| `[{"n":2},{"n":6},{"n":"9"},{"n":4}]` | `{"of":"n"}` | `2` |
+| `[4,"x",null,-1]` |  | `-1` |
+| `[]` |  | `0` |
+| `null` |  | `0` |
+
 ## match
 
-One value when the value is the same as another, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula.
+One value when the value is the same as another, or as any of a list of others, and a second value when it is not, so a composition can turn one of its settings into a setting of a part without a formula. A value that is itself a list is compared with "to" whole.
 
 - **Passed:** any value
 - **Gives:** any
-- **`to`**: any. The value to compare with.
+- **`to`**: any. The value to compare with, or a list of them, meaning any of them.
 - **`then`**: any. What to give when the two are the same.
 - **`else`**: any. What to give when they are not.
 
@@ -322,6 +470,27 @@ One value when the value is the same as another, and a second value when it is n
 | `"hide"` | `{"to":"rail","then":"rail","else":"side"}` | `"side"` |
 | `null` | `{"to":"rail","then":"rail","else":"side"}` | `"side"` |
 | `2` | `{"to":"2","then":true,"else":false}` | `false` |
+| `"b"` | `{"to":["a","b"],"then":true,"else":false}` | `true` |
+| `"c"` | `{"to":["a","b"],"then":true,"else":false}` | `false` |
+| `"b"` | `{"to":["b"],"then":true,"else":false}` | `true` |
+| `"a"` | `{"to":[],"then":true,"else":false}` | `false` |
+| `["a","b"]` | `{"to":["a","b"],"then":true,"else":false}` | `true` |
+
+## most
+
+The largest of the numbers in a list, such as the high end of a scale or the longest bar. An item that is not a number is left out, and a list with no number gives 0. With of set to a field, the largest of that field across the items.
+
+- **Passed:** list of any
+- **Gives:** number
+- **`of`** (may be left out): string (field-of-value). The name of a number field of each item to use, in place of the items themselves.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[1,3,8]` |  | `8` |
+| `[{"n":2},{"n":6},{"n":"9"},{"n":4}]` | `{"of":"n"}` | `6` |
+| `[4,"x",null,-1]` |  | `4` |
+| `[]` |  | `0` |
+| `null` |  | `0` |
 
 ## moved
 
@@ -635,6 +804,21 @@ Part of a list: from one place, counted from 1, for a number of items. For one p
 | `["a","b"]` | `{"from":5,"count":1}` | `[]` |
 | `["a","b"]` | `{"from":0,"count":-1}` | `[]` |
 | `null` | `{}` | `[]` |
+
+## times
+
+A number multiplied by another, such as a price by a quantity or a share by 100. A value that is not a number counts as 0.
+
+- **Passed:** number
+- **Gives:** number
+- **`by`**: number. The number to multiply by.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `3` | `{"by":4}` | `12` |
+| `0.25` | `{"by":100}` | `25` |
+| `2` | `{"by":-1.5}` | `-3` |
+| `null` | `{"by":4}` | `0` |
 
 ## toggled
 

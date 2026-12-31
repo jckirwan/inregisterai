@@ -22,11 +22,27 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "waiting?": {
+      "type": "boolean",
+      "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
+    },
+    "name?": {
+      "type": "string",
+      "description": "What its value is sent under. With submits, the pair is sent when this button sends the form. Without, the value is sent with the form the button sits in, such as the choice picked from the list it opens."
+    },
+    "resets?": {
+      "type": "boolean",
+      "description": "Makes this the button that puts every field of its form back to how it started."
+    },
     "field?": {
       "type": "string",
       "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
     },
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
+    "value?": {
+      "type": "string",
+      "description": "What the button stands for. It is sent with its form under name, when it has one, and a tree that keeps which rows are chosen says it. Left out, a tree says the button's words."
+    },
     "cover?": {
       "type": "boolean",
       "description": "Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. It also makes an avatar or a picture a button: put both in a card, the button after the picture in a row, not under it with overlap. The card's other controls are still pressed on their own. Draw it with emphasis text."
@@ -51,8 +67,8 @@
       "description": "An icon drawn beside the label, by name from the brand's icon set. It is hidden from a screen reader, which reads the label."
     },
     "iconplace?": {
-      "enum": ["start", "end"],
-      "description": "Which side of the label the icon is drawn on. Start is the default. An arrow at the end turns round in a language read right to left."
+      "enum": ["start", "end", "top"],
+      "description": "Which side of the label the icon is drawn on, or above it with top, as in a bar of icons with their names. Start is the default. An arrow at the end turns round in a language read right to left."
     },
     "done?": {
       "type": "boolean",
@@ -103,6 +119,7 @@
     },
     "badgetone?": "scale:wash",
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "expands?": {
       "type": "boolean",
       "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step."
@@ -124,6 +141,14 @@
     "gap?": "scale:space",
     "paddinginline?": "scale:space",
     "paddingblock?": "scale:space",
+    "hintlook?": {
+      "enum": ["words", "key"],
+      "description": "How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words."
+    },
+    "arrowplace?": {
+      "enum": ["words", "end"],
+      "description": "Where the arrow of a button that opens a box stands: after its words, or at the far end, as a submenu's row in a menu. The default is after its words."
+    },
     "arrowicon?": {
       "type": "string",
       "format": "icon",
@@ -131,6 +156,25 @@
     }
   },
   "together": [
+    { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
+    {
+      "if": "description",
+      "refuses": "iconalone",
+      "why": "A button drawn as its icon alone, or named by a field, has no second line."
+    },
+    {
+      "if": "description",
+      "refuses": "iconframe",
+      "why": "A button drawn as its icon alone, or named by a field, has no second line."
+    },
+    {
+      "if": "description",
+      "refuses": "field",
+      "why": "A button drawn as its icon alone, or named by a field, has no second line."
+    },
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "density", "why": "Both set how tall the control is." },
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
@@ -222,6 +266,10 @@
     { "if": "done", "refuses": "icon", "why": "A done button draws the check as its icon." },
     { "if": "done", "refuses": "iconframe", "why": "A done button draws the check as its icon." },
     { "if": "done", "refuses": "move", "why": "A done button draws the check as its icon." },
+    { "if": "hintlook", "needs": "hint", "why": "It says how the hint is drawn, so there must be one." },
+    { "if": "hint", "refuses": "iconalone", "why": "A button drawn as its icon alone shows no words." },
+    { "if": "hint", "refuses": "iconframe", "why": "A button drawn as its icon alone shows no words." },
+    { "if": "arrowplace", "needs": "expands", "why": "Only a button that opens a box draws an arrow." },
     {
       "if": "arrowicon",
       "needs": "expands",
@@ -234,6 +282,16 @@
     }
   ],
   "text": {
+    "spokenlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A fuller name a screen reader says in place of the words shown, such as \"Read more about pricing\" on a button that shows \"Read more\". It must hold those words, so a person who speaks to their computer can say what they see."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line under the words, such as what a plan holds. It is read after the name, as the control's description."
+    },
     "label": { "shape": "plain", "required": true, "purpose": "What the button says." },
     "donelabel": {
       "shape": "plain",
@@ -244,6 +302,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "What a screen reader hears after the count, such as 'hidden'."
+    },
+    "hint": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Words at the far end of the button, such as a shortcut or what a menu row leads to. They are part of its name."
     },
     "reason": {
       "shape": "plain",

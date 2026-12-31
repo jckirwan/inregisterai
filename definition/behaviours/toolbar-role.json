@@ -1,0 +1,21 @@
+{
+  "name": "toolbar-role",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a named toolbar. Every control in it, those in a row or a stack placed inside it too, is one stop for the Tab key: the arrows move between them, Home and End go to the ends, and the ends wrap round. A row or stack inside is a group, and each divider a separator a screen reader meets. A field that takes typing keeps its own arrows and its own stop, and a menu's list keeps its own keys.",
+  "aliases": ["toolbar", "tool-bar"],
+  "targets": { "web": "../../packages/web/src/behaviours/toolbar-role.ts" },
+  "items": true,
+  "reads": {
+    "label": { "type": "string", "description": "What a screen reader calls the toolbar, such as \"Text style\". Give label or labelledby." },
+    "labelledby": { "type": "handle", "description": "The part that names the toolbar, as @handle.name. Give label or labelledby." },
+    "orientation": { "type": "string", "enum": ["horizontal", "vertical"], "description": "Which way the controls run, and which arrows move. Left out, horizontal." }
+  },
+  "aria": { "control": ["role", "aria-label", "aria-labelledby", "aria-orientation"], "items": ["role", "tabindex"] },
+  "focus": "To the control the arrow key, Home or End points at.",
+  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every control is reached with the arrow keys, Home and End." },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "The toolbar is one stop in the Tab key's path, so a person passes it with one press." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "It says it is a toolbar, with its name, and its groups and separators are said as such." }
+  ]
+}

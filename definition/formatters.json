@@ -423,5 +423,90 @@
       { "value": 3, "language": "en", "gives": "Not known" },
       { "value": null, "language": "fr", "args": { "unit": "kilometer" }, "gives": "Inconnu" }
     ]
+  },
+  "long-date": {
+    "purpose": "A day written in full words: \"25 December 2026\". With to, a range of days.",
+    "kind": "date",
+    "shows": "date",
+    "display": "long",
+    "cases": [
+      {"value": "2026-12-25", "language": "en-GB", "gives": "25 December 2026"},
+      {"value": "2026-12-07", "language": "fr", "args": {"to": "2026-12-14"}, "gives": "7–14 décembre 2026"},
+      {"value": "", "language": "fr", "gives": "Inconnu"}
+    ]
+  },
+  "numeric-date": {
+    "purpose": "A day in figures, in the order the language and region write them: \"25/12/2026\".",
+    "kind": "date",
+    "shows": "numeric",
+    "cases": [
+      {"value": "2026-12-25", "language": "en-GB", "gives": "25/12/2026"},
+      {"value": "2026-12-25", "language": "en", "gives": "12/25/2026"}
+    ]
+  },
+  "weekday": {
+    "purpose": "The name of a day of the week: \"Friday\".",
+    "kind": "date",
+    "shows": "weekday",
+    "cases": [
+      {"value": "2026-12-25", "language": "en", "gives": "Friday"},
+      {"value": "2026-12-25", "language": "fr", "gives": "vendredi"}
+    ]
+  },
+  "weekday-short": {
+    "purpose": "The short name of a day of the week: \"Fri\".",
+    "kind": "date",
+    "shows": "weekday",
+    "display": "short",
+    "cases": [
+      {"value": "2026-12-25", "language": "en", "gives": "Fri"},
+      {"value": "2026-12-25", "language": "es", "gives": "vie"}
+    ]
+  },
+  "day-number": {
+    "purpose": "The day of the month alone: \"25\".",
+    "kind": "date",
+    "shows": "day",
+    "cases": [
+      {"value": "2026-12-25", "language": "en", "gives": "25"},
+      {"value": "2026-12-07", "language": "fr", "gives": "7"}
+    ]
+  },
+  "weekday-date": {
+    "purpose": "A day with its weekday and no year, as over a column of a week: \"Fri, Dec 25\".",
+    "kind": "date",
+    "shows": "weekday-date",
+    "cases": [
+      {"value": "2026-12-25", "language": "en", "gives": "Fri, Dec 25"},
+      {"value": "2026-12-25", "language": "fr", "gives": "ven. 25 déc."}
+    ]
+  },
+  "month-name": {
+    "purpose": "The name of a month, with no year: \"December\". It takes a month, such as 2026-12, or a day.",
+    "kind": "date",
+    "shows": "month-name",
+    "cases": [
+      {"value": "2026-12", "language": "en", "gives": "December"},
+      {"value": "2026-03-07", "language": "es", "gives": "marzo"}
+    ]
+  },
+  "year": {
+    "purpose": "The year alone: \"2026\". It takes a month, such as 2026-12, or a day.",
+    "kind": "date",
+    "shows": "year",
+    "cases": [
+      {"value": "2026-12", "language": "en", "gives": "2026"},
+      {"value": "2026-12-25", "language": "fr", "gives": "2026"}
+    ]
+  },
+  "date-time": {
+    "purpose": "A moment with its day and its time, short: \"25 Dec 2026, 15:40\". With to, a range.",
+    "kind": "date",
+    "shows": "date-time",
+    "cases": [
+      {"value": "2026-12-25T15:40:00", "language": "es", "gives": "25 dic 2026, 15:40"},
+      {"value": "2026-12-25T09:00:00", "language": "en", "args": {"to": "2026-12-25T17:00:00"}, "gives": "Dec 25, 2026, 9:00 AM – 5:00 PM"},
+      {"value": "2026-12-25", "language": "en", "gives": "Not known"}
+    ]
   }
 }

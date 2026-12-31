@@ -2,13 +2,25 @@
   "name": "listbox-select",
   "level": "block",
   "kind": "composition",
-  "purpose": "Pick one option from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. Options may stand in named groups: an option-group holds them under a name a screen reader says, and a text placed first in it draws that name as a title. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. Give it option blocks, or option-group blocks holding them.",
-  "aliases": ["custom-select", "styled-select", "select-menu", "dropdown-select", "listbox"],
+  "purpose": "Pick one option, or with multiple several, from a short fixed list, drawn by the page in the brand's look instead of by the browser: a labelled button that shows the chosen words, or the placeholder, and opens a list of options, the chosen one with a tick. The button is heard as the field with its label and the chosen words. Enter, Space, Down or a press opens the list at the chosen option; the arrow keys, Home, End and typing a letter move; Enter, Space or a press picks and closes; Escape or a press outside closes, and focus goes back to the button. It raises change with the value. Use select when the browser's own list is enough or the form must be sent without script, and combobox when a person types to narrow a long list. It is made of a text naming it, a button, a card and a stack with the options look, with the disclose, open-at-last, anchor-position, dismiss, hold-page, focus-restore, pick-option, roving-focus and type-ahead behaviours. Options may stand in named groups: an option-group holds them under a name a screen reader says, and a text placed first in it draws that name as a title. While it is open the page behind does not scroll, as a shadcn/ui or MUI select does, unless the brand sets --select-hold-page to free: the list fits the window and scrolls inside itself when it is taller, and the page's scrollbar keeps its room so nothing shifts. With multiple the list stays open as options are ticked, chosen holds the values the page gives, picks says every chosen value, and the button shows their words. With tabtakes, Tab on an option chooses it. Give it option blocks, or option-group blocks holding them.",
+  "aliases": [
+    "custom-select",
+    "styled-select",
+    "select-menu",
+    "dropdown-select",
+    "listbox",
+    "multi-select",
+    "multiple-select"
+  ],
   "props": {
     "field?": {
       "type": "string",
       "format": "field",
       "description": "The name of the field on the page. A field-hint or a field-error with the same \"for\" is tied to it: read with the button, and an error marks it as not valid. It draws its own label, so it takes no field-label."
+    },
+    "name?": {
+      "type": "string",
+      "description": "The name the chosen value is sent under, with the form the list sits in."
     },
     "emphasis?": "scale:emphasis",
     "weight?": "scale:weight",
@@ -24,6 +36,12 @@
       "type": "string",
       "description": "The value of the option chosen. A person's pick is kept until the page gives a new value."
     },
+    "multiple?": {
+      "type": "boolean",
+      "description": "Any number of options may be chosen. A press ticks or unticks one and the list stays open."
+    },
+    "chosen?": ["string"],
+    "tabtakes?": { "type": "boolean", "description": "Tab on an option chooses it and goes on. Only with one choice." },
     "tap?": "scale:tap",
     "labelunseen?": {
       "type": "boolean",
@@ -45,7 +63,10 @@
       "if": "labelunseen",
       "refuses": { "labelplace": ["inside", "raised"] },
       "why": "A label inside is a drawn label, so one that is not drawn has no place to sit."
-    }
+    },
+    { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
+    { "if": "multiple", "refuses": "value", "why": "With several choices, give them in chosen." },
+    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." }
   ],
   "text": {
     "label": {
@@ -61,7 +82,7 @@
   },
   "slots": ["options"],
   "print": "hidden",
-  "events": { "change": { "value": "string" } },
+  "events": { "change": { "value": "string" }, "picks": { "values": ["string"] } },
   "local": {
     "open": { "shape": "boolean", "start": false, "purpose": "Whether the list is shown." },
     "words": { "shape": "string", "start": "", "purpose": "The words of the chosen option, shown on the button." }
@@ -99,6 +120,7 @@
               "tap": "@props.tap",
               "maxwidth": "@props.maxwidth",
               "expands": true,
+              "name": "@props.name",
               "arrowicon": "@props.arrowicon",
               "label": { "@local.words": "or", "else": "@text.placeholder" },
               "handle": "trigger",
@@ -133,15 +155,24 @@
                           "value": "@props.value",
                           "by": "@handle.trigger",
                           "labelledby": "@handle.name",
-                          "field": "@props.field"
+                          "field": "@props.field",
+                          "multiple": "@props.multiple",
+                          "chosen": "@props.chosen",
+                          "tabtakes": "@props.tabtakes"
                         }
                       },
                       { "roving-focus": { "orientation": "vertical" } },
                       "type-ahead"
                     ],
                     "on choose": [
-                      { "set": { "local.words": "@event.words", "local.open": false } },
-                      { "raise": { "change": { "value": "@event.value" } } }
+                      {
+                        "set": {
+                          "local.words": "@event.words",
+                          "local.open": { "@props.multiple": "match", "to": true, "then": true, "else": false }
+                        }
+                      },
+                      { "raise": { "change": { "value": "@event.value" } } },
+                      { "raise": { "picks": { "values": "@event.values" } } }
                     ],
                     "on named": { "set": { "local.words": "@event.words" } },
                     "children": [{ "outlet": "options" }]

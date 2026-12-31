@@ -24,6 +24,10 @@
       "required": true,
       "description": "The part that holds the list, as @handle.name."
     },
+    "onfocus": {
+      "type": "boolean",
+      "description": "With true the list shows as soon as the button has keyboard focus, and focus stays on the button until an arrow key moves it in. A press by a mouse does not count as focus."
+    },
     "popup": {
       "type": "string",
       "enum": [

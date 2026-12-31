@@ -1,0 +1,111 @@
+{
+  "name": "upload-list",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Several files to send, each listed with a preview of a picture, how much is sent, and a button that takes it out. It is one file field and the list-files behaviour: the chooser is the browser's own, and the files go with the call under one name. It raises change with the names chosen. The backend must check every file again.",
+  "aliases": ["file-list", "multi-file-upload", "attachments"],
+  "props": {
+    "name": { "type": "string", "description": "The name the files are sent under." },
+    "accept?": { "type": "string", "description": "The kinds it takes, such as \"image/*,.pdf\"." },
+    "maxsize?": { "type": "number", "description": "The largest each file may be, in megabytes." },
+    "sent?": {
+      "type": "number",
+      "description": "How much of the send has gone, out of 100, when the site's own code uploads."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Attachments\"." },
+    "remove": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a button that takes a file out says before the file's name, such as \"Remove\"."
+    },
+    "refused": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Shown and read out when a file is too large, such as \"Each file is at most 5 MB\"."
+    }
+  },
+  "print": "hidden",
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "files": {
+      "shape": [{ "key": "string", "at": "number", "name": "string", "sending": "boolean", "sent": "number" }],
+      "start": [],
+      "purpose": "What is chosen: names, never the files."
+    },
+    "refused": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether the last choice held a file that is too large."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          { "field-label": { "for": "@handle.file", "text": "@text.label" } },
+          {
+            "file-field": {
+              "field": "@handle.file",
+              "name": "@props.name",
+              "accept": "@props.accept",
+              "multiple": true,
+              "handle": "file",
+              "behaviours": [{ "list-files": { "maxsize": "@props.maxsize", "sent": "@props.sent" } }],
+              "on list": [
+                {
+                  "set": {
+                    "local.files": "@event.files",
+                    "local.refused": { "@event.refused": "match", "to": 0, "then": false, "else": true }
+                  }
+                }
+              ],
+              "on change": { "raise": { "change": { "value": "@event.value" } } }
+            }
+          },
+          { "text": { "size": "small", "tone": "danger", "text": "@text.refused", "when": "@local.refused" } },
+          { "announce": { "text": { "@local.refused": "match", "to": true, "then": "@text.refused", "else": "" } } },
+          {
+            "stack": {
+              "gap": 2,
+              "each": "@local.files as chosen",
+              "key": "@chosen.key",
+              "children": [
+                {
+                  "row": {
+                    "gap": 3,
+                    "align": "center",
+                    "children": [
+                      { "file-preview": { "from": "@handle.file", "at": "@chosen.at", "of": "@chosen.key" } },
+                      { "text": { "size": "small", "text": "@chosen.name" } },
+                      {
+                        "button": {
+                          "emphasis": "text",
+                          "icon": "close",
+                          "iconframe": "padded",
+                          "tap": "compact",
+                          "label": { "@text.remove": "join", "with": "@chosen.name" },
+                          "behaviours": [{ "unpick-file": { "field": "@handle.file", "at": "@chosen.at" } }]
+                        }
+                      }
+                    ]
+                  }
+                },
+                {
+                  "progress": {
+                    "value": "@chosen.sent",
+                    "max": 100,
+                    "label": "@chosen.name",
+                    "when": "@chosen.sending"
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

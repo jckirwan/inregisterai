@@ -45,7 +45,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## The sets that ship
 
-34 of the 69 atoms have a set. `shadcn` and `mui` name the library whose looks a set gives. `ir` is for the product's own looks, where no library has a name for them.
+34 of the 73 atoms have a set. `shadcn` and `mui` name the library whose looks a set gives. `ir` is for the product's own looks, where no library has a name for them.
 
 | Atom | Looks |
 |---|---|
@@ -86,7 +86,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## Atoms with no set, and why
 
-A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 35 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
+A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 39 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
 
 | Atom | Why no set |
 |---|---|
@@ -105,6 +105,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `field-hint` | The brand draws every hint alike. |
 | `figure` | It holds a picture and its caption. The picture takes the look. |
 | `file-field` | Drawn as a button it takes a step of the emphasis, which is a named look already. Drawn as a field the browser draws it. |
+| `file-preview` | It is a small picture of a chosen file, and the card has no look to set. |
 | `form` | It draws nothing of its own. |
 | `highlight` | The brand draws every mark alike, so a mark means one thing. |
 | `inline-code` | Its one look setting is its weight, and the steps name that already. |
@@ -115,10 +116,13 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `option` | The control that holds it draws it. |
 | `option-group` | It sets only the room between its options. |
 | `placeholder` | Its shape is what it stands for, and the brand draws it. |
+| `plot` | Its shape is its own `look`, and each series takes a data colour, which says what is measured. |
 | `progress` | Its one look setting is its fill, a data colour, which says what is measured. |
 | `region` | Its links take a closed `look` of their own. What is left is room. |
 | `row` | What it holds takes a closed `look` of its own. What is left is room and place. |
+| `schedule` | The brand draws its days and its hours. An entry takes a data colour, which says whose it is. |
 | `scroll-box` | Framed or bare is its own `look`. What is left says what it fades into and how wide its content is. |
+| `segment-field` | Its looks are the brand's field settings and `look`, shared with the other fields. No kit has a look of its own for the parts |
 | `skip-link` | One link a page, drawn by the brand. Its one setting is its tap size. |
 | `slider` | The brand draws its line and its thumb. It sets only its width and its tap size. |
 | `spacer` | It draws nothing. Its size is a step already. |

@@ -5,7 +5,7 @@ import { checkPage, codes, WHOLE_CHECK_LIMIT } from './helpers.ts';
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
 const table = (widths: string, more: object = {}): CompositionNode =>
-  ({ use: 'table', props: { widths, ...more }, text: { caption: { $word: 'nav.pricing' } }, slots: { headers: [], cells: [] } }) as CompositionNode;
+  ({ use: 'table', props: { widths, ...more }, text: { caption: { $word: 'nav.pricing' } }, slots: { headers: [{ use: 'text', text: { text: { $word: 'nav.pricing' } } }], cells: [] } }) as CompositionNode;
 
 describe('IR176: the widths of a table are steps of the column scale', () => {
   test('words that are steps pass', () => {

@@ -145,6 +145,8 @@ export const behaviour: Behaviour = {
         else reveal(items[at].control);
       }
       setAttr(element, 'role', 'tablist');
+      // A row that stands its tabs upright says so, so a screen reader names the arrows that move (0184).
+      setAttr(element, 'aria-orientation', element.getAttribute('upright') === 'true' ? 'vertical' : undefined);
       setAttr(element, 'aria-labelledby', partAt(element, reads['labelledby'])?.id);
       items.forEach((item, index) => {
         const { control } = item;

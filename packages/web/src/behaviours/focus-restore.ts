@@ -1,14 +1,18 @@
 import { holdsFocus, rootOf } from '../blocks/root.ts';
 import { deepFocus, moveFocus } from '../quiet-focus.ts';
+import { atSpot, heldBefore, spotOf, type Spot } from '../render/keep-focus.ts';
 import { partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
 
 /**
  * `focus-restore`: notes the control that had focus when `active` turns true, and puts focus back there when it turns
  * false, if that control is still on the page and focus has not moved on to something else outside the atom. It follows the last focus outside the atom too, so a behaviour before it
  * that moved focus inside first changes nothing. With `into`, it also moves focus into the atom when `active` turns true:
- * to the part `to` points at (the one stop of a grid or list in it, such as the picked day of a calendar, or the first thing
- * to press), else to the atom's control
+ * to the part `to` points at (the one stop of a grid or list in it, such as the picked day of a calendar, else the part's own
+ * control, else the first thing to press), else to the atom's control
  * when it can take focus (a panel that is a dialog), else to the first thing inside to press.
+ *
+ * The atom may leave the page while it is active, as a card shown by `when` does: focus that was in it goes back then. A
+ * control that was hidden while the atom was active, and drawn again, is known by its place.
  */
 export const behaviour: Behaviour = {
   name: 'focus-restore',
@@ -16,16 +20,30 @@ export const behaviour: Behaviour = {
     const { element } = context;
     let active = false;
     let back: HTMLElement | null = null;
+    /** Where `back` stood, noted while it was known, since it may be gone by the time focus goes back. */
+    let spot: Spot | undefined;
     let lastOutside: HTMLElement | null = null;
+    /** Whether the focus last seen was in the atom: the browser says nothing when what holds focus is taken off the page. */
+    let inside = false;
     const doc = element.ownerDocument;
     const onFocusIn = (event: FocusEvent): void => {
       // The path starts at what took focus, where the target the document sees is the host of the part it is in (0051).
       const [to] = event.composedPath();
-      if (to instanceof HTMLElement && !event.composedPath().includes(element)) lastOutside = to;
+      inside = event.composedPath().includes(element);
+      if (to instanceof HTMLElement && !inside) lastOutside = to;
     };
     doc.addEventListener('focusin', onFocusIn, true);
     /** The atom's own part, once it is in one: the document is not told of focus that moves inside a part. */
     let part: ShadowRoot | undefined;
+    const lost = (): boolean => {
+      const at = deepFocus(doc);
+      return at === null || at === doc.body || holdsFocus(element);
+    };
+    /** The noted control, or the one drawn in its place since. */
+    const found = (to: HTMLElement | null, was: Spot | undefined): HTMLElement | undefined => {
+      if (to?.isConnected === true && to.closest('[inert]') === null) return to;
+      return was === undefined ? undefined : atSpot(doc, was);
+    };
     return {
       update(reads) {
         const now = truth(reads['active']);
@@ -36,7 +54,11 @@ export const behaviour: Behaviour = {
         }
         if (now && !active) {
           const focused = deepFocus(doc);
-          back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : lastOutside;
+          // What had focus before the walk that opened this, when that walk took it off the page.
+          const before = heldBefore.get(doc);
+          const hidden = before instanceof HTMLElement && !before.isConnected ? before : null;
+          back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : (hidden ?? lastOutside);
+          spot = back === null ? undefined : spotOf(back);
           if (truth(reads['into'])) {
             // Once every behaviour on the atom has run, so the atom is shown and placed before focus goes in.
             queueMicrotask(() => {
@@ -44,7 +66,9 @@ export const behaviour: Behaviour = {
               const aim = partAt(element, reads['to']);
               const stops = aim === null ? [] : tabbable(aim);
               // A grid or a list that holds one stop for the Tab key keeps it on what a person came for, such as the picked day.
-              const first = stops.find(one => one.getAttribute('tabindex') === '0') ?? stops[0];
+              // Else a part that is an atom is aimed at its own control, such as a field's input, not a button placed beside it.
+              const own = aim === null ? undefined : context.controlOf(aim);
+              const first = stops.find(one => one.getAttribute('tabindex') === '0') ?? stops.find(one => one === own) ?? stops[0];
               if (first !== undefined) return moveFocus(first);
               const control = context.control();
               const into = control.hasAttribute('tabindex') ? control : tabbable(control)[0];
@@ -54,16 +78,23 @@ export const behaviour: Behaviour = {
         }
         if (!now && active) {
           const to = back;
+          const was = spot;
           back = null;
           // After every behaviour on the atom has run, and after a modal window has closed, so focus can leave it.
           queueMicrotask(() => {
             // A person who has already moved on, past the atom, keeps their place.
-            const at = deepFocus(doc);
-            if (at !== null && at !== doc.body && at !== to && !holdsFocus(element)) return;
-            if (to?.isConnected === true && to.closest('[inert]') === null) moveFocus(to);
+            if (!lost() && deepFocus(doc) !== to) return;
+            const aim = found(to, was);
+            if (aim !== undefined) moveFocus(aim);
           });
         }
         active = now;
+      },
+      leaving() {
+        // At once, before the page looks for the nearest place for a focus that was lost.
+        if (!active || !inside || !lost()) return;
+        const aim = found(back, spot);
+        if (aim !== undefined) moveFocus(aim);
       },
       detach() {
         doc.removeEventListener('focusin', onFocusIn, true);

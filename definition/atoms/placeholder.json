@@ -7,9 +7,18 @@
   "targets": { "web": "../../packages/web/src/blocks/placeholder.ts" },
   "control": "div",
   "props": {
+    "boxwidth?": "scale:extent",
+    "boxheight?": "scale:extent",
     "shape?": {
       "enum": ["line", "block", "circle", "row"],
       "description": "The shape: a line of words, a block, a circle, or a row as tall as the brand's placeholder height, so a page does not move when its rows arrive. The default is line."
     }
-  }
+  },
+  "together": [
+    {
+      "if": "boxheight",
+      "refuses": { "shape": "circle" },
+      "why": "A circle is as tall as it is wide. Name its size with boxwidth."
+    }
+  ]
 }

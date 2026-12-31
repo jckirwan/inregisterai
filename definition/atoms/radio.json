@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/radio.ts" },
   "control": "input",
   "props": {
+    "required?": {
+      "type": "boolean",
+      "description": "One radio of its set must be chosen before the form is sent. For a whole set, say it once on a field-group around them."
+    },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value": { "type": "string", "description": "What is sent when this one is chosen." },
     "checked?": { "type": "boolean", "description": "Whether it starts chosen." },
@@ -19,6 +23,7 @@
       "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
     },
     "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
     "tone?": "scale:tone",
     "size?": "scale:size",
     "weight?": "scale:weight",
@@ -41,6 +46,8 @@
     }
   },
   "together": [
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     { "if": { "look": "card" }, "refuses": "drawn", "why": "A card draws no dot, so there is no box to draw." },
     {
       "if": "padding",
@@ -49,6 +56,16 @@
     }
   ],
   "text": {
+    "spokenlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A fuller name a screen reader says in place of the words shown, such as \"Read more about pricing\" on a button that shows \"Read more\". It must hold those words, so a person who speaks to their computer can say what they see."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line under the words, such as what a plan holds. It is read after the name, as the control's description."
+    },
     "label": { "shape": "plain", "required": true, "purpose": "Names the choice. Pressing the words chooses it too." },
     "reason": {
       "shape": "plain",

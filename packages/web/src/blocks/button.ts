@@ -1,4 +1,6 @@
+import type { Adds } from '../contract/fields.ts';
 import { badgeSteps, BADGE_LOOK } from './badge.ts';
+import { describeBy, descriptionOf, spokenName } from './described.ts';
 import { IrBlock, reflect } from './base.ts';
 import { labelId, wireControl } from './field.ts';
 import { CARD_HOVER_CLASSES } from './card-hover.ts';
@@ -10,6 +12,9 @@ import { NAV_ITEM } from './nav-look.ts';
 /** The look every kind of button shares, but for the size of its words. Each value is a brand setting. */
 export const BUTTON_FRAME =
   'ir:ir-focus ir:ir-frame-button ir:ir-type-button ir:inline-flex ir:cursor-pointer ir:items-center ir:justify-center ir:gap-ir-2 ir:rounded-[var(--radius-button,var(--radius-control))] ir:bg-ir-button-surface ir:bg-clip-padding ir:text-center ir:text-ir-button-ink';
+
+/** A keyboard key drawn inside a button, as `ir-key` draws one. */
+const KEY_LOOK = 'ir:ir-frame-key ir:inline-block ir:rounded-ir-control ir:bg-ir-surface ir:px-ir-2 ir:font-ir-code ir:text-ir-size-small ir:text-ir-ink';
 
 /**
  * The room the arrow of a button that opens a box adds to the button's own gap, so its distance from the words is the brand's
@@ -55,6 +60,8 @@ const MOVES = ['up', 'down'] as const;
  * surfaces, so it is not drawn on a filled button (primary, danger, success, warning, or no emphasis).
  * `wash` and `outline` are steps of the wash and edge scales: a soft fill with its own words, and the colour of the edge. With an outline and a second button, a button is drawn as a field, as a select's trigger is.
  * With `arrow` set to `none`, a button that opens a box draws no arrow after its words. With `arrowicon`, the arrow is that icon, by name from the assets registry, instead of the brand's down symbol.
+ * With `hint`, quiet words stand at the far end, or a key with `hintlook: key`, such as a menu row's shortcut. With `arrowplace: end`
+ * the arrow of a button that opens a box stands at the far end too.
  * With `fieldheight` the button stands at the brand's field height, not its button height: a button drawn as a field, such as a select's trigger.
  * With `iconalone` and an icon, only the icon shows: the label stays as the name a screen reader says, and a button that opens
  * something draws no arrow.
@@ -72,9 +79,10 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace'] as const;
 
   declare label: string;
+  declare value: string;
   declare density: string;
   declare emphasis: string;
   declare size: string;
@@ -129,7 +137,64 @@ export class IrButton extends IrBlock {
     return this.#hold.active;
   }
 
+  /**
+   * What the button stands for is its value: sent with a form, and read by a behaviour that keeps which are chosen, such as
+   * a tree's. A button that submits carries its name too, as any submit button does.
+   */
+  #carry(): void {
+    const button = this.#button;
+    if (button === undefined) return;
+    const name = this.getAttribute('name') ?? '';
+    if (this.flag('submits') && name !== '') button.name = name;
+    else button.removeAttribute('name');
+    const stands = this.getAttribute('value');
+    if (stands !== null) button.value = stands;
+    else button.removeAttribute('value');
+    this.#listen();
+  }
+
+  /** Where this button listens for its form's data being gathered, while it has a name to add to it. */
+  #asked: Node | undefined;
+
+  /**
+   * A named button that does not submit adds its value as its form's data is gathered, such as the choice picked from the list
+   * it opens. It makes no field of its own: the browser asks, with the `formdata` event.
+   */
+  readonly #tell = (event: Event): void => {
+    const added = this.#adds();
+    if (added !== undefined && event.target === this.#button?.form) (event as FormDataEvent).formData.append(...(added as [string, string]));
+  };
+
+  /** What it adds to its form's data, which the contract layer asks its control for too. A button that submits adds its own as the browser does. */
+  #adds(): readonly [string, string] | undefined {
+    const name = this.getAttribute('name') ?? '';
+    return name === '' || this.flag('submits') || this.flag('disabled') ? undefined : [name, this.getAttribute('value') ?? ''];
+  }
+
+  #listen(): void {
+    const at = this.isConnected && this.hasAttribute('name') ? this.getRootNode() : undefined;
+    if (at === this.#asked) return;
+    this.#asked?.removeEventListener('formdata', this.#tell);
+    at?.addEventListener('formdata', this.#tell);
+    this.#asked = at;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#listen();
+  }
+
+  disconnectedCallback(): void {
+    this.#listen();
+  }
+
   protected override update(): void {
+    this.#hold.outside(this.flag('waiting'));
+    this.#draw();
+    this.#carry();
+  }
+
+  #draw(): void {
     const move = MOVES.find(one => one === this.getAttribute('move'));
     const iconName = move === undefined ? (this.getAttribute('icon') ?? '') : 'down';
     // An icon shown alone in a frame of its own (0066 audit): the frames the close button and the icon button had.
@@ -150,7 +215,7 @@ export class IrButton extends IrBlock {
     // `size` was the density until 0024 and is now the size of the words. Only `regular`, which is no size step, is still read as the density.
     const compact = this.scaleStep('density', '') === 'compact';
     const sized = this.scaleStep('size', '') !== '' && this.getAttribute('size') !== 'regular';
-    control.type = this.flag('submits') ? 'submit' : 'button';
+    control.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
     // A block that holds the button as a row of its list (menu, tabs) says so with `data-ir-row` before the button draws.
     const row = this.hasAttribute('data-ir-row');
     // A text button has no padding to its sides, so its words line up with the words around it. It keeps the tap height,
@@ -170,7 +235,7 @@ export class IrButton extends IrBlock {
     // With padded, a text button takes the room the brand's buttons have, so only its look is a link's.
     const plain = bare && !this.flag('padded');
     const room = plain && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : plain ? `${NAV_ITEM} ${compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
-    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading'])} ${this.letterCase()}`;
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize'])} ${this.letterCase()}`;
     // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
     const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));
     control.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()}${emphasis === 'secondary' && this.flag('dashed') ? ' ir-edge-dashed' : ''} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
@@ -198,7 +263,31 @@ export class IrButton extends IrBlock {
     // Written out even when it is empty, as a server's document does, so the button it drew is known as the same one (issue 422).
     said.className = alone ? 'ir:sr-only' : '';
     if (alone) control.className = `${control.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
-    const label: Node[] = icon === undefined ? [said] : this.choice('iconplace', ['start', 'end'] as const, 'start') === 'end' ? [said, icon] : [icon, said];
+    // A second line stands under the words, in one column with them. Icon above puts the icon over that.
+    const second = descriptionOf(this);
+    let column: HTMLElement = said;
+    if (second !== undefined) {
+      column = document.createElement('span');
+      column.className = 'ir:flex ir:flex-col';
+      column.append(said, second);
+    }
+    this.#words = column;
+    const place = this.choice('iconplace', ['start', 'end', 'top'] as const, 'start');
+    if (icon !== undefined && place === 'top') control.classList.add('ir:flex-col');
+    const label: Node[] = icon === undefined ? [column] : place === 'end' ? [column, icon] : [icon, column];
+    describeBy(control, second);
+    // The name is the words, fuller ones if given, and not the second line, which describes it.
+    const hint = this.getAttribute('hint') ?? '';
+    if (second !== undefined || spokenName(this, this.getAttribute('label') ?? '') !== this.getAttribute('label')) control.setAttribute('aria-label', [this.#heard(), done ? (this.getAttribute('donelabel') ?? '') : ''].filter(one => one !== '').join(', '));
+    // Quiet words or a key at the far end, such as a menu row's shortcut: part of the button, and so of its name.
+    if (hint !== '') {
+      const far = document.createElement('span');
+      const look = this.choice('hintlook', ['words', 'key'] as const, 'words');
+      far.dataset.irHint = look;
+      far.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:text-ir-size-small';
+      far.textContent = hint;
+      label.push(document.createTextNode(' '), far);
+    }
     const badge = this.#counted(control);
     // A real space between them, so the words read as "Columns 2" and stay part of the name (2.5.3).
     if (badge !== undefined) label.push(document.createTextNode(' '), badge);
@@ -218,7 +307,8 @@ export class IrButton extends IrBlock {
       // The outset is past the button's side room, and a button of words alone has none, so it keeps its arrow where it is.
       if (!bare) arrow.classList.add('ir:-me-[var(--arrow-outset)]');
       // Given a width, the arrow rests at the far end and the words at the start.
-      if (this.scaleStep('maxwidth', '') !== '') arrow.classList.add('ir:ms-auto');
+      // Asked for at the far end, such as a submenu's chevron in a row of a menu, it goes there too.
+      if (this.scaleStep('maxwidth', '') !== '' || (this.choice('arrowplace', ['words', 'end'] as const, 'words') === 'end' && hint === '')) arrow.classList.add('ir:ms-auto');
       // The room between the words and the arrow is the brand's `--arrow-gap`. The button's own gap is already between them, so the
       // arrow adds only the difference, which is nothing while the brand keeps the default (the second space step).
       else if (this.scaleStep('gap', '') === '') arrow.classList.add(ARROW_GAP);
@@ -253,6 +343,11 @@ export class IrButton extends IrBlock {
     else control.setAttribute('aria-labelledby', `${labelId(field)} ${field}`);
   }
 
+  /** What a screen reader says for the words shown: the fuller name if one is given, then the hint, which is seen too (2.5.3). A comma parts them, as saved HTML is held to. */
+  #heard(): string {
+    return [spokenName(this, this.getAttribute('label') ?? ''), this.getAttribute('hint') ?? ''].filter(one => one !== '').join(', ');
+  }
+
   /**
    * The count after the words, in a badge (issue 356). The button is then named by its words, the count and what it counts,
    * so what is seen stays part of what is heard (WCAG 2.5.3). With no count, a count of 0 or no words for it, nothing.
@@ -267,7 +362,7 @@ export class IrButton extends IrBlock {
     const tone = this.scaleStep('badgetone', '');
     badge.className = `${tone === '' ? BADGE_LOOK : `${BADGE_LOOK} ir-wash-${tone}`} ${badgeSteps(() => '', 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     badge.textContent = shown;
-    control.setAttribute('aria-label', `${this.getAttribute('label') ?? ''}, ${shown} ${said}`);
+    control.setAttribute('aria-label', `${this.#heard()}, ${shown} ${said}`);
     this.#badge = badge;
     return badge;
   }
@@ -292,6 +387,7 @@ export class IrButton extends IrBlock {
         const run = this.raiseAndWait('press', {});
         if (run !== undefined) this.#hold.start(run);
       });
+      (button as Adds).irAdds = () => this.#adds();
       this.#button = button;
     }
     return this.#button;
@@ -311,9 +407,9 @@ export class IrButton extends IrBlock {
     }
     delete this.dataset.irMissing;
     const button = this.#control();
-    button.type = this.flag('submits') ? 'submit' : 'button';
+    button.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
     const emphasis = this.scaleStep('emphasis', '');
-    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round']);
+    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round', 'controlsize']);
     if (frame === 'square') {
       const bare = emphasis === 'text';
       button.className = `${bare ? BARE_SYMBOL : `${BUTTON_LOOK} ${this.emphasisClass()}`} ir:relative ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2 ${look}`.replace(/\s+/g, ' ').trim();
@@ -326,7 +422,8 @@ export class IrButton extends IrBlock {
     const icon = stepIcon(drawIcon(name), this.scaleStep('iconsize', ''), filled ? '' : this.scaleStep('icontone', ''));
     if (move === 'up') icon.classList.add('ir:rotate-180');
     // The label is the button's name, as the close and icon buttons named theirs: nothing else is drawn to be read.
-    button.setAttribute('aria-label', this.getAttribute('label') ?? '');
+    button.setAttribute('aria-label', spokenName(this, this.getAttribute('label') ?? ''));
+    describeBy(button, undefined);
     // A count sits over the corner of the icon: its bottom and its start are at the middle of the button, so it covers a quarter
     // of the icon at most whatever either's size, and a longer count grows away from the icon.
     const badge = this.#counted(button);

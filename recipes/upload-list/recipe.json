@@ -1,0 +1,7 @@
+{
+  "name": "upload-list",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "The browser's own chooser with a list under it. Nothing is uploaded by the product: the files go with the call."
+}

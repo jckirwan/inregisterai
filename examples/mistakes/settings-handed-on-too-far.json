@@ -1,0 +1,245 @@
+{
+  "story": "An AI tool built a gallery from cards that each pass two parts of one setting down to two more, eight deep. The check follows where each setting goes, and says when there are more ways than it follows.",
+  "entries": [
+    {
+      "name": "album-0",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 0 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-1": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-1": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-1",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 1 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-2": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-2": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-2",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 2 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-3": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-3": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-3",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 3 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-4": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-4": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-4",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 4 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-5": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-5": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-5",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 5 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-6": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-6": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-6",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 6 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-7": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-7": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-7",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Part 7 of an album, which holds two of the next.",
+      "props": {
+        "p": {}
+      },
+      "composition": [
+        {
+          "row": [
+            {
+              "album-8": {
+                "p": "@props.p.left"
+              }
+            },
+            {
+              "album-8": {
+                "p": "@props.p.right"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "album-8",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "One picture of an album.",
+      "props": {
+        "p": "picture"
+      },
+      "composition": [
+        {
+          "image": {
+            "picture": "@props.p"
+          }
+        }
+      ]
+    },
+    {
+      "name": "album-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/album",
+      "purpose": "Shows an album.",
+      "content": {
+        "key": "album",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "all": {}
+          }
+        },
+        "handedIn": true
+      },
+      "composition": [
+        {
+          "album-0": {
+            "p": "@content.all"
+          }
+        }
+      ]
+    }
+  ]
+}

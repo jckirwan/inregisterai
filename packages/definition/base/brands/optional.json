@@ -137,6 +137,20 @@
     "least": "0s",
     "most": "3s"
   },
+  "--popup-wait-short": {
+    "purpose": "How long a window that opens by itself waits, where it asks for a short wait. A time such as 15s.",
+    "default": "15s",
+    "kind": "time",
+    "least": "5s",
+    "most": "600s"
+  },
+  "--popup-wait-long": {
+    "purpose": "How long a window that opens by itself waits, where it asks for a long wait. A time such as 60s.",
+    "default": "60s",
+    "kind": "time",
+    "least": "5s",
+    "most": "600s"
+  },
   "--menu-hold-page": {
     "purpose": "Whether an open menu holds the page still, so scrolling goes to the menu and the page keeps its place. Hold, or free to leave the page scrollable; any other word is refused (IR525). The menu fits the window and scrolls inside itself when it is taller, and the room the page's scrollbar took stays reserved so nothing shifts.",
     "default": "hold",
@@ -1354,6 +1368,10 @@
     "most": "9999px",
     "step": "1px"
   },
+  "--tip-text": {
+    "purpose": "The colour of the words in a tooltip's note, on --tip-surface. The default is the page's own surface colour, so a note in the text colour reads. A brand with a light --tip-surface sets a dark one.",
+    "default": "var(--color-surface)"
+  },
   "--tip-arrow-size": {
     "purpose": "How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow.",
     "default": "0px",
@@ -2452,5 +2470,364 @@
   "--wash-warning-text": {
     "purpose": "The words on the warning wash. At least 4.5 against --wash-warning.",
     "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+  },
+  "--day-picked-surface": {
+    "purpose": "The fill behind a picked day of a calendar. Left unset, it takes the chosen fill, --chosen-surface, or that of a tick box.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-picked-text": {
+    "purpose": "The colour of the number of a picked day. Left unset, it takes --chosen-text, or the page's words. It must reach 4.5 on the picked fill.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-picked-line": {
+    "purpose": "The colour of the edge of a picked day. Left unset, it takes --chosen-line, or the outline of a tick box. It must be seen on the page (3).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-range-surface": {
+    "purpose": "The fill of the band between the first and the last day of a range. Left unset, it takes --highlight-surface. The words must reach 4.5 on it.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-weekend-surface": {
+    "purpose": "The tint of a weekend day, where a calendar asks for it with weekends. Left unset, it takes --highlight-surface. Every kind of day's number must stay readable on it.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-today-line": {
+    "purpose": "A ring round today, over its underline, in this colour. Left unset, there is none. It must be seen on the page (3).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-size": {
+    "purpose": "How wide and tall a day of a calendar is, such as 40px. Never under 24px. Left unset, a day is as wide as a field is tall, and as tall as the brand's tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "96px",
+    "step": "4px"
+  },
+  "--day-radius": {
+    "purpose": "How round a picked day, a hovered day and today's ring are, such as 999px for a circle. Left unset, it takes the radius of a control.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "999px",
+    "step": "1px"
+  },
+  "--controlsize-small": {
+    "purpose": "The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
+    "default": "32px"
+  },
+  "--controlsize-text-small": {
+    "purpose": "The size of the words of a control given controlsize small.",
+    "default": "0.875rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "96px",
+    "step": "1px"
+  },
+  "--controlsize-mark-small": {
+    "purpose": "How wide and tall the box of a control given controlsize small is, when it is a checkbox or a radio.",
+    "default": "16px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-width-small": {
+    "purpose": "How wide the track of a control given controlsize small is, when it is a switch.",
+    "default": "2.25rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-height-small": {
+    "purpose": "How tall the track of a control given controlsize small is, when it is a switch.",
+    "default": "1.25rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-padding-small": {
+    "purpose": "The room to each side of the words of a control given controlsize small, when it is a button or a toggle.",
+    "default": "var(--space-3)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--controlsize-icon-small": {
+    "purpose": "How big a symbol of a control given controlsize small is.",
+    "default": "16px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--controlsize-large": {
+    "purpose": "The height of a control given controlsize large: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8).",
+    "default": "3.25rem"
+  },
+  "--controlsize-text-large": {
+    "purpose": "The size of the words of a control given controlsize large.",
+    "default": "1.125rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "96px",
+    "step": "1px"
+  },
+  "--controlsize-mark-large": {
+    "purpose": "How wide and tall the box of a control given controlsize large is, when it is a checkbox or a radio.",
+    "default": "24px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-width-large": {
+    "purpose": "How wide the track of a control given controlsize large is, when it is a switch.",
+    "default": "3.5rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-switch-height-large": {
+    "purpose": "How tall the track of a control given controlsize large is, when it is a switch.",
+    "default": "1.875rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--controlsize-padding-large": {
+    "purpose": "The room to each side of the words of a control given controlsize large, when it is a button or a toggle.",
+    "default": "var(--space-5)",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--controlsize-icon-large": {
+    "purpose": "How big a symbol of a control given controlsize large is.",
+    "default": "24px",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "1px"
+  },
+  "--slider-length": {
+    "purpose": "How long an upright slider is.",
+    "default": "10rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "800px",
+    "step": "8px"
+  },
+  "--extent-xs": {
+    "purpose": "How wide or tall one box is when a use gives it the xs step of the extent scale, with boxwidth or boxheight.",
+    "default": "2rem"
+  },
+  "--extent-sm": {
+    "purpose": "How wide or tall one box is when a use gives it the sm step of the extent scale, with boxwidth or boxheight.",
+    "default": "4rem"
+  },
+  "--extent-md": {
+    "purpose": "How wide or tall one box is when a use gives it the md step of the extent scale, with boxwidth or boxheight.",
+    "default": "8rem"
+  },
+  "--extent-lg": {
+    "purpose": "How wide or tall one box is when a use gives it the lg step of the extent scale, with boxwidth or boxheight.",
+    "default": "12rem"
+  },
+  "--extent-xl": {
+    "purpose": "How wide or tall one box is when a use gives it the xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "16rem"
+  },
+  "--extent-2xl": {
+    "purpose": "How wide or tall one box is when a use gives it the 2xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "20rem"
+  },
+  "--extent-3xl": {
+    "purpose": "How wide or tall one box is when a use gives it the 3xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "24rem"
+  },
+  "--extent-4xl": {
+    "purpose": "How wide or tall one box is when a use gives it the 4xl step of the extent scale, with boxwidth or boxheight.",
+    "default": "32rem"
+  },
+  "--extent-full": {
+    "purpose": "How wide or tall one box is when a use gives it the full step of the extent scale, with boxwidth or boxheight.",
+    "default": "100%"
+  },
+  "--focus-ring-width": {
+    "purpose": "How thick the ring round what has the keyboard focus is, such as 3px. Never under 2px (IR558). Left unset, it is --tier-border-width.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "16px",
+    "step": "0.5px"
+  },
+  "--focus-ring-color": {
+    "purpose": "The colour of the focus ring. At least 3 against the page, a raised and an overlay surface and a field (IR559). Left unset, it is the text colour, or the words of the dark area the control is in.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--focus-ring-softness": {
+    "purpose": "How much of the surface behind shows in the focus ring, from 0% to 100%, for a softer ring. The softened ring is still at least 3 against every surface (IR559). Left unset, the ring is solid.",
+    "default": "initial",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-info": {
+    "purpose": "The fill of the info wash, a pale tint of the info tone (the muted colour). Words on it use --wash-info-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-muted) 8%, var(--color-surface))"
+  },
+  "--wash-info-text": {
+    "purpose": "The words on the info wash. At least 4.5 against --wash-info.",
+    "default": "color-mix(in srgb, var(--color-muted) 35%, var(--color-text))"
+  },
+  "--wash-pale": {
+    "purpose": "The fill of the pale wash, a pale tint of the action colour, pale. Words on it use --wash-pale-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-action) 8%, var(--color-surface))"
+  },
+  "--wash-pale-text": {
+    "purpose": "The words on the pale wash. At least 4.5 against --wash-pale.",
+    "default": "color-mix(in srgb, var(--color-action) 35%, var(--color-text))"
+  },
+  "--wash-data-1": {
+    "purpose": "The fill of the data-1 wash, a pale tint of data colour 1. Words on it use --wash-data-1-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-1) 10%, var(--color-surface))"
+  },
+  "--wash-data-1-text": {
+    "purpose": "The words on the data-1 wash. At least 4.5 against --wash-data-1.",
+    "default": "color-mix(in srgb, var(--data-1) 35%, var(--color-text))"
+  },
+  "--wash-data-2": {
+    "purpose": "The fill of the data-2 wash, a pale tint of data colour 2. Words on it use --wash-data-2-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-2) 10%, var(--color-surface))"
+  },
+  "--wash-data-2-text": {
+    "purpose": "The words on the data-2 wash. At least 4.5 against --wash-data-2.",
+    "default": "color-mix(in srgb, var(--data-2) 35%, var(--color-text))"
+  },
+  "--wash-data-3": {
+    "purpose": "The fill of the data-3 wash, a pale tint of data colour 3. Words on it use --wash-data-3-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-3) 10%, var(--color-surface))"
+  },
+  "--wash-data-3-text": {
+    "purpose": "The words on the data-3 wash. At least 4.5 against --wash-data-3.",
+    "default": "color-mix(in srgb, var(--data-3) 35%, var(--color-text))"
+  },
+  "--wash-data-4": {
+    "purpose": "The fill of the data-4 wash, a pale tint of data colour 4. Words on it use --wash-data-4-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-4) 10%, var(--color-surface))"
+  },
+  "--wash-data-4-text": {
+    "purpose": "The words on the data-4 wash. At least 4.5 against --wash-data-4.",
+    "default": "color-mix(in srgb, var(--data-4) 35%, var(--color-text))"
+  },
+  "--wash-data-5": {
+    "purpose": "The fill of the data-5 wash, a pale tint of data colour 5. Words on it use --wash-data-5-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-5) 10%, var(--color-surface))"
+  },
+  "--wash-data-5-text": {
+    "purpose": "The words on the data-5 wash. At least 4.5 against --wash-data-5.",
+    "default": "color-mix(in srgb, var(--data-5) 35%, var(--color-text))"
+  },
+  "--wash-data-6": {
+    "purpose": "The fill of the data-6 wash, a pale tint of data colour 6. Words on it use --wash-data-6-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-6) 10%, var(--color-surface))"
+  },
+  "--wash-data-6-text": {
+    "purpose": "The words on the data-6 wash. At least 4.5 against --wash-data-6.",
+    "default": "color-mix(in srgb, var(--data-6) 35%, var(--color-text))"
+  },
+  "--wash-data-7": {
+    "purpose": "The fill of the data-7 wash, a pale tint of data colour 7. Words on it use --wash-data-7-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-7) 10%, var(--color-surface))"
+  },
+  "--wash-data-7-text": {
+    "purpose": "The words on the data-7 wash. At least 4.5 against --wash-data-7.",
+    "default": "color-mix(in srgb, var(--data-7) 35%, var(--color-text))"
+  },
+  "--wash-data-8": {
+    "purpose": "The fill of the data-8 wash, a pale tint of data colour 8. Words on it use --wash-data-8-text, at least 4.5 against it.",
+    "default": "color-mix(in srgb, var(--data-8) 10%, var(--color-surface))"
+  },
+  "--wash-data-8-text": {
+    "purpose": "The words on the data-8 wash. At least 4.5 against --wash-data-8.",
+    "default": "color-mix(in srgb, var(--data-8) 35%, var(--color-text))"
+  },
+  "--wash-info-edge": {
+    "purpose": "The edge that matches the info wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--wash-pale-edge": {
+    "purpose": "The edge that matches the pale wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-action)",
+    "kind": "colour"
+  },
+  "--wash-success-edge": {
+    "purpose": "The edge that matches the success wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-success)",
+    "kind": "colour"
+  },
+  "--wash-warning-edge": {
+    "purpose": "The edge that matches the warning wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-warning)",
+    "kind": "colour"
+  },
+  "--wash-danger-edge": {
+    "purpose": "The edge that matches the danger wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-danger)",
+    "kind": "colour"
+  },
+  "--wash-data-1-edge": {
+    "purpose": "The edge that matches the data-1 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-1)",
+    "kind": "colour"
+  },
+  "--wash-data-2-edge": {
+    "purpose": "The edge that matches the data-2 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-2)",
+    "kind": "colour"
+  },
+  "--wash-data-3-edge": {
+    "purpose": "The edge that matches the data-3 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-3)",
+    "kind": "colour"
+  },
+  "--wash-data-4-edge": {
+    "purpose": "The edge that matches the data-4 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-4)",
+    "kind": "colour"
+  },
+  "--wash-data-5-edge": {
+    "purpose": "The edge that matches the data-5 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-5)",
+    "kind": "colour"
+  },
+  "--wash-data-6-edge": {
+    "purpose": "The edge that matches the data-6 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-6)",
+    "kind": "colour"
+  },
+  "--wash-data-7-edge": {
+    "purpose": "The edge that matches the data-7 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-7)",
+    "kind": "colour"
+  },
+  "--wash-data-8-edge": {
+    "purpose": "The edge that matches the data-8 wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--data-8)",
+    "kind": "colour"
   }
 }

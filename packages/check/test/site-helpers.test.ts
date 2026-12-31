@@ -320,7 +320,7 @@ describe('IR661 a private value cannot reach the address by way of a helper', ()
 
   test('every operation that takes the name of a field is known to the rule', () => {
     const naming = Object.entries(SAMPLE.helpers).filter(([, helper]) => /name of the field|"format":"field-of-value"/.test(JSON.stringify(helper.takes ?? {}))).map(([name]) => name);
-    expect(naming.sort()).toEqual(['at', 'grouped', 'sorted', 'total', 'values', 'where', 'with-field']);
+    expect(naming.sort()).toEqual(['at', 'average', 'grouped', 'least', 'most', 'sorted', 'total', 'values', 'where', 'with-field']);
     expect(Object.keys(HELPERS)).toEqual(expect.arrayContaining(naming));
   });
 

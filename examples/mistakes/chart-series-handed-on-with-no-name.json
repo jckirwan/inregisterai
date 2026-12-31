@@ -1,0 +1,177 @@
+{
+  "story": "An AI tool gave two series to a block that draws them, and named one. The block hands the list on, so the plot inside it had a line with no name.",
+  "entries": [
+    {
+      "name": "two-line-chart",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Two series of figures on one chart, with room for a name for each.",
+      "aliases": [
+        "paired-lines"
+      ],
+      "props": {
+        "properties": {
+          "rows": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "values": {}
+            },
+            "description": "The figures."
+          },
+          "series": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "value": {
+                  "type": "string",
+                  "description": "The field that holds the figure."
+                }
+              },
+              "required": [
+                "value"
+              ]
+            },
+            "description": "What is drawn."
+          }
+        },
+        "required": [
+          "rows",
+          "series"
+        ]
+      },
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "What the chart shows."
+        },
+        "first": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "The name of the first series."
+        },
+        "second": {
+          "shape": "plain",
+          "required": false,
+          "purpose": "The name of the second series."
+        }
+      },
+      "composition": [
+        {
+          "use": "plot",
+          "props": {
+            "rows": {
+              "$bind": "props.rows"
+            },
+            "series": {
+              "$bind": "props.series"
+            }
+          },
+          "text": {
+            "label": {
+              "$bind": "text.title"
+            },
+            "nameone": {
+              "$bind": "text.first"
+            },
+            "nametwo": {
+              "$bind": "text.second"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "handed-on-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/handed-on-page",
+      "purpose": "Shows sales and costs.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$word": "plans.choose"
+                  }
+                }
+              },
+              {
+                "use": "two-line-chart",
+                "props": {
+                  "rows": {
+                    "$bind": "content.rows"
+                  },
+                  "series": [
+                    {
+                      "value": "sales"
+                    },
+                    {
+                      "value": "costs"
+                    }
+                  ]
+                },
+                "text": {
+                  "title": {
+                    "$word": "plans.choose"
+                  },
+                  "first": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "content": {
+        "key": "handed-on-page",
+        "shape": {
+          "rows": [
+            {
+              "sales": "number",
+              "costs": "number"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "content": {
+    "handed-on-page": {
+      "en": {
+        "rows": [
+          {
+            "sales": 3,
+            "costs": 2
+          }
+        ]
+      },
+      "es": {
+        "rows": [
+          {
+            "sales": 3,
+            "costs": 2
+          }
+        ]
+      },
+      "fr": {
+        "rows": [
+          {
+            "sales": 3,
+            "costs": 2
+          }
+        ]
+      }
+    }
+  }
+}

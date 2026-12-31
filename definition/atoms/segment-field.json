@@ -1,0 +1,110 @@
+{
+  "name": "segment-field",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A date, a time, or both, typed part by part in the brand's own look, with one edge round them, or a start and an end in one edge. Use date-field or time-field first: they are the browser's own, with a phone's own picker. Use this one where the parts must be in the page's language and region whatever the browser is set to, where seconds or a range are typed, or where the brand must draw the parts. It sends the value as date-field does, so required, min and max work in a form.",
+  "aliases": [
+    "segmented-input",
+    "date-input-group",
+    "date-segments",
+    "time-segments",
+    "date-time-field",
+    "datetime-input",
+    "date-range-field",
+    "time-range-field"
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/segment-field.ts" },
+  "control": "input",
+  "alsoMakes": {
+    "span": "Each part of the date or time is a spin button of its own, with its name from the language, since no control of the browser's draws them apart."
+  },
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": {
+      "type": "string",
+      "description": "A date such as 2026-12-07, a time such as 09:30, or both as 2026-12-07T09:30."
+    },
+    "holds?": {
+      "enum": ["date", "time", "date-time"],
+      "description": "What is typed: a date, the default, a time, or a date with a time."
+    },
+    "range?": { "type": "boolean", "description": "A start and an end in one edge." },
+    "end?": { "type": "string", "description": "The end of a range, written as value is." },
+    "endname?": { "type": "string", "description": "The name the end of a range is sent under." },
+    "order?": {
+      "enum": ["dmy", "mdy", "ymd"],
+      "description": "The order of a date's parts. Left out, as the page's language and region write it."
+    },
+    "hourcycle?": {
+      "enum": ["12", "24"],
+      "description": "A 12 hour clock with a part for before and after noon, or 24 hours. Left out, the page's region decides."
+    },
+    "seconds?": { "type": "boolean", "description": "The time has a part for seconds." },
+    "step?": {
+      "enum": ["1", "5", "10", "15", "30"],
+      "description": "How far Up and Down move the minutes. Any minute can still be typed."
+    },
+    "min?": { "type": "string", "description": "The least value, written as value is." },
+    "max?": { "type": "string", "description": "The greatest value, written as value is." },
+    "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    },
+    "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
+    "tap?": "scale:tap",
+    "maxwidth?": "scale:maxwidth",
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "The field takes its whole maxwidth step in a row too, such as a 250px filter beside a button. Without it a field in a row is only as wide as what it holds, and maxwidth is only the most it may be. It still gets narrower where the row does."
+    },
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
+    },
+    "size?": "scale:size per screen"
+  },
+  "together": [
+    {
+      "if": "fullwidth",
+      "needs": "maxwidth",
+      "why": "It says the field takes its whole step, so with no step there is nothing to take. A field with no step already fills a stack."
+    },
+    { "if": "end", "needs": "range", "why": "Only a range has an end." },
+    { "if": "endname", "needs": "range", "why": "Only a range has an end." },
+    { "if": "range", "needs": "startlabel", "why": "A screen reader must hear which end a part is in." },
+    { "if": "range", "needs": "endlabel", "why": "A screen reader must hear which end a part is in." },
+    { "if": "order", "refuses": { "holds": "time" }, "why": "A time has no date to order." },
+    { "if": "seconds", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has seconds." },
+    { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
+    { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." }
+  ],
+  "events": { "change": { "value": "string", "end": "string" } },
+  "text": {
+    "emptylabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for a part with nothing in it, such as \"Empty\"."
+    },
+    "startlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The name of the first end of a range, such as \"Start\". Needed with range."
+    },
+    "endlabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The name of the last end of a range, such as \"End\". Needed with range."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  },
+  "print": "hidden"
+}

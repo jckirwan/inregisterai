@@ -157,9 +157,30 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0158](0158-a-call-may-send-files.md) | Accepted, #399, built: a writing call may take a `file` (IR690), sent as a form, handed to a connector apart from the input, and through the gateway for a visitor with a session, within limits | State: API, the gateway |
 | [0159](0159-the-gateway-may-hold-a-calls-stream.md) | Accepted, #399, built: the site's gateway may hold a stream for a call whose token it adds, for as long as the session lasts, within limits | State: API, the gateway |
 | [0164](0164-regions-register-through-the-door.md) | Accepted, #485, built as proposed: `regions` and `defaultRegion` register through the door as languages do, the reader's region wins, and an atom that writes a value reads the page's region | Content, language and region: the content registry |
-| [0165](0165-the-whole-list-of-behaviours.md) | Accepted, #489, built: the closed list of 88 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
+| [0165](0165-the-whole-list-of-behaviours.md) | Accepted, #489, built: the closed list of 90 behaviours, each with where it lives or why it is left out, and the twenty that were missing | Components: behaviours |
 | [0166](0166-parity-is-measured-in-the-repository.md) | Accepted, #510, built as proposed: `bun run parity` measures every recipe's figures again in CI, with the libraries fetched when it runs and each fetched file pinned by its hash | Components: recipes |
 | [0170](0170-an-editor-draws-the-blocks-it-saves.md) | Accepted, #520, built: a block editor's browser draws the blocks of a post it saves, with the one drawer in a worker. The HTML is a copy of the values. A site shows it only from someone who may put any HTML on it already, and checks it against the values behind that. The service of 0149 stays for posts made without an editor | Components: block registry, the page drawer |
+| [0171](0171-a-field-may-shape-what-is-typed.md) | Proposed: a field may shape what is typed, and sends the plain value | Components |
+| [0172](0172-every-field-may-hold-things-in-its-edge-and-a-set-has-one-error.md) | Proposed: every field may hold things in its edge and name itself, and a set of fields has one error | Components |
+| [0173](0173-a-button-or-switch-may-be-put-into-waiting-from-outside.md) | Proposed: a button, switch or download link may be put into waiting from outside | State |
+| [0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md) | Proposed: controls do their form duties, share a track, take a size and say more than they show | Components |
+| [0175](0175-lists-take-several-choices-and-a-tree-keeps-them.md) | Proposed: lists take several choices, and a tree keeps what is chosen | Components |
+| [0176](0176-what-menus-toolbars-and-floating-panels-take.md) | Proposed: what menus, toolbars and floating panels take | Components |
+| [0177](0177-an-overlay-may-open-by-itself.md) | Proposed: an overlay may open by itself | Components |
+| [0178](0178-helpers-for-sums-and-plain-days.md) | Proposed: helpers for sums and for plain days | State |
+| [0179](0179-a-fuller-calendar-and-a-field-of-parts.md) | Proposed: a fuller calendar, and a date and time typed in parts | Components |
+| [0180](0180-one-plot-atom-draws-charts-from-numbers.md) | Proposed: one plot atom draws charts from numbers | Components |
+| [0181](0181-a-ring-look-and-slices-of-a-whole.md) | Proposed: progress and meter take a ring look, and a plot draws slices | Components |
+| [0182](0182-a-schedule-atom-for-events-by-the-hour.md) | Proposed: a schedule atom for events by the hour | Components |
+| [0183](0183-notices-and-a-hugging-bar-may-stand-at-any-named-place.md) | Proposed: notices and a hugging bar may stand at any named place | Components |
+| [0184](0184-sizes-windows-tabs-and-rings-by-named-steps.md) | Proposed: one box's size, a tint, a window's place, a set of tabs and the focus ring are named steps | UI config and brand |
+| [0185](0185-resize-panes-and-table-columns.md) | Proposed: panes and table columns are resized by the same behaviour | Components |
+| [0186](0186-tables-disclosures-and-file-lists.md) | Proposed: tables span and open rows, a disclosure can head its part, and chosen files are listed | Components |
+| [0187](0187-notes-are-a-list-in-state-that-any-part-changes.md) | Proposed: notes are a list in state that any part changes | State |
+| [0188](0188-a-sites-own-block-may-sit-close-to-another.md) | Proposed: a site's own block may sit close to another | Components |
+| [0189](0189-a-registry-serves-the-wordpress-files.md) | Proposed: a registry serves the WordPress files | State |
+| [0190](0190-the-check-and-the-generator-run-in-a-browser.md) | Proposed: the check and the generator run in a browser | Components |
+| [0191](0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md) | Proposed: what a page is not given, and how long a path may be | Components, the door |
 
 ## Status
 

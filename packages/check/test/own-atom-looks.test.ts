@@ -6,12 +6,12 @@ import type { Mutable } from './helpers.ts';
 
 setDefaultTimeout(WHOLE_CHECK_LIMIT);
 
-/** Registers a site's own coded atom called "chart", its card and its web code, the way a company would. */
+/** Registers a site's own coded atom called "company-chart", its card and its web code, the way a company would. */
 function chart(body: string): ReturnType<typeof checkWith> {
   return checkWith(definition => {
-    const card: BlockCard = { name: 'chart', level: 'atom', kind: 'coded', purpose: 'A chart registered by a test.', targets: { web: 'chart.ts' }, control: 'div', file: '../company/chart.json' } as BlockCard;
-    (definition as Mutable<Definition>).entries['chart'] = structuredClone(card) as Mutable<BlockCard>;
-    (definition as Mutable<Definition>).sources['chart'] = { web: `import { IrBlock } from '@inregister/web/block';\nexport class IrChart extends IrBlock {\n  protected override update(): void {\n    const box = this.inner('div');\n${body}\n  }\n}\n` };
+    const card: BlockCard = { name: 'company-chart', level: 'atom', kind: 'coded', purpose: 'A chart registered by a test.', targets: { web: 'chart.ts' }, control: 'div', file: '../company/chart.json' } as BlockCard;
+    (definition as Mutable<Definition>).entries['company-chart'] = structuredClone(card) as Mutable<BlockCard>;
+    (definition as Mutable<Definition>).sources['company-chart'] = { web: `import { IrBlock } from '@inregister/web/block';\nexport class IrCompanyChart extends IrBlock {\n  protected override update(): void {\n    const box = this.inner('div');\n${body}\n  }\n}\n` };
   });
 }
 
@@ -21,7 +21,7 @@ describe("a site's own atom takes its looks from brand settings (IR716, #295)", 
     expect(codes(problems)).toEqual(['IR716']);
     const [one] = problems;
     expect(one?.severity).toBe('warning');
-    expect(one?.message).toBe('The web code for "chart" types looks in: ir:h-[0.75rem], ir:rounded-[2px], ir:w-[12rem], ir:text-[1.75rem], ir:tracking-[0.14em]. A brand cannot change them.');
+    expect(one?.message).toBe('The web code for "company-chart" types looks in: ir:h-[0.75rem], ir:rounded-[2px], ir:w-[12rem], ir:text-[1.75rem], ir:tracking-[0.14em]. A brand cannot change them.');
     expect(one?.where).toBe('../company/chart.json: targets.web');
     for (const named of ['ir:h-ir-3', 'ir:rounded-ir-control', 'ir:text-ir-size-heading', 'ir:tracking-wide']) expect(one?.fix).toContain(named);
   });
@@ -48,7 +48,7 @@ describe("a site's own atom writes only classes a stylesheet makes (IR717, #295)
     const problems = chart(`    box.className = 'ir:flex overflow-visible';\n    box.classList.add('md:grid', 'ir-tone-muted');`);
     expect(codes(problems)).toEqual(['IR717']);
     expect(problems[0]?.severity).toBe('warning');
-    expect(problems[0]?.message).toBe('The web code for "chart" writes the classes overflow-visible, md:grid, which no stylesheet makes: a registered atom\'s classes are built with the product\'s stylesheet, where every utility starts with ir:.');
+    expect(problems[0]?.message).toBe('The web code for "company-chart" writes the classes overflow-visible, md:grid, which no stylesheet makes: a registered atom\'s classes are built with the product\'s stylesheet, where every utility starts with ir:.');
     expect(problems[0]?.fix).toBe('Write ir:overflow-visible, ir:md:grid.');
   });
 

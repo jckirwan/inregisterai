@@ -286,7 +286,7 @@ export function valuesHashCases(): object {
 /** What a site signs before it keeps HTML, and what must not pass for it (0170). Each case is checked with `key`, against the `signature` it has. */
 export function signatureCases(): object {
   const key = 'a key for tests only';
-  const kept = { site: 1, post: 7, block: 'post-7-1', sender: 'user:3', hash: valuesHash({ ...card, id: 'post-7-1', language: 'en' }), release: '0.23.0', pieces: { 'words:en': '0f1e2d3c4b5a6978', atoms: 'a1b2c3d4e5f60718', 'block:plan-card': '5f0c1d2e3b4a5968' } as Readonly<Record<string, string>>, html: '<div data-ir-block="post-7-1">Zwei Pl\u00e4tze &amp; "more"\nSolo</div>' };
+  const kept = { site: 1, post: 7, block: 'post-7-1', sender: 'user:3', hash: valuesHash({ ...card, id: 'post-7-1', language: 'en' }), release: '0.24.0', pieces: { 'words:en': '0f1e2d3c4b5a6978', atoms: 'a1b2c3d4e5f60718', 'block:plan-card': '5f0c1d2e3b4a5968' } as Readonly<Record<string, string>>, html: '<div data-ir-block="post-7-1">Zwei Pl\u00e4tze &amp; "more"\nSolo</div>' };
   type Kept = typeof kept;
   /** In the order of their characters, so whoever writes them gets one text. */
   const listed = (pieces: Kept['pieces']): string => Object.entries(pieces).sort(([one], [two]) => (one < two ? -1 : 1)).map(([name, piece]) => `${name}=${piece}`).join(',');
@@ -301,7 +301,7 @@ export function signatureCases(): object {
     { name: 'the service in place of a person', ...service, signature: good, passes: false },
     { name: 'other HTML', ...kept, html: `${kept.html} `, signature: good, passes: false },
     { name: 'the hash of other values', ...kept, hash: valuesHash({ ...form, language: 'en' }), signature: good, passes: false },
-    { name: 'another release, so that old HTML looks new', ...kept, release: '0.24.0', signature: good, passes: false },
+    { name: 'another release, so that old HTML looks new', ...kept, release: '0.1.0', signature: good, passes: false },
     { name: 'another hash for a piece, so that old HTML looks new', ...kept, pieces: { ...kept.pieces, atoms: '0000000000000000' }, signature: good, passes: false },
     { name: 'a piece left out', ...kept, pieces: { atoms: kept.pieces['atoms'] as string }, signature: good, passes: false },
     { name: 'the pieces in another order, which are the same', ...kept, pieces: Object.fromEntries(Object.entries(kept.pieces).reverse()), signature: good, passes: true },
@@ -322,7 +322,7 @@ export function signatureCases(): object {
     ...(['html', 'hash', 'release', 'sender', 'signature', 'pieces'] as const).map(field => ({ name: `no ${field}`, kept: Object.fromEntries(Object.entries(stored).filter(([name]) => name !== field)) as unknown })),
     ...wrong.map(([what, value]) => ({ name: `${what} for the hash of a piece`, kept: { ...stored, pieces: { ...stored.pieces, atoms: value } } as unknown })),
     ...wrong.map(([what, value]) => ({ name: `${what} for all that was kept`, kept: value })),
-    { name: 'a line in the release, so that one part runs into the next', kept: { ...stored, release: '0.23.0\natoms=1' } as unknown },
+    { name: 'a line in the release, so that one part runs into the next', kept: { ...stored, release: '0.24.0\natoms=1' } as unknown },
     { name: 'the name of a piece with a comma in it', kept: { ...stored, pieces: { 'atoms=1,library': 'a1' } } as unknown },
   ].map(one => ({ ...one, site, post, block, passes: false }));
   return { note: 'Written by `bun run saved-html` (0170). Do not edit.', key, broken, cases: cases.map(({ name, ...one }) => ({ name, ...one, text: textOf(one) })) };

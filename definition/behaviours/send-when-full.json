@@ -1,0 +1,17 @@
+{
+  "name": "send-when-full",
+  "kind": "behaviour",
+  "purpose": "Sends the form as soon as one field holds every character it takes, such as a six digit one-time code, with no press. The words that say it will are required and read with the field, so nobody is taken by surprise. Keep a button that submits beside it.",
+  "aliases": ["auto-submit", "submit-when-complete", "one-time-code"],
+  "targets": { "web": "../../packages/web/src/behaviours/send-when-full.ts" },
+  "attachesTo": ["form"],
+  "reads": {
+    "field": { "type": "handle", "required": true, "description": "The field, as @handle.name. It needs a maxlength, the number of characters that completes it." },
+    "notice": { "type": "handle", "required": true, "description": "The words that say the form is sent when the field is full, such as a field-hint, as @handle.name." }
+  },
+  "wcag": [
+    { "criterion": "3.2.2", "name": "On Input", "how": "The form sends by itself only where the words read with the field say beforehand that it will." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Typing or pasting the last character sends it, and a button sends it too." },
+    { "criterion": "3.3.1", "name": "Error Identification", "how": "The form checks its fields before it sends, and says what does not fit." }
+  ]
+}

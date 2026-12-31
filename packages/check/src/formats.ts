@@ -1,9 +1,12 @@
-import { childLists, FORMATS, isBind, isPage, parseResponsive } from '@inregister/definition';
+import { childLists, FORMATS, isBind, isPage, ownValue, parseResponsive } from '@inregister/definition';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { isSitePath } from '@inregister/definition/address';
-import { error, quoteList } from './problem.ts';
+import { error, problemList, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { feedsFor } from './feeds.ts';
+import { valuesAt } from './pictures.ts';
 import { changedBy, changingSettings } from './setters.ts';
+import { walkCard } from './walk.ts';
 import type { Card, Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
 
@@ -16,6 +19,7 @@ import { closestIn } from './lookup.ts';
  * IR122 a setting with the format "columns" is given a count of columns that cannot be read
  * IR137 a setting with the format "path" is given something that is not a path on this site
  * IR176 a setting with the format "column-steps" has a word that is not a step of the column scale, such as a bare number
+ * IR236 a mark of a slider stands off its line: under `min` or over `max`
  * IR181 a setting with the format "changing" is typed in, or bound to a value nothing on its card or page sets
  * IR124 a count of columns follows a named container that no page or composite names
  *
@@ -150,6 +154,18 @@ export function checkLiteralFormat(visit: Visit, used: Card, name: string, value
   if (problem !== undefined) out.push(problem);
 }
 
+/** IR236: every mark of a slider is a place on its line. Only numbers typed into the node are known before the page is drawn. */
+export function checkMarks(visit: Visit, used: Card, out: Problem[]): void {
+  const marks = used.name === 'slider' ? visit.node.props?.['marks'] : undefined;
+  if (!Array.isArray(marks)) return;
+  const [min, max] = [visit.node.props?.['min'] ?? 0, visit.node.props?.['max'] ?? 100];
+  marks.forEach((mark, index) => {
+    const value = (mark as { value?: unknown } | null)?.value;
+    if (typeof value !== 'number' || ((typeof min !== 'number' || value >= min) && (typeof max !== 'number' || value <= max))) return;
+    out.push(error('IR236', `"${visit.card.name}" puts a mark at ${value} on a slider from ${String(min)} to ${String(max)}.`, `${visit.where}.props.marks[${index}]`, 'Put each mark between min and max, or widen them.'));
+  });
+}
+
 /**
  * A setting a person changes by using the block, such as the month a grid of days shows, must be bound to a value something
  * on the card sets. Typed in, read from content, or kept in a value nothing sets, the block looks whole and its way to change
@@ -160,8 +176,10 @@ export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
     const value = visit.node.props?.[name];
     if (value === undefined) continue;
     const path = isBind(value) ? value.$bind : '';
-    if (path.startsWith('props.')) continue;
-    const kept = /^(?:local|state)\./.test(path);
+    // A loop's name is read first, so `props`, `local` or `state` under one is the list's item.
+    const looped = Object.hasOwn(visit.scope.loops, path.split('.')[0] ?? '');
+    if (!looped && path.startsWith('props.')) continue;
+    const kept = !looped && /^(?:local|state)\./.test(path);
     if (kept && changes(changedBy(visit.definition, visit.card), path)) continue;
     const set = path.startsWith('state.') ? `Run an action that sets "${path.slice('state.'.length)}"` : `Set "${path}"`;
     out.push(
@@ -181,6 +199,31 @@ export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
 function changes(changed: ReadonlySet<string>, path: string): boolean {
   const parts = path.split('.');
   return parts.some((_, index) => index > 0 && changed.has(parts.slice(0, index + 1).join('.')));
+}
+
+/**
+ * IR122 and IR124 where a card takes a count of columns as plain words and hands them to a setting that reads columns: the
+ * words are written at the use of the card, so they are read there.
+ */
+export function checkHandedColumns(definition: Definition): Problem[] {
+  const out = problemList();
+  const feedsOf = feedsFor(definition, (block, name) => ownValue(block.props?.properties, name)?.format === 'columns', out);
+  for (const card of Object.values(definition.entries)) {
+    walkCard(definition, card, visit => {
+      const used = visit.node.use === undefined ? undefined : ownValue(definition.entries, visit.node.use);
+      if (used === undefined || isPage(used)) return;
+      for (const feed of feedsOf(used)) {
+        const [name = '', ...rest] = feed.path;
+        const wanted = ownValue(used.props?.properties, name);
+        // A card setting with the format of its own is read with the card's own settings.
+        if (wanted === undefined || (rest.length === 0 && wanted.format === 'columns')) continue;
+        for (const found of valuesAt(ownValue(visit.node.props, name), rest)) {
+          checkLiteralFormat(visit, used, name, found.value, { type: 'string', format: 'columns' }, out);
+        }
+      }
+    });
+  }
+  return out;
 }
 
 /** Checks that every format on a card's own settings is one the check knows, and sits on a string. */

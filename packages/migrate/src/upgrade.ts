@@ -189,6 +189,12 @@ function renameUses(file: string, card: JsonObject, own: ReadonlySet<string>, li
         }
         left.push(`${file}: an image with fullsize, opens or newwindowlabel. The image no longer draws a link. ${fits ? 'Register the linked-image recipe and use it with the same settings' : 'Use the linked-image recipe for a registered picture, or put the image inside an outside-link whose href is the picture\'s file'}, as the check's fix for IR105 says.`);
       }
+      // A tag with a tone and no fill never drew its wash, and the two are now refused together (0184).
+      if (name === 'tag' && !own.has(name) && use['tone'] !== undefined && use['wash'] !== undefined && use['fill'] === undefined && use['removelabel'] === undefined && use['on remove'] === undefined && use['tap'] === undefined) {
+        const { wash: _wash, ...rest } = use;
+        done.push(`${file}: a tag with a tone no longer takes wash, which it never drew`);
+        return { tag: walkUse(rest) };
+      }
       if (name === 'tag' && (use['removelabel'] !== undefined || use['on remove'] !== undefined || use['tap'] !== undefined)) left.push(`${file}: a tag with a remove button. The tag no longer draws one. Register the removable-tag recipe and use it, with "label", "removelabel" and "on remove".`);
     }
     return walkUse(value);

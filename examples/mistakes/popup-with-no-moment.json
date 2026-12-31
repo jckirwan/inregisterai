@@ -1,0 +1,61 @@
+{
+  "story": "An AI tool left out when the popup should open, so it never would.",
+  "entries": [
+    {
+      "name": "never-popup",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A window that opens by itself.",
+      "text": {
+        "title": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "Its name."
+        },
+        "close": {
+          "shape": "plain",
+          "required": true,
+          "purpose": "The close button."
+        }
+      },
+      "composition": [
+        {
+          "overlay": {
+            "handle": "window",
+            "label": "@text.title",
+            "behaviours": [
+              {
+                "open-by-itself": {
+                  "days": 7
+                }
+              },
+              {
+                "dismiss": {
+                  "active": "@open.window"
+                }
+              },
+              {
+                "trap-focus": {
+                  "active": "@open.window"
+                }
+              }
+            ],
+            "on due": {
+              "open": "window"
+            },
+            "body": [
+              {
+                "button": {
+                  "label": "@text.close",
+                  "on press": {
+                    "close": "window"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

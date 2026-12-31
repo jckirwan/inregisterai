@@ -2,10 +2,28 @@
   "name": "option",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One choice inside a select, a list of suggestions or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a combobox it is a row: the words typed so far are drawn heavier, and the chosen one has a tick.",
+  "purpose": "One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice.",
+  "aliases": ["list-option", "disabled-option", "two-line-option"],
   "targets": { "web": "../../packages/web/src/blocks/option.ts" },
   "control": "self",
-  "props": { "value": { "type": "string", "description": "What is sent when this choice is picked." } },
-  "text": { "label": { "shape": "plain", "required": true, "purpose": "What the choice says." } },
+  "props": {
+    "value": { "type": "string", "description": "What is sent when this choice is picked." },
+    "icon?": "string:icon",
+    "size?": "scale:size",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words."
+    }
+  },
+  "together": [{ "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled choice." }],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the choice says." },
+    "description": { "shape": "plain", "required": false, "purpose": "A second, quieter line under the words." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the choice cannot be picked. Needed with disabled."
+    }
+  },
   "print": "hidden"
 }

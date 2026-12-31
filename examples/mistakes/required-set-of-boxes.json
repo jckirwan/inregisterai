@@ -1,0 +1,76 @@
+{
+  "story": "An AI tool marked a set of checkboxes as required, which the set cannot require.",
+  "entries": [
+    {
+      "name": "choices-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/choices-page",
+      "purpose": "Asks a person a few things.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 2
+                },
+                "text": {
+                  "text": {
+                    "$bind": "content.title"
+                  }
+                }
+              },
+              {
+                "use": "field-group",
+                "props": {
+                  "required": true
+                },
+                "text": {
+                  "legend": {
+                    "$word": "signup.submit"
+                  }
+                },
+                "slots": {
+                  "body": [
+                    {
+                      "use": "checkbox",
+                      "props": {
+                        "name": "news"
+                      },
+                      "text": {
+                        "label": {
+                          "$word": "signup.submit"
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

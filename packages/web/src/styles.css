@@ -277,6 +277,7 @@
   --ir-chosen-words: var(--chosen-text);
   --ir-chosen-fill: color-mix(in srgb, var(--chosen-text) 0%, var(--chosen-surface, var(--pick-surface)));
   --ir-was-color-text: var(--color-text);
+  --ir-was-focus-ring-color: var(--focus-ring-color);
   --ir-was-color-muted: var(--color-muted);
   --ir-was-color-secondary: var(--color-secondary);
   --ir-was-color-accent: var(--color-accent);
@@ -306,6 +307,8 @@
   --ir-was-pages-current-text: var(--pages-current-text);
   & > * {
     --color-text: var(--chosen-text, var(--ir-was-color-text));
+    /* The ring is held against the page's fills, not the card's, so on a filled card it takes the words' colour. */
+    --focus-ring-color: var(--chosen-text, var(--ir-was-focus-ring-color));
     --color-muted: var(--chosen-text, var(--ir-was-color-muted));
     --color-secondary: var(--chosen-text, var(--ir-was-color-secondary));
     --color-accent: var(--chosen-text, var(--ir-was-color-accent));
@@ -344,6 +347,8 @@
  * the atoms it holds, as a test holds them to.
  */
 @utility ir-area {
+  --focus-ring-color: initial;
+  --focus-ring-softness: initial;
   --color-surface: var(--ir-area-fill);
   --color-text: var(--ir-area-words);
   --color-action: var(--ir-area-words);
@@ -571,7 +576,7 @@
   table-layout: fixed;
   border-collapse: separate;
   border-spacing: 0 var(--rule-width);
-  inline-size: calc(7 * max(var(--tap-min), var(--field-height)));
+  inline-size: calc(7 * max(var(--tap-min), var(--day-size, var(--field-height))));
   max-inline-size: 100%;
   text-align: center;
   font-variant-numeric: tabular-nums;
@@ -582,10 +587,14 @@
     white-space: nowrap;
   }
   & td {
-    block-size: var(--tap-min);
+    block-size: max(var(--tap-min), var(--day-size, 0px));
     padding: 0;
     vertical-align: middle;
-    border-radius: var(--radius-control);
+    border-radius: var(--day-radius, var(--radius-control));
+  }
+  /* A weekend is tinted only where the grid asks for it. What is picked or under a pointer is drawn over the tint. */
+  & [data-ir-weekend] {
+    background-color: var(--day-weekend-surface, var(--highlight-surface));
   }
   & td[tabindex] {
     cursor: pointer;
@@ -597,6 +606,7 @@
     text-decoration: underline;
     text-decoration-thickness: calc(var(--rule-width) * 2);
     text-underline-offset: 0.25em;
+    box-shadow: inset 0 0 0 var(--tier-border-width) var(--day-today-line, #0000);
   }
   & td[data-ir-off='outside'] {
     color: var(--color-disabled);
@@ -607,21 +617,21 @@
     cursor: not-allowed;
   }
   & td[data-ir-pick] {
-    background-color: var(--highlight-surface);
+    background-color: var(--day-range-surface, var(--highlight-surface));
   }
   & td[data-ir-pick='between'] {
     border-radius: 0;
   }
   & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):not([data-ir-off]) {
-    background-color: var(--chosen-surface, var(--pick-surface));
-    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
+    background-color: var(--day-picked-surface, var(--chosen-surface, var(--pick-surface)));
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--day-picked-line, var(--chosen-line, var(--pick-line)));
     font-weight: var(--chosen-weight, 700);
     /* A day holds its number and no block, so the colour alone is enough. */
-    color: var(--chosen-text, var(--color-text));
+    color: var(--day-picked-text, var(--chosen-text, var(--color-text)));
   }
   & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):focus-visible {
-    outline-color: var(--chosen-text, var(--color-text));
-    outline-offset: calc(var(--tier-border-width) * -2 - 2px);
+    outline-color: currentColor;
+    outline-offset: calc(var(--ir-focus-width) * -2 - 2px);
   }
   /* Where the person's own colours replace the brand's, a shadow and a wash go, so the picked days take an edge. */
   @media (forced-colors: active) {
@@ -699,8 +709,8 @@
 /* The same ring as `ir-focus`, drawn inside the box, so a row in a scrolling list does not clip it. */
 @utility ir-focus-inset {
   &:focus-visible {
-    outline: var(--tier-border-width) solid var(--color-text);
-    outline-offset: calc(var(--tier-border-width) * -1);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: calc(var(--ir-focus-width) * -1);
   }
 }
 
@@ -717,7 +727,7 @@
     color: var(--ir-tab-words, var(--tab-selected-text));
   }
   &:focus-visible {
-    outline-color: var(--ir-tab-ring, var(--color-text));
+    outline-color: var(--ir-tab-ring, var(--ir-focus-colour));
   }
 }
 
@@ -743,8 +753,12 @@
 
 /* Keyboard focus stays visible in every brand. It is drawn in the brand's own text colour. */
 @utility ir-focus {
+  /* A checkbox, a radio or a switch marked wrong, alone or by its set's error (0172). The error's words say it too. Before the focus ring, which wins. */
+  &[aria-invalid="true"]:where([type="checkbox"], [type="radio"]) {
+    outline: var(--tier-border-width) solid var(--color-danger);
+  }
   &:focus-visible {
-    outline: var(--tier-border-width) solid var(--color-text);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: var(--space-1);
   }
 }
@@ -880,33 +894,45 @@
  * The arrow of a tip: a square turned a quarter, half of it hidden behind the note, in the note's own surface, so it points at the
  * part the note describes. The anchor-position behaviour says which side the note sits on and where the part's middle falls.
  * The brand's --tip-arrow-size is its width; 0 draws none. The note may not clip it, so it lets what it draws spill out.
+ * A panel asked to point at what opened it (0176) is given this class: its arrow is a space step wide, cut to the half that
+ * shows, with the panel's own surface and edge.
  */
 @utility ir-tip-arrow {
   overflow: visible;
   &::after {
+    --ir-arrow: var(--tip-arrow-size);
     content: "";
     position: absolute;
-    inline-size: var(--tip-arrow-size);
-    block-size: var(--tip-arrow-size);
+    inline-size: var(--ir-arrow);
+    block-size: var(--ir-arrow);
     background: var(--tip-surface);
     border-radius: calc(var(--radius-control) / 5);
     rotate: 45deg;
   }
+  &[data-ir-arrow]::after {
+    --ir-arrow: var(--space-3);
+    background: inherit;
+    border: inherit;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
   &[data-ir-side="above"]::after {
-    inset-block-end: calc(var(--tip-arrow-size) / -2);
-    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    rotate: 225deg;
+    inset-block-end: calc(var(--ir-arrow) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
   &[data-ir-side="below"]::after {
-    inset-block-start: calc(var(--tip-arrow-size) / -2);
-    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    inset-block-start: calc(var(--ir-arrow) / -2);
+    inset-inline-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
   &[data-ir-side="start"]::after {
-    inset-inline-end: calc(var(--tip-arrow-size) / -2);
-    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    rotate: 135deg;
+    inset-inline-end: calc(var(--ir-arrow) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
   &[data-ir-side="end"]::after {
-    inset-inline-start: calc(var(--tip-arrow-size) / -2);
-    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--tip-arrow-size) / 2);
+    rotate: -45deg;
+    inset-inline-start: calc(var(--ir-arrow) / -2);
+    inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
 }
 
@@ -1045,8 +1071,12 @@ ir-checkbox > .ir\:justify-between {
     padding: max(var(--ir-pick-room, var(--space-3)) - var(--tier-border-width) - 1px, 0px);
     font-weight: var(--chosen-weight, 700);
   }
+  /* A card's own input is not drawn, so the card's edge says it is wrong. */
+  &:has([aria-invalid="true"]) {
+    border-color: var(--color-danger);
+  }
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
-    outline: var(--tier-border-width) solid var(--color-text);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
   }
 }
@@ -1125,6 +1155,7 @@ ir-checkbox > .ir\:justify-between {
     }
     &::after {
       transition: translate var(--motion-quick) var(--motion-ease), background-color var(--motion-quick) var(--motion-ease), box-shadow var(--motion-quick) var(--motion-ease);
+      animation: var(--ir-spin, none);
     }
   }
 }
@@ -1146,15 +1177,15 @@ ir-checkbox > .ir\:justify-between {
   &::-webkit-slider-runnable-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: linear-gradient(to right, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+    background: var(--ir-paint, linear-gradient(var(--ir-way, to right), var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%)));
   }
-  &:dir(rtl)::-webkit-slider-runnable-track {
-    background: linear-gradient(to left, var(--ir-range, var(--color-action)) var(--ir-fill, 0%), var(--slider-rail) var(--ir-fill, 0%));
+  &:dir(rtl) {
+    --ir-way: to left;
   }
   &::-moz-range-track {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--slider-rail);
+    background: var(--ir-paint, var(--slider-rail));
   }
   &::-moz-range-progress {
     block-size: var(--slider-track);
@@ -1167,11 +1198,14 @@ ir-checkbox > .ir\:justify-between {
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
     margin-block-start: calc((var(--slider-track) - var(--slider-thumb)) / 2);
+    /* The default, said aloud: on one track (the one-track behaviour) the thumbs alone take the pointer. */
+    pointer-events: auto;
     border: max(1px, var(--slider-thumb-ring-width)) solid var(--slider-thumb-ring);
     border-radius: calc(var(--radius-control) * 99);
     background: var(--slider-thumb-surface);
   }
   &::-moz-range-thumb {
+    pointer-events: auto;
     box-sizing: border-box;
     inline-size: var(--slider-thumb);
     block-size: var(--slider-thumb);
@@ -1186,11 +1220,11 @@ ir-checkbox > .ir\:justify-between {
     background: var(--slider-thumb-hover);
   }
   &:focus-visible:not([data-ir-focus-quiet])::-webkit-slider-thumb {
-    outline: var(--tier-border-width) solid var(--color-text);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
   }
   &:focus-visible:not([data-ir-focus-quiet])::-moz-range-thumb {
-    outline: var(--tier-border-width) solid var(--color-text);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
   }
   &:disabled {
@@ -1219,11 +1253,11 @@ ir-checkbox > .ir\:justify-between {
   }
   &::-webkit-progress-value {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-bar, var(--color-action));
+    background: currentColor;
   }
   &::-moz-progress-bar {
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-bar, var(--color-action));
+    background: currentColor;
   }
   &::-webkit-meter-inner-element {
     display: block;
@@ -1239,7 +1273,7 @@ ir-checkbox > .ir\:justify-between {
   &::-webkit-meter-suboptimum-value {
     block-size: var(--meter-height);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--color-action);
+    background: currentColor;
   }
   &::-webkit-meter-even-less-good-value {
     block-size: var(--meter-height);
@@ -1247,7 +1281,7 @@ ir-checkbox > .ir\:justify-between {
     background: var(--color-danger);
   }
   &::-moz-meter-bar {
-    background: var(--color-action);
+    background: currentColor;
   }
   @media (prefers-reduced-motion: no-preference) {
     &::-webkit-progress-value,
@@ -1358,6 +1392,22 @@ ir-checkbox > .ir\:justify-between {
   inherits: false;
 }
 
+/*
+ * One box's size (0184) and a distance from an edge (0183). A step's class sets the variable on that element only, and the
+ * block reads it from its own style attribute, so a step costs no rule of its own here.
+ */
+@property --ir-offset {
+  syntax: '*';
+  inherits: false;
+}
+@property --ir-box-width {
+  syntax: '*';
+  inherits: false;
+}
+@property --ir-box-height {
+  syntax: '*';
+  inherits: false;
+}
 @property --ir-m {
   syntax: '<number>';
   inherits: true;
@@ -1643,6 +1693,91 @@ ir-card.ir\:bg-ir-chosen-surface {
 }
 
 /*
+ * The focus ring (0184): its width and colour, worked out where the ring is drawn: the focused element, or the label or field box
+ * that draws it for the control inside. Not on all that holds it, since what is inside takes both, so a press would then style
+ * the whole page again. Unset, it is the tier edge in the text colour.
+ */
+:is(:focus-visible, :is(label, [data-ir-field-box]):has(:focus-visible)) {
+  --ir-focus-width: var(--focus-ring-width, var(--tier-border-width));
+  --ir-focus-colour: color-mix(in srgb, var(--focus-ring-color, var(--color-text)), var(--color-surface) var(--focus-ring-softness, 0%));
+}
+
+/* Every item the same width, whatever its words. */
+@utility ir-equal {
+  width: 100%;
+  & > * {
+    flex: 1 1 0;
+  }
+  & button,
+  & label {
+    width: 100%;
+    justify-content: center;
+  }
+}
+
+/* Tabs as cards on a thin rule, the chosen one edged on three sides and open below (0184). */
+@utility ir-tabs-cards {
+  border-block-end: var(--rule-width) solid var(--color-line);
+  --ir-tab-fill: var(--color-surface);
+  & button {
+    border: var(--rule-width) solid transparent;
+    border-radius: var(--radius-control) var(--radius-control) 0 0;
+  }
+  & button[aria-selected='true'] {
+    border-color: var(--color-line) var(--color-line) var(--color-surface);
+    margin-block-end: calc(var(--rule-width) * -1);
+  }
+}
+
+/* Tabs with an edge each, the chosen one's thicker and in the action colour (0184). */
+@utility ir-tabs-outline {
+  & button {
+    border: var(--rule-width) solid var(--color-line);
+    border-radius: var(--radius-control);
+  }
+  & button[aria-selected='true'] {
+    border: var(--tier-border-width) solid var(--color-action);
+  }
+}
+
+/* Tabs one under another, the chosen one marked on its reading-start side (0184). */
+@utility ir-tabs-upright {
+  flex-direction: column;
+  align-items: stretch;
+  &[look='tabs'] {
+    border-block-end: 0;
+    border-inline-start: var(--rule-width) solid var(--color-line);
+  }
+  & button {
+    justify-content: flex-start;
+  }
+  & button[aria-selected='true']::after {
+    inset-block: 0;
+    inset-inline: 0 auto;
+    height: auto;
+    width: max(2px, var(--rule-width));
+  }
+}
+
+/*
+ * The edge that matches a wash (`washedge`): the colour the wash step names for it (`--ir-wash-edge`, from `.ir-wash-<step>`), or
+ * the line colour. `ir-washline` colours an edge a block already has; `ir-washedge` draws one where there is none. Not in a
+ * layer, so they win over the block's own frame.
+ */
+.ir-washline.ir-washline,
+.ir-washedge.ir-washedge {
+  border-style: solid;
+  border-color: var(--ir-wash-edge, var(--color-line));
+}
+.ir-washedge.ir-washedge {
+  border-width: max(1px, var(--rule-width));
+}
+@property --ir-wash-edge {
+  syntax: '*';
+  inherits: false;
+}
+
+/*
  * The case of the letters on one use of a block: a fixed list, not a look. The words in the content stay as written, so a
  * screen reader reads them as written. These are not in a layer, so they beat a heading's or a button's own case. Each names its class twice, so a row of tabs that draws its buttons without a case does not beat them: the release puts every rule in one layer, where a longer selector wins.
  */
@@ -1669,6 +1804,13 @@ ir-card.ir\:bg-ir-chosen-surface {
   color: var(--color-disabled);
   box-shadow: none;
   cursor: not-allowed;
+  --ir-cursor: not-allowed;
+}
+
+/* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
+.ir\:ir-switch[aria-busy='true']::after {
+  --ir-spin: ir-turning 20s linear infinite;
+  border-block: 2px solid var(--color-action);
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
@@ -1681,27 +1823,27 @@ input[type='range'][data-ir-disabled] {
  * A text field with things in its box (`start` and `end`): the box does what the input's own edge does elsewhere, by the
  * input's state. The ring is the box's while the field itself has keyboard focus; a button in the box keeps its own.
  */
-/* The box has the height, at any density, so the input in it fills it and asks for none of its own. */
-[data-ir-field-box] > input {
+/* The box has the height, at any density, so the control in it (`data-ir-framed`) fills it and asks for none of its own. */
+[data-ir-framed]:not(textarea) {
   min-block-size: 0 !important;
 }
-[data-ir-field-box]:has(> input:focus-visible) {
+[data-ir-field-box]:has([data-ir-framed]:focus-visible) {
   border-color: var(--color-line-strong);
-  outline: var(--tier-border-width) solid var(--color-text);
+  outline: var(--ir-focus-width) solid var(--ir-focus-colour);
   outline-offset: var(--space-1);
 }
 
-[data-ir-field-box]:has(> input[aria-invalid='true']) {
+[data-ir-field-box]:has([data-ir-framed][aria-invalid='true']) {
   border-color: var(--color-danger);
 }
 
-[data-ir-field-box]:has(> input[data-ir-disabled]) {
+[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
   border-style: dashed;
   border-color: var(--color-disabled);
   background-color: var(--color-surface);
 }
 
-[data-ir-field-box] > input[data-ir-disabled][aria-disabled='true'] {
+[data-ir-framed][aria-disabled='true'] {
   border: 0;
   background-color: transparent;
 }
@@ -1839,6 +1981,35 @@ input[type='range'][data-ir-disabled] {
   display: none;
 }
 
+@utility ir-segments-raised {
+  &.ir\:ir-segments {
+    background-color: var(--highlight-surface);
+    padding: 3px;
+    gap: 3px;
+    border-color: transparent;
+  }
+  & > * + * {
+    border-inline-start: 0;
+  }
+  & > * {
+    border-radius: var(--radius-control);
+  }
+  & > :has(:checked, [aria-pressed='true']) {
+    background-color: var(--color-surface);
+    box-shadow: var(--shadow-low);
+  }
+}
+
+@utility ir-segments-upright {
+  &.ir\:ir-segments {
+    flex-direction: column;
+  }
+  & > * + * {
+    border-inline-start: 0;
+    border-block-start: var(--rule-width) solid var(--color-line);
+  }
+}
+
 /*
  * A choice of one among a few, drawn as joined segments. The radios inside keep their real inputs, hidden to the eye and
  * not to a screen reader or the Tab key. The chosen segment has a thick inside edge and heavier words, so it does not rest on colour.
@@ -1864,12 +2035,12 @@ input[type='range'][data-ir-disabled] {
     opacity: 0;
   }
   & label:has(input:focus-visible:not([data-ir-focus-quiet])) {
-    outline: var(--tier-border-width) solid var(--color-text);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: -4px;
   }
   /* A ring drawn inside the chosen segment is on its fill, so it takes the colour of its words. */
   & label:has(input:checked):has(input:focus-visible:not([data-ir-focus-quiet])) {
-    outline-color: var(--chosen-text, var(--color-text));
+    outline-color: var(--chosen-text, var(--ir-focus-colour));
   }
   /* Toggle buttons joined the same way (#227): the row's edge is theirs, and the pressed one is marked as a picked segment. */
   & > :is(ir-toggle-button, ir-button) > button {
@@ -1887,11 +2058,11 @@ input[type='range'][data-ir-disabled] {
     @apply ir:ir-chosen-words;
   }
   & > :is(ir-toggle-button, ir-button) > button:focus-visible {
-    outline: var(--tier-border-width) solid var(--color-text);
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: -4px;
   }
   & > :is(ir-toggle-button, ir-button) > button[aria-pressed='true']:focus-visible {
-    outline-color: var(--chosen-text, var(--color-text));
+    outline-color: var(--chosen-text, var(--ir-focus-colour));
   }
 }
 
@@ -1968,11 +2139,27 @@ input[type='range'][data-ir-disabled] {
     letter-spacing: var(--tracking-normal) !important;
     text-transform: none !important;
     text-decoration-line: none !important;
-    color: var(--color-text) !important;
     box-shadow: none !important;
     &:is(:hover, :focus-visible) {
       background-color: var(--highlight-surface) !important;
     }
+  }
+  /* A row with a tone of its own, such as a delete in danger, keeps it. */
+  & button:where(:not([class*='ir-tone-'])) {
+    color: var(--color-text) !important;
+  }
+  & [data-ir-hint='words'] {
+    color: var(--color-muted);
+  }
+}
+
+/* The ticks of a menu drawn bare (0176): no box and no circle, only the mark when ticked. The row still says ticked. */
+@utility ir-menu-ticks {
+  & input {
+    appearance: none !important;
+    border: 0 !important;
+    background: none !important;
+    &:checked::after { content: "\2713"; }
   }
 }
 
@@ -1981,7 +2168,7 @@ input[type='range'][data-ir-disabled] {
   & ir-option {
     min-height: var(--row-height);
     width: 100%;
-    cursor: pointer;
+    cursor: var(--ir-cursor, pointer);
     align-items: center;
     gap: var(--space-2);
     border-radius: var(--radius-control);
@@ -1992,7 +2179,8 @@ input[type='range'][data-ir-disabled] {
     &:not([hidden]) {
       display: flex;
     }
-    &:is(:hover, [aria-selected='true']) {
+    /* Where several may be chosen, the fill is the active choice and a tick says which are chosen. */
+    &:is(:hover, [aria-selected='true']:not([data-ir-picked]), [data-ir-active]) {
       background-color: var(--highlight-surface);
     }
   }
@@ -2002,6 +2190,34 @@ input[type='range'][data-ir-disabled] {
     & > ir-text {
       padding: var(--space-1) var(--space-2);
     }
+  }
+}
+
+/*
+ * The items of a tree that keeps what is selected or ticked (tree-keys), as the stack's tree look draws them. A selected one has
+ * the soft fill and heavier words. One that can be ticked has a box before its words: filled inside its edge when ticked, a bar
+ * when mixed. The box is pressed by the room before the words, at least 24px wide. Kept to four rules, for the sheet's budget.
+ */
+@utility ir-tree-items {
+  & [aria-selected='true'] {
+    background-color: var(--highlight-surface);
+    font-weight: 600;
+  }
+  & [aria-checked]::before {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: var(--tick-size);
+    height: var(--tick-size);
+    border: var(--tier-border-width) solid var(--pick-line);
+    border-radius: var(--tick-radius);
+  }
+  & [aria-checked='true']::before {
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--tier-border-width) var(--pick-surface);
+  }
+  & [aria-checked='mixed']::before {
+    background: linear-gradient(var(--color-action) 0 0) center / 60% var(--tick-mark-width) no-repeat;
   }
 }
 

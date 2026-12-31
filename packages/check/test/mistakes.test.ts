@@ -23,11 +23,19 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'constraint-on-the-wrong-type.json': ['IR680'],
   'constraint-matches-no-input.json': ['IR681'],
   'constraint-with-no-words.json': ['IR226'],
+  'mask-with-words-in-it.json': ['IR230'],
+  'required-set-of-boxes.json': ['IR328'],
+  'bind-path-too-long.json': ['IR302', 'IR329'],
   'constraint-word-with-a-blank-not-filled.json': ['IR227'],
   'field-rule-that-disagrees-with-its-constraint.json': ['IR683'],
   'hand-rolled-button.json': ['IR101'],
   'filter-on-a-field-that-is-not-there.json': ['IR320'],
   'short-value-in-a-long-step.json': ['IR321'],
+  // A window that opens by itself (0177).
+  'popup-that-does-more-than-open.json': ['IR192'],
+  'popup-with-no-way-out.json': ['IR193'],
+  'popup-that-is-an-alert.json': ['IR194'],
+  'popup-with-no-moment.json': ['IR195'],
   'recomposed-pricing.json': ['IR402'],
   'typed-in-words.json': ['IR201'],
   // The new word is also not used by any page yet, so IR214 warns beside the two errors.
@@ -88,6 +96,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'misspelled-manifest-key.json': ['IR135'],
   'region-that-is-not-one.json': ['IR228'],
   'default-region-not-listed.json': ['IR229'],
+  'spoken-name-without-the-words-shown.json': ['IR235'],
+  'slider-mark-off-the-line.json': ['IR236'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
   'state-in-a-composite.json': ['IR303'],
@@ -106,6 +116,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'redeclared-helper.json': ['IR319'],
   'helper-sets-wrong-shape.json': ['IR311'],
   'unknown-formatter.json': ['IR314'],
+  // Charts and schedules (0180, 0182).
+  'chart-figures-typed-in.json': ['IR242'],
+  'chart-series-with-no-name.json': ['IR244'],
+  'chart-series-handed-on-with-no-name.json': ['IR244'],
+  'schedule-that-only-drags.json': ['IR243'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
@@ -297,6 +312,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // A rich text link opens a new window and no words say so (#352).
   'new-window-link-in-rich-text.json': ['IR224'],
   'disabled-without-reason.json': ['IR215'],
+  // A select's list is the browser's, and a chosen list is read only where several may be chosen.
+  'option-look-the-browser-cannot-show.json': ['IR162'],
+  'chosen-without-multiple.json': ['IR163'],
   // A plain tag raises no remove: the removable-tag recipe does (#268).
   'plain-tag-told-to-remove.json': ['IR109'],
   'compact-too-small.json': ['IR512'],
@@ -347,6 +365,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'print-too-small.json': ['IR523', 'IR523'],
   // A toast that goes before a slow reader can read it (#226).
   'toast-too-quick.json': ['IR524'],
+  // A focus ring too thin and too soft to be seen (0184).
+  'focus-ring-too-faint.json': ['IR558', 'IR559', 'IR559'],
   // A typo in a hold-page setting would hold the page without anyone choosing it (#280).
   'hold-page-unknown-word.json': ['IR525'],
   'print-not-a-choice.json': ['IR140', 'IR140'],
@@ -391,6 +411,13 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // Declared with type and initial, as state is: refused, not a crash.
   'local-in-the-wrong-form.json': ['IR350'],
   // One of two settings, and a fold within a container (0055).
+  // What the check says and the page draws agree.
+  'distinct-from-not-a-list.json': ['IR404'],
+  'local-start-is-a-bind.json': ['IR358'],
+  'equals-another-kind.json': ['IR360'],
+  'list-edit-with-no-key.json': ['IR362'],
+  'settings-handed-on-too-far.json': ['IR359'],
+  'arrows-pass-the-buttons-by.json': ['IR361'],
   'announce-with-nothing-to-say.json': ['IR170'],
   'mark-current-twice.json': ['IR171'],
   'fold-with-no-container.json': ['IR172'],
@@ -400,6 +427,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'icon-button-with-no-symbol.json': ['IR222'],
   // A picture is a link only inside an outside-link, which a label or the picture's alt text names (#268, 0068).
   'link-with-no-name.json': ['IR223'],
+  'table-with-no-headers.json': ['IR247'],
+  'table-groups-that-do-not-fit.json': ['IR248'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

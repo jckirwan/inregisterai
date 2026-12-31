@@ -7,6 +7,8 @@
  * puts back exactly what was there before (a name that was missing is removed again). Calls nest, and the first one in is the
  * one that installs and the last one out the one that restores, so a drawing started inside another leaves things as it found them.
  */
+import { toText } from './to-text.ts';
+
 const NAMES = [
   'window',
   'document',
@@ -120,9 +122,11 @@ export function leaveServerDom(): void {
 /** Runs a synchronous job with the server document in place, and leaves `globalThis` as it was, even if the job throws. */
 export function withServerDom<T>(job: () => T): T {
   enterServerDom();
+  toText.now += 1;
   try {
     return job();
   } finally {
+    toText.now -= 1;
     leaveServerDom();
   }
 }
