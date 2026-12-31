@@ -1,7 +1,7 @@
 import { childLists, FORMATS, isBind, isPage, ownValue, parseResponsive } from '@inregister/definition';
 import type { CompositionNode, Definition, Schema } from '@inregister/definition';
 import { isSitePath } from '@inregister/definition/address';
-import { error, quoteList } from './problem.ts';
+import { error, problemList, quoteList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { feedsFor } from './feeds.ts';
 import { valuesAt } from './pictures.ts';
@@ -163,8 +163,10 @@ export function checkChanging(visit: Visit, used: Card, out: Problem[]): void {
     const value = visit.node.props?.[name];
     if (value === undefined) continue;
     const path = isBind(value) ? value.$bind : '';
-    if (path.startsWith('props.')) continue;
-    const kept = /^(?:local|state)\./.test(path);
+    // A loop's name is read first, so `props`, `local` or `state` under one is the list's item.
+    const looped = Object.hasOwn(visit.scope.loops, path.split('.')[0] ?? '');
+    if (!looped && path.startsWith('props.')) continue;
+    const kept = !looped && /^(?:local|state)\./.test(path);
     if (kept && changes(changedBy(visit.definition, visit.card), path)) continue;
     const set = path.startsWith('state.') ? `Run an action that sets "${path.slice('state.'.length)}"` : `Set "${path}"`;
     out.push(
@@ -191,8 +193,8 @@ function changes(changed: ReadonlySet<string>, path: string): boolean {
  * words are written at the use of the card, so they are read there.
  */
 export function checkHandedColumns(definition: Definition): Problem[] {
-  const out: Problem[] = [];
-  const feedsOf = feedsFor(definition, (block, name) => ownValue(block.props?.properties, name)?.format === 'columns');
+  const out = problemList();
+  const feedsOf = feedsFor(definition, (block, name) => ownValue(block.props?.properties, name)?.format === 'columns', out);
   for (const card of Object.values(definition.entries)) {
     walkCard(definition, card, visit => {
       const used = visit.node.use === undefined ? undefined : ownValue(definition.entries, visit.node.use);

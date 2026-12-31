@@ -743,7 +743,7 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
   const optional = optionalSettings(card);
-  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
+  const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && !Object.hasOwn(visit.scope.loops, 'props') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
   out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
   for (const name of used.props?.required ?? []) {
     if (Object.hasOwn(given, name)) continue;
@@ -825,7 +825,7 @@ function checkBoundProp(visit: Visit, used: Card, name: string, bind: Bind, want
     );
     return;
   }
-  const dataItem = isPage(card) && path.startsWith('data.') ? ownValue(card.data, path.split('.')[1] ?? '') : undefined;
+  const dataItem = isPage(card) && path.startsWith('data.') && !Object.hasOwn(scope.loops, 'data') ? ownValue(card.data, path.split('.')[1] ?? '') : undefined;
   const callName = dataItem?.call;
   if (dataItem?.map !== undefined) {
     out.push(

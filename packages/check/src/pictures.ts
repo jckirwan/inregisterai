@@ -131,7 +131,7 @@ export function checkPictures(definition: Definition): Problem[] {
   for (const card of allCards(definition)) {
     for (const use of imageUses(card)) checkUse(definition, use, hosts, out);
   }
-  checkHandedOn(definition, feedsFor(definition, (block, name) => name === 'picture' && PICTURE_BLOCKS.includes(block.name)), hosts, out);
+  checkHandedOn(definition, feedsFor(definition, (block, name) => name === 'picture' && PICTURE_BLOCKS.includes(block.name), out), hosts, out);
   return out;
 }
 

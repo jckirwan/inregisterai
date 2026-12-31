@@ -618,13 +618,13 @@ function checkSets(definition: Definition, out: Problem[]): void {
 
 /** If the backend drops or renames a field a screen uses, this names the screen. */
 function checkPageAgainstBackend(definition: Definition, page: PageCard, out: Problem[]): void {
-  walkCard(definition, page, ({ node, where }) => {
+  walkCard(definition, page, ({ node, where, scope }) => {
     const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
     if (used === undefined) return;
     for (const [prop, value] of Object.entries(node.props ?? {})) {
       const wanted = ownValue(used.props?.properties, prop);
       // A value passed through a helper is the helper's own answer, not the backend's data.
-      if (wanted === undefined || !isBind(value) || isShaped(value) || !value.$bind.startsWith('data.')) continue;
+      if (wanted === undefined || !isBind(value) || isShaped(value) || !value.$bind.startsWith('data.') || Object.hasOwn(scope.loops, 'data')) continue;
       const [, dataName = '', ...rest] = value.$bind.split('.');
       // A map's answer is its own shape, not the backend's.
       const callName = ownValue(page.data, dataName)?.map === undefined ? ownValue(page.data, dataName)?.call : undefined;
