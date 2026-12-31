@@ -137,6 +137,7 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
   'ir-masonry': ['style:grid-template-columns', 'style:grid-auto-rows', 'style:row-gap'],
   'ir-option': ['hidden'],
   'ir-option-group': ['role', 'aria-label', 'hidden'],
+  'ir-qr-code': ['style:inline-size', 'style:max-inline-size'],
   'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:block-size'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
@@ -231,7 +232,7 @@ const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly
   'ir-option': [{ own: 'span' }],
   'ir-overlay': [{}, { at: ':scope > dialog', own: '[data-ir-part]' }, { at: ':scope > dialog > [data-ir-part]' }],
   'ir-region': [{}, { at: WRAP }],
-  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box],[data-ir-description]' }],
+  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box],span[data-ir-description]' }],
   'ir-spacer': [{}],
   'ir-suggestions': [{ own: 'datalist' }],
   'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],
@@ -253,9 +254,11 @@ const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
 /** The marks that tell one part of an atom's own from another of the same kind, such as a row's words and its hint. */
 const PART_MARKS = ['data-ir-hint', 'data-ir-lead', 'data-ir-icon'];
+/** An option tells these apart, and takes out any of them that is not its own. Elsewhere only an icon is a part of its own kind. */
+const marksIn = (holder: ParentNode): readonly string[] => (holder instanceof Element && holder.localName === 'ir-option' ? PART_MARKS : ['data-ir-icon']);
 
 /** What an atom has one of in one place: its element, by its name and by the mark that says which one it is. */
-const whichOf = (element: Element): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${PART_MARKS.find(mark => element.hasAttribute(mark)) ?? ''}`);
+const whichOf = (element: Element, holder: ParentNode): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${marksIn(holder).find(mark => element.hasAttribute(mark)) ?? ''}`);
 
 /** Takes out of `holder` each element, and each run of words, that is not the drawer's and not the atom's own. */
 function clear(page: Taken, holder: ParentNode, own?: string): void {
@@ -271,9 +274,12 @@ function clear(page: Taken, holder: ParentNode, own?: string): void {
     }
     // Why it is off stands in the atom itself while it is, and what it is built on does too.
     const inAtom = holder instanceof Element && holder.localName.startsWith('ir-');
-    if (inAtom && at.hasAttribute('data-ir-reason') && holder.hasAttribute('reason') && (holder.getAttribute('disabled') ?? 'false') !== 'false') continue;
-    if (((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own))) {
-      const which = whichOf(at);
+    if (inAtom && !seen.has('reason') && at.localName === 'span' && at.hasAttribute('data-ir-reason') && holder.hasAttribute('reason') && (holder.getAttribute('disabled') ?? 'false') !== 'false') {
+      seen.add('reason');
+      continue;
+    }
+    if (((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own) && (!at.hasAttribute('data-ir-description') || (holder instanceof Element && (holder.getAttribute('description') ?? '') !== '')))) {
+      const which = whichOf(at, holder);
       // A separator stands between each two, and any other part of an atom's own is there once.
       if (at.hasAttribute('data-ir-separator') || !seen.has(which)) {
         seen.add(which);

@@ -78,18 +78,21 @@ export class IrOption extends IrBlock {
   #hint(): void {
     const words = this.getAttribute('hint') ?? '';
     const drawn = [...this.querySelectorAll<HTMLElement>(':scope > [data-ir-hint]')];
-    // One drawn on a server is kept only as it was drawn, so what was changed or added in it does not stay (0170).
-    this.#far ??= drawn.find(one => one.attributes.length === 2 && one.childElementCount === 0 && one.textContent === words);
-    for (const one of drawn) if (one !== this.#far) one.remove();
-    if (words === '') {
-      this.#far?.remove();
-      return;
-    }
-    const far = (this.#far ??= document.createElement('span'));
     const look = this.choice('hintlook', ['words', 'key'] as const, 'words');
-    far.dataset['irHint'] = look;
-    far.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:text-ir-size-small ir:text-ir-muted';
-    if (far.textContent !== words) far.textContent = words;
+    const made = document.createElement('span');
+    made.dataset['irHint'] = look;
+    made.className = look === 'key' ? `${KEY_LOOK} ir:ms-auto` : 'ir:ms-auto ir:text-ir-size-small ir:text-ir-muted';
+    made.textContent = words;
+    // One drawn on a server is kept only when it is just the one made now (0170).
+    if (words !== '') this.#far ??= drawn.find(one => one.isEqualNode(made)) ?? made;
+    for (const one of drawn) if (words === '' || one !== this.#far) one.remove();
+    const far = this.#far;
+    if (words === '' || far === undefined) return;
+    if (!far.isEqualNode(made)) {
+      far.dataset['irHint'] = look;
+      far.className = made.className;
+      far.textContent = words;
+    }
     const before = this.querySelector(':scope > [data-ir-icon]:not([data-ir-lead]), :scope > [data-ir-reason]');
     if (far.parentElement !== this || far.nextElementSibling !== before) this.insertBefore(far, before);
   }
@@ -106,7 +109,7 @@ export class IrOption extends IrBlock {
     if (this.#words === undefined) {
       // One drawn on a server holds its words, its icon and its tick already (issue 421). The words are drawn anew, and the
       // server's are kept only when they are the same, so what was changed in them does not stay (0170).
-      server = this.querySelector<HTMLSpanElement>(':scope > span:not([data-ir-icon], [data-ir-reason], [data-ir-hint])');
+      server = this.querySelector<HTMLSpanElement>(':scope > span:not([data-ir-icon], [data-ir-lead], [data-ir-reason], [data-ir-hint])');
       this.#words = document.createElement('span');
       this.#words.className = 'ir:min-w-0 ir:flex-1';
       const lead = this.querySelector<HTMLElement>(':scope > [data-ir-lead]');
@@ -162,6 +165,8 @@ export class IrOption extends IrBlock {
     if (chosen && this.#tick === undefined) this.#tick = drawIcon('check');
     if (chosen && this.#tick !== undefined && this.#tick.parentElement !== this) this.insertBefore(this.#tick, this.querySelector(':scope > [data-ir-reason]'));
     if (!chosen) this.#tick?.remove();
+    // The row has one lead and one tick, its own, whatever a server's HTML was given.
+    for (const one of this.querySelectorAll(':scope > [data-ir-lead], :scope > [data-ir-icon]')) if (one !== this.#lead && one !== this.#tick) one.remove();
     this.#hint();
   }
 }

@@ -8,7 +8,8 @@ export function disabledLink(link: HTMLAnchorElement, off: boolean): void {
     link.setAttribute('role', 'link');
     link.setAttribute('tabindex', '0');
     link.dataset['irOff'] = '';
-  } else if (link.dataset['irOff'] !== undefined) {
+  } else if (link.dataset['irOff'] !== undefined || link.getAttribute('role') === 'link') {
+    // Also one a server's HTML says is off while it is not (0170).
     link.removeAttribute('role');
     link.removeAttribute('tabindex');
     delete link.dataset['irOff'];
