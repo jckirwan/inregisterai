@@ -5,7 +5,8 @@ import { drawIcon } from './icons.ts';
 import { nextId } from './ids.ts';
 
 /**
- * `ir-file-field`: choose a file to send. Props: `field`, `name`, `accept`, `required`, `drawn`, `emphasis`. Text slot: `button`.
+ * `ir-file-field`: choose a file to send. Props: `field`, `name`, `accept`, `required`, `drawn`, `emphasis`, `multiple`, `folder`,
+ * `capture`, `disabled`. Text slots: `button`, `reason`.
  * Event: `change` with `{ value }`, the name of the file.
  *
  * It is the browser's own file control, as it comes, and the browser supplies the words on it. With `drawn: button` it is drawn
@@ -14,7 +15,11 @@ import { nextId } from './ids.ts';
  * press, Enter and Space open the chooser as the browser does it, with no script, and no second control is made.
  */
 export class IrFileField extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'accept', 'required', 'drawn', 'emphasis', 'button', 'tap', 'maxwidth', 'icon', 'iconalone'] as const;
+  static readonly observedAttributes = ['field', 'name', 'accept', 'required', 'drawn', 'emphasis', 'button', 'tap', 'maxwidth', 'icon', 'iconalone', 'multiple', 'folder', 'capture', 'disabled', 'reason'] as const;
+
+  declare multiple: string;
+  declare folder: string;
+  declare capture: string;
 
   declare field: string;
   declare name: string;
@@ -36,7 +41,7 @@ export class IrFileField extends IrInputField {
   #drawnIcon = '';
 
   protected override read(input: HTMLInputElement): unknown {
-    const name = input.files?.[0]?.name ?? '';
+    const name = [...(input.files ?? [])].map(file => file.name).join(', ');
     if (this.#chosen !== undefined) this.#chosen.textContent = name;
     return name;
   }
@@ -65,6 +70,12 @@ export class IrFileField extends IrInputField {
     } else if (!button) this.#box = undefined;
     super.update();
     const input = this.control();
+    // A yes or no attribute holds no words, so `pass` cannot set it: it takes an empty value as none.
+    input.toggleAttribute('multiple', this.flag('multiple') || this.flag('folder'));
+    input.toggleAttribute('webkitdirectory', this.flag('folder'));
+    // The camera that faces the person, or the one that faces away, where a device has one.
+    const camera = this.getAttribute('capture');
+    this.pass(input, 'capture', camera === 'front' ? 'user' : camera === 'back' ? 'environment' : null);
     if (button ? input.parentElement !== this.#box : input.parentElement !== this) this.place(input);
     const field = this.getAttribute('field') ?? '';
     if (!button) {

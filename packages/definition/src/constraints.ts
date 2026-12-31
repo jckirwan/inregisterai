@@ -76,7 +76,7 @@ const lengthOf = (value: unknown): number => (typeof value === 'string' || Array
 
 /** -1, 0 or 1 for a value against a bound, both numbers or both days. `undefined` when the value is not of the bound's kind. */
 function compare(value: unknown, bound: unknown): number | undefined {
-  if (typeof bound === 'string') return isDay(value) && isDay(bound) ? Math.sign(value.localeCompare(bound)) : undefined;
+  if (typeof bound === 'string') return isDay(value) && isDay(bound) ? Math.sign(value.localeCompare(bound, 'en')) : undefined;
   const number = numberOf(value);
   return Number.isFinite(number) && typeof bound === 'number' ? Math.sign(number - bound) : undefined;
 }

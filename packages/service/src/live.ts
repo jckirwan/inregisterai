@@ -5,6 +5,7 @@
  * Everything served is a piece of state with a key of its own:
  *
  *   stylesheet                 the blocks' stylesheet and every brand's settings, as one CSS text
+ *   wordpress                  the list of the `wordpress` target's files, each with its hash (0189)
  *   brands                     every brand's settings alone, for a site that already has the blocks' stylesheet
  *   brands:index               the parts of `brands`, in order, each with its hash (0135)
  *   brands:part:<name>         one part with its hash. A change to one brand changes its own part and the closing mark
@@ -63,6 +64,8 @@ import { createRegistryGateway } from './gateway.ts';
 import { RateWindow, addressGroup, clientAddress } from './rate.ts';
 import { MAX_ASSET_BYTES } from './registry.ts';
 import { contentProblems } from './guard.ts';
+import { answerWordpress, WORDPRESS_KEY, wordpressServed } from './wordpress-files.ts';
+import type { ServedFiles } from './wordpress-files.ts';
 import { createTrial } from './trial.ts';
 import type { TrialOptions } from './trial.ts';
 import type { SealedRecord } from './sealed.ts';
@@ -448,7 +451,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
    * The web definition of the registry as it stands, and its pieces, each worked out once for each version however many
    * keys and connections ask. A Map, so a key a caller wrote finds only a piece.
    */
-  let built: { readonly of: Definition; readonly at: number; bundle?: ReturnType<typeof webDefinition>; pieces?: ReadonlyMap<string, Piece>; brands?: ReadonlyMap<string, BrandPiece> } | undefined;
+  let built: { readonly of: Definition; readonly at: number; bundle?: ReturnType<typeof webDefinition>; pieces?: ReadonlyMap<string, Piece>; brands?: ReadonlyMap<string, BrandPiece>; wordpress?: { readonly files: ServedFiles | undefined } } | undefined;
   const current = (): NonNullable<typeof built> => {
     if (built?.of !== registry.definition || built.at !== registry.version) built = { of: registry.definition, at: registry.version };
     return built;
@@ -460,6 +463,9 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
   const brandPieces = (): ReadonlyMap<string, BrandPiece> =>
     (current().brands ??= new Map(brandStylesheetParts(registry.definition, generatorOptions).map(({ name, text }) => [name, { hash: createHash('sha256').update(text).digest('hex').slice(0, 16), value: text }])));
   const brandSheet = (): string => [...brandPieces().values()].map(part => part.value).join(BRAND_PART_JOIN);
+
+  /** The `wordpress` target's files, worked out once for each version. Nothing when the manifest does not name it. */
+  const wordpress = (): ServedFiles | undefined => (current().wordpress ??= { files: wordpressServed(registry.definition) }).files;
 
   /** The version of a `changed:` key, from its value: one more than its count. */
   const changedVersion = (value: string): number => Number.parseInt(value, 10) + 1;
@@ -481,6 +487,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       return part === undefined ? undefined : JSON.stringify(part);
     }
     if (key === 'definition') return JSON.stringify(bundle());
+    if (key === WORDPRESS_KEY) return wordpress()?.list;
     if (key === 'plan') return JSON.stringify({ ...planOf(registry.definition), salt: signalSalt });
     if (key === INDEX_KEY) return JSON.stringify({ salt: signalSalt, pieces: Object.fromEntries([...pieces()].map(([name, piece]) => [name, piece.hash])) });
     if (key.startsWith(PIECE_PREFIX)) {
@@ -530,7 +537,7 @@ export async function startLive(registry: Registry, options: LiveOptions): Promi
       heldChanged.delete(key);
       if (states.delete(key)) {
         // The version is kept, so the key counts on from here if it comes back. Those who followed it are told and let go.
-        const message = key.startsWith(BRAND_PART_PREFIX) ? `There is no part "${key.slice(BRAND_PART_PREFIX.length)}" of the brands any more. It was taken out of the registry.` : key.startsWith(PIECE_PREFIX) ? `There is no piece "${key.slice(PIECE_PREFIX.length)}" any more. It was taken out of the registry.` : `The page for "${key}" is gone. It was taken out of the registry.`;
+        const message = key.startsWith(BRAND_PART_PREFIX) ? `There is no part "${key.slice(BRAND_PART_PREFIX.length)}" of the brands any more. It was taken out of the registry.` : key.startsWith(PIECE_PREFIX) ? `There is no piece "${key.slice(PIECE_PREFIX.length)}" any more. It was taken out of the registry.` : key === WORDPRESS_KEY ? 'The definition no longer names the "wordpress" target, so there are no WordPress files.' : `The page for "${key}" is gone. It was taken out of the registry.`;
         for (const socket of subscribers.get(key) ?? []) send(socket, { type: 'error', key, message });
         subscribers.delete(key);
       }
@@ -1016,6 +1023,12 @@ ${fontTags === '' ? '' : `${fontTags}\n`}${ownerTags === '' ? '' : `${ownerTags}
       return void response.end(request.method === 'HEAD' ? undefined : code);
     }
     if (parts[0] === 'stylesheet.css' && parts.length === 1) return answer(response, 200, 'text/css', (await state('stylesheet'))?.value ?? '');
+    if (parts[0] === WORDPRESS_KEY && parts.length > 1) {
+      // In the turn, so a read right after a change is never the files from before it.
+      const served = await inTurn(async () => wordpress());
+      if (answerWordpress(request, response, served, parts.slice(1).join('/'), hosted !== undefined)) return;
+      return answer(response, 404, 'text/plain', served === undefined ? 'The definition does not name the "wordpress" target in inregister.json, so there are no WordPress files.' : 'There is no such WordPress file. /wordpress/index.json lists them.');
+    }
     if (parts[0] === 'state' && parts.length === 2 && parts[1] !== undefined) {
       // Reading a `changed:` key counts as a follow, so guessed entries cannot be tried faster here than on the web socket.
       if (parts[1].startsWith('changed:') && followRate.over(addressGroup(clientAddress(request, options.behindProxy === true)))) {

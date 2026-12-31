@@ -70,7 +70,7 @@ All are read in `packages/service/src/serve.ts`, and only with `--public`, excep
 
 ## Routes
 
-All answers are `no-store`, except a font file (see below). On a hosted service, public answers carry `access-control-allow-origin: *`.
+All answers are `no-store`, except a font file, an owner's code and the [WordPress files](wordpress.md#from-a-registry) (see below). On a hosted service, public answers carry `access-control-allow-origin: *`.
 
 | Route | Method | What it does |
 |---|---|---|
@@ -78,6 +78,7 @@ All answers are `no-store`, except a font file (see below). On a hosted service,
 | `/` | GET | An index of every page, linked |
 | `/pages/<name>` | GET | One page as a whole HTML5 document, with its stylesheet. `?lang=es` picks a language, `?brand=b` a brand (an unknown brand is `404`), `?region=NZ` one of the definition's regions (another is `404`; left out, the default one), `?live=0` leaves out the script that follows changes. The `<title>` is the page's first rank 1 heading and the site's name |
 | `/stylesheet.css` | GET | The `stylesheet` key as CSS |
+| `/wordpress/<file>` | GET, HEAD | One file of the `wordpress` target as JSON, such as `/wordpress/blocks.json`. `/wordpress/index.json` lists every file with its hash. Each answer has an `ETag` and `cache-control: no-cache`, and `If-None-Match` with that tag is answered `304`. `404` when `inregister.json` does not name the `wordpress` target, and for any name the list does not have ([0189](decisions/0189-a-registry-serves-the-wordpress-files.md)) |
 | `/state/<key>` | GET | One key as JSON: `{"key", "version", "value"}`. `404` for a key that names nothing. A `changed:` key is answered but not kept: the service holds one only while a socket follows it. One client address (an IPv6 address counts as its /64) may follow 20 at once, and start 600 new follows a minute, a read here counting as one; a further follow is refused with an error message, and a further read with `429`. The service holds 1000 in all: a key no socket follows is let go first, and when every one is followed a new follow is refused, so no one loses a key they follow |
 | `/content/<page>` | PUT | Content for a page whose content comes from a content system, as JSON up to 2 MB. Needs a writer. `401` otherwise. It gets the check a `register` of the same content would get: `422` with each problem and its fix, and nothing is sent. See [what fails the check](#what-fails-the-check-is-not-sent) |
 | `/assets/files` | PUT | Stores one font or image file. The body is the raw bytes. Needs a writer (`401` otherwise). Answers `201` with `{"file":"<sha256>","url":"/assets/files/<sha256>.<type>"}`, or `200` with the same answer when these bytes were already stored. See [font files](#font-files) and [image files](#image-files) |
@@ -285,7 +286,7 @@ Open a WebSocket at `/live`. Every message is JSON with a `v` field that is the 
 ```
 
 - On subscribing you are sent each key's current value at once, so a subscriber that reconnects is never left behind. After that you are sent a key only when its value changed, and its `version` is one higher. The version counts changes to that key for as long as the service runs.
-- The keys are `stylesheet`, `brands`, `brands:index`, `brands:part:<name>`, `definition`, `plan`, `index`, `def:<piece>`, `page:<name>:<language>`, the same with `:<region>` for one of the definition's regions, and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
+- The keys are `stylesheet`, `brands`, `brands:index`, `brands:part:<name>`, `definition`, `plan`, `index`, `def:<piece>`, `wordpress` (the list of the WordPress files, each with its hash), `page:<name>:<language>`, the same with `:<region>` for one of the definition's regions, and `changed:<call>[:<hash>]`. A key that names nothing gets the second error and is not subscribed. That is also how a follower learns that a registry is from before `index`.
 - A followed key that is taken out of the registry, a page or a piece, gets an `error` with that `key`, and is let go.
 - Limits: 64 keys per connection, messages up to 64 KB. A message that is not JSON, or not an object, closes the socket with code `4002`. A subscriber with more than 4 MB waiting is closed with code `4001` and may reconnect. A message with the wrong `v` gets an `error`.
 - The service pings every 30 seconds and drops a connection that does not answer.

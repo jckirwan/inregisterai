@@ -25,7 +25,8 @@ import type { Card } from './walk.ts';
  * IR709 the code has a colour typed in
  * IR713 the code of a coded block sits beside a file with the same name (its card), so an import without an extension can reach the wrong one
  * IR712 a page uses something that a target named in inregister.json cannot draw (a warning)
- * IR715 an atom lists a control in "alsoMakes": no atom may, but the links of the product's rich text (0064, replaced by 0068)
+ * IR715 an atom lists a control in "alsoMakes": no atom may, but the links of the product's rich text (0068) and the button of
+ *       its disclosure's heading (0186)
  * IR716 a site's own atom types a look into its code (a length in a look utility or style, a mix with a typed share), not geometry (a warning, #295)
  * IR717 a site's own atom writes a utility class without ir:, which no stylesheet makes (a warning, #295)
  * IR714 an atom does not name the control it makes once and keeps, or names it badly (0053)
@@ -744,6 +745,12 @@ const CONTROLS: readonly string[] = ['button', 'a', 'input', 'select', 'textarea
 const DOCUMENT_LINKS: readonly string[] = ['rich-text'];
 
 /**
+ * The other (0186): a disclosure with a `rank` draws a button in a heading in place of its `<summary>`. It is still the one
+ * control the atom keeps, in the only shape a screen reader finds by its headings.
+ */
+const HEADED_PRESS: readonly string[] = ['disclosure'];
+
+/**
  * Elements that hold the parts of something, such as the rows of a chart's own table of figures. A site's atom may list
  * these. Every other element an atom covers is a whole atom by itself, such as a heading or a picture (0137).
  */
@@ -846,7 +853,7 @@ function checkAtomElements(definition: Definition, card: Card, out: Problem[]): 
   for (const [tag, why] of Object.entries(card.alsoMakes ?? {})) {
     if (typeof why !== 'string' || why.trim() === '') {
       out.push(error('IR706', `"${card.name}" lists <${tag}> in "alsoMakes" without a reason.`, `${card.file}.alsoMakes`, 'Say in one sentence why this atom must draw the element itself.'));
-    } else if (CONTROLS.includes(tag) && !(tag === 'a' && DOCUMENT_LINKS.includes(card.name) && isProduct(definition, card))) {
+    } else if (CONTROLS.includes(tag) && !(((tag === 'a' && DOCUMENT_LINKS.includes(card.name)) || (tag === 'button' && HEADED_PRESS.includes(card.name))) && isProduct(definition, card))) {
       out.push(
         error(
           'IR715',

@@ -1,6 +1,6 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web
+**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md)
 **Waits for:** the maintainer's yes to the list, and to the 12 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
@@ -129,6 +129,8 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `one-track` | Several sliders share one track, filled between ([0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md)) |
 | Behaviour `join-form` | Controls elsewhere on the page belong to a form |
 | Behaviour `send-when-full` | A form is sent when a code is complete |
+| Behaviour `list-files` | Says which files a field holds, so a page can list them ([0186](0186-tables-disclosures-and-file-lists.md)) |
+| Behaviour `unpick-file` | A button takes one chosen file out ([0186](0186-tables-disclosures-and-file-lists.md)) |
 
 ## Consequences
 

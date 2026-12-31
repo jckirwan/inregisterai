@@ -1,0 +1,7 @@
+{
+  "name": "resizable-head",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A column a person can size. The handle is dragged or moved with the keys, and buttons do the same with a press."
+}

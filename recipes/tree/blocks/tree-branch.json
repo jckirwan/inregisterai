@@ -6,7 +6,11 @@
   "aliases": ["tree-folder", "tree-parent"],
   "props": {
     "icon?": "string:icon",
-    "startopen?": { "type": "boolean", "description": "Whether it is open when the page is first drawn." }
+    "startopen?": { "type": "boolean", "description": "Whether it is open when the page is first drawn." },
+    "value?": {
+      "type": "string",
+      "description": "What the tree says for this branch when it is selected or ticked. Left out, its words."
+    }
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "The words of the branch, such as a folder's name." }
@@ -23,6 +27,7 @@
               "emphasis": "text",
               "align": "start",
               "icon": "@props.icon",
+              "value": "@props.value",
               "expands": true,
               "label": "@text.label",
               "behaviours": [

@@ -488,7 +488,7 @@ export interface BehaviourUse {
  * The kinds of value a behaviour reads. `handle` is the id of one named part (`@handle.title`); `parts` is every part a
  * handle names, in page order, such as one tab panel per tab. Fixed by the product.
  */
-export const BEHAVIOUR_READ_TYPES = ['boolean', 'number', 'string', 'handle', 'parts'] as const;
+export const BEHAVIOUR_READ_TYPES = ['boolean', 'number', 'string', 'list', 'handle', 'parts'] as const;
 export type BehaviourReadType = (typeof BEHAVIOUR_READ_TYPES)[number];
 
 /** One value a behaviour reads. */
@@ -635,6 +635,8 @@ export interface BlockCard {
   /** Present when kind is "composition". */
   readonly composition?: readonly CompositionNode[];
   readonly distinctFrom?: readonly DistinctFrom[];
+  /** `true` for a block that is a site's own (0188): the check warns, and does not refuse, when it is nearly another (IR403). */
+  readonly own?: boolean;
   /** Other names people search for, such as "modal" for "dialog". None may be a name or an alias already in use. */
   readonly aliases?: readonly string[];
   /**
@@ -1131,9 +1133,10 @@ export interface Action {
   /** When the action is carried out by a call. */
   readonly call?: string;
   /**
-   * The shared state the action changes: a state path (`session.chosenPlan`) to a value.
-   * A value is a literal, `{ "$bind": "args.<name>" }` (what the action was given)
-   * or `{ "$bind": "result.<path>" }` (what the call gave back).
+   * The shared state the action changes: a state path (`session.chosenPlan`) to a value. A value is a literal,
+   * `{ "$bind": "args.<name>" }` (what the action was given) or `{ "$bind": "result.<path>" }` (what the call gave back).
+   * A list of groups with a `key` may be edited instead (0187): `{ "$put": fields }` adds or replaces an item,
+   * `{ "$change": fields }` changes the one with that key, and `{ "$drop": key }` takes it out.
    */
   readonly sets?: Readonly<Record<string, unknown>>;
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */

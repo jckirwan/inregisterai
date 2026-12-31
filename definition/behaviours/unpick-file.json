@@ -1,0 +1,40 @@
+{
+  "name": "unpick-file",
+  "kind": "behaviour",
+  "purpose": "A press on a button takes one chosen file out of a file field, and the field tells the page as if the others had been chosen. Focus goes to the field, since the button goes with its file.",
+  "aliases": [
+    "remove-file",
+    "cancel-file"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/unpick-file.ts"
+  },
+  "attachesTo": [
+    "button"
+  ],
+  "reads": {
+    "field": {
+      "type": "handle",
+      "required": true,
+      "description": "The file field the file is in."
+    },
+    "at": {
+      "type": "number",
+      "required": true,
+      "description": "The place of the file among those chosen, counted from 0."
+    }
+  },
+  "focus": "To the file field.",
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "It works from the button, so Enter and Space take the file out."
+    },
+    {
+      "criterion": "2.4.3",
+      "name": "Focus Order",
+      "how": "Focus goes to the field the file was chosen in, never back to the top of the page."
+    }
+  ]
+}

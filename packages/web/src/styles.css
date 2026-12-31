@@ -951,7 +951,7 @@
     inline-size: 30%;
     block-size: 58%;
     translate: -50% -50%;
-    border: solid var(--ir-mark, var(--button-text));
+    border: solid var(--button-text);
     border-width: 0 var(--tick-mark-width) var(--tick-mark-width) 0;
     rotate: 45deg;
   }
@@ -963,7 +963,7 @@
     content: "";
     position: absolute;
     inset: 45% 22%;
-    background: var(--ir-mark, var(--button-text));
+    background: var(--button-text);
   }
   &[type="radio"]:checked::after {
     content: "";
@@ -973,7 +973,7 @@
     inline-size: var(--radio-dot);
     block-size: var(--radio-dot);
     border-radius: 50%;
-    background: var(--ir-mark, var(--button-text));
+    background: var(--button-text);
   }
   &:disabled {
     opacity: 0.5;
@@ -1673,23 +1673,13 @@ ir-card.ir\:bg-ir-chosen-surface {
   color: var(--color-disabled);
   box-shadow: none;
   cursor: not-allowed;
-}
-
-/*
- * A drawn box or radio that is disabled still shows what was chosen: filled in the disabled colour, with its mark in the
- * surface's colour, a pair the floor on the disabled colour already holds to 3 to 1.
- */
-[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn:is(:checked, :indeterminate) {
-  --ir-mark: var(--color-surface);
-  border-color: var(--color-disabled);
-  background-color: var(--color-disabled);
+  --ir-cursor: not-allowed;
 }
 
 /* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
 .ir\:ir-switch[aria-busy='true']::after {
   --ir-spin: ir-turning 20s linear infinite;
-  border: 2px solid var(--color-action);
-  border-inline-start-color: transparent;
+  border-block: 2px solid var(--color-action);
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
@@ -2002,7 +1992,7 @@ input[type='range'][data-ir-disabled] {
   & ir-option {
     min-height: var(--row-height);
     width: 100%;
-    cursor: pointer;
+    cursor: var(--ir-cursor, pointer);
     align-items: center;
     gap: var(--space-2);
     border-radius: var(--radius-control);
@@ -2013,7 +2003,8 @@ input[type='range'][data-ir-disabled] {
     &:not([hidden]) {
       display: flex;
     }
-    &:is(:hover, [aria-selected='true']) {
+    /* Where several may be chosen, the fill is the active choice and a tick says which are chosen. */
+    &:is(:hover, [aria-selected='true']:not([data-ir-picked]), [data-ir-active]) {
       background-color: var(--highlight-surface);
     }
   }
@@ -2023,6 +2014,34 @@ input[type='range'][data-ir-disabled] {
     & > ir-text {
       padding: var(--space-1) var(--space-2);
     }
+  }
+}
+
+/*
+ * The items of a tree that keeps what is selected or ticked (tree-keys), as the stack's tree look draws them. A selected one has
+ * the soft fill and heavier words. One that can be ticked has a box before its words: filled inside its edge when ticked, a bar
+ * when mixed. The box is pressed by the room before the words, at least 24px wide. Kept to four rules, for the sheet's budget.
+ */
+@utility ir-tree-items {
+  & [aria-selected='true'] {
+    background-color: var(--highlight-surface);
+    font-weight: 600;
+  }
+  & [aria-checked]::before {
+    content: "";
+    flex: none;
+    align-self: center;
+    width: var(--tick-size);
+    height: var(--tick-size);
+    border: var(--tier-border-width) solid var(--pick-line);
+    border-radius: var(--tick-radius);
+  }
+  & [aria-checked='true']::before {
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--tier-border-width) var(--pick-surface);
+  }
+  & [aria-checked='mixed']::before {
+    background: linear-gradient(var(--color-action) 0 0) center / 60% var(--tick-mark-width) no-repeat;
   }
 }
 

@@ -45,6 +45,22 @@ export abstract class IrTick extends IrBlock {
   startAgain(): void {
     this.show(this.getAttribute('checked') === 'true');
     if (this.#input !== undefined) this.#input.indeterminate = this.getAttribute('mixed') === 'true';
+    this.#keepMark();
+  }
+
+  /**
+   * A drawn box or radio that is disabled still shows what was chosen: filled in the disabled colour, with its mark in the
+   * surface's colour, a pair the floor on the disabled colour already holds to 3 to 1. Written on the box itself, so the
+   * atoms' stylesheet carries nothing for it.
+   */
+  #keepMark(): void {
+    const input = this.#input;
+    if (input === undefined) return;
+    const held = this.flag('disabled') && input.classList.contains('ir:ir-tick-drawn') && (input.checked || input.indeterminate);
+    for (const [name, value] of [['border-color', 'var(--color-disabled)'], ['background-color', 'var(--color-disabled)'], ['--button-text', 'var(--color-surface)']] as const) {
+      if (held) input.style.setProperty(name, value, 'important');
+      else input.style.removeProperty(name);
+    }
   }
 
   /** What the `change` event carries as `value`. */
@@ -161,6 +177,7 @@ export abstract class IrTick extends IrBlock {
     // With the control at the end, the words keep the symbol beside them and push the control away.
     const placed = this.flag('labelunseen') ? 'ir:sr-only' : card ? 'ir:order-last' : end && this.#icon !== undefined ? 'ir:me-auto' : '';
     this.#words.className = second === undefined ? placed : `ir:flex ir:flex-col ${placed}`.trim();
+    this.#keepMark();
   }
 
   /** The symbol of `icon`, before the words. It is a picture, hidden from a screen reader, so the words alone name the control. */

@@ -23,7 +23,7 @@
                   }
                 },
                 "slots": {
-                  "headers": [],
+                  "headers": [{ "use": "text", "text": { "text": { "$word": "nav.pricing" } } }],
                   "cells": []
                 }
               }

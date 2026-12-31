@@ -174,7 +174,8 @@ function step(from: unknown, key: string): unknown {
 export function resolveBind(path: string, scope: Scope): unknown {
   const [head = '', ...rest] = path.split('.');
   let value: unknown;
-  switch (head) {
+  // A loop variable is the writer's own and wins over every other start, `event` and `data` too, as the check reads it.
+  switch (Object.hasOwn(scope.vars, head) ? '' : head) {
     case 'props':
       value = scope.props;
       break;
@@ -188,55 +189,40 @@ export function resolveBind(path: string, scope: Scope): unknown {
       value = scope.data;
       break;
     case 'status':
-      // A loop variable called `status` is the writer's own, and wins, as the check reads it.
-      value = Object.hasOwn(scope.vars, 'status') ? scope.vars['status'] : scope.status;
+      value = scope.status;
       break;
     case 'state':
       value = scope.state;
       break;
     case 'address':
-      // A loop variable of the same name is the writer's own, and wins, as the check reads it.
-      value = Object.hasOwn(scope.vars, 'address') ? scope.vars['address'] : scope.address;
+      value = scope.address;
       break;
     case 'constraint':
-      // A loop variable of the same name is the writer's own, and wins, as the check reads it.
-      value = Object.hasOwn(scope.vars, 'constraint') ? scope.vars['constraint'] : scope.constraints;
+      value = scope.constraints;
       break;
     case 'event':
       value = scope.event;
       break;
     case 'local':
-      // A loop variable of the same name is the writer's own, and wins, as the check reads it.
-      value = Object.hasOwn(scope.vars, 'local') ? scope.vars['local'] : scope.local?.values;
+      value = scope.local?.values;
       break;
     case 'open': {
       // `open.<handle>`: whether the overlay with that handle is open on the overlay stack (0053).
-      if (Object.hasOwn(scope.vars, 'open')) {
-        value = scope.vars['open'];
-        break;
-      }
       const key = rest.length === 1 && rest[0] !== undefined ? overlayKeyIn(scope, rest[0]) : undefined;
       return key !== undefined && scope.overlays?.isOpen(key) === true;
     }
     case 'overlays': {
       // `overlays.open` and `overlays.count`: whether any overlay is open, and how many, anywhere on the page.
-      if (Object.hasOwn(scope.vars, 'overlays')) value = scope.vars['overlays'];
-      else {
-        const count = scope.overlays?.opened().length ?? 0;
-        value = { open: count > 0, count };
-      }
+      const count = scope.overlays?.opened().length ?? 0;
+      value = { open: count > 0, count };
       break;
     }
     case 'slots':
-      // `slots.<name>`: whether the use gave the composition's slot of that name anything (0055). A loop variable called `slots` wins.
-      if (Object.hasOwn(scope.vars, 'slots')) value = scope.vars['slots'];
-      else return rest.length === 1 && rest[0] !== undefined ? (ownValue(scope.slots, rest[0])?.nodes.length ?? 0) > 0 : undefined;
-      break;
+      // `slots.<name>`: whether the use gave the composition's slot of that name anything (0055).
+      return rest.length === 1 && rest[0] !== undefined ? (ownValue(scope.slots, rest[0])?.nodes.length ?? 0) > 0 : undefined;
     case 'handle':
-      // `handle.<name>` gives the id of the part with that handle (0053). A loop variable called `handle` wins, as the check reads it.
-      if (Object.hasOwn(scope.vars, 'handle')) value = scope.vars['handle'];
-      else return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
-      break;
+      // `handle.<name>` gives the id of the part with that handle (0053).
+      return rest.length === 1 && rest[0] !== undefined ? handleIdIn(scope, rest[0]) : undefined;
     default:
       value = ownValue(scope.vars, head);
   }

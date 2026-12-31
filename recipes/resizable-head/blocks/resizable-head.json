@@ -1,0 +1,88 @@
+{
+  "name": "resizable-head",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "The head of a table column a person can size: its words, a button that makes it narrower, a handle that is dragged or moved with the arrow keys, a button that makes it wider, and one that gives it back the table's own width. Place it in a table's headers. It raises resize with the column's share of the table, out of 100, and 0 for the table's own.",
+  "aliases": ["resizable-column", "column-resizer"],
+  "drag": { "does": "size the column", "instead": "button" },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The words at the head of the column." },
+    "handlelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the handle, such as \"Width of Name\"."
+    },
+    "narrowerlabel": { "shape": "plain", "required": true, "purpose": "Such as \"Narrower Name\"." },
+    "widerlabel": { "shape": "plain", "required": true, "purpose": "Such as \"Wider Name\"." },
+    "resetlabel": { "shape": "plain", "required": true, "purpose": "Such as \"Reset the width of Name\"." }
+  },
+  "events": { "resize": { "size": "number" } },
+  "local": {
+    "size": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "The column's share of the table, or 0 for the table's own width."
+    }
+  },
+  "composition": [
+    {
+      "row": {
+        "gap": 1,
+        "align": "center",
+        "children": [
+          { "text": { "text": "@text.label" } },
+          {
+            "button": {
+              "iconframe": "padded",
+              "icon": "chevron-left",
+              "emphasis": "text",
+              "tap": "compact",
+              "label": "@text.narrowerlabel",
+              "on press": [
+                { "set": { "local.size": { "@local.size": "plus", "by": -5, "least": 10 } } },
+                { "raise": { "resize": { "size": "@local.size" } } }
+              ]
+            }
+          },
+          {
+            "button": {
+              "iconframe": "padded",
+              "icon": "ellipsis-vertical",
+              "emphasis": "text",
+              "tap": "compact",
+              "label": "@text.handlelabel",
+              "behaviours": [{ "resize-parts": { "size": "@local.size", "least": 10, "reset": 0 } }],
+              "on resize": [
+                { "set": { "local.size": "@event.size" } },
+                { "raise": { "resize": { "size": "@event.size" } } }
+              ]
+            }
+          },
+          {
+            "button": {
+              "iconframe": "padded",
+              "icon": "chevron-right",
+              "emphasis": "text",
+              "tap": "compact",
+              "label": "@text.widerlabel",
+              "on press": [
+                { "set": { "local.size": { "@local.size": "plus", "by": 5, "most": 80 } } },
+                { "raise": { "resize": { "size": "@local.size" } } }
+              ]
+            }
+          },
+          {
+            "button": {
+              "iconframe": "padded",
+              "icon": "close",
+              "emphasis": "text",
+              "tap": "compact",
+              "label": "@text.resetlabel",
+              "on press": [{ "set": { "local.size": 0 } }, { "raise": { "resize": { "size": "@local.size" } } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

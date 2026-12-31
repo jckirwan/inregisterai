@@ -76,6 +76,7 @@ export class IrButton extends IrBlock {
   static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
 
   declare label: string;
+  declare value: string;
   declare density: string;
   declare emphasis: string;
   declare size: string;
@@ -130,18 +131,19 @@ export class IrButton extends IrBlock {
     return this.#hold.active;
   }
 
-  /** A button that submits carries its name and value as any submit button does. */
+  /**
+   * What the button stands for is its value: sent with a form, and read by a behaviour that keeps which are chosen, such as
+   * a tree's. A button that submits carries its name too, as any submit button does.
+   */
   #carry(): void {
     const button = this.#button;
-    const name = this.getAttribute('name') ?? '';
     if (button === undefined) return;
-    if (this.flag('submits') && name !== '') {
-      button.name = name;
-      button.value = this.getAttribute('value') ?? '';
-    } else {
-      button.removeAttribute('name');
-      button.removeAttribute('value');
-    }
+    const name = this.getAttribute('name') ?? '';
+    if (this.flag('submits') && name !== '') button.name = name;
+    else button.removeAttribute('name');
+    const stands = this.getAttribute('value');
+    if (stands !== null) button.value = stands;
+    else button.removeAttribute('value');
     this.#listen();
   }
 
@@ -178,7 +180,7 @@ export class IrButton extends IrBlock {
   protected override update(): void {
     this.#hold.outside(this.flag('waiting'));
     this.#draw();
-    if (this.hasAttribute('name') || this.#asked !== undefined) this.#carry();
+    this.#carry();
   }
 
   #draw(): void {

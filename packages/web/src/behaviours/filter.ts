@@ -1,7 +1,4 @@
-import { listedIn, groupsOf, setAttr, text, watchGroups, type Behaviour, type Item } from './behaviour.ts';
-
-/** The words of an item, as a person reads them. */
-const wordsOf = (item: Item): string => (item.control.getAttribute('aria-label') ?? item.control.textContent ?? '').trim();
+import { choiceWords as wordsOf, listedIn, groupsOf, setAttr, text, watchGroups, type Behaviour } from './behaviour.ts';
 
 /**
  * `filter`: shows only the items whose words contain what was `typed`, whatever the letter case, and hides the rest. It owns

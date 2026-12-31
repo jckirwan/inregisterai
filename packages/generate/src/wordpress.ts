@@ -19,7 +19,7 @@ import savedHtmlCases from './saved-html-cases.json';
 import { savedHtmlRules, savedHtmlWords } from './saved-html.ts';
 import signatureCases from './signature-cases.json';
 import hashCases from './values-hash-cases.json';
-import { resolvedTokens, webBundle } from './web.ts';
+import { resolvedTokens, webBundle, webSettingName, webSettingValue } from './web.ts';
 
 /** What every block's name starts with in WordPress. */
 const NAMESPACE = 'inregister';
@@ -232,8 +232,11 @@ function presets(brand: Readonly<Record<string, string>>, start: string, leave: 
     .sort((one, two) => one.localeCompare(two, 'en', { numeric: true }))
     .map(name => ({ slug: name.slice(start.length), name: /^--space-/.test(name) ? name.slice(start.length).replace('-', '.') : title(name.slice(start.length)), value: live(brand, name) }));
 }
-/** A setting as CSS that follows the brand's stylesheet, so a change, a dark side and a brand section reach WordPress's own blocks too. */
-const live = (brand: Readonly<Record<string, string>>, name: string): string => `var(${name}, ${brand[name] ?? 'inherit'})`;
+/**
+ * A setting as CSS that follows the brand's stylesheet, so a change, a dark side and a brand section reach WordPress's own
+ * blocks too. It is read under the name the stylesheet writes, `--ir-font-*` for a font setting.
+ */
+const live = (brand: Readonly<Record<string, string>>, name: string): string => `var(${webSettingName(name)}, ${webSettingValue(brand[name] ?? 'inherit')})`;
 
 /** The step names of the text scale: `--text-<step>` holds other settings too, such as `--text-area-min`. */
 const TEXT_STEPS = ['small', 'body', 'lede', 'title', 'figure'];

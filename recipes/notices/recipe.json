@@ -1,0 +1,7 @@
+{
+  "name": "notices",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Keep the notes in a slice and edit it from actions. In state/notes.json: a slice \"notes\" with shape { \"list\": [{ \"key\": \"string\", \"message\": \"string\", \"description?\": \"string\", \"action?\": \"string\", \"stay?\": \"normal | long | longer | until-closed\" }] } and initial { \"list\": [] }; the actions notes.raise (sets notes.list to { \"$put\": { \"key\": \"@args.key\", \"message\": \"@args.message\" } }), notes.change (the same with \"$change\") and notes.close (sets notes.list to { \"$drop\": \"@args.key\" }). On a page: { \"notices\": { \"notes\": \"@state.notes.list\", \"closelabel\": \"@content.dismiss\", \"on close\": { \"notes.close\": { \"key\": \"@event.key\" } } } }. Say visitor: true on the slice when the notes are a visitor's own."
+}

@@ -11,7 +11,11 @@ export function nativeOptions(host: Element): HTMLOptionElement[] {
     .map(child => {
       const option = document.createElement('option');
       option.value = child.getAttribute('value') ?? '';
-      option.textContent = child.getAttribute('label') ?? '';
+      const label = child.getAttribute('label') ?? '';
+      // The browser's own list cannot show a second line beside a disabled choice, so its reason is part of its words (0024).
+      const reason = child.getAttribute('disabled') === 'true' ? (child.getAttribute('reason') ?? '') : '';
+      option.textContent = reason === '' ? label : `${label} (${reason})`;
+      option.disabled = child.getAttribute('disabled') === 'true';
       return option;
     });
 }

@@ -30,7 +30,6 @@
       "type": "string",
       "description": "What its value is sent under. With submits, the pair is sent when this button sends the form. Without, the value is sent with the form the button sits in, such as the choice picked from the list it opens."
     },
-    "value?": { "type": "string", "description": "The value sent under name." },
     "resets?": {
       "type": "boolean",
       "description": "Makes this the button that puts every field of its form back to how it started."
@@ -40,6 +39,10 @@
       "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
     },
     "submits?": { "type": "boolean", "description": "Makes this the button that sends the form it sits in." },
+    "value?": {
+      "type": "string",
+      "description": "What the button stands for. It is sent with its form under name, when it has one, and a tree that keeps which rows are chosen says it. Left out, a tree says the button's words."
+    },
     "cover?": {
       "type": "boolean",
       "description": "Lets a press anywhere on the card it sits in press it, as a link's cover does, such as a row of a list of chats with an avatar, two lines and a time. It also makes an avatar or a picture a button: put both in a card, the button after the picture in a row, not under it with overlap. The card's other controls are still pressed on their own. Draw it with emphasis text."
@@ -146,7 +149,6 @@
   },
   "together": [
     { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
-    { "if": "value", "needs": "name", "why": "A value is sent under a name." },
     {
       "if": "description",
       "refuses": "iconalone",

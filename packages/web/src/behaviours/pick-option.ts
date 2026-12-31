@@ -1,8 +1,8 @@
 import { wireControl } from '../blocks/field.ts';
-import { partAt, setAttr, text, type Behaviour, type BehaviourContext, type Item } from './behaviour.ts';
+import { bringIn, flipped, isOff, listed, partAt, setAttr, text, truth, type Behaviour, type BehaviourContext, type Item } from './behaviour.ts';
 
 /** The marks the option atom reads to draw itself as a row it can see, and the chosen one with a tick (0053, answer 2). */
-const MARKS = ['data-ir-listed-by', 'data-ir-chosen'] as const;
+const MARKS = ['data-ir-listed-by', 'data-ir-chosen', 'data-ir-picked'] as const;
 
 /** The value an option sends, and the words a person reads on it. */
 const valueOf = (item: Item): string => item.element.getAttribute('value') ?? '';
@@ -38,28 +38,40 @@ export const behaviour: Behaviour = {
   name: 'pick-option',
   attach(context) {
     const { element } = context;
-    let value = '';
+    /** What is chosen now: none or one value, or with `multiple` any number. */
+    let chosenNow: readonly string[] = [];
     /** What the page last gave, and what a person picked since: their pick holds until the page gives a new value (issue 356). */
     let page: string | undefined;
+    let multiple = false;
+    let tabTakes = false;
     let last: Readonly<Record<string, unknown>> = {};
     let named: string | undefined;
-    /** Picks whose save is still out, the newest of them, and the last value that was not one. */
+    /** Picks whose save is still out, the newest of them, and the last choice that was not one. */
     let out = 0;
     let newest = 0;
-    let good = '';
+    let good: readonly string[] = [];
     let failed: number | undefined;
     let gone = false;
     let told: readonly HTMLElement[] = [];
     let wired = false;
     const optionsNow = (): Item[] => placedIn(context).filter(item => !SAYS_ONLY.test(item.control.localName));
     const itemOf = (target: EventTarget | null): Item | undefined => optionsNow().find(item => target instanceof Node && item.element.contains(target));
+    /** The words of the chosen options, in the list's order, joined as the page's language joins a list. */
+    const joined = (): string => {
+      const all = optionsNow().filter(item => chosenNow.includes(valueOf(item))).map(wordsOf);
+      if (all.length < 2) return all[0] ?? '';
+      const language = element.closest('[lang]')?.getAttribute('lang') || undefined;
+      return new Intl.ListFormat(language, { style: 'narrow', type: 'conjunction' }).format(all);
+    };
     const choose = (item: Item): void => {
-      if (out === 0) good = value;
-      const picked = valueOf(item);
+      if (isOff(item)) return;
+      if (out === 0) good = chosenNow;
+      const value = valueOf(item);
       const mine = (newest += 1);
-      value = picked;
+      const picked = multiple ? flipped(chosenNow, value) : [value];
+      chosenNow = picked;
       draw(last);
-      const run = context.raise('choose', { value, words: wordsOf(item) });
+      const run = context.raise('choose', { value, words: multiple ? joined() : wordsOf(item), values: [...picked] });
       if (run === undefined) return;
       out += 1;
       void run.then(done => {
@@ -68,15 +80,23 @@ export const behaviour: Behaviour = {
         else if (mine === newest) failed = mine;
         // The page's value wins. With none, the list shows the last pick that worked (0093).
         if (gone || failed !== newest) return;
-        value = page !== undefined && page !== '' ? page : good;
+        chosenNow = given(last) ?? good;
         draw(last);
       });
     };
+    /** What the page says is chosen, or nothing when it says nothing. */
+    const given = (reads: Readonly<Record<string, unknown>>): readonly string[] | undefined => {
+      if (truth(reads['multiple'])) return Array.isArray(reads['chosen']) ? listed(reads['chosen']) : undefined;
+      const value = text(reads['value']);
+      return value === '' ? undefined : [value];
+    };
     const onKey = (event: KeyboardEvent): void => {
-      if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ')) return;
+      // Tab takes the option with focus and goes on, when the use asks for it.
+      const tab = event.key === 'Tab' && tabTakes && !multiple;
+      if (event.defaultPrevented || (event.key !== 'Enter' && event.key !== ' ' && !tab)) return;
       const item = itemOf(event.target);
       if (item === undefined) return;
-      event.preventDefault();
+      if (!tab) event.preventDefault();
       choose(item);
     };
     const onClick = (event: Event): void => {
@@ -94,10 +114,11 @@ export const behaviour: Behaviour = {
       const name = partAt(element, reads['labelledby'])?.id;
       setAttr(control, 'role', 'listbox');
       setAttr(control, 'aria-labelledby', name);
-      let chosen: Item | undefined;
+      setAttr(control, 'aria-multiselectable', multiple ? 'true' : undefined);
+      let any = false;
       for (const item of items) {
-        const picked = valueOf(item) === value && value !== '';
-        if (picked) chosen = item;
+        const picked = chosenNow.includes(valueOf(item));
+        any ||= picked;
         setAttr(item.element, 'data-ir-listed-by', 'pick-option');
         setAttr(item.element, 'data-ir-chosen', picked ? '' : undefined);
         setAttr(item.control, 'role', 'option');
@@ -108,7 +129,7 @@ export const behaviour: Behaviour = {
       if (button !== null) {
         const field = context.controlOf(button);
         // A button with a name sends what is picked with its form.
-        if (button.hasAttribute('name')) setAttr(button, 'value', value);
+        if (button.hasAttribute('name')) setAttr(button, 'value', chosenNow.join(','));
         // With a name on the page, a hint and an error for it are read with the button, and it is marked as not valid.
         const fieldName = text(reads['field']);
         if (fieldName !== '' || wired) wireControl(field, fieldName);
@@ -117,22 +138,35 @@ export const behaviour: Behaviour = {
         setAttr(field, 'aria-controls', element.id || undefined);
         setAttr(field, 'aria-labelledby', name);
       }
-      const words = chosen === undefined ? '' : wordsOf(chosen);
+      const words = any ? joined() : '';
       if (words !== named) {
         named = words;
         context.raise('named', { words });
       }
     };
+    let drawn = false;
     return {
       itemsChanged() {
         named = undefined;
       },
       update(reads) {
-        const given = text(reads['value']);
-        if (given !== page) value = given;
-        page = given;
+        multiple = truth(reads['multiple']);
+        tabTakes = truth(reads['tabtakes']);
+        const now = given(reads);
+        const key = JSON.stringify(now ?? []);
+        const moved = key !== page;
+        if (moved) chosenNow = now ?? [];
+        page = key;
         last = reads;
         draw(reads);
+        // A list that stands on the page opens at its chosen option. One behind a button is opened at it by open-at-last.
+        if ((moved || !drawn) && reads['by'] === undefined) {
+          queueMicrotask(() => {
+            const first = optionsNow().find(item => chosenNow.includes(valueOf(item)));
+            if (!gone && first !== undefined) bringIn(element, first.element);
+          });
+        }
+        drawn = true;
       },
       detach() {
         gone = true;
@@ -140,6 +174,7 @@ export const behaviour: Behaviour = {
         element.removeEventListener('click', onClick);
         for (const one of told) for (const mark of MARKS) setAttr(one, mark, undefined);
         told = [];
+        setAttr(context.control(), 'aria-multiselectable', undefined);
       },
     };
   },

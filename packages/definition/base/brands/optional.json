@@ -1354,6 +1354,10 @@
     "most": "9999px",
     "step": "1px"
   },
+  "--tip-text": {
+    "purpose": "The colour of the words in a tooltip's note, on --tip-surface. The default is the page's own surface colour, so a note in the text colour reads. A brand with a light --tip-surface sets a dark one.",
+    "default": "var(--color-surface)"
+  },
   "--tip-arrow-size": {
     "purpose": "How wide the arrow of a tooltip's note is, drawn on the side that faces the part it describes, in the note's own surface so it keeps the same contrast. 0px draws no arrow.",
     "default": "0px",

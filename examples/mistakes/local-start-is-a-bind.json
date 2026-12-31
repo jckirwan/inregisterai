@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool wanted a card's own value to start from a setting, and wrote a bind as the start. A start is plain data, so the visitor would have read the bind.",
+  "entries": [
+    {
+      "name": "seeded-name",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "Shows a name a person may change.",
+      "props": { "start": "string" },
+      "local": { "name": { "shape": "string", "start": "@props.start" } },
+      "composition": [{ "text": { "text": "@local.name" } }]
+    }
+  ]
+}

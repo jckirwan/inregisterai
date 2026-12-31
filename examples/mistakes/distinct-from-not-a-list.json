@@ -1,0 +1,14 @@
+{
+  "story": "An AI tool said why its card is a different thing, and left out the brackets round the one entry. The check must say so, not stop with an error of its own.",
+  "entries": [
+    {
+      "name": "short-note",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A short note.",
+      "distinctFrom": { "name": "alert", "reason": "It is not an alert." },
+      "text": { "note": { "shape": "plain", "required": true, "purpose": "The note." } },
+      "composition": [{ "text": { "text": "@text.note" } }]
+    }
+  ]
+}

@@ -86,7 +86,7 @@ A composition may have a variant set too. Its variants set the composition's own
 
 ## Atoms with no set, and why
 
-A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 35 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
+A named look earns its name when it sets more than one thing, or sets it for a use people know. For the other 36 atoms it would only rename a step. A site may still register a set of its own for one that takes a step.
 
 | Atom | Why no set |
 |---|---|
@@ -105,6 +105,7 @@ A named look earns its name when it sets more than one thing, or sets it for a u
 | `field-hint` | The brand draws every hint alike. |
 | `figure` | It holds a picture and its caption. The picture takes the look. |
 | `file-field` | Drawn as a button it takes a step of the emphasis, which is a named look already. Drawn as a field the browser draws it. |
+| `file-preview` | It is a small picture of a chosen file, and the card has no look to set. |
 | `form` | It draws nothing of its own. |
 | `highlight` | The brand draws every mark alike, so a mark means one thing. |
 | `inline-code` | Its one look setting is its weight, and the steps name that already. |

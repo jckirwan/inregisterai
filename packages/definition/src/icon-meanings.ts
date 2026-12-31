@@ -73,6 +73,6 @@ export function iconsMeant(asked: string, names: readonly string[], most = 8): s
     if (asks.includes(whole) || same.includes(whole) || wanted.some(word => asks.includes(word))) same.forEach(take);
   }
   const holding = split(names).flatMap(([name, words]) => (wanted.every(word => words.has(word)) ? [name] : []));
-  holding.sort((a, b) => a.length - b.length || a.localeCompare(b)).forEach(take);
+  holding.sort((a, b) => a.length - b.length || a.localeCompare(b, 'en')).forEach(take);
   return [...found].slice(0, most);
 }

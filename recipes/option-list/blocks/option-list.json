@@ -1,0 +1,54 @@
+{
+  "name": "option-list",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A list of options that stands on the page, under its name, to pick one or, with multiple, several. It opens scrolled to the chosen one. The arrow keys, Home, End, Page Up, Page Down and typing a letter move, Enter, Space or a press picks, and Tab goes to the chosen one. A screen reader hears a list box, its name and whether it takes several. It raises change with the option pressed and picks with every chosen value. Give it option blocks, or option-group blocks holding them, with a text first in a group as its title. It is made of a text and a stack with the options look, with the pick-option, roving-focus and type-ahead behaviours. Use listbox-select for a list behind a button.",
+  "aliases": ["standing-list", "list-box", "multi-select-list"],
+  "props": {
+    "value?": { "type": "string", "description": "The value of the chosen option." },
+    "multiple?": { "type": "boolean", "description": "Any number of options may be chosen." },
+    "chosen?": ["string"]
+  },
+  "together": [
+    { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
+    { "if": "multiple", "refuses": "value", "why": "With several choices, give them in chosen." }
+  ],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "The name of the list, shown above it and said with it." }
+  },
+  "slots": ["options"],
+  "events": { "change": { "value": "string" }, "picks": { "values": ["string"] } },
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "children": [
+          { "text": { "size": "small", "weight": "medium", "text": "@text.label", "handle": "name" } },
+          {
+            "stack": {
+              "look": "options",
+              "gap": 0,
+              "behaviours": [
+                {
+                  "pick-option": {
+                    "value": "@props.value",
+                    "multiple": "@props.multiple",
+                    "chosen": "@props.chosen",
+                    "labelledby": "@handle.name"
+                  }
+                },
+                { "roving-focus": { "orientation": "vertical" } },
+                "type-ahead"
+              ],
+              "on choose": [
+                { "raise": { "change": { "value": "@event.value" } } },
+                { "raise": { "picks": { "values": "@event.values" } } }
+              ],
+              "children": [{ "outlet": "options" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
