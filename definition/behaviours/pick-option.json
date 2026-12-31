@@ -28,7 +28,7 @@
   },
   "raises": { "choose": { "value": "string", "words": "string", "values": ["string"] }, "named": { "words": "string" } },
   "aria": {
-    "control": ["role", "aria-labelledby", "aria-multiselectable"],
+    "control": ["role", "aria-labelledby", "aria-multiselectable", "aria-orientation"],
     "items": ["role", "aria-selected", "hidden"],
     "by": ["role", "aria-controls", "aria-labelledby", "aria-describedby", "aria-invalid", "id"]
   },
