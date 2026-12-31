@@ -1,0 +1,21 @@
+{
+  "name": "file-preview",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A small picture of a file a person has chosen in a file field, before it is sent. It reads the file from the field on the page, so no file and no address is kept in state. A file that is not a picture draws nothing. The upload-list recipe shows one beside each name.",
+  "aliases": ["upload-thumbnail", "file-thumbnail", "attachment-preview"],
+  "targets": { "web": "../../packages/web/src/blocks/file-preview.ts" },
+  "control": "self",
+  "alsoMakes": {
+    "img": "The picture is of a file chosen on this device, so it has no address the image atom could be given (0186)."
+  },
+  "props": {
+    "from": { "type": "string", "description": "The name of the file field on the page, as its own \"field\" says." },
+    "at": { "type": "number", "description": "The place of the file among those chosen, counted from 0." },
+    "of?": {
+      "type": "string",
+      "description": "A key for that file, so the picture is drawn again when another file takes its place."
+    }
+  },
+  "print": "hidden"
+}

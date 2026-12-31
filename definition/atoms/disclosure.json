@@ -6,6 +6,9 @@
   "aliases": ["details", "collapse", "collapsible", "spoiler", "disclosure-icon", "arrow-right-when-closed"],
   "targets": { "web": "../../packages/web/src/blocks/disclosure.ts" },
   "control": "details",
+  "alsoMakes": {
+    "button": "With a rank, the words are a button inside a heading, in place of the summary. It is the same one control, so a screen reader finds each part by its headings (0186)."
+  },
   "props": {
     "open?": {
       "type": "boolean",
@@ -24,6 +27,10 @@
       "type": "boolean",
       "description": "It cannot be opened or closed. It stays in the Tab order and says why, in its reason."
     },
+    "rank?": {
+      "enum": [2, 3, 4],
+      "description": "Puts the words in a heading of this rank, so a person moving by headings finds each part. It is then a button that says whether it is open, as the accordion pattern does. Choose the rank that fits the page's outline."
+    },
     "tap?": "scale:tap"
   },
   "text": {
@@ -31,6 +38,11 @@
       "shape": "plain",
       "required": true,
       "purpose": "What is pressed to open or close it. Required, because nothing else names the control."
+    },
+    "detail": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A second line under the words, small and muted, such as what is inside. It is part of the control's name."
     },
     "reason": {
       "shape": "plain",

@@ -217,7 +217,7 @@ const OWN_PARTS = '[data-ir-wrap],[data-ir-separator]';
 const OPEN: ReadonlySet<string> = new Set('bar brand-section card columns container layer list masonry option-group ratio-box row scroll-box stack term-list'.split(' ').map(name => `ir-${name}`));
 const WRAP = ':scope > [data-ir-wrap]';
 const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly own?: string }[]>> = {
-  'ir-disclosure': [{ own: 'details' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }],
+  'ir-disclosure': [{ own: 'details,div' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }, { at: ':scope > div', own: 'h2,h3,h4,div' }, { at: ':scope > div > div' }],
   'ir-field-group': [{}, { at: WRAP, own: 'legend' }],
   'ir-figure': [{}, { at: WRAP, own: 'figcaption' }],
   'ir-form': [{}, { at: WRAP }],

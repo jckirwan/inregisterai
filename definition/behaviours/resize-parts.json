@@ -1,27 +1,94 @@
 {
   "name": "resize-parts",
   "kind": "behaviour",
-  "purpose": "Makes a button between two parts of a row share the width between them. A drag follows the pointer, the arrow keys move it by a step, and Home and End go to the ends. Each raises resize with the size asked for, out of 100, and the page keeps it. In a place too narrow for two parts side by side they stand one under the other, and the part \"controls\" points at is hidden.",
-  "aliases": ["splitter", "resizable-panels", "split-pane"],
-  "targets": { "web": "../../packages/web/src/behaviours/resize-parts.ts" },
-  "attachesTo": ["button"],
+  "purpose": "Makes a button between two parts of a row share the width between them, or between stacked parts share the window's height, or in a column head of a table size the column. A drag follows the pointer, the arrow keys move it by a step, Home and End go to the ends, and Enter asks for the reset size. Each raises resize with the size asked for, out of 100, and the page keeps it. A row may hold more than two parts. In a place too narrow for parts side by side they stand one under the other, and the part \"controls\" points at is hidden.",
+  "aliases": [
+    "splitter",
+    "resizable-panels",
+    "split-pane",
+    "resizable-columns",
+    "column-resize"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/resize-parts.ts"
+  },
+  "attachesTo": [
+    "button"
+  ],
   "reads": {
-    "part": { "type": "handle", "required": true, "description": "The part before the button, whose share of the row this sets." },
-    "size": { "type": "number", "required": true, "description": "The share of the row that part takes, out of 100." },
-    "least": { "type": "number", "description": "The smallest share. Left out, 20." },
-    "most": { "type": "number", "description": "The largest share. Left out, 80." },
-    "step": { "type": "number", "description": "How much an arrow key changes it. Left out, 5." },
+    "part": {
+      "type": "handle",
+      "description": "The part before the button, whose size this sets. Left out, the button stands in a column head of a table and sizes its column."
+    },
+    "size": {
+      "type": "number",
+      "required": true,
+      "description": "The share that part takes, out of 100: of the row's width, of the window's height with down, or of the table's width for a column, where 0 leaves the column as the table draws it."
+    },
+    "least": {
+      "type": "number",
+      "description": "The smallest share. Left out, 20."
+    },
+    "most": {
+      "type": "number",
+      "description": "The largest share. Left out, 80."
+    },
+    "step": {
+      "type": "number",
+      "description": "How much an arrow key changes it. Left out, 5."
+    },
     "controls": {
       "type": "handle",
       "description": "The part that holds this button and any others that resize, hidden while the two parts stand one under the other."
+    },
+    "down": {
+      "type": "boolean",
+      "description": "The parts are stacked, one above the other. The button sizes the one above it, as a share of the window's height, and that part scrolls what does not fit."
+    },
+    "reset": {
+      "type": "number",
+      "description": "The size Enter asks for, such as the size the part started at. Give a button beside it that sets the same."
     }
   },
-  "raises": { "resize": { "size": "number" } },
-  "aria": { "control": ["role", "aria-orientation", "aria-valuemin", "aria-valuemax", "aria-valuenow", "aria-controls"], "controls": ["hidden"] },
-  "keys": ["ArrowLeft", "ArrowRight", "Home", "End"],
-  "gestures": ["drag"],
+  "raises": {
+    "resize": {
+      "size": "number"
+    }
+  },
+  "aria": {
+    "control": [
+      "role",
+      "aria-orientation",
+      "aria-valuemin",
+      "aria-valuemax",
+      "aria-valuenow",
+      "aria-controls"
+    ],
+    "controls": [
+      "hidden"
+    ],
+    "part": [
+      "tabindex"
+    ]
+  },
+  "keys": [
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Home",
+    "End",
+    "Enter"
+  ],
+  "gestures": [
+    "drag"
+  ],
   "wcag": [
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "The arrow keys, Home and End size the parts." },
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The arrow keys, Home and End size the parts, and Enter resets them."
+    },
     {
       "criterion": "2.5.7",
       "name": "Dragging Movements",
@@ -33,6 +100,10 @@
       "name": "Name, Role, Value",
       "how": "It is a separator that says its size, its least and its most, and which part it sizes. The button's own words name it."
     },
-    { "criterion": "1.4.10", "name": "Reflow", "how": "In a narrow place the parts stand one under the other, each as wide as the row." }
+    {
+      "criterion": "1.4.10",
+      "name": "Reflow",
+      "how": "In a narrow place the parts stand one under the other, each as wide as the row."
+    }
   ]
 }

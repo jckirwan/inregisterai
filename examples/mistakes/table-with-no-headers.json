@@ -1,0 +1,33 @@
+{
+  "story": "An AI tool made a table of cells and left out the headers, so nothing was drawn and nothing said why.",
+  "entries": [
+    {
+      "name": "bare-table",
+      "level": "block",
+      "kind": "composition",
+      "purpose": "A test box.",
+      "composition": [
+        {
+          "use": "table",
+          "text": {
+            "caption": {
+              "$word": "nav.pricing"
+            }
+          },
+          "slots": {
+            "cells": [
+              {
+                "use": "text",
+                "text": {
+                  "text": {
+                    "$word": "nav.pricing"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}
