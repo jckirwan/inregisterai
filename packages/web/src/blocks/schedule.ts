@@ -4,6 +4,8 @@ import { listOf, type Row } from './plot-data.ts';
 import { DAY, lanesOf, readMoment, writeMoment } from './schedule-time.ts';
 
 const STEPS = { quarter: 15, half: 30, hour: 60 } as const;
+/** The most events one is said to follow: each is a line drawn and a name said. */
+const MOST_AFTER = 32;
 const MOVES = ['earlier', 'later', 'back', 'forward', 'shorter', 'longer'] as const;
 type Move = (typeof MOVES)[number];
 
@@ -282,7 +284,7 @@ export class IrSchedule extends IrBlock {
       if (start === undefined) return [];
       const allday = one['allday'] === true;
       const end = changed?.end ?? readMoment(one['end']) ?? (allday ? start : start + 60);
-      const after = Array.isArray(one['after']) ? (one['after'] as readonly unknown[]).map(String) : [];
+      const after = Array.isArray(one['after']) ? (one['after'] as readonly unknown[]).slice(0, MOST_AFTER).map(String) : [];
       const fill = /^data-([1-8])$/.exec(typeof one['fill'] === 'string' ? one['fill'] : '');
       return [{ id, title: typeof one['title'] === 'string' ? one['title'] : '', start, end: Math.max(end, start), allday, after, resource: changed?.resource ?? (typeof one['resource'] === 'string' ? one['resource'] : ''), colour: fill === null ? 1 : Number(fill[1]) }];
     });
@@ -317,6 +319,7 @@ export class IrSchedule extends IrBlock {
     const edit = this.flag('edit');
     const tall = SIZES[this.choice('hourheight', ['regular', 'large', 'xlarge'] as const, 'regular')];
     const items = this.#items();
+    const titles = new Map(items.map(one => [one.id, one.title]));
     const part = <K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, mark: string): HTMLElementTagNameMap[K] => {
       let found = parent.querySelector<HTMLElement>(`:scope > [data-ir-part="${mark}"]`);
       if (found === null) {
@@ -432,7 +435,7 @@ export class IrSchedule extends IrBlock {
         const said = `${dated}${this.#when(item)}`;
         tile.setAttribute('aria-label', `${item.title === '' ? '' : `${item.title} `}${said}${where === '' ? '' : `, ${where}`}`);
         const follows = this.getAttribute('follows');
-        const before = follows ? item.after.flatMap(id => items.find(one => one.id === id)?.title ?? []) : [];
+        const before = follows ? item.after.flatMap(id => titles.get(id) ?? []) : [];
         this.#hinted(tile, before.length > 0 ? `${follows} ${before.join(', ')}` : '');
         const style = tile.style;
         if (flat) {
@@ -843,13 +846,21 @@ export class IrSchedule extends IrBlock {
   #follow(id: string, by: number): void {
     if (by === 0) return;
     const items = this.#items();
+    // Who follows whom, read once, so a long chain costs its length however it is ordered.
+    const followers = new Map<string, Item[]>();
+    for (const item of items) {
+      for (const one of item.after) {
+        const list = followers.get(one);
+        if (list === undefined) followers.set(one, [item]);
+        else list.push(item);
+      }
+    }
     const moved = new Set([id]);
-    for (let found = true; found; ) {
-      found = false;
-      for (const item of items) {
-        if (moved.has(item.id) || !item.after.some(one => moved.has(one))) continue;
+    // A set is walked in the order it grows, and takes each event once, so a ring of them ends.
+    for (const from of moved) {
+      for (const item of followers.get(from) ?? []) {
+        if (moved.has(item.id)) continue;
         moved.add(item.id);
-        found = true;
         const next = { start: item.start + by, end: item.end + by, resource: item.resource };
         this.#changed.set(item.id, next);
         this.raise('move', { id: item.id, start: writeMoment(next.start), end: writeMoment(next.end), resource: next.resource });

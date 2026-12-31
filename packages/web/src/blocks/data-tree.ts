@@ -442,7 +442,7 @@ export class IrDataTree extends IrBlock {
     const row = document.createElement(link ? 'a' : 'div') as HTMLElement;
     if (link) row.setAttribute('href', node.href);
     const drop = this.#is('drop');
-    row.id = `${this.#id}-row-${encodeURIComponent(node.value)}`;
+    row.id = `${this.#id}-row-${encodeURIComponent(node.value.replace(/\p{Surrogate}/gu, one => `~${one.charCodeAt(0).toString(16)}`))}`;
     row.dataset['value'] = node.value;
     row.className = link ? `${ROW} ir:no-underline ir:text-ir-ink` : ROW;
     row.setAttribute('role', 'treeitem');

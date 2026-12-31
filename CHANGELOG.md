@@ -115,6 +115,8 @@ Some asks were left out on purpose. Each record says which, and these come up mo
 
 ### Fixed
 
+- Data from outside costs bounded work: colouring HTML, comparing two texts, `grouped-levels` with long names, line numbers in a code sample, a schedule's `after` (32 for an event), flows (500 drawn, all listed), gradient stops (32) and a detailed map border.
+- A CSV cell holding `;` or a tab is quoted. The editor keeps no link that would not be made one. Dictation leaves a password field alone. A frame let do less is loaded again, and a server's drawing has no frame address.
 - The check finds settings that fight by way of a variant or a composition, and passes two bound settings that can never both hold a value.
 - A tooltip or panel bound open as the page loads could stay hidden. A part placed on the screen was drawn on the page when left out. A tooltipped button among a menu's items is a menu item.
 - A press outside a modal list gives focus back to its button. A press on a drawn select's label focuses it.

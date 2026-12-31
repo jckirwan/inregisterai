@@ -507,7 +507,7 @@ export class IrOverlay extends IrBlock {
     const id = this.getAttribute('describedby');
     // One set on the block as aria-describedby is left be, as for labelledby.
     if (id === null && !this.#described) return;
-    const there = id !== null && id !== '' && dialog.querySelector(`[id="${id.replace(/["\\]/g, '\\$&')}"]`) !== null;
+    const there = id !== null && id !== '' && [...dialog.querySelectorAll('[id]')].some(one => one.id === id);
     this.pass(dialog, 'aria-describedby', there ? id : null);
     this.#described = id !== null;
   }

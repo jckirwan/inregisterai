@@ -2,6 +2,7 @@
  * What the rich text editor holds: blocks of words with marks, as plain values. Every change to the text is a function from
  * one list of blocks to another, so none of it needs a page, and nothing in it is ever markup.
  */
+import { isSafeAddress } from '../address.ts';
 import { isStep, MARK_NAMES, type MarkName, type Marks } from './rich-marks.ts';
 import type { RichBlock, RichPart } from './rich-text.ts';
 
@@ -83,6 +84,14 @@ function cut(runs: readonly Run[], at: number): [Run[], Run[]] {
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value);
 
+/** A block the editor keeps as it came, without any link that would not be made one, however deep it lies. */
+function safeLinks(value: unknown, depth = 0): unknown {
+  if (depth > 8) return undefined;
+  if (Array.isArray(value)) return value.map(one => safeLinks(one, depth + 1));
+  if (!isRecord(value)) return value;
+  return Object.fromEntries(Object.entries(value).flatMap(([name, one]) => (name === 'link' && typeof one === 'string' && !isSafeAddress(one) ? [] : [[name, safeLinks(one, depth + 1)]])));
+}
+
 function runOf(part: RichPart): Run | undefined {
   const text = part.break === true ? '\n' : typeof part.text === 'string' ? part.text : '';
   if (text === '') return undefined;
@@ -90,7 +99,7 @@ function runOf(part: RichPart): Run | undefined {
   for (const name of MARK_NAMES) if (part[name] === true) run[name] = true;
   if (isStep(part.wash)) run['wash'] = part.wash;
   if (isStep(part.tone)) run['tone'] = part.tone;
-  if (typeof part.link === 'string') run['link'] = part.link;
+  if (typeof part.link === 'string' && isSafeAddress(part.link)) run['link'] = part.link;
   if (part.opens === 'new' || part.opens === 'here') run['opens'] = part.opens;
   if (typeof part.leftOut === 'string') run['leftOut'] = part.leftOut;
   return run as unknown as Run;
@@ -103,7 +112,7 @@ export function toBlocks(value: unknown): Block[] {
     if (!isRecord(raw)) continue;
     const block = raw as RichBlock;
     if (block.rule === true || block.table !== undefined || block.image !== undefined || block.picture !== undefined || block.leftOut !== undefined) {
-      blocks.push({ kind: 'other', raw: block });
+      blocks.push({ kind: 'other', raw: safeLinks(block) as RichBlock });
       continue;
     }
     if (typeof block.code === 'string') {

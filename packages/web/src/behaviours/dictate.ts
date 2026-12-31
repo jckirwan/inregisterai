@@ -1,4 +1,5 @@
 import { partAt, setAttr, type Behaviour } from './behaviour.ts';
+import { isSecretControl } from '../contract/controls.ts';
 
 /** The parts of the browser's speech recognition this uses. */
 interface Recognition {
@@ -36,6 +37,8 @@ export const behaviour: Behaviour = {
       const part = partAt(element, fieldId);
       const control = part === null ? undefined : context.controlOf(part);
       if (!(control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement)) return undefined;
+      // What is said into a secret field would be raised in `heard` and kept by the page, so none is taken.
+      if (isSecretControl(control)) return undefined;
       return control.readOnly || control.disabled || control.getAttribute('aria-disabled') === 'true' ? undefined : control;
     };
     const mark = (): void => setAttr(context.control(), 'aria-pressed', String(running !== undefined));

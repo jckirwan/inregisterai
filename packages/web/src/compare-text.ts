@@ -15,13 +15,16 @@ export interface ChangedLine {
   readonly parts: readonly ChangedPart[];
 }
 
-/** The most pairs compared. Past it, what differs is all taken out and all put in, which is still true. */
+/**
+ * The most pairs compared at once. Past it, what differs is all taken out and all put in, which is still true. It is also the
+ * most that all the changed lines of one call compare between them: past that, the pairs left are not marked word by word.
+ */
 const MOST_PAIRS = 1_000_000;
 
 type Step = readonly [kind: ChangedLine['kind'], text: string];
 
 /** The longest run the two share, kept in order; what is only in the first is removed, and only in the second added. */
-function steps(before: readonly string[], after: readonly string[], spend: (work: number) => void): Step[] {
+function steps(before: readonly string[], after: readonly string[], spend: (work: number) => void, budget: { left: number } = { left: MOST_PAIRS }): Step[] | undefined {
   let start = 0;
   while (start < before.length && start < after.length && before[start] === after[start]) start += 1;
   let end = 0;
@@ -33,7 +36,10 @@ function steps(before: readonly string[], after: readonly string[], spend: (work
   if (a.length * b.length > MOST_PAIRS) {
     for (const text of a) out.push(['removed', text]);
     for (const text of b) out.push(['added', text]);
+  } else if (a.length * b.length > budget.left) {
+    return undefined;
   } else {
+    budget.left -= a.length * b.length;
     spend(a.length * b.length);
     const width = b.length + 1;
     const shared = new Uint32Array((a.length + 1) * width);
@@ -79,7 +85,9 @@ function partsOf(found: readonly Step[], side: 'added' | 'removed'): ChangedPart
 
 export function compareText(before: string, after: string, spend: (work: number) => void = () => {}): ChangedLine[] {
   const lines = (text: string): string[] => (text === '' ? [] : text.split(/\r?\n/));
-  const found = steps(lines(before), lines(after), spend);
+  // The lines have the whole of one comparison, so this always answers.
+  const found = steps(lines(before), lines(after), spend)!;
+  const budget = { left: MOST_PAIRS };
   const parts: ChangedPart[][] = found.map(([, text]) => [{ text, changed: false }]);
   // A run of removed lines followed by added ones is the same lines changed: each pair is compared word by word.
   for (let at = 0; at < found.length; ) {
@@ -87,8 +95,9 @@ export function compareText(before: string, after: string, spend: (work: number)
     while (found[removed]?.[0] === 'removed') removed += 1;
     let added = removed;
     while (found[added]?.[0] === 'added') added += 1;
-    for (let pair = 0; at + pair < removed && removed + pair < added; pair += 1) {
-      const words = steps(found[at + pair]![1].match(WORDS) ?? [], found[removed + pair]![1].match(WORDS) ?? [], spend);
+    for (let pair = 0; budget.left > 0 && at + pair < removed && removed + pair < added; pair += 1) {
+      const words = steps(found[at + pair]![1].match(WORDS) ?? [], found[removed + pair]![1].match(WORDS) ?? [], spend, budget);
+      if (words === undefined) continue;
       parts[at + pair] = partsOf(words, 'removed');
       parts[removed + pair] = partsOf(words, 'added');
     }

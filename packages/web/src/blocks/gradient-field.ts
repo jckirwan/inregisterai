@@ -12,6 +12,8 @@ interface Stop {
 
 /** A gradient needs two colours. */
 const LEAST = 2;
+/** Each stop is drawn and found again on every paint, so their number is bounded. */
+const MOST = 32;
 
 /** The two stops of one nobody has given: the darkest and the lightest. */
 const ends = (): readonly { at: number; colour: string }[] => [
@@ -76,7 +78,7 @@ export class IrGradientField extends IrBlock {
         list = [];
       }
     }
-    const read = (Array.isArray(list) ? list : []).flatMap(one => {
+    const read = (Array.isArray(list) ? list.slice(0, MOST) : []).flatMap(one => {
       const { at, colour, key } = (one ?? {}) as { at?: unknown; colour?: unknown; key?: unknown };
       const found = written(colour);
       return found === undefined ? [] : [{ at: Math.min(100, Math.max(0, Math.round(Number(at) || 0))), colour: found, key: typeof key === 'string' ? key : '' }];
@@ -109,7 +111,7 @@ export class IrGradientField extends IrBlock {
   #tell(event: 'change' | 'pick'): void {
     const stops = this.#ordered().map(({ at, colour, key }) => ({ at, colour, key }));
     const colour = this.#stops.find(stop => stop.key === this.#held)?.colour ?? '';
-    this.raise(event, { value: this.#words(), stops, key: this.#held, colour, more: [this.#between()] });
+    this.raise(event, { value: this.#words(), stops, key: this.#held, colour, more: this.#stops.length < MOST ? [this.#between()] : [] });
   }
 
   #hold(stop: Stop): void {
@@ -140,6 +142,7 @@ export class IrGradientField extends IrBlock {
       return this.#tell('change');
     }
     if (event.key === 'Insert') {
+      if (this.#stops.length >= MOST) return;
       const made = this.#between();
       const added = { ...made, key: this.#nextKey() };
       this.#stops.push(added);

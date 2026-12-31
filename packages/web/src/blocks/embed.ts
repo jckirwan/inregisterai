@@ -1,4 +1,5 @@
 import { currentDefinition } from '../defaults.ts';
+import { toText } from '../server/to-text.ts';
 import { sizeBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
@@ -28,6 +29,7 @@ export function frameAddressProblem(src: string, hosts: readonly string[], here?
  *
  * Its address is `https:` on a host in `frameHosts` in inregister.json and never the page's own site. With no label, or an address
  * that may not be framed, nothing is drawn. With none of the four settings the frame may only be looked at.
+ * A server's drawing has the frame without its address.
  */
 export class IrEmbed extends IrBlock {
   static readonly observedAttributes = ['label', 'src', 'ratio', 'round', 'boxwidth', 'boxheight', 'runs', 'fullscreen', 'popups', 'forms'] as const;
@@ -60,18 +62,25 @@ export class IrEmbed extends IrBlock {
     const boxHeight = this.space(['boxheight']);
     this.paint(`ir:block ir:min-w-0 ${boxWidth}`.trim());
     sizeBox(this, boxWidth !== '', false);
-    const frame = this.inner('iframe');
+    let frame = this.inner('iframe');
+    const sandbox = Object.entries(ALLOWED).filter(([setting]) => this.flag(setting)).map(([, given]) => given).join(' ');
+    const allow = this.flag('fullscreen') ? 'fullscreen' : '';
+    // A loaded document keeps what it was let do when it loaded, so a frame that is let do something else is a new one.
+    if (frame.hasAttribute('src') && (frame.getAttribute('sandbox') !== sandbox || frame.getAttribute('allow') !== allow)) {
+      frame.replaceWith(document.createElement('iframe'));
+      frame = this.inner('iframe');
+    }
     const shape = boxHeight !== '' ? boxHeight : this.hasAttribute('ratio') ? this.looks(['ratio']) : 'ir:aspect-video';
     frame.className = `ir:ir-focus ir:block ir:w-full ir:max-w-full ir:border-0 ${shape} ${this.looks(['round'])}`.trim();
     sizeBox(frame, false, boxHeight !== '');
     // Everything that limits the frame is written before its address, so its first load is already held.
-    const sandbox = Object.entries(ALLOWED).filter(([setting]) => this.flag(setting)).map(([, given]) => given).join(' ');
     this.pass(frame, 'title', label);
     frame.setAttribute('sandbox', sandbox);
-    frame.setAttribute('allow', this.flag('fullscreen') ? 'fullscreen' : '');
+    frame.setAttribute('allow', allow);
     frame.setAttribute('referrerpolicy', 'strict-origin-when-cross-origin');
     frame.setAttribute('loading', 'lazy');
-    if (frame.getAttribute('src') !== src) frame.setAttribute('src', src);
+    // A server cannot know the page's own site, so what it draws has no address: the browser checks it and writes it.
+    if (toText.now === 0 && frame.getAttribute('src') !== src) frame.setAttribute('src', src);
   }
 }
 

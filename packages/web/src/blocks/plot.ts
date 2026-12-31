@@ -166,7 +166,9 @@ export class IrPlot extends IrBlock {
     if (zoomed) box.style.setProperty('touch-action', 'pan-y');
     else box.style.removeProperty('touch-action');
     const whole = PARTS.includes(look);
-    this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, SHARED_OUT.includes(look) ? (look === 'sunburst' ? rows.filter((_, index) => this.#tree[index]?.depth === 0) : rows) : undefined));
+    // Added up once, not once for each row.
+    const total = SHARED_OUT.includes(look) ? (look === 'sunburst' ? rows.filter((_, index) => this.#tree[index]?.depth === 0) : rows).reduce((sum, one) => sum + Math.max(numberIn(one, series[0]?.value ?? '') ?? 0, 0), 0) : undefined;
+    this.#kept.notes = rows.map((row, at) => this.#note(row, labels[at] as string, series, names, total));
     const note = box.querySelector<HTMLElement>(':scope > [role="status"]');
     if (this.getAttribute('note') === 'list') note?.style.setProperty('white-space', 'pre');
     else note?.style.removeProperty('white-space');
@@ -605,10 +607,9 @@ export class IrPlot extends IrBlock {
     return `${from === undefined ? '' : `${this.#write(from, one.axis)} – `}${this.#write(value, one.axis)}${size === undefined ? '' : ` (${this.#write(size, 'x')})`}`;
   }
 
-  #note(row: Row, label: string, series: readonly Series[], names: readonly string[], whole: readonly Row[] | undefined): string {
-    if (whole !== undefined) {
+  #note(row: Row, label: string, series: readonly Series[], names: readonly string[], total: number | undefined): string {
+    if (total !== undefined) {
       const field = series[0]?.value ?? '';
-      const total = whole.reduce((sum, one) => sum + Math.max(numberIn(one, field) ?? 0, 0), 0);
       const share = total === 0 ? 0 : Math.max(numberIn(row, field) ?? 0, 0) / total;
       return `${label}: ${series[0] === undefined ? '' : this.#figure(row, series[0])} (${formatWith({ kind: 'percent' }, share, {}, { locale: this.locale(), words: {} })})`;
     }
