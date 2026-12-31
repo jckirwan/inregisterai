@@ -32,6 +32,9 @@ export const holdsHanded = (element: Element, name: string): boolean => handed.g
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
 
+/** A step's name. It starts with a letter, or is a number, or a size such as `2xl`. So a typed-in length such as `40px` is no step. */
+const STEP_NAME = /^(\d+(x[sl])?|[a-z][a-z0-9]*)(-[a-z0-9]+)*$/;
+
 /**
  * The shared base for every coded block.
  *
@@ -506,8 +509,7 @@ export abstract class IrBlock extends ElementBase {
    */
   protected scaleStep(name: string, fallback: string): string {
     const value = this.getAttribute(name);
-    // The same names the check takes (IR515), so a step such as `2xl` is read.
-    return value !== null && /^[a-z0-9][a-z0-9-]*$/.test(value) ? value : fallback;
+    return value !== null && STEP_NAME.test(value) ? value : fallback;
   }
 
   /**
@@ -559,10 +561,10 @@ export abstract class IrBlock extends ElementBase {
     if (written === null || !/\s/.test(written)) return '';
     const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
-    const plain = /^[a-z0-9][a-z0-9-]*$/;
+    const plain = STEP_NAME;
     if (rest.length === 0 || !plain.test(first)) return '';
-    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):([a-z0-9][a-z0-9-]*)$/.exec(part));
-    if (sized.some(match => match === null)) return '';
+    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(.+)$/.exec(part));
+    if (sized.some(match => match === null || !plain.test(match[2] ?? ''))) return '';
     return [`ir-${name}-${first}`, ...sized.map(match => `ir:${match?.[1] ?? ''}:ir-${name}-${match?.[2] ?? ''}`)].join(' ');
   }
 

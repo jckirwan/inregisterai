@@ -221,14 +221,14 @@
       "required": false,
       "purpose": "Said under the button for the month after while it cannot be pressed. Keep it to a word or two, such as \"Last month\". Needed with max."
     },
-    "quarter1": {
+    "firstquarter": {
       "shape": "plain",
       "required": false,
       "purpose": "What the first quarter's cell says, such as \"Q1\". Left out, its months are written."
     },
-    "quarter2": { "shape": "plain", "required": false, "purpose": "The same for the second quarter." },
-    "quarter3": { "shape": "plain", "required": false, "purpose": "The same for the third quarter." },
-    "quarter4": { "shape": "plain", "required": false, "purpose": "The same for the fourth quarter." }
+    "secondquarter": { "shape": "plain", "required": false, "purpose": "The same for the second quarter." },
+    "thirdquarter": { "shape": "plain", "required": false, "purpose": "The same for the third quarter." },
+    "fourthquarter": { "shape": "plain", "required": false, "purpose": "The same for the fourth quarter." }
   },
   "print": "hidden",
   "events": { "change": { "start": "string", "end": "string", "days": ["string"] } },
@@ -432,10 +432,10 @@
               "startprompt": "@text.startprompt",
               "endprompt": "@text.endprompt",
               "weekheading": "@text.weekheading",
-              "quarter1": "@text.quarter1",
-              "quarter2": "@text.quarter2",
-              "quarter3": "@text.quarter3",
-              "quarter4": "@text.quarter4",
+              "firstquarter": "@text.firstquarter",
+              "secondquarter": "@text.secondquarter",
+              "thirdquarter": "@text.thirdquarter",
+              "fourthquarter": "@text.fourthquarter",
               "on month": {
                 "set": {
                   "local.month": "@event.month",

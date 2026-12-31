@@ -105,9 +105,10 @@
         "disclosure": { "name": "string", "what": "string" },
         "overlay": { "name": "string", "what": "string" },
         "option-group": { "name": "string", "what": "string" },
+        "embed": { "name": "string", "what": "string" },
         "plot": { "name": "string", "what": "string" },
         "schedule": { "name": "string", "what": "string" },
-        "dataTree": { "name": "string", "what": "string" }
+        "data-tree": { "name": "string", "what": "string" }
       },
       "samples": {
         "codeLabel": "string",
@@ -304,6 +305,7 @@
         "plotRows": [{ "month": "string", "sales": "number", "costs": "number" }],
         "scheduleEvents": [{ "id": "string", "title": "string", "start": "string", "end": "string" }],
         "dataTree": "string",
+        "embedded": "string",
         "dataTreeItems": [{ "label": "string", "items!": [{ "label": "string" }] }]
       },
       "lines": ["string"],
@@ -2197,14 +2199,29 @@
                                 },
                                 {
                                   "atom-example": {
-                                    "name": "@content.atoms.dataTree.name",
-                                    "what": "@content.atoms.dataTree.what",
+                                    "name": "@content.atoms.data-tree.name",
+                                    "what": "@content.atoms.data-tree.what",
                                     "children": [
                                       {
                                         "data-tree": {
                                           "items": "@content.samples.dataTreeItems",
                                           "lines": true,
                                           "label": "@content.samples.dataTree"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.embed.name",
+                                    "what": "@content.atoms.embed.what",
+                                    "children": [
+                                      {
+                                        "embed": {
+                                          "src": "/health-report.html",
+                                          "ratio": "wide",
+                                          "label": "@content.samples.embedded"
                                         }
                                       }
                                     ]
