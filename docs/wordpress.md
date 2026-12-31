@@ -301,6 +301,12 @@ Then put your own content in each place, such as the paragraphs in a slot. That 
 
 On the page, call `drawBlocks` with the same values, language and region, as [using it in a site](using-in-a-site.md#blocks-in-a-page-of-your-own) shows. Write the values into the page with `wp_json_encode` and `JSON_HEX_TAG`, or a `</script>` in a word ends the script.
 
+**Read the page's data only from `script[id="..."]`, never with `getElementById`.** A writer can give any element of a post an `id`, and one with your data's `id` that stands first in the page is the one `getElementById` gives. Then the page draws from what the writer typed.
+
+```js
+const data = JSON.parse(document.querySelector('script[id="inregister-blocks"]').textContent);
+```
+
 ### Before you show any saved HTML
 
 1. Never lower the right. It is `unfiltered_html`, not `publish_posts` or `edit_posts`.
@@ -358,7 +364,7 @@ Ask from a scheduled task, never while a reader waits, and never with a post tha
 
 ## A brand in WordPress's own blocks
 
-`themes/<brand>.json` has the brand's colours, fonts, text sizes and spaces as presets, and the look of the page, headings, links and buttons. Each value is the live setting with this build's value behind it, such as `var(--color-action, #2447F9)`. So on a page that has the brand's stylesheet, a brand change and a dark side reach WordPress's own blocks with no new file.
+`themes/<brand>.json` has the brand's colours, fonts, text sizes and spaces as presets, and the look of the page, headings, links and buttons. Each value is the live setting with this build's value behind it, such as `var(--color-action, #2447F9)`. A font is read under the name the stylesheet writes it, such as `var(--ir-font-body, system-ui, sans-serif)`. So on a page that has the brand's stylesheet, a brand change and a dark side reach WordPress's own blocks with no new file.
 
 Use it as a style variation in a theme's `styles/` folder, or hand it to WordPress with the `wp_theme_json_data_theme` filter.
 

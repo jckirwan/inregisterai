@@ -189,8 +189,9 @@ Give the runtime the same options and the same definition, and it adopts every a
 // page.js
 import * as ir from '/vendor/inregister/web/index.js';
 
-const options = JSON.parse(document.getElementById('options').textContent);
-const target = document.getElementById('page').firstElementChild;
+// A visitor's words can give another element the same id, so ask for the script itself.
+const options = JSON.parse(document.querySelector('script[id="options"]').textContent);
+const target = document.querySelector('div[id="page"]').firstElementChild;
 // What the site was built with. The registry's copy is compared with it, so only what changed is fetched.
 const built = await (await fetch('/inregister/web/definition.json')).json();
 ir.useDefinition(built);
@@ -221,7 +222,7 @@ ir.followDefinition('https://registry.example.com', {
   },
   onApp: ({ contract, plan }) => layer.setContract(contract, plan),
   onState: ({ key, value }) => {
-    if (key === 'brands') document.getElementById('brands').textContent = value;
+    if (key === 'brands') document.querySelector('style[id="brands"]').textContent = value;
   },
 });
 setTimeout(() => {
