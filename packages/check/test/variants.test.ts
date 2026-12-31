@@ -30,6 +30,12 @@ describe('variants (0063): named looks that point only at brand settings and ste
     expect(withSet(set({ wash: 'muted', outline: 'faint', size: 'small' }))).toEqual([]);
   });
 
+  test('a variant may make a button the square of its symbol, and take the tick off a toggle button (0212)', () => {
+    expect(withSet(set({ iconframe: 'square' }, 'button', 'symbol'))).toEqual([]);
+    expect(withSet(set({ mark: 'none' }, 'toggle-button', 'plain'))).toEqual([]);
+    expect(codes(withSet(set({ mark: 'filled' }, 'toggle-button', 'full')))).toEqual(['IR175']);
+  });
+
   test('IR175 a variant that holds a raw colour, size, shadow or length', () => {
     for (const [setting, value] of [['wash', '#f5f5f5'], ['size', '13px'], ['outline', 'var(--x)'], ['paddinginline', '4px'], ['round', '0 2px 4px red']] as const) {
       const problems = withSet(set({ [setting]: value }));

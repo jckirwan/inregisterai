@@ -1,6 +1,6 @@
 import { ownValue } from './own.ts';
 import { handledParts } from './registry.ts';
-import { childLists, isBind } from './types.ts';
+import { childLists, isBind, isPage } from './types.ts';
 import type { BlockCard, CompositionNode, Definition, IconNode, IconSet, PageCard, Schema } from './types.ts';
 
 /** The icons coded blocks draw for themselves, such as a close cross or an open arrow. Every brand's set must have them. */
@@ -51,26 +51,60 @@ export function brandIconSet(definition: Definition, brand: string): string {
   return name === '' ? definition.baseIconSet : name;
 }
 
+/** The shape of what each name in scope holds: a loop's item, by the name its `as` gives it. */
+type Loops = Readonly<Record<string, Schema | undefined>>;
+
 /**
- * The names a value given to an icon setting can be, read in the card that writes it. A name typed in is itself. A setting
- * of the card with a fixed list can be any of the list. A setting of the card that takes an icon is checked where the card
- * is used, with what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name,
- * and a site's own helper (0084) any name of the fixed list it says it gives.
- * Undefined when the name cannot be known.
+ * The shape declared for a path read in a card: a setting of the card, a loop's item, the page's content, or what a call
+ * of the page's data gives (or its map). Undefined where nothing declares one.
  */
-function iconNames(card: BlockCard | PageCard, value: unknown, helpers: Definition['helpers']): readonly string[] | undefined {
+function declaredAt(definition: Definition, card: BlockCard | PageCard, loops: Loops, path: string): Schema | undefined {
+  const [head = '', ...rest] = path.split('.');
+  let shape: Schema | undefined;
+  if (Object.hasOwn(loops, head)) shape = loops[head];
+  else if (head === 'props') shape = card.props;
+  else if (head === 'content' && isPage(card)) shape = card.content?.shape;
+  else if (head === 'data' && isPage(card)) {
+    const item = ownValue(card.data, rest.shift() ?? '');
+    shape = item === undefined ? undefined : item.map === undefined ? ownValue(definition.contract.calls, item.call)?.returns : ownValue(definition.contract.maps, item.map)?.shape;
+  }
+  for (const part of rest) shape = ownValue(shape?.properties, part);
+  return shape;
+}
+
+/** The loops a node and what is in it are read with: the outer ones, and its own `each` when it has one. */
+function loopsOf(definition: Definition, card: BlockCard | PageCard, outer: Loops, node: CompositionNode): Loops {
+  if (!isBind(node.each) || typeof node.as !== 'string') return outer;
+  const helper = node.each.via === undefined ? undefined : ownValue(definition.helpers, node.each.via);
+  const list = helper === undefined || helper.keepsShape === true ? declaredAt(definition, card, outer, node.each.$bind) : helper.returns;
+  return { ...outer, [node.as]: list?.items };
+}
+
+/** A fixed list of names, without the empty one that draws nothing. */
+function closedList(shape: Schema | undefined): readonly string[] | undefined {
+  return shape?.enum?.every(one => typeof one === 'string') === true ? (shape.enum as readonly string[]).filter(one => one !== '') : undefined;
+}
+
+/**
+ * The names a value given to an icon setting can be, read in the card that writes it. A name typed in is itself. A value
+ * read from a shape with a fixed list can be any of the list, whether it is a setting of the card, a field of a loop's item,
+ * the content or a call's answer (0212). A setting of the card that takes an icon is checked where the card is used, with
+ * what is given there, so it adds nothing here. The `or` and `match` helpers can give what they name, and a site's own
+ * helper (0084) any name of the fixed list it says it gives. Undefined when the name cannot be known.
+ */
+function iconNames(definition: Definition, card: BlockCard | PageCard, loops: Loops, value: unknown): readonly string[] | undefined {
   if (typeof value === 'string') return value === '' ? [] : [value];
   if (!isBind(value) || value.as !== undefined) return undefined;
   const either = (...values: readonly unknown[]): readonly string[] | undefined => {
-    const names = values.map(one => iconNames(card, one, helpers));
+    const names = values.map(one => iconNames(definition, card, loops, one));
     return names.every(one => one !== undefined) ? names.flat() : undefined;
   };
   if (value.via === 'match') return either(value.args?.['then'], value.args?.['else']);
-  const gives = value.via === undefined ? undefined : ownValue(helpers, value.via);
-  if (gives?.steps !== undefined) return gives.returns.enum?.every(one => typeof one === 'string') === true ? (gives.returns.enum as readonly string[]).filter(one => one !== '') : undefined;
+  const gives = value.via === undefined ? undefined : ownValue(definition.helpers, value.via);
+  if (gives?.steps !== undefined) return closedList(gives.returns);
   if (value.via !== undefined && value.via !== 'or') return undefined;
-  const own = value.$bind.startsWith('props.') ? ownValue(card.props?.properties, value.$bind.slice('props.'.length)) : undefined;
-  const given = own?.format === 'icon' ? [] : own?.enum?.every(one => typeof one === 'string') === true ? (own.enum as readonly string[]).filter(one => one !== '') : undefined;
+  const own = declaredAt(definition, card, loops, value.$bind);
+  const given = own?.format === 'icon' && value.$bind.split('.').length === 2 && value.$bind.startsWith('props.') ? [] : closedList(own);
   if (value.via === undefined) return given;
   const otherwise = either(value.args?.['else']);
   return given === undefined || otherwise === undefined ? undefined : [...given, ...otherwise];
@@ -95,33 +129,34 @@ export function iconUses(definition: Definition): { readonly card: string; reado
   const found: { card: string; file: string; name: string | undefined; value: unknown }[] = [];
   const iconSettings = settingsWith(setting => setting.format === 'icon');
   for (const card of Object.values(definition.entries)) {
-    const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined): void => {
+    const take = (use: string | undefined, settings: Readonly<Record<string, unknown>> | undefined, loops: Loops): void => {
       // A toggle button marked by its filled symbol draws that symbol too (0083), so every brand's set must have it, and a
       // release must carry it. A name that cannot be known here has no filled form to look for.
       if (use === 'toggle-button' && settings?.['mark'] === 'filled' && settings['icon'] !== undefined) {
-        const names = iconNames(card, settings['icon'], definition.helpers);
+        const names = iconNames(definition, card, loops, settings['icon']);
         for (const name of names === undefined || names.length === 0 ? [undefined] : names.map(one => `${one}-filled`)) found.push({ card: card.name, file: card.file, name, value: settings['icon'] });
       }
       const used = use === undefined ? undefined : ownValue(definition.entries, use);
       for (const prop of iconSettings(used)) {
         const value = ownValue(settings, prop);
         if (value === undefined) continue;
-        const names = iconNames(card, value, definition.helpers);
+        const names = iconNames(definition, card, loops, value);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
       }
     };
-    const visit = (nodes: readonly CompositionNode[]): void => {
+    const visit = (nodes: readonly CompositionNode[], outer: Loops): void => {
       for (const node of nodes) {
-        take(node.use, node.props);
+        const loops = loopsOf(definition, card, outer, node);
+        take(node.use, node.props, loops);
         const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
         if (node.reach !== undefined && used?.composition !== undefined) {
           const parts = handledParts(used.composition);
-          for (const [handle, settings] of Object.entries(node.reach)) take(parts.get(handle)?.use, settings);
+          for (const [handle, settings] of Object.entries(node.reach)) take(parts.get(handle)?.use, settings, loops);
         }
-        for (const [, children] of childLists(node)) visit(children);
+        for (const [, children] of childLists(node)) visit(children, loops);
       }
     };
-    visit(card.composition ?? []);
+    visit(card.composition ?? [], {});
   }
   return found;
 }
