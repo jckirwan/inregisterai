@@ -124,15 +124,19 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
  * An atom not here writes none.
  */
 const WRITES: Readonly<Record<string, readonly string[]>> = {
+  'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end'],
+  'ir-container': ['style:inline-size'],
+  'ir-image': ['style:inline-size'],
+  'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate'],
   'ir-brand-section': ['data-brand'],
-  'ir-card': ['role', 'aria-label', 'aria-labelledby'],
+  'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-block-size', 'style:max-inline-size'],
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
   'ir-list': ['role', 'aria-labelledby'],
   'ir-masonry': ['style:grid-template-columns', 'style:grid-auto-rows', 'style:row-gap'],
   'ir-option': ['hidden'],
   'ir-option-group': ['role', 'aria-label'],
-  'ir-scroll-box': ['role', 'aria-label', 'tabindex'],
+  'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:block-size'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
   'ir-toggle-button': ['pressed'],

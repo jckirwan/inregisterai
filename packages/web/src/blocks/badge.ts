@@ -35,7 +35,7 @@ export function badgeSteps(step: (name: string) => string, height: 'ir:h-(--badg
 
 /** `ir-badge`: a short label that marks a status or a role. Settings: `fill`, `wash`, `outline`, `size`, `face`, `weight`, `round`, `paddinginline`, `paddingblock`, `dashed`. Text slots: `label`, and `spokenlabel`, what a screen reader says in place of the letters. */
 export class IrBadge extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'size', 'face', 'weight', 'round', 'paddinginline', 'paddingblock', 'dashed', 'spokenlabel', 'washedge'] as const;
 
   declare label: string;
   declare fill: string;
@@ -54,7 +54,7 @@ export class IrBadge extends IrBlock {
     this.paint('ir:inline-block ir:align-middle');
     const badge = this.inner('span');
     const inline = this.scaleStep('paddinginline', '') === '' ? 'ir:px-ir-2' : '';
-    badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:whitespace-nowrap ${inline} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed' : ''}`.replace(/\s+/g, ' ').trim();
+    badge.className = `${BADGE_LOOK} ${badgeSteps(name => this.scaleStep(name, ''), 'ir:h-(--badge-height)')} ir:inline-flex ir:min-w-(--badge-height) ir:items-center ir:justify-center ir:whitespace-nowrap ${inline} ${this.looks(['fill', 'wash', 'outline'])} ${this.flag('dashed') ? 'ir:ir-badge-dashed' : ''} ${this.flag('washedge') ? 'ir-washedge' : ''}`.replace(/\s+/g, ' ').trim();
     const letters = this.getAttribute('label') ?? '';
     const spoken = this.getAttribute('spokenlabel') ?? '';
     if (spoken === '') {

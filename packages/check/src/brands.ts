@@ -2,6 +2,7 @@ import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, PAPER, 
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
+import { checkFocusRing } from './focus-ring.ts';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { dayFloors } from './day-floors.ts';
@@ -93,6 +94,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
+    checkFocusRing(id, tokens, definition.sharedTokens, out);
   }
   out.push(...checkButtonFills(definition), ...fieldZoom(definition));
   return out;
@@ -102,6 +104,24 @@ export function checkBrands(definition: Definition): Problem[] {
 function floorsRead(definition: Definition) {
   const rows = rowFloors(definition);
   return { rows, menus: menuFloors(definition), fields: fieldLookFloors(definition), ticks: tickUses(definition), rowLooks: [...new Set(rows.floors.map(floor => floor.on))] };
+}
+
+/** A tint of a tone or a data colour (0184). */
+const TINT = /^--wash-(?:info|pale|data-\d+)$/;
+
+/**
+ * The floor of each edge a brand gives a wash of its own (0184). Left to the product an edge is a colour the floors above already
+ * hold against the page, so only the brand's own is measured.
+ */
+function washEdgeFloors(definition: Definition, tokens: Tokens): Floor[] {
+  return Object.entries(definition.optionalSettings)
+    .filter(([name, setting]) => /^--wash-[a-z0-9-]+-edge$/.test(name) && tokens[name] !== undefined && tokens[name] !== setting.default)
+    .map(([name]) => ({ text: name, on: '--color-surface', min: 3, kind: 'non-text', why: 'The edge that matches a wash must be seen on the page.' }));
+}
+
+/** Whether a floor is on such a tint as the product mixes it: the brand wrote none of it. */
+function mixedTint(definition: Definition, tokens: Tokens, floor: Floor): boolean {
+  return TINT.test(floor.on) && tokens[floor.on] === definition.optionalSettings[floor.on]?.default;
 }
 
 interface BrandFloor {
@@ -121,7 +141,8 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
   const press = pressFloors(definition, tokens);
   const at = (on: Tokens, floors: readonly Floor[], tinted = false): BrandFloor[] => floors.map(floor => ({ tokens: on, floor: raisedFloor(definition, floor), tinted }));
   const floors = [
-    ...at(tokens, [...definition.floors, ...fields, ...menus]),
+    ...at(tokens, [...definition.floors.filter(floor => !mixedTint(definition, tokens, floor)), ...washEdgeFloors(definition, tokens), ...fields, ...menus]),
+    ...at(tokens, definition.floors.filter(floor => mixedTint(definition, tokens, floor)), true),
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),
     ...at(tokens, navFloors(definition, tokens)),

@@ -170,6 +170,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0180](0180-one-plot-atom-draws-charts-from-numbers.md) | Proposed: one plot atom draws charts from numbers | Components |
 | [0181](0181-a-ring-look-and-slices-of-a-whole.md) | Proposed: progress and meter take a ring look, and a plot draws slices | Components |
 | [0182](0182-a-schedule-atom-for-events-by-the-hour.md) | Proposed: a schedule atom for events by the hour | Components |
+| [0183](0183-notices-and-a-hugging-bar-may-stand-at-any-named-place.md) | Proposed: notices and a hugging bar may stand at any named place | Components |
+| [0184](0184-sizes-windows-tabs-and-rings-by-named-steps.md) | Proposed: one box's size, a tint, a window's place, a set of tabs and the focus ring are named steps | UI config and brand |
 | [0185](0185-resize-panes-and-table-columns.md) | Proposed: panes and table columns are resized by the same behaviour | Components |
 | [0186](0186-tables-disclosures-and-file-lists.md) | Proposed: tables span and open rows, a disclosure can head its part, and chosen files are listed | Components |
 | [0187](0187-notes-are-a-list-in-state-that-any-part-changes.md) | Proposed: notes are a list in state that any part changes | State |

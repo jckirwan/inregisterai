@@ -13,6 +13,14 @@
       },
       "description": "The tabs, each with a key, its words and, if it has any, what its panel says. Blocks placed in panels with a tab's key are drawn in that panel, after its words."
     },
+    "upright?": {
+      "type": "boolean",
+      "description": "Stands the tabs one under another. The up and down arrows then move between them, and a screen reader is told the set is vertical."
+    },
+    "look?": {
+      "enum": ["tabs", "pills", "track", "cards", "outline"],
+      "description": "How the tabs are drawn, a look of the row. Left out, the tabs are quiet buttons."
+    },
     "selected?": {
       "type": "string",
       "description": "The key of the chosen tab. Given, the page owns it and sets it from choose and move. Left out, the set keeps its own choice, starting at the first tab."
@@ -37,6 +45,8 @@
           {
             "row": {
               "narrow": "wrap",
+              "upright": "@props.upright",
+              "look": "@props.look",
               "gap": 1,
               "behaviours": [
                 {

@@ -1,3 +1,4 @@
+import { inline } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
 
 const SIZES = ['sm', 'md', 'lg', 'xl', '2xl', 'full'] as const;
@@ -38,12 +39,16 @@ export class IrContainer extends IrBlock {
     const padding = this.space(['padding', 'paddinginline', 'paddingblock']);
     const frame = this.scaleStep('frame', '');
     if (frame !== '') {
+      inline(this, { 'inline-size': '' });
       this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ir-frame-${frame} ${padding}`);
       return;
     }
     const max = this.choice('max', SIZES, 'xl');
     const steps = max !== 'full' && this.choice('widen', WIDENS, 'step') === 'step';
-    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? 'ir:container' : ''} ${SIZE_CLASSES[max]} ${padding}`);
+    // The container utility jumps at every breakpoint, so its width stops it at the one `max` names.
+    // Said as `inline-size`, the width first: a server's document keeps that and drops the same words as `width`.
+    inline(this, { 'inline-size': steps ? `min(var(--ir-breakpoint-${max}), 100%)` : '' });
+    this.paint(`ir:mx-auto ir:block ir:w-full ir:min-w-0 ${steps ? 'ir:container' : SIZE_CLASSES[max]} ${padding}`);
   }
 }
 

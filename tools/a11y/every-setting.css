@@ -412,3 +412,52 @@
 --wash-success-text: #145232;
 --wash-warning: #F3EBE3;
 --wash-warning-text: #6A4217;
+
+/* Surfaces (0184): the extent steps and the focus ring. */
+--extent-xs: 1.75rem;
+--extent-sm: 3.5rem;
+--extent-md: 7rem;
+--extent-lg: 11rem;
+--extent-xl: 15rem;
+--extent-2xl: 19rem;
+--extent-3xl: 23rem;
+--extent-4xl: 30rem;
+--extent-full: 99%;
+--focus-ring-width: 3px;
+--focus-ring-color: var(--color-text);
+--focus-ring-softness: 10%;
+
+/* Surfaces (0184): the tinted washes and their edges. */
+--wash-info: color-mix(in srgb, var(--color-muted) 5%, var(--color-surface));
+--wash-info-text: var(--color-text);
+--wash-pale: color-mix(in srgb, var(--color-action) 5%, var(--color-surface));
+--wash-pale-text: var(--color-text);
+--wash-data-1: color-mix(in srgb, var(--data-1) 5%, var(--color-surface));
+--wash-data-1-text: var(--color-text);
+--wash-data-2: color-mix(in srgb, var(--data-2) 5%, var(--color-surface));
+--wash-data-2-text: var(--color-text);
+--wash-data-3: color-mix(in srgb, var(--data-3) 5%, var(--color-surface));
+--wash-data-3-text: var(--color-text);
+--wash-data-4: color-mix(in srgb, var(--data-4) 5%, var(--color-surface));
+--wash-data-4-text: var(--color-text);
+--wash-data-5: color-mix(in srgb, var(--data-5) 5%, var(--color-surface));
+--wash-data-5-text: var(--color-text);
+--wash-data-6: color-mix(in srgb, var(--data-6) 5%, var(--color-surface));
+--wash-data-6-text: var(--color-text);
+--wash-data-7: color-mix(in srgb, var(--data-7) 5%, var(--color-surface));
+--wash-data-7-text: var(--color-text);
+--wash-data-8: color-mix(in srgb, var(--data-8) 5%, var(--color-surface));
+--wash-data-8-text: var(--color-text);
+--wash-info-edge: var(--color-text);
+--wash-pale-edge: var(--color-text);
+--wash-success-edge: var(--color-text);
+--wash-warning-edge: var(--color-text);
+--wash-danger-edge: var(--color-text);
+--wash-data-1-edge: var(--color-text);
+--wash-data-2-edge: var(--color-text);
+--wash-data-3-edge: var(--color-text);
+--wash-data-4-edge: var(--color-text);
+--wash-data-5-edge: var(--color-text);
+--wash-data-6-edge: var(--color-text);
+--wash-data-7-edge: var(--color-text);
+--wash-data-8-edge: var(--color-text);

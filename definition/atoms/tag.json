@@ -8,6 +8,7 @@
   "control": "span",
   "text": { "label": { "shape": "plain", "required": true, "purpose": "What the tag says." } },
   "props": {
+    "washedge?": {"type": "boolean", "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."},
     "fill?": "scale:fill",
     "tone?": "scale:tone",
     "size?": "scale:size",
@@ -26,10 +27,16 @@
     "leading?": "scale:leading"
   },
   "together": [
+    {"if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one."},
     {
       "if": { "edge": "none" },
       "needs": "fill",
       "why": "With no edge only the fill marks the tag, and only a data fill is held at 3:1 against the page."
+    },
+    {
+      "if": "tone",
+      "refuses": "wash",
+      "why": "A tone colours the words and a wash brings its own words colour, so only one of them can. Leave out wash, or leave out tone for a tinted label."
     }
   ],
   "slots": ["end"],

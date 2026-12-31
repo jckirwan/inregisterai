@@ -12,7 +12,7 @@
   },
   "raises": { "choose": { "key": "string", "index": "number" } },
   "aria": {
-    "element": ["role", "aria-labelledby"],
+    "element": ["role", "aria-labelledby", "aria-orientation"],
     "items": ["role", "aria-selected", "aria-controls", "id"],
     "panels": ["role", "aria-labelledby", "hidden", "tabindex"]
   },

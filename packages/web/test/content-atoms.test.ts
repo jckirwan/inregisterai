@@ -35,7 +35,7 @@ describe('rich text draws what a CMS sends, and loses nothing in silence', () =>
   });
 
   test('a heading takes the brand heading face and a step of the type scale, never a size of its own', () => {
-    expect(words(seen.richText.heading)).toEqual(expect.arrayContaining(['ir-type-heading', 'ir-size-heading']));
+    expect(words(seen.richText.heading)).toEqual(expect.arrayContaining(['ir:ir-type-heading-2', 'ir-size-heading']));
   });
 
   test('a table the CMS sent is left out with a warning, and nothing else is', () => {
