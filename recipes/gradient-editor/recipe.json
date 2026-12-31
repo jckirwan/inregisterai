@@ -1,0 +1,7 @@
+{
+  "name": "gradient-editor",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A gradient editor. It is a gradient-field for the stops and a colour-panel with a hue ring for the colour of the stop in hand."
+}

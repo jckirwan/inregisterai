@@ -162,6 +162,7 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `skip-rows` | The rows of a long list are not drawn while off screen ([0197](0197-lists-say-more-and-take-more-keys.md)) |
 | Behaviour `scroll-step` | A button scrolls a box toward its start or end ([0197](0197-lists-say-more-and-take-more-keys.md)) |
 | Behaviour `unfold-cut` | A button unfolds cut words or content, and is drawn only when something is cut ([0210](0210-text-code-marks-and-an-editor.md)) |
+| Behaviour `tell-pointed` | A note for the choice pointed at or in focus, in the recipe `noted-stars` ([0214](0214-fields-and-choices-second-round.md)) |
 
 ## Consequences
 

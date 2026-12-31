@@ -42,7 +42,7 @@ export function valueAt(part: number, turn: Turn): number {
 }
 
 /** Places a part on the circle, this share of a turn from the top. The stylesheet says how far out it stands. */
-function place(part: HTMLElement, at: number): void {
+export function place(part: HTMLElement, at: number): void {
   const angle = at * 2 * Math.PI;
   part.style.setProperty('--ir-x', String(Math.sin(angle)));
   part.style.setProperty('--ir-y', String(-Math.cos(angle)));

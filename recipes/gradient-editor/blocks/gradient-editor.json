@@ -1,0 +1,60 @@
+{
+  "name": "gradient-editor",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Makes a gradient: its stops are added, moved and taken away, and the colour of the stop in hand is picked from a panel with a hue ring. It raises change with the stops as words.",
+  "aliases": ["gradient-picker-panel"],
+  "props": {
+    "name": { "type": "string", "description": "The name the stops are sent under." }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the gradient." },
+    "stoplabel": { "shape": "plain", "required": true, "purpose": "What a stop is called, such as \"Stop\"." },
+    "addlabel": { "shape": "plain", "required": true, "purpose": "What the button that adds a stop says." },
+    "removelabel": { "shape": "plain", "required": true, "purpose": "What the button that takes a stop away says." },
+    "huelabel": { "shape": "plain", "required": true, "purpose": "Names the hue ring." },
+    "arealabel": { "shape": "plain", "required": true, "purpose": "Names the square of shades." },
+    "saturationlabel": { "shape": "plain", "required": true, "purpose": "Said for the square across." },
+    "brightnesslabel": { "shape": "plain", "required": true, "purpose": "Said for the square up." },
+    "typedlabel": { "shape": "plain", "required": true, "purpose": "Names the box for a colour typed." },
+    "badwords": { "shape": "plain", "required": true, "purpose": "Said when what is typed is no colour." }
+  },
+  "events": { "change": { "value": "string" } },
+  "local": {
+    "colour": { "shape": "string", "start": "", "purpose": "The colour of the stop in hand, once one is picked." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 3,
+        "children": [
+          {
+            "gradient-field": {
+              "name": "@props.name",
+              "colour": "@local.colour",
+              "label": "@text.label",
+              "stoplabel": "@text.stoplabel",
+              "addlabel": "@text.addlabel",
+              "removelabel": "@text.removelabel",
+              "on pick": { "set": { "local.colour": "@event.colour" } },
+              "on change": { "raise": { "change": { "value": "@event.value" } } }
+            }
+          },
+          {
+            "colour-panel": {
+              "parts": ["wheel", "area", "typed"],
+              "value": "@local.colour",
+              "huelabel": "@text.huelabel",
+              "arealabel": "@text.arealabel",
+              "saturationlabel": "@text.saturationlabel",
+              "brightnesslabel": "@text.brightnesslabel",
+              "typedlabel": "@text.typedlabel",
+              "badwords": "@text.badwords",
+              "on change": { "set": { "local.colour": "@event.value" } }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}
