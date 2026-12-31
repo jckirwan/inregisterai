@@ -113,7 +113,7 @@ export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[
 };
 
 /** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
-export const DATE_SHOWS = ['date', 'day-month', 'time', 'month'] as const;
+export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time'] as const;
 export type DateShows = (typeof DATE_SHOWS)[number];
 
 /** What a bind may hand each kind of formatter in `args`, besides the value. */
@@ -126,7 +126,7 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
   ordinal: [],
   list: [],
   'relative-time': ['now'],
-  date: [],
+  date: ['to'],
   unit: ['unit'],
 };
 
@@ -138,9 +138,15 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
 const SHIPPED = [
   'added',
   'at',
+  'average',
   'compare',
   'count',
+  'date-add',
+  'date-days',
+  'date-part',
+  'date-test',
   'day-refusal',
+  'divided',
   'dropped',
   'equals',
   'grid-pages',
@@ -152,7 +158,9 @@ const SHIPPED = [
   'join',
   'kept',
   'keys',
+  'least',
   'match',
+  'most',
   'moved',
   'not',
   'or',
@@ -166,6 +174,7 @@ const SHIPPED = [
   'read-number',
   'sorted',
   'taken',
+  'times',
   'toggled',
   'tone-for',
   'total',

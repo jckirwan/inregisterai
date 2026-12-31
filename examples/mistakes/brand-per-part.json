@@ -16,6 +16,14 @@
   },
   "brands": {
     "chip": {
+      "--day-picked-surface": "initial",
+      "--day-picked-text": "initial",
+      "--day-picked-line": "initial",
+      "--day-range-surface": "initial",
+      "--day-weekend-surface": "initial",
+      "--day-today-line": "initial",
+      "--day-size": "initial",
+      "--day-radius": "initial",
       "--wash-action": "var(--color-action)",
       "--wash-action-text": "var(--color-surface)",
       "--field-filled-surface": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))",

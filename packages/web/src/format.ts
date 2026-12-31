@@ -72,6 +72,41 @@ const SPANS: readonly (readonly [Intl.RelativeTimeFormatUnit, number])[] = [
 
 const MINUTES_IN: Readonly<Record<string, number>> = { seconds: 1 / 60, minutes: 1, hours: 60 };
 
+/** What a date formatter that shows no day of a month also takes: a month, such as 2026-12. */
+const MONTHLY: ReadonlySet<string> = new Set(['month', 'month-name', 'year']);
+
+/** The parts of a date each `shows` asks `Intl` for. A part named on its own is written in full unless the formatter says short. */
+function dateParts(shows: string, display: Settings['display']): Intl.DateTimeFormatOptions {
+  const full = display ?? 'long';
+  const month = display === 'long' ? 'long' : 'short';
+  switch (shows) {
+    // A month and its year is a heading, so its name is written out unless the formatter says short. In the Gregorian
+    // calendar, as a calendar of days is (0086). So are the other parts a page draws a calendar of its own with (0178).
+    case 'month':
+      return { month: display === undefined || display === 'long' ? 'long' : 'short', year: 'numeric', calendar: 'gregory' };
+    case 'month-name':
+      return { month: full, calendar: 'gregory' };
+    case 'year':
+      return { year: 'numeric', calendar: 'gregory' };
+    case 'weekday':
+      return { weekday: full, calendar: 'gregory' };
+    case 'day':
+      return { day: 'numeric', calendar: 'gregory' };
+    case 'weekday-date':
+      return { weekday: month, day: 'numeric', month, calendar: 'gregory' };
+    case 'numeric':
+      return { day: '2-digit', month: '2-digit', year: 'numeric' };
+    case 'time':
+      return { hour: 'numeric', minute: '2-digit' };
+    case 'day-month':
+      return { day: 'numeric', month };
+    case 'date-time':
+      return { day: 'numeric', month, year: 'numeric', hour: 'numeric', minute: '2-digit' };
+    default:
+      return { day: 'numeric', month, year: 'numeric' };
+  }
+}
+
 const KINDS: Readonly<Record<FormatterKind, Code>> = {
   number: (value, settings, _args, { locale }) => {
     const number = numberOf(value);
@@ -131,22 +166,23 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
     const type = settings.join === 'or' ? 'disjunction' : settings.join === 'unit' ? 'unit' : 'conjunction';
     return new Intl.ListFormat(locale, { type, style: settings.display ?? 'long' }).format(items);
   },
-  // A day or a moment, written short: "25 Dec 2026", "Dec 25", "3:40 PM". The parts are asked for by name, since a language's
-  // own medium style may be all figures. A day with no time is the same day everywhere.
-  date: (value, settings, _args, { locale }) => {
+  // A day or a moment, written short: "25 Dec 2026", "Dec 25", "3:40 PM", or one part of it, such as its weekday. The parts
+  // are asked for by name, since a language's own medium style may be all figures. A day with no time is the same day
+  // everywhere. With `to`, both ends are written as the language writes a range.
+  date: (value, settings, args, { locale }) => {
     const shows = settings.shows ?? 'date';
     const time = timeOf(value);
     if (time === undefined) return undefined;
-    // A month alone, such as 2026-12, is a value only for a formatter that shows the month.
-    const day = typeof value === 'string' && (shows === 'month' ? /^\d{4}-\d{2}(-\d{2})?$/ : /^\d{4}-\d{2}-\d{2}$/).test(value);
-    // A month and its year is a heading, so its name is written out unless the formatter says short. In the Gregorian
-    // calendar, as a calendar of days is (0086).
-    if (shows === 'month') return new Intl.DateTimeFormat(locale, { month: settings.display === undefined || settings.display === 'long' ? 'long' : 'short', year: 'numeric', calendar: 'gregory', ...(day ? { timeZone: 'UTC' } : {}) }).format(time);
-    const month = settings.display === 'long' ? 'long' : 'short';
+    // A month alone, such as 2026-12, is a value only for a formatter that shows no day.
+    const whole = MONTHLY.has(shows) ? /^\d{4}-\d{2}(-\d{2})?$/ : /^\d{4}-\d{2}-\d{2}$/;
+    const isDay = (one: unknown): boolean => typeof one === 'string' && whole.test(one);
+    const day = isDay(value);
     // A day has no time to write.
-    if (shows === 'time' && day) return undefined;
-    const parts: Intl.DateTimeFormatOptions = shows === 'time' ? { hour: 'numeric', minute: '2-digit' } : { day: 'numeric', month, ...(shows === 'date' ? { year: 'numeric' } : {}) };
-    return new Intl.DateTimeFormat(locale, { ...parts, ...(day ? { timeZone: 'UTC' } : {}) }).format(time);
+    if ((shows === 'time' || shows === 'date-time') && day) return undefined;
+    const format = new Intl.DateTimeFormat(locale, { ...dateParts(shows, settings.display), ...(day ? { timeZone: 'UTC' } : {}) });
+    const to = args['to'] === undefined || args['to'] === '' ? undefined : timeOf(args['to']);
+    // Ends that are not the same kind of date would be read in different zones, so only the first is written.
+    return to === undefined || isDay(args['to']) !== day || to < time ? format.format(time) : format.formatRange(time, to);
   },
   // A measure with its unit, "12 km" or "80 km/h". The number is written as it is handed: it is never turned into another unit.
   unit: (value, settings, args, { locale }) => {

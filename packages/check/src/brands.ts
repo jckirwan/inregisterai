@@ -4,6 +4,7 @@ import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
+import { dayFloors } from './day-floors.ts';
 import { lineFloors } from './line-floors.ts';
 import { navFloors } from './nav-floors.ts';
 import { tickFloors, tickUses } from './tick-floors.ts';
@@ -123,6 +124,7 @@ function brandFloors(definition: Definition, tokens: Tokens, read: ReturnType<ty
     // A surface the brand does not have is already told by its own floor, so only what the line adds is read here.
     ...at(tokens, lineFloors(definition, tokens).filter(floor => resolveToken(floor.on, tokens, shared) !== undefined)),
     ...at(tokens, navFloors(definition, tokens)),
+    ...at(tokens, dayFloors(tokens, shared)),
     ...at(onRows, rows.floors, true),
     ...at(onHover, hover.floors, true),
     ...at({ ...tokens, ...press.tints }, press.floors, true),

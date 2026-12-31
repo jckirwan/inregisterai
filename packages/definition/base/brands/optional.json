@@ -2456,5 +2456,51 @@
   "--wash-warning-text": {
     "purpose": "The words on the warning wash. At least 4.5 against --wash-warning.",
     "default": "color-mix(in srgb, var(--color-warning) 70%, var(--color-text))"
+  },
+  "--day-picked-surface": {
+    "purpose": "The fill behind a picked day of a calendar. Left unset, it takes the chosen fill, --chosen-surface, or that of a tick box.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-picked-text": {
+    "purpose": "The colour of the number of a picked day. Left unset, it takes --chosen-text, or the page's words. It must reach 4.5 on the picked fill.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-picked-line": {
+    "purpose": "The colour of the edge of a picked day. Left unset, it takes --chosen-line, or the outline of a tick box. It must be seen on the page (3).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-range-surface": {
+    "purpose": "The fill of the band between the first and the last day of a range. Left unset, it takes --highlight-surface. The words must reach 4.5 on it.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-weekend-surface": {
+    "purpose": "The tint of a weekend day, where a calendar asks for it with weekends. Left unset, it takes --highlight-surface. Every kind of day's number must stay readable on it.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-today-line": {
+    "purpose": "A ring round today, over its underline, in this colour. Left unset, there is none. It must be seen on the page (3).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-size": {
+    "purpose": "How wide and tall a day of a calendar is, such as 40px. Never under 24px. Left unset, a day is as wide as a field is tall, and as tall as the brand's tap size.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "96px",
+    "step": "4px"
+  },
+  "--day-radius": {
+    "purpose": "How round a picked day, a hovered day and today's ring are, such as 999px for a circle. Left unset, it takes the radius of a control.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "999px",
+    "step": "1px"
   }
 }

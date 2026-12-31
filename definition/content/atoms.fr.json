@@ -134,6 +134,10 @@
       "name": "day-grid",
       "what": "Les jours d'un mois. Les boutons à côté sont des blocs à part ; les recettes calendar et date-range les réunissent."
     },
+    "segment-field": {
+      "name": "segment-field",
+      "what": "Une date saisie partie par partie, dans l’ordre de la langue."
+    },
     "time-field": {
       "name": "time-field",
       "what": "Une heure."
@@ -314,6 +318,7 @@
     "schedule": "Réservations",
     "plotRows": [{"month": "Avril", "sales": 120, "costs": 90}, {"month": "Mai", "sales": 180, "costs": 110}, {"month": "Juin", "sales": 150, "costs": 130}],
     "scheduleEvents": [{"id": "a", "title": "Préparation", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Bilan", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
+    "empty": "Vide",
     "starredBy": "Sam l’a mis en favori",
     "initial": "S",
     "star": "Mettre en favori",

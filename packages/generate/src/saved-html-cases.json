@@ -1059,7 +1059,8 @@
      ],
      "steps": [
       "ir-emphasis",
-      "ir-quiet"
+      "ir-quiet",
+      "ir-secondary"
      ],
      "needs": {
       "aria-hidden": [
@@ -1146,6 +1147,7 @@
       "ir:text-[length:calc(var(--heading-size)*1.2)]",
       "ir:text-[length:var(--display-size)]",
       "ir:text-center",
+      "ir:text-end",
       "ir:text-ir-ink",
       "ir:text-start",
       "ir:wrap-anywhere",
@@ -1222,6 +1224,7 @@
       "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:text-[length:calc(var(--heading-size)*0.85)]",
       "ir:text-[length:var(--display-size)]",
+      "ir:text-center",
       "ir:text-end",
       "ir:text-ir-ink",
       "ir:text-start",
@@ -1253,13 +1256,11 @@
       "ir:gap-ir-2",
       "ir:ir-type-heading-4",
       "ir:items-center",
-      "ir:leading-[0.95]",
       "ir:leading-tight",
       "ir:lg:[text-align:var(--ir-text-lg)]",
       "ir:md:[text-align:var(--ir-text-md)]",
       "ir:sm:[text-align:var(--ir-text-sm)]",
       "ir:text-[length:calc(var(--heading-size)*0.7)]",
-      "ir:text-[length:var(--display-size)]",
       "ir:text-center",
       "ir:text-ir-ink",
       "ir:text-start",
@@ -1851,16 +1852,12 @@
       "ir:no-underline",
       "ir:p-ir-2",
       "ir:px-ir-2",
-      "ir:px-ir-4",
       "ir:px-ir-button-x",
-      "ir:px-ir-button-x-compact",
-      "ir:px-ir-button-x-quiet",
       "ir:px-ir-button-x-secondary",
       "ir:py-ir-2",
       "ir:py-ir-button-y",
       "ir:py-ir-button-y-secondary",
       "ir:rounded-[var(--radius-button,var(--radius-control))]",
-      "ir:text-(length:--button-size-compact)",
       "ir:text-center",
       "ir:text-ir-button-ink",
       "ir:text-ir-ink",
@@ -2020,9 +2017,6 @@
       "open": "plain",
       "role": [
        "alertdialog"
-      ],
-      "tabindex": [
-       "-1"
       ]
      },
      "classes": [
@@ -2117,12 +2111,6 @@
       "role": [
        [
         "alert"
-       ]
-      ],
-      "tabindex": [
-       [
-        "firstfocus",
-        "open"
        ]
       ]
      },
@@ -2804,7 +2792,7 @@
       "class": "classes",
       "disabled": "plain",
       "selected": "plain",
-      "value": "plain"
+      "value": "words"
      },
      "classes": [
       "ir:cursor-[inherit]"
@@ -4096,11 +4084,14 @@
    "aria-multiselectable": [],
    "aria-orientation": [],
    "aria-pressed": [],
+   "aria-readonly": [],
+   "aria-required": [],
    "aria-selected": [],
    "aria-sort": [],
    "aria-valuemax": [],
    "aria-valuemin": [],
    "aria-valuenow": [],
+   "aria-valuetext": [],
    "role": [],
    "tabindex": []
   },

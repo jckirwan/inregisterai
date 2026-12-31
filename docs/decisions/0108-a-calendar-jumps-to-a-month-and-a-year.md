@@ -1,6 +1,6 @@
 # 0108. A calendar jumps to a month and a year
 
-**Status:** Proposed. Nothing is built.
+**Status:** Proposed. Nothing is built. Taken up by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md).
 **Waits for:** the maintainer to choose between the three choices below.
 **Box:** Components: helpers and the `day-grid` atom
 

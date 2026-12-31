@@ -33,8 +33,8 @@ describe('the grid of days (0086)', () => {
   });
 
   test('it says which months a button may go to, and keeps its cells as the month changes', () => {
-    expect(seen['told']).toEqual([{ month: { month: '2026-12', previous: '', next: '2027-01' } }]);
-    expect(seen['moved']).toEqual({ day: '2027-01-09', sameCells: true, told: { month: { month: '2027-01', previous: '2026-12', next: '' } } });
+    expect(seen['told']).toEqual([{ month: { month: '2026-12', previous: '', next: '2027-01', year: '2026', monthofyear: '12' } }]);
+    expect(seen['moved']).toEqual({ day: '2027-01-09', sameCells: true, told: { month: { month: '2027-01', previous: '2026-12', next: '', year: '2027', monthofyear: '01' } } });
   });
 
   test('the keys move by a day, a week and a month, and turn round in a language read right to left', () => {
@@ -44,6 +44,36 @@ describe('the grid of days (0086)', () => {
 
   test('a range is raised once, whole, in order, and never passes over a refused day', () => {
     expect(seen['range']).toEqual(['First', 'Last', '0', '2026-12-24', '0', 'First', JSON.stringify([{ change: { start: '2026-12-15', end: '2026-12-20' } }]), '2026-12-26', 'First', 'Last']);
+  });
+});
+
+describe('what a brand and a page may ask of the grid (0179)', () => {
+  test('the week starts where the page says, with week numbers, one letter heads, weekends and the days either side', () => {
+    expect(seen['shape']).toEqual({ head: 'MTWTFSS', corner: 'Week', weeks: '49 50 51 52 53 1', first: '2026-11-30', quiet: true, weekend: 2 });
+  });
+
+  test('a day of another month is picked, and the grid moves to it', () => {
+    const got = seen['outsidePick'];
+    expect(got.home).toBe('2026-12-07');
+    expect(got.stop).toBe('2027-01-02');
+    expect(got.heard[0]).toEqual({ change: { start: '2027-01-02', end: '' } });
+  });
+
+  test('several days are picked and let go one at a time', () => {
+    expect(seen['several'].many).toBe('true');
+    expect(seen['several'].picked).toEqual(['2026-12-09']);
+    expect(seen['several'].heard.at(-1)).toEqual({ change: { start: '', end: '', days: ['2026-12-09'] } });
+  });
+
+  test('two months show no day twice, keep one stop and follow it', () => {
+    expect(seen['two']).toMatchObject({ names: ['December 2026', 'January 2027'], repeated: 0, after: ['January 2027', 'February 2027'], stops: 1 });
+    expect(seen['two'].told).toEqual({ month: { month: '2026-12', previous: '2026-11', next: '2027-01', year: '2026', monthofyear: '12' } });
+  });
+
+  test('a grid that is off says why and picks nothing, and one that is read only says so', () => {
+    expect(seen['off']).toEqual({ heard: [], disabled: 'true', why: 'Booking is closed', tied: true, stops: 1 });
+    expect(seen['fixed']).toMatchObject({ heard: [], only: 'true', stop: '2026-12-09', picked: ['2026-12-07'] });
+    expect(seen['fixed'].disabled).toBeNull();
   });
 });
 
