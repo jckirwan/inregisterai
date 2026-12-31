@@ -1,9 +1,10 @@
 import { channels, darkMark, FORMATS, fromChannels, fromLightness, readColour, toLightness, writeColour, type Format, type Hsv } from '../colour.ts';
 import { IrBlock, reflect } from './base.ts';
+import { place } from './dial.ts';
 import { wireControl } from './field.ts';
 import { nextId } from './ids.ts';
 
-const PARTS = ['area', 'hue', 'saturation', 'brightness', 'lightness', 'red', 'green', 'blue', 'alpha', 'typed', 'screen', 'swatches'] as const;
+const PARTS = ['area', 'hue', 'wheel', 'saturation', 'brightness', 'lightness', 'red', 'green', 'blue', 'alpha', 'typed', 'screen', 'swatches'] as const;
 type Part = (typeof PARTS)[number];
 type Channel = 'hue' | 'saturation' | 'brightness' | 'lightness' | 'red' | 'green' | 'blue' | 'alpha';
 
@@ -70,6 +71,7 @@ export class IrColourPanel extends IrBlock {
   #sliders = new Map<Channel, HTMLInputElement>();
   #area: HTMLElement | undefined;
   #knob: HTMLElement | undefined;
+  #wheelFace: HTMLElement | undefined;
   #typed: HTMLInputElement | undefined;
   #shown: HTMLElement | undefined;
   #words: HTMLElement | undefined;
@@ -210,6 +212,58 @@ export class IrColourPanel extends IrBlock {
     return area;
   }
 
+  /** The hue as a ring, in place of its slider: one stop, turned with the arrows, and set by one press on the ring. */
+  #wheel(): HTMLElement | undefined {
+    const words = this.#word('huelabel');
+    if (words === '') return undefined;
+    const face = document.createElement('div');
+    face.setAttribute('role', 'slider');
+    face.setAttribute('aria-label', words);
+    face.setAttribute('aria-valuemin', '0');
+    face.setAttribute('aria-valuemax', '359');
+    face.tabIndex = 0;
+    face.dataset['irDial'] = 'hues';
+    face.className = 'ir:ir-dial ir:ir-focus-inset';
+    const thumb = span('data-ir-thumb');
+    thumb.setAttribute('aria-hidden', 'true');
+    face.append(thumb);
+    const to = (h: number, tell: boolean): void => this.#pick({ ...this.#colour, h: ((Math.round(h) % 360) + 360) % 360 }, tell);
+    face.addEventListener('keydown', event => {
+      const step = event.shiftKey ? 10 : 1;
+      const h = Math.round(this.#colour.h);
+      const next: Partial<Record<string, number>> = { ArrowRight: h + step, ArrowUp: h + step, ArrowLeft: h - step, ArrowDown: h - step, PageUp: h + 30, PageDown: h - 30, Home: 0, End: 359 };
+      const found = next[event.key];
+      if (found === undefined) return;
+      event.preventDefault();
+      to(found, true);
+    });
+    const at = (event: PointerEvent, tell: boolean): void => {
+      const box = face.getBoundingClientRect();
+      const turn = Math.atan2(event.clientX - box.left - box.width / 2, box.top + box.height / 2 - event.clientY) / (2 * Math.PI);
+      to(turn * 360, tell);
+    };
+    let pressed = false;
+    face.addEventListener('pointerdown', event => {
+      if (event.button !== 0 || this.#locked()) return;
+      event.preventDefault();
+      pressed = true;
+      face.focus({ preventScroll: true });
+      face.setPointerCapture?.(event.pointerId);
+      at(event, false);
+    });
+    face.addEventListener('pointermove', event => {
+      if (pressed) at(event, false);
+    });
+    face.addEventListener('pointerup', event => {
+      if (!pressed) return;
+      pressed = false;
+      at(event, true);
+    });
+    face.addEventListener('pointercancel', () => (pressed = false));
+    this.#wheelFace = face;
+    return face;
+  }
+
   #box(): HTMLElement | undefined {
     const words = this.#word('typedlabel');
     const bad = this.#word('badwords');
@@ -306,9 +360,9 @@ export class IrColourPanel extends IrBlock {
     const parts = this.#parts();
     const root = span('data-ir-panel');
     this.#sliders = new Map();
-    this.#area = this.#knob = this.#typed = this.#shown = this.#words = undefined;
+    this.#area = this.#knob = this.#wheelFace = this.#typed = this.#shown = this.#words = undefined;
     for (const part of parts) {
-      const made = part === 'area' ? this.#square() : part === 'typed' ? this.#box() : part === 'screen' ? this.#dropper() : part === 'swatches' ? this.#ready() : this.#slider(part);
+      const made = part === 'area' ? this.#square() : part === 'wheel' ? this.#wheel() : part === 'typed' ? this.#box() : part === 'screen' ? this.#dropper() : part === 'swatches' ? this.#ready() : this.#slider(part);
       if (made !== undefined) root.append(made);
     }
     this.#sent = document.createElement('input');
@@ -383,6 +437,13 @@ export class IrColourPanel extends IrBlock {
       this.#knob.setAttribute('aria-valuenow', String(Math.round(colour.s * 100)));
       this.#knob.setAttribute('aria-valuetext', `${this.#word('saturationlabel')} ${Math.round(colour.s * 100)}%, ${this.#word('brightnesslabel')} ${Math.round(colour.v * 100)}%`);
     }
+    if (this.#wheelFace !== undefined) {
+      const hue = Math.round(colour.h) % 360;
+      this.#wheelFace.setAttribute('aria-valuenow', String(hue));
+      this.#wheelFace.setAttribute('aria-valuetext', `${hue}°`);
+      this.#wheelFace.style.setProperty('--slider-thumb-surface', solid);
+      place(this.#wheelFace.firstElementChild as HTMLElement, hue / 360);
+    }
     if (this.#typed !== undefined && this.#typed.getAttribute('aria-invalid') === null) this.#typed.value = written;
     this.#shown?.style.setProperty('--ir-colour', writeColour(colour, 'hexa'));
     if (this.#words !== undefined) this.#words.textContent = written;
@@ -406,6 +467,8 @@ export class IrColourPanel extends IrBlock {
     if (this.#typed !== undefined) this.#typed.readOnly = this.flag('readonly');
     for (const slider of this.#sliders.values()) slider.setAttribute('aria-readonly', String(this.flag('readonly')));
     this.#knob?.setAttribute('aria-readonly', String(this.flag('readonly')));
+    this.#wheelFace?.setAttribute('aria-readonly', String(this.flag('readonly')));
+    this.#wheelFace?.setAttribute('aria-disabled', String(this.flag('disabled')));
     this.#knob?.setAttribute('aria-disabled', String(this.flag('disabled')));
     // A field-label names the first thing a person would go to.
     const main = this.#typed ?? this.querySelector<HTMLElement>('button[popovertarget]') ?? this.#sliders.values().next().value ?? this.#knob;

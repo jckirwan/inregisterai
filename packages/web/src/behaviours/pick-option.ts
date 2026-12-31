@@ -1,5 +1,6 @@
-import { wireControl } from '../blocks/field.ts';
+import { markRequired, wireControl } from '../blocks/field.ts';
 import { SAYS_ONLY, bringIn, flipped, isOff, listed, partAt, setAttr, text, truth, type Behaviour, type BehaviourContext, type Item } from './behaviour.ts';
+import { Line, Required } from './list-needs.ts';
 
 /** The marks the option atom reads to draw itself as a row it can see, and the chosen one with a tick (0053, answer 2). */
 const MARKS = ['data-ir-listed-by', 'data-ir-chosen', 'data-ir-picked'] as const;
@@ -52,6 +53,10 @@ export const behaviour: Behaviour = {
     let gone = false;
     let told: readonly HTMLElement[] = [];
     let wired = false;
+    /** A required list and a list that is off. Each is made only for a list that asks (0214). */
+    let required: Required | undefined;
+    let why: Line | undefined;
+    let off = false;
     const optionsNow = (): Item[] => placedIn(context).filter(item => !SAYS_ONLY.test(item.control.localName));
     const itemOf = (target: EventTarget | null): Item | undefined => optionsNow().find(item => target instanceof Node && item.element.contains(target));
     /** The words of the chosen options, in the list's order, joined as the page's language joins a list. */
@@ -62,7 +67,7 @@ export const behaviour: Behaviour = {
       return new Intl.ListFormat(language, { style: 'narrow', type: 'conjunction' }).format(all);
     };
     const choose = (item: Item): void => {
-      if (isOff(item)) return;
+      if (off || isOff(item)) return;
       if (out === 0) good = chosenNow;
       const value = valueOf(item);
       const mine = (newest += 1);
@@ -151,6 +156,18 @@ export const behaviour: Behaviour = {
         setAttr(field, 'aria-controls', element.id || undefined);
         setAttr(field, 'aria-labelledby', name);
       }
+      off = truth(reads['disabled']);
+      setAttr(control, 'aria-disabled', off ? 'true' : undefined);
+      const after = button ?? element;
+      const focused = button === null ? (items.find(item => chosenNow.includes(valueOf(item))) ?? items[0])?.control : context.controlOf(button);
+      // Why it is off stands under the list, or under its button.
+      if (off) (why ??= new Line()).show(after, button === null ? control : (focused as HTMLElement), text(reads['reason']), false);
+      else why?.drop();
+      if (truth(reads['required']) && !off && focused !== undefined) {
+        const label = partAt(element, reads['labelledby']);
+        if (label !== null) markRequired(context.controlOf(label), true);
+        (required ??= new Required()).hold({ after, control: focused, value: chosenNow.join(','), words: text(reads['invalid']), field: text(reads['field']) });
+      } else required?.drop();
       const words = any ? joined() : '';
       if (words !== named) {
         named = words;
@@ -184,11 +201,13 @@ export const behaviour: Behaviour = {
       detach() {
         labelled?.removeEventListener('click', onLabel);
         gone = true;
+        required?.drop();
+        why?.drop();
         element.removeEventListener('keydown', onKey);
         element.removeEventListener('click', onClick);
         for (const one of told) for (const mark of MARKS) setAttr(one, mark, undefined);
         told = [];
-        for (const name of ['aria-multiselectable', 'aria-orientation']) setAttr(context.control(), name, undefined);
+        for (const name of ['aria-multiselectable', 'aria-orientation', 'aria-disabled']) setAttr(context.control(), name, undefined);
       },
     };
   },

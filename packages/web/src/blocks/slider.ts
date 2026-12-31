@@ -21,7 +21,7 @@ function placeAlong(part: HTMLElement, share: number, upright: boolean): void {
  * Event: `change` with `{ value }` as a number. It is a real range input, so the arrow keys move it.
  */
 export class IrSlider extends IrInputField {
-  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth', 'controlsize', 'valuewhen', 'reversed', 'nofill', 'fillfrom', 'valuewords'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'min', 'max', 'step', 'bigstep', 'upright', 'marks', 'showvalue', 'readonly', 'disabled', 'reason', 'tap', 'maxwidth', 'controlsize', 'valuewhen', 'reversed', 'nofill', 'fillfrom', 'valuewords', 'tone'] as const;
 
   declare field: string;
   declare name: string;
@@ -82,7 +82,7 @@ export class IrSlider extends IrInputField {
     if (bare) return void input.style.setProperty('--ir-paint', 'var(--slider-rail)');
     const start = this.#share(input, from as number) * 100;
     const [low, high] = [Math.min(start, share), Math.max(start, share)];
-    const fill = this.flag('disabled') ? 'var(--color-disabled)' : 'var(--color-action)';
+    const fill = this.flag('disabled') ? 'var(--color-disabled)' : `var(--color-${this.scaleStep('tone', '') || 'action'})`;
     input.style.setProperty('--ir-paint', `linear-gradient(var(--ir-way, to right), var(--slider-rail) ${low}%, ${fill} ${low}%, ${fill} ${high}%, var(--slider-rail) ${high}%)`);
   }
 
@@ -200,6 +200,10 @@ export class IrSlider extends IrInputField {
     const sized = this.space(['controlsize']);
     for (const one of [...this.classList]) if (one.startsWith('ir-controlsize-') && one !== sized) this.classList.remove(one);
     if (sized !== '') this.classList.add(sized);
+    // `tone` colours the filled part. It is handed down, so a disabled slider's own colour and a filled part set on the input win.
+    const tone = this.scaleStep('tone', '');
+    if (tone !== '') this.style.setProperty('--ir-range', `var(--color-${tone})`);
+    else if (this.style.getPropertyValue('--ir-range') !== '') this.style.removeProperty('--ir-range');
     const input = this.querySelector('input');
     if (input === null) return;
     if (this.#bound !== input) {

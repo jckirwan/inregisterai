@@ -1,0 +1,82 @@
+{
+  "name": "noted-stars",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A rating by stars with a note for each, such as \"Poor\" or \"Great\". The note of the star pointed at or in focus is drawn under the row, else the chosen one's, and each star's note is part of its name. It raises change with the value and point as the star pointed at changes.",
+  "aliases": ["rating-with-labels", "described-rating"],
+  "props": {
+    "name": { "type": "string", "description": "The name the chosen value is sent under." },
+    "stars": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": { "type": "string" },
+          "label": { "type": "string" },
+          "note": { "type": "string" }
+        },
+        "required": ["value", "label", "note"]
+      },
+      "description": "Each star in order, with its value, its words and its note."
+    }
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What is rated." }
+  },
+  "events": { "change": { "value": "string" }, "point": { "value": "string" } },
+  "local": {
+    "chosen": { "shape": "string", "start": "", "purpose": "The star chosen." },
+    "shown": { "shape": "string", "start": "", "purpose": "The star whose note is drawn." }
+  },
+  "composition": [
+    {
+      "field-group": {
+        "legend": "@text.label",
+        "children": [
+          {
+            "row": {
+              "gap": 0,
+              "behaviours": ["tell-pointed"],
+              "on point": [
+                { "set": { "local.shown": { "@event.value": "or", "else": "@local.chosen" } } },
+                { "raise": { "point": { "value": "@event.value" } } }
+              ],
+              "children": [
+                {
+                  "radio": {
+                    "each": "@props.stars",
+                    "as": "star",
+                    "key": "@star.value",
+                    "name": "@props.name",
+                    "value": "@star.value",
+                    "label": "@star.label",
+                    "spokenlabel": { "@star.label": "join", "with": "@star.note" },
+                    "markicon": "star",
+                    "upto": true,
+                    "labelunseen": true,
+                    "on change": [
+                      { "set": { "local.chosen": "@star.value" } },
+                      { "set": { "local.shown": "@star.value" } },
+                      { "raise": { "change": { "value": "@star.value" } } }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "text": {
+              "each": "@props.stars",
+              "as": "star",
+              "key": "@star.value",
+              "size": "small",
+              "tone": "muted",
+              "when": { "@local.shown": "equals", "to": "@star.value" },
+              "text": "@star.note"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

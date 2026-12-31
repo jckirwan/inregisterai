@@ -1,0 +1,7 @@
+{
+  "name": "noted-stars",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "A star rating with a note for each star. It is radios with markicon and upto in a field-group, and tell-pointed, which says the star under the pointer or in focus."
+}

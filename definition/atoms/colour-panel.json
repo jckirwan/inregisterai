@@ -39,6 +39,7 @@
         "enum": [
           "area",
           "hue",
+          "wheel",
           "saturation",
           "brightness",
           "lightness",

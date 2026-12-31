@@ -3,31 +3,16 @@
   "level": "atom",
   "kind": "coded",
   "purpose": "A value picked along a line.",
-  "aliases": [
-    "range"
-  ],
-  "targets": {
-    "web": "../../packages/web/src/blocks/slider.ts"
-  },
+  "aliases": ["range"],
+  "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
   "control": "input",
   "together": [
-    {
-      "if": "controlsize",
-      "refuses": "tap",
-      "why": "Both set how large the control is."
-    },
-    {
-      "if": "valuewhen",
-      "needs": "showvalue",
-      "why": "It says when the value shows."
-    },
-    {
-      "if": "nofill",
-      "refuses": "fillfrom",
-      "why": "There is no filled part to start anywhere."
-    }
+    { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
+    { "if": "valuewhen", "needs": "showvalue", "why": "It says when the value shows." },
+    { "if": "nofill", "refuses": "fillfrom", "why": "There is no filled part to start anywhere." }
   ],
   "props": {
+    "tone?": "scale:tone",
     "controlsize?": "scale:controlsize",
     "bigstep?": {
       "type": "number",
@@ -42,18 +27,13 @@
       "items": {
         "type": "object",
         "properties": {
-          "value": {
-            "type": "number",
-            "description": "Where on the line it stands."
-          },
+          "value": { "type": "number", "description": "Where on the line it stands." },
           "label": {
             "type": "string",
             "description": "Words at the mark, from content, such as Cold. Left out, the number is written."
           }
         },
-        "required": [
-          "value"
-        ]
+        "required": ["value"]
       },
       "description": "Ticks drawn at their own values, each with its number or its words. On a mark with words, a screen reader hears them after the number."
     },
@@ -69,10 +49,7 @@
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
     },
-    "name": {
-      "type": "string",
-      "description": "The name the value is sent under."
-    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": "number",
     "min?": "number",
     "max?": "number",
@@ -84,10 +61,7 @@
     "tap?": "scale:tap",
     "maxwidth?": "scale:maxwidth",
     "valuewhen?": {
-      "enum": [
-        "always",
-        "used"
-      ],
+      "enum": ["always", "used"],
       "description": "With showvalue, when the value shows: always, which is the default, or only while the slider is pointed at, has focus or is dragged. A screen reader hears the value either way."
     },
     "reversed?": {
@@ -115,13 +89,6 @@
       "purpose": "What a screen reader hears as the value, with {value} where the number goes, such as \"{value} degrees\"."
     }
   },
-  "events": {
-    "change": {
-      "value": "number"
-    },
-    "slide": {
-      "value": "number"
-    }
-  },
+  "events": { "change": { "value": "number" }, "slide": { "value": "number" } },
   "print": "hidden"
 }

@@ -38,7 +38,7 @@
   },
   "slots": ["body"],
   "print": "hidden",
-  "events": { "save": {} },
+  "events": { "save": { "values": { "[key]": "string" } } },
   "local": {
     "unsaved": { "shape": "boolean", "start": false, "purpose": "Whether something is changed and not saved." },
     "to": { "shape": "string", "start": "/", "purpose": "The address of the link that was held." }
@@ -49,7 +49,7 @@
         "behaviours": [{ "hold-unsaved": { "asking": "@handle.window" } }],
         "on unsaved": { "set": { "local.unsaved": "@event.unsaved" } },
         "on leave": [{ "set": { "local.to": "@event.to" } }, { "open": "window" }],
-        "on submit": { "raise": "save" },
+        "on submit": { "raise": { "save": { "values": "@event.values" } } },
         "children": [
           {
             "stack": {
