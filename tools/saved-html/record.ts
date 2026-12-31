@@ -57,6 +57,11 @@ const atoms: Record<string, Atom> = {};
 const sheets = new Set<string>();
 /** Atoms no saved HTML may hold: an editor draws a box that can be typed in, so a saved block with one is refused. */
 const NEVER_SAVED = new Set(['rich-text-editor']);
+/**
+ * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, and a window that leaves the page
+ * usable. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
+ */
+const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal]';
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
 const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')).filter(name => !NEVER_SAVED.has(name)));
 
@@ -150,6 +155,7 @@ function noteElement(element: Element, id: string): void {
 function note(html: string, id: string, whole: boolean): void {
   const host = document.createElement('div');
   host.innerHTML = html;
+  for (const element of host.querySelectorAll(PUT_OVER_PAGE)) element.remove();
   for (const element of host.querySelectorAll('*')) {
     if (element.localName === 'style') sheets.add(element.textContent ?? '');
     else if (whole || element !== host.firstElementChild) noteElement(element, id);
@@ -288,10 +294,17 @@ const partOf = (atom: string, tag: string, { attributes, classes, screens, place
 /** The code of a file, without what is said about it. */
 const codeOf = (path: string): string => readFileSync(path, 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
 const PUTS_AWAY = /\.(?:hidden|inert) = |'(?:hidden|inert)'/;
+/** A behaviour's code with that of each helper it imports from beside it, such as the input a required list is refused by. */
+function codeWith(behaviour: string): string {
+  const folder = join(ROOT, 'packages', 'web', 'src', 'behaviours');
+  const own = codeOf(join(folder, `${behaviour}.ts`));
+  const helpers = [...own.matchAll(/from '\.\/([a-z-]+)\.ts'/g)].map(([, file = '']) => file).filter(file => file !== 'behaviour' && !behaviours.includes(file));
+  return [own, ...helpers.map(file => codeOf(join(folder, `${file}.ts`)))].join('\n');
+}
 /** Which behaviours write each of the names that tell what an element is, read off their code. */
 const tellers = Object.fromEntries([...new Set([...reasons.keys()].map(key => key.split(' ')[2] as string))].filter(name => TELLS.test(name)).sort().map(name => {
   const writes = new RegExp(`'${name}'${name === 'tabindex' ? '|\\.tabIndex = ' : name === 'role' ? '|\\.role = ' : ''}`);
-  return [name, behaviours.filter(one => writes.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'behaviours', `${one}.ts`))))] as const;
+  return [name, behaviours.filter(one => writes.test(codeWith(one)))] as const;
 }));
 /** What a field's words, hint and error beside it have written on its control: it has them by its `field` (`wireControl`). */
 const WIRED = ['aria-describedby', 'aria-invalid', 'aria-labelledby'];
