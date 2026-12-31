@@ -1,0 +1,6 @@
+{
+  "story": "An AI tool softened brand a's focus ring and made it thin to look lighter, so a person using the keyboard could not see where they were.",
+  "brands": {
+    "a": { "--focus-ring-width": "1px", "--focus-ring-softness": "70%" }
+  }
+}

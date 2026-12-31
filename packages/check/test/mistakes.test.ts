@@ -347,6 +347,8 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'print-too-small.json': ['IR523', 'IR523'],
   // A toast that goes before a slow reader can read it (#226).
   'toast-too-quick.json': ['IR524'],
+  // A focus ring too thin and too soft to be seen (0184).
+  'focus-ring-too-faint.json': ['IR558', 'IR559', 'IR559'],
   // A typo in a hold-page setting would hold the page without anyone choosing it (#280).
   'hold-page-unknown-word.json': ['IR525'],
   'print-not-a-choice.json': ['IR140', 'IR140'],

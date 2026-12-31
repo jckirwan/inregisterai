@@ -152,3 +152,27 @@ describe('a width and a height by step on one use', () => {
     await page.close();
   });
 });
+
+describe('the focus ring', () => {
+  const press = { use: 'button', text: { label: 'Go' } };
+
+  test('takes the width, colour and softness the brand sets, and is the tier edge in the text colour without them', async () => {
+    const page = await open([press]);
+    await page.keyboard.press('Tab');
+    const ring = async () => [await style(page, 'ir-button button', 'outline-width'), await style(page, 'ir-button button', 'outline-color')];
+    const [width, colour] = await ring();
+    expect(width).toBe('2px');
+    expect(colour).toBe("color(srgb 0.0666667 0.101961 0.2)");
+    await page.evaluate(() => {
+      const brand = document.querySelector<HTMLElement>('[data-brand]')!;
+      brand.style.setProperty('--focus-ring-width', '4px');
+      brand.style.setProperty('--focus-ring-color', '#0000ff');
+      brand.style.setProperty('--focus-ring-softness', '50%');
+      brand.style.setProperty('--color-surface', '#ffffff');
+    });
+    const [wide, soft] = await ring();
+    expect(wide).toBe('4px');
+    expect(soft).toContain('0.5');
+    await page.close();
+  });
+});

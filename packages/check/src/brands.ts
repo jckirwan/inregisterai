@@ -2,6 +2,7 @@ import { FONT_SYNTHESIS, MOST_BRAND_VALUE, MOST_DEEP, MOST_SETTING_NAME, PAPER, 
 import { printTokens } from '@inregister/definition';
 import type { Colour } from '@inregister/definition';
 import type { Definition, Floor, KindRule, SettingKind, Tokens } from '@inregister/definition';
+import { checkFocusRing } from './focus-ring.ts';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
 import { lineFloors } from './line-floors.ts';
@@ -91,6 +92,7 @@ export function checkBrands(definition: Definition): Problem[] {
     checkBackdrop(id, tokens, definition, out);
     checkPaper(id, tokens, definition, out);
     checkTimes(id, tokens, out);
+    checkFocusRing(id, tokens, definition.sharedTokens, out);
   }
   out.push(...checkButtonFills(definition), ...fieldZoom(definition));
   return out;

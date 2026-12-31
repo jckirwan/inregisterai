@@ -2488,5 +2488,25 @@
   "--extent-full": {
     "purpose": "How wide or tall one box is when a use gives it the full step of the extent scale, with boxwidth or boxheight.",
     "default": "100%"
+  },
+  "--focus-ring-width": {
+    "purpose": "How thick the ring round what has the keyboard focus is, such as 3px. Never under 2px (IR558). Left unset, it is --tier-border-width.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "16px",
+    "step": "0.5px"
+  },
+  "--focus-ring-color": {
+    "purpose": "The colour of the focus ring. At least 3 against the page, a raised and an overlay surface and a field (IR559). Left unset, it is the text colour, or the words of the dark area the control is in.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--focus-ring-softness": {
+    "purpose": "How much of the surface behind shows in the focus ring, from 0% to 100%, for a softer ring. The softened ring is still at least 3 against every surface (IR559). Left unset, the ring is solid.",
+    "default": "initial",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
   }
 }

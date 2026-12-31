@@ -404,3 +404,17 @@
 --wash-success-text: #145232;
 --wash-warning: #F3EBE3;
 --wash-warning-text: #6A4217;
+
+/* Surfaces (0184): the extent steps and the focus ring. */
+--extent-xs: 1.75rem;
+--extent-sm: 3.5rem;
+--extent-md: 7rem;
+--extent-lg: 11rem;
+--extent-xl: 15rem;
+--extent-2xl: 19rem;
+--extent-3xl: 23rem;
+--extent-4xl: 30rem;
+--extent-full: 99%;
+--focus-ring-width: 3px;
+--focus-ring-color: var(--color-text);
+--focus-ring-softness: 10%;
