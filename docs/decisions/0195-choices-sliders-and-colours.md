@@ -1,6 +1,7 @@
 # 0195: Choices, sliders and colours say more from config
 
-Status: Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 
 ## Context
 

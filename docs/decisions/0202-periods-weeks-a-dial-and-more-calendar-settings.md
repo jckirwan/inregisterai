@@ -1,6 +1,7 @@
 # 0202. A grid of periods, a week in one press, a dial, and more calendar settings
 
 **Status:** Proposed, 2027-01-01. Widens [0086](0086-a-calendar-is-one-coded-grid-and-two-recipes.md) (presets, two times) and [0179](0179-a-fuller-calendar-and-a-field-of-parts.md).
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms and the block registry; UI config and brand: brand settings
 
 ## Context

@@ -1,6 +1,7 @@
 # 0217. Folding by clip, and more that shows, moves and takes focus
 
-- Status: Proposed, 2027-01-01
+**Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 - Changes: [0201](0201-motion-focus-timing-and-showing-parts.md)
 
 ## Context

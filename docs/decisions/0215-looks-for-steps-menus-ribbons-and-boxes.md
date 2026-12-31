@@ -1,6 +1,7 @@
 # 0215. Looks for steps, menus, ribbons and boxes
 
 **Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms, behaviours and the block registry
 
 ## Context

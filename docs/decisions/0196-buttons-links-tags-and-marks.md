@@ -1,6 +1,7 @@
 # 0196. Buttons, links, tags, keys and marks take a few more settings
 
 **Status:** Proposed, 2027-01-01
+**Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms (`button`, `link`, `outside-link`, `tag`, `badge`, `key`, `status-dot`, `toggle-button`, `layer`, `region`); UI config and brand: three brand settings
 
 ## Context
