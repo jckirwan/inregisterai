@@ -85,14 +85,15 @@ function stroke(path: SVGPathElement, d: string, colour: string, cap: 'round' | 
 export function drawRing(block: HTMLElement, control: HTMLElement, look: 'ring' | 'arc', fill: string, told: RingShare): void {
   let svg = block.querySelector<SVGSVGElement>(':scope > svg');
   let middle = block.querySelector<HTMLElement>(':scope > span');
-  if (svg === null || middle === null || control.parentNode !== block) {
+  // Anything beyond the three, such as what a server's page was given, is taken out.
+  if (svg === null || middle === null || control.parentNode !== block || block.children.length !== 3) {
     svg = document.createElementNS(SVG, 'svg');
-    svg.setAttribute('aria-hidden', 'true');
-    svg.setAttribute('focusable', 'false');
     middle = document.createElement('span');
-    middle.setAttribute('aria-hidden', 'true');
     block.replaceChildren(control, svg, middle);
   }
+  svg.setAttribute('aria-hidden', 'true');
+  svg.setAttribute('focusable', 'false');
+  middle.setAttribute('aria-hidden', 'true');
   // A ring is drawn whole, from the top. An arc is drawn the same distance either side of the top, in a box cut under its ends.
   const sweep = look === 'ring' ? 1 : SWEEPS[told.sweep];
   const from = look === 'ring' ? 0 : 1 - sweep / 2;
@@ -130,7 +131,7 @@ export function drawRing(block: HTMLElement, control: HTMLElement, look: 'ring' 
   const place = look === 'arc' && told.place === 'foot' ? 'ir:items-end' : 'ir:items-center';
   middle.className = `ir:absolute ir:inset-0 ir:flex ir:justify-center ir:text-center ir:font-ir-body ${size} ${told.weight} ${told.wordColour === '' ? 'ir:text-ir-ink' : ''} ${place}`;
   inline(middle, { color: told.wordColour });
-  if (middle.textContent !== told.words) middle.textContent = told.words;
+  if (middle.childElementCount > 0 || middle.textContent !== told.words) middle.textContent = told.words;
 }
 
 /** Takes the ring away, when a block goes back to being a bar. */

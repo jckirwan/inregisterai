@@ -52,10 +52,10 @@ export interface Drawn extends BarLook {
  */
 export function drawBar(block: HTMLElement, control: HTMLElement, told: Drawn): void {
   let bar = block.querySelector<HTMLElement>(':scope > [data-ir-bar]');
-  if (bar === null || control.parentNode !== block) {
+  // Anything beyond the control, the bar and the two parts in it, such as what a server's page was given, is taken out.
+  const whole = (part: Element | null | undefined): boolean => part?.childElementCount === 1;
+  if (bar === null || control.parentNode !== block || block.childElementCount !== 2 || !whole(bar) || !whole(bar.firstElementChild) || (bar.firstElementChild?.firstElementChild?.childNodes.length ?? 0) > 0) {
     bar = document.createElement('span');
-    bar.setAttribute('data-ir-bar', '');
-    bar.setAttribute('aria-hidden', 'true');
     const full = document.createElement('span');
     full.append(document.createElement('span'));
     bar.append(full);
@@ -65,6 +65,8 @@ export function drawBar(block: HTMLElement, control: HTMLElement, told: Drawn): 
   const striped = told.finish === 'stripes' || told.finish === 'flowing';
   const share = told.share ?? (striped ? 1 : 0.4);
   const done = told.share !== undefined && told.share >= 1;
+  bar.setAttribute('data-ir-bar', '');
+  bar.setAttribute('aria-hidden', 'true');
   bar.className = `ir:ir-drawn-bar ${told.upright ? 'ir:ir-drawn-upright' : ''} ${told.classes}`;
   dressBar(bar, told);
   const full = bar.firstElementChild as HTMLElement;

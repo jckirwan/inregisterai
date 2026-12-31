@@ -104,6 +104,8 @@ export class IrProgress extends IrBlock {
         });
       }
     }
+    // The control draws itself. Words written inside it would be a second reading of the value.
+    if (bar.firstChild !== null) bar.replaceChildren();
     this.#control = bar;
     bar.setAttribute('aria-label', label);
     // The page's words for a value, with the figures written into them: "{value} of {max} files".
