@@ -7,6 +7,15 @@
   "targets": { "web": "../../packages/web/src/blocks/switch.ts" },
   "control": "input",
   "props": {
+    "value?": { "type": "string", "description": "What is sent when it is on. The default is \"on\"." },
+    "waiting?": {
+      "type": "boolean",
+      "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
+    },
+    "readonly?": {
+      "type": "boolean",
+      "description": "It cannot be changed, and says so. It is drawn as usual, stays in the Tab order and is sent with its form."
+    },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "checked?": { "type": "boolean", "description": "Whether it starts on." },
     "field?": {

@@ -107,6 +107,8 @@ export const behaviour: Behaviour = {
       const button = partAt(element, reads['by']);
       if (button !== null) {
         const field = context.controlOf(button);
+        // A button with a name sends what is picked with its form.
+        if (button.hasAttribute('name')) setAttr(button, 'value', value);
         // With a name on the page, a hint and an error for it are read with the button, and it is marked as not valid.
         const fieldName = text(reads['field']);
         if (fieldName !== '' || wired) wireControl(field, fieldName);

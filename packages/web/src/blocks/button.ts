@@ -73,7 +73,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
+  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round'] as const;
 
   declare label: string;
   declare density: string;
@@ -130,7 +130,58 @@ export class IrButton extends IrBlock {
     return this.#hold.active;
   }
 
+  /** A button that submits carries its name and value as any submit button does. */
+  #carry(): void {
+    const button = this.#button;
+    const name = this.getAttribute('name') ?? '';
+    if (button === undefined) return;
+    if (this.flag('submits') && name !== '') {
+      button.name = name;
+      button.value = this.getAttribute('value') ?? '';
+    } else {
+      button.removeAttribute('name');
+      button.removeAttribute('value');
+    }
+    this.#listen();
+  }
+
+  /** Where this button listens for its form's data being gathered, while it has a name to add to it. */
+  #asked: Node | undefined;
+
+  /**
+   * A named button that does not submit adds its value as its form's data is gathered, such as the choice picked from the list
+   * it opens. It makes no field of its own: the browser asks, with the `formdata` event.
+   */
+  readonly #tell = (event: Event): void => {
+    const name = this.getAttribute('name') ?? '';
+    if (name === '' || this.flag('submits') || this.flag('disabled') || event.target !== this.#button?.form) return;
+    (event as FormDataEvent).formData.append(name, this.getAttribute('value') ?? '');
+  };
+
+  #listen(): void {
+    const at = this.isConnected && this.hasAttribute('name') ? this.getRootNode() : undefined;
+    if (at === this.#asked) return;
+    this.#asked?.removeEventListener('formdata', this.#tell);
+    at?.addEventListener('formdata', this.#tell);
+    this.#asked = at;
+  }
+
+  override connectedCallback(): void {
+    super.connectedCallback();
+    this.#listen();
+  }
+
+  disconnectedCallback(): void {
+    this.#listen();
+  }
+
   protected override update(): void {
+    this.#hold.outside(this.flag('waiting'));
+    this.#draw();
+    if (this.hasAttribute('name') || this.#asked !== undefined) this.#carry();
+  }
+
+  #draw(): void {
     const move = MOVES.find(one => one === this.getAttribute('move'));
     const iconName = move === undefined ? (this.getAttribute('icon') ?? '') : 'down';
     // An icon shown alone in a frame of its own (0066 audit): the frames the close button and the icon button had.
@@ -151,7 +202,7 @@ export class IrButton extends IrBlock {
     // `size` was the density until 0024 and is now the size of the words. Only `regular`, which is no size step, is still read as the density.
     const compact = this.scaleStep('density', '') === 'compact';
     const sized = this.scaleStep('size', '') !== '' && this.getAttribute('size') !== 'regular';
-    control.type = this.flag('submits') ? 'submit' : 'button';
+    control.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
     // A block that holds the button as a row of its list (menu, tabs) says so with `data-ir-row` before the button draws.
     const row = this.hasAttribute('data-ir-row');
     // A text button has no padding to its sides, so its words line up with the words around it. It keeps the tap height,
@@ -327,7 +378,7 @@ export class IrButton extends IrBlock {
     }
     delete this.dataset.irMissing;
     const button = this.#control();
-    button.type = this.flag('submits') ? 'submit' : 'button';
+    button.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
     const emphasis = this.scaleStep('emphasis', '');
     const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round', 'controlsize']);
     if (frame === 'square') {

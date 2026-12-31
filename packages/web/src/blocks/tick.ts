@@ -41,6 +41,12 @@ export abstract class IrTick extends IrBlock {
     return this.pagesOwn([...drawn.childNodes].filter(node => !(node instanceof Element && node.hasAttribute('data-ir-lead'))).slice(2));
   }
 
+  /** Back to how it started, after its form was reset. */
+  startAgain(): void {
+    this.show(this.getAttribute('checked') === 'true');
+    if (this.#input !== undefined) this.#input.indeterminate = this.getAttribute('mixed') === 'true';
+  }
+
   /** What the `change` event carries as `value`. */
   protected abstract read(input: HTMLInputElement): unknown;
 
@@ -81,6 +87,10 @@ export abstract class IrTick extends IrBlock {
       const label = document.createElement('label');
       const input = document.createElement('input');
       input.type = this.type;
+      // A read only box, and a switch that is waiting, take no press. Cancelling the click puts the tick back.
+      input.addEventListener('click', event => {
+        if (this.flag('readonly') || this.flag('waiting')) event.preventDefault();
+      });
       input.addEventListener('change', event => {
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
@@ -121,6 +131,8 @@ export abstract class IrTick extends IrBlock {
     const value = this.getAttribute('value');
     if (value !== null) input.value = value;
     input.required = this.flag('required');
+    if (this.flag('readonly')) input.setAttribute('aria-readonly', 'true');
+    else input.removeAttribute('aria-readonly');
     this.dress(input);
     wireControl(input, this.getAttribute('field') ?? '');
     // The setting says how it starts. After that, what the person chose is kept.

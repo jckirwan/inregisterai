@@ -172,6 +172,11 @@ export abstract class IrField<C extends Control> extends IrBlock {
     this.#shown = control.value;
   }
 
+  /** Back to how it started, after its form was reset. */
+  startAgain(): void {
+    this.show(this.getAttribute('value') ?? undefined);
+  }
+
   /** Hands the `value` setting to the control, but only when the setting itself has changed. What a person typed is kept. */
   protected applyValue(control: C): void {
     const value = this.getAttribute('value');

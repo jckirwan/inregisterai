@@ -1,0 +1,14 @@
+{
+  "name": "join-form",
+  "kind": "behaviour",
+  "purpose": "Puts every control inside the atom into the form of this name, wherever that form is on the page, such as a filter in a side bar or a Save button in a window's footer. Each value is sent with that form, Enter in a field sends it, and a button with submits or resets acts on it. Give the form atom the same name.",
+  "aliases": ["form-attribute", "form-elsewhere", "external-submit-button"],
+  "targets": { "web": "../../packages/web/src/behaviours/join-form.ts" },
+  "reads": {
+    "form": { "type": "string", "required": true, "description": "The name of the form, as the form atom's name." }
+  },
+  "wcag": [
+    { "criterion": "1.3.1", "name": "Info and Relationships", "how": "The browser ties each control to its form, so it is checked and sent with it." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Enter in a field sends the form, and the buttons are pressed with Enter or Space." }
+  ]
+}

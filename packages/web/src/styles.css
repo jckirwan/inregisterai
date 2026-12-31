@@ -1687,6 +1687,26 @@ input[data-ir-disabled][aria-disabled='true'].ir\:ir-tick-drawn[type='radio']:ch
   background: var(--color-surface);
 }
 
+/* A read only box or slider is read, not pressed. */
+input[aria-readonly='true'] {
+  cursor: default;
+}
+
+/* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
+input[role='switch'][aria-busy='true'] {
+  cursor: progress;
+}
+input[role='switch'][aria-busy='true']::after {
+  border: max(2px, var(--tier-border-width)) solid var(--color-action);
+  border-inline-start-color: transparent;
+  border-radius: 50%;
+}
+@media (prefers-reduced-motion: no-preference) {
+  input[role='switch'][aria-busy='true']::after {
+    animation: ir-turning 20s linear infinite;
+  }
+}
+
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
 input[type='range'][data-ir-disabled] {
   --ir-range: var(--color-disabled);

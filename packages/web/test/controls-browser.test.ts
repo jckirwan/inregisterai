@@ -142,3 +142,74 @@ describe('a fuller spoken name and a second line', () => {
     await page.close();
   });
 });
+
+/** What each send of the page's forms gathered. */
+const sent = (page: Page): Promise<[string, Record<string, string>][]> => page.evaluate(() => Reflect.get(window, 'sent') as [string, Record<string, string>][]);
+
+describe('a control does its form duties', () => {
+  test('controls elsewhere are sent with the form they join, with the pressed button and the picked value', async () => {
+    const page = await open();
+    await page.getByRole('button', { name: 'Send' }).click();
+    expect(await sent(page)).toEqual([['order.send', { gift: 'yes', terms: 'on', size: '30', extra: 'on', fruit: 'apple' }]]);
+    // The pressed button's own pair goes with the send, as with any submit button.
+    expect(await page.evaluate(() => new FormData(document.querySelector('#page form') as HTMLFormElement, document.querySelector('#page button[name="how"]') as HTMLElement).get('how'))).toBe('fast');
+    await page.close();
+  });
+
+  test('a button that resets puts every field back to how it started', async () => {
+    const page = await open();
+    const [gift, extra] = [page.getByRole('switch', { name: 'Gift' }), page.getByRole('checkbox', { name: 'Extra' })];
+    await gift.click();
+    await extra.click();
+    expect([await gift.isChecked(), await extra.isChecked()]).toEqual([false, false]);
+    await page.getByRole('button', { name: 'Start again' }).click();
+    await page.waitForTimeout(20);
+    expect([await gift.isChecked(), await extra.isChecked()]).toEqual([true, true]);
+    await page.close();
+  });
+
+  test('a full code is sent with no press, and the words that say so are read with it', async () => {
+    const page = await open();
+    const code = page.getByRole('textbox', { name: 'Code' });
+    await code.pressSequentially('123');
+    expect(await sent(page)).toEqual([]);
+    await code.pressSequentially('4');
+    await page.waitForTimeout(20);
+    expect(await sent(page)).toEqual([['code.send', { code: '1234' }]]);
+    expect(await page.getByRole('textbox', { name: 'Code', description: 'Sends by itself at four digits' }).count()).toBe(1);
+    await page.close();
+  });
+});
+
+describe('read only and waiting', () => {
+  test('a read only box and slider say so and do not change', async () => {
+    const page = await open();
+    const terms = page.getByRole('checkbox', { name: 'Terms' });
+    await terms.focus();
+    await page.keyboard.press('Space');
+    await terms.click();
+    expect([await terms.isChecked(), await terms.getAttribute('aria-readonly')]).toEqual([true, 'true']);
+    const slider = page.getByRole('slider');
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('End');
+    const box = (await slider.boundingBox())!;
+    await page.mouse.click(box.x + box.width - 2, box.y + box.height / 2);
+    expect([await slider.inputValue(), await slider.getAttribute('aria-readonly')]).toEqual(['30', 'true']);
+    await page.close();
+  });
+
+  test('a switch and a button waiting from outside are busy and ignore presses', async () => {
+    const page = await open();
+    const news = page.getByRole('switch', { name: 'News' });
+    await news.focus();
+    await page.keyboard.press('Space');
+    expect([await news.isChecked(), await news.getAttribute('aria-busy'), await news.getAttribute('aria-disabled')]).toEqual([false, 'true', 'true']);
+    const button = page.getByRole('button', { name: 'Export' });
+    await page.waitForSelector('button[aria-busy="true"] [data-ir-ring]');
+    expect(await button.getAttribute('aria-disabled')).toBe('true');
+    await page.evaluate(() => document.querySelector('#page ir-button[waiting]')?.removeAttribute('waiting'));
+    expect([await button.getAttribute('aria-busy'), await page.locator('#page button [data-ir-ring]').count()]).toEqual([null, 0]);
+    await page.close();
+  });
+});

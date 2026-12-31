@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/slider.ts" },
   "control": "input",
   "props": {
+    "readonly?": {
+      "type": "boolean",
+      "description": "It cannot be changed, and says so. It is drawn as usual, stays in the Tab order and is sent with its form."
+    },
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."

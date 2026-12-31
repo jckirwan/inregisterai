@@ -47,6 +47,8 @@ import { behaviour as foldOverflow } from './fold-overflow.ts';
 import { behaviour as fullScreen } from './full-screen.ts';
 import { behaviour as gatherErrors } from './gather-errors.ts';
 import { behaviour as holdUnsaved } from './hold-unsaved.ts';
+import { behaviour as joinForm } from './join-form.ts';
+import { behaviour as sendWhenFull } from './send-when-full.ts';
 import { behaviour as keepApart } from './keep-apart.ts';
 import { behaviour as keepAwake } from './keep-awake.ts';
 import { behaviour as markInView } from './mark-in-view.ts';
@@ -61,7 +63,7 @@ import { behaviour as tickRange } from './tick-range.ts';
 import { behaviour as timeLeft } from './time-left.ts';
 import { behaviour as treeKeys } from './tree-keys.ts';
 
-export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, keepApart, keepAwake, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, withinCount];
+export const BASE_BEHAVIOURS: readonly Behaviour[] = [activeDescendant, anchorPosition, copyText, countLeft, dialogRole, disclose, dismiss, dropFiles, editKeys, filter, focusRestore, foldOverflow, foldWhenNarrow, fullScreen, gatherErrors, gridCells, holdPage, holdPlace, holdTogether, holdUnsaved, hoverTip, joinForm, keepApart, keepAwake, liveRegion, liveValue, markBusy, markCurrent, markInView, menuRole, menubarRole, moveBetween, openAtLast, openContext, panZoom, pickOne, pickOption, pressOne, removeItem, reorder, resizeParts, rovingFocus, scrollToTop, selectOne, sendWhenFull, shareLink, shortcut, showAdded, skipOffscreen, slides, swipeDismiss, tagEntry, tickRange, timeLeft, timedDismiss, trapFocus, treeKeys, typeAhead, withinCount];
 
 /** Registers the base. Safe to call more than once. */
 export function registerBaseBehaviours(): void {

@@ -22,6 +22,19 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "waiting?": {
+      "type": "boolean",
+      "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
+    },
+    "name?": {
+      "type": "string",
+      "description": "What its value is sent under. With submits, the pair is sent when this button sends the form. Without, the value is sent with the form the button sits in, such as the choice picked from the list it opens."
+    },
+    "value?": { "type": "string", "description": "The value sent under name." },
+    "resets?": {
+      "type": "boolean",
+      "description": "Makes this the button that puts every field of its form back to how it started."
+    },
     "field?": {
       "type": "string",
       "description": "The name of the button on the page, for a button that shows only a value, such as the button of a sort menu. A field-label with the same \"for\" must stand with it: a screen reader says the label and then the button's words."
@@ -132,6 +145,8 @@
     }
   },
   "together": [
+    { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
+    { "if": "value", "needs": "name", "why": "A value is sent under a name." },
     {
       "if": "description",
       "refuses": "iconalone",
