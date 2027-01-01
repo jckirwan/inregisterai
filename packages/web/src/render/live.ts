@@ -101,6 +101,8 @@ export interface Drawing {
   adoption?: Adoption | undefined;
   /** While a long page is drawn in steps: how far this step goes (0121). */
   steps?: Steps | undefined;
+  /** While a page a server drew wakes: the draws of its slow blocks, each for a turn of its own once the page is taken over. */
+  turns?: (() => void)[] | undefined;
   /** Some list on this page mounts only the rows near what is seen (0213), so what atoms hold is told where it stands. */
   windowed?: boolean;
   /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
@@ -683,7 +685,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
   handHeld(element, held);
-  if (adopted !== undefined) holdDraws(element, false);
+  if (adopted !== undefined) holdDraws(element, false, drawing.turns);
   const placeRows = (): void => {
     if (drawing.windowed === true) for (const one of held) longRows.windowed?.placeRow(one);
   };

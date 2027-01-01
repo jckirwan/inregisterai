@@ -3,7 +3,7 @@ import { FIELD_BASE, FieldBox, fieldLook, floatingLabel, held, inBox, labelId, l
 import { drawIcon } from './icons.ts';
 import { nextId } from './ids.ts';
 import { focusedIn, rootOf } from './root.ts';
-import { figures, layout, needed, pasted, range, read, twelveHours, valueOf, type Filled, type Holds, type Part, type Piece, type Shape } from './segments.ts';
+import { figures, layout, partNames, needed, pasted, range, read, twelveHours, valueOf, type Filled, type Holds, type Part, type Piece, type Shape } from './segments.ts';
 
 /** How far Page Up and Page Down move each part. */
 const BIG: Readonly<Record<Part, number>> = { year: 5, month: 3, day: 7, hour: 3, minute: 15, second: 15, period: 1 };
@@ -53,6 +53,14 @@ interface End {
  */
 export class IrSegmentField extends IrBlock {
   static readonly observedAttributes = ['field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider'] as const;
+
+  /** Makes what the language's words for a date come from before the field wakes, in a turn of its own (0147). Nothing is written. */
+  static ahead(drawn: Element): void {
+    const around = drawn.closest('[lang]');
+    const language = around?.getAttribute('data-ir-locale') || around?.getAttribute('lang') || navigator.language;
+    partNames(language);
+    layout(language, { holds: 'date', seconds: false, twelve: false }, '');
+  }
 
   declare field: string;
   declare name: string;
@@ -223,7 +231,7 @@ export class IrSegmentField extends IrBlock {
     group.style.setProperty('caret-color', 'transparent');
     const made: readonly Piece[] = separated(layout(locale, this.#shape, this.getAttribute('order') ?? ''), SEPARATORS[this.getAttribute('separator') ?? '']);
     this.#order = made.flatMap(one => ('part' in one ? [one.part] : []));
-    const names = new Intl.DisplayNames(locale, { type: 'dateTimeField' });
+    const names = partNames(locale);
     this.#ends = Array.from({ length: two ? 2 : 1 }, (_, which) => {
       const box = document.createElement('div');
       box.className = 'ir:flex ir:flex-wrap ir:items-center';

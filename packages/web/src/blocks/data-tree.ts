@@ -32,6 +32,7 @@ function nameEnd(row: HTMLElement, box: HTMLElement): void {
  * `move`. With no label nothing is drawn.
  */
 export class IrDataTree extends IrBlock {
+  protected override readonly ownTurn = true;
   static readonly observedAttributes = [
     'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',

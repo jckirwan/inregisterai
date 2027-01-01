@@ -70,6 +70,7 @@ const willMeasure = (): boolean => toText.now === 0 && typeof ResizeObserver ===
  * and Shift with the arrows, by a pinch or a wheel held with Control, and by dragging.
  */
 export class IrPlot extends IrBlock {
+  protected override readonly ownTurn = true;
   static readonly observedAttributes = ['label', 'rows', 'x', 'series', 'lines', 'look', 'across', 'bare', 'xkind', 'kind', 'currency', 'endkind', 'endcurrency', 'min', 'max', 'minheight', ...NAMES, ...LINES, 'xname', 'middle', 'size', ...SETTINGS] as const;
 
   declare label: string;

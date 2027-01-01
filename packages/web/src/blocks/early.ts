@@ -21,12 +21,13 @@ export const TAKEN = Symbol('ir-taken-over');
 /**
  * Holds back a block's draws while it is given more than one thing, and draws it once when let go. So a block taken over from a
  * server's page (issue 184) is drawn with all it is handed, never from half of it, which would take out what the server drew.
+ * With `turns`, a block that is slow to draw puts its draw there instead, for the page drawer to make a little later.
  */
-export function holdDraws(element: Element, held: boolean): void {
+export function holdDraws(element: Element, held: boolean, turns?: (() => void)[]): void {
   // Said on the element too, since one not yet defined is drawn only later, with all it was handed by then.
   if (!held) Reflect.set(element, TAKEN, true);
   const hold: unknown = Reflect.get(element, HOLD);
-  if (typeof hold === 'function') (hold as (held: boolean) => void).call(element, held);
+  if (typeof hold === 'function') (hold as (held: boolean, turns?: (() => void)[]) => void).call(element, held, turns);
 }
 
 /**

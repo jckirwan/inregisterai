@@ -482,7 +482,8 @@ function byDay(value: unknown, args: Readonly<Record<string, unknown>>): readonl
       if (!repeats || stop === '') break;
     }
   }
-  return out.sort((one, other) => String(one['day']).localeCompare(String(other['day'])));
+  const dayOf = (one: Readonly<Record<string, unknown>>): string => String(one['day']);
+  return out.sort((one, other) => (dayOf(one) < dayOf(other) ? -1 : dayOf(one) > dayOf(other) ? 1 : 0));
 }
 
 /** A group as it is, or nothing. */

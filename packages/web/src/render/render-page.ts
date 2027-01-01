@@ -456,6 +456,22 @@ const waking = new WeakMap<HTMLElement, Waking>();
 
 const visitorsLeft = (options: RenderPageOptions): number => departuresIn(options.state ?? {});
 
+/** Makes the draws that were put off as the page was taken over, letting the browser in between them (issue 445). */
+async function inTurns(drawing: Drawing): Promise<void> {
+  const { turns = [] } = drawing;
+  drawing.turns = undefined;
+  for (const draw of turns) {
+    await nextTurn();
+    if (drawing.gone === true) return;
+    try {
+      drawingWith(drawing.source, draw, drawing.page);
+    } catch (error) {
+      // One that fails leaves what the server drew, and the others still draw.
+      reportError(error);
+    }
+  }
+}
+
 /** Draws a page that was waking, now, with what is known by then. */
 function endWaking(target: HTMLElement, held: Waking): void {
   if (waking.get(target) !== held) return;
@@ -636,6 +652,7 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
     const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
       const drawing: Drawing = { root: target, page: page.name, at: options.at ?? '', claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
+      if (woke && adopt !== undefined) drawing.turns = [];
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       try {
@@ -716,6 +733,7 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
         setMark(target, 'data-ir-drawing', '');
         void nextTurn()
           .then(() => endHold(drawing))
+          .finally(() => inTurns(drawing))
           .finally(() => void (mounted.get(target)?.drawing === drawing && setMark(target, 'data-ir-drawing', undefined)))
           .catch((error: unknown) => reportError(error));
       } else setMark(target, 'data-ir-drawing', undefined);

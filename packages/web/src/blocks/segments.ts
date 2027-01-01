@@ -26,6 +26,15 @@ function pieces(language: string, options: Intl.DateTimeFormatOptions): readonly
   return made.map(({ type, value }) => (type === 'literal' ? { mark: value } : { part: (type === 'dayPeriod' ? 'period' : type) as Part }));
 }
 
+const named = new Map<string, Intl.DisplayNames>();
+
+/** What a language calls the parts of a date, such as its word for month. Kept, since it takes a few milliseconds to make on a slow phone. */
+export function partNames(language: string): Intl.DisplayNames {
+  let names = named.get(language);
+  if (names === undefined) named.set(language, (names = new Intl.DisplayNames(language, { type: 'dateTimeField' })));
+  return names;
+}
+
 /** Whether the language and region tell the time on a 12 hour clock. */
 export function twelveHours(language: string): boolean {
   const cycle = new Intl.DateTimeFormat(language, { hour: 'numeric' }).resolvedOptions().hourCycle;

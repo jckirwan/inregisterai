@@ -170,14 +170,18 @@ function step(from: unknown, key: string): unknown {
   return undefined;
 }
 
+const split = (path: string): { readonly head: string; readonly rest: readonly string[] } => {
+  const [head = '', ...rest] = path.split('.');
+  return { head, rest };
+};
+
 /** The paths read so far, in their parts: a long list reads the same few once for every row (issue 362). */
 const parted = new Map<string, { readonly head: string; readonly rest: readonly string[] }>();
 
 function partsOf(path: string): { readonly head: string; readonly rest: readonly string[] } {
   const known = parted.get(path);
   if (known !== undefined) return known;
-  const [head = '', ...rest] = path.split('.');
-  const parts = { head, rest };
+  const parts = split(path);
   // A server draws many definitions in its life, so what is kept has an end.
   if (parted.size >= 5000) parted.clear();
   parted.set(path, parts);
@@ -186,7 +190,7 @@ function partsOf(path: string): { readonly head: string; readonly rest: readonly
 
 /** Follows a dotted `$bind` path from the right starting point. A path that leads nowhere gives `undefined`. */
 export function resolveBind(path: string, scope: Scope): unknown {
-  const { head, rest } = partsOf(path);
+  const { head, rest } = scope.repeat === undefined ? split(path) : partsOf(path);
   let value: unknown;
   // A loop variable is the writer's own and wins over every other start, `event` and `data` too, as the check reads it.
   if (Object.hasOwn(scope.vars, head)) value = scope.vars[head];

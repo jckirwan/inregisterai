@@ -106,6 +106,7 @@ const EVENT =
  * from each in a timeline or days view, and it moves when they do.
  */
 export class IrSchedule extends IrBlock {
+  protected override readonly ownTurn = true;
   static readonly observedAttributes = ['label', 'events', 'start', 'days', 'resources', 'from', 'to', 'step', 'edit', 'hint', 'tint', 'view', 'span', 'now', 'hourcycle', 'headlook', 'hourheight', 'follows', 'boxheight', 'cut'] as const;
 
   declare label: string;
@@ -423,7 +424,7 @@ export class IrSchedule extends IrBlock {
             ? floorDay(item.start) < column.base + column.to && dayEnd(item) > column.base
             : item.start < column.base + column.to && Math.max(item.end, item.start + column.step) > column.base + column.from,
         )
-        .sort((a, b) => a.start - b.start || b.end - a.end || a.id.localeCompare(b.id));
+        .sort((a, b) => a.start - b.start || b.end - a.end || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
       // At least one step long, also where the first or last hour shown cuts it, so there is always enough of it to press (0029).
       const spans = shown.map(item => {
         const [first, last] = day || item.allday ? [floorDay(item.start), dayEnd(item)] : [item.start, item.end];

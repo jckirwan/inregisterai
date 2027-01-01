@@ -231,12 +231,28 @@ export abstract class IrBlock extends ElementBase {
   protected leftToDrawer(): boolean {
     if (Reflect.get(this, TAKEN) === true || !this.hasAttribute('data-ir-made')) return false;
     this.#owed = true;
+    this.#left = true;
     return true;
   }
 
-  [HOLD](held: boolean): void {
+  /** Whether what a server drew was left as it is, for the page drawer to hand over the rest. */
+  #left = false;
+  /**
+   * True for a block that takes long to draw over what a server drew, such as a schedule. As a page wakes it is handed all it
+   * has with the rest, and draws in a turn of its own just after: what the server drew says the same, and a press is answered
+   * in between (issue 445).
+   */
+  protected readonly ownTurn: boolean = false;
+
+  [HOLD](held: boolean, turns?: (() => void)[]): void {
     this.#holding = held;
     if (held) return;
+    if (turns !== undefined && this.ownTurn && this.#left && this.#owed) {
+      // Whatever it is told until then, it draws once, with all of it.
+      this.#holding = true;
+      turns.push(() => this[HOLD](false));
+      return;
+    }
     if (!this.#owed) {
       // One that is off and holds other atoms dresses them again: taking each of those over took what was said on its control.
       if (this.flag('disabled') && this.querySelector('[data-ir-made]') !== null) this.#settle();
