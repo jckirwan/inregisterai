@@ -3,5 +3,5 @@
   "matches": [],
   "parity": null,
   "reason": "no page compares it with this yet, so it is not measured",
-  "notes": "A gradient editor. It is a gradient-field for the stops, buttons that add and remove one, colour-area atoms and a typed field for the colour of the stop in hand, and a read-only field that sends the stops as words."
+  "notes": "A gradient editor. It is a gradient-field for the stops, buttons that add and remove one, colour-area atoms and a typed field for the colour of the stop in hand, and a read-only field that sends the stops as words. The add button is off at 32 stops and the remove button at two, each saying why."
 }
