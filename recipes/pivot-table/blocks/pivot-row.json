@@ -11,7 +11,11 @@
         "branch": { "type": "boolean" },
         "cells": {
           "type": "array",
-          "items": { "type": "object", "properties": { "key": { "type": "string" }, "value": { "type": "number" } }, "required": ["key"] }
+          "items": {
+            "type": "object",
+            "properties": { "key": { "type": "string" }, "value": { "type": "number" } },
+            "required": ["key"]
+          }
         }
       },
       "required": ["label", "branch", "cells"],

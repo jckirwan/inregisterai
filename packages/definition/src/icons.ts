@@ -132,7 +132,7 @@ function iconNames(definition: Definition, card: BlockCard | PageCard, loops: Lo
  */
 function listNames(definition: Definition, card: BlockCard | PageCard, loops: Loops, value: unknown, field: string): readonly (string | undefined)[] {
   if (Array.isArray(value)) {
-    return value.flatMap(item => {
+    return value.flatMap((item): readonly (string | undefined)[] => {
       const given = typeof item === 'object' && item !== null ? ownValue(item as Record<string, unknown>, field) : undefined;
       return given === undefined ? [] : (iconNames(definition, card, loops, given) ?? [undefined]);
     });

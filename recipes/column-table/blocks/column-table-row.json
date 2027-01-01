@@ -11,22 +11,49 @@
         "properties": {
           "key": { "type": "string" },
           "kind": { "enum": ["text", "link", "tags", "actions"] },
-          "actions": { "type": "array", "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] } }
+          "actions": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+              "required": ["key", "label"]
+            }
+          }
         },
         "required": ["key"]
       },
       "description": "The columns, in order."
     },
-    "row": { "type": "object", "properties": { "key": { "type": "string" }, "to": { "type": "string" } }, "required": ["key"], "description": "One row, with a value under each column's key." }
+    "row": {
+      "type": "object",
+      "properties": { "key": { "type": "string" }, "to": { "type": "string" } },
+      "required": ["key"],
+      "description": "One row, with a value under each column's key."
+    }
   },
   "events": { "act": { "action": "string" } },
   "composition": [
     {
       "column-table-cell": {
         "kind": "@column.kind",
-        "words": { "@column.kind": "match", "to": "tags", "then": null, "else": { "@column.kind": "match", "to": "actions", "then": null, "else": { "@props.row": "at", "key": "@column.key" } } },
+        "words": {
+          "@column.kind": "match",
+          "to": "tags",
+          "then": null,
+          "else": {
+            "@column.kind": "match",
+            "to": "actions",
+            "then": null,
+            "else": { "@props.row": "at", "key": "@column.key" }
+          }
+        },
         "to": "@props.row.to",
-        "tags": { "@column.kind": "match", "to": "tags", "then": { "@props.row": "at", "key": "@column.key" }, "else": null },
+        "tags": {
+          "@column.kind": "match",
+          "to": "tags",
+          "then": { "@props.row": "at", "key": "@column.key" },
+          "else": null
+        },
         "actions": "@column.actions",
         "each": "@props.columns as column",
         "key": "@column.key",

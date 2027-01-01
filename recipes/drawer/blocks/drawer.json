@@ -139,7 +139,15 @@
         "firstfocus": "@props.firstfocus",
         "handle": "window",
         "behaviours": [
-          { "dismiss": { "active": "@open.window", "outside": { "@props.outside": "or", "else": { "@props.modal": "match", "to": false, "then": false, "else": true } } } },
+          {
+            "dismiss": {
+              "active": "@open.window",
+              "outside": {
+                "@props.outside": "or",
+                "else": { "@props.modal": "match", "to": false, "then": false, "else": true }
+              }
+            }
+          },
           { "trap-focus": { "active": "@open.window" } },
           { "swipe-dismiss": { "active": "@open.window", "toward": { "@props.side": "or", "else": "end" } } }
         ],

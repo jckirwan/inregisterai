@@ -61,7 +61,11 @@
     },
     "stops?": {
       "type": "array",
-      "items": { "type": "object", "properties": { "at": { "type": "number" }, "colour": { "type": "string" } }, "required": ["at", "colour"] },
+      "items": {
+        "type": "object",
+        "properties": { "at": { "type": "number" }, "colour": { "type": "string" } },
+        "required": ["at", "colour"]
+      },
       "description": "On a chip, two or more colours it shows as one gradient, each with how far along it is from 0 to 100, as gradient-field raises them. They are drawn left to right, and take the place of value on the chip."
     },
     "controlsize?": "scale:controlsize",

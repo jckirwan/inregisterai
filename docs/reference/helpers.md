@@ -2,7 +2,7 @@
 
 This page is written by `bun run docs` from the definition. Do not edit it by hand: change the definition and run the command again.
 
-A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 60 helpers.
+A helper is a small pure function with a name, shapes and worked cases. A bind passes its value through one with `via`, and hands it the rest in args, each a value or another bind, so helpers compose by nesting (record 0069). A structure never holds a formula. A site adds its own as steps, each one of these (record 0084). In the list helpers an item is known by its `key` field, as words, or by itself when it has none. This definition has 62 helpers.
 
 ```json
 { "set": { "local.right": { "@local.right": "added", "with": { "@local.left": "kept", "keys": "@local.ticked" } } } }
@@ -25,7 +25,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [date-at](#date-at) | any | string | A day at a time of day, as one moment such as 2026-12-07T09:30, so a calendar and a time column can set one value. The value is a day, or a moment whose day is kept. With no time, the day alone. Split a moment with date-part, date and time. |
 | [date-days](#date-days) | string | list of { key: string, date: string, outside: boolean } | The days of the week or of the month that holds a day, as a list, so a page can draw a week or a month of its own, such as a schedule. Each has date, such as 2026-12-07, the same as its key, and outside, true for a day of another month. A week starts on first, or else on the day the page's language and region start it. With whole, a month is filled out to full weeks. Anything that is not a day or a month gives an empty list. It also gives a run of days from the day (of days, with count), the twelve months or four quarters of its year, each as its first day, or the ten years of its decade, each as its 1 January. With whole, a decade has a year either side. A year alone, such as 2026, is read too. |
 | [date-gap](#date-gap) | string | integer | How many whole seconds, minutes, hours or days from one day or moment to another, such as the seconds left to hand to the time-left behaviour. Less than 0 when the other is earlier. 0 when either is not a day or a moment. |
-| [date-part](#date-part) | string | string | One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own. |
+| [date-part](#date-part) | string | string | One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. So does a quarter, such as 2026-Q3, which is its first month, and a year, which is its January. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own. |
 | [date-test](#date-test) | string | boolean | True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day. It also compares two times of day, such as 09:00 and 17:30, and two moments. With a time on only one of two, their days are compared. |
 | [day-refusal](#day-refusal) | any | string | Why a day cannot be picked, in the page's own words, or nothing when it can. It reads the same list of days as the calendar, so a date typed in a date-field is held to what the calendar shows. With from it looks at every day from that one to this, since a range never passes over a day that cannot be picked. A day is its date alone, such as 2026-12-25, with no time zone. The open-day rule judges it, so this says as a day is typed what an open-day constraint on the action says when the form is sent. |
 | [divided](#divided) | number | number | A number divided by another, such as a part by the whole for a share, or records by a page size for a count of pages. With round it gives a whole number. Dividing by 0, or a value that is not a number, gives 0. |
@@ -49,13 +49,14 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [not](#not) | boolean | boolean | True when a value is not true: false, left out, or anything else. |
 | [now](#now) | any | string | The day, the time or the moment on the reader's clock as it is asked, such as for a Today button or a Now link that sets a value. It takes no notice of the value handed to it. It is worked out when the value is, so it does not tick: a clock that runs is the time-left behaviour. A page drawn on a server shows the server's clock until it wakes. |
 | [number-run](#number-run) | integer | list of { key: string, number: integer } | The whole numbers from the value to another, as a list, such as the years a list offers or the cells of a chart. Each has a number and the same number as its key. It runs down when the other is lower. At most 1000. |
-| [numbered](#numbered) | list of any | list of any | Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. Sort by place to turn a list round. |
+| [numbered](#numbered) | list of any | list of any | Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. With reverse true the list is turned round first, from the last to the first. |
 | [or](#or) | any | any | The value, or another when the value is left out or empty, so a composition can give a setting a default the page may change. |
 | [ordered](#ordered) | list of any | the shape of its value | The items of a list put in the order of a list of their keys, as a list a person put in order shows. An item whose key is not in the order comes after, in its own place in the list. A key with no item is passed over. With no order, the list as it was. |
 | [page-range](#page-range) | any | integer | The first or the last record a page shows, for a range line in a pager such as "11-20 of 95". The value is the page, counted from 1. Put each end in a blank of one word, such as "{from}-{to} of {count}". With nothing to show both are 0, and a page past the end is the last page. |
 | [page-step](#page-step) | any | integer | The page before or after one, held between the first and the last, as the previous and next buttons of a grid move. Pages count from 1. |
 | [page-window](#page-window) | any | any | The page links a long list needs, from the place of the page being shown and the number of pages: the first and last pages, the ones beside the current page, and a gap where pages are left out, as many pagination controls draw them. It always gives seven places once there are more than seven pages, so the row does not change width as a person moves. With run 4, an end shows four pages and not five (1 2 3 4, a gap, the last), every page is shown up to five, and the row is one place shorter at the ends than in the middle. Ask for one part at a time: the first run, the middle run, the last run, a gap before or after the middle (one item, or none), and the previous and next links (none at an end), and the previous-off and next-off places (one item at the end where the link is not there, so a page that keeps its place can draw it as unavailable). Each link has a key, its number as page, the same number as a label for a formatter to write in the page's language, and its address, which is the address given with the number after it. The address must be a path on this site (one / first, no backslash, space or control character); with anything else, such as a script or another site, it gives no links. |
 | [picture-file](#picture-file) | any | string | The address of a registered picture's own file, from its name, so a link can open the picture at full size. With brand it gives that brand's own picture where the image has one, and the picture every brand shows where it has not. A brand is chosen in the page's style, not known to the drawer, so a page that shows one brand's own picture names that brand here. It reads only the image registry, never the page, so it gives the same on every page of one definition. A name that is not registered gives nothing. |
+| [pivot](#pivot) | list of any | list of any | Records made into a pivot table: a row for each group of the by fields, up to six, as one flat list in the order a tree is drawn, and a column for each group of the across fields, up to two, and each value, up to four. A value is a number field to add up, or a group with field, is and label, where is is sum, count, average, least or most. part says which list to give. rows, the default: each row has a key, its level, its label, the number of records as its count, branch (true where rows are under it), and cells, one for each column, each with the column key and its value, null where no record is. So the rows repeat a table's cells and are its levels. columns: each column with its key, the names over it as group, its label, and total for the columns that add every group across. keys: the names over each column for a table's groupkeys, one more first for the column of row names. groups: the runs of those names, for the table's groups slot. totals: the cells over every record, for a foot. Groups come in the order they are first met, so sort the records first. At most 200 columns are made. |
 | [place-of](#place-of) | any | integer | The place, counted from 1, of the item with a key in a list, or 0 when no item has it, such as which column a grid is sorted by. With after, that many places come first, such as a column of boxes before the grid's own columns. |
 | [plus](#plus) | number | the shape of its value | A number with another added, then held between a least and a most when they are given. A value that is not a number counts as 0. Use a negative number to take away, and by 0 with a most for the smaller of two. |
 | [read-number](#read-number) | any | any | The number a person typed. It reads digits, commas between groups of three, a full stop for the point, a minus, and k or m at the end for thousand or million, in every language. Words that do not read give nothing, and so does nothing typed. With part unreadable it gives true when something was typed that does not read, so a page can say so. A number given as a number is itself. |
@@ -64,6 +65,7 @@ A helper is a small pure function with a name, shapes and worked cases. A bind p
 | [taken](#taken) | list of any | the shape of its value | Part of a list: from one place, counted from 1, for a number of items. For one page from a page number and a page size, use grid-rows, since no helper multiplies. Left out, from is 1 and count is every item after it. A place past the end gives an empty list. |
 | [text-changes](#text-changes) | string | list of { key: string, kind: any, text: string, parts: list of object } | Compares two texts, the value as it was and "with" as it is, into changed lines: each with its kind (same, added or removed), its words, and its parts, of which the changed ones are the words the other side does not have. It draws nothing, so what draws it says each kind in words or with a sign, never by colour alone. |
 | [text-direction](#text-direction) | any | string | Which way a language is written: ltr or rtl. The value is a language tag, and left out it is the page's language. |
+| [time-out](#time-out) | any | boolean | True when an hour or a time of day is outside the first and the last allowed, so a column of hours or minutes can mark it unavailable. The value is a time such as 09:30, or an hour, as 9 or "09". For a column of minutes hand each minute as the value and the chosen hour as hour. An hour alone is outside only when none of its minutes is allowed. With period the hour is of a 12 hour clock. With no hour yet, or no limit, nothing is outside. |
 | [times](#times) | number | number | A number multiplied by another, such as a price by a quantity or a share by 100. A value that is not a number counts as 0. |
 | [toggled](#toggled) | list of any | the shape of its value | A list with a value taken out when it holds it, and put at the end when it does not, as a person ticks and unticks a row. |
 | [tone-for](#tone-for) | any | any | Turns a stable id (a person, a team, a topic) into one of the eight data colours, so the same id always gets the same colour in every brand and on every platform. |
@@ -300,7 +302,7 @@ How many whole seconds, minutes, hours or days from one day or moment to another
 
 ## date-part
 
-One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.
+One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. So does a quarter, such as 2026-Q3, which is its first month, and a year, which is its January. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.
 
 - **Passed:** string
 - **Gives:** string
@@ -450,6 +452,7 @@ Slice or paginate a list: one page of its rows from a page number and a page siz
 - **`page`** (may be left out): any. The page shown, from 1.
 - **`size`** (may be left out): any. How many rows are on a page. Left out or not a whole number above 0, every row is on one page.
 - **`part`**: any. Which part to give: rows or keys.
+- **`level`** (may be left out): any. The field of a row that says how deep it is, from 1, for rows drawn as a tree: rows are then put in order among those under the same one, and each keeps the rows under it.
 
 | Value | Handed | Gives |
 |---|---|---|
@@ -462,6 +465,7 @@ Slice or paginate a list: one page of its rows from a page number and a page siz
 | `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"page":9,"size":2,"part":"keys"}` | `["c"]` |
 | `null` | `{"columns":[{"key":"name"},{"key":"age"}],"part":"rows"}` | `[]` |
 | `[{"key":"a","cells":["Jon",14]},{"key":"b","cells":["Cersei",31]},{"key":"c","cells":["Arya",11]}]` | `{"columns":[{"key":"name"},{"key":"age"}],"part":"other"}` | `[]` |
+| `[{"key":"b","level":1,"cells":["Books"]},{"key":"z","level":2,"cells":["Zoo"]},{"key":"a","level":2,"cells":["Atlas"]},{"key":"m","level":1,"cells":["Art"]}]` | `{"columns":[{"key":"name"}],"by":"name","direction":"ascending","level":"level","part":"keys"}` | `["m","b","a","z"]` |
 
 ## grouped
 
@@ -707,14 +711,16 @@ The whole numbers from the value to another, as a list, such as the years a list
 
 ## numbered
 
-Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. Sort by place to turn a list round.
+Each item of a list with its place from 1, in the field place, odd for every other one from the first, and last for the final one, such as the sides of a timeline that alternate. With next, the named field of the item after is in next. With reverse true the list is turned round first, from the last to the first.
 
 - **Passed:** list of any
 - **Gives:** list of any
 - **`next`** (may be left out): string (field-of-value). A field of the following item to read.
+- **`reverse`** (may be left out): boolean. With true the items are given from the last to the first, and their place is counted in that order.
 
 | Value | Handed | Gives |
 |---|---|---|
+| `[{"key":"a"},{"key":"b"}]` | `{"reverse":true}` | `[{"key":"b","place":1,"odd":true,"last":false},{"key":"a","place":2,"odd":false,"last":true}]` |
 | `[{"loading":false},{"loading":true}]` | `{"next":"loading"}` | `[{"loading":false,"place":1,"odd":true,"last":false,"next":true},{"loading":true,"place":2,"odd":false,"last":true}]` |
 | `null` |  | `[]` |
 
@@ -791,7 +797,7 @@ The page links a long list needs, from the place of the page being shown and the
 - **Passed:** any value
 - **Gives:** any
 - **`count`**: any. How many pages there are.
-- **`part`**: any. Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off.
+- **`part`**: any. Which part to give: first, middle, last, gap-start, gap-end, previous, next, previous-off or next-off, or all for every page, up to 500.
 - **`run`** (may be left out): any. How many pages an end shows: 4 or 5. Left out, 5.
 - **`to`**: any. The address of a page, with its number put after it, such as /list?page=.
 - **`siblings`** (may be left out): integer. How many pages are drawn each side of the one shown, from 0 to 10. 1 when left out with boundaries given. Given, run is not used.
@@ -877,6 +883,29 @@ The address of a registered picture's own file, from its name, so a link can ope
 | `"not-a-registered-picture"` | `{}` | `""` |
 | `"not-a-registered-picture"` | `{"brand":"b"}` | `""` |
 | `7` | `{}` | `""` |
+
+## pivot
+
+Records made into a pivot table: a row for each group of the by fields, up to six, as one flat list in the order a tree is drawn, and a column for each group of the across fields, up to two, and each value, up to four. A value is a number field to add up, or a group with field, is and label, where is is sum, count, average, least or most. part says which list to give. rows, the default: each row has a key, its level, its label, the number of records as its count, branch (true where rows are under it), and cells, one for each column, each with the column key and its value, null where no record is. So the rows repeat a table's cells and are its levels. columns: each column with its key, the names over it as group, its label, and total for the columns that add every group across. keys: the names over each column for a table's groupkeys, one more first for the column of row names. groups: the runs of those names, for the table's groups slot. totals: the cells over every record, for a foot. Groups come in the order they are first met, so sort the records first. At most 200 columns are made.
+
+- **Passed:** list of any
+- **Gives:** list of any
+- **`by`**: any. The field the rows are grouped by, or a list of up to six, the outermost first.
+- **`across`** (may be left out): any. The field whose values are the columns, or a list of two, the top one first.
+- **`values`**: any. A number field, or a list of up to four, each a field name or { field, is, label }.
+- **`is`** (may be left out): any. How a value with no is of its own is put together: sum, the default, count, average, least or most.
+- **`total`** (may be left out): boolean. Adds a column for each value that adds every across group together.
+- **`open`** (may be left out): number. How many levels of rows start open. All of them when left out.
+- **`part`** (may be left out): `"rows"`, `"columns"`, `"keys"`, `"groups"`, `"totals"`. Which list to give. rows when left out.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `[{"region":"East","year":"2025","sales":2},{"region":"West","year":"2026","sales":3},{"region":"East","year":"2026","sales":4}]` | `{"by":"region","across":"year","values":"sales"}` | `[{"key":"/East","level":1,"label":"East","count":2,"branch":false,"cells":[{"key":"c1","value":2},{"key":"c2","value":4}]},{"key":"/West","level":1,"label":"West","count":1,"branch":false,"cells":[{"key":"c1","value":null},{"key":"c2","value":3}]}]` |
+| `[{"region":"East","year":"2025","sales":2},{"region":"West","year":"2026","sales":3},{"region":"East","year":"2026","sales":4}]` | `{"by":"region","across":"year","values":"sales","part":"columns","total":true}` | `[{"key":"c1","group":["2025"],"label":"sales","field":"sales","is":"sum","total":false},{"key":"c2","group":["2026"],"label":"sales","field":"sales","is":"sum","total":false},{"key":"c3","group":[],"label":"sales","field":"sales","is":"sum","total":true}]` |
+| `[{"region":"East","year":"2025","sales":2},{"region":"West","year":"2026","sales":3},{"region":"East","year":"2026","sales":4}]` | `{"by":"region","across":"year","values":"sales","part":"keys"}` | `[[],["2025"],["2026"]]` |
+| `[{"region":"East","year":"2025","sales":2},{"region":"West","year":"2026","sales":3},{"region":"East","year":"2026","sales":4}]` | `{"by":"region","across":"year","values":["sales",{"field":"sales","is":"count","label":"Deals"}],"part":"groups"}` | `[{"key":"1-2","level":1,"label":"2025","span":2},{"key":"1-4","level":1,"label":"2026","span":2}]` |
+| `[{"region":"East","year":"2025","sales":2},{"region":"West","year":"2026","sales":3},{"region":"East","year":"2026","sales":4}]` | `{"by":"region","across":"year","values":"sales","part":"totals","is":"average"}` | `[{"key":"c1","value":2},{"key":"c2","value":3.5}]` |
+| `null` | `{"by":"region","values":"sales"}` | `[]` |
 
 ## place-of
 
@@ -988,6 +1017,7 @@ The items of a list in order of one field, ascending or descending. Numbers go i
 - **Gives:** the shape of its value
 - **`by`**: string (field-of-value). The name of the field to sort by. Empty, the list is as it was.
 - **`direction`**: string. ascending or descending. Anything else keeps the order.
+- **`level`** (may be left out): string (field-of-value). The field that says how deep each item is, from 1, as grouped-levels gives, for a list drawn as a tree: items are then put in order among those under the same one, and each keeps the items under it.
 
 | Value | Handed | Gives |
 |---|---|---|
@@ -1000,6 +1030,7 @@ The items of a list in order of one field, ascending or descending. Numbers go i
 | `[{"key":"o","title":"Öl"},{"key":"z","title":"Zebra"}]` | `{"by":"title","direction":"ascending"}` | `[{"key":"o","title":"Öl"},{"key":"z","title":"Zebra"}]` |
 | `[{"key":"o","title":"Öl"},{"key":"z","title":"Zebra"}]` | `{"by":"title","direction":"ascending"}` | `[{"key":"z","title":"Zebra"},{"key":"o","title":"Öl"}]` |
 | `null` | `{"by":"pages","direction":"ascending"}` | `[]` |
+| `[{"key":"b","level":1,"name":"Books"},{"key":"z","level":2,"name":"Zoo"},{"key":"a","level":2,"name":"Atlas"},{"key":"m","level":1,"name":"Art"}]` | `{"by":"name","direction":"ascending","level":"level"}` | `[{"key":"m","level":1,"name":"Art"},{"key":"b","level":1,"name":"Books"},{"key":"a","level":2,"name":"Atlas"},{"key":"z","level":2,"name":"Zoo"}]` |
 
 ## taken
 
@@ -1044,6 +1075,27 @@ Which way a language is written: ltr or rtl. The value is a language tag, and le
 |---|---|---|
 | `"ar"` |  | `"rtl"` |
 | `null` |  | `"ltr"` |
+
+## time-out
+
+True when an hour or a time of day is outside the first and the last allowed, so a column of hours or minutes can mark it unavailable. The value is a time such as 09:30, or an hour, as 9 or "09". For a column of minutes hand each minute as the value and the chosen hour as hour. An hour alone is outside only when none of its minutes is allowed. With period the hour is of a 12 hour clock. With no hour yet, or no limit, nothing is outside.
+
+- **Passed:** any value
+- **Gives:** boolean
+- **`min`** (may be left out): string. The first time allowed, such as 09:00.
+- **`max`** (may be left out): string. The last time allowed, such as 17:30.
+- **`period`** (may be left out): `"am"`, `"pm"`. Which half of the day an hour of a 12 hour clock is in.
+- **`hour`** (may be left out): string. The chosen hour, when the value is a minute of it.
+
+| Value | Handed | Gives |
+|---|---|---|
+| `"08:59"` | `{"min":"09:00","max":"17:30"}` | `true` |
+| `"17:30"` | `{"min":"09:00","max":"17:30"}` | `false` |
+| `45` | `{"max":"17:30","hour":"17"}` | `true` |
+| `"17"` | `{"max":"17:30"}` | `false` |
+| `"8"` | `{"min":"09:00","period":"pm"}` | `false` |
+| `15` | `{"min":"09:00","hour":""}` | `false` |
+| `null` | `{}` | `false` |
 
 ## times
 

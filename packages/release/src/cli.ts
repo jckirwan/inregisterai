@@ -84,7 +84,7 @@ const NOTE = '// Written by the release builder. Do not edit.';
 const blocks = productBlocks(definition);
 const names = new Set(blocks.map(card => card.name));
 // The base's behaviours, one module each, as the blocks are (0225).
-const behaviours = Object.values(definition.behaviours)
+const behaviours = Object.values(definition.behaviours ?? {})
   .filter(card => /(^|[\\/])behaviours[\\/]/.test(card.file) && !card.file.startsWith('..'))
   .sort((a, b) => a.name.localeCompare(b.name, 'en'));
 const BEHAVIOUR = join(WEB_SOURCE, 'behaviours', 'behaviour.ts');

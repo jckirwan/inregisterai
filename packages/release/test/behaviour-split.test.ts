@@ -150,7 +150,7 @@ describe("the release's behaviours (0225)", () => {
   }, 60_000);
 
   test("generate imports the ones a definition's pages use", () => {
-    const definition = { ...SAMPLE, locked: Object.keys(SAMPLE.behaviours), entries: { 'split-page': PAGE as never } };
+    const definition = { ...SAMPLE, locked: Object.keys(SAMPLE.behaviours ?? {}), entries: { 'split-page': PAGE as never } };
     expect(usedBehaviours(definition)).toEqual(['disclose']);
   });
 });

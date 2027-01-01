@@ -4,13 +4,20 @@
   "kind": "composition",
   "purpose": "One cell of a column table, drawn by its column's kind: words, a link, tags, or buttons that act on the row. The column table draws it.",
   "props": {
-    "kind?": { "enum": ["text", "link", "tags", "actions"], "description": "How the column draws its cells. Text when left out." },
+    "kind?": {
+      "enum": ["text", "link", "tags", "actions"],
+      "description": "How the column draws its cells. Text when left out."
+    },
     "words?": { "type": "string", "description": "The words of a text or a link cell." },
     "to?": { "type": "string", "description": "The route of the page a link cell goes to." },
     "tags?": { "type": "array", "items": { "type": "string" }, "description": "The words of each tag." },
     "actions?": {
       "type": "array",
-      "items": { "type": "object", "properties": { "key": { "type": "string" }, "label": { "type": "string" } }, "required": ["key", "label"] },
+      "items": {
+        "type": "object",
+        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "required": ["key", "label"]
+      },
       "description": "The buttons of an actions cell, each with a key and its words."
     }
   },
@@ -25,13 +32,18 @@
           {
             "text": {
               "text": "@props.words",
-              "when": { "@props.kind": "match", "to": "link", "then": false, "else": { "@props.words": "or", "else": "" } }
+              "when": {
+                "@props.kind": "match",
+                "to": "link",
+                "then": false,
+                "else": { "@props.words": "or", "else": "" }
+              }
             }
           },
           {
             "link": {
-              "label": "@props.words",
               "to": "@props.to",
+              "label": "@props.words",
               "when": { "@props.kind": "match", "to": "link", "then": true, "else": false }
             }
           },

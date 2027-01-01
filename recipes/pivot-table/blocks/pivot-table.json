@@ -5,9 +5,21 @@
   "purpose": "Records added up in a table: a row for each group of the row fields, as a tree that opens and closes, and a column for each group of the column fields and each value, under heads worked out from the records. The row fields, column fields and values can be a page's choice, such as from a board of fields.",
   "aliases": ["pivot", "cross-tab", "data-pivot"],
   "props": {
-    "records": { "type": "array", "items": { "type": "object" }, "description": "The records, one for each thing counted, such as a sale." },
-    "rows": { "type": "array", "items": { "type": "string" }, "description": "The fields the rows are grouped by, up to six, the outermost first." },
-    "across?": { "type": "array", "items": { "type": "string" }, "description": "The fields whose values are the columns, up to two, the top one first." },
+    "records": {
+      "type": "array",
+      "items": { "type": "object" },
+      "description": "The records, one for each thing counted, such as a sale."
+    },
+    "rows": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The fields the rows are grouped by, up to six, the outermost first."
+    },
+    "across?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The fields whose values are the columns, up to two, the top one first."
+    },
     "values": {
       "type": "array",
       "items": {
@@ -22,21 +34,45 @@
   "text": {
     "caption": { "shape": "plain", "required": true, "purpose": "Says what the table shows. It names the table." },
     "rowlabel": { "shape": "plain", "required": true, "purpose": "The head of the column of row names." },
-    "totallabel": { "shape": "plain", "required": false, "purpose": "What goes before the words of a total column, such as \"All\"." }
+    "totallabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What goes before the words of a total column, such as \"All\"."
+    }
   },
   "composition": [
     {
       "table": {
-        "caption": "@text.caption",
         "rowheader": true,
         "lines": "both",
-        "groupkeys": { "@props.records": "pivot", "by": "@props.rows", "across": "@props.across", "values": "@props.values", "total": "@props.total", "part": "keys" },
-        "levels": { "@props.records": "pivot", "by": "@props.rows", "across": "@props.across", "values": "@props.values", "total": "@props.total" },
+        "groupkeys": {
+          "@props.records": "pivot",
+          "by": "@props.rows",
+          "across": "@props.across",
+          "values": "@props.values",
+          "total": "@props.total",
+          "part": "keys"
+        },
+        "levels": {
+          "@props.records": "pivot",
+          "by": "@props.rows",
+          "across": "@props.across",
+          "values": "@props.values",
+          "total": "@props.total"
+        },
+        "caption": "@text.caption",
         "groups": [
           {
             "text": {
               "text": "@group.label",
-              "each": { "@props.records": "pivot", "by": "@props.rows", "across": "@props.across", "values": "@props.values", "total": "@props.total", "part": "groups" },
+              "each": {
+                "@props.records": "pivot",
+                "by": "@props.rows",
+                "across": "@props.across",
+                "values": "@props.values",
+                "total": "@props.total",
+                "part": "groups"
+              },
               "as": "group",
               "key": "@group.key"
             }
@@ -46,8 +82,20 @@
           { "text": { "text": "@text.rowlabel" } },
           {
             "text": {
-              "text": { "@column.total": "match", "to": true, "then": { "@text.totallabel": "join", "with": "@column.label" }, "else": "@column.label" },
-              "each": { "@props.records": "pivot", "by": "@props.rows", "across": "@props.across", "values": "@props.values", "total": "@props.total", "part": "columns" },
+              "text": {
+                "@column.total": "match",
+                "to": true,
+                "then": { "@text.totallabel": "join", "with": "@column.label" },
+                "else": "@column.label"
+              },
+              "each": {
+                "@props.records": "pivot",
+                "by": "@props.rows",
+                "across": "@props.across",
+                "values": "@props.values",
+                "total": "@props.total",
+                "part": "columns"
+              },
               "as": "column",
               "key": "@column.key"
             }
@@ -57,7 +105,13 @@
           {
             "pivot-row": {
               "row": "@row",
-              "each": { "@props.records": "pivot", "by": "@props.rows", "across": "@props.across", "values": "@props.values", "total": "@props.total" },
+              "each": {
+                "@props.records": "pivot",
+                "by": "@props.rows",
+                "across": "@props.across",
+                "values": "@props.values",
+                "total": "@props.total"
+              },
               "as": "row",
               "key": "@row.key"
             }

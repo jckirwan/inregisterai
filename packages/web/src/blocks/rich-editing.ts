@@ -264,9 +264,10 @@ export function startEditing(host: EditingHost): Editing {
     const mark = MARKS[command];
     if (mark !== undefined) {
       if (collapsed(range)) {
-        const { [mark]: on, ...rest } = pending ?? marksAt(blocks, range.from);
+        const now = pending ?? marksAt(blocks, range.from);
+        const { [mark]: on, ...rest } = now;
         // Words are set above the line or below it, never both.
-        const { sub, sup, ...plain } = rest;
+        const { sub: _sub, sup: _sup, ...plain } = now;
         pending = on === true ? rest : { ...(mark === 'sub' || mark === 'sup' ? plain : rest), [mark]: true };
         selected = range;
         host.selected();

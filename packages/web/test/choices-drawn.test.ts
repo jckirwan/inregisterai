@@ -289,7 +289,7 @@ test('one box stands for the boxes of a part of the page, wherever each is place
   const ticked = () => page.getByRole('checkbox').evaluateAll(all => all.map(one => ((one as HTMLInputElement).indeterminate ? 'mixed' : (one as HTMLInputElement).checked)));
   const settles = async (wanted: readonly unknown[]) => {
     await page.waitForTimeout(50);
-    expect(await ticked()).toEqual([...wanted]);
+    expect(await ticked()).toEqual([...wanted] as Awaited<ReturnType<typeof ticked>>);
   };
   await settles(['mixed', true, false, false, false]);
   await page.getByRole('checkbox', { name: 'All' }).press('Space');

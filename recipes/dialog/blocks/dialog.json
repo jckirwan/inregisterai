@@ -157,7 +157,10 @@
                 "@props.alert": "match",
                 "to": true,
                 "then": false,
-                "else": { "@props.outside": "or", "else": { "@props.modal": "match", "to": false, "then": false, "else": true } }
+                "else": {
+                  "@props.outside": "or",
+                  "else": { "@props.modal": "match", "to": false, "then": false, "else": true }
+                }
               }
             }
           },

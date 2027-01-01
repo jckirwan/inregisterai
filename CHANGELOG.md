@@ -6,7 +6,7 @@ The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.
 
 ## 0.26.0 - 2027-01-02
 
-A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0284, says what is left out, and why.
+A release's core no longer holds every behaviour, so a page loads far less. The rest is what rebuilding other libraries' components showed was missing or broken in 0.25.0. Each new decision record, [0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md) to 0283, says what is left out, and why.
 
 ### Added
 
@@ -15,7 +15,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Fields take `labeltone`. `text-field` takes `format: money` with `currency` and `format: percent`, and `disclose` may sit on it, so the field opens its own dialog, such as a calendar for a typed date ([0234](docs/decisions/0234-a-text-field-may-open-its-own-dialog.md)).
 - `listbox-select` takes `look`, `chips`, `framed` and a slot `end`, `button` takes `chips`, `row` takes `look: field`, `combobox` takes slots `start` and `end`, and `option` a slot `content`. `text-area` takes `signlook: tokens` ([0235](docs/decisions/0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md)).
 - `join-form` raises `formsent` and `formreset`, and with no `form` only tells.
-- A colour typed as words or one channel at a time: behaviour `colour-entry`, recipe `colour-fields` ([0237](docs/decisions/0237-a-typed-colour-is-a-field-with-a-behaviour.md)). Behaviour `pick-screen-colour`, recipe `screen-colour`. A colour area can send its value with a form, show it and stand upright.
+- A colour typed as words or one channel at a time: behaviour `colour-entry`, recipe `colour-fields` ([0237](docs/decisions/0237-a-typed-colour-is-a-field-with-a-behaviour.md)). Behaviour `pick-screen-colour`, recipe `screen-colour`. A colour area can send its value with a form, show it and stand upright. A colour chip takes `stops` ([0283](docs/decisions/0283-a-colour-chip-shows-a-gradient.md)).
 - Behaviour `tick-all` and recipe `all-ticks`: one box for the boxes of a part ([0238](docs/decisions/0238-one-box-may-stand-for-the-boxes-of-a-part.md)). A checkbox card has a content slot, and a toggle button takes `chosentone`.
 - Three brand settings for an underlined field by state: `--field-underline-line`, `-focus` and `-open` ([0275](docs/decisions/0275-one-use-takes-more-named-looks.md)).
 - Constraint `not-below`: a number, day, time or moment no less than another input of the same action ([0265](docs/decisions/0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md)).
@@ -66,7 +66,9 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 ### Changed
 
 - **The core holds less.** Each behaviour has its own file, and `generate` writes the ones your pages use ([0225](docs/decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md)).
-- A dialog or drawer with `modal: false` no longer holds Tab.
+- A dialog or drawer with `modal: false` no longer holds Tab. It stays open at a press outside, unless `outside: true` ([0280](docs/decisions/0280-a-window-used-along-with-the-page-stays-open.md)).
+- A press made while a behaviour is still loading is held, and made once it has arrived ([0281](docs/decisions/0281-a-press-waits-for-a-behaviour-on-its-way.md)). `web/index.js`, for a site with no bundler, holds the behaviours a typical page uses ([0282](docs/decisions/0282-index-holds-the-behaviours-a-typical-page-uses.md)).
+- A plot grid with a set cell size is only as tall as its grid.
 - The check refuses two settings only where they can really hold together ([0222](docs/decisions/0222-settings-are-refused-only-where-they-can-hold-together.md), [0247](docs/decisions/0247-fair-cases-the-check-no-longer-refuses.md)). A tone on a see-through button takes the area's colour there ([0223](docs/decisions/0223-a-tone-on-a-see-through-button-is-the-areas.md)).
 - A `registerFrom` block that takes a name your own block lists as another name is a warning (IR133), not an error.
 - The `select` event of the data grid carries the keys of the rows picked.
@@ -78,7 +80,7 @@ A release's core no longer holds every behaviour, so a page loads far less. The 
 - Rules lost from `ir-atoms.css`: numbered code lines, fold corners, text wrap, the titled divider, the spotlight of `anchor-position`, and the schedule's line for now.
 - The plate that slides under raised segments has the chosen fill, so the chosen words can be read.
 - The current page button keeps its fill under a pointer, and a button with no fill on a bare overlay takes the scrim's words colour.
-- A page's handle reaches a window that is a composition of a composition, and `resize-parts` and `move-panel` work on one.
+- A page's handle reaches a window that is a composition of a composition, however many wrap it, and `resize-parts` and `move-panel` work on one.
 - A button with `when` and `otherwise` passes the check again, and the share-bar recipe no longer clashes with `copy-button`.
 - The data grid's `select` event said 0 rows were picked.
 - A rich text editor on a page drawn by `drawPage` can be typed in at once.

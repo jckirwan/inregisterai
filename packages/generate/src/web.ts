@@ -1012,7 +1012,7 @@ export function usedBehaviours(definition: Definition): string[] {
   // A site fixed at build time also loads what it keeps by name, and what its own code draws (0089).
   if (definition.manifest.fixedAtBuild) for (const name of reach(definition).behaviours) names.add(name);
   else for (const card of Object.values(definition.entries)) if (isPage(card)) visit(card.name);
-  return [...names].filter(name => definition.locked.includes(name) && Object.hasOwn(definition.behaviours, name)).sort();
+  return [...names].filter(name => definition.locked.includes(name) && Object.hasOwn(definition.behaviours ?? {}, name)).sort();
 }
 
 /**
