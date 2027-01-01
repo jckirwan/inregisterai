@@ -10740,10 +10740,10 @@
       "25%",
       "28.57%",
       "42.86%",
+      "5.95%",
       "50%",
       "57.14%",
       "7.14%",
-      "7.86%",
       "71.43%",
       "85.71%"
      ],
@@ -13380,7 +13380,6 @@
      "ir:justify-self-end",
      "ir:justify-self-start",
      "ir:justify-self-stretch",
-     "ir:left-1/2",
      "ir:lg:hidden",
      "ir:m-(--ir-inset)",
      "ir:max-2xl:hidden",
@@ -13398,6 +13397,7 @@
      "ir:sm:hidden",
      "ir:sr-only",
      "ir:start-0",
+     "ir:start-1/2",
      "ir:top-0",
      "ir:top-1/2",
      "ir:translate-x-1/2",
@@ -13406,13 +13406,13 @@
     ],
     "placements": [
      "ir:absolute ir:bottom-0 ir:end-0",
-     "ir:absolute ir:bottom-0 ir:left-1/2",
      "ir:absolute ir:bottom-0 ir:start-0",
+     "ir:absolute ir:bottom-0 ir:start-1/2",
      "ir:absolute ir:end-0 ir:top-0",
      "ir:absolute ir:end-0 ir:top-1/2",
-     "ir:absolute ir:left-1/2 ir:top-0",
      "ir:absolute ir:start-0 ir:top-0",
-     "ir:absolute ir:start-0 ir:top-1/2"
+     "ir:absolute ir:start-0 ir:top-1/2",
+     "ir:absolute ir:start-1/2 ir:top-0"
     ],
     "styles": {
      "--ir-cell": [
