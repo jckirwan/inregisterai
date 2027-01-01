@@ -134,3 +134,12 @@ test('a ring, a square, a strip and a dial face keep their size in a row and in 
   expect(widths.filter(width => width < 160)).toEqual([]);
   await page.close();
 });
+
+test('a chosen symbol stands where the empty one stood', async () => {
+  const star = (value: string, checked: boolean) => ({ use: 'radio', props: { name: 'stars', value, checked, markicon: 'star', upto: true }, text: { label: value } });
+  const page = await open([{ use: 'row', slots: { items: [star('1', false), star('2', true), star('3', false)] } }]);
+  const tops = await page.locator('[data-ir-boxicon] svg:visible').evaluateAll(all => all.map(one => Math.round(one.getBoundingClientRect().top * 10)));
+  expect(tops.length).toBe(3);
+  expect(new Set(tops).size).toBe(1);
+  await page.close();
+});

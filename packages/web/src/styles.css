@@ -1457,7 +1457,7 @@ ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir
 }
 input:checked ~ [data-ir-boxicon] > [data-ir-when-mark="on"],
 ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir-when-mark="on"] {
-  display: inline-block;
+  display: inline-flex;
 }
 label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   outline: var(--ir-focus-width) solid var(--ir-focus-colour);
@@ -1467,7 +1467,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
 @media (hover: hover) {
   :has(> ir-radio[upto="true"]:hover) > ir-radio[upto="true"] [data-ir-boxicon] {
     & > [data-ir-when-mark="on"] {
-      display: inline-block;
+      display: inline-flex;
     }
     & > [data-ir-when-mark="off"] {
       display: none;
@@ -1478,7 +1478,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
       display: none;
     }
     & > [data-ir-when-mark="off"] {
-      display: inline-block;
+      display: inline-flex;
     }
   }
 }
