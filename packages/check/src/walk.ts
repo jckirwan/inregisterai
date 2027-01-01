@@ -515,14 +515,6 @@ function plusGives(scope: Scope, args: Readonly<Record<string, unknown>>, value:
   return { type: !fraction && set.every(one => Number.isInteger(one)) ? 'integer' : 'number' };
 }
 
-/** What is wrong with what a bind hands over for a place of this shape. A shape the definition does not say is let by. */
-function handedIssues(scope: Scope, given: unknown, wanted: Schema, path: string): string[] {
-  if (!isBind(given)) return validate(given, wanted, path);
-  const shape = quietShape(scope, given);
-  if (shape === undefined || isOpen(shape) || (shape.type === 'array' && (shape.items === undefined || isOpen(shape.items)))) return [];
-  return provides(shape, wanted, path);
-}
-
 /**
  * IR311 for the helpers that keep the shape of their value (0069) and put something new into it: the item `toggled` adds,
  * the items `added` brings, and the field `with-field` sets. Each must fit the shape it goes into, or the answer would not
@@ -535,7 +527,8 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
   };
   const hold = (arg: string, wanted: Schema): void => {
     if (!Object.hasOwn(args, arg)) return;
-    const issues = handedIssues(scope, ownValue(args, arg), wanted, arg);
+    // A group or a list written out may hold binds (0074), each read where it sits. A bind that leads nowhere is said already.
+    const issues = writtenIssues(scope, ownValue(args, arg), wanted, arg, `${where}.args.${arg}`, []);
     if (issues.length > 0) refuse(arg, `What is handed to the helper "${String(bind.via)}" does not fit "${bind.$bind}": ${plainIssues(issues)}.`, `Hand over a value of the shape "${bind.$bind}" holds.`);
   };
   if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);
