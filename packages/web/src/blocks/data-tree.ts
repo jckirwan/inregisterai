@@ -12,6 +12,14 @@ import { focusedIn } from './root.ts';
 const ROW = 'ir:ir-tree-row ir:ir-focus-inset ir:rounded-ir-control';
 const QUIET = 'ir:text-ir-size-small ir:text-ir-muted';
 
+/** Words a person sees at a row's end are part of its name (WCAG 2.5.3), so such a row is named by everything it shows. */
+function nameEnd(row: HTMLElement, box: HTMLElement): void {
+  const walker = document.createTreeWalker(box, 4 /* text nodes; a server's document has no NodeFilter */);
+  for (let node = walker.nextNode(); node !== null; node = walker.nextNode()) {
+    if (node.textContent?.trim() !== '' && node.parentElement?.closest('[aria-hidden="true"], [hidden], [popover], .ir\\:sr-only') === null) return row.removeAttribute('aria-labelledby');
+  }
+}
+
 /**
  * `ir-data-tree`: a tree of any depth drawn from nested data, as rows or as columns, standing on the page or opened from a
  * field. It is one stop of the Tab key: the arrows go through the rows, open and fold them, Enter chooses and Space ticks.
@@ -424,6 +432,7 @@ export class IrDataTree extends IrBlock {
       this.#ends.set(value, box);
       if (box.firstChild !== block || box.childNodes.length !== 1) box.replaceChildren(block);
       if (box.parentNode !== row) row.append(box);
+      nameEnd(row, box);
       placed.add(block);
       const on = value === this.#active;
       for (const part of box.querySelectorAll<HTMLElement>('a[href], button, input, select, textarea, [tabindex]')) {

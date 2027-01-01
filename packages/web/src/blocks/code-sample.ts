@@ -99,7 +99,7 @@ export class IrCodeSample extends IrBlock {
       tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone} ir:ir-code-toned`,
       this.flag('wraplines') ? 'ir:whitespace-pre-wrap ir:wrap-anywhere' : '',
     ];
-    frame.className = `ir:ir-focus ir:max-w-full ir:overflow-x-auto ir:text-start ir:font-ir-code ir:leading-relaxed ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin] ${look.filter(one => one !== '').join(' ')}`;
+    frame.className = `ir:ir-focus ir:relative ir:max-w-full ir:overflow-x-auto ir:text-start ir:font-ir-code ir:leading-relaxed ir:[scrollbar-color:var(--color-muted)_transparent] ir:[scrollbar-width:thin] ${look.filter(one => one !== '').join(' ')}`;
     let code = frame.firstElementChild;
     if (code === null || code.localName !== 'code' || frame.childElementCount !== 1) {
       code = document.createElement('code');

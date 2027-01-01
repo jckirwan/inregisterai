@@ -547,7 +547,9 @@ export class IrDayGrid extends IrBlock {
       this.pass(cell, 'data-ir-day', day);
       this.pass(cell, 'data-ir-pick', !picked ? undefined : several || from === to ? 'only' : day === from ? 'first' : day === to ? 'last' : 'between');
       this.pass(cell, 'data-ir-off', !reach || off ? 'outside' : why === undefined ? undefined : 'refused');
-      this.pass(cell, 'aria-label', why === undefined ? long : `${long}, ${why}`);
+      // The words shown come first in the name, as whole words (WCAG 2.5.3): `Feb` is no part of `February 2026`.
+      const named = ` ${long} `.includes(` ${short} `) ? long : `${short}, ${long}`;
+      this.pass(cell, 'aria-label', why === undefined ? named : `${named}, ${why}`);
       this.pass(cell, 'aria-selected', String(chosen));
       this.pass(cell, 'aria-current', day === now.now ? 'date' : undefined);
       this.pass(cell, 'aria-disabled', !off && reach && why === undefined ? undefined : 'true');

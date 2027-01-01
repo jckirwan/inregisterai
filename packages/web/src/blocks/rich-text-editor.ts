@@ -1,5 +1,6 @@
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
+import { followBrand, holdOtherBrands } from './pictures.ts';
 import { drawBlocks } from './rich-editor-draw.ts';
 import { toBlocks, toValue, type Block } from './rich-model.ts';
 import type { Command, Editing } from './rich-editing.ts';
@@ -55,6 +56,7 @@ export class IrRichTextEditor extends IrBlock {
   disconnectedCallback(): void {
     this.#editing?.detach();
     this.#editing = undefined;
+    followBrand(this, undefined);
   }
 
   #editable(): boolean {
@@ -119,6 +121,7 @@ export class IrRichTextEditor extends IrBlock {
       drawBlocks(surface, this.#blocks, this.language());
       this.#editing?.reset();
     }
+    followBrand(this, surface.querySelector('img') === null ? undefined : () => holdOtherBrands(surface, false));
     surface.toggleAttribute('data-ir-empty', (this.#held === '[]' || this.#held === 'null'));
     // The reason is the line the shared dressing adds after this draw.
     queueMicrotask(() => {

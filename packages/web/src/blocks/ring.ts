@@ -125,7 +125,12 @@ export function drawRing(block: HTMLElement, control: HTMLElement, look: 'ring' 
   }
   while (svg.children.length < paths.length) svg.append(document.createElementNS(SVG, 'path'));
   while (svg.children.length > paths.length) svg.lastElementChild?.remove();
-  paths.forEach(([d, colour, end, width], index) => stroke(svg.children[index] as SVGPathElement, d, colour, end, width));
+  paths.forEach(([d, colour, end, width], index) => {
+    const path = svg.children[index] as SVGPathElement;
+    stroke(path, d, colour, end, width);
+    // The track under the arcs, which the gate tells apart: the arcs carry the value.
+    path.toggleAttribute('data-ir-track', colour === track);
+  });
 
   const size = told.size === '' ? 'ir:text-ir-size-small' : told.size;
   const place = look === 'arc' && told.place === 'foot' ? 'ir:items-end' : 'ir:items-center';

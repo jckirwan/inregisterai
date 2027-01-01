@@ -814,6 +814,9 @@
     color: var(--color-disabled);
     cursor: not-allowed;
     border: var(--rule-width) dashed var(--color-disabled);
+    & [data-ir-middle] {
+      color: var(--color-muted);
+    }
     & [data-ir-thumb] {
       border-style: dashed;
       border-color: var(--color-disabled);
@@ -1666,7 +1669,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
   &::-moz-range-progress {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-range, var(--color-action));
+    background: var(--ir-progress, var(--ir-range, var(--color-action)));
   }
   &::-webkit-slider-thumb {
     appearance: none;
@@ -2378,7 +2381,7 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
 .ir-tag-off.ir-tag-off {
   border: var(--tier-border-width) dashed var(--color-disabled);
   background: var(--color-surface);
-  color: var(--color-disabled);
+  color: var(--color-muted);
 }
 
 /* A key in a tooltip: see-through, edged in the note's own words colour, which is held readable on the note. A wash keeps its fill. */
