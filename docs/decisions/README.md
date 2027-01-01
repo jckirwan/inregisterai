@@ -208,6 +208,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0216](0216-marks-rows-and-clocks-take-the-rest.md) | Proposed: bars, rings, plots, calendars and tree rows take what was left | Components |
 | [0217](0217-folding-by-clip-and-more-that-shows-and-takes-focus.md) | Proposed: folding by clip, and more that shows, moves and takes focus | Components |
 | [0218](0218-data-grouped-by-several-fields.md) | Proposed: data grouped by several fields, and a column menu from the keyboard | State, Components |
+| [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | Proposed: a rule that names one of the product's own classes needs no mark | Components |
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 
 ## Status

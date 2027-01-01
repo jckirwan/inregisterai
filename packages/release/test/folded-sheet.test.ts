@@ -5,36 +5,50 @@
 import { describe, expect, test } from 'bun:test';
 import { folded, scopedToBlocks } from '../src/css.ts';
 
-const M = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
-const of = (css: string): string => folded(scopedToBlocks(css, ['ir-button'], '1.0.0')).replace(/\s*\n\s*/g, '').replaceAll(M, ':M');
+const of = (css: string): string => folded(scopedToBlocks(css, ['ir-button'], '1.0.0')).replace(/\s*\n\s*/g, '');
 
 describe('neighbouring rules of one class', () => {
   test('are written inside the rule for the class', () => {
-    expect(of('.ir\\:x{color:red}.ir\\:x:hover{color:blue}.ir\\:x[hidden]:before{color:green}')).toContain('.ir\\:x:M{color:red!important;&:hover{color:blue!important}&[hidden]:before{color:green!important}}');
+    expect(of('.ir\\:x{color:red}.ir\\:x:hover{color:blue}.ir\\:x[hidden]:before{color:green}')).toContain('.ir\\:x{color:red!important;&:hover{color:blue!important}&[hidden]:before{color:green!important}}');
   });
 
   test('with no rule for the class alone, sit in a rule that declares nothing', () => {
-    expect(of('.ir\\:x:hover{color:red}.ir\\:x:focus{color:blue}')).toContain('.ir\\:x:M{&:hover{color:red!important}&:focus{color:blue!important}}');
+    expect(of('.ir\\:x:hover{color:red}.ir\\:x:focus{color:blue}')).toContain('.ir\\:x{&:hover{color:red!important}&:focus{color:blue!important}}');
   });
 
-  // Inside a rule with no mark, the mark's own `&` would mean that rule and not the page, so these are left as they are.
-  test('that reach another element are left as they are', () => {
-    expect(of('.ir\\:x>a{color:red}.ir\\:x button:hover{color:blue}')).toContain('.ir\\:x>a:M{color:red!important}.ir\\:x button:hover:M{color:blue!important}');
-    expect(of('.ir\\:x{color:red}.ir\\:x>a{color:blue}')).toContain('.ir\\:x:M{color:red!important}.ir\\:x>a:M{color:blue!important}');
+  test('that reach another element are written inside it too', () => {
+    expect(of('.ir\\:x>a{color:red}.ir\\:x button:hover{color:blue}')).toContain('.ir\\:x{&>a{color:red!important}& button:hover{color:blue!important}}');
+    expect(of('.ir\\:x{color:red}.ir\\:x>a{color:blue}')).toContain('.ir\\:x{color:red!important;&>a{color:blue!important}}');
+  });
+
+  test('share as long a start as they have, and again inside it', () => {
+    expect(of('.ir\\:x>button:hover{color:red}.ir\\:x>button:focus{color:blue}.ir\\:x>a{color:green}')).toContain('.ir\\:x{&>button{&:hover{color:red!important}&:focus{color:blue!important}}&>a{color:green!important}}');
+  });
+
+  test('for one pseudo-element of the reset sit inside its list of scopes', () => {
+    expect(of('::placeholder{color:red}::file-selector-button{color:blue}')).toMatch(/\{&::placeholder\{color:red!important\}&::file-selector-button\{color:blue!important\}\}/);
+  });
+
+  test('with the same declarations say them once, unless a rule between writes the same kind of property', () => {
+    expect(of('.ir\\:x{top:0}.ir\\:y{color:red}.ir\\:z{top:0}')).toContain('.ir\\:x,.ir\\:z{top:0}');
+    const kept = of('.ir\\:x{margin-left:0}.ir\\:y{margin:1px}.ir\\:z{margin-left:0}');
+    expect(kept).toContain('.ir\\:z{margin-left:0!important}');
+    expect(kept).not.toContain('.ir\\:x,');
+    expect(kept).not.toContain(',.ir\\:z');
   });
 
   test('keep a list as a list, with each selector inside', () => {
-    expect(of('.ir\\:x{color:red}.ir\\:x:hover,.ir\\:x:focus{color:blue}')).toContain('.ir\\:x:M{color:red!important;&:hover,&:focus{color:blue!important}}');
-    expect(of('.ir\\:x{color:red}.ir\\:x:hover,.ir\\:y:hover{color:blue}')).toContain('.ir\\:x:M{color:red!important}.ir\\:x:hover:M,.ir\\:y:hover:M{color:blue!important}');
+    expect(of('.ir\\:x{color:red}.ir\\:x:hover,.ir\\:x:focus{color:blue}')).toContain('.ir\\:x{color:red!important;&:hover,&:focus{color:blue!important}}');
+    expect(of('.ir\\:x{color:red}.ir\\:x:hover,.ir\\:y:hover{color:blue}')).toContain('.ir\\:x{color:red!important}.ir\\:x:hover,.ir\\:y:hover{color:blue!important}');
   });
 
   test('are folded only as neighbours, so no rule moves past another', () => {
-    expect(of('.ir\\:x{color:red}.ir\\:y{color:blue}.ir\\:x:hover{color:green}')).toContain('.ir\\:x:M{color:red!important}.ir\\:y:M{color:blue!important}.ir\\:x:hover:M{color:green!important}');
+    expect(of('.ir\\:x{color:red}.ir\\:y{color:blue}.ir\\:x:hover{color:green}')).toContain('.ir\\:x{color:red!important}.ir\\:y{color:blue!important}.ir\\:x:hover{color:green!important}');
   });
 
   test('take their media rules with them, and a test said twice in a row is said once', () => {
-    expect(of('.ir\\:x{color:red}@media print{.ir\\:x{color:blue}}@media print{.ir\\:x:hover{color:green}}')).toContain('.ir\\:x:M{color:red!important;@media print{&{color:blue!important}&:hover{color:green!important}}}');
-    expect(of('@media print{.ir\\:x{color:red}}@media print{.ir\\:y{color:blue}}')).toContain('@media print{.ir\\:x:M{color:red!important}.ir\\:y:M{color:blue!important}}');
+    expect(of('.ir\\:x{color:red}@media print{.ir\\:x{color:blue}}@media print{.ir\\:x:hover{color:green}}')).toContain('.ir\\:x{color:red!important;@media print{&{color:blue!important}&:hover{color:green!important}}}');
+    expect(of('@media print{.ir\\:x{color:red}}@media print{.ir\\:y{color:blue}}')).toContain('@media print{.ir\\:x{color:red!important}.ir\\:y{color:blue!important}}');
   });
 });
 
@@ -51,7 +65,7 @@ describe('what no supported browser reads', () => {
     const css = of('@supports (((-webkit-hyphens:none)) and (not (margin-trim:block))) or ((-moz-orient:inline) and (not (color:rgb(from red r g b)))){*{--ir-m:1}}.ir\\:x{color:red;width:1px}@supports (color:color-mix(in lab, red, red)){.ir\\:x{color:color-mix(in oklab,red 50%,transparent)}}');
     expect(css).not.toContain('@supports');
     expect(css).not.toContain('--ir-m');
-    expect(css).toContain('.ir\\:x:M{width:1px;&{color:color-mix(in oklab,red 50%,transparent)!important}}');
+    expect(css).toContain('.ir\\:x{width:1px;&{color:color-mix(in oklab,red 50%,transparent)!important}}');
   });
 
   test('a test a supported browser can fail stays', () => {
