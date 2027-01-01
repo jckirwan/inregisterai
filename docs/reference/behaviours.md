@@ -1713,13 +1713,6 @@ Makes the atom a named group of radios a person picks one of, such as month or y
 | `labelledby` | handle | no | The part that names the group, such as a heading, as @handle.name. Give label or labelledby. |
 | `orientation` | `horizontal`, `vertical` | no | Says which way the radios run, and only those arrows move between them. Left out, all four arrows move, as the browser does. |
 | `holdenter` | boolean | no | With true Enter on a radio does nothing, where the browser would send the form. |
-| `unpick` | boolean | no | With true a press on the chosen radio lets it go, by pointer, Space or Enter, and raises unpick, as in a toolbar's one-of-three. Enter takes a radio as Space does. With holdenter, Enter does nothing. |
-
-**Raises**
-
-| Event | Carries |
-|---|---|
-| `unpick` | { value: string } |
 
 **ARIA it keeps true**
 
@@ -1733,7 +1726,7 @@ Makes the atom a named group of radios a person picks one of, such as month or y
 |---|---|---|
 | 1.3.1 Info and Relationships | The radios are one group in the page's structure, with one name. |  |
 | 4.1.2 Name, Role, Value | The group says it is a radio group and its name; each radio says whether it is picked. |  |
-| 2.1.1 Keyboard | The radios' own inputs move with the arrow keys and keep one picked. With unpick, Space and Enter also let the chosen one go. |  |
+| 2.1.1 Keyboard | The radios' own inputs move with the arrow keys and keep one picked. |  |
 
 ## pick-option
 

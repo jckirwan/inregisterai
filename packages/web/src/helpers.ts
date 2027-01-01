@@ -579,20 +579,7 @@ function groupedLevels(value: unknown, args: Readonly<Record<string, unknown>>):
   spend(list.length * totals.length);
   const rows: object[] = [];
   const taken = new Set<string>();
-  /** A key not used before: two long names may be cut to the same one. */
-  // Each name remembers where its numbers got to, so the same name many times does not try them all again.
-  const reached = new Map<string, number>();
-  const fresh = (wanted: string): string => {
-    let key = wanted;
-    let next = reached.get(wanted) ?? 2;
-    for (; taken.has(key); next += 1) {
-      spend(1);
-      key = `${wanted} ${next}`;
-    }
-    reached.set(wanted, next);
-    taken.add(key);
-    return key;
-  };
+  const fresh = freshKeys(taken);
   const places = new Map<unknown, number>();
   if (leaves) list.forEach((item, index) => places.set(item, index + 1));
   const leafRow = (item: unknown, level: number): void => {
@@ -792,16 +779,10 @@ function pivot(value: unknown, args: Readonly<Record<string, unknown>>): readonl
 
   const open = args['open'] === undefined ? by.length : Math.max(0, Math.trunc(asNumber(args['open'])) || 0);
   const rows: object[] = [];
-  const taken = new Set<string>();
+  const fresh = freshKeys(new Set());
   const tree = (group: Split, level: number, path: string): void => {
     for (const [name, under] of inside(group)) {
-      // Two long names may be cut to the same key, so a number tells them apart.
-      let key = `${path}/${name.slice(0, MOST_IN_KEY)}`;
-      for (let next = 2; taken.has(key); next += 1) {
-        spend(1);
-        key = `${path}/${name.slice(0, MOST_IN_KEY)} ${next}`;
-      }
-      taken.add(key);
+      const key = fresh(`${path}/${name.slice(0, MOST_IN_KEY)}`);
       const branch = level < by.length;
       rows.push({ key, level, label: name, count: under.items.length, branch, ...(branch && level > open ? { open: false } : {}), cells: cells(under.items) });
       if (branch) tree(under, level + 1, key);
@@ -809,6 +790,23 @@ function pivot(value: unknown, args: Readonly<Record<string, unknown>>): readonl
   };
   if (by.length > 0) tree(splitBy(list, by), 1, '');
   return rows;
+}
+
+/** Gives keys not given before: two long names may be cut to the same one, so a number tells them apart. */
+function freshKeys(taken: Set<string>): (wanted: string) => string {
+  // Each name remembers where its numbers got to, so the same name many times does not try them all again.
+  const reached = new Map<string, number>();
+  return wanted => {
+    let key = wanted;
+    let next = reached.get(wanted) ?? 2;
+    for (; taken.has(key); next += 1) {
+      spend(1);
+      key = `${wanted} ${next}`;
+    }
+    reached.set(wanted, next);
+    taken.add(key);
+    return key;
+  };
 }
 
 /**

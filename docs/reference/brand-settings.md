@@ -306,6 +306,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--qr-ink` | colour | `#000000` | The dark of a QR code. Keep it far darker than --qr-paper: a camera reads dark on light. | `#000000` | `#000000` | `#000000` |
 | `--qr-paper` | colour | `#FFFFFF` | The light of a QR code and of the margin round it. | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
 | `--watermark-ink` | colour | `color-mix(in srgb, var(--color-text) 6%, transparent)` | The colour of a watermark's words, usually a faint share of the text colour. Words over it are held readable. | `color-mix(in srgb, #111A33 6%, transparent)` | `color-mix(in srgb, #000000 6%, transparent)` | `color-mix(in srgb, #F3EBDD 6%, transparent)` |
+| `--watermark-picture-strength` | number, 0 to 0.15 | `0.15` | How strongly a watermark's picture is drawn, from 0 to 1. The words over it must stay readable, so it may be fainter than the default and never stronger. | `0.15` | `0.15` | `0.15` |
 | `--panel-small` | length, 0px to 3840px | `24rem` | The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer. | `24rem` | `24rem` | `24rem` |
 | `--panel-regular` | length, 0px to 3840px | `32rem` | The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog. | `32rem` | `32rem` | `32rem` |
 | `--panel-large` | length, 0px to 3840px | `48rem` | The width of a dialog or a drawer at the large step of the panel scale. | `48rem` | `48rem` | `48rem` |

@@ -81,17 +81,23 @@ export function treeRows(resources: readonly Readonly<Record<string, unknown>>[]
   }
   const rows: ResourceRow[] = [];
   const seen = new Set<string>();
-  const walk = (one: Readonly<Record<string, unknown>>, depth: number, shown: boolean): void => {
-    const id = one['id'] as string;
-    if (seen.has(id)) return;
-    seen.add(id);
-    const children = under.get(id) ?? [];
-    const open = !(folded.get(id) ?? one['closed'] === true);
-    if (shown) rows.push({ id, name: typeof one['name'] === 'string' ? one['name'] : id, depth, branch: children.length > 0, open });
-    for (const child of children) walk(child, depth + 1, shown && open);
+  // With a list of its own, since data says how deep the tree goes.
+  const walk = (from: Readonly<Record<string, unknown>>): void => {
+    const next: [Readonly<Record<string, unknown>>, number, boolean][] = [[from, 0, true]];
+    for (let at = next.pop(); at !== undefined; at = next.pop()) {
+      const [one, depth, shown] = at;
+      const id = one['id'] as string;
+      if (seen.has(id)) continue;
+      seen.add(id);
+      const children = under.get(id) ?? [];
+      const open = !(folded.get(id) ?? one['closed'] === true);
+      if (shown) rows.push({ id, name: typeof one['name'] === 'string' ? one['name'] : id, depth, branch: children.length > 0, open });
+      // The last goes in first, so they come out in the order given.
+      for (let index = children.length - 1; index >= 0; index -= 1) next.push([children[index]!, depth + 1, shown && open]);
+    }
   };
-  for (const one of top) walk(one, 0, true);
+  for (const one of top) walk(one);
   // A ring of parents has no top: each is said once, at the top.
-  for (const one of resources) walk(one, 0, true);
+  for (const one of resources) walk(one);
   return rows;
 }

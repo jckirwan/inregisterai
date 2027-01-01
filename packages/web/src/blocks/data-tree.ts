@@ -28,7 +28,7 @@ function nameEnd(row: HTMLElement, box: HTMLElement): void {
  *
  * The slot `ends` takes any blocks, one for each row named in `endrows`, in order; each stands at the end of its row (0216).
  *
- * With `rename`, F2 or a double press on a row changes its words in place. With `removelabel` on a field that takes several,
+ * With `rename`, the button `renamebutton` changes the words of the row in hand in place, as F2 and a double press on a row do. With `removelabel` on a field that takes several,
  * each is a tag with a button that takes it away (0255). With `choosebranch` a press on a branch chooses it as it opens it,
  * and `depth` is how many levels are shown.
  *
@@ -47,7 +47,7 @@ export class IrDataTree extends IrBlock {
   static readonly observedAttributes = [
     'label', 'items', 'data', 'longrows', 'layout', 'select', 'selected', 'tick', 'ticked', 'open', 'foldby', 'openon', 'move', 'lines', 'find', 'first', 'last',
     'drop', 'search', 'shows', 'endrows', 'name', 'required', 'readonly', 'disabled', 'reason', 'maxwidth', 'fullwidth', 'boxheight', 'density',
-    'choosebranch', 'depth', 'rename', 'renamelabel', 'removelabel', 'removed', 'expandicon', 'collapseicon',
+    'choosebranch', 'depth', 'rename', 'renamelabel', 'renamebutton', 'removelabel', 'removed', 'expandicon', 'collapseicon',
     'branchicon', 'openicon', 'leaficon', 'aftericon', 'arrowicon', 'look', 'labelunseen', 'placeholder', 'clear', 'hint', 'moved', 'loading', 'none', 'outside',
   ] as const;
 
@@ -208,6 +208,16 @@ export class IrDataTree extends IrBlock {
     holder.className = 'ir:relative ir:min-w-0';
     this.fillWith(holder, drop ? [parts.pop()!, panel] : [panel]);
     parts.push(holder);
+    // One press renames the row in hand (0255): a phone has no F2, and a double press is nobody's to find (0165).
+    const renames = this.#says('renamebutton');
+    if (this.#is('rename') && renames !== '') {
+      const button = this.#part('rename', 'button');
+      button.type = 'button';
+      button.className = 'ir:ir-focus ir:ir-tree-hit ir:rounded-ir-control ir:self-start ir:bg-transparent ir:border-0 ir:cursor-pointer ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ir:underline';
+      button.hidden = this.#is('readonly') || this.#is('disabled');
+      this.setText(button, renames);
+      parts.push(button);
+    }
     const hint = this.#says('hint');
     if ((this.#is('move') || this.#is('rename')) && hint !== '') {
       const note = this.#part('hint', 'span');
@@ -420,6 +430,12 @@ export class IrDataTree extends IrBlock {
     none.hidden = flat.length > 0 || this.#says('none') === '';
     this.setText(none, flat.length > 0 ? '' : this.#says('none'));
     const active = this.#rowOf(this.#active);
+    // The button says which row it renames, and that a link or an unavailable row is not renamed.
+    const renames = this.#parts.get('rename');
+    if (renames !== undefined) {
+      this.pass(renames, 'aria-describedby', active?.id ?? null);
+      this.pass(renames, 'aria-disabled', active === undefined || active.localName === 'a' || this.#all.get(this.#active)?.off === true ? 'true' : null);
+    }
     if (this.#is('drop')) {
       const control = this.#parts.get('control');
       if (control !== undefined) this.pass(control, 'aria-activedescendant', this.#up && active !== undefined ? active.id : null);
@@ -891,6 +907,10 @@ export class IrDataTree extends IrBlock {
         return;
       }
       if (this.#parts.get('control')?.contains(target)) return this.#show(this.#is('search') ? true : !this.#up);
+    }
+    if (this.#parts.get('rename')?.contains(target)) {
+      const chosen = this.#all.get(this.#active);
+      return chosen === undefined ? undefined : this.#rename(chosen);
     }
     const node = this.#nodeAt(target);
     if (node === undefined || target.closest('[data-ir-end]') !== null) return;

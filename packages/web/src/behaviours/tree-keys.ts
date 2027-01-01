@@ -28,7 +28,7 @@ interface Entry {
  * A link in the tree is an item as a button is.
  *
  * A row that holds a link and a button that folds, drawn as its icon alone, is named by the link: Enter follows it, Space and
- * the arrows fold, and neither is a Tab stop of its own (0258).
+ * the arrows fold, and neither is a Tab stop of its own (0260).
  *
  * With `select`, the tree keeps which items are selected, one or many; with `tick`, which are ticked. An item's value is its
  * button's `value`, or its words. It holds a person's own choice until the page gives a new one. Ticking a branch ticks all

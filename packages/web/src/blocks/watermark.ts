@@ -16,6 +16,7 @@ const SPACINGS = { close: [2, 5], normal: [4, 8], wide: [10, 13] } as const;
  *
  * It is decoration: a screen reader passes over it, a pointer goes through it, and it cannot be selected. What the mark means
  * is said in text too. Its ink is the brand's `--watermark-ink`, which is held faint enough for the words over it to be read.
+ * `--watermark-picture-strength` says how strongly its picture is drawn.
  * One pattern fills any height, so nothing is measured.
  */
 export class IrWatermark extends IrBlock {
@@ -56,7 +57,8 @@ export class IrWatermark extends IrBlock {
     middle.style.setProperty('overflow', 'visible');
     const turned = shape('g', { transform: `rotate(${ANGLES[this.choice('angle', ['rising', 'steep', 'level', 'falling'] as const, 'rising')]})` });
     if (source !== '') {
-      const image = shape('image', { href: source, x: '-2em', y: `-${tall + 0.5}em`, width: '4em', height: `${tall}em`, opacity: '0.15' });
+      const image = shape('image', { href: source, x: '-2em', y: `-${tall + 0.5}em`, width: '4em', height: `${tall}em` });
+      image.style.setProperty('opacity', 'var(--watermark-picture-strength)');
       turned.append(image);
     }
     lines.forEach((line, index) => {

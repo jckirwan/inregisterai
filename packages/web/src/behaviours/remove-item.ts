@@ -9,7 +9,7 @@ const TYPED = 'textarea, select, input:not([type=checkbox], [type=radio], [type=
  *
  * With `mark`, the icon at the end of an item is its close mark: a press on it, or within 12px of its middle, raises
  * `dropitem` in place of the item's own press, and each item says Delete is its key. The mark is the item's own icon, so the
- * behaviour draws nothing (0258).
+ * behaviour draws nothing (0259).
  */
 export const behaviour: Behaviour = {
   name: 'remove-item',
