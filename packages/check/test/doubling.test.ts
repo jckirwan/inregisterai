@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'bun:test';
 import type { BlockCard, CompositionNode, Definition } from '@inregister/definition';
 import { fieldLookFloors } from '../src/field-look-floors.ts';
+import { checkLinkWords } from '../src/link-words.ts';
 import { checkScales } from '../src/scales.ts';
 import { overlayHandles } from '../src/walk.ts';
 import { SAMPLE } from './helpers.ts';
@@ -68,4 +69,9 @@ describe('a card placed twice at every level is read about once', () => {
     checkScales(made.definition);
     expect(made.reads()).toBeLessThan(LEVELS * LEVELS * 10);
   });
+});
+
+test('links that are too many to read are refused, never passed unread (IR197)', () => {
+  const made = doubled(node({ use: 'link', props: { to: '/a', label: 'A', underline: 'none' } }), below => node({ use: below }));
+  expect(checkLinkWords(made.definition).map(problem => [problem.code, problem.message])).toEqual([['IR197', 'The compositions place one another too many times over to read every link in them.']]);
 });

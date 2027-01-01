@@ -20,7 +20,7 @@ import type { Card } from './walk.ts';
 /** The atoms whose words are part of a sentence when a link stands beside them. */
 const WORDS = ['text', 'highlight', 'inline-code', 'key', 'quote'];
 const HEAVY = ['bold', 'heavy'];
-/** The most parts read. A definition that passes it is held on what was read. */
+/** The most parts read. A definition that passes it is refused, since a link past it would go unread. */
 const MOST_WORK = 200_000;
 
 type Settings = Readonly<Record<string, unknown>>;
@@ -157,6 +157,9 @@ export function checkLinkWords(definition: Definition): Problem[] {
   }
 
   const out = problemList();
+  if (work > MOST_WORK) {
+    out.push(error('IR197', 'The compositions place one another too many times over to read every link in them.', 'composition', 'Place fewer compositions inside one another, or repeat one with "each".'));
+  }
   for (const { card, where, block } of found.values()) {
     out.push(error('IR197', `"${card.name}" places ${block === 'outside-link' ? 'an' : 'a'} "${block}" with no line under it among words on one line, where only its colour would mark it (WCAG 1.4.1).`, `${card.file}: ${where}`, `Keep the line ("underline": "line"), draw the link bold ("weight": "bold"), or give it a line of its own, such as under the words in a stack.`));
   }

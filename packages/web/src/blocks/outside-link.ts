@@ -252,6 +252,7 @@ export class IrOutsideLink extends IrBlock {
     markOpens(link, fresh);
     disabledLink(link, this.flag('disabled'));
     link.className = `ir:ir-focus ir:block ir:max-w-full ${this.flag('cover') ? 'ir:ir-cover' : ''}`.trim();
+    this.#markCurrent(link);
     const label = this.getAttribute('label') ?? '';
     const words: Node[] = [];
     if (label !== '') {
