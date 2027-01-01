@@ -1,5 +1,5 @@
 import { arcPath, onCircle, round } from './arc.ts';
-import { ends, numberIn, reach, scaleOf, shareOf, spansOf } from './plot-data.ts';
+import { BANDS, bandsOf, ends, numberIn, reach, scaleOf, shareOf, spansOf } from './plot-data.ts';
 import type { Row, Series, Span } from './plot-data.ts';
 import { paint, shape } from './svg.ts';
 
@@ -77,6 +77,12 @@ export interface PlotGiven {
   readonly cellgap?: 'none' | 'small' | 'regular' | undefined;
   /** Cells are one size and told apart by their tint, with the figure written in each. */
   readonly tint?: boolean | undefined;
+  /** Cells are one size and told apart by the band their figure falls in: a pattern and a strength for each. */
+  readonly banded?: boolean | undefined;
+  /** Bars are a light tint with a line round them, and their words are written straight on them. */
+  readonly soft?: boolean | undefined;
+  /** The box is as tall as its rows, so no room is kept that nothing is written in. */
+  readonly tight?: boolean | undefined;
 }
 
 /** A reference line: at a figure of an axis, or, on the axis `x`, at a place along the rows. */
@@ -234,8 +240,9 @@ export function axes(given: PlotGiven): Drawing {
     : 0;
   const right = width - Math.max(gutter('end') + past, lastBelow === '' ? 0 : wide(lastBelow, em) / 2 + 2);
   const turned = given.turn === true && !across && named && xScale === undefined;
-  const top = (bare ? 4 : em * (scales.has('end') && across ? 1.8 : 0.8)) + (given.ytitle ? em * 1.4 : 0) + (given.values !== undefined && !across ? em : 0);
-  const bottom = height - (bare ? 4 : turned ? long(labels) + em : em * 1.8) - (given.xtitle ? em * 1.4 : 0);
+  const tight = given.tight === true && !figured;
+  const top = (bare ? 4 : tight ? 0 : em * (scales.has('end') && across ? 1.8 : 0.8)) + (given.ytitle ? em * 1.4 : 0) + (given.values !== undefined && !across ? em : 0);
+  const bottom = height - (bare ? 4 : tight ? 0 : turned ? long(labels) + em : em * 1.8) - (given.xtitle ? em * 1.4 : 0);
   // In a language read right to left the drawing is mirrored, and its words are placed to match.
   const side = (x: number): number => (rtl ? width - x : x);
   const before = rtl ? 'start' : 'end';
@@ -304,11 +311,12 @@ export function axes(given: PlotGiven): Drawing {
 
   // A series the plot is told not to show has no field, and takes no room.
   const slotOf = (one: Series, index: number): string => (one.stack === '' ? `${index}` : `${one.axis} ${one.stack}`);
-  const bars = [...new Set(series.flatMap((one, index) => (one.kind === 'bar' && one.value !== '' ? [slotOf(one, index)] : [])))];
+  const bars = [...new Set(series.flatMap((one, index) => (one.kind === 'bar' && !one.narrow && one.value !== '' ? [slotOf(one, index)] : [])))];
   const barWidth = Math.max(1, (Math.min(band, (along1 - along0) / 2) * (given.barShare ?? 0.8)) / Math.max(bars.length, 1));
   const largest = series.map(one => (one.size === '' ? 0 : Math.max(0, ...rows.map(row => numberIn(row, one.size) ?? 0))));
-  // Areas first, then bars, then lines and points, so nothing thin is covered. A thin bar, a wick, goes under the wide ones.
-  const order = (one: Series): number => ({ area: 0, bar: one.thin ? 1 : 2, line: 3, point: 4 })[one.kind];
+  // Areas first, then bars, then lines, points and marks, so nothing thin is covered. A thin bar, a wick, goes under the wide ones,
+  // and a narrow one over them.
+  const order = (one: Series): number => ({ area: 0, bar: one.thin ? 1 : one.narrow ? 3 : 2, line: 4, point: 5, mark: 6 })[one.kind];
   const drawn = series.map((one, index) => ({ one, index, spans: spans[index] as readonly (Span | undefined)[] })).sort((a, b) => order(a.one) - order(b.one));
   const over: SVGElement[] = [];
   const inFit = (box: { width: number; height: number }, name: string, value: number, axis: 'start' | 'end'): boolean => {
@@ -320,8 +328,9 @@ export function axes(given: PlotGiven): Drawing {
       const slot = bars.indexOf(slotOf(one, index));
       own.forEach((span, at) => {
         if (span === undefined || outside(at)) return;
-        const wideness = one.thin ? Math.max(1, barWidth * 0.12) : barWidth;
-        const start = place(at) - (bars.length * barWidth) / 2 + slot * barWidth + (barWidth - wideness) / 2;
+        const group = Math.max(bars.length, 1) * barWidth;
+        const wideness = one.thin ? Math.max(1, barWidth * 0.12) : one.narrow ? Math.max(2, group * 0.34) : barWidth;
+        const start = one.narrow ? place(at) - wideness / 2 : place(at) - (bars.length * barWidth) / 2 + slot * barWidth + (barWidth - wideness) / 2;
         const [x1, y1] = point(start, high(span.from, one.axis));
         const [x2, y2] = point(start + wideness, high(span.to, one.axis));
         const box = { x: round(Math.min(x1, x2)), y: round(Math.min(y1, y2)), width: round(length(x1, x2)), height: round(length(y1, y2)) };
@@ -330,14 +339,47 @@ export function axes(given: PlotGiven): Drawing {
           if (given.round !== undefined) made.style.setProperty('rx', `var(--radius-${given.round === 'round' ? 'avatar' : given.round})`);
           return made;
         };
-        // A bar that fell is hollow as well as of another colour.
-        if (one.fall !== undefined && span.to < span.from) parts.push(paint(rect(), SURFACE, colourOf(one.fall)));
-        else parts.push(...filled(rect, given.id, index, one.colour));
+        // A wick stacked with a body goes the way the body went, since its own ends are only the low and the high.
+        const fallen = (other: (typeof drawn)[number]): boolean => {
+          const its = other.spans[at];
+          return other.one.kind === 'bar' && !other.one.thin && slotOf(other.one, other.index) === slotOf(one, index) && its !== undefined && its.to < its.from;
+        };
+        const fell = one.fall !== undefined && (span.to < span.from || (one.thin === true && one.stack !== '' && drawn.some(fallen)));
+        if (given.soft) {
+          // The line round it is what tells it from the page, and its dashes tell one series from the next.
+          const made = paint(rect(), SURFACE, colourOf(fell ? one.fall! : one.colour));
+          made.style.setProperty('fill', `color-mix(in srgb, ${colourOf(fell ? one.fall! : one.colour)} 18%, ${SURFACE})`);
+          if (index > 0) made.setAttribute('stroke-dasharray', dashes(index));
+          parts.push(made);
+        } else if (one.thin) {
+          // A wick is too narrow for a pattern or a hollow, so it is its colour alone beside the body that says which way it went.
+          parts.push(paint(rect(), colourOf(fell ? one.fall! : one.colour)));
+        } else if (fell && one.hatched) {
+          const over = rect();
+          over.setAttribute('fill', `url(#${given.id}-1)`);
+          parts.push(paint(rect(), colourOf(one.fall!)), over);
+        } else if (fell) {
+          // A bar that fell is hollow as well as of another colour.
+          parts.push(paint(rect(), SURFACE, colourOf(one.fall!)));
+        } else if (one.hatched) parts.push(paint(rect(), colourOf(one.colour)));
+        else {
+          const made = filled(rect, given.id, index, one.colour);
+          // A line of the page's own colour keeps a narrow bar apart from what it lies over.
+          if (one.narrow) {
+            made[0]!.style.setProperty('stroke', SURFACE);
+            made[0]!.setAttribute('stroke-width', '2');
+          }
+          parts.push(...made);
+        }
         if (given.values === undefined) return;
         const text = writing(given.values, given.names[index] ?? '', given.write(span.value, one.axis));
         const middle = [box.x + box.width / 2, box.y + box.height / 2] as const;
         if (one.stack !== '' || one.from !== '') {
           if (wide(text, em) <= box.width && em * 1.2 <= box.height) over.push(...plate(...middle, em, text));
+        } else if (inside && given.soft) {
+          // Like a line of a list: the name where the row starts, and the figure where it ends.
+          if (given.values !== 'figure') over.push(words(side(left + em / 2), middle[1], after, given.labels[at] ?? '', INK));
+          if (given.values !== 'name') over.push(words(side(right - em / 2), middle[1], before, given.write(span.value, one.axis), INK));
         } else if (inside) {
           const full = writing(given.values, given.labels[at] ?? '', given.write(span.value, one.axis));
           over.push(...plate(side(high(span.from, one.axis) + wide(full, em) / 2 + em / 2), middle[1], em, full));
@@ -353,6 +395,19 @@ export function axes(given: PlotGiven): Drawing {
           const x = side(high(span.to, one.axis) + past * (wide(text, em) / 2 + em / 4));
           over.push(...plate(x, middle[1], em, text));
         } else over.push(words(middle[0], high(span.to, one.axis) + (span.to < span.from ? em * 0.7 : -em * 0.7), 'middle', text, INK));
+      });
+      continue;
+    }
+    if (one.kind === 'mark') {
+      // A short line across the row at the figure, such as a target.
+      const half = (Math.min(Math.max(bars.length, 1) * barWidth, band) * 0.9) / 2;
+      own.forEach((span, at) => {
+        if (span === undefined || outside(at)) return;
+        const [x1, y1] = point(place(at) - half, high(span.to, one.axis));
+        const [x2, y2] = point(place(at) + half, high(span.to, one.axis));
+        const ends = { x1: round(x1), y1: round(y1), x2: round(x2), y2: round(y2) };
+        parts.push(paint(shape('line', { ...ends, 'stroke-width': 5 }), 'none', SURFACE), paint(shape('line', { ...ends, 'stroke-width': 3, class: 'ir-plot-mark' }), 'none', colourOf(one.colour)));
+        if (given.values !== undefined && !inside) over.push(words(x1, y1 - em * 0.6, 'middle', given.write(span.value, one.axis), INK));
       });
       continue;
     }
@@ -538,8 +593,9 @@ export function cells(given: PlotGiven): Drawing {
   const ranged = given.min !== undefined || given.max !== undefined;
   const low = given.min ?? 0;
   const span = (given.max ?? top) - low;
-  const parts: SVGElement[] = [];
+  const parts: SVGElement[] = given.banded ? [patterns(given.id, BANDS)] : [];
   const over: SVGElement[] = [];
+  const bands = bandsOf(all, given.min, given.max);
   series.forEach((one, line) => {
     if (one.value === '') return;
     parts.push(words(side(left - em / 2), down * (line + 0.5), rtl ? 'start' : 'end', names[line] ?? ''));
@@ -548,9 +604,20 @@ export function cells(given: PlotGiven): Drawing {
       if (value === undefined) return;
       const share = ranged ? (span === 0 ? 0 : Math.min(Math.max((value - low) / span, 0), 1)) : top === 0 ? 0 : Math.abs(value) / top;
       const whole = Math.max(Math.min(across, down) - gap, 1);
-      const size = given.tint ? whole : Math.max(whole * (0.3 + 0.7 * Math.sqrt(share)), 1);
+      const size = given.tint || given.banded ? whole : Math.max(whole * (0.3 + 0.7 * Math.sqrt(share)), 1);
       const [x, y] = [side(left + across * (at + 0.5)), down * (line + 0.5)];
-      parts.push(paint(shape('rect', { x: round(x - size / 2), y: round(y - size / 2), width: round(size), height: round(size), rx: 2, 'fill-opacity': round(given.tint ? 0.2 + 0.8 * share : 0.35 + 0.65 * share) }), colourOf(one.colour)));
+      const square = (): SVGElement => shape('rect', { x: round(x - size / 2), y: round(y - size / 2), width: round(size), height: round(size), rx: 2 });
+      if (given.banded) {
+        // Every line of the grid takes the first one's colour, so the key's bands are the cells' own.
+        const band = bands.of(value);
+        const made = filled(square, given.id, band, series[0]!.colour);
+        made[0]!.setAttribute('fill-opacity', String(0.35 + 0.65 * ((band + 0.5) / BANDS)));
+        parts.push(...made);
+      } else {
+        const made = square();
+        made.setAttribute('fill-opacity', String(round(given.tint ? 0.2 + 0.8 * share : 0.35 + 0.65 * share)));
+        parts.push(paint(made, colourOf(one.colour)));
+      }
       if (given.values === undefined) return;
       const text = writing(given.values, names[line] ?? '', given.write(value, one.axis));
       if (wide(text, em) <= size && em * 1.2 <= size) over.push(...plate(x, y, em, text));
