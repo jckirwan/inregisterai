@@ -14,8 +14,8 @@ const MARKER_CLASSES: Readonly<Record<(typeof MARKERS)[number], string>> = { dis
 const MARKER_SIZES = ['small', 'regular', 'large'] as const;
 const MARKER_SIZE_CLASSES: Readonly<Record<(typeof MARKER_SIZES)[number], string>> = {
   small: '',
-  regular: 'ir:[--badge-height:2rem]',
-  large: 'ir:[--badge-height:2.625rem]',
+  regular: 'ir:[--ir-marker-size:max(2rem,var(--badge-height))]',
+  large: 'ir:[--ir-marker-size:max(2.625rem,var(--badge-height))]',
 };
 const LABEL_PLACES = ['beside', 'below'] as const;
 
