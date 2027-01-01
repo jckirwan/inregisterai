@@ -6,7 +6,7 @@
  *
  * An atom that can raise an event is not woken early, since nothing hears it before the page is drawn: a calendar says its month as
  * it wakes. Some raise only at a press or a later change, and may: a button, whose early press is remembered elsewhere (issue 410),
- * a link, which the browser follows by itself, an open row of a table and a masonry's columns. A heading and an avatar raise only
+ * a link, which the browser follows by itself, an open row of a table and a masonry's columns. A heading, an avatar and a bar raise only
  * with a setting on them, and wake early without it.
  *
  * What a person may have changed is not woken early either: a field, and a window. A field draws its control again as it wakes, so it
@@ -27,7 +27,7 @@ const TURN = 12;
 const AHEAD = 4;
 const PRESSED: ReadonlySet<string> = new Set(['button', 'link', 'outside-link', 'table', 'masonry']);
 /** Atoms that raise nothing without this setting. One on the page that has it waits, and so its name does. */
-const RAISES_WITH: Readonly<Record<string, string>> = { heading: 'pressable', avatar: 'src' };
+const RAISES_WITH: Readonly<Record<string, string>> = { heading: 'pressable', avatar: 'src', bar: 'pinpast' };
 const HELD = 'input, select, textarea, dialog, [contenteditable]';
 
 /** The page and the shadow roots of its parts. */

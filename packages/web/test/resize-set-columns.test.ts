@@ -3,8 +3,8 @@ import { expect, test } from 'bun:test';
 import { behaviour } from '../src/behaviours/resize-parts.ts';
 
 test('sizing a column also sizes its col', () => {
-  const col = { style: { width: '' } };
-  const head: Record<string, unknown> = { style: { width: '' }, offsetWidth: 100 };
+  const col = { style: { width: '', setProperty(name: string, value: string) { Object.assign(this, { [name]: value }); } } };
+  const head: Record<string, unknown> = { style: { ...col.style }, offsetWidth: 100 };
   const table = { clientWidth: 400, style: { tableLayout: '' }, querySelector: () => col };
   head['closest'] = (selector: string) => (selector === 'table' ? table : head);
   head['parentElement'] = { children: [head] };
