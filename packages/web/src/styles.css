@@ -3955,6 +3955,44 @@ ir-stack[look='menu'][data-ir-atom] > ir-stack[look='menu']:not([hidden]) {
 }
 
 /* Columns where each item says how many of twelve it takes, by screen size (0208). The variables are set on each item. */
+/* Items of `columns` spans that hold `auto` or `grow` (0228): wrapping lines, each item's share in `--ir-flex`, by screen size. */
+@utility ir-fills {
+  & > * {
+    flex: var(--ir-flex);
+    margin-inline-start: var(--ir-before);
+  }
+  @variant sm {
+    & > * {
+      flex: var(--ir-flex-sm);
+      margin-inline-start: var(--ir-before-sm);
+    }
+  }
+  @variant md {
+    & > * {
+      flex: var(--ir-flex-md);
+      margin-inline-start: var(--ir-before-md);
+    }
+  }
+  @variant lg {
+    & > * {
+      flex: var(--ir-flex-lg);
+      margin-inline-start: var(--ir-before-lg);
+    }
+  }
+  @variant xl {
+    & > * {
+      flex: var(--ir-flex-xl);
+      margin-inline-start: var(--ir-before-xl);
+    }
+  }
+  @variant 2xl {
+    & > * {
+      flex: var(--ir-flex-2xl);
+      margin-inline-start: var(--ir-before-2xl);
+    }
+  }
+}
+
 @utility ir-cells {
   grid-template-columns: repeat(12, minmax(0, 1fr));
   & > * {

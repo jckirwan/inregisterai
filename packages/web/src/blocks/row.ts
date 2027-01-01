@@ -39,6 +39,11 @@ const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
   stretch: 'ir:items-stretch',
 };
 
+/** Which way the items run: along the line, or down it, one under another (0228). The written order is never turned round. */
+const DIRECTIONS = ['along', 'down'] as const;
+const DIRECTION_VALUES: Readonly<Record<(typeof DIRECTIONS)[number], string>> = { along: 'row', down: 'column' };
+const DOWN_ITEMS: Readonly<Record<(typeof DIRECTIONS)[number], string>> = { along: 'center', down: 'stretch' };
+
 /** What each value means at a later screen size (0102). */
 const JUSTIFY_VALUES: Readonly<Record<(typeof SPREADS)[number], string>> = { start: 'flex-start', center: 'center', end: 'flex-end', apart: 'space-between', around: 'space-around', evenly: 'space-evenly' };
 const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start: 'flex-start', center: 'center', end: 'flex-end', baseline: 'baseline', stretch: 'stretch' };
@@ -171,7 +176,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['react', 'spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['react', 'spread', 'align', 'direction', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
 
   declare spread: string;
   declare align: string;
@@ -243,6 +248,9 @@ export class IrRow extends IrBlock {
     const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });
     const grow = this.choice('grow', GROWS, 'none');
     const align = placeByScreen(this, 'align', ALIGNS, { items: ITEMS_VALUES });
+    // Which way the items run, by screen size too (0228). A row that names no `align` stretches them while they run down.
+    const flow = placeByScreen(this, 'direction', DIRECTIONS, { flow: DIRECTION_VALUES, ...(align.first === undefined ? { items: DOWN_ITEMS } : {}) });
+    const down = flow.first === 'down' ? 'ir:flex-col' : '';
     // Items that grow (a field and its button) stack on a narrow row. Independent items, such as links or small buttons, share lines.
     const narrow = this.choice('narrow', NARROWS, grow === 'first' ? 'stack' : 'wrap');
     const gap = this.space(['gap']);
@@ -282,7 +290,7 @@ export class IrRow extends IrBlock {
       return;
     }
     this.paint(
-      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${NARROW_CLASSES[narrow]} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? growing.align : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[look]} ${each} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`,
+      `${box} ir:flex ir:min-w-0 ir:*:min-w-0 ${flow.first === undefined ? NARROW_CLASSES[narrow] : `${NARROW_CLASSES[narrow]} ${down} ${flow.classes}`} ${look === 'bar' ? 'ir:gap-(--bar-gap)' : gap === '' ? NARROW_GAPS[narrow] : gap} ${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes} ${align.first === undefined ? (flow.first === 'down' ? 'ir:items-stretch' : growing.align) : `${ALIGN_CLASSES[align.first]} ${align.classes} ${WORDS_AS_THEY_ARE}`} ${growing.grow} ${this.choice('push', PUSHES, 'none') === 'last-end' ? 'ir:*:last:ms-auto' : ''} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${LOOK_CLASSES[look]} ${each} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`,
     );
   }
 }

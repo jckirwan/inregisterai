@@ -7,13 +7,14 @@ import { BREAKPOINT_NAMES, parseScreenSteps } from '@inregister/definition/respo
  */
 
 /** What a place may set: each CSS property it moves, and what each value of the block's list means for it. */
-export type Place<T extends string> = Partial<Record<'justify' | 'items' | 'text', Readonly<Record<T, string>>>>;
+export type Place<T extends string> = Partial<Record<'justify' | 'items' | 'text' | 'flow', Readonly<Record<T, string>>>>;
 
 /** Every class written out whole, so Tailwind's scan finds each one. */
 const CLASSES = {
   justify: { sm: 'ir:sm:[justify-content:var(--ir-justify-sm)]', md: 'ir:md:[justify-content:var(--ir-justify-md)]', lg: 'ir:lg:[justify-content:var(--ir-justify-lg)]', xl: 'ir:xl:[justify-content:var(--ir-justify-xl)]', '2xl': 'ir:2xl:[justify-content:var(--ir-justify-2xl)]' },
   items: { sm: 'ir:sm:[align-items:var(--ir-items-sm)]', md: 'ir:md:[align-items:var(--ir-items-md)]', lg: 'ir:lg:[align-items:var(--ir-items-lg)]', xl: 'ir:xl:[align-items:var(--ir-items-xl)]', '2xl': 'ir:2xl:[align-items:var(--ir-items-2xl)]' },
   text: { sm: 'ir:sm:[text-align:var(--ir-text-sm)]', md: 'ir:md:[text-align:var(--ir-text-md)]', lg: 'ir:lg:[text-align:var(--ir-text-lg)]', xl: 'ir:xl:[text-align:var(--ir-text-xl)]', '2xl': 'ir:2xl:[text-align:var(--ir-text-2xl)]' },
+  flow: { sm: 'ir:sm:[flex-direction:var(--ir-flow-sm)]', md: 'ir:md:[flex-direction:var(--ir-flow-md)]', lg: 'ir:lg:[flex-direction:var(--ir-flow-lg)]', xl: 'ir:xl:[flex-direction:var(--ir-flow-xl)]', '2xl': 'ir:2xl:[flex-direction:var(--ir-flow-2xl)]' },
 } as const;
 
 /**

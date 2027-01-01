@@ -44,8 +44,7 @@ export function layoutHarness(): { open(composition: readonly object[], options?
         if (url.pathname.startsWith('/assets/')) return new Response(Bun.file(join(ROOT, 'generated', 'web', url.pathname)));
         const sheet = sheets[url.pathname];
         if (sheet !== undefined) return new Response(sheet, { headers: { 'content-type': 'text/css' } });
-        const dir = url.searchParams.has('rtl') ? 'rtl' : 'ltr';
-        return new Response(`<!doctype html><html lang="en" dir="${dir}" data-brand="a"><head><meta charset="utf-8"><title>Layout</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"></head><body><main></main><script type="module" src="/app.js"></script></body></html>`, { headers: { 'content-type': 'text/html' } });
+        return new Response(`<!doctype html><html lang="en" data-brand="a"><head><meta charset="utf-8"><title>Layout</title><link rel="icon" href="data:,"><link rel="stylesheet" href="/atoms.css"><link rel="stylesheet" href="/brands.css"></head><body><main></main><script type="module" src="/app.js"></script></body></html>`, { headers: { 'content-type': 'text/html' } });
       },
     });
     browser = await chromium.launch();
@@ -64,7 +63,7 @@ export function layoutHarness(): { open(composition: readonly object[], options?
       const beside = mkdtempSync(join(tmpdir(), 'layout-def-'));
       const copy = join(beside, 'definition');
       cpSync(join(ROOT, 'definition'), copy, { recursive: true });
-      for (const folder of ['recipes', 'registered']) symlinkSync(join(ROOT, folder), join(beside, folder));
+      for (const folder of ['recipes', 'registered', 'packages']) symlinkSync(join(ROOT, folder), join(beside, folder));
       writeFileSync(join(copy, 'pages', 'layout-page.json'), JSON.stringify({ name: 'layout-page', level: 'page', route: '/layout', purpose: 'Test page.', frame: 'plain', composition }));
       const definition = loadDefinition(copy);
       const problems = check(definition).map(one => `${one.code}: ${one.message}`);
@@ -72,9 +71,11 @@ export function layoutHarness(): { open(composition: readonly object[], options?
       const page = await browser.newPage({ viewport: { width: options.width ?? 1200, height: options.height ?? 800 }, reducedMotion: options.motion === true ? 'no-preference' : 'reduce' });
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', said => void (said.type() === 'warning' || said.type() === 'error' ? errors.push(said.text()) : undefined));
-      await page.goto(`http://localhost:${server.port}/${options.rtl === true ? '?rtl' : ''}`);
+      await page.goto(`http://localhost:${server.port}/`);
       await page.waitForSelector('body[data-ready]', { state: 'attached' });
       await page.evaluate(sent => (window as unknown as { draw: (d: unknown) => void }).draw(sent), definition as never);
+      // The page is drawn in its language's direction, so a right to left one is turned after.
+      if (options.rtl === true) await page.evaluate(() => { for (const one of [document.documentElement, ...document.querySelectorAll('[dir]')]) one.setAttribute('dir', 'rtl'); });
       await page.waitForTimeout(200);
       return { page, problems };
     },

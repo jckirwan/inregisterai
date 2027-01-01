@@ -40,6 +40,11 @@
       "type": "boolean",
       "description": "With look segments, the segments sit on a muted track and the chosen one is raised off it."
     },
+    "direction?": {
+      "enum": ["along", "down"],
+      "responsive": true,
+      "description": "Which way the items run: along the line, or down it, one under another. It may change by screen size, such as \"down md:along\". The written order is kept, so it is read and tabbed through as it is seen. Left out, along."
+    },
     "spread?": {
       "enum": ["start", "center", "end", "apart", "around", "evenly"],
       "responsive": true,
