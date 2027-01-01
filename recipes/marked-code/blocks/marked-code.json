@@ -1,0 +1,48 @@
+{
+  "name": "marked-code",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A QR code with a picture in its middle, such as a mark. The code is drawn at the highest error correction, so it still reads with the picture over it. Put a link to the same address beside it. It is made of a layer, a qr-code and an image.",
+  "aliases": ["qr-code-with-logo", "branded-qr-code"],
+  "props": {
+    "value": { "type": "string", "description": "What the code holds, such as an address." },
+    "picture": { "type": "string", "format": "image", "description": "The registered picture in the middle." },
+    "boxwidth?": "scale:extent",
+    "picturewidth?": "scale:media",
+    "tone?": "scale:tone",
+    "ground?": "scale:tone"
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the code is for. A screen reader hears it." }
+  },
+  "composition": [
+    {
+      "layer": {
+        "hug": true,
+        "fill": [
+          {
+            "qr-code": {
+              "value": "@props.value",
+              "correction": "high",
+              "boxwidth": "@props.boxwidth",
+              "tone": "@props.tone",
+              "ground": "@props.ground",
+              "label": "@text.label"
+            }
+          }
+        ],
+        "center": [
+          {
+            "image": {
+              "name": "@props.picture",
+              "width": { "@props.picturewidth": "or", "else": "avatar" },
+              "backing": "raised",
+              "padding": 1,
+              "round": "control"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

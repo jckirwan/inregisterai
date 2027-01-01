@@ -18,7 +18,12 @@
       "required": ["src", "alt"],
       "description": "A picture from content or a call's answer, in place of name."
     },
-    "ratio?": "scale:ratio"
+    "ratio?": "scale:ratio",
+    "turn?": {
+      "enum": ["none", "quarter", "half", "three-quarters"],
+      "description": "Draws the picture turned, such as by a button of the page's own. A quarter turn needs ratio."
+    },
+    "flip?": { "enum": ["across", "down", "both"], "description": "Mirrors the picture." }
   },
   "text": {
     "label": {
@@ -54,7 +59,17 @@
               "ratio": "@props.ratio",
               "behaviours": [{ "pan-zoom": { "zoom": "@local.zoom", "label": "@text.label" } }],
               "on zoom": { "set": { "local.zoom": "@event.zoom" } },
-              "children": [{ "image": { "name": "@props.name", "picture": "@props.picture", "fit": "contain" } }]
+              "children": [
+                {
+                  "image": {
+                    "name": "@props.name",
+                    "picture": "@props.picture",
+                    "fit": "contain",
+                    "turn": "@props.turn",
+                    "flip": "@props.flip"
+                  }
+                }
+              ]
             }
           },
           {
@@ -90,6 +105,13 @@
           }
         ]
       }
+    }
+  ],
+  "together": [
+    {
+      "if": { "turn": ["quarter", "three-quarters"] },
+      "needs": "ratio",
+      "why": "A quarter turn swaps the picture's sides, so it needs a shape that holds it."
     }
   ]
 }

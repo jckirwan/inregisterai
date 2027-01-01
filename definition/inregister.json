@@ -59,6 +59,8 @@
     "../recipes/toast/blocks",
     "../recipes/toggle-group/blocks",
     "../recipes/tooltip/blocks",
+    "../recipes/marked-code/blocks",
+    "../recipes/moment-clock/blocks",
     "../recipes/toolbar/blocks",
     "../recipes/action-row/blocks",
     "../recipes/board/blocks",

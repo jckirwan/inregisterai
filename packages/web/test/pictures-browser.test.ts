@@ -178,3 +178,72 @@ describe('a QR code', () => {
     await page.close();
   });
 });
+
+describe('the recipes', () => {
+  const picture = { src: '/assets/one.png', alt: 'One', width: 320, height: 180 };
+
+  test('compare-picture: the handle is on the divider over the pictures, and moves by pointer and key', async () => {
+    const page = await draw([{ 'compare-picture': { before: picture, after: picture, ratio: 'wide', onpicture: true, label: 'Show more of the old picture' } }]);
+    const pictures = await rect(page, 'ir-layer');
+    const line = (): Promise<number> => page.locator('[data-ir-reveal]').evaluate(element => element.getBoundingClientRect().x + element.getBoundingClientRect().width / 2);
+    await page.locator('[data-ir-reveal]').waitFor();
+    expect(Math.abs((await line()) - (pictures.x + pictures.width / 2))).toBeLessThan(3);
+    await page.mouse.move(pictures.x + pictures.width * 0.5, pictures.y + pictures.height / 2);
+    await page.mouse.down();
+    await page.mouse.move(pictures.x + pictures.width * 0.2, pictures.y + pictures.height / 2, { steps: 4 });
+    await page.mouse.up();
+    expect(Math.abs((await line()) - (pictures.x + pictures.width * 0.2))).toBeLessThan(4);
+    const slider = page.getByRole('slider', { name: 'Show more of the old picture' });
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await page.keyboard.press('ArrowRight');
+    expect(await slider.inputValue()).toBe('22');
+    expect(await page.locator('[data-ir-reveal] > span').evaluate(element => getComputedStyle(element).outlineStyle)).toBe('solid');
+    await page.close();
+  });
+
+  test('tooltip: a key stands after the words in the note colours', async () => {
+    const page = await draw([{ tooltip: { text: 'Search', keylabel: 'K', trigger: [{ button: { label: 'Find' } }] } }]);
+    await page.getByRole('button', { name: 'Find' }).focus();
+    const key = page.locator('kbd');
+    await key.waitFor();
+    const [ink, words] = await key.evaluate(element => [getComputedStyle(element).color, getComputedStyle(element.closest('ir-card')!).color, getComputedStyle(element.closest('ir-card')!.querySelector('p')!).color].slice(0, 3).filter((_, at) => at !== 1));
+    expect(ink).toBe(words);
+    await page.close();
+  });
+
+  test('calendar: the month is a heading of the rank asked for', async () => {
+    const page = await draw([{ calendar: { titlerank: 3, start: '2026-06-10', previouslabel: 'Previous month', nextlabel: 'Next month', label: 'Dates' } }]);
+    await page.getByRole('heading', { level: 3, name: 'June 2026' }).waitFor();
+    await page.getByRole('button', { name: 'Next month' }).click();
+    await page.getByRole('heading', { level: 3, name: 'July 2026' }).waitFor();
+    await page.close();
+  });
+
+  test('zoom-picture: a turned picture stays turned while larger', async () => {
+    const page = await draw([{ 'zoom-picture': { name: 'landscape', ratio: 'wide', turn: 'quarter', label: 'Plan', inlabel: 'In', outlabel: 'Out', resetlabel: 'All' } }]);
+    await page.getByRole('button', { name: 'In' }).click();
+    expect(await page.locator('ir-image img').evaluate(element => getComputedStyle(element).rotate)).toBe('90deg');
+    await page.close();
+  });
+
+  test('moment-clock: counts down to a moment and up from one', async () => {
+    const soon = new Date(Date.now() + 90_000).toISOString();
+    const ago = new Date(Date.now() - 3_605_000).toISOString();
+    const page = await draw([{ 'moment-clock': { until: soon, label: 'Ends in' } }, { 'moment-clock': { since: ago, label: 'Open for' } }]);
+    await page.waitForFunction(() => /01:2\d/.test(document.body.textContent ?? '') && /1:00:0\d/.test(document.body.textContent ?? ''));
+    const before = await page.locator('main').textContent();
+    await page.waitForTimeout(1200);
+    expect(await page.locator('main').textContent()).not.toBe(before);
+    await page.close();
+  });
+
+  test('marked-code: the picture stands in the middle of the code', async () => {
+    const page = await draw([{ 'marked-code': { value: 'https://example.com', picture: 'logo', label: 'Open the ticket' } }]);
+    const code = await rect(page, 'ir-qr-code');
+    const mark = await rect(page, 'ir-image');
+    expect(Math.abs(mark.x + mark.width / 2 - (code.x + code.width / 2))).toBeLessThan(2);
+    expect((mark.width * mark.height) / (code.width * code.height)).toBeLessThan(0.15);
+    await page.close();
+  });
+});

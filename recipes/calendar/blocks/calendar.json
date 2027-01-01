@@ -108,7 +108,11 @@
       "type": "boolean",
       "description": "The heading is a button that goes up a level, to the months, the years and the decades, and from the widest back again. A press on a cell of a level goes down one. Give the two buttons words that fit every level, such as Previous and Next."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "titlerank?": {
+      "enum": [2, 3, 4, 5, 6],
+      "description": "Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading."
+    }
   },
   "together": [
     { "if": "end", "needs": [{ "pick": "range" }, { "pick": "week" }], "why": "Only a range or a week has a last day." },
@@ -308,10 +312,29 @@
                                       "when": "@props.unit",
                                       "otherwise": [
                                         {
-                                          "date-time": {
-                                            "value": { "@local.month": "or", "else": "@props.start" },
-                                            "show": "month",
-                                            "weight": "medium"
+                                          "stack": {
+                                            "gap": 0,
+                                            "when": "@props.titlerank",
+                                            "otherwise": [
+                                              {
+                                                "date-time": {
+                                                  "value": { "@local.month": "or", "else": "@props.start" },
+                                                  "show": "month",
+                                                  "weight": "medium"
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "heading": {
+                                                  "rank": "@props.titlerank",
+                                                  "size": "body",
+                                                  "weight": "medium",
+                                                  "text": "@local.month as month",
+                                                  "when": "@local.month"
+                                                }
+                                              }
+                                            ]
                                           }
                                         }
                                       ],

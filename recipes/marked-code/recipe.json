@@ -1,0 +1,7 @@
+{
+  "name": "marked-code",
+  "matches": [],
+  "parity": null,
+  "reason": "the libraries compared draw it as settings of one code component, and no page measures this one yet",
+  "notes": ""
+}
