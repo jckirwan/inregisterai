@@ -2738,6 +2738,11 @@ input[type='range'][data-ir-disabled] {
   background: transparent;
   border-block-end: 2px solid var(--color-action);
 }
+/* A word that is one piece (`signlook: tokens`) is filled too: a light wash over it, which leaves its letters readable. */
+.ir-marks > mark[data-ir-token] {
+  background: color-mix(in srgb, var(--color-action) 14%, transparent);
+  border-radius: var(--radius-control);
+}
 
 /*
  * A field whose start wraps (0194), such as one of tags: the slot and a row in it give up their own boxes, so each tag and the

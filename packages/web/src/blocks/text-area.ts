@@ -9,7 +9,7 @@ import { Marks } from './marks.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs', 'description', 'slotplace', 'labeltone'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs', 'description', 'slotplace', 'labeltone', 'signlook'] as const;
 
   declare field: string;
   declare name: string;
@@ -91,7 +91,7 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
     if (signs !== '') {
       // The copy is placed by the box's own place, so what holds the box is what it is placed in.
       area.parentElement?.classList.add('ir:relative');
-      (this.#marks ??= new Marks(area)).draw(signs);
+      (this.#marks ??= new Marks(area)).draw(signs, this.getAttribute('signlook') === 'tokens');
     } else {
       this.#marks?.remove();
       this.#marks = undefined;

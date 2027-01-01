@@ -168,7 +168,8 @@ export const behaviour: Behaviour = {
 
     const onKey = (pressed: Event): void => {
       const event = pressed as KeyboardEvent;
-      if (field === null || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      // A field whose marked words are pieces has taken the key already.
+      if (field === null || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'Backspace' || event.key === 'Delete') {
         const piece = field.readOnly || open ? undefined : whole(event.key === 'Backspace');
         if (piece === undefined) return;

@@ -67,6 +67,7 @@ export class Marks {
       ...marked(field.value, this.#signs).map((piece, at) => {
         if (at % 2 === 0) return document.createTextNode(piece);
         const mark = document.createElement('mark');
+        if (this.#pieces) mark.dataset['irToken'] = '';
         mark.textContent = piece;
         return mark;
       }),
@@ -78,15 +79,102 @@ export class Marks {
     this.#follow();
   };
 
-  /** Draws with these signs, the copy laid over the box as it is now. */
-  draw(signs: string): void {
+  /** Whether each marked word is one piece (`signlook: tokens`). */
+  #pieces = false;
+  /** Where the word being typed starts: its letters are still deleted one by one. */
+  #typing = -1;
+
+  /** Draws with these signs, the copy laid over the box as it is now. With `pieces` each marked word is filled and is one piece. */
+  draw(signs: string, pieces = false): void {
+    if (pieces !== this.#pieces) {
+      this.#pieces = pieces;
+      this.#drawn = undefined;
+      this.#listen(pieces);
+    }
     this.#signs = signs;
     if (this.#copy.parentElement !== this.#field.parentElement) this.#field.after(this.#copy);
     this.#copy.className = `${this.#field.className} ir-marks`;
     this.#draw();
   }
 
+  #listen(on: boolean): void {
+    const change = on ? 'addEventListener' : 'removeEventListener';
+    const field = this.#field;
+    field[change]('keydown', this.#key);
+    field[change]('input', this.#typed);
+    field[change]('pointerdown', this.#stop);
+    field[change]('pointerup', this.#press);
+  }
+
+  /** The piece that holds a place: `test` says which of its two ends count. */
+  #piece(test: (start: number, end: number) => boolean): [number, number] | undefined {
+    let start = 0;
+    for (const [at, piece] of marked(this.#field.value, this.#signs).entries()) {
+      const end = start + piece.length;
+      if (at % 2 === 1 && test(start, end)) return [start, end];
+      start = end;
+    }
+    return undefined;
+  }
+
+  readonly #typed = (event: Event): void => {
+    const caret = this.#field.selectionStart;
+    const found = this.#piece((start, end) => start < caret && caret <= end);
+    if (found === undefined) this.#typing = -1;
+    else if ((event as InputEvent).inputType?.startsWith('insert') === true) this.#typing = found[0];
+    else if (found[0] !== this.#typing) this.#typing = -1;
+  };
+
+  readonly #stop = (): void => {
+    this.#typing = -1;
+  };
+
+  /** A press inside a piece takes the whole of it. */
+  readonly #press = (): void => {
+    const field = this.#field;
+    const caret = field.selectionStart;
+    if (caret !== field.selectionEnd) return;
+    const found = this.#piece((start, end) => start < caret && caret < end);
+    if (found !== undefined) field.setSelectionRange(...found);
+  };
+
+  /** Backspace, Delete and the arrows take a whole piece at a time. */
+  readonly #key = (event: KeyboardEvent): void => {
+    if (event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+    const field = this.#field;
+    const [from, to] = [field.selectionStart, field.selectionEnd];
+    if (event.key === 'Backspace' || event.key === 'Delete') {
+      if (from !== to || field.readOnly || field.getAttribute('aria-disabled') === 'true') return;
+      const back = event.key === 'Backspace';
+      const found = this.#piece((start, end) => (back ? start < from && from <= end : start <= from && from < end));
+      if (found === undefined || (back && found[0] === this.#typing)) return;
+      event.preventDefault();
+      field.setSelectionRange(...found);
+      // The browser's own delete, so Control with Z brings the piece back.
+      if (field.ownerDocument.execCommand?.('delete') !== true) {
+        field.setRangeText('', ...found, 'end');
+        field.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+      return;
+    }
+    if (event.key === 'Home' || event.key === 'End') this.#typing = -1;
+    if (event.key !== 'ArrowLeft' && event.key !== 'ArrowRight') return;
+    this.#typing = -1;
+    const forward = (event.key === 'ArrowRight') !== (getComputedStyle(field).direction === 'rtl');
+    // The end of the selection that moves: its start where it was drawn backwards.
+    const backwards = field.selectionDirection === 'backward';
+    const moving = from === to ? from : backwards ? from : to;
+    const found = this.#piece((start, end) => (forward ? start <= moving && moving < end : start < moving && moving <= end));
+    if (found === undefined) return;
+    event.preventDefault();
+    const next = forward ? found[1] : found[0];
+    if (!event.shiftKey) return field.setSelectionRange(next, next);
+    const anchor = from === to ? from : backwards ? to : from;
+    field.setSelectionRange(Math.min(anchor, next), Math.max(anchor, next), next < anchor ? 'backward' : 'forward');
+  };
+
   remove(): void {
+    this.#listen(false);
     this.#sized?.disconnect();
     this.#field.removeEventListener('input', this.#draw);
     this.#field.removeEventListener('scroll', this.#follow);
