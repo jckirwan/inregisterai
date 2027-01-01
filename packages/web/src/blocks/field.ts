@@ -36,6 +36,18 @@ export function floatingLabel(lifted: boolean, within = false): string {
   return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
 }
 
+/** A second press of a double press on a field's own label would take the focus off the field the first gave it, and pick the words. */
+export function holdLabel(label: HTMLLabelElement): void {
+  label.addEventListener('mousedown', event => {
+    if (event.detail > 1) event.preventDefault();
+  });
+}
+
+/** A field's own label in the tone `labeltone` asks for, in place of the colour it has. */
+export function tonedLabel(classes: string, tone: string): string {
+  return tone === '' ? classes : `${classes.replace(/ir:text-ir-(ink|muted)(?= |$)/g, '')} ir-tone-${tone}`.replace(/\s+/g, ' ').trim();
+}
+
 /**
  * Puts the brand's required mark at the end of a label's words, or takes it away. The span holds no text and is hidden from a
  * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
@@ -354,6 +366,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
         const server = this.querySelector<HTMLLabelElement>(':scope > label');
         for (const name of server?.getAttributeNames() ?? []) if (name !== 'class' && name !== 'for') server?.removeAttribute(name);
         this.#label = server ?? document.createElement('label');
+        holdLabel(this.#label);
       }
       for (const one of this.querySelectorAll(':scope > label')) if (one !== this.#label) one.remove();
       if (this.firstChild !== this.#label) this.prepend(this.#label);
@@ -388,7 +401,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const place = this.labelPlace();
     if (label === undefined || control === undefined || place === undefined) return;
     const lifted = place === 'raised' || focusedIn(control) === control || this.filled(control) || held(this, 'start').length > 0;
-    label.className = place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within');
+    label.className = tonedLabel(place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within'), this.scaleStep('labeltone', ''));
   }
 
   /** The real control, made once and kept in step with the shared settings. */

@@ -13,15 +13,23 @@ export const FIELDS: readonly string[] = ['text-field', 'text-area', 'number-fie
 
 const SURFACES: Readonly<Record<string, string>> = { filled: '--field-filled-surface', outlined: '--color-surface', underlined: '--color-surface', bare: '--color-surface' };
 
-/** Every field a card or a page draws, with the file it is in. */
-function* fieldsUsed(definition: Definition): Generator<{ readonly node: CompositionNode; readonly card: string; readonly file: string }> {
+/** Every use of a block in a card or a page, with the file it is in. */
+function* nodesOf(definition: Definition): Generator<{ readonly node: CompositionNode; readonly card: string; readonly file: string }> {
   for (const card of allCards(definition)) {
     const left = [...(card.composition ?? [])];
     for (let node = left.pop(); node !== undefined; node = left.pop()) {
-      // A button drawn as a field, with a field's look, is held as a field is.
-      if (node.use !== undefined && (FIELDS.includes(node.use) || (node.use === 'button' && node.props?.['look'] !== undefined))) yield { node, card: card.name, file: card.file };
+      yield { node, card: card.name, file: card.file };
       for (const [, children] of childLists(node)) left.push(...children);
     }
+  }
+}
+
+/** Every field a card or a page draws. */
+function* fieldsUsed(definition: Definition): Generator<{ readonly node: CompositionNode; readonly card: string; readonly file: string }> {
+  for (const use of nodesOf(definition)) {
+    const { node } = use;
+    // A button drawn as a field, with a field's look, is held as a field is.
+    if (node.use !== undefined && (FIELDS.includes(node.use) || (node.use === 'button' && node.props?.['look'] !== undefined))) yield use;
   }
 }
 
@@ -38,14 +46,28 @@ function given(definition: Definition, node: CompositionNode, setting: string): 
   }));
 }
 
+/**
+ * The looks a use may draw. One handed through from a composition's own setting (0235) is what the uses of that composition
+ * write there, so a composition that only can take a look asks nothing of a brand. One from any other value may be any of them.
+ */
+function looksAsked(definition: Definition, node: CompositionNode, card: string, setting: string, seen: ReadonlySet<string>): readonly unknown[] {
+  return given(definition, node, setting).flatMap(look => {
+    if (!isBind(look)) return [look];
+    const own = look.via === undefined && look.as === undefined && look.$bind.startsWith('props.') ? look.$bind.slice('props.'.length) : undefined;
+    if (own === undefined || own.includes('.')) return Object.keys(SURFACES);
+    const key = `${card}.${own}`;
+    if (seen.has(key)) return [];
+    return [...nodesOf(definition)].filter(use => use.node.use === card).flatMap(use => looksAsked(definition, use.node, use.card, own, new Set([...seen, key])));
+  });
+}
+
 /** Everything a floor asks for, without the words of why. */
 const pairOf = ({ why: _why, ...asks }: Floor): string => JSON.stringify(Object.entries(asks).sort(([a], [b]) => a.localeCompare(b)));
 
 export function fieldLookFloors(definition: Definition): readonly Floor[] {
   const asked = new Set<string>();
-  for (const { node } of fieldsUsed(definition)) {
-    // A look taken from a value may be any of them.
-    for (const one of given(definition, node, 'look').flatMap(look => (isBind(look) ? Object.keys(SURFACES) : [look]))) {
+  for (const { node, card } of fieldsUsed(definition)) {
+    for (const one of looksAsked(definition, node, card, 'look', new Set())) {
       const surface = typeof one === 'string' && Object.hasOwn(SURFACES, one) ? SURFACES[one] : undefined;
       if (surface !== undefined) asked.add(surface);
     }

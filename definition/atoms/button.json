@@ -22,6 +22,11 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "chips?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Words drawn as chips inside the button, such as the choices picked from a list of several. The label is then read and not drawn, so give it the same words. With none, the label shows."
+    },
     "leastwidth?": "scale:extent",
     "waiting?": {
       "type": "boolean",

@@ -2,7 +2,7 @@
   "name": "option",
   "level": "atom",
   "kind": "coded",
-  "purpose": "One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice.",
+  "purpose": "One choice inside a select, a list of suggestions, a listbox or a combobox. In a select or a list of suggestions it is not shown: the block that holds it draws the choice. In a listbox or a combobox it is a row: the words typed so far are drawn heavier, and a chosen one has a tick. A row may hold an icon and a second line. With blocks in content, a row a site draws itself, such as a picture beside two lines: they are only looked at, and the label and description are still what a screen reader says, what is typed is matched against and what a field is given, so say in them what the row shows. Nothing in content can be pressed. A disabled one is still reached and read, cannot be chosen, and says why in the row. A title over a group of them is a text placed first in an option-group: it is not counted as a choice.",
   "aliases": ["list-option", "disabled-option", "two-line-option"],
   "targets": { "web": "../../packages/web/src/blocks/option.ts" },
   "control": "self",
@@ -43,5 +43,7 @@
       "purpose": "Why the choice cannot be picked. Needed with disabled."
     }
   },
+  "slots": ["content"],
+  "children": "stable",
   "print": "hidden"
 }

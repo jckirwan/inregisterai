@@ -45,6 +45,8 @@ export const behaviour: Behaviour = {
     let active: Item | undefined;
     let said = '';
     let open = false;
+    /** The mentions put in here, so one is still known after the page has changed the names. */
+    const taken = new Set<string>();
 
     const shown = (): Item[] => listedIn(context).filter(item => !item.element.hidden);
 
@@ -110,11 +112,13 @@ export const behaviour: Behaviour = {
       activate(list.find(item => item.control === active?.control) ?? list[0]);
     };
 
-    const look = (): void => {
+    const look = (event?: Event): void => {
       if (field === null) return;
       const caret = field.selectionStart;
       const found = caret === null || caret !== field.selectionEnd ? undefined : tokenAt(field.value, caret, signs);
       if (found === undefined) dismissed = -1;
+      // Deleting back onto a mention, such as the space after it, does not open the list again: the next Backspace takes it whole.
+      else if (!open && (event as InputEvent | undefined)?.inputType?.startsWith('delete') === true && whole(true)?.[0] === found.start) dismissed = found.start;
       token = found === undefined || found.start === dismissed ? undefined : found;
       // Asked once for each new word, so a page can fetch the names that fit.
       const now = token === undefined ? '' : `${token.sign}${token.query}`;
@@ -142,6 +146,7 @@ export const behaviour: Behaviour = {
       const value = valueOf(item);
       close();
       said = '';
+      if (!/\s/.test(value)) taken.add(`${sign}${value}`);
       replace(start, end, `${sign}${value} `);
       context.raise('mention', { sign, value, words: choiceWords(item) });
     };
@@ -152,20 +157,19 @@ export const behaviour: Behaviour = {
       const caret = box.selectionStart;
       if (caret === null || caret !== box.selectionEnd) return undefined;
       const words = box.value;
-      for (const item of listedIn(context)) {
-        for (const sign of signs) {
-          const piece = `${sign}${valueOf(item)}`;
-          const start = back ? caret - piece.length : caret;
-          const end = start + piece.length;
-          if (start >= 0 && words.slice(start, end) === piece && (start === 0 || /\s/.test(words[start - 1] as string)) && !/[\p{L}\p{N}_]/u.test(words[end] ?? '')) return [start, end];
-        }
+      const listed = listedIn(context).flatMap(item => [...signs].map(sign => `${sign}${valueOf(item)}`));
+      for (const piece of [...listed, ...taken]) {
+        const start = back ? caret - piece.length : caret;
+        const end = start + piece.length;
+        if (start >= 0 && words.slice(start, end) === piece && (start === 0 || /\s/.test(words[start - 1] as string)) && !/[\p{L}\p{N}_]/u.test(words[end] ?? '')) return [start, end];
       }
       return undefined;
     };
 
     const onKey = (pressed: Event): void => {
       const event = pressed as KeyboardEvent;
-      if (field === null || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
+      // A field whose marked words are pieces has taken the key already.
+      if (field === null || event.defaultPrevented || event.isComposing || event.altKey || event.ctrlKey || event.metaKey) return;
       if (event.key === 'Backspace' || event.key === 'Delete') {
         const piece = field.readOnly || open ? undefined : whole(event.key === 'Backspace');
         if (piece === undefined) return;

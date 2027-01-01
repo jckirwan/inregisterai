@@ -135,10 +135,10 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0133](0133-groups-any-of-and-a-search-over-several-fields.md) | Accepted, #399, built: a list may be grouped by a field, pass any one of its tests, and be searched in several fields. Replaces one line of 0074 | State: derivations |
 | [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) | Accepted, #399: what the State layer still lacked, and the record that builds each part | State: effects and timing, constraints, API, the gateway |
 | [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md) | Accepted, #399, built: two pages may not share a route; the brands' stylesheet goes in parts; the maintainer takes out a brand or a step nothing uses; a clean-up of unused files. Replaces point 4 of 0127 | Components: page registry; State: WebSocket; UI config and brand: both registries |
-| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, not built: the registry's gateway could keep its tokens, sealed with the owner's key | State: the gateway |
 | [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
-| [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
+| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, not built: the registry's gateway could keep its tokens, sealed with the owner's key | State: the gateway |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, not built: what a site's own atom may list in `alsoMakes` | Components: atoms, the door |
+| [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
 | [0138](0138-brand-lengths-on-steps.md) | Accepted, #491, built as a warning: a brand's typed length lands on a step | UI config and brand: base UI config |
 | [0139](0139-the-base-of-words-is-the-products.md) | Accepted, #399, built: the product ships its own base of words in English, Spanish and French, and a site's own word wins | Content, language and region: words and languages, messages |
 | [0140](0140-messages-apart-from-constraints.md) | Accepted, #399, as the product does today: messages apart from constraints stay words of the page | Content, language and region: messages |
@@ -214,6 +214,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0225](0225-a-release-loads-a-behaviour-when-a-page-uses-it.md) | Proposed: a release loads a behaviour when a page uses it, and `bun run size` holds the download | Components: behaviour registry |
 | [0231](0231-a-list-a-card-takes-may-name-its-icons.md) | Proposed: a list a card takes may name its icons | The check |
 | [0232](0232-what-a-picture-or-mark-may-be-asked-for.md) | Proposed: what a picture or a mark may be asked for | Components: atoms |
+| [0234](0234-a-text-field-may-open-its-own-dialog.md) | Proposed: a text field may open its own dialog. Adds to 0053 | Components: behaviours |
+| [0235](0235-a-drawn-list-and-typed-words-take-more-of-a-fields-shape.md) | Proposed: a drawn list and typed words take more of a field's shape | Components: atoms, block registry, behaviours |
 | [0237](0237-a-typed-colour-is-a-field-with-a-behaviour.md) | Proposed: a typed colour is a field with a behaviour, and a colour area sends what it picks with a form | Components: atoms, behaviours |
 | [0238](0238-one-box-may-stand-for-the-boxes-of-a-part.md) | Proposed: one box may stand for the boxes of a part of the page | Components: behaviours |
 | [0240](0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md) | Proposed: a window that leaves the page usable is left by a press outside, a link may open a preview, and a bare bar asks what is really held | Components |

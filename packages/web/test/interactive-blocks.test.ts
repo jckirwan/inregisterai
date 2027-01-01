@@ -58,7 +58,7 @@ describe('the cards of the interactive blocks', () => {
     expect(card('popover')?.slots).toEqual(['body']);
     expect(card('menu')?.slots).toEqual(['items']);
     expect(card('tabs')?.slots).toEqual(['panels']);
-    expect(card('combobox')?.slots).toEqual(['options']);
+    expect(card('combobox')?.slots).toEqual(['options', 'start', 'end']);
     expect(card('navbar')?.slots).toEqual(['brand', 'links', 'actions']);
     expect(card('sidebar')?.slots).toEqual(['groups']);
   });

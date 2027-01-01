@@ -22,16 +22,17 @@ export interface Shape {
 const PLACES: Readonly<Record<string, RegExp>> = { '#': /[0-9]/, A: /\p{L}/u, '*': /[0-9\p{L}]/u };
 
 /**
- * A declared mask: `#` is a digit, `A` a letter, `*` either, and everything else is a mark that stands as it is. A mark is put in
+ * A declared mask: `#` is a digit, `A` a letter, `*` either, and everything else is a mark that stands as it is, as is what
+ * a pair of apostrophes holds when that is `#`, `A` or `*`, such as the `'#'` before a colour. A mark is put in
  * only once something follows it, so deleting is never stuck on one. `letters`, where given, are the only letters that `A` and
  * `*` take, in either case.
  */
 export function maskShape(mask: string, letters = ''): Shape {
-  const marks = [...mask];
-  const room = marks.filter(mark => PLACES[mark] !== undefined).length;
+  // Each place, and whether it stands as it is.
+  const marks = (mask.match(/'[#A*]'|./gu) ?? []).map(one => (one.length === 3 ? { mark: one[1]!, fits: undefined } : { mark: one, fits: PLACES[one] }));
+  const room = marks.filter(one => one.fits !== undefined).length;
   const allowed = new Set([...letters.toLocaleLowerCase()]);
-  const place = (mark: string): { test(character: string): boolean } | undefined => {
-    const fits = PLACES[mark];
+  const place = ({ mark, fits }: (typeof marks)[number]): { test(character: string): boolean } | undefined => {
     if (fits === undefined || allowed.size === 0 || mark === '#') return fits;
     return { test: character => fits.test(character) && (/[0-9]/.test(character) || allowed.has(character.toLocaleLowerCase())) };
   };
@@ -40,10 +41,10 @@ export function maskShape(mask: string, letters = ''): Shape {
     let plain = '';
     const at: number[] = [];
     let index = 0;
-    for (const mark of marks) {
-      const fits = place(mark);
+    for (const one of marks) {
+      const fits = place(one);
       if (fits === undefined) {
-        if (text[index] === mark) index += 1;
+        if (text[index] === one.mark) index += 1;
         continue;
       }
       while (index < text.length && !fits.test(text[index] as string)) index += 1;
@@ -59,10 +60,10 @@ export function maskShape(mask: string, letters = ''): Shape {
     let waiting = '';
     let index = 0;
     const ends: number[] = [];
-    for (const mark of marks) {
-      const fits = place(mark);
+    for (const one of marks) {
+      const fits = place(one);
       if (fits === undefined) {
-        waiting += mark;
+        waiting += one.mark;
         continue;
       }
       while (index < plain.length && !fits.test(plain[index] as string)) index += 1;
@@ -130,6 +131,58 @@ export function thousandsShape(locale: string, decimals?: number): Shape {
     },
     complete: plain => plain !== '-' && plain !== '.',
     ...(decimals === undefined ? {} : { settle: (plain: string) => fixed(plain, decimals) }),
+  };
+}
+
+/**
+ * A grouped number written as money in `currency`, or as a percent, with the sign where the language puts it: `$1,234.50`,
+ * `1 234,50 €`, `45 %`. The plain value is the number alone, so 45 percent is 45. Money has the currency's own decimals.
+ */
+export function signedShape(locale: string, currency: string | undefined, decimals?: number): Shape {
+  const asked: Intl.NumberFormatOptions = currency === undefined ? { style: 'unit', unit: 'percent' } : { style: 'currency', currency };
+  let format: Intl.NumberFormat;
+  try {
+    format = new Intl.NumberFormat(locale, { numberingSystem: 'latn', ...asked });
+  } catch {
+    // Not a currency code: the number alone.
+    return thousandsShape(locale, decimals);
+  }
+  const own = currency === undefined ? decimals : (decimals ?? format.resolvedOptions().maximumFractionDigits);
+  const base = thousandsShape(locale, own);
+  const parts = format.formatToParts(1);
+  const first = parts.findIndex(one => one.type === 'integer');
+  const last = parts.findLastIndex(one => one.type === 'integer' || one.type === 'decimal' || one.type === 'fraction');
+  const words = (from: number, to?: number): string => parts.slice(from, to).map(one => one.value).join('');
+  const [before, after] = [words(0, first), words(last + 1)];
+  /** The words without the sign, and how much of the sign stood before a place in them. */
+  const bare = (shown: string): [string, number] => {
+    const minus = /^[-−]/.test(shown) ? 1 : 0;
+    let [head, rest] = [shown.slice(0, minus), shown.slice(minus)];
+    const cut = before !== '' && rest.startsWith(before) ? before.length : 0;
+    rest = rest.slice(cut);
+    // A sign may hold a point of its own, so it is taken off before the digits are read.
+    for (const sign of [after, after.trim(), before.trim()]) if (sign !== '') rest = rest.split(sign).join('');
+    return [head + rest, cut];
+  };
+  const write = (plain: string): string => {
+    const written = base.write(plain);
+    if (!/[0-9]/.test(written)) return written;
+    const minus = written.startsWith('-') ? 1 : 0;
+    return `${written.slice(0, minus)}${before}${written.slice(minus)}${after}`;
+  };
+  return {
+    ...base,
+    read: shown => base.read(bare(shown)[0]),
+    write,
+    before: (shown, at) => {
+      const [kept, cut] = bare(shown);
+      return base.before(kept, Math.max(0, at - cut));
+    },
+    after: (shown, count) => {
+      const kept = base.write(base.read(bare(shown)[0]));
+      const at = base.after(kept, count);
+      return at + (/[0-9]/.test(kept) && (!kept.startsWith('-') || at > 0) ? before.length : 0);
+    },
   };
 }
 

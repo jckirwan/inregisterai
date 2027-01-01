@@ -82,7 +82,10 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls'] as const;
+  static readonly observedAttributes = ['chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls'] as const;
+
+  /** A list, so it is handed in as one and never written as an attribute. */
+  declare chips: unknown;
 
   declare label: string;
   declare controls: string;
@@ -282,6 +285,23 @@ export class IrButton extends IrBlock {
     if (mark !== '') button.classList.add(`ir-current-${mark}`);
   }
 
+  /** `chips`: the words drawn as chips in place of the label, which stays as the name a screen reader says. */
+  #chips(): HTMLElement | undefined {
+    const words: unknown = this.chips;
+    if (!Array.isArray(words) || words.length === 0) return undefined;
+    const row = document.createElement('span');
+    row.setAttribute('aria-hidden', 'true');
+    row.setAttribute('data-ir-chips', '');
+    row.className = 'ir:flex ir:min-w-0 ir:flex-1 ir:flex-wrap ir:gap-ir-1 ir:text-start';
+    for (const word of words) {
+      const chip = document.createElement('span');
+      chip.className = `${BADGE_LOOK} ir:inline-flex ir:min-h-(--tag-height) ir:items-center ir:px-ir-2`;
+      chip.textContent = String(word);
+      row.append(chip);
+    }
+    return row;
+  }
+
   #draw(): void {
     this.#pictures ??= this.#given();
     if (this.#pictures.length > 0) {
@@ -361,7 +381,8 @@ export class IrButton extends IrBlock {
     // With iconalone the icon is all that shows: the words stay, out of sight, as the button's name for a screen reader.
     const alone = icon !== undefined && this.flag('iconalone');
     // Written out even when it is empty, as a server's document does, so the button it drew is known as the same one (issue 422).
-    said.className = alone ? 'ir:sr-only' : '';
+    const chips = this.#chips();
+    said.className = alone || chips !== undefined ? 'ir:sr-only' : '';
     if (alone) control.className = `${control.className.replace(/\bir:px-ir-[34]\b/g, '')} ir:px-ir-2`.replace(/\s+/g, ' ').trim();
     // A second line stands under the words, in one column with them. Icon above puts the icon over that.
     const second = descriptionOf(this);
@@ -375,6 +396,10 @@ export class IrButton extends IrBlock {
     const place = this.choice('iconplace', ['start', 'end', 'top'] as const, 'start');
     if (icon !== undefined && place === 'top') control.classList.add('ir:flex-col');
     const label: Node[] = icon === undefined ? [column] : place === 'end' ? [column, icon] : [icon, column];
+    if (chips !== undefined) {
+      label.push(chips);
+      control.classList.add('ir:py-ir-1');
+    }
     describeBy(control, second);
     // The name is the words, fuller ones if given, and not the second line, which describes it.
     const hint = this.getAttribute('hint') ?? '';

@@ -39,6 +39,12 @@ export class IrOption extends IrBlock {
 
   #told: MutationObserver | undefined;
 
+  /** What the page drew for the row itself, in `content`. */
+  #own(): HTMLElement[] {
+    // With one slot nothing is marked: the page's blocks are the ones that are not this atom's own parts.
+    return [...this.children].filter((one): one is HTMLElement => one.localName.startsWith('ir-'));
+  }
+
   /** In a row of words and a tick, the reason has a line of its own. */
   protected override readonly reasonClasses = 'ir:basis-full!';
 
@@ -59,6 +65,9 @@ export class IrOption extends IrBlock {
       this.removeAttribute('aria-disabled');
       delete this.dataset['irDisabled'];
     }
+    this.watchChildren(() => {
+      if (this.#own().length > 0) this.#draw();
+    });
     this.#draw();
     this.raise(OPTION_CHANGED, {});
     if (this.#told === undefined && typeof MutationObserver !== 'undefined') {
@@ -119,7 +128,17 @@ export class IrOption extends IrBlock {
     }
     let words = this.#words;
     if (server === null && words.parentElement !== this) this.prepend(words);
-    const icon = this.getAttribute('icon') ?? '';
+    // A row the site draws is a picture of the words, which stay to be read and matched. Inert, so nothing in it is pressed alone.
+    const own = this.#own();
+    for (const one of own) {
+      one.inert = true;
+      one.setAttribute('aria-hidden', 'true');
+      one.classList.add('ir:order-first', 'ir:min-w-0', 'ir:flex-1');
+    }
+    const drawn = listed && own.length > 0;
+    if (drawn) words.classList.add('ir:sr-only');
+    else words.classList.remove('ir:sr-only');
+    const icon = drawn ? '' : (this.getAttribute('icon') ?? '');
     if (this.#lead !== undefined && (icon === '' || this.#lead.getAttribute('data-ir-icon') !== icon)) {
       this.#lead.remove();
       this.#lead = undefined;

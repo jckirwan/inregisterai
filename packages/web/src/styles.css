@@ -2786,6 +2786,11 @@ input[type='range'][data-ir-disabled] {
   background: transparent;
   border-block-end: 2px solid var(--color-action);
 }
+/* A word that is one piece (`signlook: tokens`) is filled too: a light wash over it, which leaves its letters readable. */
+.ir-marks > mark[data-ir-token] {
+  background: color-mix(in srgb, var(--color-action) 14%, transparent);
+  border-radius: var(--radius-control);
+}
 
 /*
  * A field whose start wraps (0194), such as one of tags: the slot and a row in it give up their own boxes, so each tag and the
@@ -2863,6 +2868,8 @@ input[type='range'][data-ir-disabled] {
 
 /* What is typed in a field that is not valid, in the danger colour too, where the field asks for it. The error's words say it. */
 input[data-ir-invalid-tone='danger'][aria-invalid='true'] {
+  /* All of the share a wrong field's words take, so the rule below says the same colour. */
+  --field-wrong-words: 100%;
   color: var(--color-danger);
 }
 
@@ -2873,6 +2880,10 @@ textarea[data-ir-rows] {
 textarea[data-ir-maxrows] {
   max-block-size: calc(var(--ir-maxrows) * 1lh + var(--ir-pad, var(--space-3)) * 2 + var(--rule-width) * 2);
   overflow-y: auto;
+}
+/* With a most and no count of lines it keeps the brand's least height, up to that most. */
+textarea[data-ir-maxrows]:not([data-ir-rows]) {
+  min-block-size: min(var(--text-area-min), calc(var(--ir-maxrows) * 1lh + var(--ir-pad, var(--space-3)) * 2 + var(--rule-width) * 2));
 }
 
 /* A field whose own button clears it shows no second cross of the browser's. Its button may wait for the pointer or focus. */
@@ -2912,6 +2923,25 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 :is(select[aria-invalid='true'] ~ [data-ir-icon], input[aria-invalid='true'] ~ [data-ir-icon], button[aria-invalid='true'] > [data-ir-icon].ir\:ir-motion-turn):not([class*='ir-icontone-']) {
   color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), currentColor);
 }
+/* A row with the `field` look is one field's box: its first part takes the room, and the buttons inside have no edge of their own. */
+[look='field'] {
+  align-items: center;
+  padding-inline-end: var(--space-2);
+  > * > button,
+  > * > * > button {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+  }
+  > :first-child {
+    flex: 1 1 0;
+    min-inline-size: 0;
+  }
+  &:has([aria-invalid='true']) {
+    border-color: var(--color-danger);
+  }
+}
+
 /* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). */
 :is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
 [data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {

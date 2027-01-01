@@ -7,6 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
+    "labeltone?": "scale:tone",
     "face?": "scale:face",
     "labelplace?": {
       "enum": ["above", "inside", "raised", "within"],
@@ -67,14 +68,20 @@
       "type": "string",
       "description": "Words that start with one of these characters are underlined as they are typed, such as \"@#\" for names and tags. The field stays plain text. Pair it with the mentions behaviour."
     },
+    "signlook?": {
+      "enum": ["tokens"],
+      "description": "With tokens, each word that starts with one of the signs is filled and is one piece: once it has been left, Backspace and Delete take all of it, the arrows pass over it whole, and a press on it selects it. The word being typed is still deleted a letter at a time."
+    },
     "slotplace?": {
       "enum": ["beside", "around"],
       "description": "Where start and end stand in the frame. Beside, the default, is at the two sides of what is typed. Around puts start over it and end under it, such as a count of characters or a row of buttons."
     }
   },
   "together": [
+    { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "format", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "signlook", "needs": "signs", "why": "The signs say which words are pieces." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",

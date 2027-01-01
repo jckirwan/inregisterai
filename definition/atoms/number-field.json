@@ -7,6 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/number-field.ts" },
   "control": "input",
   "props": {
+    "labeltone?": "scale:tone",
     "labelplace?": {
       "enum": ["above", "inside", "raised", "within"],
       "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
@@ -44,6 +45,7 @@
     }
   },
   "together": [
+    { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",

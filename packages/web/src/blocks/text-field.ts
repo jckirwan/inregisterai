@@ -1,10 +1,10 @@
 import { SECRET_MARK } from '../contract/controls.ts';
 import { nextId } from './ids.ts';
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_CLASSES, FieldBox, PLACES, describeField, fieldLook, held, floatingLabel, labelId, markRequired, reaches, typedFace, wireControl } from './field.ts';
+import { FIELD_CLASSES, FieldBox, PLACES, describeField, fieldLook, held, floatingLabel, holdLabel, labelId, markRequired, reaches, tonedLabel, typedFace, wireControl } from './field.ts';
 import { drawIcon, stepIcon } from './icons.ts';
 import { dateShape } from './read-date.ts';
-import { maskShape, plainOf, sendPlain, shaped, stepped, thousandsShape, type Shape } from './mask.ts';
+import { maskShape, plainOf, sendPlain, shaped, signedShape, stepped, thousandsShape, type Shape } from './mask.ts';
 import { suggestionsId } from './options.ts';
 import { focusedIn, rootOf } from './root.ts';
 
@@ -97,7 +97,7 @@ const KIND_HINTS: Readonly<Record<Kind, { readonly mode?: string; readonly autoc
  * With no label the field is not drawn at all, so there is never an unlabelled input.
  */
 export class IrTextField extends IrBlock {
-  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max', 'description', 'characters', 'endlook', 'iconsize', 'icontone', 'round'] as const;
+  static readonly observedAttributes = ['label', 'placeholder', 'value', 'name', 'kind', 'autocomplete', 'field', 'suggestions', 'minlength', 'maxlength', 'digits', 'invalid', 'required', 'expands', 'density', 'disabled', 'reason', 'readonly', 'tap', 'maxwidth', 'labelplace', 'paddingblock', 'labelsize', 'labelweight', 'labelleading', 'gap', 'size', 'tracking', 'face', 'labelunseen', 'look', 'fullwidth', 'boxes', 'mask', 'format', 'letters', 'maskletters', 'boxgroup', 'joined', 'boxgap', 'boxwidth', 'invalidtone', 'controlsize', 'currency', 'dateshows', 'datedisplay', 'wraps', 'restore', 'decimals', 'step', 'min', 'max', 'description', 'characters', 'endlook', 'iconsize', 'icontone', 'round', 'labeltone'] as const;
 
   declare label: string;
   declare name: string;
@@ -187,10 +187,15 @@ export class IrTextField extends IrBlock {
     return Number.isFinite(value) ? value : undefined;
   }
 
+  /** Whether the format is a number: grouped alone, money or a percent. */
+  #counted(): boolean {
+    return ['thousands', 'money', 'percent'].includes(this.getAttribute('format') ?? '');
+  }
+
   /** A number that steps is a spin button, and says what it is at and its ends. */
   #spin(): void {
     const input = this.#input;
-    const on = this.#shape !== undefined && this.getAttribute('format') === 'thousands' && (this.#number('step') ?? 0) > 0;
+    const on = this.#shape !== undefined && this.#counted() && (this.#number('step') ?? 0) > 0;
     if (input === undefined || (!on && !this.#spins)) return;
     this.#spins = on;
     const plain = plainOf(input);
@@ -235,8 +240,10 @@ export class IrTextField extends IrBlock {
     const format = mask === '' ? (this.getAttribute('format') ?? '') : '';
     const shows = this.getAttribute('dateshows') ?? '';
     const display = this.getAttribute('datedisplay') ?? '';
-    const named = format === 'thousands' ? thousandsShape : format === 'date' ? (locale: string, _decimals?: number) => dateShape(locale, shows, display) : undefined;
-    const by = mask !== '' ? `mask ${mask} ${letters}` : named !== undefined ? `${format} ${this.locale()} ${shows} ${display} ${decimals ?? ''}` : '';
+    const currency = format === 'money' ? (this.getAttribute('currency') ?? '') : undefined;
+    const signed = format === 'money' || format === 'percent';
+    const named = format === 'thousands' ? thousandsShape : signed ? (locale: string, places?: number) => signedShape(locale, currency, places) : format === 'date' ? (locale: string, _decimals?: number) => dateShape(locale, shows, display) : undefined;
+    const by = mask !== '' ? `mask ${mask} ${letters}` : named !== undefined ? `${format} ${this.locale()} ${shows} ${display} ${decimals ?? ''} ${currency ?? ''}` : '';
     if (by === this.#shapedBy) return;
     const plain = plainOf(input);
     this.#shapedBy = by;
@@ -313,6 +320,8 @@ export class IrTextField extends IrBlock {
     const joined = this.flag('joined');
     const step = this.scaleStep('boxgap', '');
     const gap = joined ? '0px' : step === '' ? '' : `var(--space-${step})`;
+    // The class is important, so it would beat a gap set below.
+    code.classList.toggle('ir:gap-ir-2', gap === '');
     if (gap === '') {
       code.style.removeProperty('--ir-gap');
       code.style.removeProperty('gap');
@@ -326,8 +335,9 @@ export class IrTextField extends IrBlock {
     const space = 'var(--ir-gap, var(--space-2))';
     if (wide === '') code.style.setProperty('width', `calc(${count} * (var(--field-height) + ${space}) - ${space})`);
     else {
-      code.style.removeProperty('width');
+      // The class only names the step's length; the width reads it.
       code.classList.add(...wide.split(' '));
+      code.style.setProperty('width', 'var(--ir-box-width)');
     }
     input.style.setProperty('--ir-pitch', `calc((100cqi + ${space}) / ${count})`);
     // Off, each box has the dashed edge every disabled control has, in the colour the stylesheet gives it there.
@@ -384,7 +394,7 @@ export class IrTextField extends IrBlock {
     const input = this.#input;
     if (label === undefined || input === undefined || !this.#floating) return;
     const lifted = this.getAttribute('labelplace') === 'raised' || focusedIn(input) === input || input.value !== '' || held(this, 'start').length > 0;
-    label.className = `${floatingLabel(lifted, this.getAttribute('labelplace') === 'within')} ${this.looks(['tracking'])}`;
+    label.className = `${tonedLabel(floatingLabel(lifted, this.getAttribute('labelplace') === 'within'), this.scaleStep('labeltone', ''))} ${this.looks(['tracking'])}`;
   }
 
   /**
@@ -448,6 +458,7 @@ export class IrTextField extends IrBlock {
     if (this.#label === undefined || this.#input === undefined) {
       this.#own = nextId('ir-text-field');
       const label = document.createElement('label');
+      holdLabel(label);
       label.className = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
       const input = document.createElement('input');
       input.className = FIELD_CLASSES;
@@ -547,6 +558,7 @@ export class IrTextField extends IrBlock {
     typedFace(this.#input, this.scaleStep('face', ''));
     const own = ['size', 'weight', 'leading'].map(name => (this.scaleStep(`label${name}`, '') === '' ? '' : `ir-${name}-${this.scaleStep(`label${name}`, '')}`));
     this.#label.className = `ir:font-ir-body ${own[0] === '' ? 'ir:text-ir-size-small' : ''} ${own[1] === '' ? 'ir:font-medium' : ''} ir:text-ir-ink ${own.join(' ')} ${this.looks(['tracking'])}`.replace(/\s+/g, ' ').trim();
+    this.#label.className = tonedLabel(this.#label.className, this.scaleStep('labeltone', ''));
     if (unseen) this.#label.className = 'ir:sr-only';
     this.#floating = inside && !unseen;
     this.pass(this.#input, 'list', suggestionsId(this.getAttribute('suggestions')));
@@ -598,8 +610,8 @@ export class IrTextField extends IrBlock {
     const digits = this.flag('digits');
     // A mask of digits alone shows number keys, and shaped digits read from left to right in every language.
     const mask = this.getAttribute('mask') ?? '';
-    const numbers = digits || (mask !== '' && /^[^A*]*#[^A*]*$/.test(mask));
-    this.pass(this.#input, 'inputmode', numbers ? 'numeric' : this.getAttribute('format') === 'thousands' && mask === '' ? 'decimal' : hints.mode);
+    const numbers = digits || (mask !== '' && /^[^A*]*#[^A*]*$/.test(mask.replace(/'[#A*]'/g, '')));
+    this.pass(this.#input, 'inputmode', numbers ? 'numeric' : this.#counted() && mask === '' ? 'decimal' : hints.mode);
     this.pass(this.#input, 'dir', this.#shape === undefined || this.#shape.later === true ? null : 'ltr');
     this.pass(this.#input, 'pattern', digits ? '[0-9]*' : this.flag('letters') ? '[\\p{L}0-9]*' : null);
     this.pass(this.#input, 'minlength', this.count('minlength'));

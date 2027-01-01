@@ -2,7 +2,7 @@
   "name": "search-select",
   "level": "block",
   "kind": "composition",
-  "purpose": "Pick one option from a long fixed list by searching it: a button shows the chosen words and opens a panel with a search field over the list. Only what is in the list can be picked. The arrow keys move through the list from the search field, Enter takes the choice and Escape closes the panel. It raises change with the value. It is made of a text, a button, a card, a text field and a stack with the options look, with the disclose, anchor-position, dismiss, focus-restore, filter and active-descendant behaviours.",
+  "purpose": "Pick one option from a long fixed list by searching it: a button shows the chosen words and opens a panel with a search field over the list. Only what is in the list can be picked. It may stand in the start of a text field, with labelunseen, as a search box inside a list at the field's edge. The arrow keys move through the list from the search field, Enter takes the choice and Escape closes the panel. It raises change with the value. It is made of a text, a button, a card, a text field and a stack with the options look, with the disclose, anchor-position, dismiss, focus-restore, filter and active-descendant behaviours.",
   "aliases": ["searchable-listbox", "country-picker", "combobox-button"],
   "props": {
     "name": { "type": "string", "description": "The name the typed search words are held under." },
@@ -10,7 +10,11 @@
       "type": "string",
       "description": "The value of the option picked from the start: the button says its words, the list opens at it, and the search field stays empty."
     },
-    "disabled?": { "type": "boolean", "description": "The button cannot be pressed, and says why in its reason." }
+    "disabled?": { "type": "boolean", "description": "The button cannot be pressed, and says why in its reason." },
+    "labelunseen?": {
+      "type": "boolean",
+      "description": "The name is not drawn, so the button stands alone, such as a country list in the start of a phone field. A screen reader still hears the name, with the chosen words."
+    }
   },
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "The name of the field, shown above the button." },
@@ -33,7 +37,7 @@
       "stack": {
         "gap": 1,
         "children": [
-          { "text": { "size": "small", "weight": "medium", "text": "@text.label" } },
+          { "text": { "size": "small", "weight": "medium", "unseen": "@props.labelunseen", "text": "@text.label" } },
           {
             "button": {
               "emphasis": "secondary",
@@ -42,6 +46,12 @@
               "disabled": "@props.disabled",
               "reason": "@text.reason",
               "label": { "@local.words": "or", "else": "@text.placeholder" },
+              "spokenlabel": {
+                "@props.labelunseen": "match",
+                "to": true,
+                "then": { "@text.label": "join", "with": { "@local.words": "or", "else": "@text.placeholder" } },
+                "else": null
+              },
               "handle": "trigger",
               "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],
               "on expand": { "set": { "local.open": "@event.open" } }
