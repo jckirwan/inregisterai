@@ -23,7 +23,7 @@ const CHOICES = ':scope > ir-option, :scope > ir-option-group > ir-option';
  * It draws the browser's own `<select>`, with a real `<option>` for each `option` block it was given.
  */
 export class IrSelect extends IrField<HTMLSelectElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'density', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'label', 'labelplace', 'look', 'fullwidth', 'size', 'arrowicon', 'multiple', 'chosen', 'rows', 'iconsize', 'icontone', 'controlsize', 'description', 'endlook', 'labeltone'] as const;
 
   declare field: string;
   declare name: string;

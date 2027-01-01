@@ -22,6 +22,9 @@ const PACES: Readonly<Record<string, readonly [string, number]>> = { quick: ['mo
  * or above that screen step and folded under it. After that it follows `open`, which the person changes with the button. With
  * `escape`, Escape in the open part or on the button asks to fold it and puts focus back on the button.
  *
+ * On a text field it makes the field a combobox that opens a dialog: a press in it or the Down arrow opens the part, Alt with
+ * the Down arrow keeps focus in the field, and focus leaving both folds it (0234).
+ *
  * With `hover`, a mouse that rests on the button also opens it, and with `onfocus`, keyboard focus does; neither takes focus in.
  * A press still opens and closes it, so nothing is reached only by pointing. What opened it that way goes again when the mouse
  * has left the button and the part for the brand's `--tip-wait` and focus is not in them, or at Escape (WCAG 1.4.13). `from`
@@ -40,6 +43,8 @@ export const behaviour: Behaviour = {
     /** Opened by a resting pointer or by focus, and not by a press. What it opens takes no focus and holds no page. */
     let rested = false;
     let pressedByPointer = false;
+    /** The control when it is a typed field: it opens the part itself, as a combobox with a dialog does. */
+    let typed: HTMLInputElement | null = null;
     let hover = false;
     let onfocus = false;
     let from: HTMLElement | null = null;
@@ -102,6 +107,37 @@ export const behaviour: Behaviour = {
       context.raise('expand', { open: true });
     };
     let leaving: Animation | undefined;
+    const ask = (next: boolean): void => {
+      const field = typed!;
+      if (next !== open && !field.matches(':disabled, [aria-disabled="true"], [readonly]')) context.raise('expand', { open: next });
+    };
+    // A press on the field opens and never closes: the next press is to place the caret.
+    const onFieldPress = (event: Event): void => {
+      if (event.target === typed) ask(true);
+    };
+    const inPart = (): void => panel?.querySelector<HTMLElement>('[tabindex="0"], button:not([tabindex="-1"]), input, select, textarea, a[href]')?.focus();
+    const onFieldKey = (event: KeyboardEvent): void => {
+      if (event.target !== typed || event.key !== 'ArrowDown' || event.defaultPrevented || event.isComposing || event.ctrlKey || event.metaKey || event.shiftKey) return;
+      event.preventDefault();
+      // The Down arrow goes into the part; with Alt the field keeps focus as the part opens.
+      if (open) inPart();
+      else {
+        ask(true);
+        if (!event.altKey) setTimeout(inPart, 0);
+      }
+    };
+    // Focus that leaves the field and its part folds it, so it never covers what a keyboard goes to next.
+    const onFieldLeave = (event: FocusEvent): void => {
+      const to = event.relatedTarget;
+      if (!open || !(to instanceof Node) || element.contains(to) || panel?.contains(to) === true) return;
+      context.raise('expand', { open: false });
+    };
+    let bound: HTMLElement | null = null;
+    const bind = (on: boolean): void => {
+      element[on ? 'addEventListener' : 'removeEventListener']('click', onFieldPress);
+      element[on ? 'addEventListener' : 'removeEventListener']('keydown', onFieldKey as EventListener);
+      for (const part of [element, bound]) part?.[on ? 'addEventListener' : 'removeEventListener']('focusout', onFieldLeave as EventListener);
+    };
     const onPress = (event: Event): void => {
       if (event.target !== element) return;
       still();
@@ -137,6 +173,13 @@ export const behaviour: Behaviour = {
         escape = truth(reads['escape']);
         const control = context.control();
         panel = partAt(element, reads['panel']);
+        const field = control instanceof HTMLInputElement ? control : null;
+        if (field !== typed || panel !== bound) {
+          if (typed !== null) bind(false);
+          typed = field;
+          bound = panel;
+          if (typed !== null) bind(true);
+        }
         const soft = truth(reads['hover']);
         onfocus = truth(reads['onfocus']);
         const next = soft ? panel : null;
@@ -164,6 +207,15 @@ export const behaviour: Behaviour = {
         if (!open && was) {
           still();
           rest(false);
+        }
+        if (field !== null) {
+          setAttr(field, 'role', 'combobox');
+          setAttr(field, 'aria-haspopup', 'dialog');
+          // A part with no role of its own is the dialog the field says it opens, named as the field is.
+          if (panel !== null && !panel.hasAttribute('role')) {
+            panel.setAttribute('role', 'dialog');
+            if (!panel.hasAttribute('aria-label') && !panel.hasAttribute('aria-labelledby')) panel.setAttribute('aria-label', field.labels?.[0]?.textContent?.trim() || '');
+          }
         }
         setAttr(control, 'aria-expanded', String(open));
         setAttr(control, 'aria-controls', panel?.id);
@@ -219,6 +271,8 @@ export const behaviour: Behaviour = {
       detach() {
         still();
         rest(false);
+        if (typed !== null) bind(false);
+        typed = null;
         hear(element, false);
         hear(hovered, false);
         element.removeEventListener('pointerdown', onDown);

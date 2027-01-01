@@ -32,6 +32,7 @@
     "label": "The label and the input of a field are made once together and kept (0053), so a behaviour can write to both. The field-label atom is a separate element that is drawn again."
   },
   "props": {
+    "labeltone?": "scale:tone",
     "controlsize?": "scale:controlsize",
     "round?": "scale:radius",
     "name": "string",
@@ -193,6 +194,7 @@
     "icontone?": "scale:tone"
   },
   "together": [
+    { "if": "labeltone", "refuses": "labelunseen", "why": "A label that is not drawn has no colour." },
     { "if": "controlsize", "refuses": "tap", "why": "A control size sets the height and the words together." },
     { "if": "controlsize", "refuses": "density", "why": "A control size sets the height and the words together." },
     { "if": "controlsize", "refuses": "size", "why": "A control size sets the height and the words together." },

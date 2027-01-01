@@ -10,6 +10,7 @@
     "option": "A select reads the choices from the option atoms but draws them as native <option> elements, since a browser draws the list of a native select from those."
   },
   "props": {
+    "labeltone?": "scale:tone",
     "field": {
       "type": "string",
       "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
@@ -64,6 +65,7 @@
     }
   },
   "together": [
+    { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "chosen", "needs": "multiple", "why": "One choice is given as value." },
     { "if": "rows", "needs": "multiple", "why": "A list that drops down shows as many as fit." },
     { "if": "multiple", "refuses": "value", "why": "Several choices are given as chosen." },

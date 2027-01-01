@@ -30,7 +30,7 @@
     "disabled": { "type": "boolean", "description": "The list stands but nothing in it can be chosen. It is still reached and read, with its reason. For a list behind a button, disable the button." },
     "reason": { "type": "string", "description": "Why the list cannot be used, shown under it and read with it." }
   },
-  "raises": { "choose": { "value": "string", "words": "string", "values": ["string"] }, "named": { "words": "string" } },
+  "raises": { "choose": { "value": "string", "words": "string", "list": ["string"], "values": ["string"] }, "named": { "words": "string", "list": ["string"] } },
   "aria": {
     "control": ["role", "aria-labelledby", "aria-multiselectable", "aria-orientation", "aria-disabled", "aria-describedby", "aria-invalid", "aria-required"],
     "items": ["role", "aria-selected", "hidden"],

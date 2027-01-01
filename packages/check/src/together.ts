@@ -236,7 +236,18 @@ export function handedOnProblems(
       if (block === undefined || rulesOf(block).length === 0) continue;
       const own: Readonly<Record<string, unknown>> = part.props ?? {};
       const handed = new Map<string, string>();
-      const filled = Object.entries(own).map(([name, value]): [string, unknown] => {
+      // A match on a setting this use writes out, or leaves out, has one answer here, so only that answer is read.
+      const answered = (value: unknown): unknown => {
+        if (!isBind(value) || value.via !== 'match' || !value.$bind.startsWith('props.') || node.props?.['variant'] !== undefined) return value;
+        const setting = value.$bind.slice('props.'.length);
+        const given = ownValue(node.props, setting);
+        const to = value.args?.['to'];
+        if (isBind(given) || (typeof to === 'object' && !Array.isArray(to))) return value;
+        const same = given !== undefined && (Array.isArray(to) ? to : [to]).map(String).includes(String(given));
+        return answered(value.args?.[same ? 'then' : 'else']) ?? undefined;
+      };
+      const filled = Object.entries(own).map(([name, written]): [string, unknown] => {
+        const value = answered(written);
         if (!isBind(value) || value.via !== undefined || value.as !== undefined || !value.$bind.startsWith('props.')) return [name, value];
         const setting = value.$bind.slice('props.'.length);
         const given = ownValue(node.props, setting);

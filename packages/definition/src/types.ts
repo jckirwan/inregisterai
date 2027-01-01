@@ -587,7 +587,8 @@ export interface BehaviourRead {
  * what is in them (#229). Any other place is a read of type `handle` or
  * `parts`: the part it points at. Fixed by the product.
  */
-export const BEHAVIOUR_PLACES = ['element', 'control', 'items', 'outside', 'cells'] as const;
+// `typed` is the control when it is a typed field, which a behaviour dresses otherwise than a button.
+export const BEHAVIOUR_PLACES = ['element', 'control', 'typed', 'items', 'outside', 'cells'] as const;
 
 /** A WCAG 2.2 success criterion a behaviour meets, how it meets it, and any alternative it needs beside it. */
 export interface BehaviourCriterion {

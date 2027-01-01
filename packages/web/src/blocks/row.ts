@@ -46,7 +46,7 @@ const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start:
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar', 'joined'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar', 'joined', 'field'] as const;
 
 /** The looks that draw a set of tabs. */
 const TABBED: readonly string[] = ['tabs', 'pills', 'track', 'cards', 'outline'];
@@ -73,6 +73,8 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   track: '',
   cards: '',
   outline: '',
+  // One field's edge round what is in it; the stylesheet takes the edges of the buttons inside.
+  field: 'ir:ir-frame-field ir:min-h-ir-field ir:rounded-ir-control ir:bg-ir-field-surface',
   bar: BAR,
   joined: '',
 };

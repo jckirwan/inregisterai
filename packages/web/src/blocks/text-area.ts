@@ -9,7 +9,7 @@ import { Marks } from './marks.ts';
  * It grows with what is typed where the browser can do that itself. Elsewhere it can be dragged taller.
  */
 export class IrTextArea extends IrField<HTMLTextAreaElement> {
-  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs', 'description', 'slotplace'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'required', 'disabled', 'reason', 'tap', 'maxwidth', 'placeholder', 'look', 'fullwidth', 'size', 'label', 'labelplace', 'rows', 'maxrows', 'resize', 'paddingblock', 'readonly', 'minlength', 'maxlength', 'format', 'invalid', 'face', 'signs', 'description', 'slotplace', 'labeltone'] as const;
 
   declare field: string;
   declare name: string;
@@ -61,13 +61,14 @@ export class IrTextArea extends IrField<HTMLTextAreaElement> {
     const room = this.scaleStep('paddingblock', '');
     const resize = this.choice('resize', ['', 'none', 'vertical'] as const, '');
     // With rows it is as tall as its lines; without, at least the brand's height.
-    const least = rows === undefined ? 'ir:min-h-ir-area' : '';
+    const least = rows === undefined && most === undefined ? 'ir:min-h-ir-area' : '';
     const handle = resize === 'none' ? 'ir:resize-none' : resize === 'vertical' ? 'ir:resize-y' : 'ir:resize-y ir:supports-[field-sizing:content]:resize-none';
     area.className = `${base.replace(' ir:min-h-ir-field', '')} ir:block ${least} ${handle} ${room === '' ? 'ir:py-ir-3' : `ir-paddingblock-${room}`} ir:[field-sizing:content]`.replace(/\s+/g, ' ');
     // The lines are counted by the stylesheet (`data-ir-rows`, `data-ir-maxrows`); `rows` is for a browser that does not grow it.
     this.pass(area, 'rows', rows);
-    this.pass(area, 'data-ir-rows', rows === undefined ? null : '');
-    this.pass(area, 'data-ir-maxrows', most === undefined ? null : '');
+    // Not `pass`, which takes an empty attribute off.
+    area.toggleAttribute('data-ir-rows', rows !== undefined);
+    area.toggleAttribute('data-ir-maxrows', most !== undefined);
     for (const [name, count] of [['--ir-rows', rows], ['--ir-maxrows', most]] as const) {
       if (count === undefined) area.style.removeProperty(name);
       else area.style.setProperty(name, String(count));

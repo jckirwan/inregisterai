@@ -60,8 +60,9 @@ export const behaviour: Behaviour = {
     const optionsNow = (): Item[] => placedIn(context).filter(item => !SAYS_ONLY.test(item.control.localName));
     const itemOf = (target: EventTarget | null): Item | undefined => optionsNow().find(item => target instanceof Node && item.element.contains(target));
     /** The words of the chosen options, in the list's order, joined as the page's language joins a list. */
+    const each = (): string[] => optionsNow().filter(item => chosenNow.includes(valueOf(item))).map(wordsOf);
     const joined = (): string => {
-      const all = optionsNow().filter(item => chosenNow.includes(valueOf(item))).map(wordsOf);
+      const all = each();
       if (all.length < 2) return all[0] ?? '';
       const language = element.closest('[lang]')?.getAttribute('lang') || undefined;
       return new Intl.ListFormat(language, { style: 'narrow', type: 'conjunction' }).format(all);
@@ -74,7 +75,7 @@ export const behaviour: Behaviour = {
       const picked = multiple ? flipped(chosenNow, value) : [value];
       chosenNow = picked;
       draw(last);
-      const run = context.raise('choose', { value, words: multiple ? joined() : wordsOf(item), values: [...picked] });
+      const run = context.raise('choose', { value, words: multiple ? joined() : wordsOf(item), list: multiple ? each() : [wordsOf(item)], values: [...picked] });
       if (run === undefined) return;
       out += 1;
       void run.then(done => {
@@ -171,7 +172,7 @@ export const behaviour: Behaviour = {
       const words = any ? joined() : '';
       if (words !== named) {
         named = words;
-        context.raise('named', { words });
+        context.raise('named', { words, list: any ? each() : [] });
       }
     };
     let drawn = false;

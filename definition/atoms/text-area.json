@@ -7,6 +7,7 @@
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
+    "labeltone?": "scale:tone",
     "face?": "scale:face",
     "labelplace?": {
       "enum": ["above", "inside", "raised", "within"],
@@ -73,6 +74,7 @@
     }
   },
   "together": [
+    { "if": "labeltone", "needs": "label", "why": "It colours the field's own label, so there must be one." },
     { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "format", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },

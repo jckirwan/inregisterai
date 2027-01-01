@@ -415,7 +415,7 @@ function isShortcut(keys: string): boolean {
 function checkFit(visit: Visit, atom: BlockCard, use: BehaviourUse, behaviour: BehaviourCard, here: string, out: Problem[]): void {
   const { card, node, scope } = visit;
   const given = use.with ?? {};
-  if (behaviour.attachesTo !== undefined && !behaviour.attachesTo.includes(atom.control ?? '')) {
+  if (behaviour.attachesTo !== undefined && ![atom.control ?? '', atom.name].some(kind => behaviour.attachesTo!.includes(kind))) {
     out.push(error('IR151', `"${behaviour.name}" sits on a control of the kind ${quoteList(behaviour.attachesTo)}, but "${atom.name}" in "${card.name}" draws a ${atom.control ?? 'control of no kind'}.`, here, `Put "${behaviour.name}" on an atom whose control is ${quoteList(behaviour.attachesTo)}, such as a button.`));
   }
   if (behaviour.items === true && (atom.slots ?? []).length === 0) {
