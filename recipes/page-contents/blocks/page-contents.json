@@ -2,21 +2,17 @@
   "name": "page-contents",
   "level": "block",
   "kind": "composition",
-  "purpose": "The parts of a long page as a list of links, such as beside an article or a guide. The link of the part being read is marked as the page scrolls. Give it the page's content in its content slot and it lists the headings there, beside them, or give each entry the anchor of its region, written as \"#name\", and its words.",
+  "purpose": "The parts of a long page as a list of links, such as beside an article or a guide. The link of the part being read is marked as the page scrolls. Give each entry the anchor of its region, written as \"#name\", and its words.",
   "aliases": ["table-of-contents", "on-this-page", "scroll-spy", "toc"],
   "props": {
-    "entries?": {
+    "entries": {
       "type": "array",
       "items": {
         "type": "object",
         "properties": { "to": { "type": "string" }, "label": { "type": "string" } },
         "required": ["to", "label"]
       },
-      "description": "The parts, in page order: the anchor of each region as \"#name\", and its words. Left out, the headings in the content slot."
-    },
-    "deepest?": {
-      "type": "number",
-      "description": "The deepest heading rank listed from the content slot. The default is 3."
+      "description": "The parts, in page order: the anchor of each region as \"#name\", and its words."
     },
     "line?": {
       "enum": ["top", "third", "middle"],
@@ -37,7 +33,6 @@
         "kind": "navigation",
         "look": "side",
         "label": "@text.label",
-        "when": { "@slots.content": "not" },
         "children": [
           {
             "stack": {
@@ -45,69 +40,13 @@
               "behaviours": [{ "mark-in-view": { "line": "@props.line" } }],
               "children": [
                 {
-                  "link": {
-                    "to": "@one.to",
-                    "label": "@one.label",
-                    "each": { "@props.entries": "or", "else": "@local.headings" },
-                    "as": "one",
-                    "key": "@one.to"
-                  }
+                  "link": { "to": "@one.to", "label": "@one.label", "each": "@props.entries as one", "key": "@one.to" }
                 }
               ]
             }
           }
         ]
       }
-    },
-    {
-      "columns": {
-        "proportions": "side:rest",
-        "stick": "first",
-        "when": "@slots.content",
-        "children": [
-          {
-            "region": {
-              "kind": "navigation",
-              "look": "side",
-              "label": "@text.label",
-              "children": [
-                {
-                  "stack": {
-                    "gap": 0,
-                    "behaviours": [{ "mark-in-view": { "line": "@props.line" } }],
-                    "children": [
-                      {
-                        "link": {
-                          "to": "@one.to",
-                          "label": "@one.label",
-                          "each": { "@props.entries": "or", "else": "@local.headings" },
-                          "as": "one",
-                          "key": "@one.to"
-                        }
-                      }
-                    ]
-                  }
-                }
-              ]
-            }
-          },
-          {
-            "stack": {
-              "behaviours": [{ "list-headings": { "deepest": "@props.deepest" } }],
-              "on headings": { "set": { "local.headings": "@event.entries" } },
-              "children": [{ "outlet": "content" }]
-            }
-          }
-        ]
-      }
     }
-  ],
-  "slots": ["content"],
-  "local": {
-    "headings": {
-      "shape": [{ "to": "string", "label": "string", "rank?": "number" }],
-      "start": [],
-      "purpose": "The headings found in the content slot."
-    }
-  }
+  ]
 }
