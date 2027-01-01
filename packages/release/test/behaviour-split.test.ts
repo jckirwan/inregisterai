@@ -100,10 +100,53 @@ describe("the release's behaviours (0225)", () => {
     expect(said.asked.filter(path => path.startsWith('/behaviours/'))).toEqual(['/behaviours/disclose.js']);
   }, 60_000);
 
-  test('the whole release still registers every one', async () => {
+  test('index.js holds the behaviours a typical page uses, and loads any other a page names (0282)', async () => {
+    const common = (JSON.parse(readFileSync(join(ROOT, 'tools', 'size', 'page.json'), 'utf8')) as { behaviours: string[] }).behaviours;
     const said = await drawn(['/index.js']);
-    expect(said.registered.sort()).toEqual(cards);
+    expect(said.registered.sort()).toEqual([...common].sort());
     expect(said.atOnce).toBe('false');
+  }, 60_000);
+
+  test('a press made before its behaviour has arrived is made again once it has (0281)', async () => {
+    const definition = JSON.parse(readFileSync(join(ROOT, 'generated', 'web', 'definition.json'), 'utf8')) as { entries: Record<string, unknown> };
+    definition.entries['split-page'] = PAGE;
+    let arrive = (): void => {};
+    const held = new Promise<void>(done => void (arrive = done));
+    const server = Bun.serve({
+      port: 0,
+      async fetch(request) {
+        const path = new URL(request.url).pathname;
+        if (path === '/') return new Response('<!doctype html><html lang="en"><body><div id="t"></div></body></html>', { headers: { 'content-type': 'text/html' } });
+        if (path === '/definition.json') return Response.json(definition);
+        if (path.startsWith('/behaviours/')) await held;
+        return new Response(Bun.file(join(web, path)), { headers: { 'content-type': 'text/javascript' } });
+      },
+    });
+    const browser = await chromium.launch();
+    try {
+      const page = await browser.newPage();
+      await page.goto(`http://localhost:${server.port}/`);
+      await page.evaluate(async () => {
+        const ir = await import('/core.js' as string);
+        await import('/blocks/button.js' as string);
+        await import('/blocks/text.js' as string);
+        const definition = await (await fetch('/definition.json')).json();
+        const target = document.getElementById('t')!;
+        ir.drawPage(target, { definition, page: 'split-page' });
+        Reflect.set(window, 'heard', 0);
+        target.addEventListener('click', () => Reflect.set(window, 'heard', (Reflect.get(window, 'heard') as number) + 1));
+      });
+      const heard = (): Promise<number> => page.evaluate(() => Reflect.get(window, 'heard') as number);
+      await page.getByRole('button', { name: 'More' }).click();
+      expect(await heard()).toBe(0);
+      arrive();
+      await page.waitForFunction(() => Reflect.get(window, 'heard') === 1);
+      // The behaviour heard it too: it opened the part.
+      await page.waitForSelector('ir-button button[aria-expanded="true"]');
+    } finally {
+      await browser.close();
+      await server.stop(true);
+    }
   }, 60_000);
 
   test("generate imports the ones a definition's pages use", () => {

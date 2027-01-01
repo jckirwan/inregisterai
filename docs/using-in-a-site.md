@@ -20,7 +20,7 @@ What `dist/release/` holds:
 |---|---|
 | `web/core.js` | The web runtime with no blocks: the page drawer, shared state, actions, the contract layer, `followRegistry`. It has no definition of its own |
 | `web/blocks/<name>.js` | One file per block. Importing one registers that block (and any block it is made from) |
-| `web/behaviours/<name>.js` | One file per behaviour. `web/blocks.js` imports the ones your pages use. One a page names later, as from a live definition, is loaded then and starts a moment after the page is drawn ([0225](decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md)) |
+| `web/behaviours/<name>.js` | One file per behaviour. `web/blocks.js` imports the ones your pages use. One a page names later, as from a live definition, is loaded then and starts a moment after the page is drawn. A press made on its atom before then is held and made again once it is there ([0225](decisions/0225-a-release-loads-a-behaviour-when-a-page-uses-it.md), [0281](decisions/0281-a-press-waits-for-a-behaviour-on-its-way.md)). `web/index.js`, for a site with no list, holds the behaviours a typical page uses and loads the others the same way ([0282](decisions/0282-index-holds-the-behaviours-a-typical-page-uses.md)) |
 | `web/index.js` | The runtime and every block together, for a site that does not use generate's list |
 | `web/server.js` | Draws a page to HTML under Node, with the same blocks and drawer |
 | `web/editor.js`, `web/draw-block-worker.js` | Draws a block to HTML in a browser, for an editor that saves it with a post ([guide](wordpress.md), [0170](decisions/0170-an-editor-draws-the-blocks-it-saves.md)). The same HTML as `web/server.js`. The second file is the worker the first one starts |
