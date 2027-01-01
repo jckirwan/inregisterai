@@ -72,6 +72,8 @@ export class IrHeading extends IrBlock {
   protected override update(): void {
     this.paint(this.flag('unseen') ? 'ir:sr-only' : 'ir:block');
     const rank = this.choice('rank', RANKS, '2');
+    // Read before the heading element is made, which leaves the block holding that element alone.
+    const placed = this.#link();
     const heading = this.inner(RANK_TAGS[rank]);
     // At display size the rank still says where the heading sits in the outline. Only its size changes, to the brand's
     // display size, at every rank.
@@ -95,9 +97,8 @@ export class IrHeading extends IrBlock {
     heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wrapping} ${wide ? 'ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${this.behave()} ${icon === '' || pressable ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
     const words = this.getAttribute('text') ?? '';
     // A link placed in the link slot is the heading's words, so the heading holds that one element and nothing else (0273).
-    const link = this.#link();
-    if (link !== undefined) {
-      if (heading.childNodes.length !== 1 || heading.firstChild !== link) heading.replaceChildren(link);
+    if (placed !== undefined) {
+      if (heading.childNodes.length !== 1 || heading.firstChild !== placed) heading.replaceChildren(placed);
       return;
     }
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
@@ -122,12 +123,12 @@ export class IrHeading extends IrBlock {
     this.fillWith(button, held);
   }
 
-  /** What the page put in the link slot, taken once. A heading a server drew already holds it inside its element. */
-  #placed: Element | null | undefined;
+  /** What the page put in the link slot, kept once seen. A heading a server drew already holds it inside its element. */
+  #placed: Element | undefined;
 
   #link(): Element | undefined {
-    this.#placed ??= this.querySelector(':scope > :is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link), :scope > :is(ir-link, ir-outside-link)');
-    return this.#placed ?? undefined;
+    this.#placed ??= this.querySelector(':scope > :is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link), :scope > :is(ir-link, ir-outside-link)') ?? undefined;
+    return this.#placed;
   }
 
   readonly #press = (): void => {

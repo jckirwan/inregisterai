@@ -70,7 +70,8 @@ const isLine = (node: CompositionNode): boolean => node.use === 'row' || (node.u
 
 export function checkLinkWords(definition: Definition): Problem[] {
   // Nothing drops a line anywhere: nothing to read.
-  if (!JSON.stringify([definition.entries, definition.variants]).includes('"underline"')) return [];
+  const placed = Object.values(definition.entries).map(card => ('composition' in card ? card.composition : undefined));
+  if (!JSON.stringify([placed, definition.variants]).includes('"underline"')) return [];
   let work = 0;
   const found = new Map<string, Bare>();
 
@@ -121,7 +122,7 @@ export function checkLinkWords(definition: Definition): Problem[] {
 
   const out = problemList();
   for (const { card, where, block } of found.values()) {
-    out.push(error('IR197', `"${card.name}" places a "${block}" with no line under it among words on one line, where only its colour would mark it (WCAG 1.4.1).`, `${card.file}: ${where}`, `Keep the line ("underline": "line"), draw the link bold ("weight": "bold"), or give it a line of its own, such as under the words in a stack.`));
+    out.push(error('IR197', `"${card.name}" places ${block === 'outside-link' ? 'an' : 'a'} "${block}" with no line under it among words on one line, where only its colour would mark it (WCAG 1.4.1).`, `${card.file}: ${where}`, `Keep the line ("underline": "line"), draw the link bold ("weight": "bold"), or give it a line of its own, such as under the words in a stack.`));
   }
   return out;
 }

@@ -635,7 +635,9 @@ const AREA_SWAPPED = ['surface', 'text', 'border-color', 'quiet-surface', 'quiet
 
 /** Whether any page, composition or variant writes the setting `name`, so a rule only some of them need is left out of the rest. */
 function writes(definition: Definition, name: string): boolean {
-  return JSON.stringify([definition.entries, definition.variants]).includes(`"${name}"`);
+  // The atoms' own cards name the setting too, so only what places blocks is read.
+  const placed = Object.values(definition.entries).map(card => ('composition' in card ? card.composition : undefined));
+  return JSON.stringify([placed, definition.variants]).includes(`"${name}"`);
 }
 
 /**
@@ -670,7 +672,7 @@ function bareWordRules(definition: Definition): string {
         if (through.length === 0) return [];
         const at = state === '' ? ':where(:not(:hover))' : ':where(:hover)';
         const gates = through.length === manifest.brands.length ? [''] : through.map(id => `:where(${brandGates(manifest.defaultBrand, id).join(',')}) `);
-        return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)!important}\n`);
+        return gates.map(gate => `${gate}.ir-bare :is(.ir-frame-button,.ir\\:ir-frame-button).ir-emphasis-${kind}${at}:not(.ir-own-look,[class*="ir-tone-"],[class*="ir-wash-"]){color:var(--ir-area-words)}\n`);
       }),
     )
     .join('');

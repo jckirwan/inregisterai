@@ -40,6 +40,8 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `split-without-proportions.json` | Equal columns given split, which only works with proportions | IR136 |
 | `side-width-without-a-side.json` | Columns given sidewidth with a proportion that has no side column | IR136 |
 | `motion-without-its-list.json` | Stagger on a node that does not repeat, enterOn with no enter step, otherwise with no when | IR136 |
+| `link-with-no-line-in-a-sentence.json` | A link with no underline beside words on one line | IR197 |
+| `heading-with-no-words.json` | A heading with no text and no link | IR198 |
 | `icon-only-link-without-icon.json` | An outside link shown icon only, with no icon | IR136 |
 | `outside-link-loud-and-coloured.json` | An outside link drawn as a button that also takes the action colour on card hover | IR136 |
 | `dialog-width-and-height.json` | A dialog is given the full width and a height step on one use, two settings that fight | IR136 |

@@ -9,6 +9,7 @@ import { TICKS } from './tick-floors.ts';
 import { washPoints } from './wash-gradient.ts';
 import { leastFor } from './contrast.ts';
 import { pressShare, pressedFill } from './press-floors.ts';
+import { variantSettings } from './variants.ts';
 
 /**
  * IR528: a button that keeps its own fill has words that cannot be read on it (issue 350).
@@ -163,7 +164,11 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
         ...(block === 'stack' && (['action', 'solid', 'scrim', ...SOLIDS].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [`stack with "wash": "${String(props['wash'])}"`] : []),
         ...((block === 'stack' || block === 'card') && typeof props['fill'] === 'string' ? [`${block} with "fill": "${props['fill']}"`] : []),
       ]);
-      for (const { block, props, at } of sets) {
+      for (const one of sets) {
+        const { block, at } = one;
+        // A variant may be what asks a button to keep its own look, so that setting is read from it too.
+        const asks = one.props['ownlook'] === undefined && drawsButton(block, one.props) ? variantSettings(definition, block, one.props['variant'])?.['ownlook'] : undefined;
+        const props = asks === undefined ? one.props : { ...one.props, ownlook: asks };
         if (block === 'overlay' && props['bare'] !== undefined && props['bare'] !== false) keys.add('bare');
         if (Object.values(props).includes('inverse')) keys.add('inverse');
         if (block === 'stack' || block === 'card') {

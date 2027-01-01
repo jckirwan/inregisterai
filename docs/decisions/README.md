@@ -234,6 +234,11 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0252](0252-records-added-up-in-a-pivot.md) | Proposed: records added up in a pivot table by a named operation | State |
 | [0253](0253-tables-with-several-row-headers-no-heads-and-a-sorted-tree.md) | Proposed: a table may have several row headers, no column heads, and sort as a tree | Components, State |
 | [0254](0254-keys-in-a-grid-with-windows-over-its-cells.md) | Proposed: in a grid, a window over a cell keeps its keys, and arrows do not open anything | Components |
+| [0270](0270-a-button-may-keep-its-own-look-on-a-ground.md) | Proposed: a button may keep its own look on a washed, dark or picture ground | Components: atoms (button, outside-link, overlay); the check |
+| [0271](0271-the-current-link-may-be-marked-by-a-line-the-brand-places.md) | Proposed: the current link may be marked by a line or bar the brand places | Components: atoms (link, outside-link); UI config and brand: brand settings |
+| [0272](0272-a-link-that-stands-alone-may-have-no-underline.md) | Proposed: a link that stands alone may have no underline | Components: atoms (link, outside-link, heading); the check |
+| [0273](0273-a-heading-may-hold-the-link-that-is-its-words.md) | Proposed: a heading may hold the link that is its words | Components: atoms (heading) |
+| [0274](0274-a-link-drawn-as-a-button-takes-a-tone-and-an-edge.md) | Proposed: a link drawn as a button takes a tone and an edge colour | Components: atoms (outside-link) |
 
 ## Status
 

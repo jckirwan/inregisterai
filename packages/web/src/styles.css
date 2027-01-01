@@ -2334,12 +2334,12 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
 }
 
 /* A link that is a heading's words (0273) takes the heading's type, and its colour unless it names a tone of its own. */
-:is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link) > a {
+:is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link) > a.ir\:ir-focus {
   font: inherit;
   letter-spacing: inherit;
   text-transform: inherit;
 }
-:is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link) > a:not([class*="ir-tone-"]) {
+:is(h1, h2, h3, h4, h5, h6) > :is(ir-link, ir-outside-link) > a.ir\:ir-focus:not([class*="ir-tone-"]) {
   color: inherit;
 }
 
