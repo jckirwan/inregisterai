@@ -71,6 +71,14 @@ describe('steps and tabs', () => {
     await page.close();
   });
 
+  test('a card tab that is chosen keeps the page surface where the others are filled', async () => {
+    const page = await open([{ use: 'tabs', props: { tabs: [{ key: 'a', label: 'One' }, { key: 'b', label: 'Two' }], look: 'cards' }, text: { label: 'Cards' } }]);
+    await page.addStyleTag({ content: '[data-brand]{--tab-frame-surface:#f0f0f0}' });
+    const [chosen, other] = await page.evaluate(() => [...document.querySelectorAll('[role=tab]')].map(one => getComputedStyle(one).backgroundColor));
+    expect(chosen).not.toBe(other);
+    await page.close();
+  });
+
   test('tabs drawn as steps keep a tab that is switched off from being chosen', async () => {
     const tabs = [{ key: 'a', label: 'Account' }, { key: 'b', label: 'Payment' }, { key: 'c', label: 'Confirm', disabled: true }];
     const page = await open([{ use: 'tabs', props: { tabs, look: 'steps' }, text: { label: 'Steps', reason: 'Finish the step before it first' } }]);

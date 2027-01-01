@@ -2517,6 +2517,8 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   }
   & button[aria-selected='true'] {
     border-color: var(--color-line) var(--color-line) var(--color-surface);
+    /* Not the fill of the others, so the chosen card stays open to the page below it. */
+    background-color: var(--ir-tab-own, var(--ir-tab-fill));
     margin-block-end: calc(var(--rule-width) * -1);
   }
 }
