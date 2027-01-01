@@ -21,6 +21,7 @@
     "icontone?": "scale:tone",
     "pressedtone?": "scale:tone",
     "pressedwash?": "scale:wash",
+    "chosentone?": "scale:tone",
     "density?": "scale:density",
     "disabled?": {
       "type": "boolean",
@@ -90,7 +91,23 @@
       "refuses": "pressededge",
       "why": "With no mark, the heavy pressed edge is what says pressed."
     },
-    { "if": "restwash", "refuses": "wash", "why": "One fills both states and the other the resting one." }
+    { "if": "restwash", "refuses": "wash", "why": "One fills both states and the other the resting one." },
+    {
+      "if": { "mark": "none" },
+      "refuses": "chosentone",
+      "why": "With no mark, a pressed fill would be all that changes, so the states would differ by colour alone (WCAG 1.4.1). In a row of segments, give the row chosentone instead."
+    },
+    {
+      "if": { "mark": "filled" },
+      "refuses": "chosentone",
+      "why": "It fills the pressed button. A filled symbol takes pressedtone."
+    },
+    { "if": "chosentone", "refuses": "pressedwash", "why": "Both fill the pressed button." },
+    {
+      "if": "chosentone",
+      "refuses": "pressedtone",
+      "why": "The fill takes the tone, and what is on it the surface colour."
+    }
   ],
   "text": {
     "spokenlabel": {

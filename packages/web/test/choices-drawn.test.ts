@@ -152,3 +152,18 @@ test('what is in the content of a checkbox card stands in the card, above the wo
   expect(await page.getByRole('checkbox', { name: 'Large' }).isChecked()).toBe(true);
   await page.close();
 });
+
+test('a pressed word button is filled in its tone, and in a row of segments each takes the row\'s', async () => {
+  const toggle = (label: string, props: Record<string, unknown>) => ({ use: 'toggle-button', props: { pressed: true, ...props }, text: { label } });
+  const page = await open([
+    toggle('Plain', {}),
+    toggle('Toned', { chosentone: 'success' }),
+    { use: 'row', props: { look: 'segments', chosentone: 'success' }, slots: { items: [toggle('Left', { mark: 'none' })] } },
+  ]);
+  const fills = await page.getByRole('button').evaluateAll(all => all.map(one => getComputedStyle(one).backgroundColor));
+  expect(fills[1]).not.toBe(fills[0]);
+  expect(fills[2]).toBe(fills[1]!);
+  await page.getByRole('button', { name: 'Toned' }).click();
+  expect(await page.getByRole('button', { name: 'Toned' }).evaluate(one => getComputedStyle(one).backgroundColor)).not.toBe(fills[1]);
+  await page.close();
+});

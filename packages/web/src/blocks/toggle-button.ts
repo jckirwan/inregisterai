@@ -4,7 +4,7 @@ import { Hold } from './hold.ts';
 import { drawIcon, stepIcon } from './icons.ts';
 
 /**
- * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`, `iconsize`, `icontone`, `pressedtone`, `pressedwash`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
+ * `ir-toggle-button`: a button that stays pressed or not pressed. Props: `pressed`, `mark`, `density`, `disabled`, `wash`, `outline`, `iconalone`, `icon`, `iconsize`, `icontone`, `pressedtone`, `pressedwash`, `chosentone`. Text slots: `label`, `reason`. Slot: `content` (its children). Children: `stable`.
  * Event: `change` with `{ value }`, which is true when it is now pressed.
  *
  * It draws a real `<button>` with `aria-pressed`, so a screen reader says which state it is in.
@@ -17,7 +17,7 @@ import { drawIcon, stepIcon } from './icons.ts';
  * of the brand's chosen one. `icontone` colours the symbol while not pressed, `pressedtone` while pressed.
  */
 export class IrToggleButton extends IrBlock {
-  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'round', 'paddinginline', 'withform', 'restwash', 'pressededge', 'weight'] as const;
+  static readonly observedAttributes = ['label', 'spokenlabel', 'description', 'pressed', 'mark', 'density', 'disabled', 'reason', 'tap', 'controlsize', 'wash', 'outline', 'iconalone', 'icon', 'iconsize', 'icontone', 'pressedtone', 'pressedwash', 'chosentone', 'round', 'paddinginline', 'withform', 'restwash', 'pressededge', 'weight'] as const;
 
   declare label: string;
   declare pressed: string;
@@ -134,6 +134,9 @@ export class IrToggleButton extends IrBlock {
     // `weight` is the words' weight while not pressed. A pressed one keeps the brand's chosen weight, so weight still tells them apart.
     const heavy = pressed ? '' : this.looks(['weight']);
     this.#button.classList.add(...`${wash === '' ? '' : `ir-wash-${wash}`} ${outline} ${heavy}`.split(' ').filter(name => name !== ''));
+    // `chosentone` fills the pressed button in a tone, with the surface colour for what is on it, as a chosen segment does.
+    const chosen = pressed ? this.scaleStep('chosentone', '') : '';
+    if (chosen !== '') this.#button.classList.add(`ir-ticktone-${chosen}`, 'ir:ir-chosen-toned');
     const words = document.createElement('span');
     words.textContent = this.getAttribute('label') ?? '';
     // With iconalone and something after the words, only that shows. The words stay as the name a screen reader says.
