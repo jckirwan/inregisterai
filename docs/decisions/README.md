@@ -239,6 +239,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0259](0259-steps-take-dots-and-tabs-and-tabs-close-by-a-mark.md) | Proposed: steps take dots and tabs, and tabs close by a mark | Components: atoms, behaviours |
 | [0260](0260-page-buttons-take-looks-per-use-and-a-tree-branch-may-be-a-link.md) | Proposed: page buttons take looks per use, and a tree branch may be a link | Components: atoms, behaviours |
 | [0261](0261-a-plot-lists-marks-bands-and-hatches.md) | Proposed: a plot draws list rows, bullet marks, banded cells and a hatched fall | Components |
+| [0264](0264-an-editor-sets-a-side-and-no-first-level-heading.md) | Proposed: rich text says which side a block is set on, and has no first-level heading | Components: atoms, behaviours |
+| [0265](0265-a-rule-across-two-inputs-and-printing-asked-from-elsewhere.md) | Proposed: a rule across two inputs, and a print asked for from another composition | State: constraints; Components: behaviours |
 
 ## Status
 

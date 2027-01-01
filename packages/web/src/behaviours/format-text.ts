@@ -7,7 +7,7 @@ interface Editor extends HTMLElement {
 }
 
 /** The commands that are either on or off where the selection is, so their button says which. */
-const STATES = new Set(['bold', 'emphasis', 'underline', 'strike', 'code', 'link', 'paragraph', 'heading-2', 'heading-3', 'heading-4', 'quote', 'bullets', 'numbered', 'code-block']);
+const STATES = new Set(['bold', 'emphasis', 'underline', 'strike', 'code', 'link', 'paragraph', 'heading-2', 'heading-3', 'heading-4', 'quote', 'bullets', 'numbered', 'code-block', 'highlight', 'subscript', 'superscript', 'align-start', 'align-center', 'align-end', 'align-justify']);
 
 /**
  * `format-text`: a button that does one thing to the selection of a rich text editor. On a toggle button it says whether

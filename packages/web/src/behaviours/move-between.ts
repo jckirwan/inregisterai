@@ -3,14 +3,15 @@ import { moveFocus } from '../quiet-focus.ts';
 import { partsOf, tabbable, text, type Behaviour, type Item } from './behaviour.ts';
 
 /** What each list of a board holds now, by its element, so one list can find what another holds. */
-const boards = new WeakMap<HTMLElement, { readonly lane: () => string; readonly items: () => readonly Item[] }>();
+const boards = new WeakMap<HTMLElement, { readonly lane: () => string; readonly items: () => readonly Item[]; readonly over: (over: boolean) => void }>();
 
 /**
  * `move-between`: the items of several lists beside each other, as the columns of a board, go from one list to another. It sits on
  * each list, told its own name (`lane`) and every list there is (`lanes`). Alt with the arrow toward the start or the end sends the
  * item that has focus to the list on that side; an item that raises `send`, from a button of its own, goes one list back (`by` -1) or
  * on (1); a drag lets it go over any of them. Each raises `move` with the item's key, the list it was in and the one it goes
- * to, and the two together as a list of one, `moved`, to add to a list the page keeps, and the page keeps which list holds what.
+ * to, and the two together as a list of one, `moved`, to add to a list the page keeps, and the page keeps which list holds what. While
+ * an item is held over another list, that list raises `over`.
  *
  * The item is drawn again in its new list, and focus follows it there: to its first button after a move back, to its last after a
  * move on, so a person who sends it on twice presses the same button twice.
@@ -24,7 +25,7 @@ export const behaviour: Behaviour = {
     /** The item sent last, which way it went, and whether focus was in it, until the page has moved it. */
     let sent: { readonly key: string; readonly way: -1 | 1; readonly focused: boolean } | undefined;
     let dragged: string | undefined;
-    boards.set(element, { lane: () => lane, items: () => context.items() });
+    boards.set(element, { lane: () => lane, items: () => context.items(), over: over => context.raise('over', { over }) });
     const itemOf = (target: EventTarget | null): Item | undefined => context.items().find(item => target instanceof Node && item.element.contains(target));
     const send = (item: Item, to: HTMLElement | undefined): void => {
       const where = to === undefined ? undefined : boards.get(to)?.lane();
@@ -49,6 +50,31 @@ export const behaviour: Behaviour = {
       const by = (event as CustomEvent<{ by?: unknown }>).detail?.by;
       if (item !== undefined && (by === -1 || by === 1)) send(item, beside(by));
     };
+    /** The list the pointer is over. */
+    const under = (event: PointerEvent): HTMLElement | undefined => {
+      const across = lanes.filter(one => {
+        const box = one.getBoundingClientRect();
+        return event.clientX >= box.left && event.clientX <= box.right;
+      });
+      // Side by side, a list with little in it is short, so a card is let go on anywhere down its column. One above another, as on
+      // a phone, only on the list itself.
+      return across.length < 2 ? across[0] : across.find(one => {
+        const box = one.getBoundingClientRect();
+        return event.clientY >= box.top && event.clientY <= box.bottom;
+      });
+    };
+    /** The other list an item is held over, which is told as it comes and as it goes, so it can show where to let go. */
+    let held: HTMLElement | undefined;
+    const carry = (to: HTMLElement | undefined): void => {
+      const next = to === element ? undefined : to;
+      if (next === held) return;
+      if (held !== undefined) boards.get(held)?.over(false);
+      held = next;
+      if (held !== undefined) boards.get(held)?.over(true);
+    };
+    const onMove = (event: PointerEvent): void => {
+      if (dragged !== undefined) carry(under(event));
+    };
     const onDown = (event: PointerEvent): void => {
       const target = event.target;
       if (event.button !== 0 || (target instanceof Element && target.closest('button, a[href], input, select, textarea') !== null)) return;
@@ -59,25 +85,21 @@ export const behaviour: Behaviour = {
       dragged = undefined;
       if (key === undefined) return;
       const item = context.items().find(one => one.key === key);
-      const across = lanes.filter(one => {
-        const box = one.getBoundingClientRect();
-        return event.clientX >= box.left && event.clientX <= box.right;
-      });
-      // Side by side, a list with little in it is short, so a card is let go on anywhere down its column. One above another, as on
-      // a phone, only on the list itself.
-      const over = across.length < 2 ? across[0] : across.find(one => {
-        const box = one.getBoundingClientRect();
-        return event.clientY >= box.top && event.clientY <= box.bottom;
-      });
+      const over = under(event);
+      carry(undefined);
       if (item !== undefined) send(item, over);
     };
-    const cancel = (): void => void (dragged = undefined);
+    const cancel = (): void => {
+      dragged = undefined;
+      carry(undefined);
+    };
     const doc = element.ownerDocument;
     element.addEventListener('keydown', onKey);
     // Heard on its way down: an event a composition raises goes to that copy's own element and no further.
     element.addEventListener('send', onSend, true);
     element.addEventListener('pointerdown', onDown);
     doc.addEventListener('pointerup', onUp);
+    doc.addEventListener('pointermove', onMove);
     doc.addEventListener('pointercancel', cancel);
     return {
       itemsChanged(change) {
@@ -107,6 +129,7 @@ export const behaviour: Behaviour = {
         element.removeEventListener('pointerdown', onDown);
         doc.removeEventListener('pointerup', onUp);
         doc.removeEventListener('pointercancel', cancel);
+        doc.removeEventListener('pointermove', onMove);
       },
     };
   },

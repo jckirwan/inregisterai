@@ -1,0 +1,12 @@
+{
+  "name": "print-when-asked",
+  "kind": "behaviour",
+  "purpose": "Prints one part of the page and nothing else each time a number goes up. It is for a print button that is not in the same composition as what it prints, such as an export menu in a toolbar above a table: the toolbar raises an event, what holds both adds one to a local value or to shared state, and this sits on the part with that value. A button in the same composition as the part uses print-part.",
+  "aliases": ["print-on-event", "print-from-toolbar", "print-from-outside"],
+  "targets": { "web": "../../packages/web/src/behaviours/print-when-asked.ts" },
+  "reads": {
+    "asked": { "type": "number", "required": true, "description": "How many times printing was asked for. A print is made when it goes up, and none for the number it starts with." },
+    "part": { "type": "handle", "description": "The part printed, as @handle.name. Left out, the atom it sits on." }
+  },
+  "wcag": [{ "criterion": "2.1.1", "name": "Keyboard", "how": "It takes no gesture of its own. What asks for the print is a button or a menu item, which keys press." }]
+}

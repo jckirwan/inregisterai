@@ -1,13 +1,13 @@
 {
   "name": "format-text",
   "kind": "behaviour",
-  "purpose": "Makes a button do one thing to the selection of a rich text editor, such as bold, a heading, a list, a link or undo. On a toggle button it also says whether that is on where the selection is. The selection is kept while focus is on the button.",
+  "purpose": "Makes a button do one thing to the selection of a rich text editor, such as bold, highlight, a heading, a list, a link, a rule, which side the words are set on, clear formatting or undo. The first heading of a page is the page's own title, so headings here start at heading-2. On a toggle button it also says whether that is on where the selection is. The selection is kept while focus is on the button.",
   "aliases": ["editor-toolbar", "format-selection", "text-formatting"],
   "targets": { "web": "../../packages/web/src/behaviours/format-text.ts" },
   "attachesTo": ["button"],
   "reads": {
     "editor": { "type": "handle", "required": true, "description": "The editor, as @handle.name." },
-    "command": { "type": "string", "required": true, "enum": ["bold", "emphasis", "underline", "strike", "code", "link", "paragraph", "heading-2", "heading-3", "heading-4", "quote", "bullets", "numbered", "code-block", "indent", "outdent", "undo", "redo"], "description": "What the button does." },
+    "command": { "type": "string", "required": true, "enum": ["bold", "emphasis", "underline", "strike", "code", "link", "paragraph", "heading-2", "heading-3", "heading-4", "quote", "bullets", "numbered", "code-block", "indent", "outdent", "undo", "redo", "highlight", "subscript", "superscript", "clear", "rule", "align-start", "align-center", "align-end", "align-justify"], "description": "What the button does." },
     "address": { "type": "string", "description": "For link: the address the selected words link to, such as from a field. With none, the selected words lose their link." }
   },
   "aria": { "element": ["aria-pressed"], "control": ["aria-controls"] },

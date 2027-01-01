@@ -239,15 +239,15 @@ function checkMust(definition: Definition, held: Held, out: Problem[]): (readonl
       }
       const card = ruleOf(constraint);
       if (card === undefined) continue;
-      if ((constraint.rule === 'matches' || constraint['from'] !== undefined) && kind === 'slice') {
-        out.push(error('IR681', `${whose} uses "${wanted}" (${constraint.rule}), which reads a second field, but two fields of a slice could never be changed one at a time.`, at, 'Put "matches" on the action that writes them, on one of its inputs.'));
+      if ((constraint['field'] !== undefined || constraint['from'] !== undefined) && kind === 'slice') {
+        out.push(error('IR681', `${whose} uses "${wanted}" (${constraint.rule}), which reads a second field, but two fields of a slice could never be changed one at a time.`, at, `Put "${constraint.rule}" on the action that writes them, on one of its inputs.`));
         continue;
       }
       if (!(files && card.fits.includes('file')) && !fitsShape(constraint, card, schema)) {
         out.push(error('IR680', `The constraint "${wanted}" uses "${constraint.rule}", which does not fit the ${value} "${input}" of "${name}", ${schema.type === undefined ? 'a value' : `a value of type "${schema.type}"`}.`, at, `"${constraint.rule}" fits ${quoteList(card.fits)}. Use a rule that fits this ${value}, or take the constraint off it.`));
         continue;
       }
-      const names = constraint.rule === 'matches' ? constraint['field'] : constraint.rule === 'open-day' ? constraint['from'] : undefined;
+      const names = constraint.rule === 'open-day' ? constraint['from'] : constraint['field'];
       if (names !== undefined) {
         const other = names;
         if (typeof other === 'string' && (other === input || ownValue(values, other) === undefined)) {
