@@ -1,0 +1,13 @@
+{
+  "name": "tell-pointed",
+  "kind": "behaviour",
+  "purpose": "Raises point with the value of the choice under the pointer or in keyboard focus, such as one star of a rating, so the composition can show a note for it. Hover and focus are told alike. With neither, the value is empty. It sits on a part that holds the choices.",
+  "aliases": ["hover-value", "on-hover-value", "preview-value"],
+  "targets": { "web": "../../packages/web/src/behaviours/tell-pointed.ts" },
+  "reads": {},
+  "raises": { "point": { "value": "string" } },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Focus tells what a pointer tells, so nothing is shown on hover alone." },
+    { "criterion": "3.2.1", "name": "On Focus", "how": "It only says which choice is in focus. It chooses nothing and moves nothing." }
+  ]
+}

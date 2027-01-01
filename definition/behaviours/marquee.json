@@ -1,0 +1,21 @@
+{
+  "name": "marquee",
+  "kind": "behaviour",
+  "purpose": "Makes the items of a row go by in one line, round and round, while playing is true, as a strip of logos or short notices does. Still, the row wraps as it is, so everything can be read. It waits under the pointer and stops while focus is inside it. Nothing moves until playing is true, and a person who asked for less motion gets no movement and no play button. Give it items that together are wider than the row.",
+  "aliases": ["ticker", "scrolling-logos", "auto-scroll"],
+  "targets": { "web": "../../packages/web/src/behaviours/marquee.ts" },
+  "items": true,
+  "reads": {
+    "playing": { "type": "boolean", "required": true, "description": "Whether the items move. Start it false." },
+    "play": { "type": "handle", "press": true, "required": true, "description": "The button that starts and pauses the movement, as @handle.name." },
+    "pace": { "type": "string", "enum": ["quick", "steady", "slow"], "description": "How fast: each item takes a quarter of the brand's --notice-time to pass, half of it or all of it. Left out, steady." },
+    "fade": { "type": "boolean", "description": "Whether the items fade out at both sides while they move." }
+  },
+  "aria": { "play": ["hidden"] },
+  "needs": [{ "wayOut": "playing", "why": "Movement a person did not stop must be one they can pause: give playing a value the composition or page can set back to false." }],
+  "gestures": ["hover"],
+  "wcag": [
+    { "criterion": "2.2.2", "name": "Pause, Stop, Hide", "how": "Nothing moves until playing is true, the play button pauses it, and it waits under the pointer and stops under focus." },
+    { "criterion": "1.4.10", "name": "Reflow", "how": "While still the row wraps as it would without this." }
+  ]
+}

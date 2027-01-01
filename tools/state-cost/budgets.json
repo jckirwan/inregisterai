@@ -273,6 +273,7 @@
       "A change must not stall the main thread: not one long task (over 50 ms)."
     ]
   },
+  "long": { "drawMs": 120, "scrollMs": 80, "why": "10,000 rows with only those near what is seen on the page (0213): 41 ms to draw and 29 ms to scroll to the middle were seen, with 32 rows on the page." },
   "list": {
     "type-bound-takes-rows": { "ms": 200, "why": "350 records, 13 filters and 20 columns: one bound typed filters, sorts and takes about half the rows away. A key press must not be felt." },
     "type-same-bound": { "ms": 80, "why": "The same bound written another way: the list is walked, and nothing is worked out again or drawn." },

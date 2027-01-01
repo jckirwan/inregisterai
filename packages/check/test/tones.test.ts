@@ -47,8 +47,9 @@ describe('tones and the data palette', () => {
       for (const tone of ['accent', 'danger', 'action', 'data-1']) expect(codes(checkPage([dividerIn(tone), tagIn(tone)]))).toEqual([]);
     });
 
-    test('IR513: a data colour that is only a fill is refused on both, since the tone is drawn as words or a line on the surface', () => {
-      expect(codes(checkPage([dividerIn('data-3'), tagIn('data-3')]))).toEqual(['IR513', 'IR513']);
+    test('IR513: a data colour that is only a fill is refused as words on a tag, and held as a shape on a divider (0207)', () => {
+      expect(codes(checkPage([tagIn('data-3')]))).toEqual(['IR513']);
+      expect(codes(checkPage([dividerIn('data-3')]))).toEqual([]);
     });
 
     test('IR125 and IR105: a typed-in colour or a step the scale does not have is refused', () => {
@@ -83,6 +84,8 @@ describe('tones and the data palette', () => {
     expect(codes(checkWith(d => void ((d.brands['a'] as Record<string, string>)['--color-disabled'] = '#CCCCCC')))).toContain('IR505');
     // Just at 3:1 on the plain page: with brand A's glows off, since the glows take the page a little darker.
     const plain = (d: Parameters<Parameters<typeof checkWith>[0]>[0]): void => {
+      // The page of more atoms draws a filled field, which holds the colour on that fill too.
+      (d.entries as Record<string, { composition?: unknown[] }>)['atoms-more-page']!.composition = [];
       for (const layer of [1, 2]) (d.brands['a'] as Record<string, string>)[`--page-backdrop-${layer}`] = 'transparent';
     };
     expect(codes(checkWith(d => { plain(d); (d.brands['a'] as Record<string, string>)['--color-disabled'] = '#949494'; }))).toEqual([]);
@@ -117,7 +120,7 @@ describe('tones and the data palette', () => {
       (d.brands['a'] as Record<string, string>)['--color-line-strong'] = '#EEEEEE';
     });
     // Brand A has a page backdrop, so an edge that fails on the page fails where its glows meet too.
-    expect(edge.filter(p => p.code === 'IR505' && !p.where.includes('--edge-strong')).map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface', 'brands/a.css: --color-line-strong on --page-backdrop-1 + --page-backdrop-2']);
+    expect(edge.filter(p => p.code === 'IR505' && !p.where.includes('--edge-strong')).map(p => p.where)).toEqual(['brands/a.css: --color-line-strong on --color-surface', 'brands/a.css: --color-line-strong on --field-surface', 'brands/a.css: --color-line-strong on --field-filled-surface', 'brands/a.css: --color-line-strong on --page-backdrop-1 + --page-backdrop-2']);
   });
 
   test('a data colour as words is held to the raised and overlay surfaces too (#81)', () => {

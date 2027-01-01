@@ -475,6 +475,13 @@ function helperGives(scope: Scope, bind: Bind, helper: { readonly returns: Schem
     const total = summed !== undefined && summed !== '';
     return { type: 'array', items: { type: 'object', properties: { key: { type: 'string' }, items: value, ...(total ? { total: { type: 'number' } } : {}) }, required: ['key', 'items', ...(total ? ['total'] : [])] } };
   }
+  // `values` gives what one field holds across the list, each once. A field that is a list gives each of what is in it.
+  if (bind.via === 'values' && value?.type === 'array' && value.items !== undefined) {
+    const field = bind.args?.['field'];
+    const held = typeof field === 'string' && field !== '' ? ownValue(value.items.properties ?? {}, field) : value.items;
+    const item = held?.type === 'array' ? held.items : held;
+    if (item !== undefined && !isOpen(item)) return { type: 'array', items: item };
+  }
   if (helper.keepsShape !== true) return isOpen(helper.returns) ? undefined : helper.returns;
   return bind.via === 'plus' && value !== undefined ? plusGives(scope, bind.args ?? {}, value) : value;
 }
@@ -533,6 +540,11 @@ function checkKept(scope: Scope, bind: Bind, value: Schema, where: string, out: 
   };
   if (bind.via === 'toggled' && value.items !== undefined) hold('item', value.items);
   if (bind.via === 'added' && value.items !== undefined) hold('with', value);
+  // A new item may leave its key to the helper, and a change gives only the fields it changes (0211).
+  if (value.items !== undefined && (bind.via === 'appended' || bind.via === 'changed')) {
+    const { required, ...some } = value.items;
+    hold(bind.via === 'appended' ? 'item' : 'with', bind.via === 'appended' && required !== undefined ? { ...some, required: required.filter(name => name !== 'key') } : some);
+  }
   if (bind.via !== 'with-field' || value.type !== 'object' || !('to' in args)) return;
   const key = args['key'];
   // A key that may be any words does not say which field is set, so nothing can be held to it.

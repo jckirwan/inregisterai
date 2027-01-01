@@ -1,0 +1,185 @@
+{
+  "name": "data-tree",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A tree of any depth drawn from nested data or a data value, as rows or as columns, on the page or opened from a field as one combobox. Rows can be chosen, ticked, looked up, moved to a new parent, loaded as they are opened and marked unavailable. It is one stop of the Tab key: the arrows go through the rows, open and fold them, Enter chooses and Space ticks. Any blocks can stand at the end of a row: put them in the slot ends, one for each value listed in endrows, in that order. Tab goes from the row in hand into its block.",
+  "aliases": [
+    "tree-select",
+    "cascader",
+    "column-browser",
+    "rich-tree-view",
+    "json-viewer",
+    "tree-grid",
+    "nested-data",
+    "miller-columns"
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/data-tree.ts" },
+  "control": "div",
+  "drag": { "does": "move rows", "instead": "move" },
+  "props": {
+    "items?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": { "type": "string", "description": "The words of the row." },
+          "value": {
+            "type": "string",
+            "description": "What tells the row from the others. Left out, the words down to it."
+          },
+          "detail": { "type": "string", "description": "Quiet words after the row's own." },
+          "tone": { "type": "string", "description": "The text tone of the detail, by name." },
+          "href": { "type": "string", "description": "Where the row goes, which makes it a link." },
+          "disabled": { "type": "boolean", "description": "It cannot be chosen, ticked or moved." },
+          "reason": { "type": "string", "description": "Why it is disabled. Shown in the row." },
+          "at": { "type": "string", "description": "Where it stands against first and last, such as 09:30." },
+          "more": { "type": "boolean", "description": "It has rows to load when it is opened." },
+          "items": {
+            "type": "array",
+            "items": { "type": "object", "values": {} },
+            "description": "The rows in it, each as this one, to any depth."
+          }
+        },
+        "required": ["label"]
+      },
+      "description": "The rows, nested. Bind it to the page's content or an answer."
+    },
+    "data?": {
+      "type": "object",
+      "values": {},
+      "description": "A JSON object, shown as a tree of its keys and values. Text of JSON works too."
+    },
+    "longrows?": {
+      "type": "boolean",
+      "description": "Only the rows near what is seen are on the page, for a tree of thousands. Keys and typing still reach every row. Find in page finds only the rows on the page. Rows layout only. Give the tree a boxheight or let the page scroll."
+    },
+    "layout?": {
+      "enum": ["tree", "columns"],
+      "description": "Rows one under another, or a column for each level. Tree, unless said."
+    },
+    "select?": { "enum": ["one", "many"], "description": "Whether rows stay marked as chosen, and how many." },
+    "selected?": ["string"],
+    "tick?": {
+      "type": "boolean",
+      "description": "Each row has a box to tick. A branch ticks all in it that can be ticked."
+    },
+    "ticked?": ["string"],
+    "open?": ["string"],
+    "foldby?": {
+      "enum": ["row", "arrow"],
+      "description": "What folds a branch. Row, unless said. With arrow a press on its words chooses it and folds nothing."
+    },
+    "openon?": {
+      "enum": ["press", "hover"],
+      "description": "With hover a pointer over a branch opens it too. A press and the arrows always do."
+    },
+    "endrows?": ["string"],
+    "move?": {
+      "type": "boolean",
+      "description": "Rows can be moved to another place or parent: by Alt with the arrows, by dragging, or by pressing the grip and then where it goes."
+    },
+    "lines?": { "type": "boolean", "description": "Guide lines with an elbow to each row." },
+    "find?": {
+      "type": "string",
+      "description": "Only rows holding these words are shown, with the way to them. Bind it to a search field's value."
+    },
+    "first?": { "type": "string", "description": "Rows whose at is before this cannot be used." },
+    "last?": { "type": "string", "description": "Rows whose at is after this cannot be used." },
+    "drop?": { "type": "boolean", "description": "The tree opens from a field, which is heard as a combobox." },
+    "search?": { "type": "boolean", "description": "The field can be typed in to look rows up." },
+    "shows?": {
+      "enum": ["last", "path"],
+      "description": "The words of a chosen row in the field: its own, or the whole way down to it."
+    },
+    "name?": {
+      "type": "string",
+      "description": "The name the chosen or ticked values are sent under, and the field's name on the page."
+    },
+    "required?": "boolean",
+    "readonly?": { "type": "boolean", "description": "Rows can be opened and read, and nothing changed." },
+    "disabled?": {
+      "type": "boolean",
+      "description": "It cannot be used. It stays in the Tab order and says why, in its reason."
+    },
+    "density?": "scale:density",
+    "maxwidth?": "scale:maxwidth",
+    "fullwidth?": "boolean",
+    "boxheight?": "scale:extent",
+    "labelunseen?": { "type": "boolean", "description": "The label is read and not shown." },
+    "branchicon?": "string:icon",
+    "openicon?": "string:icon",
+    "leaficon?": "string:icon",
+    "aftericon?": "string:icon",
+    "arrowicon?": "string:icon",
+    "look?": {
+      "enum": ["outlined", "filled", "underlined", "bare"],
+      "description": "The field's own look, in place of the brand's, as a select takes it."
+    }
+  },
+  "together": [
+    {
+      "if": "endrows",
+      "refuses": "drop",
+      "why": "In a field the keys stay on the field, so a control in a row could not be reached."
+    },
+    { "if": "data", "refuses": "items", "why": "The rows come from one of the two." },
+    { "if": "tick", "refuses": "select", "why": "A row is ticked or selected, not both." },
+    { "if": "selected", "needs": "select", "why": "Selected values are kept only where rows can be selected." },
+    { "if": "ticked", "needs": "tick", "why": "Ticked values are kept only where rows can be ticked." },
+    { "if": "move", "needs": "hint", "why": "A person must be told what the keys do." },
+    { "if": "move", "needs": "moved", "why": "A move is said aloud." },
+    { "if": "move", "refuses": "drop", "why": "A field chooses; it does not rearrange." },
+    { "if": "search", "needs": "drop", "why": "The box to type in is the field. A tree on the page takes find." },
+    { "if": "search", "needs": "none", "why": "A search that finds nothing must say so." },
+    { "if": "first", "needs": "outside", "why": "An unavailable row says why." },
+    { "if": "last", "needs": "outside", "why": "An unavailable row says why." },
+    { "if": "disabled", "needs": "reason", "why": "A disabled control says why." },
+    { "if": "placeholder", "needs": "drop", "why": "Only a field shows it." },
+    { "if": "clear", "needs": "drop", "why": "Only a field is cleared." },
+    { "if": "shows", "needs": "drop", "why": "Only a field shows the chosen words." },
+    { "if": "look", "needs": "drop", "why": "It is the look of the field." }
+  ],
+  "slots": ["ends"],
+  "children": "stable",
+  "events": {
+    "select": { "value": "string", "values": ["string"] },
+    "tick": { "value": "string", "values": ["string"], "picked": [{ "key": "string", "label": "string" }] },
+    "open": { "value": "string", "open": "boolean" },
+    "move": { "value": "string", "parent": "string", "place": "number", "items!": [{ "[key]": {} }] }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the tree or its field is called, such as \"Files\". Required."
+    },
+    "placeholder": { "shape": "plain", "required": false, "purpose": "Shown in the field while nothing is chosen." },
+    "clear": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names a button that empties the field, such as \"Clear\"."
+    },
+    "hint": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says after a row that can be moved, such as \"Alt and the arrows move it.\" Needed with move."
+    },
+    "moved": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Said after a row's words when it has moved, such as \"moved\". Needed with move."
+    },
+    "loading": { "shape": "plain", "required": false, "purpose": "Shown in a branch while its rows are on their way." },
+    "none": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown when there are no rows to show, such as \"Nothing matches\"."
+    },
+    "outside": { "shape": "plain", "required": false, "purpose": "Why a row outside first and last cannot be used." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  }
+}

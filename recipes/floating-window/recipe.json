@@ -1,0 +1,7 @@
+{
+  "name": "floating-window",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "Mantine's FloatingWindow is the nearest match. This one also moves by the keys and by a press."
+}

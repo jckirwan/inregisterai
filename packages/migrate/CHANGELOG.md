@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 - 2027-01-01
+
+For release 0.25.0 of InRegisterAi.
+
+### Fixed
+
+- `upgrade` keeps the `wash` of a tag whose `tone` is bound, and lists it for a person. The wash is drawn when the tone holds nothing. It still takes the `wash` off beside a typed `tone`.
+
+### By hand
+
+`upgrade` writes and lists nothing for what 0.25.0 newly refuses. Run the check, then:
+
+- **Settings that fight** by way of a variant, a setting handed to a composition or a `match` bind (IR136): take one of the two off the use, or ask for another variant.
+- **A site's own atom, block, behaviour or helper with a name the product now ships**: rename it.
+- **A site's own block with a setting called** `window`, `pace`, `ease`, `delay`, `keepmounted`, `focusfirst` or `reveal`: rename the setting.
+- **A brand under the new watermark floor**: set a fainter `--watermark-ink`. A brand file that lists every setting by hand also needs the four `--thickness-*` settings.
+
 ## 0.2.1 - 2026-12-30
 
 For release 0.23.0 of InRegisterAi.

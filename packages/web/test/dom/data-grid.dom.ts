@@ -181,4 +181,19 @@ seen['spans'] = {
   moved: moved.slice(0, 4),
 };
 
+// A column menu beside a head's sort button: no Tab stop, and Control with Enter on the head presses it (0218).
+const menued = document.createElement('div');
+menued.innerHTML = '<table><thead><tr><th><button>Name</button><button aria-haspopup="menu">Column menu</button></th></tr></thead><tbody><tr><td>a</td></tr></tbody></table>';
+document.body.append(menued);
+const menuedTable = menued.querySelector('table') as HTMLTableElement;
+(gridCells.attach({
+  element: menued, control: () => menuedTable, cells: () => [...menuedTable.querySelectorAll('tr')].map(row => [...row.children] as HTMLTableCellElement[]), rightToLeft: () => false, raise: () => {},
+} as never) as { update(reads: Record<string, unknown>): void }).update({});
+const [firstButton, menuButton] = [...menued.querySelectorAll('button')] as [HTMLButtonElement, HTMLButtonElement];
+let opened = 0;
+menuButton.addEventListener('click', () => (opened += 1));
+firstButton.focus();
+firstButton.dispatchEvent(new window.KeyboardEvent('keydown', { key: 'Enter', ctrlKey: true, bubbles: true, cancelable: true }) as never);
+seen['columnMenu'] = { stops: [firstButton.tabIndex, menuButton.tabIndex], says: firstButton.getAttribute('aria-keyshortcuts'), opened };
+
 console.log(JSON.stringify({ ...seen, errors }));

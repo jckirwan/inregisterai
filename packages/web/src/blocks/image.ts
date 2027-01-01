@@ -8,6 +8,10 @@ export type { ContentPicture } from './pictures.ts';
 /** The whole picture at its own size, never cropped, never taller than the screen less a window's room and one row of buttons. */
 const FIT_SCREEN = 'ir:mx-auto ir:max-h-[calc(100dvh-var(--space-5)*2-var(--space-3)*3-var(--spacing-ir-tap))] ir:w-auto ir:max-w-full ir:object-contain';
 
+/** A turn and a mirroring move only what is drawn, never the room it keeps. */
+const TURNS: Readonly<Record<string, string>> = { quarter: 'ir:rotate-90', half: 'ir:rotate-180', 'three-quarters': 'ir:rotate-270' };
+const FLIPS: Readonly<Record<string, string>> = { across: 'ir:-scale-x-100', down: 'ir:-scale-y-100', both: 'ir:-scale-100' };
+
 const PLACES = ['center', 'top', 'bottom', 'start', 'end', 'top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;
 
 /**
@@ -48,6 +52,10 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
  * `maxheight` is a step of the mediaheight scale: a taller picture is cut to it, keeping its width. `place` says where the
  * picture sits in its box (a fixed list), such as `top` for a screenshot cut from the top, or `end` for a logo in a corner.
  *
+ * `stretch` lays the picture behind what is beside it or over it, such as the picture side of a card or the back of a layer: it is as
+ * tall as that and no taller. `turn` and `flip` turn or mirror what is drawn, and `faded` draws it half seen, such as while it is
+ * still being sent; words must say so too.
+ *
  * It draws no link of its own (issue 268). A picture that opens its full size is the `linked-image` recipe: an `outside-link`
  * holding an image, pointed at the picture's own file by the `picture-file` helper.
  *
@@ -65,7 +73,7 @@ const PLACE_CLASSES: Readonly<Record<(typeof PLACES)[number], { framed: string; 
 export class IrImage extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight'] as const;
+  static readonly observedAttributes = ['name', 'picture', 'fit', 'ratio', 'round', 'width', 'maxheight', 'place', 'ring', 'glow', 'backing', 'padding', 'presses', 'loads', 'fitscreen', 'boxwidth', 'boxheight', 'stretch', 'faded', 'turn', 'flip'] as const;
 
   declare backing: string;
   declare padding: string;
@@ -82,6 +90,10 @@ export class IrImage extends IrBlock {
   declare presses: string;
   declare loads: string;
   declare fitscreen: string;
+  declare stretch: string;
+  declare faded: string;
+  declare turn: string;
+  declare flip: string;
 
   #picture: unknown;
 
@@ -115,22 +127,29 @@ export class IrImage extends IrBlock {
     // A backing is one of the brand's surfaces behind the picture, with room round it from the space scale, inside the picture's width.
     const backed = this.hasAttribute('backing') || this.hasAttribute('padding') ? 'ir:box-border' : '';
     const whole = this.flag('fitscreen');
-    const shape = `${whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${boxHeight}`.replace(/\s+/g, ' ').trim();
+    // Stretched, the picture lies behind what is beside it or over it, and takes that height without giving any of its own.
+    const stretched = this.flag('stretch');
+    const sized = stretched ? `ir:absolute ir:inset-0 ir:size-full ${fit} ${place.framed}` : whole ? FIT_SCREEN : shaped ? `ir:w-full ${fit} ${place.framed}` : `ir:h-auto ${place.line}`;
+    const moved = `${TURNS[this.getAttribute('turn') ?? ''] ?? ''} ${FLIPS[this.getAttribute('flip') ?? ''] ?? ''} ${this.flag('faded') ? 'ir:opacity-50' : ''}`;
+    const shape = `${sized} ${this.looks(['ratio', 'round', 'maxheight', 'ring', 'glow', 'backing', 'padding'])} ${halo} ${backed} ${stretched ? '' : boxHeight} ${moved}`.replace(/\s+/g, ' ').trim();
     const raise = (event: 'load' | 'error'): void => this.raise(event, {});
     const fromContent = this.picture !== undefined && !this.hasAttribute('name');
     const drawn = fromContent ? contentPicture(this.picture, shape, raise) : registeredPictures(this.getAttribute('name') ?? '', this.language(), shape, raise);
     if ('missing' in drawn) {
       this.replaceChildren();
+      sizeBox(this, false, false);
       this.dataset.irMissing = drawn.missing;
       if ('why' in drawn) console.warn(`InRegisterAi: image left out a picture ${drawn.why}.`);
       return;
     }
     delete this.dataset.irMissing;
-    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.trim());
+    // A stretched picture's host is as tall as its line, and at least a named height where one is given, for a place on its own.
+    const behind = stretched ? `ir:relative ir:self-stretch ${boxHeight} ${boxHeight === '' ? '' : 'ir:min-h-(--ir-box-height) ir:!h-auto'}` : '';
+    this.paint(`ir:block ir:min-w-0 ${this.looks(['width'])} ${boxWidth} ${behind} ${this.flag('presses') ? 'ir:cursor-zoom-in' : ''}`.replace(/\s+/g, ' ').trim());
     this.#adopt(drawn.pictures.length, raise);
     const shown = this.#keep(drawn.pictures);
     sizeBox(this, boxWidth !== '', false);
-    for (const picture of shown) sizeBox(picture, false, boxHeight !== '');
+    for (const picture of shown) sizeBox(picture, false, boxHeight !== '' && !stretched);
     // The same pictures in the same order are left where they are, so drawing again takes nothing out (issue 184).
     if (shown.length !== this.childNodes.length || shown.some((one, index) => this.childNodes[index] !== one)) this.replaceChildren(...shown);
     if (this.flag('presses') && !this.#pressing) {

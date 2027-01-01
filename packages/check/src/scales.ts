@@ -1,4 +1,5 @@
 import { TICKS } from './tick-floors.ts';
+import { faintAsked } from './fill-floors.ts';
 import { childLists, handledParts, isBind, isPage, measureContrast, parseScreenSteps, resolveToken, stepSetting, ownValue, settingsWith } from '@inregister/definition';
 import { leastFor } from './contrast.ts';
 import type { Bind, CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
@@ -22,6 +23,7 @@ import type { Card, Scope } from './walk.ts';
  * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
+ * IR196 a bar fixed across a whole edge that does not stand directly on the page
  * IR188 a bar with nothing behind it holds something with no fill of its own
  * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
  * IR129 clamp or truncate on a block whose full words must be read
@@ -63,7 +65,7 @@ export function checkScales(definition: Definition): Problem[] {
   checkSteps(definition, out);
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
-  out.push(...checkBars(definition));
+  out.push(...checkBars(definition), ...checkFixedBars(definition));
   out.push(...checkBareBars(definition));
   out.push(...checkUnusedSiteSteps(definition));
   return out;
@@ -384,7 +386,10 @@ function splitArgs(inside: string): string[] {
 
 /** IR512: a brand setting under the least size the product allows, or written so the check cannot prove it is not. */
 function checkLeastSettings(id: string, tokens: Readonly<Record<string, string>>, definition: Definition, allowed: number | undefined, out: Problem[]): void {
-  for (const [setting, floor] of Object.entries(LEAST_SETTINGS)) {
+  // The words of a controlsize step a site adds are held like the product's own (record 0206).
+  const added = (definition.scales['controlsize']?.steps ?? []).map(step => `--controlsize-text-${String(step)}`);
+  const held: Record<string, { pixels: number; why: string }> = { ...Object.fromEntries(added.map(name => [name, { pixels: LEAST_WORDS, why: 'the smallest any text may be (record 0030)' }])), ...LEAST_SETTINGS };
+  for (const [setting, floor] of Object.entries(held)) {
     // Words are the one floor a site may lower, on purpose (0082).
     const lowered = floor.pixels === LEAST_WORDS && allowed !== undefined;
     const least = lowered ? { pixels: allowed, why: 'the smallest size "smallWords" in inregister.json allows' } : floor;
@@ -569,6 +574,9 @@ function boundSteps(scope: Scope, bind: Bind, data: readonly string[]): readonly
   return data.filter(step => shape.enum?.includes(step));
 }
 
+/** The blocks whose `tone` colours a line that shows something, which is a shape and not words. */
+const LINES: readonly string[] = ['busy', 'meter', 'progress'];
+
 /**
  * IR513: a data colour used as words, or as a toggle button's symbol, where it is not readable. A data colour is always allowed as a fill with its own text colour.
  * As the colour of words it must reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand. A tone bound to data through `tone-for`
@@ -583,7 +591,7 @@ export function checkDataText(definition: Definition): Problem[] {
     const setting = stepSetting(tone, step);
     const failing: string[] = [];
     for (const [id, tokens] of Object.entries(definition.brands)) {
-      for (const surface of TEXT_SURFACES) {
+      for (const surface of surfaces) {
         const text = resolveToken(setting, tokens, definition.sharedTokens);
         const under = resolveToken(surface, tokens, definition.sharedTokens);
         if (text === undefined || under === undefined) continue;
@@ -594,6 +602,8 @@ export function checkDataText(definition: Definition): Problem[] {
     }
     return failing;
   };
+  // A data colour written inside the faint wash is read on it too.
+  const surfaces = faintAsked(definition) ? [...TEXT_SURFACES, '--wash-faint'] : TEXT_SURFACES;
   const toneSettings = settingsWith(setting => setting.scale === 'tone');
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
@@ -614,14 +624,14 @@ export function checkDataText(definition: Definition): Problem[] {
         if (value === undefined) continue;
         const at = `${base}.${name}`;
         // A toggle button's own tones colour its symbol, which is a shape: 3 to 1, not the 4.5 of words (0083).
-        // So is the box or the track of a tick or a switch.
-        const shape = (block?.name === 'toggle-button' && (name === 'icontone' || name === 'pressedtone')) || (name === 'tone' && TICKS.includes(block?.name ?? ''));
+        // So is the box or the track of a tick or a switch. Every `icontone` colours a symbol, and the tone of a divider, a bar, a ring or a spinner a line.
+        const shape = name === 'icontone' || (block?.name === 'toggle-button' && name === 'pressedtone') || (name === 'tone' && ([...TICKS, ...LINES].includes(block?.name ?? '') || block?.name === 'divider'));
         const least = leastFor(definition, shape ? 3 : 4.5);
         if (isBind(value)) {
           const bad = boundSteps(visit.scope, value, dataSteps).filter(step => fails(step, least).length > 0);
           if (bad.length > 0) {
             const chosen = value.via === 'tone-for' ? 'a tone chosen by "tone-for", which' : `the tone at "${value.$bind}", which`;
-            out.push(error('IR513', `"${card.name}" colours words with ${chosen} can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not readable as words in every brand.`, at, 'Use data colours on a fill (a badge, an avatar, a dot) where every one is allowed, offer only tones such as "text", "muted" or "action" here, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
+            out.push(error('IR513', `"${card.name}" colours words with ${chosen} can give ${quoteList(bad)}, and ${bad.length === 1 ? 'that colour is' : 'those colours are'} not ${shape ? 'seen as a shape' : 'readable as words'} in every brand.`, at, 'Use data colours on a fill (a badge, an avatar, a dot) where every one is allowed, offer only tones such as "text", "muted" or "action" here, or make each data colour reach 4.5 on the page, on a field, and on a raised and an overlay surface in every brand.'));
           }
           continue;
         }
@@ -646,13 +656,43 @@ function checkBars(definition: Definition): Problem[] {
       const given = visit.node.props?.['stick'];
       if (given !== undefined && typeof given !== 'string') return;
       const edge = given ?? 'top';
-      const first = seen.get(edge);
-      if (first === undefined) {
-        seen.set(edge, visit.where);
+      // Two hugging bars at the two ends of one edge stand apart (0199). Anything else on that edge would be sat over.
+      const at = visit.node.props?.['hug'] === true && typeof (visit.node.props['at'] ?? 'end') === 'string' ? String(visit.node.props['at'] ?? 'end') : 'all';
+      const places = at === 'all' || at === 'center' ? ['start', 'end', 'center'] : [at];
+      if (places.every(place => !seen.has(`${edge} ${place}`))) {
+        for (const place of places) seen.set(`${edge} ${place}`, visit.where);
         return;
       }
       out.push(error('IR128', `"${card.name}" has two bars held to the ${edge} edge. The second would sit over the first.`, `${visit.where}`, `Keep one bar on each edge. Put both rows inside one bar, or hold this one to the ${edge === 'top' ? 'bottom' : 'top'} with "stick".`));
     });
+  }
+  return out;
+}
+
+/**
+ * IR196: a bar fixed across a whole edge takes its room where it is written (0199), so it must be a child of the page itself. A
+ * composition draws no element of its own, so what is at the top of one placed there is on the page too. Inside a slot it
+ * would go when that box ends.
+ */
+function checkFixedBars(definition: Definition): Problem[] {
+  const out = problemList();
+  for (const page of allCards(definition).filter(isPage)) {
+    const look = (nodes: readonly CompositionNode[], where: string, direct: boolean, inside: readonly string[]): void => {
+      nodes.forEach((node, index) => {
+        const at = `${where}[${index}]`;
+        const props = node.props;
+        // A part drawn in its own shadow root has a box round it, so what is in one is not on the page itself.
+        const here = direct && node.part === undefined;
+        if (node.use === 'bar' && !here && (props?.['fixed'] ?? false) !== false && props?.['hug'] !== true) {
+          out.push(error('IR196', `"${page.name}" has a bar fixed across the whole edge inside another block. It would scroll away where that block ends.`, at, 'Move the "bar" to the page\'s own list, first for the top and last for the bottom. A composition that has the bar at its top may be placed there. For a small box at a corner, give it "hug".'));
+        }
+        const card = ownValue(definition.entries, node.use ?? '');
+        // A composition that holds itself is another rule's to say.
+        if (card !== undefined && !isPage(card) && card.kind === 'composition' && !inside.includes(card.name)) look(card.composition ?? [], `${at} > ${card.name}.composition`, here, [...inside, card.name]);
+        for (const [slot, children] of childLists(node)) look(children, `${at}.${slot}`, here && slot === 'otherwise', inside);
+      });
+    };
+    look(page.composition ?? [], `pages/${page.name}.json: composition`, true, []);
   }
   return out;
 }

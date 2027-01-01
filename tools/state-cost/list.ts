@@ -14,6 +14,9 @@ export interface ListBudget {
   readonly why: string;
 }
 
+/** The ten thousand row case (0213). Null until the maintainer sets the times: they are printed and not held. */
+export type LongBudget = { readonly drawMs: number; readonly scrollMs: number; readonly why: string } | null;
+
 interface Seen {
   readonly rows: number;
   readonly added: number;
@@ -83,7 +86,7 @@ function call<T>(page: Page, name: string, ...given: unknown[]): Promise<T> {
 const middle = (times: number[]): number => [...times].sort((a, b) => a - b)[Math.floor(times.length / 2)] ?? 0;
 
 /** Runs the list steps in the browser, and gives what failed and a line for each step. */
-export async function listCost(browser: Browser, budgets: Readonly<Record<string, ListBudget>>, only?: string): Promise<{ failures: string[]; lines: string[] }> {
+export async function listCost(browser: Browser, budgets: Readonly<Record<string, ListBudget>>, only?: string, long: LongBudget = null): Promise<{ failures: string[]; lines: string[] }> {
   const out = mkdtempSync(join(tmpdir(), 'ir-list-cost-'));
   const failures: string[] = [];
   const lines: string[] = [];
@@ -128,6 +131,15 @@ export async function listCost(browser: Browser, budgets: Readonly<Record<string
       if (budget === undefined) failures.push(`list ${step.name}: no budget in budgets.json`);
       else if (!(took <= budget.ms)) failures.push(`list ${step.name}: ${took.toFixed(1)}ms, over its ${budget.ms}ms`);
       lines.push(`list ${step.name.padEnd(28)} ${took.toFixed(1).padStart(6)}ms (of ${RUNS}: ${Math.min(...times).toFixed(1)} to ${Math.max(...times).toFixed(1)})  rows ${seen?.rows} +${seen?.added} -${seen?.removed}  writes in kept rows ${seen?.inside}  ran ${JSON.stringify(seen?.ran)}`);
+    }
+
+    if (only === undefined || 'list-long'.includes(only)) {
+      const seen = await call<{ draw: number; scroll: number; mounted: number; count: number }>(page, 'long');
+      if (seen.count !== 10_001) failures.push(`list long: the table says ${seen.count} rows, not 10001`);
+      if (!(seen.mounted > 0 && seen.mounted < 200)) failures.push(`list long: ${seen.mounted} rows are on the page`);
+      if (long !== null && !(seen.draw <= long.drawMs)) failures.push(`list long: first draw ${seen.draw.toFixed(1)}ms, over its ${long.drawMs}ms`);
+      if (long !== null && !(seen.scroll <= long.scrollMs)) failures.push(`list long: scroll ${seen.scroll.toFixed(1)}ms, over its ${long.scrollMs}ms`);
+      lines.push(`list long (10000 rows)          draw ${seen.draw.toFixed(1)}ms  scroll to the middle ${seen.scroll.toFixed(1)}ms  rows mounted ${seen.mounted}${long === null ? '  (no budget set)' : ''}`);
     }
   } finally {
     await page.close();

@@ -1,6 +1,6 @@
 # 0127. Scale steps, APIs and maps register through the door
 
-**Status:** Accepted, 2026-12-26. Built, in issue [#383](https://github.com/jckirwan/inregisterai/issues/383). Replaced in part by [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md)
+**Status:** Accepted, 2026-12-26. Built, in issue [#383](https://github.com/jckirwan/inregisterai/issues/383). Replaced in part by [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md). Changed by [0206](0206-a-named-step-on-every-size-an-atom-reads.md).
 **Box:** UI config and brand: the UI config registry. State: API.
 
 Adds to [0005](0005-one-door-guarded-by-the-check.md), [0024](0024-per-use-looks-are-named-steps.md) and [0035](0035-calls-to-other-apis-headers-from-the-site-and-registered-maps.md).

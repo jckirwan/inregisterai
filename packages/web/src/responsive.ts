@@ -1,6 +1,8 @@
 // The browser-safe entry: the package's main entry also reads files from disk, which a page cannot do.
 import { parseResponsive, valueAt } from '@inregister/definition/responsive';
+import { screenWidths } from '@inregister/definition/screens';
 import type { Breakpoint, Responsive } from '@inregister/definition';
+import { currentDefinition, onScreens } from './defaults.ts';
 
 /** The most columns a responsive column count may ask for. The check uses the same limit. */
 export const MAX_COLUMNS = 6;
@@ -20,7 +22,7 @@ const GRID_COLUMNS: Readonly<Record<'base' | Breakpoint, readonly string[]>> = {
 
 /** Reads a column count, such as `"1 md:2 xl:3"` or `"1 @3xl/page:2"`. Gives `undefined` when it cannot be read. */
 export function readColumns(text: string): Responsive | undefined {
-  const read = parseResponsive(text, 1, MAX_COLUMNS);
+  const read = parseResponsive(text, 1, MAX_COLUMNS, screenWidths(currentDefinition()?.manifest.screens));
   return 'value' in read ? read.value : undefined;
 }
 
@@ -48,6 +50,8 @@ export class SizeWatch {
   #value: Responsive | undefined;
   #lists: MediaQueryList[] = [];
   #observer: ResizeObserver | undefined;
+  /** Stops following the site's screen widths, while what is followed is the screen (0220). */
+  #offScreens: (() => void) | undefined;
   #host: Element | undefined;
   #warned = false;
   #width = -1;
@@ -82,8 +86,12 @@ export class SizeWatch {
     this.#value = value;
     if (value.steps.length === 0) return;
     if (value.on.kind === 'screen') {
-      this.#lists = value.steps.map(step => matchMedia(`(min-width: ${step.rem}rem)`));
-      for (const list of this.#lists) list.addEventListener('change', this.#changed);
+      this.#followScreen(value);
+      // A live definition may move where the steps start.
+      this.#offScreens = onScreens(() => {
+        this.#followScreen(value);
+        this.#changed();
+      });
       return;
     }
     this.#host = this.#container(value.on.name);
@@ -92,7 +100,18 @@ export class SizeWatch {
     this.#observer.observe(this.#host);
   }
 
+  #followScreen(value: Responsive): void {
+    for (const list of this.#lists) list.removeEventListener('change', this.#changed);
+    const widths = screenWidths(currentDefinition()?.manifest.screens);
+    const steps = value.steps.map(step => ({ ...step, rem: widths[step.size as Breakpoint] }));
+    this.#value = { ...value, steps };
+    this.#lists = steps.map(step => matchMedia(`(min-width: ${step.rem}rem)`));
+    for (const list of this.#lists) list.addEventListener('change', this.#changed);
+  }
+
   stop(): void {
+    this.#offScreens?.();
+    this.#offScreens = undefined;
     for (const list of this.#lists) list.removeEventListener('change', this.#changed);
     this.#lists = [];
     this.#observer?.disconnect();

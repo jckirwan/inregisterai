@@ -8,11 +8,17 @@
     "gap?": "scale:space",
     "pointed?": {
       "type": "boolean",
-      "description": "With true it draws a small arrow that points at what it is about."
+      "description": "With true it draws a larger arrow that points at what it is about. With false it draws no point at all. Left out, the note keeps its small point."
     },
     "atpointer?": {
       "type": "boolean",
       "description": "With true it opens beside where the pointer rested, and stays there so the pointer can reach it. Shown by focus, it sits beside what it is about."
+    },
+    "alignoffset?": "scale:space",
+    "edgepadding?": "scale:space",
+    "focusonly?": {
+      "type": "boolean",
+      "description": "With true only focus shows the note, such as a note on a field while a person types in it."
     }
   },
   "text": {
@@ -31,7 +37,7 @@
         "emphasis": "tip",
         "handle": "note",
         "behaviours": [
-          { "hover-tip": { "open": "@local.open", "trigger": "@handle.trigger" } },
+          { "hover-tip": { "open": "@local.open", "trigger": "@handle.trigger", "focusonly": "@props.focusonly" } },
           {
             "anchor-position": {
               "anchor": "@handle.trigger",
@@ -41,7 +47,9 @@
               "gap": "tip",
               "space": "@props.gap",
               "arrow": "@props.pointed",
-              "atpointer": "@props.atpointer"
+              "atpointer": "@props.atpointer",
+              "alignoffset": "@props.alignoffset",
+              "edgepadding": "@props.edgepadding"
             }
           }
         ],

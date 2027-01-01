@@ -11,6 +11,8 @@ const tick = (tone: string, use = 'checkbox') => ({ use, props: { tone }, text: 
 const on = (nodes: readonly CompositionNode[], settings: Readonly<Record<string, string>> = {}) =>
   checkWith((d: Mutable<Definition>) => {
     dropContrastSides(d);
+    // Only what a test draws is held: the page of more atoms draws toned ticks in places of its own.
+    (d.entries as Record<string, { composition?: unknown[] }>)['atoms-more-page']!.composition = [];
     Object.assign(d.brands['a'] ?? {}, settings);
     (entry(d, 'home-page').composition ??= []).push(...(structuredClone(nodes) as Mutable<CompositionNode>[]));
   }).filter(one => one.code === 'IR505' || one.code === 'IR513' || one.code === 'IR533' || one.code === 'IR105');

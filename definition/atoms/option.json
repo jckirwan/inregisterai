@@ -9,16 +9,34 @@
   "props": {
     "value": { "type": "string", "description": "What is sent when this choice is picked." },
     "icon?": "string:icon",
+    "icontone?": "scale:tone",
+    "hintlook?": {
+      "enum": ["words", "key"],
+      "description": "How the hint is drawn. Words is quiet words, and key is a keyboard key. The default is words."
+    },
+    "ruled?": {
+      "type": "boolean",
+      "description": "A hairline is drawn above this row when another row comes before it, in a list with the options look. Give it to every row for rules between them."
+    },
     "size?": "scale:size",
     "disabled?": {
       "type": "boolean",
       "description": "The choice cannot be picked. It is still reached with the arrow keys and read, and says why in its reason. In a select, the browser's list shows the reason after the words."
     }
   },
-  "together": [{ "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled choice." }],
+  "together": [
+    { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled choice." },
+    { "if": "icontone", "needs": "icon", "why": "It colours the icon, so there must be one." },
+    { "if": "hintlook", "needs": "hint", "why": "It says how the hint is drawn, so there must be one." }
+  ],
   "text": {
     "label": { "shape": "plain", "required": true, "purpose": "What the choice says." },
     "description": { "shape": "plain", "required": false, "purpose": "A second, quieter line under the words." },
+    "hint": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Short words or a key at the far end of the row, such as a command's shortcut. A browser's own list does not draw it."
+    },
     "reason": {
       "shape": "plain",
       "required": false,

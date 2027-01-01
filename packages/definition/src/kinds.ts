@@ -321,6 +321,16 @@ export function heldKinds(definition: Definition): Map<string, KindRule[]> {
   for (const [name, rule] of Object.entries(definition.settingKinds ?? {})) {
     if (!held.has(name) && kindFault(rule, definition, true) === undefined) held.set(name, [rule]);
   }
+  for (const scale of Object.values(definition.scales)) {
+    for (const [template, like] of Object.entries(scale.companions ?? {})) {
+      const rules = held.get(like);
+      if (rules === undefined) continue;
+      for (const step of scale.steps) {
+        const name = template.replace('{step}', () => String(step));
+        if (!held.has(name)) held.set(name, rules);
+      }
+    }
+  }
   return held;
 }
 

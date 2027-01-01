@@ -20,8 +20,13 @@
     "unseen?": {
       "type": "boolean",
       "description": "The words are read aloud by a screen reader and not drawn, for a control that a person knows by its look, such as an icon or a slider with nothing beside it. The words are still required."
+    },
+    "markplace?": {
+      "enum": ["start", "end"],
+      "description": "Where the required mark stands: after the words, the default, or before them."
     }
   },
   "text": { "text": { "shape": "plain", "required": true, "purpose": "The name of the field." } },
-  "print": "hidden"
+  "print": "hidden",
+  "together": [{ "if": "markplace", "needs": "required", "why": "With no mark there is nothing to place." }]
 }

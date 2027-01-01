@@ -5,8 +5,9 @@
  * atom and every setting, and one page uses a small part of them. `firstStyles` keeps that part, to be written into the page
  * itself. The whole sheets follow without holding up the paint, take over together, and the first styles go.
  *
- * What is kept is decided by what the drawn page holds, never by what it looks like: a rule goes only when it needs a class no
- * element has, or another brand. So states such as hover and focus, screen sizes and the reader's own settings all keep theirs.
+ * What is kept is decided by what the drawn page holds, never by what it looks like: a rule goes only when it needs a class, an
+ * element name or an attribute no element has, or another brand. So states such as hover and focus, screen sizes and the
+ * reader's own settings all keep theirs, and a state that comes later is styled by the whole sheets.
  */
 
 /** A piece of a stylesheet: a declaration or a statement, or a block with a prelude and pieces inside it. */
@@ -96,6 +97,9 @@ const unescaped = (name: string): string => name.replace(/\\(?:([0-9a-fA-F]{1,6}
 
 interface Needs {
   readonly classes: readonly string[];
+  /** Element names and attribute names. */
+  readonly elements: readonly string[];
+  readonly attributes: readonly string[];
   readonly brands: readonly string[];
   /** Only a shadow root's own host can match it. */
   readonly host: boolean;
@@ -105,8 +109,19 @@ interface Needs {
 function needs(selector: string): Needs {
   const classes: string[] = [];
   const brands: string[] = [];
+  const elements: string[] = [];
+  const attributes: string[] = [];
   for (let at = 0; at < selector.length; ) {
     const char = selector.charAt(at);
+    // An element's name starts a compound: at the start, or after a combinator.
+    if (/[a-z]/i.test(char) && (at === 0 || /[\s>+~]/.test(selector.charAt(at - 1)))) {
+      const name = /^[a-z][\w-]*(?![\w\\|-])/i.exec(selector.slice(at));
+      if (name !== null) {
+        elements.push(name[0].toLowerCase());
+        at += name[0].length;
+        continue;
+      }
+    }
     if (char === '.') {
       const name = /^\.((?:\\[0-9a-fA-F]{1,6}\s?|\\[\s\S]|[\w-]|[^\0-\x7f])+)/.exec(selector.slice(at));
       if (name !== null) {
@@ -119,10 +134,12 @@ function needs(selector: string): Needs {
     if (char === '[') {
       const brand = /^\[\s*data-brand\s*=\s*["']?([^"'\]\s]+)/.exec(selector.slice(at, next));
       if (brand !== null) brands.push(brand[1] as string);
+      const attribute = /^\[\s*([\w-]+)\s*(?:[\]=]|[~^$*|]=)/.exec(selector.slice(at, next));
+      if (attribute !== null) attributes.push((attribute[1] as string).toLowerCase());
     }
     at = next;
   }
-  return { classes, brands, host: /^:host\b/.test(selector) };
+  return { classes, elements, attributes, brands, host: /^:host\b/.test(selector) };
 }
 
 const ENTITIES: Readonly<Record<string, string>> = { amp: '&', lt: '<', gt: '>', quot: '"', apos: "'" };
@@ -133,6 +150,19 @@ const plain = (text: string): string =>
 
 /** Every value of an attribute in the drawn HTML, however it is written. What only looks like one keeps a rule or two more. */
 const values = (html: string, attribute: string): string[] => Array.from(html.matchAll(new RegExp(`[\\s"'/]${attribute}\\s*=\\s*(?:"([^"]*)"|'([^']*)'|([^\\s"'>]+))`, 'gi')), match => plain(match[1] ?? match[2] ?? match[3] ?? ''));
+
+/** Every element name and attribute name in the drawn HTML. What is in a comment or a script only keeps a rule or two more. */
+function present(html: string): { elements: Set<string>; attributes: Set<string> } {
+  // The root and the body are the site's own, not in the drawn HTML, and a table gets a body the text does not say.
+  const elements = new Set(['html', 'head', 'body', 'tbody']);
+  // What is put on before the whole sheets come: by the site on the root, and by a press before the runtime (`early-press.ts`).
+  const attributes = new Set(['class', 'style', 'lang', 'dir', 'data-brand', 'data-color-scheme', 'data-ir-canvas', 'open', 'hidden', 'aria-selected', 'data-ir-focus-quiet']);
+  for (const tag of html.matchAll(/<([a-z][^\s/>]*)((?:"[^"]*"|'[^']*'|[^"'>])*)>/gi)) {
+    elements.add((tag[1] as string).toLowerCase());
+    for (const name of (tag[2] as string).matchAll(/([^\s"'/=]+)(?:\s*=\s*(?:"[^"]*"|'[^']*'|[^\s"'>]+))?/g)) attributes.add((name[1] as string).toLowerCase());
+  }
+  return { elements, attributes };
+}
 
 const SETTING = /--[\w-]+/g;
 const setting = (piece: string): string | undefined => /^(--[\w-]+)\s*:/.exec(piece)?.[1];
@@ -252,9 +282,10 @@ function placed(text: string, href: string): string {
 export function usedStyles(html: string, sheets: readonly string[], brand?: string, hrefs: readonly string[] = []): string {
   const classes = new Set(values(html, 'class').flatMap(value => value.split(/\s+/)));
   const brands = new Set([...values(html, 'data-brand'), ...(brand === undefined ? [] : [brand])]);
+  const { elements, attributes } = present(html);
   const can = (selector: string): boolean => {
     const need = needs(selector);
-    return !need.host && need.classes.every(name => classes.has(name)) && (brand === undefined || need.brands.every(name => brands.has(name)));
+    return !need.host && need.classes.every(name => classes.has(name)) && need.elements.every(name => elements.has(name)) && need.attributes.every(name => attributes.has(name)) && (brand === undefined || need.brands.every(name => brands.has(name)));
   };
   const kept = sheets.map(css => matched(parsed(css), can));
   const { settings, words } = reads(kept, html);

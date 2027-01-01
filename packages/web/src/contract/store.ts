@@ -86,6 +86,17 @@ export function applySets(state: ContractState, sets: Readonly<Record<string, un
   return next;
 }
 
+/** Every place an action writes, by each of `before`, `sets` and `failed` (0211). One path may come more than once. */
+export function writesOf(action: { readonly sets?: Readonly<Record<string, unknown>>; readonly before?: Readonly<Record<string, unknown>>; readonly failed?: Readonly<Record<string, unknown>> }): [path: string, value: unknown][] {
+  return [...Object.entries(action.before ?? {}), ...Object.entries(action.sets ?? {}), ...Object.entries(action.failed ?? {})];
+}
+
+/** The paths of `writesOf`. */
+export const writtenPaths = (action: Parameters<typeof writesOf>[0]): string[] => writesOf(action).map(([path]) => path);
+
+/** Whether a value written in `sets` edits one item of a list, so it is safe to make whatever has happened since. */
+export const isListEdit = (value: unknown): boolean => typeof value === 'object' && value !== null && ('$put' in value || '$change' in value || '$drop' in value);
+
 /** A value as written in `sets`: a bind read from what the action was given or got back, else the literal. */
 function resolved(value: unknown, sources: SetSources): unknown {
   return typeof value === 'object' && value !== null && '$bind' in value && typeof value.$bind === 'string' ? valueAt(sources, value.$bind) : value;

@@ -1,7 +1,7 @@
 {
   "name": "disclose",
   "kind": "behaviour",
-  "purpose": "Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button.",
+  "purpose": "Makes a button show and hide one part of the page. A press raises expand with the open value it asks for; the page sets open. It keeps the button's expanded state and its tie to the part true, and hides the part while it is closed. The part fades in with the brand's motion, and appears at once for a person who asked for less. It can ask once, when first drawn, to start folded or open, by a setting or by the screen's width, and then follows the person. With escape, Escape folds the open part and puts focus back on the button. It may also open under a resting pointer or on keyboard focus, and from a field beside it, never instead of the press.",
   "aliases": [
     "expand-collapse",
     "show-hide",
@@ -39,13 +39,53 @@
       "type": "boolean",
       "description": "When given, how it starts instead of by the screen: when first drawn, it asks to be folded or open, then follows open."
     },
+    "motion": {
+      "type": "string",
+      "enum": [
+        "fade",
+        "rise",
+        "slide",
+        "scale",
+        "unfold",
+        "drop"
+      ],
+      "description": "How the part comes, and goes again before it is hidden: rise from below, drop from above, slide from the start side. Left out, it fades in and goes at once."
+    },
+    "pace": {
+      "type": "string",
+      "enum": [
+        "quick",
+        "steady",
+        "slow"
+      ],
+      "description": "How long that takes: the brand's quick or steady motion time, or twice the steady one. Left out, steady."
+    },
     "escape": {
       "type": "boolean",
       "description": "Escape in the open part, or on the button, asks to fold it and puts focus back on the button."
+    },
+    "hover": {
+      "type": "boolean",
+      "description": "With true a mouse that rests on the button for the brand's --tip-wait also opens the part, and it goes again once the mouse has left both and focus is not in them. A press and the keyboard work as before."
+    },
+    "onfocus": {
+      "type": "boolean",
+      "description": "With true keyboard focus on the button also opens the part, and focus stays on the button."
+    },
+    "from": {
+      "type": "handle",
+      "description": "A second part that opens it, such as a text or date field beside the button, as @handle.name: a press in its field, or Alt with the Down arrow there. The button stays the control a screen reader hears. Give dismiss a besides that holds both."
+    },
+    "fromfocus": {
+      "type": "boolean",
+      "description": "With true, focus coming into the from part opens it too, such as a panel of a field a person tabs to."
     }
   },
   "raises": {
     "expand": {
+      "open": "boolean"
+    },
+    "settled": {
       "open": "boolean"
     }
   },
@@ -63,6 +103,7 @@
   ],
   "focus": "Back to the button when Escape folds the part.",
   "motion": [
+    "motion-quick",
     "motion-steady"
   ],
   "wcag": [
@@ -75,6 +116,14 @@
       "criterion": "2.1.1",
       "name": "Keyboard",
       "how": "It works from the button, so Enter and Space open and close the part."
+    },
+    {
+      "criterion": "1.4.13",
+      "name": "Content on Hover or Focus",
+      "how": "What a resting pointer opened stays while the pointer is on the button or the part, and Escape puts it away without moving the pointer or focus."
     }
+  ],
+  "gestures": [
+    "hover"
   ]
 }

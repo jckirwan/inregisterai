@@ -95,7 +95,9 @@ function withRspack(folder: string, minimize: boolean): Record<string, string> {
     context: out,
     target: ['web', 'es2022'],
     entry: Object.fromEntries(names.map(name => [name, join(apps, `${name}.js`)])),
-    output: { path: outdir, filename: '[name].js' },
+    // A site says where its files are served. The atoms' parts that load on first use are chunks of their own, and with
+    // nothing said Rspack looks for the page's script tag, which this document has none of.
+    output: { path: outdir, filename: '[name].js', publicPath: '/' },
     // Scope hoisting is on in both, so the release's files share one scope, as they do in a site's production build.
     optimization: { minimize, concatenateModules: true, usedExports: true, providedExports: true, sideEffects: true },
     performance: false,

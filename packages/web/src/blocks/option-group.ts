@@ -1,4 +1,5 @@
 import { IrBlock, reflect } from './base.ts';
+import { OPTION_CHANGED } from './options.ts';
 
 const DIRECTIONS = ['column', 'row'] as const;
 
@@ -32,6 +33,8 @@ export class IrOptionGroup extends IrBlock {
     this.pass(this, 'aria-label', label);
     if (label === '') this.dataset.irMissing = 'label';
     else delete this.dataset.irMissing;
+    // A select that holds the group draws it again with its new name.
+    if (this.parentElement?.localName === 'ir-select') this.raise(OPTION_CHANGED, {});
   }
 }
 

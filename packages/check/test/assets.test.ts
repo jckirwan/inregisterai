@@ -277,6 +277,24 @@ describe('assets', () => {
     expect(problems.find(problem => problem.code === 'IR806')?.fix).toContain('when');
   });
 
+  test('an icon named by a field of a list with a fixed list of names is held to each of them (0212)', () => {
+    const page = (names: readonly string[]) =>
+      checkWith(d => {
+        d.entries['icon-list'] = {
+          name: 'icon-list',
+          level: 'block',
+          kind: 'composition',
+          purpose: 'Test block.',
+          file: 'blocks/icon-list.json',
+          props: { type: 'object', properties: { items: { type: 'array', items: { type: 'object', properties: { id: { type: 'string' }, icon: { type: 'string', enum: names } } } } } },
+          composition: [{ use: 'icon', each: { $bind: 'props.items' }, as: 'item', key: { $bind: 'item.id' }, props: { name: { $bind: 'item.icon' } } }],
+        } as never;
+      });
+    expect(codes(page(['check', 'close']))).not.toContain('IR806');
+    expect(codes(page(['check', 'close']))).not.toContain('IR803');
+    expect(codes(page(['no-such-symbol']))).toContain('IR803');
+  });
+
   const byStatus = (done: string): unknown => ({
     $bind: 'state.task.status',
     via: 'match',

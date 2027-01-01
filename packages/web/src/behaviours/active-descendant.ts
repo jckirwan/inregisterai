@@ -1,11 +1,18 @@
 import { nextId } from '../blocks/ids.ts';
 import { focusedIn } from '../blocks/root.ts';
-import { bringIn, choiceWords as wordsOf, flipped, isOff, listed, listedIn, pageOf, partAt, setAttr, truth, watchGroups, type Behaviour, type Item } from './behaviour.ts';
+import { bringIn, choiceWords as wordsOf, flipped, isOff, listed, listedIn, pageOf, partAt, rulesIn, setAttr, truth, watchGroups, type Behaviour, type Item } from './behaviour.ts';
 
 /** A control that holds typed words. */
 type Typed = HTMLInputElement | HTMLTextAreaElement;
+/** What keeps focus: a field you type in, or a button, as the select-only combobox pattern has it. */
+type Held = Typed | HTMLButtonElement;
 
-const typedIn = (control: HTMLElement | undefined): Typed | null => (control instanceof HTMLInputElement || control instanceof HTMLTextAreaElement ? control : null);
+const heldIn = (control: HTMLElement | undefined): Held | null => (control !== undefined && ['input', 'textarea', 'button'].includes(control.localName) ? (control as Held) : null);
+/** The words typed into the field. A button has none. */
+const typedWords = (field: Held | null): string => (field === null || field.localName === 'button' ? '' : field.value);
+
+/** How long letters typed on a button add up, as type-ahead keeps them. */
+const TYPING = 700;
 
 /** What a choice sends: its `value`, or its words when it has none. */
 const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wordsOf(item);
@@ -31,8 +38,18 @@ const valueOf = (item: Item): string => item.element.getAttribute('value') ?? wo
  * Taking a choice puts its words in the field and raises the field's own `change`, as a person finishing typing does. It
  * also raises `take` with the choice's `value`, or its words when it has none, and its `words`. Asking to
  * open or close raises `open`; the composition sets `open`. The list is shown only while `open` and some choice is shown.
+ * With `homeend`, Home and End go to the first and last choice while one is active. With `escapekeeps`, Escape never empties
+ * the field. With `showfirst`, a list that `stays` marks its first choice before the field has focus.
+ *
+ * The field may be a button (the select-only combobox): it is named by `labelledby`, Enter or Space takes the active choice,
+ * Home and End go to the ends, and typing a letter moves to the choice that starts with it.
+ *
+ * Options no other behaviour lists are listed by this one: shown, and the chosen one, the value of `chosen` or else the one
+ * whose words are in the field, is marked, so the list opens at it.
+ *
  * With `multiple`, taking a choice ticks or unticks it, the list stays open and the field keeps what was typed; `take` says
- * every chosen value, and `aria-selected` says which are chosen. With `tabtakes`, Tab takes the active choice on its way out.
+ * every chosen value, and `aria-selected` says which are chosen. With `sends` each chosen value also goes with the field's form.
+ * With `value` the field starts with that choice's words. With `tabtakes`, Tab takes the active choice on its way out.
  * With `openonfocus`, the list is asked to open when the field takes focus. Page Up and Page Down move by the choices the list
  * shows at once, and the list opens at its chosen one.
  *
@@ -43,7 +60,14 @@ export const behaviour: Behaviour = {
   attach(context) {
     const { element } = context;
     let fieldId: unknown;
-    let field: Typed | null = null;
+    let field: Held | null = null;
+    let homeEnd = false;
+    let escapeKeeps = false;
+    let showFirst = false;
+    let name: string | undefined;
+    let given: readonly string[] = [];
+    let letters = '';
+    let lettersAt = 0;
     let open = false;
     let stays = false;
     let autoselect = false;
@@ -57,13 +81,50 @@ export const behaviour: Behaviour = {
     let picked: readonly string[] = [];
     let page: string | undefined;
     let wasVisible = false;
+    /** The choice the field starts with (`value`), and the one already put in it, so it goes in once. */
+    let starts = '';
+    let started = '';
+    /** With `multiple`, the name every chosen value is sent under (`sends`), each as a hidden field beside the one typed in. */
+    let sends = '';
+    let sent: HTMLInputElement[] = [];
     /** The choice the list opens at: a chosen one, when one is shown. */
-    const chosenIn = (list: readonly Item[]): Item | undefined => list.find(item => (multiple ? picked.includes(valueOf(item)) : item.element.hasAttribute('data-ir-chosen')));
+    const isChosen = (item: Item): boolean => {
+      if (multiple) return picked.includes(valueOf(item));
+      if (given.length > 0) return given[0] === valueOf(item);
+      const words = typedWords(field);
+      return words !== '' && wordsOf(item) === words;
+    };
+    const chosenIn = (list: readonly Item[]): Item | undefined => list.find(isChosen) ?? list.find(item => item.element.hasAttribute('data-ir-chosen'));
+    /** Lists the options no other behaviour lists, so they are drawn as rows and the chosen one is marked. */
+    const list = (): void => {
+      for (const item of listedIn(context)) {
+        if (item.element.localName !== 'ir-option') continue;
+        const by = item.element.getAttribute('data-ir-listed-by');
+        if (by !== null && by !== 'active-descendant') continue;
+        setAttr(item.element, 'data-ir-listed-by', 'active-descendant');
+        setAttr(item.element, 'data-ir-chosen', isChosen(item) || (starts !== '' && valueOf(item) === starts) ? '' : undefined);
+        if (item.element.hidden) item.element.hidden = false;
+      }
+    };
 
     const shownItems = (): Item[] => listedIn(context).filter(item => !item.element.hidden);
     const shown = (): boolean => !element.hidden;
 
+    const send = (): void => {
+      const values = sends !== '' && multiple && field !== null ? picked : [];
+      if (values.length === 0 && sent.length === 0) return;
+      for (const old of sent) old.remove();
+      sent = values.map(value => {
+        const input = document.createElement('input');
+        input.type = 'hidden';
+        input.name = sends;
+        input.value = value;
+        return input;
+      });
+      field?.after(...sent);
+    };
     const mark = (): void => {
+      send();
       for (const item of listedIn(context)) {
         // With several choices, selected says which are chosen, and the active one is marked for the eye apart from that.
         const taken = multiple && picked.includes(valueOf(item));
@@ -73,10 +134,10 @@ export const behaviour: Behaviour = {
       }
       if (field !== null) setAttr(field, 'aria-activedescendant', active?.id || undefined);
     };
-    const activate = (item: Item | undefined): void => {
+    const activate = (item: Item | undefined, scroll = true): void => {
       active = item?.control ?? null;
       mark();
-      active?.scrollIntoView?.({ block: 'nearest' });
+      if (scroll) active?.scrollIntoView?.({ block: 'nearest' });
     };
     /**
      * Makes the first choice shown the active one, when the field has focus and either the list stays with none active, or the
@@ -84,13 +145,16 @@ export const behaviour: Behaviour = {
      */
     const ready = (): void => {
       const first = autoselect && typing && shown();
-      if ((!stays && !first) || field === null || focusedIn(field) !== field) return;
-      const list = shownItems();
-      if (first ? active !== (list[0]?.control ?? null) : !list.some(item => item.control === active)) activate(list[0]);
+      if ((!stays && !first) || field === null) return;
+      const focused = focusedIn(field) === field;
+      if (!focused && !(stays && showFirst && shown())) return;
+      const choices = shownItems();
+      // Without focus the page is not scrolled to the list.
+      if (first ? active !== (choices[0]?.control ?? null) : !choices.some(item => item.control === active)) activate(choices[0], focused);
     };
     const ask = (wanted: boolean): void => void context.raise('open', { open: wanted });
     const settle = (words: string): void => {
-      if (field === null) return;
+      if (field === null || field.localName === 'button') return;
       field.value = words;
       // The field hears this as it hears a person finishing typing, and raises its own `change`.
       field.dispatchEvent(new Event('change', { bubbles: true }));
@@ -117,6 +181,19 @@ export const behaviour: Behaviour = {
       if (field === null) return;
       const list = shownItems();
       const at = list.findIndex(item => item.control === active);
+      const button = field.localName === 'button';
+      if (button && event.key.length === 1 && event.key !== ' ' && !event.ctrlKey && !event.metaKey && !event.altKey) {
+        event.preventDefault();
+        const now = Date.now();
+        letters = now - lettersAt > TYPING ? event.key : letters + event.key;
+        lettersAt = now;
+        if (!shown()) ask(true);
+        const all = shownItems();
+        const from = all.findIndex(item => item.control === active) + (letters.length === 1 ? 1 : 0);
+        const found = all.map((_, step) => all[(Math.max(0, from) + step) % all.length]).find(item => item !== undefined && wordsOf(item).toLowerCase().startsWith(letters.toLowerCase()));
+        if (found !== undefined) activate(found);
+        return;
+      }
       if (['ArrowDown', 'ArrowUp', 'PageDown', 'PageUp', 'Home', 'End', 'Escape', 'Tab'].includes(event.key)) typing = false;
       if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
         event.preventDefault();
@@ -133,9 +210,13 @@ export const behaviour: Behaviour = {
         const from = at < 0 ? (down ? -1 : list.length) : at;
         activate(list[Math.max(0, Math.min(list.length - 1, from + (down ? 1 : -1) * pageOf(element, list[0]?.element)))]);
       } else if (event.key === 'Home' || event.key === 'End') {
+        if (shown() && list.length > 0 && (button || (homeEnd && at >= 0))) {
+          event.preventDefault();
+          activate(event.key === 'Home' ? list[0] : list[list.length - 1]);
+        }
         // The caret moves in the field, as in any field, and no choice is active.
-        if (!stays) activate(undefined);
-      } else if (event.key === 'Enter') {
+        else if (!stays) activate(undefined);
+      } else if (event.key === 'Enter' || (button && event.key === ' ')) {
         const item = list[at] ?? (stays ? list[0] : undefined);
         if (shown() && item !== undefined) {
           event.preventDefault();
@@ -146,7 +227,7 @@ export const behaviour: Behaviour = {
         const around = stays ? field.closest('dialog[open]') : null;
         if (around !== null) {
           // A search field spends Escape on clearing itself, so the dialog is asked to close as the browser would ask it.
-          if (field.type === 'search' && field.value !== '') {
+          if (field instanceof HTMLInputElement && field.type === 'search' && field.value !== '') {
             event.preventDefault();
             if (around.dispatchEvent(new Event('cancel', { cancelable: true }))) (around as HTMLDialogElement).close();
           }
@@ -156,7 +237,7 @@ export const behaviour: Behaviour = {
           event.preventDefault();
           activate(undefined);
           ask(false);
-        } else if (field.value !== '') {
+        } else if (!escapeKeeps && typedWords(field) !== '') {
           event.preventDefault();
           ask(false);
           settle('');
@@ -171,14 +252,14 @@ export const behaviour: Behaviour = {
     };
     const onInput = (): void => {
       // With the field emptied there are no words for a choice to match.
-      typing = field?.value !== '';
+      typing = typedWords(field) !== '';
       activate(undefined);
       ask(true);
       // Once the list has been narrowed to what was typed.
       if (stays || autoselect) setTimeout(ready);
     };
     const onClick = (): void => {
-      if (field?.value === '' && !shown()) ask(true);
+      if (field !== null && field.localName !== 'button' && field.value === '' && !shown()) ask(true);
     };
     const onFocus = (): void => {
       if (openOnFocus && !shown()) ask(true);
@@ -191,6 +272,7 @@ export const behaviour: Behaviour = {
       activate(undefined);
       // Asked even when the list is not shown, so words shown in its place, such as "nothing found", are put away too (#375).
       ask(false);
+      ready();
     };
     // A press on a choice must not take focus from the field.
     const onDown = (event: Event): void => {
@@ -206,7 +288,7 @@ export const behaviour: Behaviour = {
 
     const follow = (): void => {
       const part = partAt(element, fieldId);
-      const now = typedIn(part === null ? undefined : context.controlOf(part));
+      const now = heldIn(part === null ? undefined : context.controlOf(part));
       if (now === field) return;
       if (field !== null) {
         field.removeEventListener('keydown', onKey);
@@ -226,11 +308,13 @@ export const behaviour: Behaviour = {
 
     const dress = (): void => {
       follow();
+      list();
       const control = context.control();
       setAttr(control, 'role', 'listbox');
       setAttr(control, 'aria-multiselectable', multiple ? 'true' : undefined);
       // Words among the choices, such as a group's title, are not options.
       for (const words of element.querySelectorAll('ir-option-group > ir-text > p')) setAttr(words, 'role', 'none');
+      for (const rule of rulesIn(context)) setAttr(rule.control, 'role', 'none');
       for (const item of listedIn(context)) {
         setAttr(item.control, 'role', 'option');
         if (item.control.id === '') item.control.id = nextId('ir-choice');
@@ -240,11 +324,19 @@ export const behaviour: Behaviour = {
       if (!visible || (active !== null && !shownItems().some(item => item.control === active))) active = null;
       if (field !== null) {
         setAttr(field, 'role', 'combobox');
-        setAttr(field, 'aria-autocomplete', 'list');
+        if (field.localName === 'button') setAttr(field, 'aria-labelledby', name);
+        else setAttr(field, 'aria-autocomplete', 'list');
         setAttr(field, 'aria-controls', element.id || undefined);
         setAttr(field, 'aria-expanded', String(visible));
         // The browser's own history of what was typed would sit on top of the list.
-        setAttr(field, 'autocomplete', 'off');
+        if (field.localName !== 'button') setAttr(field, 'autocomplete', 'off');
+      }
+      if (!multiple && starts !== '' && starts !== started && field !== null) {
+        const first = listedIn(context).find(item => valueOf(item) === starts);
+        if (first !== undefined) {
+          started = starts;
+          if (field.value === '') field.value = wordsOf(first);
+        }
       }
       mark();
       ready();
@@ -252,6 +344,8 @@ export const behaviour: Behaviour = {
       if (visible && !wasVisible) {
         queueMicrotask(() => {
           const first = chosenIn(shownItems());
+          // A button has no words to move from, so its list opens with a choice active.
+          if (field?.localName === 'button' && active === null) activate(first ?? shownItems()[0], false);
           if (first !== undefined) bringIn(element, first.element);
         });
       }
@@ -268,6 +362,13 @@ export const behaviour: Behaviour = {
         multiple = truth(reads['multiple']);
         tabTakes = truth(reads['tabtakes']);
         openOnFocus = truth(reads['openonfocus']);
+        starts = typeof reads['value'] === 'string' ? reads['value'] : '';
+        sends = typeof reads['sends'] === 'string' ? reads['sends'] : '';
+        homeEnd = truth(reads['homeend']);
+        escapeKeeps = truth(reads['escapekeeps']);
+        showFirst = truth(reads['showfirst']);
+        name = partAt(element, reads['labelledby'])?.id;
+        given = listed(reads['chosen']);
         const key = JSON.stringify(listed(reads['chosen']));
         if (key !== page) picked = listed(reads['chosen']);
         page = key;
@@ -277,10 +378,13 @@ export const behaviour: Behaviour = {
       },
       detach() {
         unwatch();
+        for (const old of sent) old.remove();
+        sent = [];
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('mousedown', onDown);
         element.removeEventListener('click', onPress);
         for (const item of listedIn(context)) for (const name of ['data-ir-picked', 'data-ir-active']) setAttr(item.element, name, undefined);
+        for (const item of listedIn(context)) if (item.element.getAttribute('data-ir-listed-by') === 'active-descendant') for (const mark of ['data-ir-listed-by', 'data-ir-chosen']) setAttr(item.element, mark, undefined);
         if (field !== null) {
           field.removeEventListener('keydown', onKey);
           field.removeEventListener('input', onInput);

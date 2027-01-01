@@ -18,6 +18,7 @@
   "targets": { "web": "../../packages/web/src/blocks/columns.ts" },
   "control": "self",
   "props": {
+    "leastcolumn?": "scale:column",
     "min?": {
       "enum": ["regular", "wide", "full"],
       "description": "How wide a column must be before another fits beside it. With full, every block takes the whole width."
@@ -65,9 +66,28 @@
     "gapblock?": "scale:space per screen",
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
-    "paddingblock?": "scale:space per screen"
+    "paddingblock?": "scale:space per screen",
+    "spans?": {
+      "type": "string",
+      "description": "How many of twelve columns each block takes, one for each in order, starting again after the last, such as \"8 4 4 8\". \"2+6\" is six columns after two empty ones. One block may change by screen size, its parts joined by commas, such as \"12,md:8 12,md:4\". The blocks keep their written order. The gap, padding and frame settings work with it."
+    },
+    "rowspans?": {
+      "type": "string",
+      "description": "With spans, how many rows each block takes, one for each in order, starting again after the last, such as \"2 1 1\" for a quilt of pictures. Not with an offset in spans."
+    }
   },
   "together": [
+    { "if": "leastcolumn", "refuses": "min", "why": "Each says how the columns are laid out, so only one of them can." },
+    {
+      "if": "leastcolumn",
+      "refuses": "columns",
+      "why": "Each says how the columns are laid out, so only one of them can."
+    },
+    {
+      "if": "leastcolumn",
+      "refuses": "proportions",
+      "why": "Each says how the columns are laid out, so only one of them can."
+    },
     {
       "if": "sidewidth",
       "needs": { "proportions": ["side:rest", "rest:side"] },
@@ -97,7 +117,11 @@
       "if": "proportions",
       "refuses": "columns",
       "why": "With proportions there are two columns in that proportion, so a count of columns is not used."
-    }
+    },
+    { "if": "rowspans", "needs": "spans", "why": "Rows are spanned in the columns spans makes." },
+    { "if": "spans", "refuses": "proportions", "why": "Both say how wide each block is." },
+    { "if": "spans", "refuses": "columns", "why": "With spans there are twelve columns." },
+    { "if": "spans", "refuses": "min", "why": "With spans there are twelve columns." }
   ],
   "slots": ["items"],
   "children": "free"

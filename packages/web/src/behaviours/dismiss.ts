@@ -14,12 +14,17 @@ const OPEN = new WeakMap<Document, HTMLElement[]>();
  * something else on the page, as a Tab past its end does. Left open it would lie over what has focus (WCAG 2.4.11). It counts as
  * a press outside, so `outside: false` holds it too.
  *
+ * With `stays`, the panel is not put away as focus moves on, unless what takes focus lies wholly under it (WCAG 2.4.11).
+ *
  * With focus nowhere (a person tabbed out of it, or the page took focus away), Escape on the page still asks to put it away, so an
  * open atom is never stuck until a press outside.
  *
  * With `side` at `end` the atom sits beside what opened it, as a submenu does (#227): the arrow toward the start (Left, or Right in
  * a language read right to left) inside it puts it away too, with the reason `back`, and goes no further, so the menu it came from
  * keeps the key.
+ *
+ * With `onpick`, picking a radio or an option inside raises it with the reason `pick`, after the choice is made: a press, or
+ * Enter or Space. The arrow keys, which move between radios as they go, close nothing.
  */
 export const behaviour: Behaviour = {
   name: 'dismiss',
@@ -27,9 +32,34 @@ export const behaviour: Behaviour = {
     const { element } = context;
     let active = false;
     let outside = true;
+    let stays = false;
     let besides: HTMLElement | null = null;
     let beside = false;
     const inside = (event: Event): boolean => madeIn(event, element) || madeIn(event, besides);
+    let onpick = false;
+    let arrowed = false;
+    const notArrowed = (): void => void (arrowed = false);
+    const onPick = (event: Event): void => {
+      if (!active || arrowed || !(event.target instanceof Element)) return;
+      if (!(event.target instanceof HTMLInputElement && event.target.type === 'radio') && event.target.closest('[role=option]') === null) return;
+      // After the choice's own change is raised.
+      setTimeout(() => context.raise('dismiss', { reason: 'pick' }));
+    };
+    const onPickKey = (event: KeyboardEvent): void => {
+      arrowed = event.key.startsWith('Arrow');
+      if (event.key !== 'Enter' || event.defaultPrevented || !(event.target instanceof HTMLInputElement) || event.target.type !== 'radio') return;
+      event.preventDefault();
+      event.target.click();
+    };
+    const picks = (on: boolean): void => {
+      if (on === onpick) return;
+      onpick = on;
+      const change = on ? element.addEventListener.bind(element) : element.removeEventListener.bind(element);
+      change('click', onPick as EventListener);
+      change('keydown', onPickKey as EventListener);
+      change('keyup', notArrowed);
+      change('pointerdown', notArrowed);
+    };
     const dialog = (): HTMLDialogElement | null => {
       const control = context.control();
       return control instanceof HTMLDialogElement ? control : null;
@@ -91,7 +121,15 @@ export const behaviour: Behaviour = {
       const from = left;
       left = false;
       if (!active || !outside || besides === null || dialog() !== null) return;
-      if (from && !inside(event)) context.raise('dismiss', { reason: 'outside' });
+      if (from && !inside(event) && !(stays && !covered(event))) context.raise('dismiss', { reason: 'outside' });
+    };
+    /** Whether what took focus lies wholly under the atom, where a person could not see it. */
+    const covered = (event: Event): boolean => {
+      const [to] = event.composedPath();
+      if (!(to instanceof Element)) return false;
+      const over = context.control().getBoundingClientRect();
+      const under = to.getBoundingClientRect();
+      return under.width > 0 && under.left >= over.left && under.right <= over.right && under.top >= over.top && under.bottom <= over.bottom;
     };
     const doc = element.ownerDocument;
     const hearFocus = (tree: Document | ShadowRoot): void => {
@@ -117,6 +155,8 @@ export const behaviour: Behaviour = {
           OPEN.set(doc, open);
         }
         outside = reads['outside'] !== false;
+        picks(truth(reads['onpick']));
+        stays = truth(reads['stays']);
         beside = text(reads['side']) === 'end';
         const button = partAt(element, reads['besides']);
         if (button !== besides) {
@@ -126,6 +166,7 @@ export const behaviour: Behaviour = {
         }
       },
       detach() {
+        picks(false);
         OPEN.set(doc, (OPEN.get(doc) ?? []).filter(one => one !== element));
         besides?.removeEventListener('keydown', onKey);
         for (const tree of [doc, part]) {

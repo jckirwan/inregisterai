@@ -1,20 +1,34 @@
 {
   "name": "slides",
   "kind": "behaviour",
-  "purpose": "Shows one item of the atom at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, over the brand's --motion-steady. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; previous, next and a swipe still change the slide.",
+  "purpose": "Shows one item of the atom at a time, or perview at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, up and down with down, or fades in. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true and a play button is named. There is a swipe only when previous and next are both named. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; the buttons and a swipe still change the slide. With several in view, put it on a columns atom with that many columns.",
   "aliases": ["slide-rotation", "auto-advance"],
   "targets": { "web": "../../packages/web/src/behaviours/slides.ts" },
   "items": true,
   "reads": {
     "current": { "type": "string", "description": "The key of the slide shown, as its list gives it. Left empty, the first." },
     "playing": { "type": "boolean", "required": true, "description": "Whether the slides move on by themselves. Start it false." },
-    "previous": { "type": "handle", "press": true, "required": true, "description": "The button back a slide, as @handle.name. It is the way without a swipe." },
-    "next": { "type": "handle", "press": true, "required": true, "description": "The button on a slide, as @handle.name." },
-    "play": { "type": "handle", "press": true, "required": true, "description": "The button that starts and pauses the timed move, as @handle.name." },
-    "controls": { "type": "handle", "description": "The part that holds previous and next, as @handle.name. The timed move waits while the pointer or focus is there." }
+    "previous": { "type": "handle", "press": true, "description": "The button back a slide, as @handle.name. Name it with next for a swipe to work, since it is the way without one." },
+    "next": { "type": "handle", "press": true, "description": "The button on a slide, as @handle.name." },
+    "play": { "type": "handle", "press": true, "description": "The button that starts and pauses the timed move, as @handle.name. Without it nothing moves by itself." },
+    "controls": { "type": "handle", "description": "The part that holds previous and next, as @handle.name. The timed move waits while the pointer or focus is there." },
+    "tabs": { "type": "handle", "description": "A part holding one button for each slide, in their order, as @handle.name: the dots. They are a tab list, the arrow keys, Home and End move between them, and each slide is its tab panel. Only with one slide in view." },
+    "perview": { "type": "number", "description": "How many slides are in view. Previous and next still move by one. Left out, one." },
+    "loop": { "type": "boolean", "description": "Whether it goes round at either end, by a press, a swipe or time. Left out, it does." },
+    "down": { "type": "boolean", "description": "The slides move up and down, and a swipe up brings the next." },
+    "effect": { "type": "string", "enum": ["slide", "fade"], "description": "How a new slide comes in. Left out, it slides." },
+    "pace": { "type": "string", "enum": ["quick", "steady"], "description": "How fast it comes in: the brand's --motion-quick or --motion-steady. Left out, steady." },
+    "arrowkeys": { "type": "boolean", "description": "The arrow keys of the reading direction, or up and down with down, do what previous and next do, from the slides, or from anywhere in the window they are in. Name previous and next." },
+    "stay": { "type": "string", "enum": ["regular", "long", "longer"], "description": "How long a slide stays while playing: the brand's --notice-time, twice it or three times it. Left out, regular." }
   },
   "raises": { "move": { "key": "string", "index": "number", "reason": "string" } },
-  "aria": { "element": ["aria-live"], "items": ["hidden"], "play": ["hidden"] },
+  "aria": {
+    "element": ["aria-live"],
+    "items": ["hidden", "role", "id", "aria-labelledby"],
+    "play": ["hidden"],
+    "tabs": ["role", "id", "aria-selected", "aria-controls", "tabindex"]
+  },
+  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
   "needs": [
     {
       "wayOut": "playing",
@@ -22,7 +36,7 @@
     }
   ],
   "gestures": ["hover", "drag"],
-  "motion": ["motion-steady"],
+  "motion": ["motion-quick", "motion-steady"],
   "wcag": [
     { "criterion": "2.2.2", "name": "Pause, Stop, Hide", "how": "Nothing moves until playing is true, the play button pauses it, and it waits under the pointer and focus." },
     { "criterion": "2.5.1", "name": "Pointer Gestures", "how": "A swipe only does what the previous and next buttons do, which a use must name." },

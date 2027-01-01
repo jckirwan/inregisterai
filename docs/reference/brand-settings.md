@@ -170,7 +170,7 @@ What every setting a step reads takes, whether the brand must set it or not (012
 | `emphasis` | colour | `--button-surface` `--button-text` `--button-border-color` `--button-hover-surface` `--button-hover-text` `--button-hover-border-color` `--button-press-surface` `--button-press-text` `--button-press-border-color` `--button-secondary-surface` `--button-secondary-text` `--button-secondary-border-color` `--button-secondary-hover-surface` `--button-secondary-hover-text` `--button-secondary-hover-border-color` `--button-secondary-press-surface` `--button-secondary-press-text` `--button-secondary-press-border-color` `--button-quiet-surface` `--button-quiet-text` `--button-quiet-border-color` `--button-quiet-hover-surface` `--button-quiet-hover-text` `--button-quiet-hover-border-color` `--button-quiet-press-surface` `--button-quiet-press-text` `--button-quiet-press-border-color` `--button-danger-surface` `--button-danger-text` `--button-danger-border-color` `--button-danger-hover-surface` `--button-danger-hover-text` `--button-danger-hover-border-color` `--button-danger-press-surface` `--button-danger-press-text` `--button-danger-press-border-color` `--button-success-surface` `--button-success-text` `--button-success-border-color` `--button-success-hover-surface` `--button-success-hover-text` `--button-success-hover-border-color` `--button-success-press-surface` `--button-success-press-text` `--button-success-press-border-color` `--button-warning-surface` `--button-warning-text` `--button-warning-border-color` `--button-warning-hover-surface` `--button-warning-hover-text` `--button-warning-hover-border-color` `--button-warning-press-surface` `--button-warning-press-text` `--button-warning-press-border-color` `--button-bare-surface` `--button-bare-text` `--button-bare-border-color` `--button-bare-hover-surface` `--button-bare-hover-text` `--button-bare-hover-border-color` `--button-bare-press-surface` `--button-bare-press-text` `--button-bare-press-border-color` |
 | `density` | length, 0px to 160px | `--control-height-compact` `--control-height` `--control-height-roomy` |
 | `tap` | length, 0px to 160px | `--tap-compact` `--tap-roomy` |
-| `extent` | length, 0px to 3840px | `--extent-xs` `--extent-sm` `--extent-md` `--extent-lg` `--extent-xl` `--extent-2xl` `--extent-3xl` `--extent-4xl` `--extent-full` |
+| `extent` | length-or-share, 0px to 3840px | `--extent-xs` `--extent-sm` `--extent-md` `--extent-lg` `--extent-xl` `--extent-2xl` `--extent-3xl` `--extent-4xl` `--extent-full` |
 | `ratio` | number, 0.1 to 10 | `--ratio-square` `--ratio-wide` `--ratio-classic` `--ratio-tall` `--ratio-portrait` |
 | `radius` | length, 0px to 9999px | `--radius-none` `--radius-control` `--radius-card` `--radius-avatar` |
 | `media` | length-or-share, 0px to 1200px | `--icon-size` `--avatar-size` `--media-thumb` `--media-card` `--media-full` |
@@ -183,6 +183,7 @@ What every setting a step reads takes, whether the brand must set it or not (012
 | `ring` | shadow | `--ring-none` `--ring-thin` `--ring-thick` |
 | `glow` | shadow | `--glow-none` `--glow-soft` `--glow-strong` |
 | `shadow` | shadow | `--shadow-none` `--shadow-low` `--shadow-raised` `--shadow-floating` `--shadow-top` |
+| `thickness` | length, 0px to 160px | `--thickness-hairline` `--thickness-thin` `--meter-height` `--thickness-thick` `--thickness-heavy` |
 | `tone` | colour | `--color-text` `--color-muted` `--color-secondary` `--color-action` `--color-accent` `--color-danger` `--color-success` `--color-warning` `--color-disabled` `--data-1` `--data-2` `--data-3` `--data-4` `--data-5` `--data-6` `--data-7` `--data-8` |
 | `fill` | colour | `--data-1` `--data-1-text` `--data-2` `--data-2-text` `--data-3` `--data-3-text` `--data-4` `--data-4-text` `--data-5` `--data-5-text` `--data-6` `--data-6-text` `--data-7` `--data-7-text` `--data-8` `--data-8-text` |
 | `stagger` | time, 0s to 2s | `--stagger-short` `--stagger-regular` `--stagger-long` |
@@ -190,7 +191,7 @@ What every setting a step reads takes, whether the brand must set it or not (012
 | `blur` | length, 0px to 160px | `--blur-none` `--blur-soft` `--blur-strong` |
 | `panelheight` | length, 0px to 2160px, `auto` | `--panel-height-fit` `--panel-height-half` `--panel-height-tall` `--panel-height-full` |
 | `mediaheight` | length, 0px to 2160px | `--media-height-short` `--media-height-regular` `--media-height-tall` |
-| `wash` | colour | `--wash-muted` `--wash-muted-text` `--wash-danger` `--wash-danger-text` `--wash-clear` `--wash-clear-text` `--wash-action` `--wash-action-text` `--wash-success` `--wash-success-text` `--wash-warning` `--wash-warning-text` `--wash-scrim` `--wash-scrim-text` `--wash-solid` `--wash-solid-text` `--wash-info` `--wash-info-text` `--wash-pale` `--wash-pale-text` `--wash-data-1` `--wash-data-1-text` `--wash-data-2` `--wash-data-2-text` `--wash-data-3` `--wash-data-3-text` `--wash-data-4` `--wash-data-4-text` `--wash-data-5` `--wash-data-5-text` `--wash-data-6` `--wash-data-6-text` `--wash-data-7` `--wash-data-7-text` `--wash-data-8` `--wash-data-8-text` |
+| `wash` | colour | `--wash-muted` `--wash-muted-text` `--wash-danger` `--wash-danger-text` `--wash-clear` `--wash-clear-text` `--wash-action` `--wash-action-text` `--wash-success` `--wash-success-text` `--wash-warning` `--wash-warning-text` `--wash-scrim` `--wash-scrim-text` `--wash-solid` `--wash-solid-text` `--wash-info` `--wash-info-text` `--wash-pale` `--wash-pale-text` `--wash-data-1` `--wash-data-1-text` `--wash-data-2` `--wash-data-2-text` `--wash-data-3` `--wash-data-3-text` `--wash-data-4` `--wash-data-4-text` `--wash-data-5` `--wash-data-5-text` `--wash-data-6` `--wash-data-6-text` `--wash-data-7` `--wash-data-7-text` `--wash-data-8` `--wash-data-8-text` `--wash-faint` `--wash-faint-text` `--wash-success-solid` `--wash-success-solid-text` `--wash-warning-solid` `--wash-warning-solid-text` `--wash-danger-solid` `--wash-danger-solid-text` `--wash-info-solid` `--wash-info-solid-text` `--wash-secondary-solid` `--wash-secondary-solid-text` |
 | `edge` | colour | `--edge-none` `--edge-faint` `--edge-strong` `--edge-tone` |
 | `controlsize` | length, 0px to 160px | `--controlsize-small` `--controlsize-large` |
 
@@ -203,6 +204,13 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--card-border-image` | image | `none` | A registered image drawn in a card's border, by its name, then how it is cut, such as frame 30 stretch. The card's border widths say how thick it is drawn. none keeps the plain border. | `none` | `none` | `none` |
 | `--title-fill` | gradient | `none` | A gradient drawn inside the letters of the page's own title, such as linear-gradient(to top right, #bc5e3c 45%, #f3eb80). none keeps the plain text colour. | `none` | `none` | `none` |
 | `--title-fill-ink` | colour | `currentColor` | The colour of the title's letters over the fill. Set it to transparent when --title-fill is a gradient, so the gradient shows. currentColor keeps the text colour. | `currentColor` | `currentColor` | `currentColor` |
+| `--words-fill` | gradient, `none` | `none` | A gradient drawn inside the letters of a text or heading with gradient, such as linear-gradient(to right, #7a1f5c, #123a63). Each of its colours must be readable as small words. none keeps the plain text colour. | `none` | `none` | `none` |
+| `--words-fill-ink` | colour | `currentColor` | The colour of the letters over --words-fill. Set it to transparent when --words-fill is a gradient, so the gradient shows. currentColor keeps the text colour. | `currentColor` | `currentColor` | `currentColor` |
+| `--code-keyword` | colour | `var(--color-action)` | The colour of a language's own words in a coloured code sample. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--code-string` | colour | `var(--color-success)` | The colour of quoted words in a coloured code sample. | `#176B33` | `#145C2C` | `#27B958` |
+| `--code-number` | colour | `var(--color-warning)` | The colour of numbers and variables in a coloured code sample. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--code-comment` | colour | `var(--color-muted)` | The colour of comments, line numbers and signs in a code sample. | `#55607F` | `#1C1C1C` | `#B9B4A6` |
+| `--code-name` | colour | `var(--color-secondary)` | The colour of names, such as a function or a property, in a coloured code sample. | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
 | `--display-size` | length, 0px to 400px | `calc(var(--heading-size) * 2.2)` | The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size. | `clamp(2.6rem, 7.4vw, 6.5rem)` | `calc(30px * 2.2)` | `calc(28px * 2.2)` |
 | `--display-wrap` | keyword, `balance` `wrap` | `balance` | How the lines of a heading at display size break: balance makes them about as long as each other (the default), and wrap fills each line before the next. | `balance` | `balance` | `balance` |
 | `--heading-stretch` | stretch | `normal` | How wide or narrow the heading typeface is drawn, for a typeface that has a width of its own to set, such as 75%. normal keeps the typeface as it comes. | `75%` | `normal` | `normal` |
@@ -294,6 +302,10 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--card-hover-shadow` | shadow, a step of shadow, `none` | `0 8px 24px color-mix(in oklab, var(--color-text) 16%, transparent)` | The shadow of a card that reacts, while it is hovered or something in it has focus, as a CSS box-shadow value. none draws no shadow. | `0 8px 24px color-mix(in oklab, #111A33 16%, transparent)` | `0 8px 24px color-mix(in oklab, #000000 16%, transparent)` | `0 8px 24px color-mix(in oklab, #F3EBDD 16%, transparent)` |
 | `--rule-gradient-start` | colour | `var(--color-action)` | The colour a divider drawn with the gradient line starts with, at the reading start. It blends into the end colour along the line. | `#2447F9` | `#C00066` | `#C9A45C` |
 | `--rule-gradient-end` | colour | `transparent` | The colour a divider drawn with the gradient line ends with, at the reading end. transparent fades the line out. | `transparent` | `transparent` | `transparent` |
+| `--rule-gradient-middle` | colour | `color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))` | A colour in the middle of a gradient divider, for a line of three colours. The default is half way between its two ends, which draws as two colours do. | `color-mix(in srgb, #2447F9, transparent)` | `color-mix(in srgb, #C00066, transparent)` | `color-mix(in srgb, #C9A45C, transparent)` |
+| `--qr-ink` | colour | `#000000` | The dark of a QR code. Keep it far darker than --qr-paper: a camera reads dark on light. | `#000000` | `#000000` | `#000000` |
+| `--qr-paper` | colour | `#FFFFFF` | The light of a QR code and of the margin round it. | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--watermark-ink` | colour | `color-mix(in srgb, var(--color-text) 6%, transparent)` | The colour of a watermark's words, usually a faint share of the text colour. Words over it are held readable. | `color-mix(in srgb, #111A33 6%, transparent)` | `color-mix(in srgb, #000000 6%, transparent)` | `color-mix(in srgb, #F3EBDD 6%, transparent)` |
 | `--panel-small` | length, 0px to 3840px | `24rem` | The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer. | `24rem` | `24rem` | `24rem` |
 | `--panel-regular` | length, 0px to 3840px | `32rem` | The width of a dialog or a drawer at the regular step of the panel scale. The default is the width of a dialog. | `32rem` | `32rem` | `32rem` |
 | `--panel-large` | length, 0px to 3840px | `48rem` | The width of a dialog or a drawer at the large step of the panel scale. | `48rem` | `48rem` | `48rem` |
@@ -364,6 +376,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--button-danger-hover-border-color` | colour | `var(--button-danger-border-color)` | The edge of a danger button under a pointer, such as a coloured edge on a pill. It must be seen on the page (3). The default is its edge at rest, so nothing changes. | `#8C1D17` | `#000000` | `#F3EBDD` |
 | `--button-danger-press-border-color` | colour | `var(--button-danger-hover-border-color)` | The edge of a danger button while it is pressed. It must be seen on the page (3). The default is its edge under a pointer. | `#8C1D17` | `#000000` | `#F3EBDD` |
 | `--button-bare-hover-surface` | colour | `var(--button-bare-surface)` | The fill of a button drawn as words alone under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--menubar-hover-surface` | colour | `var(--button-bare-hover-surface)` | The fill of a menu bar's button under a pointer, where it is drawn as words alone. The default is what any such button takes. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--menubar-open-surface` | colour | `var(--button-bare-surface)` | The fill of a menu bar's button while its menu is open, where it is drawn as words alone. The default is its fill at rest. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--button-bare-press-surface` | colour | `var(--button-bare-hover-surface)` | The fill of a button drawn as words alone while it is pressed. The default is its fill under a pointer. | `#FFFFFF` | `#FFE600` | `#10261E` |
 | `--button-bare-hover-text` | colour | `var(--button-bare-text)` | The words of a button drawn as words alone under a pointer, such as a coloured edge on a pill. They must be readable on its fill under a pointer (4.5). The default is its words at rest, so nothing changes. | `#2447F9` | `#000000` | `#C9A45C` |
 | `--button-bare-press-text` | colour | `var(--button-bare-hover-text)` | The words of a button drawn as words alone while it is pressed. They must be readable on its fill while pressed (4.5). The default is its words under a pointer. | `#2447F9` | `#000000` | `#C9A45C` |
@@ -419,6 +433,10 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--inverse-quiet-hover-text` | colour | `var(--button-quiet-hover-text)` | The words of a quiet button on the inverse surface under a pointer and while pressed. The default is the quiet button's own. | `#1A35C4` | `#000000` | `#DDBD7E` |
 | `--nav-current-surface` | colour | `initial` | The fill of the current item of a navigation down a side. Left unset, the highlight surface. | `initial` | `initial` | `initial` |
 | `--nav-current-text` | colour | `initial` | The words of the current item of a navigation down a side. Left unset, the words' colour. | `initial` | `initial` | `initial` |
+| `--button-press-shift` | length, 0px to 4px in steps of 0.5px | `initial` | How far a button moves down while it is pressed, such as 1px. Left unset, it does not move. | `initial` | `initial` | `initial` |
+| `--key-edge-foot` | length, 0px to 8px in steps of 0.5px | `initial` | How thick the lower edge of a keyboard key is, such as 3px. Left unset, twice the rule width. | `initial` | `initial` | `initial` |
+| `--tag-height-compact` | length, 0px to 160px in steps of 2px | `1.25rem` | The least height of a tag at the compact density, such as a small chip. | `1.25rem` | `1.25rem` | `1.25rem` |
+| `--tag-height-roomy` | length, 0px to 160px in steps of 2px | `2rem` | The least height of a tag at the roomy density. | `2rem` | `2rem` | `2rem` |
 | `--nav-current-weight` | weight, 100 to 900 | `600` | The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone. | `600` | `600` | `600` |
 | `--nav-current-mark` | colour | `initial` | The mark down the start edge of the current item of a navigation down a side. Left unset, the action colour. | `initial` | `initial` | `initial` |
 | `--side-link-text` | colour | `initial` | The words of a link in a side navigation (a region with look side) at rest, for a link with no tone of its own. Under a pointer it takes the words' colour, and current it takes --nav-current-text. At least 4.5 on every surface a side bar is drawn on. Left unset, the words' colour. | `initial` | `initial` | `initial` |
@@ -443,6 +461,10 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--wash-scrim-color` | colour | `#000000` | The colour of the scrim, the layer between a picture and the words over it. Solid. What a scrim holds that has a surface of its own, such as a field or a filled button's words, takes it. The default is black. | `#000000` | `#000000` | `#000000` |
 | `--wash-scrim-strength` | share, 0% to 100% | `65%` | How much of --wash-scrim-color the scrim lays over its picture, from 0% to 100%. The check measures the words over a pure white and a pure black picture, so too little is refused. The default is 65%. | `65%` | `65%` | `65%` |
 | `--wash-scrim` | colour | `color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)` | The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture. | `color-mix(in srgb, #000000 65%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` | `color-mix(in srgb, #000000 65%, transparent)` |
+| `--wash-scrim-light-color` | colour | `#FFFFFF` | The colour of the light scrim, a stack with scrim light. Solid. The default is white. | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
+| `--wash-scrim-light-strength` | share, 0% to 100% | `80%` | How much of --wash-scrim-light-color the light scrim lays over what is behind it, from 0% to 100%. The check measures its words over a pure white and a pure black picture, so too little is refused. The default is 80%. | `80%` | `80%` | `80%` |
+| `--wash-scrim-light` | colour | `color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)` | The fill of the light scrim. Leave it as it is: it is made from --wash-scrim-light-color and --wash-scrim-light-strength. | `color-mix(in srgb, #FFFFFF 80%, transparent)` | `color-mix(in srgb, #FFFFFF 80%, transparent)` | `color-mix(in srgb, #FFFFFF 80%, transparent)` |
+| `--wash-scrim-light-text` | colour | `#000000` | The words on the light scrim. Solid. At least 4.5 over any picture. The default is black. | `#000000` | `#000000` | `#000000` |
 | `--wash-scrim-text` | colour | `#ffffff` | The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white. | `#ffffff` | `#ffffff` | `#ffffff` |
 | `--edge-none` | colour | `transparent` | The edge colour for the none step of the edge scale. No edge. | `transparent` | `transparent` | `transparent` |
 | `--edge-faint` | colour | `var(--color-line)` | The edge colour for the faint step of the edge scale. The brand's line colour. | `#C5CEE6` | `#000000` | `#635F3A` |
@@ -471,6 +493,9 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--menu-padding-inline` | length, 0px to 160px in steps of 1px | `var(--space-1)` | The room to each side of the rows of a menu's list, such as 0px for rows that run edge to edge. The default is the first space step. | `4px` | `4px` | `4px` |
 | `--popover-padding` | length, 0px to 160px in steps of 1px | `var(--space-4)` | The room between the edge of a popover's panel and what it holds, such as 10px. The default is the fourth space step. | `20px` | `20px` | `20px` |
 | `--dialog-shadow` | shadow, a step of shadow, `none` | `var(--card-shadow)` | The shadow under a dialog, a window in the middle of the screen, when its page names no shadow step. The default is the card shadow. It is apart from the drawer's, so a brand can draw a dialog higher than a drawer. | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `0 0 0 0 transparent` |
+| `--dialog-top` | length, 0px to 640px in steps of 4px | `var(--panel-margin)` | How far below the top of the screen a window stands when its place is top. The default is the panel margin. | `32px` | `32px` | `32px` |
+| `--drawer-push` | length, 0px to 480px in steps of 4px | `var(--space-5)` | How far a window that gives way (giveway) moves aside while another is open over it. The default is the fifth space step. | `32px` | `32px` | `32px` |
+| `--popover-hold-page` | keyword, `hold` `free` | `hold` | Whether an open popover that holds the page holds it still. Hold, or free to leave the page scrollable; any other word is refused (IR525). | `hold` | `hold` | `hold` |
 | `--drawer-shadow` | shadow, a step of shadow, `none` | `var(--card-shadow)` | The shadow under a drawer or a sheet against an edge of the screen, when its page names no shadow step. The default is the card shadow. | `0 1px 2px rgb(17 26 51 / 0.05)` | `9px 9px 0 #000000` | `0 0 0 0 transparent` |
 | `--body-leading` | number, 0.8 to 3, `inherit` | `initial` | How far apart the lines of plain words are, as a number such as 1.43, when a page names no leading step. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and the words keep what the page gives. | `initial` | `initial` | `initial` |
 | `--small-leading` | number, 0.8 to 3, `inherit` | `initial` | How far apart the lines of small words are, as a plain number such as 1.43: field labels, hints, errors and reasons, and the words of a button. 1.43 is a 20px line for 14px words. A leading step on one block wins. The default, initial, leaves it unset, so small words keep the line height the page gives. | `initial` | `initial` | `initial` |
@@ -514,6 +539,10 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--disclosure-padding-end` | length, 0px to 160px in steps of 1px | `var(--space-3)` | The room under what a disclosure opens. The default is the third space step. | `14px` | `14px` | `14px` |
 | `--disclosure-body-start` | length, 0px to 160px in steps of 1px | `0px` | The room above what a disclosure opens. The default is 0px. | `0px` | `0px` | `0px` |
 | `--disclosure-body-inline` | length, 0px to 160px in steps of 1px | `0px` | The room at each side of what a disclosure opens. The default is 0px. | `0px` | `0px` | `0px` |
+| `--disclosure-hover-line` | keyword, `none` `underline` | `none` | The line drawn under a disclosure's words while a pointer is over them: underline or none. The default is none. | `none` | `none` | `none` |
+| `--disclosure-filled-surface` | colour | `var(--highlight-surface)` | The fill of an open disclosure with look filled. The default is the highlight surface. | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
+| `--disclosure-nested-surface` | colour | `var(--highlight-surface)` | The ground under what a disclosure with look nested opens. The default is the highlight surface. | `#EEF1FD` | `#FFFFFF` | `#1C3A2E` |
+| `--disclosure-nested-tone` | colour | `var(--color-action)` | The colour of the words of an open disclosure with look nested. The default is the action colour. | `#2447F9` | `#C00066` | `#C9A45C` |
 | `--disclosure-icon-tone` | colour | `currentColor` | The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default. | `currentColor` | `currentColor` | `currentColor` |
 | `--disclosure-arrow-turn` | angle, -360deg to 360deg | `0deg` | How far a disclosure's arrow, drawn pointing down, is turned while it is closed. -90deg points it to the reading end, and it is mirrored right to left. The default is 0deg. | `0deg` | `0deg` | `0deg` |
 | `--disclosure-arrow-open-turn` | angle, -360deg to 360deg | `180deg` | How far a disclosure's arrow is turned while it is open. 0deg points it down. The default is 180deg, up. | `180deg` | `180deg` | `180deg` |
@@ -563,6 +592,8 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--tab-leading` | number, 0.8 to 3, `inherit` | `initial` | The line height of the words of a tab, such as 1.25. The default, initial, leaves it unset in every brand, so a brand section inside another does not take the outer one's value, and a tab takes the line height of the words round the tabs. | `initial` | `initial` | `initial` |
 | `--tab-bar-offset` | length, -16px to 16px in steps of 0.5px | `calc(var(--rule-width) * -1)` | How far below the bottom of a tab the bar that marks the chosen tab is drawn, in a row of tabs that sits on a thin rule. A negative length such as -1px lays the bar over the rule; 0px sits it just above. The default lays it over the rule. | `calc(1px * -1)` | `calc(3px * -1)` | `calc(1px * -1)` |
 | `--tab-padding-inline` | length, 0px to 160px in steps of 1px | `var(--space-3)` | The room to each side of a tab's words, when the use names no step of its own. The default is the third space step. | `14px` | `14px` | `14px` |
+| `--pages-edge` | colour | `initial` | The colour of the edge round every link in pagination, such as the line colour. The page being shown keeps --pages-current-edge. Left unset, only that page has an edge. | `initial` | `initial` | `initial` |
+| `--sidebar-folded-width` | length, 24px to 400px in steps of 4px | `initial` | How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows. | `initial` | `initial` | `initial` |
 | `--pages-current-edge` | colour | `var(--color-text)` | The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour. | `#111A33` | `#000000` | `#F3EBDD` |
 | `--pages-current-surface` | colour | `transparent` | The fill behind the page being shown in pagination. The words keep their contrast on it. The default is none. | `transparent` | `transparent` | `transparent` |
 | `--pages-current-text` | colour | `initial` | The colour of the words of the page being shown in pagination, such as a light one on a dark --pages-current-surface. They must reach 4.5 on that fill, or on the page when there is none. The default, initial, is the text colour. | `initial` | `initial` | `initial` |
@@ -611,6 +642,11 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--day-range-surface` | colour | `initial` | The fill of the band between the first and the last day of a range. Left unset, it takes --highlight-surface. The words must reach 4.5 on it. | `initial` | `initial` | `initial` |
 | `--day-weekend-surface` | colour | `initial` | The tint of a weekend day, where a calendar asks for it with weekends. Left unset, it takes --highlight-surface. Every kind of day's number must stay readable on it. | `initial` | `initial` | `initial` |
 | `--day-today-line` | colour | `initial` | A ring round today, over its underline, in this colour. Left unset, there is none. It must be seen on the page (3). | `initial` | `initial` | `initial` |
+| `--day-range-line` | colour | `initial` | A line along the top and bottom of the days between the ends of a picked range, in this colour. Left unset, there is none. It must be seen on the page (3). | `initial` | `initial` | `initial` |
+| `--day-range-radius` | length, 0px to 999px in steps of 1px | `initial` | How round the two outer corners at each end of a picked range are. Left unset, a day's own roundness. | `initial` | `initial` | `initial` |
+| `--day-refused-text` | colour | `initial` | The number of a day that cannot be picked, which stays struck through. Left unset, the muted colour. Words on the page (4.5). | `initial` | `initial` | `initial` |
+| `--day-weekend-text` | colour | `initial` | The number of a weekend day, where the grid marks weekends. Left unset, the colour of any day. Words on the page and on the weekend tint (4.5). | `initial` | `initial` | `initial` |
+| `--day-today-decoration` | keyword, `underline` `none` | `underline` | Whether today is underlined: underline, the default, or none. A screen reader is told which day is today either way. | `underline` | `underline` | `underline` |
 | `--day-size` | length, 24px to 96px in steps of 4px | `initial` | How wide and tall a day of a calendar is, such as 40px. Never under 24px. Left unset, a day is as wide as a field is tall, and as tall as the brand's tap size. | `initial` | `initial` | `initial` |
 | `--day-radius` | length, 0px to 999px in steps of 1px | `initial` | How round a picked day, a hovered day and today's ring are, such as 999px for a circle. Left unset, it takes the radius of a control. | `initial` | `initial` | `initial` |
 | `--controlsize-small` | length, 0px to 160px | `32px` | The height of a control given controlsize small: a button, a toggle or a tab, and the row of a checkbox, radio or switch. It may not be under 24px (WCAG 2.2 AA 2.5.8). | `32px` | `32px` | `32px` |
@@ -628,18 +664,21 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--controlsize-padding-large` | length, 0px to 160px in steps of 1px | `var(--space-5)` | The room to each side of the words of a control given controlsize large, when it is a button or a toggle. | `32px` | `32px` | `32px` |
 | `--controlsize-icon-large` | length, 0px to 160px in steps of 1px | `24px` | How big a symbol of a control given controlsize large is. | `24px` | `24px` | `24px` |
 | `--slider-length` | length, 0px to 800px in steps of 8px | `10rem` | How long an upright slider is. | `10rem` | `10rem` | `10rem` |
-| `--extent-xs` | length, 0px to 3840px | `2rem` | How wide or tall one box is when a use gives it the xs step of the extent scale, with boxwidth or boxheight. | `2rem` | `2rem` | `2rem` |
-| `--extent-sm` | length, 0px to 3840px | `4rem` | How wide or tall one box is when a use gives it the sm step of the extent scale, with boxwidth or boxheight. | `4rem` | `4rem` | `4rem` |
-| `--extent-md` | length, 0px to 3840px | `8rem` | How wide or tall one box is when a use gives it the md step of the extent scale, with boxwidth or boxheight. | `8rem` | `8rem` | `8rem` |
-| `--extent-lg` | length, 0px to 3840px | `12rem` | How wide or tall one box is when a use gives it the lg step of the extent scale, with boxwidth or boxheight. | `12rem` | `12rem` | `12rem` |
-| `--extent-xl` | length, 0px to 3840px | `16rem` | How wide or tall one box is when a use gives it the xl step of the extent scale, with boxwidth or boxheight. | `16rem` | `16rem` | `16rem` |
-| `--extent-2xl` | length, 0px to 3840px | `20rem` | How wide or tall one box is when a use gives it the 2xl step of the extent scale, with boxwidth or boxheight. | `20rem` | `20rem` | `20rem` |
-| `--extent-3xl` | length, 0px to 3840px | `24rem` | How wide or tall one box is when a use gives it the 3xl step of the extent scale, with boxwidth or boxheight. | `24rem` | `24rem` | `24rem` |
-| `--extent-4xl` | length, 0px to 3840px | `32rem` | How wide or tall one box is when a use gives it the 4xl step of the extent scale, with boxwidth or boxheight. | `32rem` | `32rem` | `32rem` |
-| `--extent-full` | length, 0px to 3840px | `100%` | How wide or tall one box is when a use gives it the full step of the extent scale, with boxwidth or boxheight. | `100%` | `100%` | `100%` |
+| `--extent-xs` | length-or-share, 0px to 3840px | `2rem` | How wide or tall one box is when a use gives it the xs step of the extent scale, with boxwidth or boxheight. | `2rem` | `2rem` | `2rem` |
+| `--extent-sm` | length-or-share, 0px to 3840px | `4rem` | How wide or tall one box is when a use gives it the sm step of the extent scale, with boxwidth or boxheight. | `4rem` | `4rem` | `4rem` |
+| `--extent-md` | length-or-share, 0px to 3840px | `8rem` | How wide or tall one box is when a use gives it the md step of the extent scale, with boxwidth or boxheight. | `8rem` | `8rem` | `8rem` |
+| `--extent-lg` | length-or-share, 0px to 3840px | `12rem` | How wide or tall one box is when a use gives it the lg step of the extent scale, with boxwidth or boxheight. | `12rem` | `12rem` | `12rem` |
+| `--extent-xl` | length-or-share, 0px to 3840px | `16rem` | How wide or tall one box is when a use gives it the xl step of the extent scale, with boxwidth or boxheight. | `16rem` | `16rem` | `16rem` |
+| `--extent-2xl` | length-or-share, 0px to 3840px | `20rem` | How wide or tall one box is when a use gives it the 2xl step of the extent scale, with boxwidth or boxheight. | `20rem` | `20rem` | `20rem` |
+| `--extent-3xl` | length-or-share, 0px to 3840px | `24rem` | How wide or tall one box is when a use gives it the 3xl step of the extent scale, with boxwidth or boxheight. | `24rem` | `24rem` | `24rem` |
+| `--extent-4xl` | length-or-share, 0px to 3840px | `32rem` | How wide or tall one box is when a use gives it the 4xl step of the extent scale, with boxwidth or boxheight. | `32rem` | `32rem` | `32rem` |
+| `--extent-full` | length-or-share, 0px to 3840px | `100%` | How wide or tall one box is when a use gives it the full step of the extent scale, with boxwidth or boxheight. | `100%` | `100%` | `100%` |
 | `--focus-ring-width` | length, 0px to 16px in steps of 0.5px | `initial` | How thick the ring round what has the keyboard focus is, such as 3px. Never under 2px (IR558). Left unset, it is --tier-border-width. | `initial` | `initial` | `initial` |
 | `--focus-ring-color` | colour | `initial` | The colour of the focus ring. At least 3 against the page, a raised and an overlay surface and a field (IR559). Left unset, it is the text colour, or the words of the dark area the control is in. | `initial` | `initial` | `initial` |
 | `--focus-ring-softness` | share, 0% to 100% | `initial` | How much of the surface behind shows in the focus ring, from 0% to 100%, for a softer ring. The softened ring is still at least 3 against every surface (IR559). Left unset, the ring is solid. | `initial` | `initial` | `initial` |
+| `--field-wrong-ring` | length, 0px to 8px in steps of 0.5px | `initial` | How wide a soft ring stands round a field that is not right, beside its edge in the error colour and the words of its error. Left unset, there is none. | `initial` | `initial` | `initial` |
+| `--field-wrong-words` | share, 0% to 100% | `initial` | How much of the error colour the words typed or chosen in a field that is not right take, and the arrow of a select or a list, from 0% to 100%. Its error's words still say what is wrong. Left unset, they stay the text colour. | `initial` | `initial` | `initial` |
+| `--field-disabled-tint` | share, 0% to 6% | `initial` | How much of the text colour tints the fill of a disabled field, under its dashed edge, from 0% to 6%. Left unset, it is the surface colour. | `initial` | `initial` | `initial` |
 | `--wash-info` | colour | `color-mix(in srgb, var(--color-muted) 8%, var(--color-surface))` | The fill of the info wash, a pale tint of the info tone (the muted colour). Words on it use --wash-info-text, at least 4.5 against it. | `color-mix(in srgb, #55607F 8%, #FFFFFF)` | `color-mix(in srgb, #1C1C1C 8%, #FFE600)` | `color-mix(in srgb, #B9B4A6 8%, #10261E)` |
 | `--wash-info-text` | colour | `color-mix(in srgb, var(--color-muted) 35%, var(--color-text))` | The words on the info wash. At least 4.5 against --wash-info. | `color-mix(in srgb, #55607F 35%, #111A33)` | `color-mix(in srgb, #1C1C1C 35%, #000000)` | `color-mix(in srgb, #B9B4A6 35%, #F3EBDD)` |
 | `--wash-pale` | colour | `color-mix(in srgb, var(--color-action) 8%, var(--color-surface))` | The fill of the pale wash, a pale tint of the action colour, pale. Words on it use --wash-pale-text, at least 4.5 against it. | `color-mix(in srgb, #2447F9 8%, #FFFFFF)` | `color-mix(in srgb, #C00066 8%, #FFE600)` | `color-mix(in srgb, #C9A45C 8%, #10261E)` |
@@ -662,6 +701,26 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--wash-data-8-text` | colour | `color-mix(in srgb, var(--data-8) 35%, var(--color-text))` | The words on the data-8 wash. At least 4.5 against --wash-data-8. | `color-mix(in srgb, #B02929 35%, #111A33)` | `color-mix(in srgb, #982424 35%, #000000)` | `color-mix(in srgb, #E79A9A 35%, #F3EBDD)` |
 | `--wash-info-edge` | colour | `var(--color-muted)` | The edge that matches the info wash, drawn by washedge. At least 3 against the page. | `#55607F` | `#1C1C1C` | `#B9B4A6` |
 | `--wash-pale-edge` | colour | `var(--color-action)` | The edge that matches the pale wash, drawn by washedge. At least 3 against the page. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--wash-success-solid` | colour | `var(--color-success)` | The fill of the success-solid wash, a full fill in the success colour. Words on it use --wash-success-solid-text, at least 4.5 against it. | `#176B33` | `#145C2C` | `#27B958` |
+| `--wash-success-solid-text` | colour | `var(--color-surface)` | The words on the success-solid wash. At least 4.5 against --wash-success-solid. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-success-solid-edge` | colour | `var(--color-success)` | The edge that matches the success-solid wash, drawn by washedge. At least 3 against the page. | `#176B33` | `#145C2C` | `#27B958` |
+| `--wash-warning-solid` | colour | `var(--color-warning)` | The fill of the warning-solid wash, a full fill in the warning colour. Words on it use --wash-warning-solid-text, at least 4.5 against it. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--wash-warning-solid-text` | colour | `var(--color-surface)` | The words on the warning-solid wash. At least 4.5 against --wash-warning-solid. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-warning-solid-edge` | colour | `var(--color-warning)` | The edge that matches the warning-solid wash, drawn by washedge. At least 3 against the page. | `#92540C` | `#7D480A` | `#F1A650` |
+| `--wash-danger-solid` | colour | `var(--color-danger)` | The fill of the danger-solid wash, a full fill in the danger colour. Words on it use --wash-danger-solid-text, at least 4.5 against it. | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--wash-danger-solid-text` | colour | `var(--color-surface)` | The words on the danger-solid wash. At least 4.5 against --wash-danger-solid. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-danger-solid-edge` | colour | `var(--color-danger)` | The edge that matches the danger-solid wash, drawn by washedge. At least 3 against the page. | `#B3261E` | `#9E0031` | `#F2A08C` |
+| `--wash-info-solid` | colour | `var(--color-muted)` | The fill of the info-solid wash, a full fill in the info colour. Words on it use --wash-info-solid-text, at least 4.5 against it. | `#55607F` | `#1C1C1C` | `#B9B4A6` |
+| `--wash-info-solid-text` | colour | `var(--color-surface)` | The words on the info-solid wash. At least 4.5 against --wash-info-solid. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-info-solid-edge` | colour | `var(--color-muted)` | The edge that matches the info-solid wash, drawn by washedge. At least 3 against the page. | `#55607F` | `#1C1C1C` | `#B9B4A6` |
+| `--wash-secondary-solid` | colour | `var(--color-secondary)` | The fill of the secondary-solid wash, a full fill in the secondary colour. Words on it use --wash-secondary-solid-text, at least 4.5 against it. | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
+| `--wash-secondary-solid-text` | colour | `var(--color-surface)` | The words on the secondary-solid wash. At least 4.5 against --wash-secondary-solid. | `#FFFFFF` | `#FFE600` | `#10261E` |
+| `--wash-secondary-solid-edge` | colour | `var(--color-secondary)` | The edge that matches the secondary-solid wash, drawn by washedge. At least 3 against the page. | `#3A4566` | `#2E2E2E` | `#DCD3C3` |
+| `--wash-faint` | colour | `color-mix(in srgb, var(--color-text) 3%, var(--color-surface))` | The fill of the faint wash, a very light tint that keeps the page's own words, muted words and tones, such as a side bar or a quiet panel. Where a page draws it, words, muted words and tones are held at 4.5 against it. | `color-mix(in srgb, #111A33 3%, #FFFFFF)` | `color-mix(in srgb, #000000 3%, #FFE600)` | `color-mix(in srgb, #F3EBDD 3%, #10261E)` |
+| `--wash-faint-text` | colour | `var(--color-text)` | The words on the faint wash. At least 4.5 against --wash-faint. | `#111A33` | `#000000` | `#F3EBDD` |
+| `--wash-faint-edge` | colour | `var(--color-muted)` | The edge that matches the faint wash, drawn by washedge. At least 3 against the page. | `#55607F` | `#1C1C1C` | `#B9B4A6` |
+| `--wash-edge-width` | length, 1px to 8px in steps of 1px | `initial` | How wide the edge of washedge is drawn, such as 2px round a selected card. Left unset it is as wide as the brand's rule, and a card keeps the width of its own edge. | `initial` | `initial` | `initial` |
+| `--tree-selected-surface` | colour | `initial` | The fill of a selected item in a tree, such as a pale tint of the action colour. The words on it are held at 4.5. Left unset it is --highlight-surface. A selected item is also drawn with heavier words. | `initial` | `initial` | `initial` |
 | `--wash-success-edge` | colour | `var(--color-success)` | The edge that matches the success wash, drawn by washedge. At least 3 against the page. | `#176B33` | `#145C2C` | `#27B958` |
 | `--wash-warning-edge` | colour | `var(--color-warning)` | The edge that matches the warning wash, drawn by washedge. At least 3 against the page. | `#92540C` | `#7D480A` | `#F1A650` |
 | `--wash-danger-edge` | colour | `var(--color-danger)` | The edge that matches the danger wash, drawn by washedge. At least 3 against the page. | `#B3261E` | `#9E0031` | `#F2A08C` |
@@ -673,6 +732,11 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--wash-data-6-edge` | colour | `var(--data-6)` | The edge that matches the data-6 wash, drawn by washedge. At least 3 against the page. | `#239595` | `#208989` | `#218B8B` |
 | `--wash-data-7-edge` | colour | `var(--data-7)` | The edge that matches the data-7 wash, drawn by washedge. At least 3 against the page. | `#655F18` | `#575114` | `#BDB12C` |
 | `--wash-data-8-edge` | colour | `var(--data-8)` | The edge that matches the data-8 wash, drawn by washedge. At least 3 against the page. | `#B02929` | `#982424` | `#E79A9A` |
+| `--segment-line` | colour | `var(--color-line)` | The line round a row of segments and between them. The default is the box line colour. | `#C5CEE6` | `#000000` | `#635F3A` |
+| `--tick-wrong-surface` | colour | `var(--color-action)` | The fill of a drawn box that is ticked and marked wrong. The default is the action colour. The mark in it is drawn in the button's words colour, so keep that readable on it. | `#2447F9` | `#C00066` | `#C9A45C` |
+| `--tab-frame-line` | colour | `transparent` | The edge of a tab that is not chosen, in a row of tabs drawn as cards. The default, transparent, draws none. | `transparent` | `transparent` | `transparent` |
+| `--tab-frame-surface` | colour | `transparent` | The fill of a tab that is not chosen, in a row of tabs drawn as cards. The default, transparent, draws none. The tab's words are held readable on the page surface, so keep the fill close to it. | `transparent` | `transparent` | `transparent` |
+| `--tab-rail-width` | length, 0px to 8px in steps of 1px | `var(--rule-width)` | The line under a row of tabs, or beside an upright one. The default is the rule width. 0px draws the chosen tab's bar with no rail. | `1px` | `3px` | `1px` |
 
 ## Palette
 
@@ -722,6 +786,10 @@ The same in every brand. They live in the base, `packages/definition/base/brands
 | `--text-badge` | `0.75rem` |
 | `--badge-icon-size` | `0.875rem` |
 | `--meter-height` | `0.5rem` |
+| `--thickness-hairline` | `2px` |
+| `--thickness-thin` | `4px` |
+| `--thickness-thick` | `1rem` |
+| `--thickness-heavy` | `1.5rem` |
 | `--radius-none` | `0px` |
 | `--media-full` | `100%` |
 | `--ratio-square` | `1` |
@@ -785,6 +853,16 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-text` | `--button-surface` | 4.5 | text | A button's label must be readable on the button. | 6.28 | 4.71 | 6.79 |
 | `--badge-text` | `--badge-surface` | 4.5 | text | A badge's label must be readable on the badge. | 15.28 | 16.57 | 6.79 |
 | `--color-danger` | `--color-surface` | 4.5 | text | An error message must be readable on its background. | 6.54 | 6.63 | 7.73 |
+| `--code-keyword` | `--highlight-surface` | 4.5 | text | A language's own words in a code sample must be readable on its own surface. | 5.57 | 6.12 | 5.28 |
+| `--code-keyword` | `--color-surface` | 4.5 | text | A language's own words in a code sample must be readable on the page, where a bare sample sits. | 6.28 | 4.83 | 6.79 |
+| `--code-string` | `--highlight-surface` | 4.5 | text | Quoted words in a code sample must be readable on its own surface. | 5.85 | 8.09 | 4.82 |
+| `--code-string` | `--color-surface` | 4.5 | text | Quoted words in a code sample must be readable on the page, where a bare sample sits. | 6.59 | 6.38 | 6.20 |
+| `--code-number` | `--highlight-surface` | 4.5 | text | Numbers in a code sample must be readable on its own surface. | 5.33 | 7.49 | 6.09 |
+| `--code-number` | `--color-surface` | 4.5 | text | Numbers in a code sample must be readable on the page, where a bare sample sits. | 6.01 | 5.91 | 7.82 |
+| `--code-comment` | `--highlight-surface` | 4.5 | text | Comments and line numbers in a code sample must be readable on its own surface. | 5.54 | 17.04 | 5.99 |
+| `--code-comment` | `--color-surface` | 4.5 | text | Comments and line numbers in a code sample must be readable on the page, where a bare sample sits. | 6.24 | 13.45 | 7.69 |
+| `--code-name` | `--highlight-surface` | 4.5 | text | Names in a code sample must be readable on its own surface. | 8.38 | 13.58 | 8.35 |
+| `--code-name` | `--color-surface` | 4.5 | text | Names in a code sample must be readable on the page, where a bare sample sits. | 9.45 | 10.72 | 10.73 |
 | `--mark-text` | `--mark-surface` | 4.5 | text | Highlighted words must be readable on the highlight. | 14.33 | 16.57 | 6.79 |
 | `--avatar-text` | `--avatar-surface` | 4.5 | text | Initials must be readable on the avatar. | 6.28 | 16.57 | 5.49 |
 | `--tip-text` | `--tip-surface` | 4.5 | text | A tooltip's words must be readable on the tooltip. | 17.22 | 16.57 | 13.46 |
@@ -871,6 +949,9 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--button-danger-hover-text` | `--button-danger-hover-surface` | 4.5 | text | The label of a danger button must be readable on the button under a pointer. | 9.12 | 21.00 | 13.46 |
 | `--button-danger-press-text` | `--button-danger-press-surface` | 4.5 | text | The label of a danger button must be readable on the button while pressed. | 9.12 | 21.00 | 13.46 |
 | `--button-bare-hover-text` | `--button-bare-hover-surface` | 4.5 | text | The label of a button drawn as words alone must be readable on the button under a pointer. | 6.28 | 16.57 | 6.79 |
+| `--button-bare-hover-text` | `--menubar-hover-surface` | 4.5 | text | The label of a menu bar's button must be readable under a pointer. | 6.28 | 16.57 | 6.79 |
+| `--button-bare-press-text` | `--menubar-hover-surface` | 4.5 | text | The label of a menu bar's button must be readable while pressed. | 6.28 | 16.57 | 6.79 |
+| `--button-bare-text` | `--menubar-open-surface` | 4.5 | text | The label of a menu bar's button must be readable while its menu is open. | 6.28 | 16.57 | 6.79 |
 | `--button-bare-press-text` | `--button-bare-press-surface` | 4.5 | text | The label of a button drawn as words alone must be readable on the button while pressed. | 6.28 | 16.57 | 6.79 |
 | `--button-hover-border-color` | `--color-surface` | 3 | non-text | The edge of a primary button must be visible on the page under a pointer. | 8.94 | 16.57 | 6.79 |
 | `--button-press-border-color` | `--color-surface` | 3 | non-text | The edge of a primary button must be visible on the page while pressed. | 8.94 | 16.57 | 6.79 |
@@ -900,6 +981,8 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-solid-text` | `--wash-solid` | 4.5 | text | A tile, a label or a section filled with the solid wash holds a symbol or words. | 6.28 | 4.71 | 6.79 |
 | `--wash-scrim-text` | `--wash-scrim` | 4.5 | text | Words over a picture must be readable whatever the picture is. | not measurable | not measurable | not measurable |
 | `--wash-scrim-text` | `--wash-scrim-color` | 4.5 | text | A field, a menu or a button inside a scrim draws these words on the scrim's colour. | 21.00 | 21.00 | 21.00 |
+| `--wash-scrim-light-text` | `--wash-scrim-light` | 4.5 | text | Words on the light scrim must be readable whatever is behind it. | not measurable | not measurable | not measurable |
+| `--wash-scrim-light-text` | `--wash-scrim-light-color` | 4.5 | text | Words on the light scrim must be readable whatever is behind it. | 21.00 | 21.00 | 21.00 |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--tab-selected-surface` | 4.5 | text | The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill. | not measurable | not measurable | not measurable |
 | `--tab-selected-text` | `--tab-selected-surface` | 4.5 | text | The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill. | not measurable | not measurable | not measurable |
@@ -910,6 +993,12 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--color-text` | `--footer-surface` | 4.5 | text | The words of a footer drawn as a bar must be readable on its surface. | 15.28 | 21.00 | 10.47 |
 | `--color-action` | `--footer-surface` | 4.5 | text | A link or an answer in the action colour inside a footer bar must be readable on its surface. | 5.57 | 6.12 | 5.28 |
 | `--color-text` | `--disclosure-surface` | 4.5 | text | The words of a section of a stack of disclosures must be readable on its surface. | not measurable | not measurable | not measurable |
+| `--color-text` | `--disclosure-filled-surface` | 4.5 | text | Words in an open disclosure must be readable on its fill. | 15.28 | 21.00 | 10.47 |
+| `--color-action` | `--disclosure-filled-surface` | 4.5 | text | A link or an answer in the action colour inside an open disclosure must be readable on its fill. | 5.57 | 6.12 | 5.28 |
+| `--color-text` | `--disclosure-nested-surface` | 4.5 | text | Words in an open disclosure must be readable on its fill. | 15.28 | 21.00 | 10.47 |
+| `--color-action` | `--disclosure-nested-surface` | 4.5 | text | A link or an answer in the action colour inside an open disclosure must be readable on its fill. | 5.57 | 6.12 | 5.28 |
+| `--disclosure-nested-tone` | `--color-surface` | 4.5 | text | The words of an open nested disclosure must be readable on the page. | 6.28 | 4.83 | 6.79 |
+| `--disclosure-nested-tone` | `--disclosure-surface` | 4.5 | text | The words of an open nested disclosure must be readable on its section. | not measurable | not measurable | not measurable |
 | `--button-success-text` | `--button-success-surface` | 4.5 | text | The label of a success button must be readable on the button. | 6.59 | 6.38 | 6.20 |
 | `--button-success-border-color` | `--color-surface` | 3 | non-text | The edge of a success button must be visible on the page. | 6.59 | 6.38 | 6.20 |
 | `--button-success-hover-text` | `--button-success-hover-surface` | 4.5 | text | The label of a success button under a pointer must be readable on the button. | 6.59 | 6.38 | 6.20 |
@@ -939,6 +1028,12 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-success-text` | `--wash-success` | 4.5 | text | The words on the success wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-warning-text` | `--wash-warning` | 4.5 | text | The words on the warning wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-info-text` | `--wash-info` | 4.5 | text | The words on the info wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--wash-success-solid-text` | `--wash-success-solid` | 4.5 | text | The words on the success-solid wash must be readable on it. | 6.59 | 6.38 | 6.20 |
+| `--wash-warning-solid-text` | `--wash-warning-solid` | 4.5 | text | The words on the warning-solid wash must be readable on it. | 6.01 | 5.91 | 7.82 |
+| `--wash-danger-solid-text` | `--wash-danger-solid` | 4.5 | text | The words on the danger-solid wash must be readable on it. | 6.54 | 6.63 | 7.73 |
+| `--wash-info-solid-text` | `--wash-info-solid` | 4.5 | text | The words on the info-solid wash must be readable on it. | 6.24 | 13.45 | 7.69 |
+| `--wash-secondary-solid-text` | `--wash-secondary-solid` | 4.5 | text | The words on the secondary-solid wash must be readable on it. | 9.45 | 10.72 | 10.73 |
+| `--wash-faint-text` | `--wash-faint` | 4.5 | text | The words on the faint wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-pale-text` | `--wash-pale` | 4.5 | text | The words on the pale wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-data-1-text` | `--wash-data-1` | 4.5 | text | The words on the data-1 wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-data-2-text` | `--wash-data-2` | 4.5 | text | The words on the data-2 wash must be readable on it. | not measurable | not measurable | not measurable |
@@ -948,6 +1043,9 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-data-6-text` | `--wash-data-6` | 4.5 | text | The words on the data-6 wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-data-7-text` | `--wash-data-7` | 4.5 | text | The words on the data-7 wash must be readable on it. | not measurable | not measurable | not measurable |
 | `--wash-data-8-text` | `--wash-data-8` | 4.5 | text | The words on the data-8 wash must be readable on it. | not measurable | not measurable | not measurable |
+| `--qr-ink` | `--qr-paper` | 7 | non-text | A camera has to tell the dark of a QR code from its light. | 21.00 | 21.00 | 21.00 |
+| `--color-text` | `--watermark-ink` | 4.5 | text | Words over a watermark must still be readable. | not measurable | not measurable | not measurable |
+| `--color-muted` | `--watermark-ink` | 4.5 | text | Quieter words over a watermark must still be readable. | not measurable | not measurable | not measurable |
 
 ## Brand a, its dark side
 
@@ -965,6 +1063,10 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--palette-edge` | - | `#787A80` |
 | `--palette-chalk` | - | `#E1E3E6` |
 | `--palette-coral` | - | `#F6908A` |
+| `--palette-wine` | - | `#8C2A26` |
+| `--palette-pine` | - | `#14532D` |
+| `--palette-umber` | - | `#6B3A06` |
+| `--palette-slate` | `#55607F` | `#3A3D41` |
 | `--palette-cream` | - | `#F8DE96` |
 | `--color-surface` | `#FFFFFF` | `#0F0F11` |
 | `--color-text` | `#111A33` | `#ECEDEF` |
@@ -977,6 +1079,16 @@ What `brands/a.dark.css` writes: only what differs when the reader wants dark ([
 | `--color-overlay` | `#FFFFFF` | `#25272A` |
 | `--color-accent` | `#0E7C66` | `#EBCE87` |
 | `--color-danger` | `#B3261E` | `#F6908A` |
+| `--wash-danger-solid` | `#B3261E` | `#8C2A26` |
+| `--wash-danger-solid-text` | `#FFFFFF` | `#ECEDEF` |
+| `--wash-success-solid` | `#176B33` | `#14532D` |
+| `--wash-success-solid-text` | `#FFFFFF` | `#ECEDEF` |
+| `--wash-warning-solid` | `#92540C` | `#6B3A06` |
+| `--wash-warning-solid-text` | `#FFFFFF` | `#ECEDEF` |
+| `--wash-info-solid` | `#55607F` | `#3A3D41` |
+| `--wash-info-solid-text` | `#FFFFFF` | `#ECEDEF` |
+| `--wash-secondary-solid` | `#3A4566` | `#3A3D41` |
+| `--wash-secondary-solid-text` | `#FFFFFF` | `#ECEDEF` |
 | `--color-warning` | `#92540C` | `#F4B267` |
 | `--color-success` | `#176B33` | `#7AD196` |
 | `--color-disabled` | `#888D96` | `#76777B` |

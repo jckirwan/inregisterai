@@ -1,0 +1,94 @@
+{
+  "story": "An AI tool let a chart be zoomed and gave no buttons, so a person who cannot pinch, drag or use keys cannot see part of it closer.",
+  "entries": [
+    {
+      "name": "orders-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/orders-page",
+      "purpose": "Shows the orders.",
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "heading",
+                "props": {
+                  "rank": 1
+                },
+                "text": {
+                  "text": {
+                    "$word": "plans.choose"
+                  }
+                }
+              },
+              {
+                "use": "plot",
+                "props": {
+                  "rows": {
+                    "$bind": "content.rows"
+                  },
+                  "x": "month",
+                  "series": [
+                    {
+                      "value": "orders"
+                    }
+                  ],
+                  "zoom": true
+                },
+                "text": {
+                  "label": {
+                    "$word": "plans.choose"
+                  },
+                  "nameone": {
+                    "$word": "plans.choose"
+                  }
+                }
+              }
+            ]
+          }
+        }
+      ],
+      "content": {
+        "key": "orders-page",
+        "shape": {
+          "rows": [
+            {
+              "month": "string",
+              "orders": "number"
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "content": {
+    "orders-page": {
+      "en": {
+        "rows": [
+          {
+            "month": "2026-06",
+            "orders": 3
+          }
+        ]
+      },
+      "es": {
+        "rows": [
+          {
+            "month": "2026-06",
+            "orders": 3
+          }
+        ]
+      },
+      "fr": {
+        "rows": [
+          {
+            "month": "2026-06",
+            "orders": 3
+          }
+        ]
+      }
+    }
+  }
+}

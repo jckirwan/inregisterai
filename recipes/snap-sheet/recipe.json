@@ -1,0 +1,7 @@
+{
+  "name": "snap-sheet",
+  "matches": [],
+  "parity": null,
+  "reason": "no page compares it with this yet, so it is not measured",
+  "notes": "shadcn/ui's Drawer with snap points is the nearest match. This one also moves by the keys and by buttons."
+}

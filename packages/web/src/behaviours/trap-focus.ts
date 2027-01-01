@@ -1,6 +1,6 @@
 import { focusedIn, holdsFocus } from '../blocks/root.ts';
 import { moveFocus } from '../quiet-focus.ts';
-import { setAttr, tabbable, truth, type Behaviour } from './behaviour.ts';
+import { markedFirst, setAttr, tabbable, truth, type Behaviour } from './behaviour.ts';
 
 /** Marks every sibling of the element and of each of its parents inert, up to the body. Hands back what it marked. */
 function inertOutside(element: HTMLElement): HTMLElement[] {
@@ -58,11 +58,13 @@ export const behaviour: Behaviour = {
         on = now;
         const control = context.control();
         const native = control instanceof HTMLDialogElement;
+        // A window that leaves the page usable holds nobody (0200).
+        if (on && control.hasAttribute('data-ir-modeless')) return;
         if (on) {
           setAttr(control, 'aria-modal', 'true');
           if (!native) marked = inertOutside(element);
           if (!holdsFocus(element) || focusedIn(element) === element) {
-            const first = tabbable(control)[0];
+            const first = markedFirst(control) ?? tabbable(control)[0];
             if (first !== undefined) moveFocus(first);
           }
         } else {

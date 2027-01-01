@@ -1,0 +1,69 @@
+{
+  "name": "sliding-toggles",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A row of toggle buttons, one pressed, with one plate that slides behind the pressed one, over one row or several. Made of a row with the press-one and slide-mark behaviours.",
+  "aliases": [
+    "floating-indicator",
+    "sliding-segments"
+  ],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the group, such as \"View\"."
+    },
+    "first": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The first choice."
+    },
+    "second": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The second choice."
+    },
+    "third": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "The third choice."
+    }
+  },
+  "composition": [
+    {
+      "row": {
+        "gap": 1,
+        "behaviours": [
+          {
+            "press-one": {
+              "label": "@text.label",
+              "keep": true
+            }
+          },
+          "slide-mark"
+        ],
+        "children": [
+          {
+            "toggle-button": {
+              "label": "@text.first",
+              "pressed": true,
+              "mark": "none"
+            }
+          },
+          {
+            "toggle-button": {
+              "label": "@text.second",
+              "mark": "none"
+            }
+          },
+          {
+            "toggle-button": {
+              "label": "@text.third",
+              "mark": "none"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "story": "An AI tool struck words in rich text, and gave no words to say so to a person who cannot see the line.",
+  "entries": [
+    {
+      "name": "notes-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/notes",
+      "purpose": "Shows one note with an old price.",
+      "content": { "key": "notes", "shape": { "type": "object", "properties": { "body": "rich-text" }, "required": ["body"] } },
+      "composition": [{ "use": "page-shell", "slots": { "main": [{ "use": "rich-text", "props": { "value": { "$bind": "content.body" } } }] } }]
+    }
+  ],
+  "content": {
+    "notes": {
+      "en": { "body": [{ "parts": [{ "text": "ten", "strike": true }] }] },
+      "es": { "body": [{ "parts": [{ "text": "diez", "strike": true }] }] },
+      "fr": { "body": [{ "parts": [{ "text": "dix", "strike": true }] }] }
+    }
+  }
+}

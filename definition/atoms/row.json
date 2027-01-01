@@ -22,9 +22,15 @@
   "targets": { "web": "../../packages/web/src/blocks/row.ts" },
   "control": "self",
   "props": {
+    "react?": {
+      "enum": ["none", "ring"],
+      "description": "With ring, a focus ring is drawn round the whole box while something in it has focus, such as a field made of several parts. Each control keeps its own ring. The default is none."
+    },
+    "boxwidth?": "scale:extent",
+    "boxheight?": "scale:extent",
     "upright?": {
       "type": "boolean",
-      "description": "With a tabs look or segments, the items stand one under another, the chosen one marked at its start side, and a screen reader is told the set is vertical. With tabs, the up and down arrows then move between them."
+      "description": "With a tabs look or segments, the items stand one under another, the chosen one marked at its start side, and a screen reader is told the set is vertical. With look joined, what is in the row is joined in a column, such as square buttons fixed to a corner of the screen. With tabs, the up and down arrows then move between them."
     },
     "equal?": {
       "type": "boolean",
@@ -45,8 +51,8 @@
       "description": "How the items line up across the row: by their tops, their middles, their bottoms, the first line of their words, or stretched to the tallest. Left out, a row with grow set to first lines up by the bottoms (a field beside its button) and any other row by the middles."
     },
     "grow?": {
-      "enum": ["none", "first", "second", "third", "last", "ends"],
-      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as \"or continue with\" does; give that row narrow keep. The default is none."
+      "enum": ["none", "first", "second", "third", "last", "ends", "all"],
+      "description": "Which one item takes the room the others leave, such as a field beside its button (first) or a divider after a title (second or last). With ends the first and the last item share it, so a few words sit between two dividers, as \"or continue with\" does; give that row narrow keep. With all, every item keeps its own width and takes an equal share of the room left over, such as buttons that fill a row without being made equal. The default is none."
     },
     "narrow?": {
       "enum": ["stack", "wrap", "keep"],
@@ -63,8 +69,8 @@
       "description": "Makes the row as wide as what it holds, for a group inside another row, such as a bar's actions. It is then no size container, so nothing inside it measures it. Left out, the row takes the width its parent gives it and is a size container, except in a box as wide as what it holds, such as a card in a row or a bar, or a box in a centred stack, where it is not one, so its words are not squeezed."
     },
     "look?": {
-      "enum": ["none", "brand", "segments", "tabs", "pills", "track", "cards", "outline", "bar"],
-      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs, pills, cards or outline it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface; cards stands each tab as a card on a thin rule, the chosen one edged on three sides and open below; outline gives each tab an edge of its own, the chosen one thicker and in the action colour. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. Every value is a brand setting. The default is none."
+      "enum": ["none", "brand", "segments", "tabs", "pills", "track", "cards", "outline", "bar", "joined"],
+      "description": "A look for the blocks placed in it, from a closed list (0055). With brand it holds a site's name and mark: the words in the heading face, semibold, and a link in it not underlined. With segments it holds radios drawn as joined segments, one line as wide as what it holds, the picked one with a thick inside edge and heavier words so it does not rest on colour; a button placed in it is joined as a toggle button is, anything else is not shown, and the row's own layout settings do nothing. With tabs, pills, cards or outline it is the row of a set of tabs (with select-one): its buttons are quiet tabs, muted until hovered, and the chosen one is darker and semibold, so it never rests on colour; tabs sits them on a thin rule and marks the chosen one with a bar in the action colour, pills fills the chosen one with the highlight surface; track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface; cards stands each tab as a card on a thin rule, the chosen one edged on three sides and open below; outline gives each tab an edge of its own, the chosen one thicker and in the action colour. With bar it is a bar of menus side by side, as an editor's File and Edit, held in one edge in the line colour, the button of each menu drawn at the bar's own height, room and corners. With a tabs look, overflow, numbers, tabpadding, numbergap and numbertone shape the row, and its other layout settings do nothing. With joined, what is in it is one line with no room between, the edges shared and the corners square where two meet, such as a field and its button, words before a field, or a group of buttons; the outer corners are each part's own. Every value is a brand setting. The default is none."
     },
     "overflow?": {
       "enum": ["wrap", "scroll"],
@@ -85,12 +91,30 @@
     "paddinginline?": "scale:space per screen",
     "paddingblock?": "scale:space per screen",
     "paddingstart?": "scale:space per screen",
-    "paddingend?": "scale:space per screen"
+    "paddingend?": "scale:space per screen",
+    "dividers?": {
+      "enum": ["solid", "dashed", "dotted"],
+      "description": "Draws a short line between every two items, such as between links. A screen reader skips the lines. Only with look none or joined."
+    },
+    "markerfill?": {
+      "enum": ["chosen", "surface"],
+      "description": "With look segments, what fills the chosen segment: the brand's chosen surface, which is the default, or the page's surface, as a marker lifted off a raised track."
+    },
+    "bartone?": "scale:tone",
+    "barside?": {
+      "enum": ["start", "end"],
+      "description": "With look tabs, the side of the chosen tab its bar and the rail stand on. Above or below a row of tabs, where end, below, is the default. At the reading start or end of an upright set, where start is the default."
+    },
+    "chosentone?": "scale:tone",
+    "disabled?": {
+      "type": "boolean",
+      "description": "Every control in the row cannot be used, such as a whole toggle group. Each stays in the Tab order and the row says why once, in its reason."
+    }
   },
   "together": [
     {
       "if": "upright",
-      "needs": { "look": ["segments", "tabs", "pills", "track", "cards", "outline"] },
+      "needs": { "look": ["joined", "segments", "tabs", "pills", "track", "cards", "outline"] },
       "why": "Only a set of tabs or segments has a direction of its own. A list of anything else is a stack."
     },
     {
@@ -157,8 +181,38 @@
       "if": "numbergap",
       "needs": { "numbers": true },
       "why": "The number gap is the room after each tab's number, and only numbered tabs show numbers."
-    }
+    },
+    {
+      "if": "dividers",
+      "refuses": { "look": ["brand", "segments", "tabs", "pills", "track", "cards", "outline", "bar"] },
+      "why": "Those looks draw their own edges between items."
+    },
+    { "if": "dividers", "refuses": "overlap", "why": "Overlapping items have nothing between them." },
+    { "if": "dividers", "refuses": "equal", "why": "A line between equal items would take a share of the room." },
+    {
+      "if": "dividers",
+      "refuses": { "grow": ["second", "third"] },
+      "why": "The lines are children of the row too, so the second and third would not be the items meant."
+    },
+    { "if": { "look": "joined" }, "refuses": "narrow", "why": "Joined parts stay on one line." },
+    { "if": { "look": "joined" }, "refuses": "gap", "why": "Joined parts have no room between them." },
+    { "if": { "grow": "all" }, "refuses": "spread", "why": "Items that all grow leave no room to spread." },
+    {
+      "if": { "markerfill": "surface" },
+      "needs": "raised",
+      "why": "On the page's surface only a raised segment stands off its track."
+    },
+    { "if": "bartone", "needs": { "look": "tabs" }, "why": "It colours the bar of the chosen tab." },
+    { "if": "barside", "needs": { "look": "tabs" }, "why": "It moves the bar of the chosen tab." },
+    { "if": "chosentone", "needs": { "look": "segments" }, "why": "It colours the chosen segment." }
   ],
   "slots": ["items"],
-  "children": "free"
+  "children": "free",
+  "text": {
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the controls in the row are disabled. Shown once and read out with each."
+    }
+  }
 }

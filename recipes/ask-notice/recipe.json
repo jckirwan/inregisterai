@@ -1,0 +1,7 @@
+{
+  "name": "ask-notice",
+  "matches": [],
+  "parity": null,
+  "reason": "the libraries compared draw no notice that waits for an answer, so there is no pair to measure",
+  "notes": ""
+}

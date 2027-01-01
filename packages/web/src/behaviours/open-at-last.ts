@@ -1,7 +1,7 @@
 import { moveFocus } from '../quiet-focus.ts';
 import { partAt, setAttr, text, truth, type Behaviour } from './behaviour.ts';
 
-const POPUPS = ['menu', 'listbox', 'tree', 'grid', 'dialog'] as const;
+const POPUPS = ['menu', 'listbox', 'tree', 'grid', 'dialog', 'none'] as const;
 
 /** What can take focus in the part it opens: the items a behaviour there named, else its buttons and links. */
 function itemsIn(panel: HTMLElement): HTMLElement[] {
@@ -17,7 +17,8 @@ function itemsIn(panel: HTMLElement): HTMLElement[] {
  * `open-at-last`: the button that opens a list, as a menu button is. The Down arrow on it asks to open the list, and the Up arrow
  * asks to open it at its last item: each raises `expand` with `open: true`, which the page answers as it answers a press. When
  * `open` turns true, focus goes to the first item of the part `panel` points at, or to the last after the Up arrow. It keeps
- * `aria-haspopup` on the button's control true, saying what it opens (`popup`, a menu unless said).
+ * `aria-haspopup` on the button's control true, saying what it opens (`popup`, a menu unless said). With `itself`, opening puts
+ * focus on the list and not on an item of it, and the arrows, Home and End go to an item from there.
  *
  * In a list of choices that has a chosen one (an option marked `aria-selected`), opening goes to the chosen one, as a select does
  * (#227). With `side` at `end`, the button opens a menu beside it, as a submenu's does: the arrow toward the end (Right, or Left in
@@ -32,9 +33,19 @@ export const behaviour: Behaviour = {
     let last = false;
     let panelId: unknown;
     let beside = false;
+    /** The letter pressed on a button of a list box, which the list opens at. */
+    let letter = '';
     const onKey = (event: KeyboardEvent): void => {
       // A disabled button opens nothing, so its arrows are left to the list it sits in.
       if (event.altKey || event.ctrlKey || event.metaKey || context.control().hasAttribute('data-ir-disabled')) return;
+      // A letter on the button of a list box opens it at the choice that starts with it, as the select-only combobox does.
+      if (!beside && event.key.length === 1 && event.key !== ' ' && context.control().getAttribute('aria-haspopup') === 'listbox') {
+        event.preventDefault();
+        letter = event.key.toLowerCase();
+        if (open) focusItem();
+        else context.raise('expand', { open: true });
+        return;
+      }
       const toEnd = context.rightToLeft() ? 'ArrowLeft' : 'ArrowRight';
       if (beside ? event.key !== toEnd : event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
@@ -46,9 +57,36 @@ export const behaviour: Behaviour = {
       const panel = partAt(element, panelId);
       const items = panel === null ? [] : itemsIn(panel);
       const chosen = items.find(one => one.getAttribute('aria-selected') === 'true');
-      const item = last ? items[items.length - 1] : (chosen ?? items[0]);
+      const typed = letter === '' ? undefined : items.find(one => (one.textContent ?? '').trim().toLowerCase().startsWith(letter));
+      // A list with a chosen option opens at it, by either arrow.
+      const item = typed ?? chosen ?? (last ? items[items.length - 1] : items[0]);
       last = false;
+      letter = '';
       if (item !== undefined) moveFocus(item);
+    };
+    // With `itself`, the list takes focus as it opens, except at its last item, and its arrows go to an item from there.
+    const focusList = (): void => {
+      const panel = partAt(element, panelId);
+      if (panel === null) return;
+      const list = panel.querySelector<HTMLElement>('[role=menu], [role=listbox]') ?? panel;
+      if (!list.hasAttribute('tabindex')) list.tabIndex = -1;
+      if (heard !== list) {
+        heard?.removeEventListener('keydown', onList);
+        list.addEventListener('keydown', onList);
+        heard = list;
+      }
+      moveFocus(list);
+    };
+    let itself = false;
+    let heard: HTMLElement | undefined;
+    const onList = (event: KeyboardEvent): void => {
+      if (event.target !== heard || event.defaultPrevented) return;
+      const items = itemsIn(heard!);
+      const item = event.key === 'ArrowDown' || event.key === 'Home' ? items[0] : event.key === 'ArrowUp' || event.key === 'End' ? items[items.length - 1] : undefined;
+      if (item === undefined) return;
+      event.preventDefault();
+      event.stopPropagation();
+      moveFocus(item);
     };
     // With onfocus, the list shows as soon as the button has keyboard focus, and focus stays on the button.
     let onfocus = false;
@@ -70,15 +108,19 @@ export const behaviour: Behaviour = {
         panelId = reads['panel'];
         beside = text(reads['side']) === 'end';
         onfocus = truth(reads['onfocus']);
-        setAttr(context.control(), 'aria-haspopup', POPUPS.find(one => one === text(reads['popup'])) ?? 'menu');
+        itself = truth(reads['itself']);
+        const popup = POPUPS.find(one => one === text(reads['popup'])) ?? 'menu';
+        // With none, such as a panel of links, the button claims to open nothing of a kind; disclose still says it is open.
+        setAttr(context.control(), 'aria-haspopup', popup === 'none' ? undefined : popup);
         // After every behaviour has run, so the part is shown before focus moves into it.
-        if (open && !was && !byFocus) queueMicrotask(focusItem);
+        if (open && !was && !byFocus && !element.hasAttribute('data-ir-rested')) queueMicrotask(() => (itself && !last ? focusList() : focusItem()));
         if (open) byFocus = false;
         else last = false;
       },
       detach() {
         element.removeEventListener('focusin', onFocus);
         element.removeEventListener('keydown', onKey);
+        heard?.removeEventListener('keydown', onList);
       },
     };
   },

@@ -13,4 +13,4 @@ export const ROW_LOOK =
 
 /** A tooltip's note, and the reason a disabled icon button shows on request (0103): the brand's tip surface, words, size and room. */
 export const TIP_LOOK =
-  'ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--tip-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:text-(length:--tip-size) ir:font-(weight:--tip-weight) ir:leading-(--tip-leading) ir:[&_*]:text-(length:--tip-size)! ir:[&_*]:font-(weight:--tip-weight)! ir:[&_*]:leading-(--tip-leading)! ir:px-(--tip-padding-inline) ir:py-(--tip-padding-block)';
+  'ir-tip-note ir:ir-motion-overlay ir:ir-tip-arrow ir:m-0 ir:w-max ir:max-w-[min(var(--tip-width-max),calc(100vw-var(--space-4)*2))] ir:border-0 ir:bg-(--tip-surface) ir:text-(--tip-text) ir:[&_*]:text-(--tip-text) ir:text-(length:--tip-size) ir:font-(weight:--tip-weight) ir:leading-(--tip-leading) ir:[&_*]:text-(length:--tip-size)! ir:[&_*:not([class*=ir-weight-],[class*=ir-weight-]_*)]:font-(weight:--tip-weight)! ir:[&_*]:leading-(--tip-leading)! ir:px-(--tip-padding-inline) ir:py-(--tip-padding-block)';

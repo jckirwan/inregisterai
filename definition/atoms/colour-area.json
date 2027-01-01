@@ -1,0 +1,77 @@
+{
+  "name": "colour-area",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "One way of picking part of a colour: a square of shades, a ring of hues, a strip for one channel such as opacity, or a chip that shows a colour. The arrow keys move it and one press sets it, so nothing needs a drag. It sends nothing with a form. The colour-panel recipe joins several with a typed field and ready swatches. For the browser's own control use colour-field.",
+  "aliases": [
+    "color-area",
+    "colour-square",
+    "hue-ring",
+    "hue-wheel",
+    "colour-wheel",
+    "hue-slider",
+    "alpha-slider",
+    "color-slider",
+    "colour-chip"
+  ],
+  "targets": { "web": "../../packages/web/src/blocks/colour-area.ts" },
+  "control": "span",
+  "remakes": ["shape"],
+  "props": {
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "value?": {
+      "type": "string",
+      "description": "A colour, as #336699, rgb(), hsl() or hsb(), with or without its opacity."
+    },
+    "format?": {
+      "enum": ["hex", "hexa", "rgb", "rgba", "hsl", "hsla", "hsb", "hsba"],
+      "description": "How the value is written. A form ending in a holds the opacity. The default is hex."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "It cannot be used and sends nothing. It stays in the Tab order and says why, in its reason."
+    },
+    "readonly?": {
+      "type": "boolean",
+      "description": "It cannot be changed. It is drawn as usual and sent with its form."
+    },
+    "shape?": {
+      "enum": ["square", "ring", "strip", "chip"],
+      "description": "A square of saturation across and brightness up, the default, a ring of hues, a strip for one channel, or a chip that only shows the colour."
+    },
+    "channel?": {
+      "enum": ["hue", "saturation", "brightness", "lightness", "red", "green", "blue", "alpha"],
+      "description": "What a strip picks. Left out, hue."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for it, such as \"Hue\" or \"Shade\". For a chip, the name of the colour, or empty where words beside it say it."
+    },
+    "saturationlabel": { "shape": "plain", "required": false, "purpose": "Said for the square across." },
+    "brightnesslabel": { "shape": "plain", "required": false, "purpose": "Said for the square up." },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why it is disabled. Shown under it and read out with it."
+    },
+    "badwords": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "On a chip, what is said when its value is words that are no colour."
+    }
+  },
+  "events": { "change": { "value": "string" } },
+  "print": "hidden",
+  "drag": { "does": "move the handle; one press sets the colour where it lands", "instead": "change" },
+  "together": [
+    { "if": "channel", "needs": { "shape": "strip" }, "why": "Only a strip picks one channel." },
+    { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." },
+    { "if": "badwords", "needs": { "shape": "chip" }, "why": "Only the chip says it." }
+  ]
+}

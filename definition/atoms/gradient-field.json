@@ -1,0 +1,67 @@
+{
+  "name": "gradient-field",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "The colour stops of a gradient on one track that shows it. Each stop is moved with the arrow keys or one press on the track, added with Insert and taken away with Delete. It raises change with the stops, the stop in hand and the stop an add would make, so buttons and a colour picker beside it can act on them: the gradient-editor recipe joins them. It sends nothing with a form.",
+  "aliases": ["gradient-picker", "colour-stops", "color-stops"],
+  "targets": { "web": "../../packages/web/src/blocks/gradient-field.ts" },
+  "control": "div",
+  "props": {
+    "field?": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "value?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": { "type": "number", "description": "How far along, from 0 to 100." },
+          "colour": { "type": "string", "description": "Its colour, as #336699, rgb(), hsl() or hsb()." },
+          "key": {
+            "type": "string",
+            "description": "Names the stop, in letters, digits and hyphens. Left out, one is made."
+          }
+        },
+        "required": ["at", "colour"]
+      },
+      "description": "The stops. Left out, or fewer than two, black to white."
+    },
+    "colour?": {
+      "type": "string",
+      "description": "A colour for the stop in hand. Bind it to what a colour picker holds."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "It cannot be used and sends nothing. It stays in the Tab order and says why, in its reason."
+    },
+    "readonly?": { "type": "boolean", "description": "The stops are read and cannot be changed." }
+  },
+  "together": [{ "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." }],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the set, such as \"Gradient\"." },
+    "stoplabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What each stop is called before its number, such as \"Stop\"."
+    },
+    "reason": { "shape": "plain", "required": false, "purpose": "Why it cannot be used. Needed with disabled." }
+  },
+  "events": {
+    "change": {
+      "value": "string",
+      "stops": [{ "at": "number", "colour": "string", "key": "string" }],
+      "key": "string",
+      "colour": "string",
+      "more": [{ "at": "number", "colour": "string", "key": "string" }]
+    },
+    "pick": {
+      "value": "string",
+      "stops": [{ "at": "number", "colour": "string", "key": "string" }],
+      "key": "string",
+      "colour": "string",
+      "more": [{ "at": "number", "colour": "string", "key": "string" }]
+    }
+  },
+  "drag": { "does": "move a stop; one press on the track moves the stop in hand there", "instead": "change" }
+}

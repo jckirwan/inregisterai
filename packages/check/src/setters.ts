@@ -7,6 +7,7 @@ import type { CompositionNode, Definition } from '@inregister/definition';
 import { addressFields } from '@inregister/definition/address';
 import { namesOnPage } from './owners.ts';
 import type { Card } from './walk.ts';
+import { writtenPaths } from '../../web/src/contract/store.ts';
 
 /** Every placed block written in a card, at any depth. */
 function placed(value: unknown, found: CompositionNode[] = []): CompositionNode[] {
@@ -26,7 +27,7 @@ export function changedBy(definition: Definition, card: Card): ReadonlySet<strin
   if (!isPage(card)) return new Set(placed(card.composition).flatMap(node => Object.values(node.on ?? {}).flatMap(stepsOf).flatMap(step => ('set' in step ? Object.keys(step.set) : []))));
   const written = JSON.stringify(card.composition ?? []);
   const actions = definition.contract.actions;
-  const out = new Set(namesOnPage(definition, card).flatMap(name => (Object.hasOwn(actions, name) ? Object.keys(actions[name]?.sets ?? {}).map(path => `state.${path}`) : [])));
+  const out = new Set(namesOnPage(definition, card).flatMap(name => (Object.hasOwn(actions, name) ? writtenPaths(actions[name] ?? {}).map(path => `state.${path}`) : [])));
   for (const slice of card.address ?? []) {
     for (const { field, name } of addressFields(ownValue(definition.contract.state, slice)?.address)) if (written.includes(`"$bind":"address.${name}"`)) out.add(`state.${slice}.${field}`);
   }

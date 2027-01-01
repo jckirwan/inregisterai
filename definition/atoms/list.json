@@ -7,9 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/list.ts" },
   "control": "self",
   "props": {
+    "controlsize?": "scale:controlsize",
     "kind?": {
-      "enum": ["bullets", "numbered", "bare", "inline"],
-      "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. The default is bullets."
+      "enum": ["bullets", "numbered", "bare", "inline", "inline-numbered"],
+      "description": "How the items are drawn: one under another with a bullet, with a number or with nothing, or inline, in one line that wraps, with the separator between them. With inline-numbered the items run on in one line that wraps, each with its number before it. The default is bullets."
     },
     "size?": "scale:size",
     "leading?": "scale:leading per screen",
@@ -29,9 +30,62 @@
       "type": "string",
       "description": "A part that names the list, as @handle.name, such as the heading over a group of links. A screen reader says that name with the list."
     },
-    "gap?": "scale:space"
+    "gap?": "scale:space",
+    "marker?": { "enum": ["disc", "circle", "square"], "description": "The shape of a bullet. The default is disc." },
+    "start?": { "type": "number", "description": "With kind numbered, the number of the first item." },
+    "reversed?": {
+      "type": "boolean",
+      "description": "With kind numbered, the numbers count down, from start or else from the number of items. The items keep their order."
+    },
+    "markersize?": {
+      "enum": ["small", "regular", "large"],
+      "description": "With look steps, how large the ring round each number is. The default is small, the badge's height."
+    },
+    "labelplace?": {
+      "enum": ["beside", "below"],
+      "description": "With look steps, where each step's words sit. The default is beside its number."
+    },
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "With look steps, the list takes the whole width and the lines between the steps fill the room."
+    },
+    "chosentone?": "scale:tone",
+    "thickness?": "scale:thickness",
+    "overflow?": {
+      "enum": ["wrap", "scroll"],
+      "description": "With look steps, what happens when the steps do not fit on one line. Wrap, the default, puts them on a second line. Scroll keeps them on one line that scrolls sideways."
+    },
+    "equal?": {
+      "type": "boolean",
+      "description": "With look steps, the steps share the width of the list, and the line between two takes what their words leave."
+    },
+    "columns?": {
+      "enum": ["2", "3", "4", "5", "6"],
+      "description": "With kind bare, the items stand in a grid this many across, such as a grid of pictures. A screen reader still hears one list and how many items it has."
+    }
   },
   "together": [
+    {
+      "if": "chosentone",
+      "needs": { "look": "steps" },
+      "why": "It fills the current step's ring, and only steps have one."
+    },
+    {
+      "if": "chosentone",
+      "refuses": { "chosentone": "disabled" },
+      "why": "The disabled grey is not held readable under the number on the current step."
+    },
+    {
+      "if": "thickness",
+      "needs": { "look": "steps" },
+      "why": "It is the weight of the line between two steps, and only steps have one."
+    },
+    { "if": "overflow", "needs": { "look": "steps" }, "why": "Only steps are kept on one line or wrapped by it." },
+    {
+      "if": "controlsize",
+      "needs": { "look": "pages" },
+      "why": "It sizes the squares of the pages look. Other lists take size for their words."
+    },
     {
       "if": "markertone",
       "refuses": { "kind": ["bare", "inline"] },
@@ -61,6 +115,34 @@
       "if": "separatortone",
       "needs": "separator",
       "why": "The separator tone colours the separator between the items, so it does nothing in a list with no separator."
+    },
+    { "if": "marker", "needs": { "kind": "bullets" }, "why": "Only a bulleted list draws a bullet." },
+    { "if": "start", "needs": { "kind": ["numbered", "inline-numbered"] }, "why": "Only a numbered list has numbers." },
+    {
+      "if": "reversed",
+      "needs": { "kind": ["numbered", "inline-numbered"] },
+      "why": "Only a numbered list has numbers."
+    },
+    {
+      "if": "markersize",
+      "needs": { "look": "steps" },
+      "why": "Only steps have a ring, words under it and lines between."
+    },
+    {
+      "if": "labelplace",
+      "needs": { "look": "steps" },
+      "why": "Only steps have a ring, words under it and lines between."
+    },
+    {
+      "if": "fullwidth",
+      "needs": { "look": "steps" },
+      "why": "Only steps have a ring, words under it and lines between."
+    },
+    { "if": "equal", "needs": { "look": "steps" }, "why": "Only steps have a line between them to stretch." },
+    {
+      "if": "columns",
+      "needs": { "kind": "bare" },
+      "why": "Only a bare list is laid out as a grid: a bullet, a number or a line of items would not stand in one."
     }
   ],
   "text": {

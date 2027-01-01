@@ -1,0 +1,27 @@
+{
+  "name": "tell-arrival",
+  "kind": "behaviour",
+  "purpose": "Tells the page as what the atom shows comes and goes: arriving and arrived around the node's enter, leaving and left around its leave. With no step, or for less motion, each pair is raised at once.",
+  "aliases": [
+    "on-enter",
+    "on-exit",
+    "transition-events"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/tell-arrival.ts"
+  },
+  "raises": {
+    "arriving": {},
+    "arrived": {},
+    "leaving": {},
+    "left": {}
+  },
+  "reads": {},
+  "wcag": [
+    {
+      "criterion": "2.3.3",
+      "name": "Animation from Interactions",
+      "how": "It moves nothing itself, and the events come at once for a person who asked for less motion."
+    }
+  ]
+}

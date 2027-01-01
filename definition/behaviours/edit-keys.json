@@ -1,10 +1,10 @@
 {
   "name": "edit-keys",
   "kind": "behaviour",
-  "purpose": "For a field that takes the place of the words it changes. It takes focus as it comes, with its words chosen. Enter raises save with the words, or Control with Enter in a field of several lines, and Escape raises giveup. When the field goes, focus goes back to the button that began it.",
+  "purpose": "For a field that takes the place of the words it changes. It takes focus as it comes, with its words chosen. Enter raises save with the words, or Control with Enter in a field of several lines, and Escape raises giveup. It also sits on a select or a date field, so Escape gives up that editor too. When the field goes, focus goes back to the button that began it.",
   "aliases": ["inline-edit", "click-to-edit", "editable-text"],
   "targets": { "web": "../../packages/web/src/behaviours/edit-keys.ts" },
-  "attachesTo": ["input", "textarea"],
+  "attachesTo": ["input", "textarea", "select"],
   "reads": {},
   "raises": { "save": { "value": "string" }, "giveup": {} },
   "focus": "In the field as it comes, and on the button that began it as it goes, which the page does.",

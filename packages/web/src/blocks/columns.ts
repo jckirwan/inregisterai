@@ -1,5 +1,6 @@
 import { SizeWatch, gridColumnClasses, readColumns } from '../responsive.ts';
 import { IrBlock, reflect } from './base.ts';
+import { areas, CELLS, readSpans } from './spans.ts';
 
 const MINS = ['regular', 'wide', 'full'] as const;
 
@@ -8,6 +9,9 @@ const MIN_CLASSES: Readonly<Record<(typeof MINS)[number], string>> = {
   wide: 'ir:ir-grid-columns-wide',
   full: 'ir:ir-grid-columns-full',
 };
+
+/** As many columns as fit, each at least the step's width, and never wider than the room. */
+const LEAST = 'ir:grid-cols-[repeat(auto-fill,minmax(min(var(--ir-least-column),100%),1fr))]';
 
 /** The splits of one of seven, the fifths, quarters, thirds and halves, the splits of a twelve column grid, and a side column of a set width at either end. */
 const PROPORTIONS = ['1:1', '1:2', '1:3', '1:4', '2:1', '3:1', '4:1', '3:9', '4:8', '5:7', '6:6', '7:5', '8:4', '9:3', '3:4', '4:3', 'side:rest', 'rest:side'] as const;
@@ -78,7 +82,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 
 /**
  * `ir-columns`: lays blocks out in columns. Props: `min`, `columns`, `proportions`, `sidewidth`, `split`, `stick`, `frame`, `gap`, `gapinline`, `gapblock`, `padding`,
- * `paddinginline`, `paddingblock`. Slot: `items` (its children).
+ * `paddinginline`, `paddingblock`, `spans`, `rowspans`. Slot: `items` (its children).
  *
  * With `proportions` there are two columns in that proportion from the screen size `split` names (Tailwind's md when it is left
  * out) up, and one below it, and `min` and `columns` are not used. `stick` then keeps the first or the last column in view while
@@ -95,7 +99,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 export class IrColumns extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock', 'leastcolumn', 'spans', 'rowspans'] as const;
 
   declare min: string;
   declare columns: string;
@@ -113,6 +117,26 @@ export class IrColumns extends IrBlock {
     this.#size.stop();
   }
 
+  /** Whether items carry a cell of their own now, so they are cleared when the spans go. */
+  #celled = false;
+
+  /** Gives each item its cell at every screen size, or takes them all away. */
+  #cells(): void {
+    const pattern = readSpans(this.getAttribute('spans') ?? '');
+    if (pattern === undefined && !this.#celled) return;
+    const items = [...this.children].filter((child): child is HTMLElement => child instanceof HTMLElement);
+    const rows = (this.getAttribute('rowspans') ?? '').split(/\s+/).map(Number).map(one => (Number.isInteger(one) && one >= 1 && one <= 12 ? one : 1));
+    const cells = pattern === undefined ? [] : areas(pattern, rows, items.length);
+    items.forEach((item, index) => {
+      CELLS.forEach((name, size) => {
+        const area = cells[index]?.[size];
+        if (area === undefined) item.style.removeProperty(name);
+        else if (item.style.getPropertyValue(name) !== area) item.style.setProperty(name, area);
+      });
+    });
+    this.#celled = pattern !== undefined;
+  }
+
   /** The frame step's classes: no wider than the step, centred in the room it is given. Nothing when no step is named. */
   #frame(): string {
     const step = this.scaleStep('frame', '');
@@ -124,6 +148,18 @@ export class IrColumns extends IrBlock {
     // In a bar it takes the line, as a row does: rows inside measure nothing of their own, so it would have no width to give them.
     const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0 ir:[ir-bar>&]:w-full`;
     const around = `${this.#frame()} ${this.space(['padding', 'paddinginline', 'paddingblock'])}`;
+    const spans = this.getAttribute('spans') ?? '';
+    this.#cells();
+    if (spans !== '' && readSpans(spans) === undefined) console.warn(`InRegisterAi: columns cannot read the spans ${JSON.stringify(spans)}. Write one for each item in twelfths, such as "8 4" or "12,md:8 12,md:4".`);
+    else if (spans !== '' && proportions === undefined) {
+      this.#size.stop();
+      this.#following = false;
+      this.style.gridTemplateColumns = '';
+      this.style.removeProperty('--ir-split');
+      this.watchChildren(() => this.#cells());
+      this.paint(`ir:grid ir:min-w-0 ir:ir-cells ${own} ${around}`);
+      return;
+    }
     if (proportions !== undefined) {
       this.#size.stop();
       this.#following = false;
@@ -152,7 +188,10 @@ export class IrColumns extends IrBlock {
     }
     // Left from proportions, which a change of setting took off.
     this.style.removeProperty('--ir-split');
-    const layout = screen ?? (this.#following ? '' : MIN_CLASSES[this.choice('min', MINS, 'regular')]);
+    // `leastcolumn` is a step of the column scale, which a site adds to, in place of the two widths of `min` (0206).
+    const least = this.space(['leastcolumn']);
+    const fitted = least === '' ? MIN_CLASSES[this.choice('min', MINS, 'regular')] : `${LEAST} ${least}`;
+    const layout = screen ?? (this.#following ? '' : fitted);
     this.paint(`ir:grid ir:min-w-0 ${own} ${layout} ${around}`);
   }
 

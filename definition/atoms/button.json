@@ -2,7 +2,7 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon.",
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image in its picture slot the picture is the whole button, named by its label.",
   "aliases": [
     "btn",
     "large-button",
@@ -22,6 +22,7 @@
   "targets": { "web": "../../packages/web/src/blocks/button.ts" },
   "control": "button",
   "props": {
+    "leastwidth?": "scale:extent",
     "waiting?": {
       "type": "boolean",
       "description": "Puts it into the waiting state from outside, as while a file is being made or another part saves: a spinner, its width kept, and presses do nothing. A press that runs an action of its own waits by itself, with no setting."
@@ -87,6 +88,10 @@
       "enum": ["up", "down"],
       "description": "Draws the product's own symbol for moving an item one place up or down a list, from the brand's set, so a block that moves items types no icon name. The reorder behaviour listens for it. Give icon or move, not both."
     },
+    "look?": {
+      "enum": ["outlined", "filled", "underlined"],
+      "description": "With fieldheight, the button that opens a field's list is drawn as a text field with that look is: a line all round, the brand's filled field surface with a line under it, or a line under it alone."
+    },
     "fieldheight?": {
       "type": "boolean",
       "description": "Draws the button at the brand's field height instead of its button height, so a button drawn as a field, such as the trigger of a select, stands at the height of the text fields beside it. Not for the text emphasis."
@@ -120,6 +125,10 @@
     "badgetone?": "scale:wash",
     "tap?": "scale:tap",
     "controlsize?": "scale:controlsize",
+    "controls?": {
+      "type": "string",
+      "description": "The part this button works on, as @handle.name, such as the field a show-password button reveals. A screen reader can tell which it is. Not needed beside disclose, which says it."
+    },
     "expands?": {
       "type": "boolean",
       "description": "Marks a button that opens a box beside it, such as the panel of a popover. It is only as wide as its words, with a small arrow after them that turns over while the box is open. With maxwidth it is that wide, such as a search button of a set width in a bar, and the brand sets the width of each step."
@@ -153,6 +162,26 @@
       "type": "string",
       "format": "icon",
       "description": "The icon drawn as the arrow of a button that opens a box, by name from the brand's icon set, in place of the brand's down symbol. Only with expands. Use it where a library draws its own arrow, such as a filled triangle."
+    },
+    "waitingplace?": {
+      "enum": ["over", "beside"],
+      "description": "Where the spinner stands while the button waits. Over, the default, takes the place of the words. Beside keeps the words and puts the spinner after them."
+    },
+    "current?": {
+      "type": "boolean",
+      "description": "Says this button is the current or chosen one, to a screen reader too (aria-current), and marks it with currentmark, a bar unless told."
+    },
+    "currentmark?": {
+      "enum": ["bar", "line", "fill"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
+    },
+    "fullwidth?": {
+      "type": "boolean",
+      "description": "Makes the button as wide as its place, such as a row of a list whose fill runs right across."
+    },
+    "motion?": {
+      "enum": ["none", "swap", "burger"],
+      "description": "With burger, the icon is drawn as three lines that turn into a cross while the button says what it opens is open, or that it is pressed, such as the button of a menu. With swap, the icon turns in when it changes, such as menu lines that become a cross. Still for a person who asked for less motion."
     }
   },
   "together": [
@@ -174,15 +203,9 @@
     },
     { "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." },
     { "if": "controlsize", "refuses": "density", "why": "Both set how tall the control is." },
-    { "if": "controlsize", "refuses": "size", "why": "Both set the size of the words." },
     { "if": "badgecount", "needs": "badgelabel", "why": "A number alone does not say what it counts." },
     { "if": "badgetone", "needs": "badgecount", "why": "It colours a count, so there must be one." },
     { "if": "badgelabel", "needs": "badgecount", "why": "The words are heard after a count, so there must be one." },
-    {
-      "if": "round",
-      "needs": "iconframe",
-      "why": "It shapes the frame of an icon alone. Other buttons take the brand's own corners."
-    },
     { "if": "iconplace", "needs": "icon", "why": "It places an icon, so it needs one." },
     { "if": "iconalone", "needs": "icon", "why": "With only the icon shown, there must be an icon to show." },
     { "if": "move", "needs": "iconframe", "why": "The move symbol is drawn alone, so it needs a frame to sit in." },
@@ -198,6 +221,9 @@
       "refuses": "tap",
       "why": "Both set the least height of the same control, so the order of the CSS would decide which one shows. Use tap for the least size a person can press, or density for how tall the control is drawn."
     },
+    { "if": "look", "needs": "fieldheight", "why": "It is a look of a button drawn as a field." },
+    { "if": "look", "refuses": "wash", "why": "Both fill the button." },
+    { "if": "look", "refuses": "tone", "why": "The field's own words colour is what is held readable on its fill." },
     { "if": "fieldheight", "refuses": "density", "why": "Both set how tall the button is." },
     {
       "if": "fieldheight",
@@ -228,7 +254,11 @@
       "why": "One gives the button room and the other takes all of it away."
     },
     { "if": "iconsize", "needs": "icon", "why": "It sizes an icon, so it needs one." },
-    { "if": "icontone", "needs": "icon", "why": "It colours an icon, so it needs one." },
+    {
+      "if": "icontone",
+      "needs": ["icon", "expands"],
+      "why": "It colours an icon, or the arrow of a button that opens a box, so it needs one of them."
+    },
     {
       "if": "wash",
       "refuses": "tone",
@@ -279,7 +309,13 @@
       "if": "expands",
       "refuses": { "iconplace": "end" },
       "why": "A button that opens a box draws its own arrow after its words, so an icon at its end would draw a second. Use arrowicon to change that arrow."
-    }
+    },
+    {
+      "if": "waitingplace",
+      "refuses": "iconframe",
+      "why": "A button drawn as its icon alone has no words to stand beside."
+    },
+    { "if": "motion", "needs": "icon", "why": "It moves the icon, so it needs one." }
   ],
   "text": {
     "spokenlabel": {
@@ -315,5 +351,7 @@
     }
   },
   "events": { "press": { "type": "object", "properties": {}, "required": [] } },
-  "print": "hidden"
+  "print": "hidden",
+  "slots": ["picture"],
+  "children": "stable"
 }

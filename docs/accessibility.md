@@ -24,7 +24,7 @@ It needs the Playwright browser installed once: `bunx playwright install chromiu
 
 With no section, it builds once and then runs the sections in groups side by side (`tools/a11y/groups.ts`), each group with its own server and browser. At most about half the CPU cores run at once; set `SHARD_JOBS` or `--jobs N` to change that, lower on a busy machine, since a starved browser makes the gate flaky. Each group's output goes to `tools/a11y/out/a11y-<group>.log` and its reports to `tools/a11y/out/<group>/`, and the summary names any group that failed. `--group name` runs one group (CI runs each on a machine of its own), and `--serial` runs every section in one browser, one after another.
 
-While you add a brand setting, `A11Y_LIVE_ONLY=--one,--two bun run a11y --group live-a` tries those settings alone, in seconds. The `live` section fails a setting the atoms page reads but does not show, so a new setting may need an example there. CI tries them all.
+While you add a brand setting, `A11Y_LIVE_ONLY=--one,--two A11Y_BRANDS=a bun run a11y live` tries those settings alone, in seconds. The `live` section fails a setting the atoms page reads but does not show, so a new setting may need an example there. CI tries them all.
 
 `--skip-build` reuses the last build in `apps/react-demo/dist`. Reports are written as JSON to `tools/a11y/out/`, which git ignores.
 
@@ -32,7 +32,7 @@ The sections:
 
 | Section | What it does |
 |---|---|
-| `axe` | Runs axe-core on every route, in every brand, language and width: routes `/`, `/how-it-works`, `/demo/signup`, `/demo/pricing`, `/demo/team`, `/atoms` and `/starting-from-a-scan`; brands `a`, `b` and `c`; languages `en`, `es` and `fr`; widths 1440 and 320. The rules are the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` |
+| `axe` | Runs axe-core on every route, in every brand, language and width: routes `/`, `/how-it-works`, `/demo/signup`, `/demo/pricing`, `/demo/team`, `/atoms`, `/atoms-more`, `/atoms-screen` and `/starting-from-a-scan`; brands `a`, `b` and `c`; languages `en`, `es` and `fr`; widths 1440 and 320. The rules are the tags `wcag2a`, `wcag2aa`, `wcag21a`, `wcag21aa` and `wcag22aa` |
 | `states` | Opens every block that opens (dialogs, drawers, a lightbox's full view, menus, popovers, comboboxes, disclosures, the navbar's folded panel at 320) and runs axe again with it open |
 | `checks` | Scripted checks axe cannot do: focus is visible, has enough contrast and is not covered (2.4.7, 2.4.11); targets are at least 24 by 24 CSS pixels or spaced (2.5.8); non-text contrast of field edges, ticks, sliders and icons (1.4.11); reflow at 320 wide (1.4.10); text spacing (1.4.12); content on hover or focus such as a tooltip stays visible and hoverable (1.4.13) |
 | `controls` | Samples the pixels of ticks, switches, sliders and field edges, so a control drawn in a way the page's styles do not show still has to be visible |

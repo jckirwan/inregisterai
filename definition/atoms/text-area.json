@@ -7,9 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/text-area.ts" },
   "control": "textarea",
   "props": {
+    "face?": "scale:face",
     "labelplace?": {
-      "enum": ["above", "inside", "raised"],
-      "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words."
+      "enum": ["above", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Inside draws it as a floating label in the field's box, which lifts onto the border while the field has focus or something in it. Raised keeps it on the border. It needs the label words. Within is inside with the label lifted over the typed words, in the box and not on its border, as a filled or underlined field wants it."
     },
     "field": {
       "type": "string",
@@ -17,6 +18,35 @@
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": "string",
+    "rows?": {
+      "type": "number",
+      "description": "How many lines tall it starts, and never gets lower than. With 1 it starts as one line and grows as words are typed. Left out, its least height is the brand's --text-area-min."
+    },
+    "maxrows?": {
+      "type": "number",
+      "description": "The most lines tall it gets, as words are typed or as it is dragged. Past them it scrolls."
+    },
+    "resize?": {
+      "enum": ["none", "vertical"],
+      "description": "Whether it has a handle to drag it taller. Vertical always shows it, none never does. Left out, it has one only where the browser cannot grow it itself."
+    },
+    "paddingblock?": "scale:space",
+    "readonly?": {
+      "type": "boolean",
+      "description": "The words can be read, selected and copied, and not changed, and are still sent. Disabled is for a control that cannot be used at all."
+    },
+    "minlength?": {
+      "type": "number",
+      "description": "The fewest characters that may be typed. The browser refuses fewer when the form is sent, and says the invalid words. It needs them."
+    },
+    "maxlength?": {
+      "type": "number",
+      "description": "The most characters that may be typed. The browser stops typing there."
+    },
+    "format?": {
+      "enum": ["json"],
+      "description": "What the words are. Json must read as JSON: the field refuses other words with the invalid words, and on leaving sets good ones out on lines, changing only the space between them."
+    },
     "required?": { "type": "boolean", "description": "The field must be filled in before the form is sent." },
     "disabled?": {
       "type": "boolean",
@@ -32,9 +62,19 @@
     "look?": {
       "enum": ["outlined", "filled", "underlined", "bare"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it. Bare has no edge and no fill while it is empty, and a line under it once it has words, for a composer inside a panel or a small list of choices in a line of words. The edge comes back under a pointer, in use and for an error. It needs a placeholder, so an empty field can still be seen."
+    },
+    "signs?": {
+      "type": "string",
+      "description": "Words that start with one of these characters are underlined as they are typed, such as \"@#\" for names and tags. The field stays plain text. Pair it with the mentions behaviour."
+    },
+    "slotplace?": {
+      "enum": ["beside", "around"],
+      "description": "Where start and end stand in the frame. Beside, the default, is at the two sides of what is typed. Around puts start over it and end under it, such as a count of characters or a row of buttons."
     }
   },
   "together": [
+    { "if": "minlength", "needs": "invalid", "why": "A rule needs words that say it." },
+    { "if": "format", "needs": "invalid", "why": "A rule needs words that say it." },
     { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
     {
       "if": "fullwidth",
@@ -45,6 +85,11 @@
       "if": { "look": "bare" },
       "needs": "placeholder",
       "why": "A field with no edge is found by the words in it, so an empty one needs words that show (WCAG 1.4.11)."
+    },
+    {
+      "if": "description",
+      "refuses": { "labelplace": ["inside", "raised", "within"] },
+      "why": "A label in the box is placed from the top of the field, where the description would stand."
     }
   ],
   "slots": ["start", "end"],
@@ -61,10 +106,20 @@
       "required": false,
       "purpose": "A short example shown in the empty box. It is not the name of the field: a field-label names it."
     },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What the person is told when what they typed does not fit the field: too short, or not JSON."
+    },
     "reason": {
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    },
+    "description": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "A line of help between the field's own label and its box, read with the field. Where the label is a field-label, use a field-hint."
     }
   },
   "print": "hidden"

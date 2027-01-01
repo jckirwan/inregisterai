@@ -67,7 +67,8 @@ beforeAll(async () => {
 afterAll(async () => {
   for (const store of stores) await store.close().catch(() => undefined);
   child?.kill('SIGKILL');
-  if (child !== undefined && child.exitCode === null) await new Promise<void>(resolve => child?.once('exit', () => resolve()));
+  // Asked again and again: Bun 1.3.3 never sees this hook end when it waits for the child's `exit` event.
+  while (child !== undefined && child.exitCode === null && child.signalCode === null) await Bun.sleep(20);
   for (const path of folders) rmSync(path, { recursive: true, force: true });
 });
 

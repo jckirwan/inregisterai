@@ -68,7 +68,7 @@ A brand file holds only settings, one per line, with no selectors:
 | `--motion-rise` | `4px` | How far a popover, menu, list or tooltip travels as it appears, and how far a dialog rises |
 | `--motion-wait` | `150ms` | How long a button waits before it shows a spinner while its action runs, so an action that ends at once never flashes one |
 
-Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures grow and shrink in browsers that support `::details-content`. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
+Motion only runs for a person who has not asked for less motion (`prefers-reduced-motion`). Popovers, menus, lists, tooltips, dialogs and drawers fade and move as they open and close in browsers that support `@starting-style`. Accordions and disclosures are uncovered from the top, and covered again, in browsers that support `::details-content`; what follows takes its place at once. Elsewhere they simply appear. The blocks take their motion from shared utilities in the web stylesheet (`ir-motion-overlay`, `ir-motion-dialog`, `ir-motion-drawer`, `ir-motion-disclosure`, `ir-motion-panel`, `ir-motion-reveal`), so one place defines it.
 
 Where the title's letters are see-through, each colour of `--title-fill` must reach 3 to 1 on the page (IR505).
 
@@ -715,9 +715,16 @@ It is for small work on what a page already has. It cannot loop, multiply, or ma
 
 #### An icon picked by data
 
-An icon's name is never read from data. The registry checks that every brand has every icon a page can draw, and a release carries only those, so it must know each name first ([0015](decisions/0015-agnostic-icon-atom.md), IR806). A type of `string:icon` on a field of state or of a call does not change that: the value arrives later.
+A free icon name is never read from data. The registry checks that every brand has every icon a page can draw, and a release carries only those, so it must know each name first ([0015](decisions/0015-agnostic-icon-atom.md), IR806). A type of `string:icon` on a field of state or of a call does not change that: the value arrives later.
 
-Read the data, and type every name it can pick. For two or three, nest `match`:
+A closed list is enough. Where the shape the name is read from lists its values, the name can be bound, and every brand is held to each of them ([0212](decisions/0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md)). The shape may be a setting of the card, a field of the items a list repeats, the page's content or a call's answer:
+
+```json
+"props": { "places": [{ "id": "string", "icon": "house | search | user" }] }
+"icon": { "each": "@props.places as place", "key": "@place.id", "name": "@place.icon" }
+```
+
+Otherwise read the data, and type every name it can pick. For two or three, nest `match`:
 
 ```json
 "icon": { "name": { "@task.status": "match", "to": "done", "then": "circle-check",
@@ -1031,6 +1038,8 @@ An action says which shared state it changes with `sets`, a map from a state pat
 - The value's shape must fit the state it is put in.
 - With a `call`, the state is set only after the call has worked.
 - A bind inside `sets` cannot use `via`.
+- A list of groups with a `key` may be edited instead, with `{ "$put": fields }`, `{ "$change": fields }` or `{ "$drop": key }`.
+- An action with a `call` may also edit lists in `before`, as the call is sent, and in `failed`, when it does not work, such as a note that says it is saving and then that it could not. Both read `args.` only ([0211](decisions/0211-more-named-operations-and-page-state.md)).
 
 No target writes code for any one action. Each carries out `call` and `sets` as written here.
 

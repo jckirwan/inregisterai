@@ -1,12 +1,13 @@
 {
   "name": "filter",
   "kind": "behaviour",
-  "purpose": "Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. It raises filtered with how many items are shown, each time that number changes.",
+  "purpose": "Shows only the items of the atom whose words contain what was typed, whatever the letter case, and hides the rest. It tells each item it shows what was typed, so a choice draws those words heavier, and tells the one whose words are exactly what was typed that it is the chosen one, so it draws a tick. With description, an option is also shown when its second line holds the words, and they are drawn heavier there. A divider among the items is shown while nothing is typed and hidden while words narrow the list. It raises filtered with how many items are shown, each time that number changes.",
   "aliases": ["narrow", "search-list", "type-to-filter"],
   "targets": { "web": "../../packages/web/src/behaviours/filter.ts" },
   "items": true,
   "reads": {
-    "typed": { "type": "string", "description": "What was typed. Left empty, every item with words is shown." }
+    "typed": { "type": "string", "description": "What was typed. Left empty, every item with words is shown." },
+    "description": { "type": "boolean", "description": "With true an option's second line is searched too." }
   },
   "raises": { "filtered": { "count": "number" } },
   "aria": { "items": ["hidden"] },

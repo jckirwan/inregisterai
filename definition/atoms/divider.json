@@ -19,20 +19,43 @@
     "length?": "scale:space",
     "tone?": "scale:tone",
     "line?": {
-      "enum": ["solid", "dashed", "gradient"],
+      "enum": ["solid", "dashed", "gradient", "dotted"],
       "description": "How the line is drawn. Dashed is a solid line cut into dashes. Solid is the brand's line colour, or the tone when one is given. Gradient blends from the brand's rule gradient start colour to its end colour, and turns round in a language that reads the other way, and takes no tone. The default is solid."
     },
     "direction?": {
       "enum": ["across", "down"],
-      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. A screen reader skips a line that runs down, since what is beside it says what it parts."
+      "description": "Which way the line runs. Across is the default. Down runs from top to bottom: in a row with align stretch it is as tall as the row, and in a stack it takes the height left, in the middle. With length it is that long and stands in the middle, such as a short line beside words. A screen reader skips a line that runs down, since what is beside it says what it parts, unless decorative says false."
+    },
+    "thickness?": "scale:thickness",
+    "align?": {
+      "enum": ["start", "center", "end"],
+      "description": "With label, where the words sit in the line. With length, the line at that side is that long. The default is center."
+    },
+    "decorative?": {
+      "type": "boolean",
+      "description": "True: a screen reader passes over the line, such as rules drawn beside a title. False: it meets it as a separator, a line down too. Left out, a line across is met and a line down is passed over."
     }
   },
   "together": [
-    { "if": { "direction": "down" }, "refuses": "length", "why": "A line that runs down is as tall as its place." },
     {
       "if": { "direction": "down" },
       "refuses": { "line": "gradient" },
       "why": "The gradient is drawn along a line that runs across."
+    },
+    { "if": "align", "needs": "label", "why": "It places the words." },
+    { "if": { "direction": "down" }, "refuses": "label", "why": "Words are drawn in a line that runs across." },
+    { "if": "label", "refuses": { "line": "gradient" }, "why": "The gradient is one line, not one each side of words." },
+    {
+      "if": "label",
+      "refuses": "decorative",
+      "why": "Words in the line are read as its name, so it cannot be passed over."
     }
-  ]
+  ],
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Words in the middle of the line, such as a day or \"New\". A screen reader says them once, as the name of the break."
+    }
+  }
 }

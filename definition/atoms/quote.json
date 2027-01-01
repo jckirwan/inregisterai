@@ -16,6 +16,10 @@
   },
   "props": {
     "size?": "scale:size",
+    "edge?": {
+      "enum": ["action", "line", "none"],
+      "description": "The rule down the start side. Action, the default, is in the action colour. Line is in the brand's quiet line colour. None takes it off, such as in a panel that marks the quotation itself."
+    },
     "weight?": "scale:weight",
     "face?": "scale:face",
     "tone?": "scale:tone",

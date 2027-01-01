@@ -15,7 +15,11 @@
         "web": "../../packages/web/src/blocks/heading.ts"
       },
       "props": {
-        "rank?": "1 | 2 | 3 | 4",
+        "wrap?": {"enum":["wrap","balance","pretty"],"description":"How the lines break. Balance makes them about as long as each other, pretty avoids a last line of one word, and wrap fills each line before the next."},
+        "gradient?": {"type":"boolean","description":"Fills the letters with the brand's --words-fill gradient, with --words-fill-ink over it. With no gradient in the brand they keep their colour."},
+        "pressable?": {"type":"boolean","description":"The words are a button inside the heading, which raises press. The heading keeps its place in the outline."},
+        "cover?": {"type":"boolean","description":"The button covers the card it sits in, so a press anywhere on the card presses it. Other controls in the card can still be pressed on their own."},
+        "rank?": "1 | 2 | 3 | 4 | 5 | 6",
         "size?": "scale:size",
         "weight?": "scale:weight",
         "face?": "scale:face",

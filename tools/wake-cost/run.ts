@@ -12,7 +12,7 @@
  * A load in which the wake was not seen, or any other thing a figure is read from, is not a measure: it is made again, and the run
  * fails when that does not help (`measure.ts`, issue 547).
  *
- * Options: `--only <ir-page|drawPage|site|atoms>` measures one of the four; `--built` takes the demo site as it was last built; `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
+ * Options: `--only <ir-page|drawPage|site|atoms|atoms-more>` measures one of them; `--built` takes the demo site as it was last built; `--runs <n>`; `--tasks` lists the last run's tasks over 20 ms; `--profile` prints the functions the wake spends its time in; `--no-entrance`, `--no-fonts` and
  * `--no-wake` each take one thing away, to see what the largest paint waits for, and with no wake only the paints are said and no budget is held; `--late` wakes the page after the stylesheets
  * have been applied; `--whole` links the whole stylesheets.
  */
@@ -35,13 +35,13 @@ import { apart, MOVED, slowedLike, workTakes } from '../browser/speed.ts';
 const args = process.argv.slice(2);
 const has = (name: string): boolean => args.includes(`--${name}`);
 const RUNS = has('runs') ? Number(args[args.indexOf('--runs') + 1]) : 5;
-const WAYS = ['ir-page', 'drawPage', 'site', 'atoms'] as const;
+const WAYS = ['ir-page', 'drawPage', 'site', 'atoms', 'atoms-more'] as const;
 /** The demo site's pages, by the way that measures each. */
-const ROUTES = { site: '/', atoms: '/atoms' } as const;
+const ROUTES = { site: '/', atoms: '/atoms', 'atoms-more': '/atoms-more' } as const;
 const only = has('only') ? args[args.indexOf('--only') + 1] : undefined;
 if (only !== undefined && !(WAYS as readonly string[]).includes(only)) throw new Error(`--only takes ${WAYS.join(', ')}, not "${only}".`);
 const wanted = WAYS.filter(way => only === undefined || way === only);
-const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page", atoms: "The built demo site's atoms page" } as const;
+const TITLES = { 'ir-page': 'A page woken by `ir-page`', drawPage: 'The same page, woken with `drawPage`', site: "The built demo site's landing page", atoms: "The built demo site's atoms page", 'atoms-more': "The built demo site's page of more atom settings" } as const;
 const ROOT = resolve(import.meta.dir, '..', '..');
 const out = mkdtempSync(join(tmpdir(), 'ir-wake-cost-'));
 

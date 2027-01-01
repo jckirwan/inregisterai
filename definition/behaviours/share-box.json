@@ -1,0 +1,34 @@
+{
+  "name": "share-box",
+  "kind": "behaviour",
+  "purpose": "Panels of one group look like one box that moves and changes size: as one opens while another is open or has just closed, it starts where that one was and slides to its own place.",
+  "aliases": [
+    "shared-viewport",
+    "morph-panel"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/share-box.ts"
+  },
+  "motion": [
+    "motion-steady"
+  ],
+  "reads": {
+    "active": {
+      "type": "boolean",
+      "description": "Whether this panel is shown.",
+      "required": true
+    },
+    "group": {
+      "type": "string",
+      "description": "The name the panels that share a box have in common.",
+      "required": true
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "2.3.3",
+      "name": "Animation from Interactions",
+      "how": "It is simply there for a person who asked for less motion."
+    }
+  ]
+}

@@ -2,8 +2,8 @@
   "name": "colour-field",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Pick a colour. It uses the browser's own colour control.",
-  "aliases": ["color-field", "color-picker", "colour-picker"],
+  "purpose": "Pick a colour. It uses the browser's own colour control. For an area, sliders, typed values or ready colours use colour-panel.",
+  "aliases": ["color-field"],
   "targets": { "web": "../../packages/web/src/blocks/colour-field.ts" },
   "control": "input",
   "props": {
@@ -13,8 +13,21 @@
     },
     "name": { "type": "string", "description": "The name the value is sent under." },
     "value?": { "type": "string", "description": "A colour such as #336699." },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "controlsize?": "scale:controlsize",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The control cannot be used. It stays in the Tab order and says why, in its reason."
+    }
   },
   "events": { "change": { "value": "string" } },
-  "print": "hidden"
+  "print": "hidden",
+  "together": [{ "if": "controlsize", "refuses": "tap", "why": "Both set how large the control is." }],
+  "text": {
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  }
 }

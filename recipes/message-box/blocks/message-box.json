@@ -1,0 +1,43 @@
+{
+  "name": "message-box",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A box for writing a message. It starts one line tall and grows to six. Enter sends and Shift with Enter makes a line.",
+  "aliases": ["chat-input", "composer"],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Message\"." },
+    "hint": { "shape": "plain", "required": true, "purpose": "Says the keys, such as \"Enter sends, Shift and Enter makes a line\"." },
+    "sendlabel": { "shape": "plain", "required": true, "purpose": "What the button says, such as \"Send\"." }
+  },
+  "print": "hidden",
+  "events": { "send": {} },
+  "composition": [
+    {
+      "form": {
+        "on submit": { "raise": { "send": {} } },
+        "body": [
+          {
+            "stack": {
+              "gap": 2,
+              "children": [
+                {
+                  "text-area": {
+                    "name": "message",
+                    "field": "message",
+                    "label": "@text.label",
+                    "labelplace": "above",
+                    "rows": 1,
+                    "maxrows": 6,
+                    "behaviours": [{ "send-on-enter": { "notice": "@handle.hint" } }]
+                  }
+                },
+                { "field-hint": { "handle": "hint", "for": "message", "text": "@text.hint" } },
+                { "button": { "submits": true, "label": "@text.sendlabel" } }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

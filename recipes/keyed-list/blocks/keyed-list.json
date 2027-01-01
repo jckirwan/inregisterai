@@ -1,0 +1,26 @@
+{
+  "name": "keyed-list",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Rows that hold their own controls, as one stop for the Tab key: a list of files with buttons, or of people with boxes to tick. The arrow keys move between rows and into each row's controls. Give it row or card blocks. It is made of a text and a stack with the grid-list behaviour.",
+  "aliases": ["grid-list-of-rows", "selectable-rows"],
+  "text": { "label": { "shape": "plain", "required": true, "purpose": "The name of the list, shown above it and said with it." } },
+  "slots": ["rows"],
+  "composition": [
+    {
+      "stack": {
+        "gap": 1,
+        "children": [
+          { "text": { "size": "small", "weight": "medium", "text": "@text.label", "handle": "name" } },
+          {
+            "stack": {
+              "gap": 2,
+              "behaviours": [{ "grid-list": { "labelledby": "@handle.name" } }],
+              "children": [{ "outlet": "rows" }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -2,11 +2,25 @@ import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 
 /** `plain` is the old name for `bullets`. It stays until the check refuses old step names (0024). */
-const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain'] as const;
+const KINDS = ['bullets', 'numbered', 'bare', 'inline', 'plain', 'inline-numbered'] as const;
 
 const LOOKS = ['none', 'trail', 'pages', 'steps'] as const;
 
 const EDGES = ['words', 'icon-only', 'icon-only-narrow'] as const;
+
+const MARKERS = ['disc', 'circle', 'square'] as const;
+const MARKER_CLASSES: Readonly<Record<(typeof MARKERS)[number], string>> = { disc: 'ir:list-disc', circle: 'ir:list-[circle]', square: 'ir:list-[square]' };
+/** The room for a step's number: the badge's height as it is, or the least size a person presses, or half as much again. */
+const MARKER_SIZES = ['small', 'regular', 'large'] as const;
+const MARKER_SIZE_CLASSES: Readonly<Record<(typeof MARKER_SIZES)[number], string>> = {
+  small: '',
+  regular: 'ir:[--ir-marker-size:max(2rem,var(--badge-height))]',
+  large: 'ir:[--ir-marker-size:max(2.625rem,var(--badge-height))]',
+};
+const LABEL_PLACES = ['beside', 'below'] as const;
+
+/** A list drawn as a grid of this many items across, such as a grid of pictures. */
+const ACROSS = { '2': 'ir:grid-cols-2', '3': 'ir:grid-cols-3', '4': 'ir:grid-cols-4', '5': 'ir:grid-cols-5', '6': 'ir:grid-cols-6' } as const;
 
 /**
  * An inline list: the items run on in one line that wraps, each item's own blocks kept on one line, with the separator after
@@ -62,13 +76,15 @@ const SEPARATOR = 'irSeparator';
  * separator on a list that is not inline (IR136).
  *
  * With the `steps` look the items are the steps of a task, each a button; a button that is done says so itself (0087).
+ * `markersize` is how large the number's ring is, `labelplace` below puts the words under it, and `fullwidth` lets the lines
+ * between the steps take the room. `marker` is the kind of bullet; `start` and `reversed` are for a numbered list (0208).
  *
  * `look` gives a look to what is placed in it, from a closed list (0055). With `trail` the list is a trail of links: in one
  * line, with the brand's `next` symbol after every item but the last. The symbols are the list's own, marked
  * `data-ir-separator` and hidden from a screen reader, and are put right again whenever the page adds, removes or moves an item.
  */
 export class IrList extends IrBlock {
-  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone'] as const;
+  static readonly observedAttributes = ['kind', 'size', 'separatortone', 'separator', 'look', 'edges', 'tracking', 'tap', 'labelledby', 'gap', 'leading', 'markertone', 'controlsize', 'marker', 'start', 'reversed', 'markersize', 'labelplace', 'fullwidth', 'equal', 'columns', 'chosentone', 'thickness', 'overflow'] as const;
 
   declare kind: string;
   declare size: string;
@@ -81,6 +97,7 @@ export class IrList extends IrBlock {
   declare labelledby: string;
   declare leading: string;
   declare markertone: string;
+  declare columns: string;
 
   /** The items the page gave, in order: every child but the list's own symbols. */
   #items(): HTMLElement[] {
@@ -173,7 +190,22 @@ export class IrList extends IrBlock {
     }
   }
 
+  /**
+   * With `start` or `reversed`, the numbers begin at that number or count down to 1, by the browser's own list counter.
+   * A reversed list with no `start` begins at the number of its items.
+   */
+  #count(): void {
+    const numbered = this.getAttribute('kind')?.endsWith('numbered') === true;
+    const reversed = numbered && this.flag('reversed');
+    const given = Number(this.getAttribute('start') ?? '');
+    const start = numbered && this.hasAttribute('start') && Number.isInteger(given) ? given : undefined;
+    const items = this.#items();
+    this.style.setProperty('counter-reset', reversed ? `list-item ${(start ?? items.length) + 1}` : start === undefined ? '' : `list-item ${start - 1}`);
+    for (const item of items) item.style.setProperty('counter-increment', reversed ? 'list-item -1' : '');
+  }
+
   #keep(): void {
+    if (this.hasAttribute('start') || this.hasAttribute('reversed') || this.style.getPropertyValue('counter-reset') !== '') this.#count();
     this.#mirror();
     this.#separate();
     this.#chevrons();
@@ -198,6 +230,15 @@ export class IrList extends IrBlock {
     this.#inside.observe(this, { childList: true, subtree: true });
   }
 
+  /** The steps look with its settings: how large the number's ring is, where the words sit, and whether the lines fill the width. */
+  #steps(): string {
+    const size = MARKER_SIZE_CLASSES[this.choice('markersize', MARKER_SIZES, 'small')];
+    const below = this.choice('labelplace', LABEL_PLACES, 'beside') === 'below' ? 'ir:ir-steps-below' : '';
+    // One line that scrolls, when asked. The room round it keeps the focus ring of a step from being cut off.
+    const line = this.getAttribute('overflow') === 'scroll' ? 'ir:flex-nowrap! ir:overflow-x-auto ir:p-ir-1 ir:*:shrink-0' : '';
+    return `${STEPS} ${size} ${below} ${line} ${this.flag('fullwidth') ? 'ir:ir-steps-full' : ''} ${this.space(['chosentone', 'thickness'])}`;
+  }
+
   protected override update(): void {
     const look = this.choice('look', LOOKS, 'none');
     const trail = look === 'trail';
@@ -205,12 +246,13 @@ export class IrList extends IrBlock {
     const kind = this.choice('kind', KINDS, 'bullets');
     const numbered = kind === 'numbered';
     const marker = this.space(['markertone']);
-    const marks = look === 'steps' ? STEPS : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : 'ir:list-disc'}`;
+    const marks = look === 'steps' ? `${this.#steps()}${this.flag('equal') ? ' ir:ir-steps-equal' : ''}` : trail ? (this.scaleStep('size', '') === '' ? TRAIL : TRAIL.replace('ir:[&_a]:text-ir-size-small', 'ir:[&_a]:text-[length:inherit]')) : pages ? (this.scaleStep('size', '') === '' ? PAGES : PAGES.replaceAll('text-ir-size-small', 'text-[length:inherit]')) : kind === 'inline' ? INLINE : kind === 'inline-numbered' ? 'ir:flex-row ir:flex-wrap ir:gap-x-ir-6 ir:ps-ir-5 ir:marker:text-ir-muted ir:[&>*]:list-item! ir:list-decimal' : kind === 'bare' ? 'ir:flex-col ir:[&>*]:list-none!' : `ir:flex-col ir:ps-ir-5 ${marker === '' ? 'ir:marker:text-ir-muted' : `ir:marker:text-[color:var(--ir-marker-tone)] ${marker}`} ir:[&>*]:list-item! ${numbered ? 'ir:list-decimal' : MARKER_CLASSES[this.choice('marker', MARKERS, 'disc')]}`;
     const size = this.scaleStep('size', '');
     const room = this.hasAttribute('gap') ? this.looks(['gap']) : 'ir:gap-ir-1';
     const leading = this.space(['leading']);
     const separatorTone = (kind === 'inline' && look === 'none') || (trail && this.hasAttribute('separator')) ? this.space(['separatortone']) : '';
-    this.paint(`ir:flex ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking'])}`.trim());
+    const across = kind === 'bare' && look === 'none' ? this.choice('columns', ['2', '3', '4', '5', '6', ''] as const, '') : '';
+    this.paint(`${across === '' ? 'ir:flex' : `ir:grid ${ACROSS[across]}`} ir:min-w-0 ${kind === 'inline' || trail || pages || look === 'steps' ? '' : room} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-body' : `ir-size-${size}`} ${leading === '' ? 'ir:leading-[1.6]' : leading} ir:text-ir-ink ${marks} ${separatorTone} ${this.looks(['tracking', 'controlsize'])}`.trim());
     // The words go into a CSS string, so a quote or a backslash in them is escaped and cannot end it.
     const separator = kind === 'inline' && look === 'none' ? (this.getAttribute('separator') ?? '') : '';
     if (separator === '') this.style.removeProperty('--ir-separator');

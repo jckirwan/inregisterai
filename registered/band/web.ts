@@ -153,6 +153,8 @@ export class IrBand extends IrBlock {
     this.style.scrollMarginBlockStart = 'var(--space-4)';
     const inside = this.wrap('div');
     inside.className = 'ir:bg-ir-surface ir:text-ir-ink ir:px-ir-5 ir:py-[calc(var(--space-5)*2.5)]';
+    // On a strong fill a watermark leans away from the words, so they stay as readable.
+    inside.classList.toggle('ir:ir-mark-away', tone === 'strong' || tone === 'inverse');
     for (const name of new Set(Object.values(SWAPS).flatMap(swap => Object.keys(swap)))) inside.style.removeProperty(name);
     for (const [name, value] of Object.entries(SWAPS[tone])) inside.style.setProperty(name, value);
   }

@@ -1,0 +1,306 @@
+{
+  "name": "multi-select-chips",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A field that narrows a list as you type and holds every choice taken as a tag inside its edge. The list stays open while choices are ticked and unticked. Each tag has a button that takes it away, and Backspace in the empty field goes to the last one. Words that are not in the list are never added. It raises change with every chosen key.",
+  "aliases": [
+    "multiselect-tags",
+    "chip-select",
+    "searchable-multi-select"
+  ],
+  "props": {
+    "name": {
+      "type": "string",
+      "description": "The name of the box typed in."
+    },
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page."
+    },
+    "options": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ]
+      },
+      "description": "Every choice, each with the key it is kept by and its words."
+    },
+    "chosen?": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "The chosen keys. Given, the page owns them and sets them from change."
+    },
+    "maxwidth?": "scale:maxwidth",
+    "tagsize?": "scale:size"
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the field."
+    },
+    "placeholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "An example, shown while nothing is typed."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button of a tag says before the tag's words, such as \"Remove\"."
+    },
+    "removed": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when a tag is taken away, before its words, such as \"Removed\"."
+    }
+  },
+  "print": "hidden",
+  "events": {
+    "change": {
+      "values": [
+        "string"
+      ]
+    }
+  },
+  "local": {
+    "own": {
+      "shape": [
+        "string"
+      ],
+      "start": [],
+      "purpose": "The chosen keys, read only while the page gives none."
+    },
+    "said": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The spoken words after a tag is taken away."
+    },
+    "open": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether the list is asked to be shown."
+    },
+    "typed": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The words in the field."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "children": [
+          {
+            "text-field": {
+              "name": "@props.name",
+              "field": "@props.field",
+              "maxwidth": "@props.maxwidth",
+              "label": "@text.label",
+              "placeholder": "@text.placeholder",
+              "expands": true,
+              "wraps": true,
+              "handle": "field",
+              "behaviours": [
+                {
+                  "tag-entry": {
+                    "before": "@handle.tags",
+                    "closed": true
+                  }
+                },
+                "live-value"
+              ],
+              "on value": {
+                "set": {
+                  "local.typed": "@event.value"
+                }
+              },
+              "start": [
+                {
+                  "row": {
+                    "gap": 1,
+                    "handle": "tags",
+                    "behaviours": [
+                      "remove-item"
+                    ],
+                    "on dropitem": [
+                      {
+                        "set": {
+                          "local.own": {
+                            "@local.own": "dropped",
+                            "keys": [
+                              "@event.key"
+                            ]
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.said": {
+                            "@text.removed": "join",
+                            "with": "@event.key"
+                          }
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "values": "@local.own"
+                          }
+                        }
+                      }
+                    ],
+                    "children": [
+                      {
+                        "tag": {
+                          "label": "@one.label",
+                          "size": "@props.tagsize",
+                          "each": {
+                            "@props.options": "kept",
+                            "keys": {
+                              "@props.chosen": "or",
+                              "else": "@local.own"
+                            }
+                          },
+                          "as": "one",
+                          "key": "@one.key",
+                          "children": [
+                            {
+                              "button": {
+                                "iconframe": "padded",
+                                "icon": "close",
+                                "emphasis": "text",
+                                "density": "compact",
+                                "iconsize": "small",
+                                "label": {
+                                  "@text.removelabel": "join",
+                                  "with": "@one.label"
+                                },
+                                "on press": [
+                                  {
+                                    "set": {
+                                      "local.own": {
+                                        "@local.own": "dropped",
+                                        "keys": [
+                                          "@one.key"
+                                        ]
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "set": {
+                                      "local.said": {
+                                        "@text.removed": "join",
+                                        "with": "@one.label"
+                                      }
+                                    }
+                                  },
+                                  {
+                                    "raise": {
+                                      "change": {
+                                        "values": "@local.own"
+                                      }
+                                    }
+                                  }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "look": "options",
+              "gap": 0,
+              "handle": "list",
+              "behaviours": [
+                {
+                  "filter": {
+                    "typed": "@local.typed"
+                  }
+                },
+                {
+                  "active-descendant": {
+                    "field": "@handle.field",
+                    "open": "@local.open",
+                    "multiple": true,
+                    "chosen": {
+                      "@props.chosen": "or",
+                      "else": "@local.own"
+                    }
+                  }
+                },
+                {
+                  "anchor-position": {
+                    "anchor": "@handle.field",
+                    "active": "@local.open",
+                    "samewidth": true
+                  }
+                }
+              ],
+              "on open": {
+                "set": {
+                  "local.open": "@event.open"
+                }
+              },
+              "on take": [
+                {
+                  "set": {
+                    "local.own": "@event.values"
+                  }
+                },
+                {
+                  "set": {
+                    "local.said": ""
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "values": "@event.values"
+                    }
+                  }
+                }
+              ],
+              "children": [
+                {
+                  "option": {
+                    "each": "@props.options as choice",
+                    "key": "@choice.key",
+                    "value": "@choice.key",
+                    "label": "@choice.label"
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "announce": {
+              "text": "@local.said"
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

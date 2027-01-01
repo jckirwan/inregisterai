@@ -42,6 +42,12 @@ Remember:
 - Only a page reads shared state. A composition takes what it needs as a prop (IR303).
 - If part of what you wrote arranges blocks the way an existing composition does, the check refuses it and names that composition (IR401 to IR403). Use the existing one.
 
+A list of thousands of rows says `window` beside `each` and `key`, and only the rows near what is seen are on the page ([0213](decisions/0213-long-rows-mount-only-what-is-near.md)). It works for rows in a `list`, options in a list box or combobox, and the rows of a `table` (the repeated block fills the whole row). `current` names the chosen key or keys, and `words` what typing looks for. `data-tree` has a `window` setting. Find in page reaches only the rows on the page, so filter the data with a helper.
+
+```json
+{ "option": { "each": "@data.cities as city", "key": "@city.id", "window": { "current": "@local.city", "words": "@city.name" }, "value": "@city.id" } }
+```
+
 An AI tool can do all of this through the registry's `register` tool with `cards` and `edits`: see [AI tools](ai-tools.md). Nothing else needs to change. The page is on the list, drawn by every demo, and served at `/pages/<name>`.
 
 ## Pictures and small parts

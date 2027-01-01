@@ -1,0 +1,45 @@
+{
+  "name": "embed",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "Another site's content in a frame, such as a map or a video player. Its address is https: on a host listed in frameHosts in inregister.json, and never the page's own site: anything else is not drawn. It is sandboxed: with nothing else said, no script runs in it, it cannot send a form, open a window or fill the screen. runs, fullscreen, popups and forms each give one of those, and it can never move the page it is in. It loads when it is near the screen. Its label names it.",
+  "aliases": ["iframe", "frame-another-site", "map-embed", "video-embed", "third-party-content"],
+  "targets": { "web": "../../packages/web/src/blocks/embed.ts" },
+  "control": "iframe",
+  "remakes": ["runs", "popups", "forms", "fullscreen"],
+  "props": {
+    "src": {
+      "type": "string",
+      "format": "address",
+      "description": "The address framed: https: on a host in frameHosts in inregister.json."
+    },
+    "ratio?": "scale:ratio",
+    "round?": "scale:radius",
+    "boxwidth?": "scale:extent",
+    "boxheight?": "scale:extent",
+    "runs?": {
+      "type": "boolean",
+      "description": "Its scripts run, with its own site's storage. Most maps and players need this."
+    },
+    "fullscreen?": { "type": "boolean", "description": "It may fill the screen, as a video player's button does." },
+    "popups?": {
+      "type": "boolean",
+      "description": "A link in it may open a new window, which is held to the same sandbox."
+    },
+    "forms?": { "type": "boolean", "description": "A form in it may be sent." }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the frame, such as \"Map of the shop\". Required, because nothing else names it."
+    }
+  },
+  "together": [
+    {
+      "if": "boxheight",
+      "refuses": "ratio",
+      "why": "A ratio gives the frame its height from its width, so a height of its own would fight it."
+    }
+  ]
+}

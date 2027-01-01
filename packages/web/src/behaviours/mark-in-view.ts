@@ -1,5 +1,5 @@
 import { rootOf } from '../blocks/root.ts';
-import { setAttr, type Behaviour } from './behaviour.ts';
+import { partAt, setAttr, type Behaviour } from './behaviour.ts';
 
 /** How far down the window a part must have come to be the one being read, as a share of its height. */
 const LINE = 0.3;
@@ -9,6 +9,9 @@ const LINE = 0.3;
  * `location`, and no other does. That is the last part whose start has passed a line near the top of the window, or the first when
  * none has. It moves neither the page nor focus, and says nothing aloud as the page scrolls.
  *
+ * `box` is a box that scrolls with the parts in it: the line is then near the top of the box. `change` says which part is
+ * being read, by its id (0208).
+ *
  * It owns `aria-current` on those links, as `mark-current` does on its items (0055), so a link does not mark itself.
  */
 export const behaviour: Behaviour = {
@@ -17,11 +20,19 @@ export const behaviour: Behaviour = {
     let links: { readonly link: HTMLElement; readonly host: Element; readonly part: Element }[] = [];
     let watch: IntersectionObserver | undefined;
     const { element } = context;
+    let boxId: unknown;
+    let marked: Element | undefined;
+    const box = (): HTMLElement | null => partAt(element, boxId);
     const mark = (): void => {
-      const line = (element.ownerDocument.defaultView?.innerHeight ?? 0) * LINE;
+      const inside = box();
+      const frame = inside?.getBoundingClientRect();
+      const line = frame === undefined ? (element.ownerDocument.defaultView?.innerHeight ?? 0) * LINE : frame.top + frame.height * LINE;
       const passed = links.filter(one => one.part.getBoundingClientRect().top <= line);
       const now = passed.at(-1) ?? links[0];
       for (const one of links) setAttr(one.link, 'aria-current', one === now ? 'location' : undefined);
+      // Told when the part being read changes, not for the one first marked.
+      if (now !== undefined && marked !== undefined && marked !== now.part) context.raise('change', { part: now.part.id });
+      marked = now?.part;
     };
     const clear = (): void => {
       watch?.disconnect();
@@ -43,11 +54,22 @@ export const behaviour: Behaviour = {
       for (const { host } of links) setAttr(host, 'data-ir-current-by', 'mark-in-view');
       if (typeof IntersectionObserver === 'undefined') return;
       // It is told as each part's start crosses the line, not on each step of a scroll.
-      watch = new IntersectionObserver(mark, { rootMargin: `0px 0px -${(1 - LINE) * 100}% 0px`, threshold: [0, 1] });
+      watch = new IntersectionObserver(mark, { root: box(), rootMargin: `0px 0px -${(1 - LINE) * 100}% 0px`, threshold: [0, 1] });
       for (const { part } of links) watch.observe(part);
     };
     // The parts may be drawn after the list, as on a long page drawn in steps, so it looks once the page is in place.
     const soon = (): void => queueMicrotask(find);
-    return { itemsChanged: soon, update: soon, detach: clear };
+    return {
+      itemsChanged: soon,
+      update(reads) {
+        if (reads['box'] !== boxId) {
+          boxId = reads['box'];
+          // The links are watched anew, against the box.
+          clear();
+        }
+        soon();
+      },
+      detach: clear,
+    };
   },
 };

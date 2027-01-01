@@ -1,0 +1,8 @@
+{
+  "story": "An owner copied a width from a design in pixels, so the step would not move when a reader zooms the words.",
+  "manifest": {
+    "screens": {
+      "md": "900px"
+    }
+  }
+}

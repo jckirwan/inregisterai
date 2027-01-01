@@ -1,6 +1,6 @@
 # 0183. Notices and a hugging bar may stand at any named place
 
-**Status:** Proposed, 2026-12-31. Widens [0061](0061-a-toast-that-waits-for-the-reader.md) and [0113](0113-a-bar-may-hold-a-corner.md), which each fixed one corner
+**Status:** Proposed, 2026-12-31. Widens [0061](0061-a-toast-that-waits-for-the-reader.md) and [0113](0113-a-bar-may-hold-a-corner.md), which each fixed one corner. Changed by [0199](0199-what-opens-floats-and-stays-on-the-screen.md)
 
 **Waits for:** the maintainer's merge of the change that builds it.
 

@@ -1,0 +1,89 @@
+{
+  "name": "copy-button",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A button that copies words and says Copied for a moment. A live region says it to a screen reader. Made of a button with the copy-text and revert-after behaviours.",
+  "aliases": [
+    "clipboard-button",
+    "copy-to-clipboard-button"
+  ],
+  "props": {
+    "words": {
+      "type": "string",
+      "description": "What is copied."
+    }
+  },
+  "local": {
+    "copied": {
+      "shape": "boolean",
+      "start": false,
+      "purpose": "Whether it has just copied."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says, such as \"Copy link\"."
+    },
+    "copiedlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What it says once copied, such as \"Copied\"."
+    }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "button": {
+              "emphasis": "secondary",
+              "icon": "copy",
+              "label": {
+                "@local.copied": "match",
+                "to": true,
+                "then": "@text.copiedlabel",
+                "else": "@text.label"
+              },
+              "behaviours": [
+                {
+                  "copy-text": {
+                    "text": "@props.words"
+                  }
+                },
+                {
+                  "revert-after": {
+                    "active": "@local.copied",
+                    "after": "short"
+                  }
+                }
+              ],
+              "on copied": {
+                "set": {
+                  "local.copied": true
+                }
+              },
+              "on done": {
+                "set": {
+                  "local.copied": false
+                }
+              }
+            }
+          },
+          {
+            "announce": {
+              "text": {
+                "@local.copied": "match",
+                "to": true,
+                "then": "@text.copiedlabel",
+                "else": ""
+              }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

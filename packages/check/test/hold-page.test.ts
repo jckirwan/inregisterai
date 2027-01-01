@@ -15,7 +15,8 @@ describe('the settings that hold the page take only hold or free (#280)', () => 
   test('every box that holds the page has its own setting, hold by default', () => {
     expect(SAMPLE.optionalSettings['--menu-hold-page']?.default).toBe('hold');
     expect(SAMPLE.optionalSettings['--select-hold-page']?.default).toBe('hold');
-    expect(SAMPLE.behaviours?.['hold-page']?.reads['setting']).toMatchObject({ type: 'string', required: true, enum: ['menu', 'select'] });
+    expect(SAMPLE.behaviours?.['hold-page']?.reads['setting']).toMatchObject({ type: 'string', required: true, enum: ['menu', 'select', 'popover'] });
+    expect(SAMPLE.optionalSettings['--popover-hold-page']?.default).toBe('hold');
   });
 
   test('a word that is not hold or free is refused, in a brand and in the shared settings (IR525)', () => {

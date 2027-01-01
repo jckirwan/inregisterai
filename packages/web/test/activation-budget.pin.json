@@ -1,6 +1,13 @@
 {
+  "atoms-more-page": [
+    "atoms",
+    "session"
+  ],
   "atoms-page": [
     "atoms",
+    "session"
+  ],
+  "atoms-screen-page": [
     "session"
   ],
   "home-page": [

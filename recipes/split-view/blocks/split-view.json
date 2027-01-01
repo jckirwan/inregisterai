@@ -5,6 +5,15 @@
   "purpose": "Two parts side by side with a handle between them that shares the width, such as a list and the thing picked in it. The handle is dragged, or moved with the arrow keys, Home and End, and a button on each side of it does the same with a press. On a narrow place the two stand one under the other and the handle is gone. It raises resize with the share of the first part, out of 100.",
   "aliases": ["splitter", "resizable-panels", "split-pane", "two-panes"],
   "drag": { "does": "share the width between the two parts", "instead": "button" },
+  "props": {
+    "collapsible?": {
+      "type": "boolean",
+      "description": "With true a part can be folded away: by Enter on its handle where no reset size is given, or by a drag past half its smallest size."
+    },
+    "start?": { "type": "number", "description": "The starting size, out of 100. Left out, 50." },
+    "least?": { "type": "number", "description": "The smallest a sized part may be, out of 100. Left out, 20." },
+    "most?": { "type": "number", "description": "The largest a sized part may be, out of 100. Left out, 80." }
+  },
   "text": {
     "label": {
       "shape": "plain",
@@ -25,7 +34,11 @@
   "slots": ["start", "end"],
   "events": { "resize": { "size": "number" } },
   "local": {
-    "size": { "shape": "number", "start": 50, "purpose": "The share of the width the first part takes, out of 100." }
+    "size": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "The share of the width the first part takes, out of 100. 0 until a person sizes it, and then what the use gives is used."
+    }
   },
   "composition": [
     {
@@ -50,7 +63,25 @@
                     "tap": "compact",
                     "label": "@text.narrowerlabel",
                     "on press": [
-                      { "set": { "local.size": { "@local.size": "plus", "by": -10, "least": 20 } } },
+                      {
+                        "set": {
+                          "local.size": {
+                            "@local.size": "match",
+                            "to": 0,
+                            "then": { "@props.start": "or", "else": 50 },
+                            "else": "@local.size"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.size": {
+                            "@local.size": "plus",
+                            "by": -10,
+                            "least": { "@props.least": "or", "else": 20 }
+                          }
+                        }
+                      },
                       { "raise": { "resize": { "size": "@local.size" } } }
                     ]
                   }
@@ -63,7 +94,21 @@
                     "tap": "compact",
                     "label": "@text.label",
                     "behaviours": [
-                      { "resize-parts": { "part": "@handle.start", "size": "@local.size", "controls": "@handle.bar" } }
+                      {
+                        "resize-parts": {
+                          "part": "@handle.start",
+                          "collapsible": "@props.collapsible",
+                          "size": {
+                            "@local.size": "match",
+                            "to": 0,
+                            "then": { "@props.start": "or", "else": 50 },
+                            "else": "@local.size"
+                          },
+                          "controls": "@handle.bar",
+                          "least": { "@props.least": "or", "else": 20 },
+                          "most": { "@props.most": "or", "else": 80 }
+                        }
+                      }
                     ],
                     "on resize": [
                       { "set": { "local.size": "@event.size" } },
@@ -79,7 +124,21 @@
                     "tap": "compact",
                     "label": "@text.widerlabel",
                     "on press": [
-                      { "set": { "local.size": { "@local.size": "plus", "by": 10, "most": 80 } } },
+                      {
+                        "set": {
+                          "local.size": {
+                            "@local.size": "match",
+                            "to": 0,
+                            "then": { "@props.start": "or", "else": 50 },
+                            "else": "@local.size"
+                          }
+                        }
+                      },
+                      {
+                        "set": {
+                          "local.size": { "@local.size": "plus", "by": 10, "most": { "@props.most": "or", "else": 80 } }
+                        }
+                      },
                       { "raise": { "resize": { "size": "@local.size" } } }
                     ]
                   }

@@ -1,8 +1,9 @@
 import { IrBlock, reflect } from './base.ts';
-import { FIELD_BASE, fieldLook, labelId, reaches, wireControl } from './field.ts';
+import { FIELD_BASE, FieldBox, fieldLook, floatingLabel, held, inBox, labelId, labelPlaceOf, markRequired, reaches, wireControl } from './field.ts';
+import { drawIcon } from './icons.ts';
 import { nextId } from './ids.ts';
-import { rootOf } from './root.ts';
-import { figures, layout, needed, pasted, range, read, twelveHours, valueOf, type Filled, type Holds, type Part, type Piece, type Shape } from './segments.ts';
+import { focusedIn, rootOf } from './root.ts';
+import { figures, layout, partNames, needed, pasted, range, read, twelveHours, valueOf, type Filled, type Holds, type Part, type Piece, type Shape } from './segments.ts';
 
 /** How far Page Up and Page Down move each part. */
 const BIG: Readonly<Record<Part, number>> = { year: 5, month: 3, day: 7, hour: 3, minute: 15, second: 15, period: 1 };
@@ -12,6 +13,23 @@ const FIELD_NAMES: Readonly<Record<Part, string>> = { year: 'year', month: 'mont
 
 /** Shown in a part with nothing in it. It is a mark in every language, and a screen reader hears the `emptylabel` words. */
 const BLANK = '-';
+
+/** The marks a site may choose to stand between the parts of a date. */
+const SEPARATORS: Readonly<Record<string, string>> = { slash: '/', dot: '.', hyphen: '-', space: ' ' };
+
+const DATE_PARTS: ReadonlySet<Part> = new Set<Part>(['year', 'month', 'day']);
+
+/** The pieces with the chosen mark between the parts of the date, and none after its last part. */
+function separated(made: readonly Piece[], separator: string | undefined): readonly Piece[] {
+  if (separator === undefined) return made;
+  const dated = (one: Piece | undefined): boolean => one !== undefined && 'part' in one && DATE_PARTS.has(one.part);
+  return made.flatMap((one, index): Piece[] => {
+    if ('part' in one || !dated(made[index - 1])) return [one];
+    if (dated(made[index + 1])) return [{ mark: separator }];
+    // A mark some languages put after a date goes. The one before a time stays as a space.
+    return made[index + 1] === undefined ? [] : [{ mark: ' ' }];
+  });
+}
 
 /** One end: what is filled in, what was typed of the part in hand, and the hidden input that sends it. */
 interface End {
@@ -24,7 +42,8 @@ interface End {
 /**
  * `ir-segment-field`: a date, a time, or both, typed as separate parts that the brand draws (0179). Props: `field`, `name`,
  * `value`, `holds`, `range`, `end`, `endname`, `order`, `hourcycle`, `seconds`, `step`, `min`, `max`, `required`, `disabled`,
- * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`.
+ * `readonly`, `tap`, `maxwidth`, `fullwidth`, `look`, `size`, `separator`. Text slots: `emptylabel`, `startlabel`, `endlabel`, `reason`,
+ * and a `...placeholder` for each part.
  * Event: `change` with `{ value, end }`.
  *
  * Each part is a spin button of its own: Up and Down change it by one, Page Up and Page Down by more, Home and End go to its
@@ -33,13 +52,25 @@ interface End {
  * own kind, so a form, `required`, `min` and `max` work as with `date-field`.
  */
 export class IrSegmentField extends IrBlock {
-  static readonly observedAttributes = ['field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel'] as const;
+  static readonly observedAttributes = ['field', 'name', 'value', 'holds', 'range', 'end', 'endname', 'order', 'hourcycle', 'seconds', 'step', 'min', 'max', 'required', 'disabled', 'readonly', 'reason', 'tap', 'maxwidth', 'fullwidth', 'look', 'size', 'emptylabel', 'startlabel', 'endlabel', 'separator', 'yearplaceholder', 'monthplaceholder', 'dayplaceholder', 'hourplaceholder', 'minuteplaceholder', 'secondplaceholder', 'label', 'labelplace', 'endlook', 'endsnamed', 'divider'] as const;
+
+  /** Makes what the language's words for a date come from before the field wakes, in a turn of its own (0147). Nothing is written. */
+  static ahead(drawn: Element): void {
+    const around = drawn.closest('[lang]');
+    const language = around?.getAttribute('data-ir-locale') || around?.getAttribute('lang') || navigator.language;
+    partNames(language);
+    layout(language, { holds: 'date', seconds: false, twelve: false }, '');
+  }
 
   declare field: string;
   declare name: string;
   declare value: string;
   declare end: string;
 
+  /** The box, made when something first stands at an end, and the field's own label. */
+  #box: FieldBox | undefined;
+  #label: HTMLLabelElement | undefined;
+  readonly #own = nextId('ir-segments-label');
   #group: HTMLElement | undefined;
   #ends: End[] = [];
   #problem: HTMLElement | undefined;
@@ -93,8 +124,9 @@ export class IrSegmentField extends IrBlock {
     const locale = this.locale();
     const cycle = this.getAttribute('hourcycle');
     this.#shape = { holds, seconds: this.flag('seconds'), twelve: cycle === '12' || (cycle !== '24' && holds !== 'date' && twelveHours(locale)) };
-    this.paint(`ir:block ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
-    const built = [holds, two, this.#shape.seconds, this.#shape.twelve, locale, this.getAttribute('order') ?? ''].join(' ');
+    const place = labelPlaceOf(this);
+    this.paint(`${place === undefined ? 'ir:block' : place === 'above' ? 'ir:flex ir:flex-col ir:gap-ir-2' : 'ir:relative ir:block'} ir:min-w-0 ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.flag('fullwidth'))}`);
+    const built = [holds, two, this.#shape.seconds, this.#shape.twelve, locale, this.getAttribute('order') ?? '', this.getAttribute('separator') ?? ''].join(' ');
     if (built !== this.#built) this.#build(built, locale, two);
     const group = this.#group as HTMLElement;
     const given = [this.getAttribute('value'), this.getAttribute('end')];
@@ -120,11 +152,73 @@ export class IrSegmentField extends IrBlock {
     }
     const field = this.getAttribute('field') ?? '';
     wireControl(group as unknown as HTMLInputElement, field);
-    this.pass(group, 'aria-labelledby', field === '' ? null : labelId(field));
+    this.#furnish(group, field, place);
     this.#draw();
     if (this.flag('disabled')) queueMicrotask(() => this.#tie());
     else this.#tie();
     this.#watchForm();
+  }
+
+  /** Its own label, what stands at the ends of its box, and the words of each end of a range (0192). */
+  #furnish(group: HTMLElement, field: string, place: ReturnType<typeof labelPlaceOf>): void {
+    const id = field === '' ? this.#own : labelId(field);
+    if (place === undefined) {
+      this.#label?.remove();
+      this.#label = undefined;
+    } else {
+      this.#label ??= this.querySelector<HTMLLabelElement>(':scope > label') ?? document.createElement('label');
+      if (this.firstChild !== this.#label) this.prepend(this.#label);
+      this.#label.id = id;
+      this.#label.htmlFor = field;
+      this.#label.textContent = this.getAttribute('label');
+      markRequired(this.#label, this.flag('required'));
+    }
+    this.pass(group, 'aria-labelledby', place === undefined && field === '' ? null : id);
+    this.#ends.forEach((end, index) => {
+      const words = this.flag('range') && this.flag('endsnamed') ? (this.getAttribute(index === 0 ? 'startlabel' : 'endlabel') ?? '') : '';
+      let shown = end.box.querySelector(':scope > [data-ir-end-name]');
+      if (words === '') {
+        shown?.remove();
+        return;
+      }
+      if (shown === null) {
+        shown = document.createElement('span');
+        shown.setAttribute('data-ir-end-name', '');
+        // Its end's group already has the words for its name.
+        shown.setAttribute('aria-hidden', 'true');
+        shown.className = 'ir:text-ir-muted ir:pe-ir-2 ir:text-ir-size-small';
+        end.box.prepend(shown);
+      }
+      this.setText(shown, words);
+    });
+    const between = group.querySelector<HTMLElement>(':scope > [data-ir-divider]');
+    if (between !== null) {
+      const arrow = this.getAttribute('divider') === 'arrow';
+      if (arrow !== (between.firstElementChild !== null)) between.replaceChildren(arrow ? drawIcon('next') : '–');
+    }
+    const boxed = held(this, 'start').length + held(this, 'end').length > 0;
+    this.watchChildren(() => {
+      if (this.querySelector(':scope > [data-ir-slot="start"], :scope > [data-ir-slot="end"]') !== null) this.redraw();
+    });
+    if (boxed) {
+      this.#box ??= new FieldBox(() => {
+        this.#focus(0);
+        return undefined;
+      });
+      this.#box.frame(this, [group], '');
+      group.className = inBox(group.className);
+    } else this.#box?.unframe(this, group);
+    this.#lift(this.contains(focusedIn(this)));
+  }
+
+  /** A label inside rests in the box while nothing is filled in and no part has the focus, and the parts wait unseen under it. */
+  #lift(focused: boolean): void {
+    const label = this.#label;
+    const place = labelPlaceOf(this);
+    if (label === undefined || place === undefined) return this.#group?.removeAttribute('data-ir-resting');
+    const lifted = place !== 'inside' || focused || held(this, 'start').length > 0 || this.#ends.some(end => Object.keys(end.filled).length > 0);
+    label.className = place === 'above' ? 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink' : floatingLabel(lifted, place === 'within');
+    this.#group?.toggleAttribute('data-ir-resting', !lifted);
   }
 
   #build(built: string, locale: string, two: boolean): void {
@@ -132,11 +226,12 @@ export class IrSegmentField extends IrBlock {
     this.#given = [];
     const group = document.createElement('div');
     group.setAttribute('role', 'group');
+    group.dataset['irSegments'] = '';
     // A part is replaced by what is typed, so a caret in it would point at nothing.
     group.style.setProperty('caret-color', 'transparent');
-    const made: readonly Piece[] = layout(locale, this.#shape, this.getAttribute('order') ?? '');
+    const made: readonly Piece[] = separated(layout(locale, this.#shape, this.getAttribute('order') ?? ''), SEPARATORS[this.getAttribute('separator') ?? '']);
     this.#order = made.flatMap(one => ('part' in one ? [one.part] : []));
-    const names = new Intl.DisplayNames(locale, { type: 'dateTimeField' });
+    const names = partNames(locale);
     this.#ends = Array.from({ length: two ? 2 : 1 }, (_, which) => {
       const box = document.createElement('div');
       box.className = 'ir:flex ir:flex-wrap ir:items-center';
@@ -178,10 +273,14 @@ export class IrSegmentField extends IrBlock {
     if (second !== undefined) {
       const dash = document.createElement('span');
       dash.setAttribute('aria-hidden', 'true');
+      dash.setAttribute('data-ir-divider', '');
       dash.className = 'ir:text-ir-muted ir:px-ir-2';
       dash.textContent = '–';
       group.append(dash, second.box);
     }
+    group.setAttribute('data-ir-parts', '');
+    group.addEventListener('focusin', () => this.#lift(true));
+    group.addEventListener('focusout', event => this.#lift(group.contains(event.relatedTarget as Node | null)));
     group.addEventListener('keydown', event => this.#onKey(event));
     group.addEventListener('beforeinput', event => this.#onInput(event as InputEvent));
     // A phone's keyboard may write into a part whatever is prevented, so the part is drawn again from what it holds.
@@ -217,7 +316,10 @@ export class IrSegmentField extends IrBlock {
     problem.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-danger ir:empty:hidden';
     this.#group = group;
     this.#problem = problem;
-    this.replaceChildren(group, ...this.#ends.map(end => end.send), problem);
+    // What the page put at the ends stays. The old box held the old parts, so a new one is made.
+    const ends = [...held(this, 'start'), ...held(this, 'end')];
+    this.#box = undefined;
+    this.replaceChildren(group, ...this.#ends.map(end => end.send), problem, ...ends);
   }
 
   /** The input an end is sent by. It is made once and kept, whatever its parts become (0053). */
@@ -263,9 +365,17 @@ export class IrSegmentField extends IrBlock {
     this.pass(group, 'aria-describedby', [...notes].join(' '));
   }
 
+  /** The group and every part say the value is not valid, so it is heard on the part a person is in (0202). */
+  #mark(wrong: boolean): void {
+    for (const one of [this.#group, ...this.#all]) {
+      if (wrong) one?.setAttribute('aria-invalid', 'true');
+      else one?.removeAttribute('aria-invalid');
+    }
+  }
+
   #complain(message: string): void {
     this.setText(this.#problem as Node, message);
-    if (message !== '') this.#group?.setAttribute('aria-invalid', 'true');
+    if (message !== '') this.#mark(true);
     this.#tie();
   }
 
@@ -293,12 +403,13 @@ export class IrSegmentField extends IrBlock {
       const at = new Date(Date.UTC(2000, 0, 1, value === 1 ? 13 : 1));
       return value === undefined ? BLANK + BLANK : (new Intl.DateTimeFormat(locale, { hour: 'numeric', hourCycle: 'h12', timeZone: 'UTC' }).formatToParts(at).find(one => one.type === 'dayPeriod')?.value ?? '');
     }
-    if (value === undefined) return BLANK.repeat(part === 'year' ? 4 : 2);
+    if (value === undefined) return this.getAttribute(`${part}placeholder`) || BLANK.repeat(part === 'year' ? 4 : 2);
     return new Intl.NumberFormat(locale, { useGrouping: false, minimumIntegerDigits: part === 'year' ? 4 : 2 }).format(value);
   }
 
   #draw(): void {
     const off = this.flag('disabled');
+    this.pass(this.#group as HTMLElement, 'data-ir-off', off ? 'true' : null);
     const fixed = this.flag('readonly');
     const empty = this.getAttribute('emptylabel') ?? '';
     for (const end of this.#ends) {
@@ -331,12 +442,13 @@ export class IrSegmentField extends IrBlock {
   #changed(): void {
     this.#draw();
     for (const end of this.#ends) end.send.value = valueOf(end.filled, this.#shape);
+    this.#lift(this.contains(focusedIn(this)));
     const now = this.#now();
     if (now === this.#told) return;
     this.#told = now;
     if ((this.#problem?.textContent ?? '') !== '') {
       this.setText(this.#problem as Node, '');
-      this.#group?.removeAttribute('aria-invalid');
+      this.#mark(false);
       this.#tie();
     }
     this.raise('change', { value: valueOf(this.#ends[0]?.filled ?? {}, this.#shape), end: this.#ends[1] === undefined ? '' : valueOf(this.#ends[1].filled, this.#shape) });

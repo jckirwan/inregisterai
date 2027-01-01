@@ -1,6 +1,6 @@
 # 0180. One plot atom draws charts from numbers
 
-**Status:** Proposed, 2026-12-31
+**Status:** Proposed, 2026-12-31. Changed by [0203](0203-a-plot-draws-more-looks-and-can-be-zoomed.md): more looks, zoom and pan
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms. Changes one line of [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md): a chart is no longer left to a company's own block
 

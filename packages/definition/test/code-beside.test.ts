@@ -50,38 +50,38 @@ describe('what is not followed, and where the reading stops', () => {
   const beside = (root: string, card: string): readonly string[] => loadDefinition(root).codeBeside?.[card] ?? [];
 
   test("another atom's own code is checked as that atom's, and a file that is no card's code is still read", () => {
-    const root = site('other', ['dial', 'bars'], {
-      'dial/web.ts': "import { round } from '../bars/web.ts';\nimport '../shared/list.ts';\n",
-      'bars/web.ts': "document.createElement('ul');\n",
+    const root = site('other', ['own-knob', 'own-meter'], {
+      'own-knob/web.ts': "import { round } from '../own-meter/web.ts';\nimport '../shared/list.ts';\n",
+      'own-meter/web.ts': "document.createElement('ul');\n",
       'shared/list.ts': 'export const shared = 1;\n',
     });
-    expect(beside(root, 'dial')).toEqual(['export const shared = 1;\n']);
+    expect(beside(root, 'own-knob')).toEqual(['export const shared = 1;\n']);
   });
 
   test('a loop of imports reads each file once', () => {
-    const root = site('loop', ['dial'], { 'dial/web.ts': "import './a.ts';\n", 'dial/a.ts': "import './b.ts';\n", 'dial/b.ts': "import './a.ts';\nimport './web.ts';\n" });
-    expect(beside(root, 'dial')).toHaveLength(2);
+    const root = site('loop', ['own-knob'], { 'own-knob/web.ts': "import './a.ts';\n", 'own-knob/a.ts': "import './b.ts';\n", 'own-knob/b.ts': "import './a.ts';\nimport './web.ts';\n" });
+    expect(beside(root, 'own-knob')).toHaveLength(2);
   });
 
   test('neither `..` nor a link leaves the folder', () => {
-    const root = site('leave', ['dial'], { 'dial/web.ts': "import '../../away.ts';\nimport './link.ts';\nimport './linked/away.ts';\n" });
+    const root = site('leave', ['own-knob'], { 'own-knob/web.ts': "import '../../away.ts';\nimport './link.ts';\nimport './linked/away.ts';\n" });
     writeFileSync(join(root, 'away.ts'), 'export const away = 1;\n');
-    symlinkSync(join(root, 'away.ts'), join(root, 'own', 'dial', 'link.ts'));
+    symlinkSync(join(root, 'away.ts'), join(root, 'own', 'own-knob', 'link.ts'));
     mkdirSync(join(scratch, 'leave', 'elsewhere'));
     writeFileSync(join(scratch, 'leave', 'elsewhere', 'away.ts'), 'export const away = 2;\n');
-    symlinkSync(join(scratch, 'leave', 'elsewhere'), join(root, 'own', 'dial', 'linked'));
-    expect(beside(root, 'dial')).toEqual([]);
+    symlinkSync(join(scratch, 'leave', 'elsewhere'), join(root, 'own', 'own-knob', 'linked'));
+    expect(beside(root, 'own-knob')).toEqual([]);
   });
 
   test('more files, or more bytes, than the limit is said, not passed over', () => {
     const many = Array.from({ length: MOST_BESIDE_FILES + 1 }, (_, at) => at);
-    const files = site('many', ['dial'], {
-      'dial/web.ts': many.map(at => `import './f${at}.ts';`).join('\n'),
-      ...Object.fromEntries(many.map(at => [`dial/f${at}.ts`, 'export {};\n'])),
+    const files = site('many', ['own-knob'], {
+      'own-knob/web.ts': many.map(at => `import './f${at}.ts';`).join('\n'),
+      ...Object.fromEntries(many.map(at => [`own-knob/f${at}.ts`, 'export {};\n'])),
     });
-    const big = site('big', ['dial'], { 'dial/web.ts': "import './big.ts';\n", 'dial/big.ts': '/'.repeat(MOST_BESIDE_BYTES + 1) });
+    const big = site('big', ['own-knob'], { 'own-knob/web.ts': "import './big.ts';\n", 'own-knob/big.ts': '/'.repeat(MOST_BESIDE_BYTES + 1) });
     for (const root of [files, big]) expect(JSON.stringify(loadDefinition(root))).toContain('not all of it can be checked');
-    expect(beside(files, 'dial')).toHaveLength(MOST_BESIDE_FILES);
-    expect(beside(big, 'dial')).toEqual([]);
+    expect(beside(files, 'own-knob')).toHaveLength(MOST_BESIDE_FILES);
+    expect(beside(big, 'own-knob')).toEqual([]);
   });
 });

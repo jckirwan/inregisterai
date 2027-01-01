@@ -9,6 +9,7 @@ export { blockTag, registeredBlocks } from './blocks/register.ts';
 export { behaviourNamed, registerBehaviour, registeredBehaviours, tabbable } from './behaviours/behaviour.ts';
 export type { Attached, Behaviour, BehaviourContext, Item, ItemsChange } from './behaviours/behaviour.ts';
 export { BASE_BEHAVIOURS } from './behaviours/base.ts';
+export { COLOR_SCHEME_SCRIPT } from './behaviours/colour-scheme.ts';
 
 export { findPage, isPageCard, isRightToLeft } from './lookup.ts';
 export { documentTitle, pageHeading } from './title.ts';

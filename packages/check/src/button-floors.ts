@@ -36,6 +36,9 @@ const UNSWAPPED = [...TONED, 'danger', 'success', 'warning'];
 
 type Use = { readonly emphasis: string; readonly tone: string; readonly min: number; readonly where: string };
 
+/** The full fills of a status or a tone colour. */
+const SOLIDS = ['success-solid', 'warning-solid', 'danger-solid', 'info-solid', 'secondary-solid'];
+
 /** The areas that are filled with a colour of their own, and what shows through a see-through fill inside each. */
 const AREAS = [
   { key: 'inverse', under: '--inverse-panel', where: 'inside an inverse panel' },
@@ -43,8 +46,20 @@ const AREAS = [
   { key: 'solid', under: '--wash-solid', where: 'inside a stack with "wash": "solid"' },
   // The scrim lets its picture through too, so a fill on it is measured with anything behind (0107).
   { key: 'scrim', under: '--wash-scrim', where: 'inside a stack with "wash": "scrim"', behind: true },
-] as const;
-type Area = (typeof AREAS)[number]['key'];
+  ...SOLIDS.map(step => ({ key: step, under: `--wash-${step}`, where: `inside a stack with "wash": "${step}"` })),
+  // A box filled with a data colour in full is as dark an area as any.
+  ...[1, 2, 3, 4, 5, 6, 7, 8].map(step => ({ key: `fill-data-${step}`, under: `--data-${step}`, where: `inside a box with "fill": "data-${step}"` })),
+];
+type Area = string;
+
+/** The washes a `wash` can give: itself, or what a `match` picks between. Undefined where a value from data could give any. */
+function washSteps(value: unknown): readonly string[] | undefined {
+  if (typeof value === 'string') return [value];
+  if (value === undefined) return [];
+  if (!isBind(value) || value.via !== 'match') return undefined;
+  const picked = [value.args?.['then'], value.args?.['else']].map(washSteps);
+  return picked.some(one => one === undefined) ? undefined : picked.flatMap(one => one ?? []);
+}
 
 type Props = Readonly<Record<string, unknown>>;
 type Drawn = { readonly block: string; readonly props: Props; readonly at: string };
@@ -91,7 +106,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       .filter(step => TONED.includes(step))
       .flatMap(emphasis => ([['tone', 4.5], ['icontone', 3]] as const).flatMap(([setting, min]) => toneSteps(props[setting]).map(tone => ({ emphasis, tone, min, setting }))));
   const hold = (held: Held, block: string, props: Props): void => {
-    if (block !== 'button') return;
+    // A clear wash takes the area's words and draws no fill, so its emphasis is not drawn there.
+    if (block !== 'button' || props['wash'] === 'clear') return;
     for (const emphasis of emphasesOf(props)) held.add(emphasis);
     for (const one of tonesOf(props)) held.add(`${one.emphasis} ${one.tone}`);
   };
@@ -114,13 +130,26 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       const sets: Drawn[] = [{ block: node.use ?? '', props: own, at: `${visit.where}.props` }, ...reached(node).map(one => ({ block: one.block, props: one.props, at: `${visit.where}.reach.${one.handle}` }))];
       const keys = new Set<Area>();
       // Only a wash written in: one from a value may draw no fill at all.
-      const washes = sets.flatMap(({ block, props }) => (block === 'stack' && (['action', 'solid', 'scrim'].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [String(props['wash'])] : []));
+      const washes = sets.flatMap(({ block, props }) => [
+        ...(block === 'stack' && (['action', 'solid', 'scrim', ...SOLIDS].includes(String(props['wash'])) || (props['washwords'] === true && typeof props['wash'] === 'string')) ? [`stack with "wash": "${String(props['wash'])}"`] : []),
+        ...((block === 'stack' || block === 'card') && typeof props['fill'] === 'string' ? [`${block} with "fill": "${props['fill']}"`] : []),
+      ]);
       for (const { block, props, at } of sets) {
         if (Object.values(props).includes('inverse')) keys.add('inverse');
-        // A wash taken from a value may be the action one, or the scrim.
-        if (block === 'stack' && (props['wash'] === 'action' || isBind(props['wash']))) keys.add('filled');
-        if (block === 'stack' && (props['wash'] === 'solid' || isBind(props['wash']))) keys.add('solid');
-        if (block === 'stack' && (props['wash'] === 'scrim' || isBind(props['wash']))) keys.add('scrim');
+        if (block === 'stack' || block === 'card') {
+          // A wash taken from a value may be the action one, or the scrim, unless a match says which it can be.
+          // The wash under a hover (0215) is an area too while it shows.
+          const resting = washSteps(props['wash']);
+          const hovered = washSteps(props['hoverwash']);
+          const given = resting === undefined || hovered === undefined ? undefined : [...resting, ...hovered];
+          if (given === undefined || given.includes('action')) keys.add('filled');
+          if (given === undefined || given.includes('solid')) keys.add('solid');
+          if (given === undefined || given.includes('scrim')) keys.add('scrim');
+          for (const step of SOLIDS) if (given === undefined || given.includes(step)) keys.add(step);
+          const fill = props['fill'];
+          if (typeof fill === 'string') keys.add(`fill-${fill}`);
+          else if (isBind(fill)) for (const area of AREAS) if (area.key.startsWith('fill-')) keys.add(area.key);
+        }
         if (block !== 'button') continue;
         for (const one of emphasesOf(props)) emphases.add(one);
         hold(all, block, props);
@@ -213,7 +242,7 @@ export function checkButtonFills(definition: Definition): Problem[] {
   const wordsAtLeast = leastFor(definition, 4.5);
   const out = problemList();
   for (const one of unseen) {
-    out.push(warning('IR533', `"${one.card}" gives "${one.block}" the tone "${one.tone}" (${one.setting}) inside a stack with "wash": "${one.wash}", where it is not drawn: what stands on the fill takes the fill's words colour.`, one.file, `Take "${one.setting}" off, or move the "${one.block}" out of the filled stack.`));
+    out.push(warning('IR533', `"${one.card}" gives "${one.block}" the tone "${one.tone}" (${one.setting}) inside a ${one.wash}, where it is not drawn: what stands on the fill takes the fill's words colour.`, one.file, `Take "${one.setting}" off, or move the "${one.block}" out of the filled stack.`));
   }
   for (const [id, tokens] of Object.entries(definition.brands)) {
     const read = (name: string): string | undefined => resolveToken(name, tokens, definition.sharedTokens);

@@ -1,8 +1,7 @@
 import { nextId } from './ids.ts';
-import { onceWhole } from './once-whole.ts';
 import { openRuns, whenSettled } from './runs.ts';
 import { checkStylesheets } from '../stylesheet.ts';
-import { EARLY, MOVED, PAINTED } from './early.ts';
+import { EARLY, HOLD, MOVED, PAINTED, TAKEN, type Turn } from './early.ts';
 import { markAtom } from '../atoms.ts';
 import { placeByScreen } from './place.ts';
 import { ElementBase } from './element-base.ts';
@@ -31,6 +30,9 @@ export const holdsHanded = (element: Element, name: string): boolean => handed.g
 
 /** The class for each number of lines a block's words may take. Written out whole, so Tailwind's scan finds each one. */
 const CLAMPS = { '1': 'ir:ir-clamp-1', '2': 'ir:ir-clamp-2', '3': 'ir:ir-clamp-3', '4': 'ir:ir-clamp-4', '5': 'ir:ir-clamp-5', '6': 'ir:ir-clamp-6' } as const;
+
+/** A step's name. It starts with a letter, or is a number, or a size such as `2xl`. So a typed-in length such as `40px` is no step. */
+const STEP_NAME = /^(\d+(x[sl])?|[a-z][a-z0-9]*)(-[a-z0-9]+)*$/;
 
 /**
  * The shared base for every coded block.
@@ -68,16 +70,13 @@ export abstract class IrBlock extends ElementBase {
     this.#ready = true;
     if (this.drawsOnBrand) watchBrand(this, block => (block as IrBlock)[REDRAW]());
     const draws = !early || this.drawsOnConnect || this.#languageMoved();
-    this.#whole = this.getAttribute('reason') === null;
-    if (draws) this.update();
+    // One that waits for its turn and is moved meanwhile draws in that turn, and not here too.
+    if (draws && this.#holding) this.#owed = true;
+    else if (draws) this.update();
     // Where a reason shows is read from the brand around the block, which a block drawn off the page did not have (0120).
     if (draws || this.#madeBlocks) this.#settle();
-    if (!this.#whole) {
-      onceWhole(this, () => {
-        this.#whole = true;
-        this.#settle();
-      });
-    }
+    // One drawn off the page is not dressed again here, and has yet to be told where its reason shows.
+    if (this.getAttribute('reason') !== null) this.#askReason();
     this.#hand();
     // A framework that sets `className` or `id` after the first draw replaces what the block put there, so the block puts it back.
     if (!this.#watched && typeof MutationObserver !== 'undefined') {
@@ -104,8 +103,9 @@ export abstract class IrBlock extends ElementBase {
   #restore(): void {
     markAtom(this);
     if (this.#tap !== '' && !this.classList.contains(this.#tap)) this.classList.add(this.#tap);
-    if (this.#painted.every(name => this.classList.contains(name))) return;
-    this.classList.add(...this.#painted);
+    const all = this[PAINTED]();
+    if (all.every(name => this.classList.contains(name))) return;
+    this.classList.add(...all);
   }
 
   /** A disabled radio holds back its arrow keys, since they would choose another. The radio moves on by itself. */
@@ -222,8 +222,83 @@ export abstract class IrBlock extends ElementBase {
     this[REDRAW]();
   }
 
+  /** Whether draws are held back, and whether one was asked for meanwhile. */
+  #holding = false;
+  #owed = false;
+
+  /**
+   * For a block drawn on a server with a list or object, which is not in its HTML: true while the page drawer has yet to hand
+   * it over, so the block leaves what the server drew as it is. It then draws again when it has been handed all there is.
+   */
+  protected leftToDrawer(): boolean {
+    if (Reflect.get(this, TAKEN) === true || !this.hasAttribute('data-ir-made')) return false;
+    this.#owed = true;
+    this.#left = true;
+    return true;
+  }
+
+  /** Whether what a server drew was left as it is, for the page drawer to hand over the rest. */
+  #left = false;
+  /**
+   * True for a block that takes long to draw over what a server drew, such as a schedule. As a page wakes it is handed all it
+   * has with the rest, and draws in a turn of its own just after: what the server drew says the same, and a press is answered
+   * in between (issue 445).
+   */
+  protected get ownTurn(): boolean {
+    return false;
+  }
+
+  /** What a draw in a turn of its own waits for first, such as code it has yet to load. Nothing for most. */
+  protected drawWaits(): Promise<unknown> | undefined {
+    return undefined;
+  }
+
+  /**
+   * Holds the draw for a turn of its own, and gives what makes it. A press or a key inside, or focus coming in, has it made
+   * first, so that it is answered: until a block draws over what a server drew, nothing in it hears anything.
+   */
+  #putOff(): () => Promise<unknown> | undefined {
+    this.#holding = true;
+    const early = new AbortController();
+    let made = false;
+    const draw = (): void => {
+      if (made) return;
+      made = true;
+      early.abort();
+      this[HOLD](false);
+    };
+    for (const type of ['pointerdown', 'keydown', 'click', 'focusin']) this.addEventListener(type, draw, { capture: true, signal: early.signal });
+    return () => {
+      const wait = made ? undefined : this.drawWaits();
+      if (wait !== undefined) return wait.then(draw);
+      draw();
+      return undefined;
+    };
+  }
+
+  [HOLD](held: boolean, turns?: Turn[]): void {
+    this.#holding = held;
+    if (held) return;
+    if (turns !== undefined && this.ownTurn && this.#left && this.#owed) {
+      // Whatever it is told until then, it draws once, with all of it.
+      turns.push(this.#putOff());
+      return;
+    }
+    if (!this.#owed) {
+      // One that is off and holds other atoms dresses them again: taking each of those over took what was said on its control.
+      if (this.flag('disabled') && this.querySelector('[data-ir-made]') !== null) this.#settle();
+      return;
+    }
+    this.#owed = false;
+    this[REDRAW]();
+  }
+
   [REDRAW](): void {
     if (!this.#ready) return;
+    if (this.#holding) {
+      this.#owed = true;
+      return;
+    }
     this.update();
     this.#settle();
     this.#hand();
@@ -272,11 +347,7 @@ export abstract class IrBlock extends ElementBase {
     this.held = [...nodes];
     // The first hand-over is what the block was drawn from, by the drawer or by a server whose HTML is adopted (issue 184), so
     // drawing again would only take out and put back what it holds. A later one is a change: rows sorted, paged or taken away.
-    if (this.#ready && before !== undefined) {
-      this.update();
-      this.#settle();
-      this.#hand();
-    }
+    if (before !== undefined) this[REDRAW]();
     return true;
   }
 
@@ -294,13 +365,18 @@ export abstract class IrBlock extends ElementBase {
    */
   protected readonly handsOn: boolean = false;
 
+  /** Whether `disabled` on this block is for every control it holds, placed in a slot or not, as a set of fields is (0192). */
+  protected readonly holdsAll: boolean = false;
+
   #guarded = false;
   #dressed = false;
   #reasonId = '';
   /** The words that say why it is off, made by this block. */
   #note: HTMLElement | undefined;
-  /** Whether the page round the block is whole, so its brand can be asked without the page being styled for each block. */
-  #whole = true;
+  /** What the brand around the block last said of where its reason shows. */
+  #byBrand = false;
+  /** The blocks that wait to be told it. */
+  static #asking = new Set<IrBlock>();
   #tip: ReasonTip | undefined;
 
   /** More classes for the reason drawn beside a disabled block, such as one that gives it a line of its own. */
@@ -308,14 +384,32 @@ export abstract class IrBlock extends ElementBase {
 
   /** Whether a disabled block shows its reason on request: the brand says so in force here (`--reason-place: request`, 0120). */
   protected get reasonOnRequest(): boolean {
-    if (!this.#whole) return this.#tip !== undefined;
-    return typeof getComputedStyle === 'function' && getComputedStyle(this).getPropertyValue('--ir-reason-request').trim() === '1';
+    return this.#byBrand;
+  }
+
+  /**
+   * Asks the brand where the reason shows, once the page being put together now is whole. All the blocks that wait are read
+   * before any is written, so the browser styles the page once and not once for each (issue 375). Nothing is painted in between.
+   */
+  #askReason(): void {
+    if (IrBlock.#asking.size === 0) queueMicrotask(() => IrBlock.#tellReasons());
+    IrBlock.#asking.add(this);
+  }
+
+  static #tellReasons(): void {
+    const asking = [...IrBlock.#asking].filter(block => block.isConnected);
+    IrBlock.#asking.clear();
+    const said = asking.map(block => block.flag('disabled') && typeof getComputedStyle === 'function' && getComputedStyle(block).getPropertyValue('--ir-reason-request').trim() === '1');
+    asking.forEach((block, at) => {
+      block.#byBrand = said[at]!;
+      block.#settle(false);
+    });
   }
 
   /** What the box with the reason opens beside: the button, the tick with its words, or the field's own control. */
   #pressed(): HTMLElement | null {
     const tick = this.querySelector(':scope > label > input')?.parentElement;
-    return this.querySelector<HTMLElement>(':scope > button, :scope > div > :is(h2, h3, h4) > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
+    return this.querySelector<HTMLElement>(':scope > button, :scope > a, :scope > div > :is(h2, h3, h4) > button') ?? tick ?? this.querySelector<HTMLElement>('input, select, textarea, summary');
   }
 
   /**
@@ -327,10 +421,18 @@ export abstract class IrBlock extends ElementBase {
     return this.hasAttribute('data-ir-made') ? nodes.filter(node => node instanceof Element && node.hasAttribute('data-ir-made')) : [...nodes];
   }
 
+  /** Under a block that holds all, a control that its own block has off stays as that block has it. */
+  #offAlone(control: Element): boolean {
+    if (!this.holdsAll) return false;
+    const off = control.closest('[disabled="true"]');
+    return off !== null && off !== this && this.contains(off);
+  }
+
   #tap = '';
 
   /** Whether something is, or is in, what the page placed in a slot of this block: that is its own block, with its own settings. */
   #placed(node: EventTarget | null): boolean {
+    if (this.holdsAll) return false;
     const slot = node instanceof Element ? node.closest('[data-ir-slot]') : null;
     return slot !== null && slot !== this && this.contains(slot);
   }
@@ -345,7 +447,7 @@ export abstract class IrBlock extends ElementBase {
    * A tap step sets the least size of what a person presses in this one use: its class on the block sets `--tap-min` for
    * everything inside it, from the brand's setting for that step. With no step the block reads the brand's `--tap-min`.
    */
-  #settle(): void {
+  #settle(ask = true): void {
     const own = watchedOf(this.constructor as unknown as BlockClass);
     if (own.tap) {
       const step = this.scaleStep('tap', '');
@@ -363,7 +465,7 @@ export abstract class IrBlock extends ElementBase {
     // Nor is one that has no step and is not disabled, and never was: there is nothing to put on it or take off.
     this.#dressed ||= step !== '' || off;
     if (!this.#dressed) return;
-    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary')].filter(control => !this.#placed(control));
+    const controls = [...this.querySelectorAll<HTMLElement>('button, input, select, textarea, summary, :scope > a')].filter(control => !this.#placed(control) && !this.#offAlone(control));
     if (own.density) {
       for (const control of controls) {
         for (const name of [...control.classList].filter(one => one.startsWith('ir-density-'))) control.classList.remove(name);
@@ -386,7 +488,7 @@ export abstract class IrBlock extends ElementBase {
             // round it, which moves focus on (issue 359). A radio's arrows would pick another one, so that alone is held back.
             const radio = target instanceof HTMLInputElement && target.type === 'radio';
             // An option of a list is its own control, and the list round it moves on from it the same way.
-            if (key !== 'Enter' && key !== ' ' && (radio || target === this || target instanceof HTMLButtonElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
+            if (key !== 'Enter' && key !== ' ' && (radio || target === this || target instanceof HTMLButtonElement || target instanceof HTMLAnchorElement || (target instanceof HTMLInputElement && target.type === 'checkbox'))) {
               if (radio && key.startsWith('Arrow')) {
                 event.preventDefault();
                 this.arrowFrom(key);
@@ -410,6 +512,8 @@ export abstract class IrBlock extends ElementBase {
       note.id = this.#reasonId;
       // A brand can change where the reason shows while the page is open.
       watchBrand(this, block => (block as IrBlock)[REDRAW]());
+      // Put where the brand last said, and moved if it says otherwise now. Off the page there is no brand to ask.
+      if (ask && this.isConnected) this.#askReason();
       // A field that drew its parts again made a new note, and the box was on the old one.
       if (this.#tip !== undefined && this.#tip.note !== note) this.#tip = this.#tip.stop();
       if (this.reasonOnRequest) this.#tip ??= new ReasonTip(this, note, () => this.#pressed());
@@ -495,7 +599,7 @@ export abstract class IrBlock extends ElementBase {
    */
   protected scaleStep(name: string, fallback: string): string {
     const value = this.getAttribute(name);
-    return value !== null && /^(\d+|[a-z][a-z0-9]*)(-[a-z0-9]+)*$/.test(value) ? value : fallback;
+    return value !== null && STEP_NAME.test(value) ? value : fallback;
   }
 
   /**
@@ -547,10 +651,10 @@ export abstract class IrBlock extends ElementBase {
     if (written === null || !/\s/.test(written)) return '';
     const parts = written.trim().split(/\s+/);
     const [first = '', ...rest] = parts;
-    const plain = /^(\d+(?:-\d+)?|[a-z][a-z0-9]*(-[a-z0-9]+)*)$/;
+    const plain = STEP_NAME;
     if (rest.length === 0 || !plain.test(first)) return '';
-    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(\d+(?:-\d+)?|[a-z][a-z0-9]*(?:-[a-z0-9]+)*)$/.exec(part));
-    if (sized.some(match => match === null)) return '';
+    const sized = rest.map(part => /^(sm|md|lg|xl|2xl):(.+)$/.exec(part));
+    if (sized.some(match => match === null || !plain.test(match[2] ?? ''))) return '';
     return [`ir-${name}-${first}`, ...sized.map(match => `ir:${match?.[1] ?? ''}:ir-${name}-${match?.[2] ?? ''}`)].join(' ');
   }
 
@@ -612,6 +716,24 @@ export abstract class IrBlock extends ElementBase {
   }
 
   /**
+   * One of this block's own elements: the one a server drew, when it is of the tag asked for, with nothing left on it, since all it
+   * says is written again; else a new one. So waking over a server's page puts no node in and takes none out (issue 184), and
+   * nothing changed on its way stays (0170).
+   */
+  protected claim<K extends keyof HTMLElementTagNameMap>(drawn: Element | null | undefined, tag: K): HTMLElementTagNameMap[K] {
+    if (drawn?.localName !== tag) return document.createElement(tag);
+    for (const name of drawn.getAttributeNames()) drawn.removeAttribute(name);
+    return drawn as HTMLElementTagNameMap[K];
+  }
+
+  /** Takes out of `holder` all but these, and of the block itself its own words for why it is off, which the base looks after. */
+  protected keepOnly(holder: Element, ...mine: readonly (Node | undefined)[]): void {
+    for (const node of [...holder.childNodes]) {
+      if (!mine.includes(node) && !(holder === this && node === this.#note)) node.remove();
+    }
+  }
+
+  /**
    * Puts `nodes` in `container` in place of what it holds, unless it already holds the same: the same nodes, each equal to the
    * one drawn now. So a block drawn again with nothing changed, or waking over HTML a server drew, takes nothing out (issue 184).
    * Only for nodes the block does not keep a hold of: when it keeps the same, the nodes drawn now are not put on the page.
@@ -627,13 +749,34 @@ export abstract class IrBlock extends ElementBase {
    * over HTML a server drew, takes no text out and puts none back (issue 184).
    */
   protected setText(element: Node, text: string): void {
-    if (element.textContent === text && [...element.childNodes].every(node => node.nodeType === 3)) return;
+    const first = element.firstChild;
+    // Nearly always one run of words, and asked of every cell of a table: nothing is made to compare it.
+    if (first !== null && first.nodeType === 3 && first.nextSibling === null && (first as Text).data === text) return;
+    // The mark of a required field stands beside the words (`markRequired`), and stays while they are the same.
+    if (element.textContent === text && [...element.childNodes].every(node => node.nodeType === 3 || (node as Element).hasAttribute('data-ir-required'))) return;
     element.textContent = text;
   }
 
   /** The classes the block has on its own tag by its own doing, in the order it put them there. */
   [PAINTED](): readonly string[] {
-    return this.#tap === '' ? this.#painted : [...this.#painted, this.#tap];
+    const own = this.#tap === '' ? this.#painted : [...this.#painted, this.#tap];
+    return this.#stepped.size === 0 ? own : [...own, ...[...this.#stepped.values()].flat()];
+  }
+
+  /** The classes of steps on the block's own tag that `paint` does not write, by what they size. */
+  readonly #stepped = new Map<string, readonly string[]>();
+
+  /**
+   * The step classes of one thing, such as the block's box, on its own tag. Said here, not written to `classList`, so that a
+   * page a server drew keeps them as it wakes: what no atom says it wrote is taken off.
+   */
+  holdClasses(of: string, classes: string): void {
+    const next = classes.split(' ').filter(name => name !== '');
+    const gone = (this.#stepped.get(of) ?? []).filter(name => !next.includes(name));
+    if (next.length > 0) this.#stepped.set(of, next);
+    else this.#stepped.delete(of);
+    if (gone.length > 0) this.classList.remove(...gone);
+    if (next.some(name => !this.classList.contains(name))) this.classList.add(...next);
   }
 
   /** Sets the block's own utility classes, leaving any class the page author added. */

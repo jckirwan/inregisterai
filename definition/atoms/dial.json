@@ -1,0 +1,65 @@
+{
+  "name": "dial",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A value picked round a circle: an angle, or an hour or minute on a clock face. The arrow keys, Home, End, Page Up and Page Down move it, a press on the face sets it, and the thumb can be dragged round. Use slider for a value on a straight line, colour-area with shape ring for a hue, and time-field for a time in a form, which a phone shows its own picker for.",
+  "aliases": ["angle-slider", "clock-face", "time-clock", "circular-slider", "knob"],
+  "targets": { "web": "../../packages/web/src/blocks/dial.ts" },
+  "control": "input",
+  "props": {
+    "field": {
+      "type": "string",
+      "description": "The name of the field on the page. A field-label, field-hint or field-error with the same \"for\" is tied to it."
+    },
+    "name": { "type": "string", "description": "The name the value is sent under." },
+    "value?": "number",
+    "min?": "number",
+    "max?": "number",
+    "step?": "number",
+    "bigstep?": {
+      "type": "number",
+      "description": "How far Page Up and Page Down move. Left out, a tenth of the circle."
+    },
+    "wrap?": {
+      "type": "boolean",
+      "description": "Past the greatest comes back to the least, as an angle or a clock does. A clock face always does."
+    },
+    "look?": {
+      "enum": ["ring", "clock"],
+      "description": "A plain ring, the default, or a clock face with numbers and a hand."
+    },
+    "every?": {
+      "type": "number",
+      "description": "On a clock face, a number is written at every so many values, such as 5 for minutes. Left out, twelve numbers or as many as there are."
+    },
+    "showvalue?": {
+      "type": "boolean",
+      "description": "Writes the value in the middle of a ring, in the page's way of writing numbers."
+    },
+    "disabled?": {
+      "type": "boolean",
+      "description": "The dial cannot be moved. It stays in the Tab order and says why, in its reason."
+    },
+    "readonly?": { "type": "boolean", "description": "The value is shown and read, and cannot be changed." },
+    "width?": "scale:media"
+  },
+  "together": [
+    { "if": "every", "needs": { "look": "clock" }, "why": "Only a clock face has numbers round it." },
+    { "if": "showvalue", "refuses": { "look": "clock" }, "why": "The hand of a clock crosses the middle." }
+  ],
+  "events": { "change": { "value": "number" } },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the dial, such as \"Hour\" or \"Angle\"."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    }
+  },
+  "print": "hidden",
+  "drag": { "does": "turn the thumb round; one press on the face sets it too", "instead": "change" }
+}

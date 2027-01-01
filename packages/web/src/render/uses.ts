@@ -26,13 +26,13 @@ function walk(value: unknown, uses: Set<string>, words: Set<string>): void {
   }
 }
 
-/** The cards a page reaches, its own first, in the order they are met. A name with no card is left out. */
-export function cardsReached(source: Pick<WebDefinition, 'entries'>, start: WebCard): WebCard[] {
+/** The cards a page reaches, its own first, in the order they are met. A name with no card is left out. The words they ask for go in `words`. */
+export function cardsReached(source: Pick<WebDefinition, 'entries'>, start: WebCard, words = new Set<string>()): WebCard[] {
   const seen = new Set<string>([start.name]);
   const order: WebCard[] = [start];
   for (let at = 0; at < order.length; at += 1) {
     const uses = new Set<string>();
-    walk(order[at]?.composition ?? [], uses, new Set());
+    walk(order[at]?.composition ?? [], uses, words);
     for (const name of uses) {
       const card = ownValue(source.entries, name);
       if (card === undefined || seen.has(name)) continue;
@@ -51,18 +51,18 @@ export function pageFingerprint(
   const page = findPage(source, where);
   if (page === undefined) return undefined;
   const language = where.language ?? source.manifest.defaultLanguage;
-  const cards = cardsReached(source, page);
   const words = new Set<string>();
-  for (const card of cards) walk(card.composition ?? [], new Set(), words);
+  const cards = cardsReached(source, page, words);
   const spoken = ownValue(source.words, language) ?? {};
   const slices = Object.fromEntries(stateReads(page).map(path => path.split('.')[0] ?? '').map(name => [name, ownValue(source.contract.state, name)]));
   return JSON.stringify({
-    cards: cards.slice().sort((a, b) => a.name.localeCompare(b.name)),
+    // By the letters alone: any fixed order will do, and a language's own order takes a slow phone 25 ms to load.
+    cards: cards.slice().sort((a, b) => (a.name < b.name ? -1 : 1)),
     words: Object.fromEntries([...words].sort().map(key => [key, ownValue(spoken, key)])),
     // What a press is told when a constraint is not met (0125). No card asks for these by key.
     constraintWords: Object.entries(spoken).filter(([key]) => key.startsWith('constraint.')),
     content: page.content === undefined ? undefined : ownValue(ownValue(source.content, page.content.key), language),
-    manifest: { defaultLanguage: source.manifest.defaultLanguage, defaultRegion: source.manifest.defaultRegion, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands },
+    manifest: { defaultLanguage: source.manifest.defaultLanguage, defaultRegion: source.manifest.defaultRegion, rightToLeft: source.manifest.rightToLeft, brands: source.manifest.brands, screens: source.manifest.screens },
     // Icons are drawn from the bundle, so a live change to one redraws the open pages. A bundle with none leaves this out.
     icons: source.icons,
     // Images are drawn from the bundle too, and their alt text is shared words, so a swapped logo or a changed alt redraws open pages.

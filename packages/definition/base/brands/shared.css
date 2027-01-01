@@ -16,6 +16,10 @@
 --text-badge: 0.75rem;
 --badge-icon-size: 0.875rem;
 --meter-height: 0.5rem;
+--thickness-hairline: 2px;
+--thickness-thin: 4px;
+--thickness-thick: 1rem;
+--thickness-heavy: 1.5rem;
 
 /* Shapes and widths a picture may take. The ratios are fixed by the product. */
 --radius-none: 0px;

@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/amount.ts" },
   "control": "data",
   "props": {
+    "motion?": {
+      "enum": ["none", "roll"],
+      "description": "With roll, the digits that change roll into place. Still for a person who asked for less motion. The default is none."
+    },
     "value": "number",
     "kind?": "number | money | percent",
     "currency?": {
@@ -18,6 +22,18 @@
     "face?": "scale:face",
     "tone?": "scale:tone",
     "align?": "start | center | end",
-    "numbers?": "tabular | proportional"
+    "numbers?": "tabular | proportional",
+    "decimals?": {
+      "enum": ["0", "1", "2", "3", "4"],
+      "description": "Writes exactly this many digits after the point, such as 9.30. Left out, up to three, or the currency's own for money."
+    },
+    "signed?": {
+      "type": "boolean",
+      "description": "Writes a plus sign before a number above nothing, for a change such as +4."
+    },
+    "marks?": {
+      "enum": ["comma-point", "point-comma", "space-comma", "space-point", "apostrophe-point"],
+      "description": "The marks between thousands and before the decimals, in place of the page language's own, where a figure must read one way everywhere."
+    }
   }
 }

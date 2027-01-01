@@ -1,18 +1,20 @@
 {
   "name": "toolbar-role",
   "kind": "behaviour",
-  "purpose": "Makes the atom a named toolbar. Every control in it, those in a row or a stack placed inside it too, is one stop for the Tab key: the arrows move between them, Home and End go to the ends, and the ends wrap round. A row or stack inside is a group, and each divider a separator a screen reader meets. A field that takes typing keeps its own arrows and its own stop, and a menu's list keeps its own keys.",
+  "purpose": "Makes the atom a named toolbar. Every control in it, those in a row or a stack placed inside it too, is one stop for the Tab key: the arrows move between them, Home and End go to the ends, and the ends wrap round. A row or stack inside is a group, and each divider a separator a screen reader meets. A field that takes typing keeps its own arrows and its own stop, and a menu's list keeps its own keys. To name a group of controls, put them in an option-group with direction row and a label. Space presses a link in it, as it presses a button.",
   "aliases": ["toolbar", "tool-bar"],
   "targets": { "web": "../../packages/web/src/behaviours/toolbar-role.ts" },
   "items": true,
   "reads": {
     "label": { "type": "string", "description": "What a screen reader calls the toolbar, such as \"Text style\". Give label or labelledby." },
     "labelledby": { "type": "handle", "description": "The part that names the toolbar, as @handle.name. Give label or labelledby." },
-    "orientation": { "type": "string", "enum": ["horizontal", "vertical"], "description": "Which way the controls run, and which arrows move. Left out, horizontal." }
+    "orientation": { "type": "string", "enum": ["horizontal", "vertical", "both"], "description": "Which way the controls run, and which arrows move. With both, all four arrows move. Left out, horizontal." },
+    "wrap": { "type": "boolean", "description": "Whether moving past an end goes round to the other. Left out, it does." },
+    "current": { "type": "handle", "description": "The part that holds the Tab stop until a person moves, as @handle.name. Left out, the first control." }
   },
   "aria": { "control": ["role", "aria-label", "aria-labelledby", "aria-orientation"], "items": ["role", "tabindex"] },
   "focus": "To the control the arrow key, Home or End points at.",
-  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
+  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Space"],
   "wcag": [
     { "criterion": "2.1.1", "name": "Keyboard", "how": "Every control is reached with the arrow keys, Home and End." },
     { "criterion": "2.4.3", "name": "Focus Order", "how": "The toolbar is one stop in the Tab key's path, so a person passes it with one press." },

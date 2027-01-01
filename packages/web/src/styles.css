@@ -215,7 +215,7 @@
 
 /* The same ring, drawn in whatever colour the text around it is. A working button shows it in place of its words. */
 @utility ir-ring-current {
-  border: var(--tier-border-width) solid color-mix(in oklab, currentColor 30%, transparent);
+  border: var(--ir-thickness, var(--tier-border-width)) solid color-mix(in oklab, currentColor 30%, transparent);
   border-block-start-color: currentColor;
   border-radius: 50%;
 }
@@ -346,7 +346,13 @@
  * `panel.ts` says why each is there. They come after `ir-chosen-card` in the built sheet, so they win over what a picked card gives
  * the atoms it holds, as a test holds them to.
  */
+/* The mark behind words leans away from their colour, so a fill they only just read on stays as readable (1.4.3). */
+@utility ir-mark-away {
+  --watermark-ink: oklch(from var(--color-text) calc(1 - l) 0 0 / 12%);
+}
+
 @utility ir-area {
+  @apply ir:ir-mark-away;
   --focus-ring-color: initial;
   --focus-ring-softness: initial;
   --color-surface: var(--ir-area-fill);
@@ -533,6 +539,17 @@
  * The steps look of a list (0087): each button's number in a ring before its words, filled for the current step and gone for a
  * done one, which shows the check symbol, and a short line to the next step. One class, since it is one look.
  */
+/* Steps that share the width of their list: each takes the same room, and the line after it fills what its words leave. */
+@utility ir-steps-equal {
+  width: 100%;
+  & > :not(:last-child) {
+    flex: 1 1 0;
+  }
+  & > :not(:last-child)::after {
+    flex: 1 1 var(--space-4);
+  }
+}
+
 @utility ir-steps {
   counter-reset: ir-step;
   & > * {
@@ -544,7 +561,7 @@
   & > :not(:last-child)::after {
     content: '';
     inline-size: var(--space-6);
-    block-size: var(--rule-width);
+    block-size: var(--ir-thickness, var(--rule-width));
     background-color: var(--color-line);
   }
   & button::before {
@@ -552,18 +569,41 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    block-size: var(--badge-height);
-    min-inline-size: var(--badge-height);
+    block-size: var(--ir-marker-size, var(--badge-height));
+    min-inline-size: var(--ir-marker-size, var(--badge-height));
     border: var(--rule-width) solid currentColor;
     border-radius: calc(infinity * 1px);
   }
   & button[aria-current='step']::before {
-    border-color: var(--color-text);
-    background-color: var(--color-text);
+    border-color: var(--ir-chosen-tone, var(--color-text));
+    background-color: var(--ir-chosen-tone, var(--color-text));
     color: var(--color-surface);
   }
   & button[data-ir-done]::before {
     content: none;
+  }
+}
+
+/* Steps with their words under the number, and steps whose lines take the room between them (0208). */
+@utility ir-steps-below {
+  align-items: flex-start;
+  & button {
+    flex-direction: column;
+    text-align: center;
+  }
+  & > :not(:last-child)::after {
+    margin-block-start: calc(var(--ir-marker-size, var(--badge-height)) / 2);
+    align-self: flex-start;
+  }
+}
+
+@utility ir-steps-full {
+  inline-size: 100%;
+  & > :not(:last-child) {
+    flex: 1 1 auto;
+  }
+  & > :not(:last-child)::after {
+    flex: 1 1 var(--space-4);
   }
 }
 
@@ -592,6 +632,14 @@
     vertical-align: middle;
     border-radius: var(--day-radius, var(--radius-control));
   }
+  /* A grid asked to fill its room takes all of it, and its cells share it. */
+  ir-day-grid[fullwidth] & {
+    inline-size: 100%;
+  }
+  /* A weekend's numbers, where a brand colours them. The column's head says which days they are, so colour is not the only sign. */
+  & td[data-ir-weekend]:not(.ir\:text-ir-muted):not([data-ir-off], [data-ir-pick]) {
+    color: var(--day-weekend-text, inherit);
+  }
   /* A weekend is tinted only where the grid asks for it. What is picked or under a pointer is drawn over the tint. */
   & [data-ir-weekend] {
     background-color: var(--day-weekend-surface, var(--highlight-surface));
@@ -602,8 +650,12 @@
   & td[tabindex]:hover {
     background-color: var(--highlight-surface);
   }
+  /* The week a press would take. */
+  & td[data-ir-over] {
+    background-color: var(--highlight-surface);
+  }
   & td[aria-current='date'] {
-    text-decoration: underline;
+    text-decoration-line: var(--day-today-decoration, underline);
     text-decoration-thickness: calc(var(--rule-width) * 2);
     text-underline-offset: 0.25em;
     box-shadow: inset 0 0 0 var(--tier-border-width) var(--day-today-line, #0000);
@@ -612,15 +664,27 @@
     color: var(--color-disabled);
   }
   & td[data-ir-off='refused'] {
-    color: var(--color-muted);
+    color: var(--day-refused-text, var(--color-muted));
     text-decoration: line-through;
     cursor: not-allowed;
   }
   & td[data-ir-pick] {
     background-color: var(--day-range-surface, var(--highlight-surface));
   }
+  /* The outer corners of a band, where a brand rounds them apart from a day's own. */
+  & td[data-ir-pick='first'] {
+    border-start-start-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+    border-end-start-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+  }
+  & td[data-ir-pick='last'] {
+    border-start-end-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+    border-end-end-radius: var(--day-range-radius, var(--day-radius, var(--radius-control)));
+  }
   & td[data-ir-pick='between'] {
     border-radius: 0;
+    box-shadow:
+      inset 0 var(--tier-border-width) 0 var(--day-range-line, #0000),
+      inset 0 calc(var(--tier-border-width) * -1) 0 var(--day-range-line, #0000);
   }
   & td:is([data-ir-pick='first'], [data-ir-pick='last'], [data-ir-pick='only']):not([data-ir-off]) {
     background-color: var(--day-picked-surface, var(--chosen-surface, var(--pick-surface)));
@@ -638,6 +702,150 @@
     & td[aria-selected='true'] {
       border: 1px solid Highlight;
     }
+  }
+}
+
+/*
+ * A value picked round a circle (0202). The ring, the thumb and the hand are drawn in the brand's colours, and each part that
+ * moves only turns or is placed. The ring of hues is the one place colour is the content: the value is read out and can be
+ * written in the middle.
+ */
+@utility ir-dial {
+  --ir-thumb: max(var(--slider-thumb, 24px), 24px);
+  --ir-reach: calc(50% - var(--ir-thumb) / 2);
+  position: relative;
+  display: block;
+  box-sizing: border-box;
+  inline-size: min(100%, calc(var(--space-1) * 56));
+  ir-dial[width] & {
+    inline-size: 100%;
+  }
+  aspect-ratio: 1;
+  border-radius: 50%;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+  &::before {
+    content: '';
+    position: absolute;
+    inset: calc(var(--ir-thumb) / 2 - var(--space-1));
+    border-radius: 50%;
+    border: calc(var(--space-1) * 2) solid var(--color-line-strong);
+  }
+  & [data-ir-thumb],
+  & [data-ir-numbers] > span {
+    position: absolute;
+    inset-inline: 0;
+    margin-inline: auto;
+    inset-block-start: 0;
+    block-size: var(--ir-thumb);
+    inline-size: var(--ir-thumb);
+    direction: ltr;
+  }
+  /* Placed from the middle of the face, by the share of a turn the block gives: the reach is half the face less half a thumb. */
+  & [data-ir-thumb],
+  & [data-ir-numbers] > span {
+    inset: calc(50% + var(--ir-y) * var(--ir-reach) - var(--ir-thumb) / 2) auto auto calc(50% + var(--ir-x) * var(--ir-reach) - var(--ir-thumb) / 2);
+    margin: 0;
+  }
+  & [data-ir-thumb] {
+    border-radius: 50%;
+    border: calc(var(--rule-width) * 2) solid var(--color-action);
+    background-color: var(--color-surface);
+    pointer-events: none;
+  }
+  & [data-ir-numbers] > span {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & [data-ir-middle] {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  & [data-ir-hand] {
+    position: absolute;
+    inset: 0;
+    display: none;
+    pointer-events: none;
+  }
+  &[data-ir-dial='clock'] {
+    border: var(--rule-width) solid var(--color-line);
+    & [data-ir-hand] {
+      display: block;
+    }
+    & [data-ir-hand]::before {
+      content: '';
+      position: absolute;
+      inset-block: calc(var(--ir-thumb)) 50%;
+      inset-inline: calc(50% - var(--rule-width));
+      background-color: var(--color-action);
+    }
+    &::before {
+      display: none;
+    }
+    /* The chosen number is written in the filled thumb, over the hand's end and the number under it. */
+    & [data-ir-thumb] {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--button-surface);
+      color: var(--button-text);
+      font-weight: 600;
+    }
+    @media (forced-colors: active) {
+      & [data-ir-thumb] {
+        forced-color-adjust: none;
+        border-color: Highlight;
+        background-color: Highlight;
+        color: HighlightText;
+      }
+    }
+  }
+  &[data-ir-dial='hues']::before {
+    border: 0;
+    background: conic-gradient(in hsl longer hue, hsl(0 90% 50%), hsl(360 90% 50%));
+    mask: radial-gradient(farthest-side, #0000 calc(100% - var(--space-1) * 4), #000 calc(100% - var(--space-1) * 4 + 1px));
+    forced-color-adjust: none;
+  }
+  /* The range input is not drawn; its accent is still the one that reads on whatever the dial stands on (1.4.11). */
+  & > input {
+    accent-color: var(--color-action);
+  }
+  /* The face shows the focus of the range input inside it. */
+  &:has(:focus-visible) {
+    outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
+    outline-offset: 2px;
+  }
+  &[data-ir-off] {
+    color: var(--color-disabled);
+    cursor: not-allowed;
+    border: var(--rule-width) dashed var(--color-disabled);
+    & [data-ir-middle] {
+      color: var(--color-muted);
+    }
+    & [data-ir-thumb] {
+      border-style: dashed;
+      border-color: var(--color-disabled);
+    }
+  }
+  &[data-ir-dial='clock'][data-ir-off] [data-ir-thumb] {
+    background: var(--color-surface);
+    color: var(--color-disabled);
+  }
+}
+
+/* A line of an event cut to one line, whole again while the event is under the pointer or has focus. */
+@utility ir-cut-line {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  [data-ir-event]:is(:hover, :focus) & {
+    overflow: visible;
+    white-space: normal;
   }
 }
 
@@ -766,13 +974,13 @@
 /* A keyboard key: framed like a small raised cap, in the brand's own line. */
 @utility ir-frame-key {
   border: var(--rule-width) solid var(--color-line);
-  border-block-end-width: calc(var(--rule-width) * 2);
+  border-block-end-width: var(--key-edge-foot, calc(var(--rule-width) * 2));
 }
 
 /* A line between two sections. */
 @utility ir-rule {
   border: 0 solid var(--color-line);
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 /*
@@ -846,18 +1054,18 @@
 /* A line between two sections in a step of the brand's tones: the tone's class sets the colour, and the line is drawn in it. */
 @utility ir-rule-tone {
   border: 0 solid currentColor;
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 /* The same two lines cut into dashes (0101). */
 @utility ir-rule-dashed {
   border: 0 dashed var(--color-line);
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 @utility ir-rule-tone-dashed {
   border: 0 dashed currentColor;
-  border-block-start-width: var(--rule-width);
+  border-block-start-width: var(--ir-thickness, var(--rule-width));
 }
 
 /*
@@ -934,6 +1142,32 @@
     inset-inline-start: calc(var(--ir-arrow) / -2);
     inset-block-start: calc(var(--ir-arrow-at, 50%) - var(--ir-arrow) / 2);
   }
+}
+
+/* A box placed beside a part that is not on the page is not drawn (0199). */
+[data-ir-unanchored] {
+  display: none !important;
+}
+
+/* A tooltip's own point, taken off by `arrow: false`. */
+.ir\:ir-tip-arrow[data-ir-nopoint]::after {
+  content: none;
+}
+
+/* The page round a shown-off part, dimmed by the box's own backdrop with a hole where the part is (0199). Nothing moves. */
+[data-ir-spot]::backdrop {
+  background: var(--color-ir-backdrop);
+  clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--ir-spot-left) var(--ir-spot-top), var(--ir-spot-left) var(--ir-spot-bottom), var(--ir-spot-right) var(--ir-spot-bottom), var(--ir-spot-right) var(--ir-spot-top), var(--ir-spot-left) var(--ir-spot-top));
+}
+
+/* The buttons of a menu bar take their own fill under a pointer and while their menu is open (0199). */
+[role="menubar"] .ir-emphasis-text {
+  --button-bare-hover-surface: var(--menubar-hover-surface);
+  --button-bare-press-surface: var(--menubar-hover-surface);
+}
+
+[role="menubar"] .ir-emphasis-text[aria-expanded="true"] {
+  background-color: var(--menubar-open-surface);
 }
 
 /*
@@ -1060,6 +1294,12 @@ ir-checkbox > .ir\:justify-between {
   --ir-table-top: 0px;
 }
 
+/* A row that takes a grid's stop (0205) is ringed as anything else in focus is. */
+ir-table[data-ir-atom] tr[tabindex]:focus-visible {
+  outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+  outline-offset: calc(var(--ir-focus-width) * -1);
+}
+
 /* A radio drawn as a card to pick (#375). Chosen is a thicker edge and heavier words, so it never rests on colour, and the card does not change size. */
 @utility ir-pick-card {
   border: var(--tier-border-width) solid var(--color-line);
@@ -1078,6 +1318,239 @@ ir-checkbox > .ir\:justify-between {
   &:has(input:focus-visible:not([data-ir-focus-quiet])) {
     outline: var(--ir-focus-width) solid var(--ir-focus-colour);
     outline-offset: 2px;
+  }
+}
+
+/*
+ * The other ways a checkbox or a radio is drawn (0195): a chip, a bare swatch, a symbol in place of the box, a ringed dot, and
+ * a card that fills. Each chosen one is told by a shape or an edge as well as by colour.
+ */
+/* The chosen fill in a tone: the tone is the fill and the page's surface colour its words. */
+@utility ir-chosen-toned {
+  --chosen-surface: var(--color-action);
+  --chosen-text: var(--color-surface);
+  --chosen-line: var(--color-action);
+}
+.ir\:ir-segments > [data-ir-reason] {
+  align-self: center;
+  padding-inline: var(--space-3);
+}
+
+/* The value over a slider's thumb, only while the slider is pointed at, focused or dragged. */
+[data-ir-used]:not(:focus-within, :hover, :active) > [data-ir-bubble] {
+  opacity: 0;
+}
+
+@utility ir-pick-filled {
+  &:has(input:checked) {
+    background-color: var(--chosen-surface, var(--pick-surface));
+    @apply ir:ir-chosen-words;
+  }
+}
+@utility ir-pick-chip {
+  border: var(--tier-border-width) solid var(--color-line);
+  border-radius: calc(var(--radius-control) * 99);
+  padding-inline: var(--space-3);
+  &:has(> input:checked) {
+    border-color: var(--chosen-line, var(--pick-line));
+    background-color: var(--chosen-surface, var(--pick-surface));
+    @apply ir:ir-chosen-words;
+  }
+  & > [data-ir-picktick] {
+    display: none;
+  }
+  & > input:checked ~ [data-ir-picktick] {
+    display: inline-flex;
+  }
+  &:has(> [aria-invalid="true"]) {
+    border-color: var(--color-danger);
+  }
+  &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: 2px;
+  }
+}
+@utility ir-pick-swatch {
+  min-inline-size: var(--tap-min);
+  border-radius: calc(var(--radius-control) * 99);
+  &[data-ir-bare]::before {
+    content: "";
+    inline-size: var(--tap-min);
+    block-size: var(--tap-min);
+    border-radius: inherit;
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+  }
+  & > [data-ir-picktick] {
+    display: none;
+    position: absolute;
+    inset: 0;
+    margin: auto;
+    inline-size: fit-content;
+    block-size: fit-content;
+    border-radius: 50%;
+    padding: 1px;
+    background: var(--color-surface);
+    color: var(--color-text);
+  }
+  &:has(> input:checked) {
+    box-shadow: 0 0 0 2px var(--color-surface), 0 0 0 4px var(--pick-line);
+  }
+  & > input:checked ~ [data-ir-picktick] {
+    display: inline-flex;
+  }
+  &:has(> input:focus-visible:not([data-ir-focus-quiet])) {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: 5px;
+  }
+}
+@utility ir-tick-outline {
+  &.ir\:ir-tick-drawn:checked {
+    background: var(--pick-surface);
+  }
+  &.ir\:ir-tick-drawn[type="radio"]:checked::after {
+    background: var(--color-action);
+  }
+}
+@utility ir-tick-mixed-square {
+  &.ir\:ir-tick-drawn:indeterminate {
+    background: var(--pick-surface);
+  }
+  &.ir\:ir-tick-drawn:indeterminate::after {
+    inset: 22%;
+    background: var(--color-action);
+  }
+}
+/* A ticked box that is wrong takes the brand's fill for it, which is the action colour unless the brand says another. */
+.ir\:ir-tick-drawn[aria-invalid="true"]:is(:checked, :indeterminate) {
+  background-color: var(--tick-wrong-surface, var(--color-action));
+  border-color: var(--tick-wrong-surface, var(--color-action));
+}
+
+/* The symbol that stands for the box (`markicon`). The input before it is read and pressed, and not drawn. */
+[data-ir-boxicon] {
+  display: inline-flex;
+  & > [data-ir-when-mark="on"] {
+    display: none;
+  }
+  &[data-ir-half] {
+    --ir-half: max(24px, calc(var(--tap-min) * 0.75));
+    inline-size: var(--ir-half);
+    block-size: calc(var(--ir-half) * 2);
+    overflow: hidden;
+    & > * {
+      flex: none;
+      inline-size: calc(var(--ir-half) * 2);
+      block-size: calc(var(--ir-half) * 2);
+    }
+  }
+  &[data-ir-half="second"] > * {
+    margin-inline-start: calc(var(--ir-half) * -1);
+  }
+}
+input:checked ~ [data-ir-boxicon] > [data-ir-when-mark="off"],
+ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir-when-mark="off"] {
+  display: none;
+}
+input:checked ~ [data-ir-boxicon] > [data-ir-when-mark="on"],
+ir-radio[upto="true"]:has(~ ir-radio input:checked) [data-ir-boxicon] > [data-ir-when-mark="on"] {
+  display: inline-block;
+}
+label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
+  outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+  outline-offset: 2px;
+}
+/* Under a mouse, a rating shows what a press would choose: every symbol up to the one pointed at. */
+@media (hover: hover) {
+  :has(> ir-radio[upto="true"]:hover) > ir-radio[upto="true"] [data-ir-boxicon] {
+    & > [data-ir-when-mark="on"] {
+      display: inline-block;
+    }
+    & > [data-ir-when-mark="off"] {
+      display: none;
+    }
+  }
+  :has(> ir-radio[upto="true"]:hover) > ir-radio[upto="true"]:hover ~ ir-radio[upto="true"] [data-ir-boxicon] {
+    & > [data-ir-when-mark="on"] {
+      display: none;
+    }
+    & > [data-ir-when-mark="off"] {
+      display: inline-block;
+    }
+  }
+}
+
+/* A switch's knob drawn another way (`knob`). The ring is in the box line colour, which holds against the page. */
+.ir\:ir-switch.ir\:ir-switch-ring:not(:checked)::after {
+  background: var(--highlight-surface);
+  box-shadow: inset 0 0 0 2px var(--pick-line);
+}
+.ir\:ir-switch.ir\:ir-switch-tone {
+  --switch-thumb-on: var(--color-action);
+  --switch-track-on-mix: 50%;
+}
+
+/* Words inside a switch's track and a symbol on its knob. The track grows to hold the longer word. */
+[data-ir-track] {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  font-size: var(--text-small);
+  &[style*="--ir-words"] {
+    --switch-height: max(24px, calc(var(--text-small) * 2));
+    --switch-thumb: calc(var(--switch-height) - 4px);
+    --switch-width: calc(var(--ir-words) + var(--switch-height) + 1em);
+  }
+  & > [data-ir-trackwords] {
+    position: absolute;
+    inset-block: 0;
+    display: flex;
+    align-items: center;
+    pointer-events: none;
+    line-height: 1;
+  }
+  & > [data-ir-trackwords="on"] {
+    inset-inline-start: 0.5em;
+    color: var(--button-text);
+  }
+  & > [data-ir-trackwords="off"] {
+    inset-inline-end: 0.5em;
+    color: var(--color-text);
+  }
+  & > input:checked ~ [data-ir-trackwords="off"],
+  & > input:not(:checked) ~ [data-ir-trackwords="on"],
+  & > input:checked ~ [data-ir-knobicon] > [data-ir-when-mark="off"],
+  & > input:not(:checked) ~ [data-ir-knobicon] > [data-ir-when-mark="on"] {
+    display: none;
+  }
+  & > [data-ir-knobicon] {
+    position: absolute;
+    inset-block: 0;
+    margin-block: auto;
+    inset-inline-start: max(0px, calc((var(--switch-height) - var(--switch-thumb)) / 2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    inline-size: var(--switch-thumb);
+    block-size: var(--switch-thumb);
+    pointer-events: none;
+    color: var(--pick-surface);
+    & > * {
+      inline-size: calc(var(--switch-thumb) * 0.7);
+      block-size: calc(var(--switch-thumb) * 0.7);
+    }
+  }
+  & > input:checked ~ [data-ir-knobicon] {
+    translate: calc(var(--switch-width) - var(--switch-height)) 0;
+    color: var(--color-action);
+  }
+  &:dir(rtl) > input:checked ~ [data-ir-knobicon] {
+    translate: calc(var(--switch-height) - var(--switch-width)) 0;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    & > [data-ir-knobicon] {
+      transition: translate var(--motion-quick) var(--motion-ease);
+    }
   }
 }
 
@@ -1190,7 +1663,7 @@ ir-checkbox > .ir\:justify-between {
   &::-moz-range-progress {
     block-size: var(--slider-track);
     border-radius: calc(var(--radius-control) * 99);
-    background: var(--ir-range, var(--color-action));
+    background: var(--ir-progress, var(--ir-range, var(--color-action)));
   }
   &::-webkit-slider-thumb {
     appearance: none;
@@ -1241,9 +1714,9 @@ ir-checkbox > .ir\:justify-between {
 @utility ir-bar {
   appearance: none;
   overflow: hidden;
-  block-size: var(--meter-height);
+  block-size: var(--ir-thickness, var(--meter-height));
   border: 0;
-  border-radius: calc(var(--radius-control) * 99);
+  border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
   /* The track of a bar in a dark area, as the spinner's (issue 350). */
   --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
   background-color: var(--ir-area-track, var(--color-line));
@@ -1252,32 +1725,38 @@ ir-checkbox > .ir\:justify-between {
     background: transparent;
   }
   &::-webkit-progress-value {
-    border-radius: calc(var(--radius-control) * 99);
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: currentColor;
   }
   &::-moz-progress-bar {
-    border-radius: calc(var(--radius-control) * 99);
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: currentColor;
   }
+  /*
+   * One cell the size of the bar, with the track in it. A browser may lay the inner part out in rows of its own, which
+   * left the value in part of the track only.
+   */
   &::-webkit-meter-inner-element {
-    display: block;
-    block-size: var(--meter-height);
+    display: grid;
+    grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    block-size: 100%;
   }
   &::-webkit-meter-bar {
-    block-size: var(--meter-height);
+    grid-area: 1 / 1;
+    block-size: 100%;
     border: 0;
     border-radius: 0;
     background: transparent;
   }
   &::-webkit-meter-optimum-value,
   &::-webkit-meter-suboptimum-value {
-    block-size: var(--meter-height);
-    border-radius: calc(var(--radius-control) * 99);
+    block-size: 100%;
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: currentColor;
   }
   &::-webkit-meter-even-less-good-value {
-    block-size: var(--meter-height);
-    border-radius: calc(var(--radius-control) * 99);
+    block-size: 100%;
+    border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
     background: var(--color-danger);
   }
   &::-moz-meter-bar {
@@ -1305,7 +1784,7 @@ ir-checkbox > .ir\:justify-between {
   }
   &:indeterminate::-webkit-progress-bar {
     inline-size: 40%;
-    background: var(--color-action);
+    background: currentColor;
     translate: 75%;
   }
   &:indeterminate::-webkit-progress-value {
@@ -1314,7 +1793,7 @@ ir-checkbox > .ir\:justify-between {
   &:indeterminate::-moz-progress-bar {
     inline-size: 40%;
     border-radius: 0;
-    background: var(--color-action);
+    background: currentColor;
     translate: 75%;
   }
   @media (prefers-reduced-motion: no-preference) {
@@ -1332,6 +1811,225 @@ ir-checkbox > .ir\:justify-between {
  * for a whole page, makes the browser work out styles each time a loop starts over, even when the compositor runs it
  * (issue 423). So one iteration holds many cycles: the look is that of a short loop, and it starts over rarely.
  */
+/*
+ * A bar the block draws itself, with a finish or standing upright (bar-look.ts). Only the finish layer moves, and only by
+ * `translate`, which the compositor runs.
+ */
+@utility ir-drawn-bar {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  block-size: var(--ir-thickness, var(--meter-height));
+  border-radius: var(--ir-bar-end, calc(var(--radius-control) * 99));
+  --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
+  background-color: var(--ir-area-track, var(--color-line));
+  color: var(--ir-bar, var(--color-action));
+  @media (forced-colors: active) {
+    border: 1px solid CanvasText;
+  }
+}
+
+@utility ir-drawn-full {
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  background-color: currentColor;
+  @media (forced-colors: active) {
+    forced-color-adjust: none;
+    background-color: Highlight;
+  }
+}
+
+@utility ir-drawn-upright {
+  display: inline-block;
+  inline-size: var(--ir-thickness, var(--meter-height));
+  block-size: var(--ir-box-height, var(--media-thumb));
+  & > span {
+    inset-block: auto 0;
+    inset-inline: 0;
+  }
+}
+
+/* Stripes reach past both ends of the fill by what they move in one iteration, so no end of them is ever seen. */
+@utility ir-finish-stripes {
+  --ir-stripe: color-mix(in oklab, var(--color-surface) 28%, transparent);
+  position: absolute;
+  inset-block: 0;
+  inset-inline: -20rem;
+  background-image: linear-gradient(45deg, var(--ir-stripe) 25%, transparent 25% 50%, var(--ir-stripe) 50% 75%, transparent 75%);
+  background-size: 1rem 1rem;
+  .ir\:ir-drawn-upright & {
+    inset-block: -20rem;
+    inset-inline: 0;
+  }
+}
+
+/* Stripes that move. An upright bar's stripes move upwards. */
+@utility ir-flowing {
+  animation: ir-flow 20s linear infinite;
+  .ir\:ir-drawn-upright & {
+    animation-name: ir-flow-up;
+  }
+}
+
+@utility ir-finish-gloss {
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(color-mix(in oklab, var(--color-surface) 40%, transparent), transparent 60%);
+}
+
+/* A shine that sweeps along the fill. With less motion it is not there at all. */
+@utility ir-finish-shine {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background-image: linear-gradient(to right, transparent, color-mix(in oklab, var(--color-surface) 50%, transparent), transparent);
+  @media (prefers-reduced-motion: no-preference) {
+    display: block;
+    animation: ir-sweep 10s linear infinite;
+    .ir\:ir-drawn-upright & {
+      background-image: linear-gradient(transparent, color-mix(in oklab, var(--color-surface) 50%, transparent), transparent);
+      animation-name: ir-sweep-up;
+    }
+  }
+}
+
+@keyframes ir-flow {
+  to {
+    translate: 20rem 0;
+  }
+}
+
+@keyframes ir-flow-up {
+  to {
+    translate: 0 -20rem;
+  }
+}
+
+@keyframes ir-sweep-up {
+  0%,
+  20.01%,
+  40.01%,
+  60.01%,
+  80.01% {
+    translate: 0 100%;
+  }
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    translate: 0 -100%;
+  }
+}
+
+/* Five sweeps in an iteration. */
+@keyframes ir-sweep {
+  0%,
+  20.01%,
+  40.01%,
+  60.01%,
+  80.01% {
+    translate: -100% 0;
+  }
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    translate: 100% 0;
+  }
+}
+
+/* The marks of a busy sign that is not a ring: three dots, three bars, or four dots in a square. */
+@utility ir-marks {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  & > i {
+    inline-size: 28%;
+    block-size: 28%;
+    border-radius: 50%;
+    background: currentColor;
+  }
+  &[data-ir-marks='bars'] > i {
+    inline-size: 22%;
+    block-size: 100%;
+    border-radius: 0;
+  }
+  &[data-ir-marks='square'] {
+    flex-wrap: wrap;
+    align-content: space-between;
+  }
+  &[data-ir-marks='square'] > i {
+    inline-size: 42%;
+    block-size: 42%;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    &[data-ir-marks='dots'] > i {
+      animation: ir-breathing 20s linear infinite;
+    }
+    &[data-ir-marks='bars'] > i {
+      animation: ir-stretching 20s linear infinite;
+    }
+    & > i:nth-child(2) {
+      animation-delay: -1.33s;
+    }
+    & > i:nth-child(3) {
+      animation-delay: -0.66s;
+    }
+    &[data-ir-marks='square'] {
+      animation: ir-turning 20s linear infinite;
+    }
+  }
+}
+
+/* Ten times down and up in an iteration. */
+@keyframes ir-stretching {
+  0%,
+  10%,
+  20%,
+  30%,
+  40%,
+  50%,
+  60%,
+  70%,
+  80%,
+  90%,
+  100% {
+    scale: 1 1;
+  }
+  5%,
+  15%,
+  25%,
+  35%,
+  45%,
+  55%,
+  65%,
+  75%,
+  85%,
+  95% {
+    scale: 1 0.4;
+  }
+}
+
+/* A shine that sweeps over a placeholder. With less motion the placeholder is still. */
+@utility ir-sweeping {
+  position: relative;
+  overflow: hidden;
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: linear-gradient(to right, transparent, color-mix(in oklab, var(--color-surface) 70%, transparent), transparent);
+      animation: ir-sweep 10s linear infinite;
+    }
+  }
+}
+
 @utility ir-turning {
   animation: ir-turning 20s linear infinite;
 }
@@ -1397,6 +2095,10 @@ ir-checkbox > .ir\:justify-between {
  * block reads it from its own style attribute, so a step costs no rule of its own here.
  */
 @property --ir-offset {
+  syntax: '*';
+  inherits: false;
+}
+@property --ir-thickness {
   syntax: '*';
   inherits: false;
 }
@@ -1555,17 +2257,22 @@ ir-checkbox > .ir\:justify-between {
  * Online is a filled dot. Away is a ring. Offline is a quieter ring with a bar through it.
  */
 @utility ir-dot-online {
-  background: var(--color-action);
+  background: var(--ir-dot, var(--color-action));
 }
 
 @utility ir-dot-away {
   background: transparent;
-  border: 2px solid var(--color-text);
+  border: 2px solid var(--ir-dot, var(--color-text));
 }
 
 @utility ir-dot-offline {
-  background: linear-gradient(var(--color-muted), var(--color-muted)) center / 50% 2px no-repeat;
-  border: 2px solid var(--color-muted);
+  background: linear-gradient(var(--ir-dot, var(--color-muted)), var(--ir-dot, var(--color-muted))) center / 50% 2px no-repeat;
+  border: 2px solid var(--ir-dot, var(--color-muted));
+}
+
+/* A mark in a tone of its own. */
+.ir-dot-tone {
+  --ir-dot: currentColor;
 }
 
 /* A ring that turns while something loads. It stands still for people who ask for less motion. */
@@ -1575,7 +2282,7 @@ ir-checkbox > .ir\:justify-between {
    * the ring's own colour there (issue 350). On the page nothing names them, so the share is nothing and the line colour stands.
    */
   --ir-area-track: color-mix(in srgb, var(--ir-area-words) 20%, transparent);
-  border: var(--tier-border-width) solid var(--ir-area-track, var(--color-line));
+  border: var(--ir-thickness, var(--tier-border-width)) solid var(--ir-area-track, var(--color-line));
   border-block-start-color: var(--color-text);
   border-radius: 50%;
 }
@@ -1628,6 +2335,68 @@ ir-card.ir\:bg-ir-chosen-surface {
   :is(.ir-label-on-edge, .ir-labels-on-edge > ir-text:first-child) {
     background: Canvas;
   }
+}
+
+/*
+ * The mark on the current row, link or button (`currentmark`). Each is a shape or a weight as well as a colour (WCAG 1.4.1). A
+ * link takes the colours of a navigation's current item. A button keeps its own words and draws its bar or line in their colour,
+ * which is seen on whatever fill it has. A bar stands down the start edge, a line under the words, and a fill is heavier.
+ */
+.ir-current-bar.ir-current-bar[aria-current] {
+  box-shadow: inset 3px 0 0 var(--ir-current-colour, currentColor);
+}
+.ir-current-bar.ir-current-bar[aria-current]:dir(rtl) {
+  box-shadow: inset -3px 0 0 var(--ir-current-colour, currentColor);
+}
+.ir-current-line.ir-current-line[aria-current] {
+  box-shadow: inset 0 -2px 0 var(--ir-current-colour, currentColor);
+}
+a:is(.ir-current-bar, .ir-current-line)[aria-current] {
+  --ir-current-colour: var(--nav-current-mark, var(--color-action));
+  color: var(--nav-current-text, var(--color-text));
+}
+.ir-current-fill.ir-current-fill[aria-current] {
+  background-color: var(--nav-current-surface, var(--highlight-surface));
+  color: var(--nav-current-text, var(--color-text));
+  font-weight: var(--weight-bold, 700);
+}
+@media (forced-colors: active) {
+  :is(.ir-current-bar, .ir-current-line, .ir-current-fill)[aria-current] {
+    text-decoration: underline double;
+  }
+}
+
+/* A button that gives a little as it is pressed, by the brand's step. Not one that covers its card, whose layer it would pull in. */
+:is(.ir-frame-button, .ir\:ir-frame-button):where(:not(.ir\:ir-cover, [aria-disabled='true'])):active {
+  translate: 0 var(--button-press-shift);
+}
+
+/* A tag that is off: dashed and in the disabled colour, so it does not rest on colour, with its reason beside it. */
+.ir-tag-off.ir-tag-off {
+  border: var(--tier-border-width) dashed var(--color-disabled);
+  background: var(--color-surface);
+  color: var(--color-muted);
+}
+
+/* A key in a tooltip: see-through, edged in the note's own words colour, which is held readable on the note. A wash keeps its fill. */
+.ir-tip-note kbd:not([class*='ir-wash-']) {
+  background-color: transparent;
+  border-color: currentColor;
+}
+
+/* The straight bar of a side navigation's current link, standing apart from its row. A border, so forced colours keep it. */
+.ir-current-apart {
+  padding-inline-start: var(--space-2);
+}
+.ir-current-apart.ir-current-apart a[aria-current='page'] {
+  box-shadow: none;
+}
+.ir-current-apart a[aria-current='page']::before {
+  content: '';
+  position: absolute;
+  inset-block: 0;
+  inset-inline-start: calc(-1 * var(--space-2));
+  border-inline-start: 3px solid var(--nav-current-mark, var(--color-action));
 }
 
 /* A dashed second button, as a dashed card: at least the rule width, so a brand with no button edge still shows the dashes. */
@@ -1720,12 +2489,34 @@ ir-card.ir\:bg-ir-chosen-surface {
   border-block-end: var(--rule-width) solid var(--color-line);
   --ir-tab-fill: var(--color-surface);
   & button {
-    border: var(--rule-width) solid transparent;
+    border: var(--rule-width) solid var(--tab-frame-line, transparent);
     border-radius: var(--radius-control) var(--radius-control) 0 0;
+    background-color: var(--tab-frame-surface, transparent);
   }
   & button[aria-selected='true'] {
     border-color: var(--color-line) var(--color-line) var(--color-surface);
     margin-block-end: calc(var(--rule-width) * -1);
+  }
+}
+
+/* The chosen tab's bar and the rail on the other side: above a row of tabs, or at the reading end of an upright one (0195). */
+@utility ir-tabs-bar-start {
+  &:not([upright='true']) {
+    border-block-end: 0;
+    border-block-start: var(--tab-rail-width, var(--rule-width)) solid var(--color-line);
+    & button[aria-selected='true']::after {
+      top: var(--tab-bar-offset);
+      bottom: auto;
+    }
+  }
+}
+@utility ir-tabs-bar-end {
+  &[upright='true'] {
+    border-inline-start: 0;
+    border-inline-end: var(--tab-rail-width, var(--rule-width)) solid var(--color-line);
+    & button[aria-selected='true']::after {
+      inset-inline: auto 0;
+    }
   }
 }
 
@@ -1746,7 +2537,7 @@ ir-card.ir\:bg-ir-chosen-surface {
   align-items: stretch;
   &[look='tabs'] {
     border-block-end: 0;
-    border-inline-start: var(--rule-width) solid var(--color-line);
+    border-inline-start: var(--tab-rail-width, var(--rule-width)) solid var(--color-line);
   }
   & button {
     justify-content: flex-start;
@@ -1766,15 +2557,43 @@ ir-card.ir\:bg-ir-chosen-surface {
  */
 .ir-washline.ir-washline,
 .ir-washedge.ir-washedge {
-  border-style: solid;
   border-color: var(--ir-wash-edge, var(--color-line));
 }
 .ir-washedge.ir-washedge {
-  border-width: max(1px, var(--rule-width));
+  border-style: solid;
+  border-width: max(1px, var(--wash-edge-width, var(--rule-width)));
+}
+/* A brand's own edge width over a block's edge: drawn inside it as an outline, which is nothing while the setting is unset. */
+.ir-washline.ir-washline:not(:focus-visible) {
+  outline: var(--wash-edge-width, 0px) solid var(--ir-wash-edge, var(--color-line));
+  outline-offset: calc(0px - var(--wash-edge-width, 0px));
 }
 @property --ir-wash-edge {
   syntax: '*';
   inherits: false;
+}
+
+/*
+ * A button drawn as a field, in a field's look (`look` on a button with `fieldheight`). Not in a layer, so it wins over the
+ * button's own fill and edge, while its hover still answers a pointer.
+ */
+.ir-fieldbutton-outlined.ir-fieldbutton-outlined {
+  color: var(--color-text);
+  background-color: var(--color-surface);
+  border: var(--rule-width) solid var(--field-line);
+}
+.ir-fieldbutton-filled.ir-fieldbutton-filled,
+.ir-fieldbutton-underlined.ir-fieldbutton-underlined {
+  color: var(--color-text);
+  background-color: var(--field-filled-surface);
+  border: 0 solid var(--field-line);
+  border-block-end-width: var(--rule-width);
+  border-end-start-radius: 0;
+  border-end-end-radius: 0;
+}
+.ir-fieldbutton-underlined.ir-fieldbutton-underlined {
+  background-color: transparent;
+  border-radius: 0;
 }
 
 /*
@@ -1807,10 +2626,29 @@ ir-card.ir\:bg-ir-chosen-surface {
   --ir-cursor: not-allowed;
 }
 
+/* A link that is off keeps its line, dashed, in place of the edge of a control. A link drawn as a button keeps the edge. */
+a[data-ir-disabled][aria-disabled='true']:not(.ir\:ir-frame-button) {
+  border: 0;
+  background-color: transparent;
+  text-decoration-line: underline;
+  text-decoration-style: dashed;
+}
+
 /* A switch that is waiting (0173): a ring turns round its knob. It stands still for a person who asked for less motion. */
 .ir\:ir-switch[aria-busy='true']::after {
   --ir-spin: ir-turning 20s linear infinite;
   border-block: 2px solid var(--color-action);
+}
+
+/* A field typed in parts that is off has the dashed edge once, round them all, and none round each part. */
+[data-ir-segments][data-ir-off] {
+  border-style: dashed;
+  border-color: var(--color-disabled);
+  background-color: var(--color-surface);
+}
+[data-ir-seg][data-ir-disabled][aria-disabled='true'] {
+  border: 0;
+  background-color: transparent;
 }
 
 /* A slider that cannot be moved: its filled part and thumb are the disabled colour, and no touch drags it. */
@@ -1848,6 +2686,76 @@ input[type='range'][data-ir-disabled] {
   background-color: transparent;
 }
 
+/* The browser's file control with its button as plain words, in the colour of the text (0194). */
+.ir-file-plain::file-selector-button {
+  padding-inline: 0;
+  border: 0;
+  background: transparent;
+}
+
+/*
+ * A file field drawn as a face with the real input over it: the face shows that it is off or wrong, and the input stays unseen.
+ * Without the first rule the look of a disabled control would draw the browser's own words over the face.
+ */
+[data-ir-file-face] > input[data-ir-disabled][aria-disabled='true'] {
+  border: 0;
+  background-color: transparent;
+  color: transparent;
+}
+[data-ir-file-face]:has(> [data-ir-disabled]) {
+  border: var(--tier-border-width, 1px) dashed var(--color-disabled);
+  background-color: var(--color-surface);
+  color: var(--color-disabled);
+  box-shadow: none;
+}
+[data-ir-file-face]:has(> [data-ir-disabled]) * {
+  color: var(--color-disabled);
+}
+[data-ir-file-face]:has(> [aria-invalid='true']) {
+  border-color: var(--color-danger);
+}
+
+/*
+ * The underlines of a text area's signed words (0194): a copy of its words over it, with no letters drawn. The line is a
+ * border, so it shows with forced colours too.
+ */
+.ir-marks.ir-marks {
+  position: absolute;
+  margin: 0;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  overflow-wrap: break-word;
+  color: transparent;
+  border-color: transparent;
+  background: transparent;
+  box-shadow: none;
+  outline: none;
+  resize: none;
+}
+.ir-marks > mark {
+  color: transparent;
+  background: transparent;
+  border-block-end: 2px solid var(--color-action);
+}
+
+/*
+ * A field whose start wraps (0194), such as one of tags: the slot and a row in it give up their own boxes, so each tag and the
+ * input are items of one wrapping line.
+ */
+[data-ir-field-box][data-ir-wraps] {
+  flex-wrap: wrap;
+  padding-block: var(--space-1);
+}
+[data-ir-wraps] > [data-ir-affix='start'],
+[data-ir-wraps] > [data-ir-affix='start'] > ir-row[data-ir-slot] {
+  display: contents;
+}
+[data-ir-wraps] > input[data-ir-framed] {
+  flex: 1 1 8ch;
+  min-inline-size: 8ch;
+}
+
 /*
  * A one-time code in boxes (0117): one input laid over a row of empty boxes. Each digit has a box and the gap after it for its
  * room, so the letter spacing is that room less the digit. The input is one box longer than the row, so the last digit's room
@@ -1861,7 +2769,7 @@ input[type='range'][data-ir-disabled] {
   }
   > input {
     width: calc(100% + var(--ir-pitch));
-    padding-left: calc((var(--ir-pitch) - var(--space-2) - 1ch) / 2);
+    padding-left: calc((var(--ir-pitch) - var(--ir-gap, var(--space-2)) - 1ch) / 2);
     letter-spacing: calc(var(--ir-pitch) - 1ch);
     /* Forced colours put a plate behind words, which would cover the sides of the boxes. The words keep the person's own colour. */
     @media (forced-colors: active) {
@@ -1875,11 +2783,182 @@ input[type='range'][data-ir-disabled] {
 }
 
 /*
+ * A code's boxes joined into a strip, or in groups parted by a short line (0193). Each box of a group's two ends gives up a
+ * little of its width to the parting, so the characters stay where the input puts them.
+ */
+[data-ir-code][data-ir-joined] > span {
+  &:not(:last-child, [data-ir-group-end]) {
+    border-inline-end-width: 0;
+    border-start-end-radius: 0;
+    border-end-end-radius: 0;
+  }
+  & + span:not([data-ir-group-start]) {
+    border-start-start-radius: 0;
+    border-end-start-radius: 0;
+  }
+}
+[data-ir-code] > span[data-ir-group-start] {
+  margin-inline-start: var(--space-1);
+}
+[data-ir-code] > span[data-ir-group-end] {
+  position: relative;
+  margin-inline-end: var(--space-1);
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline-start: calc(100% + (var(--ir-gap, var(--space-2)) + var(--space-2) - var(--space-1)) / 2);
+    inline-size: var(--space-1);
+    border-block-start: var(--rule-width) solid var(--color-line-strong);
+  }
+}
+
+/* What is typed in a field that is not valid, in the danger colour too, where the field asks for it. The error's words say it. */
+input[data-ir-invalid-tone='danger'][aria-invalid='true'] {
+  color: var(--color-danger);
+}
+
+/* A text area counted in lines (`rows`, `maxrows`): its lines and the room above and below them. */
+textarea[data-ir-rows] {
+  min-block-size: max(var(--field-height), calc(var(--ir-rows) * 1lh + var(--ir-pad, var(--space-3)) * 2 + var(--rule-width) * 2));
+}
+textarea[data-ir-maxrows] {
+  max-block-size: calc(var(--ir-maxrows) * 1lh + var(--ir-pad, var(--space-3)) * 2 + var(--rule-width) * 2);
+  overflow-y: auto;
+}
+
+/* A field whose own button clears it shows no second cross of the browser's. Its button may wait for the pointer or focus. */
+input[data-ir-own-clear]::-webkit-search-cancel-button {
+  -webkit-appearance: none;
+}
+@media (hover: hover) {
+  [data-ir-field-box]:not(:hover, :focus-within) [data-ir-quiet-helper] {
+    opacity: 0;
+  }
+}
+
+/*
  * A bare field shows it is a field by its placeholder (0117). Once that has gone, a line under what was typed does, on a touch
  * screen too. It is a shadow, so nothing moves and a brand with no edge has it. In forced colours the whole edge shows.
  */
 [look='bare'] > :is(input, textarea, [data-ir-field-box]):not(:placeholder-shown, :has(:placeholder-shown)) {
   box-shadow: inset 0 calc(-1 * var(--rule-width)) var(--color-line-strong);
+}
+
+/*
+ * A field that is not right, as a brand may also show it (0192). The edge stays in the error colour and the error's words say
+ * it: a ring round it (`--field-wrong-ring`, its width) and a share of the error colour in the typed words
+ * (`--field-wrong-words`) are added to those. Unset, neither is drawn.
+ */
+.ir\:ir-frame-field[aria-invalid='true'],
+[data-ir-field-box]:has([data-ir-framed][aria-invalid='true']) {
+  box-shadow: 0 0 0 var(--field-wrong-ring, 0px) color-mix(in srgb, var(--color-danger) 30%, transparent);
+}
+:is(input, textarea)[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]) {
+  color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), var(--color-text));
+}
+select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(option:checked:disabled)) {
+  color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), var(--color-text));
+}
+/* The arrow of a wrong select, list button or searched field takes the same share, unless the use gives it a tone. */
+:is(select[aria-invalid='true'] ~ [data-ir-icon], input[aria-invalid='true'] ~ [data-ir-icon], button[aria-invalid='true'] > [data-ir-icon].ir\:ir-motion-turn):not([class*='ir-icontone-']) {
+  color: color-mix(in srgb, var(--color-danger) var(--field-wrong-words, 0%), currentColor);
+}
+/* A tint behind a disabled field, under its dashed edge (`--field-disabled-tint`). */
+:is(input, textarea, select).ir\:ir-frame-field[data-ir-disabled][aria-disabled='true'],
+[data-ir-field-box]:has([data-ir-framed][data-ir-disabled]) {
+  background-color: color-mix(in srgb, var(--color-text) var(--field-disabled-tint, 0%), var(--color-surface));
+}
+
+/* A label `within` the box lifts over the typed words, so they start lower. */
+[labelplace='within'] :is(input, textarea, select):is(.ir\:ir-frame-field, [data-ir-framed]),
+[labelplace='within'] [data-ir-parts] {
+  padding-block: 1.25em 0;
+}
+
+/* The parts of a date wait under a label that rests on them (0192). They keep their places and can be pressed. */
+[data-ir-resting] > :is(div, span) {
+  opacity: 0;
+}
+
+/* A field as wide as a number of characters (`characters`), at any face. */
+[characters] {
+  inline-size: fit-content;
+}
+[data-ir-atom][characters] > input {
+  field-sizing: fixed;
+  inline-size: calc(var(--ir-characters) * 1ch + 2 * var(--field-padding-inline) + 2 * var(--rule-width));
+  max-inline-size: 100%;
+}
+[data-ir-atom][characters] > [data-ir-field-box] {
+  inline-size: fit-content;
+  max-inline-size: 100%;
+}
+[characters] [data-ir-framed] {
+  flex: none;
+  field-sizing: fixed;
+  inline-size: calc(var(--ir-characters) * 1ch);
+}
+
+/* What stands at a field's ends parted from what is typed by a line (`endlook: ruled`), or stacked with lines between (`column`). */
+:is([endlook='ruled'], [endlook='column']) > [data-ir-field-box] {
+  > [data-ir-affix]:not(:empty) {
+    align-self: stretch;
+    border: 0 solid var(--field-line);
+  }
+  > [data-ir-affix='start']:not(:empty) {
+    border-inline-end-width: max(1px, var(--rule-width));
+    padding-inline-end: var(--space-2);
+  }
+  > [data-ir-affix='end']:not(:empty) {
+    border-inline-start-width: max(1px, var(--rule-width));
+    padding-inline-start: var(--space-1);
+  }
+  &:has(> [data-ir-affix='end']:not(:empty)) {
+    padding-inline-end: var(--space-1);
+  }
+}
+[endlook='column'] > [data-ir-field-box] > [data-ir-affix='end']:not(:empty) {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 0;
+  > [data-ir-slot] ~ [data-ir-slot] {
+    border-block-start: max(1px, var(--rule-width)) solid var(--field-line);
+  }
+}
+
+/* A number field too narrow for its digits and what stands at its ends puts the ends on a line of their own, not over the digits. */
+[data-ir-field-box]:has(> input[type='number']) {
+  flex-wrap: wrap;
+}
+[data-ir-field-box] > input[type='number'] {
+  min-inline-size: 4ch;
+}
+
+/* A text area with what goes with it over and under what is typed, in the one frame (`slotplace: around`), such as a count. */
+[slotplace='around'] > [data-ir-field-box] {
+  flex-direction: column;
+  align-items: stretch;
+  padding-block: var(--space-2);
+  > [data-ir-affix] {
+    flex-wrap: wrap;
+  }
+  > [data-ir-affix='end'] {
+    justify-content: flex-end;
+  }
+}
+
+/* A ticked box in a set that is off still shows what was chosen, as one that is off by itself does. */
+ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked, :indeterminate) {
+  border-color: var(--color-disabled);
+  background-color: var(--color-disabled);
+  --button-text: var(--color-surface);
+}
+
+/* A required mark placed before the words (`markplace: start`). */
+[data-ir-required='start']::after {
+  margin-inline: 0 0.125em;
 }
 
 /* The mark on a required field's label, when the brand has one (`--required-mark`). Its span is hidden from a screen reader. */
@@ -1894,6 +2973,25 @@ input[type='range'][data-ir-disabled] {
   visibility: hidden;
 }
 
+/* With motion slide the button comes up from its own place, and stays still for a person who asked for less motion (0208). */
+[data-ir-slide] {
+  transition:
+    translate var(--motion-quick) var(--motion-ease),
+    opacity var(--motion-quick) var(--motion-ease),
+    visibility var(--motion-quick);
+}
+
+[data-ir-slide][data-ir-at-top] {
+  translate: 0 100%;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-ir-slide] {
+    transition: none;
+  }
+}
+
 [data-ir-page]:focus {
   outline: none;
 }
@@ -1906,6 +3004,11 @@ input[type='range'][data-ir-disabled] {
   [data-ir-skip] {
     content-visibility: auto;
     contain-intrinsic-block-size: auto var(--ir-skip-height);
+  }
+  /* A skipped row of a list has no room of its own, so its ring and those in it are drawn inside, where nothing cuts them. */
+  [data-ir-skip-row][data-ir-skip]:focus-visible,
+  [data-ir-skip-row][data-ir-skip] :focus-visible {
+    outline-offset: calc(-1 * var(--tier-border-width)) !important;
   }
 }
 
@@ -1954,9 +3057,14 @@ input[type='range'][data-ir-disabled] {
   position: sticky;
   inset-block-start: var(--ir-bar-top, 0px);
   align-self: flex-start;
-  block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  /* Clear of a bar at the bottom too, so the end of the page does not push it up under the header. */
+  block-size: calc(100dvh - var(--ir-bar-top, 0px) - var(--ir-bar-bottom, 0px));
   overflow-y: auto;
   overscroll-behavior: contain;
+  /* A bar at the bottom that it holds itself, such as a composer, is inside it: the room that bar says is its own. */
+  &:has(> ir-bar[stick='bottom']) {
+    block-size: calc(100dvh - var(--ir-bar-top, 0px));
+  }
   /* A bar in the column beside it, however deep, is not over this one, so it leaves no room for that bar. */
   &:has(~ * ir-bar:not([stick="bottom"])) {
     --ir-bar-top: 0px;
@@ -2006,7 +3114,20 @@ input[type='range'][data-ir-disabled] {
   }
   & > * + * {
     border-inline-start: 0;
-    border-block-start: var(--rule-width) solid var(--color-line);
+    border-block-start: var(--rule-width) solid var(--segment-line, var(--color-line));
+  }
+  /* In a column every segment's press and its fill are as wide as the row. */
+  & > * > :is(button, label) {
+    inline-size: 100%;
+  }
+}
+
+/* The chosen segment of a raised row on the page's surface, as a marker lifted off its track, in place of the brand's chosen fill. */
+@utility ir-segments-surface {
+  &.ir\:ir-segments label:has(input:checked),
+  &.ir\:ir-segments > * > button[aria-pressed='true'] {
+    background-color: var(--color-surface);
+    color: var(--color-text);
   }
 }
 
@@ -2017,16 +3138,19 @@ input[type='range'][data-ir-disabled] {
 @utility ir-segments {
   display: inline-flex;
   overflow: hidden;
-  border: var(--tier-border-width) solid var(--color-line);
+  border: var(--tier-border-width) solid var(--segment-line, var(--color-line));
   border-radius: var(--radius-control);
   & > * + * {
-    border-inline-start: var(--rule-width) solid var(--color-line);
+    border-inline-start: var(--rule-width) solid var(--segment-line, var(--color-line));
   }
   & label {
     justify-content: center;
     padding-inline: var(--space-3);
-    gap: 0;
     background-color: var(--field-surface);
+  }
+  /* No room between the input, which is not seen, and the words, unless a `gap` asks for room between a symbol and them. */
+  & label:not([class*='ir-gap-']) {
+    gap: 0;
   }
   & input {
     position: absolute;
@@ -2067,12 +3191,148 @@ input[type='range'][data-ir-disabled] {
 }
 
 /* Lines of words kept before they are cut with an ellipsis. A fixed list, not a look. */
-@utility ir-clamp-1 { --ir-lines: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 1; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-2 { --ir-lines: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-3 { --ir-lines: 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-4 { --ir-lines: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-5 { --ir-lines: 5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 5; overflow: hidden; overflow-wrap: anywhere; }
-@utility ir-clamp-6 { --ir-lines: 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-1 { --ir-lines: 1; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 1); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-2 { --ir-lines: 2; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 2); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-3 { --ir-lines: 3; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 3); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-4 { --ir-lines: 4; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 4); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-5 { --ir-lines: 5; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 5); overflow: hidden; overflow-wrap: anywhere; }
+@utility ir-clamp-6 { --ir-lines: 6; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: var(--ir-unfold, 6); overflow: hidden; overflow-wrap: anywhere; }
+
+/*
+ * A height at which a box is folded (`foldheight`). Until the behaviour that unfolds it says so (data-ir-folded), the box
+ * scrolls, so nothing in it is ever out of reach.
+ */
+@utility ir-fold {
+  max-block-size: var(--ir-unfold, var(--ir-box-height));
+  overflow: auto;
+  &[data-ir-folded] {
+    overflow: hidden;
+  }
+}
+
+/* A line cut at its start: written from the other side, so the ellipsis falls where the line begins. The words keep their own order. */
+.ir-cut-start,
+.ir\:ir-cut-start {
+  display: block;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  direction: rtl;
+  text-align: left;
+}
+:dir(rtl) > .ir\:ir-cut-start {
+  direction: ltr;
+  text-align: right;
+}
+
+/* A line cut in its middle: the first part gives way and the end stays. */
+@utility ir-cut-middle {
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+  & > :first-child {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  & > :last-child {
+    flex: none;
+  }
+}
+
+/* Words filled with the brand's --words-fill, as a gradient. Forced colours keep them in the system's own. */
+@utility ir-words-fill {
+  background-image: var(--words-fill);
+  background-clip: text;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: var(--words-fill-ink);
+  @media (forced-colors: active) {
+    background-image: none;
+    -webkit-text-fill-color: currentColor;
+  }
+}
+
+/* The editor's box: a field's edge, the placeholder of an empty one, and the edge of a wrong one. */
+@utility ir-rich-surface {
+  border: max(1px, var(--rule-width)) solid var(--color-line-strong);
+  &[data-ir-empty]::before {
+    content: attr(data-ir-placeholder);
+    position: absolute;
+    pointer-events: none;
+    color: var(--color-muted);
+  }
+  & pre {
+    white-space: pre-wrap;
+  }
+}
+@utility ir-rich-invalid {
+  border-color: var(--color-danger);
+  border-width: 2px;
+}
+
+/* A cell of a table inside rich text. */
+@utility ir-rich-cell {
+  border-block-end: var(--rule-width) solid var(--color-line);
+  padding: var(--space-2) var(--space-3);
+  text-align: start;
+  vertical-align: top;
+}
+
+/* A quotation whose side rule is the quiet line colour. */
+@utility ir-frame-quote-line {
+  border-inline-start: max(2px, var(--rule-width)) solid var(--color-line);
+}
+
+/* One line of a code sample with numbered or marked lines. Its number and sign are drawn, so selecting the code leaves them. */
+@utility ir-code-line {
+  display: block;
+  min-height: 1lh;
+  border-inline-start: 0.1875rem solid transparent;
+  padding-inline-start: var(--space-2);
+}
+@utility ir-code-gutter {
+  user-select: none;
+  padding-inline-end: var(--space-2);
+  color: var(--code-comment);
+  white-space: pre;
+  &::before {
+    content: attr(data-ir-line);
+  }
+}
+.ir-code-line-marked {
+  border-inline-start-color: var(--color-action) !important;
+}
+.ir-code-line-added {
+  border-inline-start-color: var(--color-success) !important;
+}
+.ir-code-line-removed {
+  border-inline-start-color: var(--color-danger) !important;
+}
+/* The words of a changed line that differ are underlined, so it is not told by colour. */
+.ir-code-changed {
+  text-decoration: underline;
+  text-decoration-thickness: 0.125em;
+  text-underline-offset: 0.2em;
+}
+.ir-code-keyword {
+  color: var(--code-keyword);
+}
+.ir-code-string {
+  color: var(--code-string);
+}
+.ir-code-number {
+  color: var(--code-number);
+}
+.ir-code-comment {
+  color: var(--code-comment);
+}
+.ir-code-name {
+  color: var(--code-name);
+}
+/* A tone given to a code sample colours its edge too. */
+.ir\:ir-code-toned {
+  border-color: currentColor !important;
+}
 
 /* Room for every line of the clamp, when the words fill fewer. */
 @utility ir-keep-lines {
@@ -2161,6 +3421,30 @@ input[type='range'][data-ir-disabled] {
     background: none !important;
     &:checked::after { content: "\2713"; }
   }
+  /* A box drawn from settings keeps its mark here, in the row's own colour: a tick for a box, a dot for a radio (0195). */
+  & input.ir\:ir-tick-drawn:is(:checked, :indeterminate)::after {
+    content: "\2713";
+    position: static;
+    translate: none;
+    rotate: none;
+    inline-size: auto;
+    block-size: auto;
+    border: 0;
+    background: none;
+    color: inherit;
+  }
+  & input.ir\:ir-tick-drawn:indeterminate::after {
+    content: "\2013";
+  }
+  & input.ir\:ir-tick-drawn[type="radio"]:checked::after {
+    content: "";
+    display: block;
+    margin: auto;
+    inline-size: var(--radio-dot);
+    block-size: var(--radio-dot);
+    border-radius: 50%;
+    background: currentColor;
+  }
 }
 
 /* The rows of a list of options (0055), each as tall as the brand's rows, with a soft fill under the pointer and on the chosen one. */
@@ -2174,8 +3458,11 @@ input[type='range'][data-ir-disabled] {
     border-radius: var(--radius-control);
     padding: var(--space-1) var(--space-2);
     font-family: var(--ir-font-body);
-    font-size: var(--text-small);
     color: var(--color-text);
+    /* A row with a size of its own keeps it: the class of the step is weaker than this rule. */
+    &:where(:not([class*='ir-size-'])) {
+      font-size: var(--text-small);
+    }
     &:not([hidden]) {
       display: flex;
     }
@@ -2183,6 +3470,11 @@ input[type='range'][data-ir-disabled] {
     &:is(:hover, [aria-selected='true']:not([data-ir-picked]), [data-ir-active]) {
       background-color: var(--highlight-surface);
     }
+  }
+  & ir-option + ir-option[ruled='true'] {
+    border-block-start: var(--rule-width) solid var(--color-line);
+    border-start-start-radius: 0;
+    border-start-end-radius: 0;
   }
   /* A named group of options: its rows stand as close as the rest, and words placed in it line up with them as its title. */
   & > ir-option-group {
@@ -2200,7 +3492,7 @@ input[type='range'][data-ir-disabled] {
  */
 @utility ir-tree-items {
   & [aria-selected='true'] {
-    background-color: var(--highlight-surface);
+    background-color: var(--tree-selected-surface, var(--highlight-surface));
     font-weight: 600;
   }
   & [aria-checked]::before {
@@ -2219,6 +3511,101 @@ input[type='range'][data-ir-disabled] {
   & [aria-checked='mixed']::before {
     background: linear-gradient(var(--color-action) 0 0) center / 60% var(--tick-mark-width) no-repeat;
   }
+}
+
+/*
+ * A row of the data tree (ir-data-tree): its marks, its tick box, the guide lines with their elbows, and where a dragged row
+ * would go.
+ */
+@utility ir-tree-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-height: var(--row-height);
+  padding-inline: var(--space-2);
+  cursor: pointer;
+  &[aria-selected='true'] {
+    background-color: var(--highlight-surface);
+    font-weight: 600;
+  }
+  &[aria-disabled='true'] {
+    color: var(--color-muted);
+    cursor: default;
+  }
+  &[data-active] {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: calc(var(--ir-focus-width) * -1);
+  }
+  &[data-carried] {
+    border: var(--tier-border-width) dashed var(--color-line-strong);
+  }
+  &[data-drop='into'] {
+    outline: var(--ir-focus-width) dashed var(--ir-focus-colour);
+  }
+  &[data-drop='before'] {
+    box-shadow: inset 0 var(--ir-focus-width) var(--ir-focus-colour);
+  }
+  &[data-drop='after'] {
+    box-shadow: inset 0 calc(var(--ir-focus-width) * -1) var(--ir-focus-colour);
+  }
+  & > :where([data-at='arrow'], [data-at='box'], [data-at='grip']) {
+    display: inline-flex;
+    flex: none;
+    align-self: stretch;
+    align-items: center;
+    justify-content: center;
+    min-inline-size: 24px;
+  }
+  & > [data-at='box']::before {
+    content: "";
+    width: var(--tick-size);
+    height: var(--tick-size);
+    border: var(--tier-border-width) solid var(--pick-line);
+    border-radius: var(--tick-radius);
+  }
+  &[aria-checked='true'] > [data-at='box']::before {
+    background: var(--color-action);
+    box-shadow: inset 0 0 0 var(--tier-border-width) var(--pick-surface);
+  }
+  &[aria-checked='mixed'] > [data-at='box']::before {
+    background: linear-gradient(var(--color-action) 0 0) center / 60% var(--tick-mark-width) no-repeat;
+  }
+  & > [data-at='guide'] {
+    position: relative;
+    flex: none;
+    align-self: stretch;
+    inline-size: var(--space-4);
+  }
+  & > [data-line='pass']::before,
+  & > [data-line='tee']::before,
+  & > [data-line='end']::before {
+    content: "";
+    position: absolute;
+    inset-block: 0;
+    inset-inline-start: 50%;
+    border-inline-start: var(--rule-width) solid var(--color-line-strong);
+  }
+  & > [data-line='end']::before {
+    inset-block-end: 50%;
+  }
+  & > [data-line='tee']::after,
+  & > [data-line='end']::after {
+    content: "";
+    position: absolute;
+    inset-block-start: 50%;
+    inset-inline: 50% 0;
+    border-block-start: var(--rule-width) solid var(--color-line-strong);
+  }
+}
+
+/* A target of at least 24px, and one chosen row's words shown in a tree's field. */
+@utility ir-tree-hit {
+  min-inline-size: 24px;
+  min-block-size: 24px;
+}
+
+@utility ir-tree-chip {
+  background-color: var(--highlight-surface);
 }
 
 /* A box that keeps its shape lets what is inside fill it. */
@@ -2359,11 +3746,243 @@ input[type='range'][data-ir-disabled] {
  */
 @utility ir-down {
   & > hr {
-    border-width: 0 0 0 var(--rule-width);
+    border-width: 0 0 0 var(--ir-thickness, var(--rule-width));
   }
   ir-stack > & {
     flex: 1;
     align-self: center;
+  }
+}
+
+/* A line with words in it: a line each side, drawn by the block's own box, and the words between (0208). */
+@utility ir-titled {
+  position: relative;
+  display: flex;
+  min-inline-size: 0;
+  align-items: center;
+  gap: var(--space-2);
+  &::before,
+  &::after {
+    content: '';
+    flex: 1 1 0;
+    border-block-start: var(--ir-thick, var(--rule-width)) var(--ir-titled-style, solid) var(--ir-titled-colour, var(--color-line));
+  }
+}
+
+@utility ir-titled-start {
+  &::before {
+    flex: 0 0 var(--ir-stub, var(--space-5));
+  }
+}
+
+@utility ir-titled-end {
+  &::after {
+    flex: 0 0 var(--ir-stub, var(--space-5));
+  }
+}
+
+/* A heavier line than the brand's rule, across or down. */
+@utility ir-thick {
+  & > hr {
+    border-block-start-width: var(--ir-thick) !important;
+  }
+  &.ir\:ir-down > hr {
+    border-block-start-width: 0 !important;
+    border-left-width: var(--ir-thick) !important;
+  }
+}
+
+/* A short line between two items of a row, about as tall as the words beside it (0208). */
+@utility ir-between-down {
+  flex: none !important;
+  align-self: center;
+  block-size: 1em;
+  border: 0 solid var(--color-line);
+  border-inline-start-width: var(--rule-width);
+}
+
+/* A line beside a hidden item would part nothing. */
+[hidden] + [data-ir-rule],
+[data-ir-rule]:has(+ [hidden]:last-child) {
+  display: none !important;
+}
+
+/* Parts joined into one control or one frame: one line, their edges shared, and square corners where two meet (0208). */
+@utility ir-joined {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: flex-end;
+  & > * {
+    min-inline-size: 0;
+  }
+  & > ir-card {
+    align-self: stretch;
+  }
+  & > * + *:not([data-ir-rule]) {
+    margin-inline-start: calc(-1 * var(--rule-width));
+  }
+  & > [data-ir-rule] + * {
+    margin-inline-start: 0;
+  }
+  & > :not(:first-child),
+  & > :not(:first-child) :is(button, input, select, textarea) {
+    border-start-start-radius: 0 !important;
+    border-end-start-radius: 0 !important;
+  }
+  & > :not(:last-child),
+  & > :not(:last-child) :is(button, input, select, textarea) {
+    border-start-end-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+  /* The ring of the part with the keyboard is drawn over its neighbour's edge. */
+  & :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* The folded corner of a ribbon (0215): a darker triangle hung under the end that overhangs. It holds no words. */
+@utility ir-fold-corner {
+  &:where(*) {
+    position: relative;
+  }
+  &::after {
+    content: '';
+    position: absolute;
+    inset-block-start: 100%;
+    inline-size: var(--space-2);
+    block-size: var(--space-2);
+    background-color: color-mix(in oklab, var(--ir-area-fill, var(--color-line)) 60%, var(--color-text));
+  }
+}
+
+@utility ir-fold-corner-end {
+  &::after {
+    inset-inline-end: 0;
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+  &:dir(rtl)::after {
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+}
+
+@utility ir-fold-corner-start {
+  &::after {
+    inset-inline-start: 0;
+    clip-path: polygon(0 0, 100% 0, 100% 100%);
+  }
+  &:dir(rtl)::after {
+    clip-path: polygon(0 0, 100% 0, 0 100%);
+  }
+}
+
+/* The chosen option filled (0215). The fill is told from the other rows by lightness, and the row still says it is chosen. */
+@utility ir-option-filled {
+  & ir-option[aria-selected='true'][aria-selected][aria-selected] {
+    background-color: var(--ir-chosen-tone, var(--color-text));
+    color: var(--color-surface);
+    & * {
+      color: inherit;
+    }
+    @media (forced-colors: active) {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+  /* The active row of a list typed into is still told when it is the chosen one. */
+  & ir-option[data-ir-active][aria-selected='true'] {
+    outline: 2px solid var(--color-surface);
+    outline-offset: -4px;
+  }
+}
+
+/* A mark whose middle sits on the edge of a round picture, at 45 degrees, not on the corner of its box (0215). */
+ir-layer[circlemarks='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='top-end']) {
+  inset-block-start: 14.645%;
+}
+ir-layer[circlemarks='true'] > :is([data-ir-slot='bottom-start'], [data-ir-slot='bottom-end']) {
+  inset-block-end: 14.645%;
+}
+ir-layer[circlemarks='true'] > :is([data-ir-slot='top-start'], [data-ir-slot='bottom-start']) {
+  inset-inline-start: 14.645%;
+}
+ir-layer[circlemarks='true'] > :is([data-ir-slot='top-end'], [data-ir-slot='bottom-end']) {
+  inset-inline-end: 14.645%;
+}
+
+/* A stack of menu rows placed straight in a menu is a submenu open in line: no panel of its own, set in from its rows (0215). */
+ir-stack[look='menu'][data-ir-atom] > ir-stack[look='menu']:not([hidden]) {
+  max-height: none;
+  overflow: visible;
+  border: 0;
+  background: transparent;
+  box-shadow: none;
+  padding-block: 0;
+  padding-inline: var(--space-4) 0;
+}
+
+/* A joined row turned upright (0215), such as square buttons fixed to a corner of the screen. */
+@utility ir-joined-upright {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: stretch;
+  & > * + *:not([data-ir-rule]) {
+    margin-block-start: calc(-1 * var(--rule-width));
+  }
+  & > :not(:first-child),
+  & > :not(:first-child) :is(button, a) {
+    border-start-start-radius: 0 !important;
+    border-start-end-radius: 0 !important;
+  }
+  & > :not(:last-child),
+  & > :not(:last-child) :is(button, a) {
+    border-end-start-radius: 0 !important;
+    border-end-end-radius: 0 !important;
+  }
+  & :focus-visible {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+/* A container that lets one block reach its whole width (0208). */
+@utility ir-breakout {
+  & > :not(ir-stack[look='breakout']) {
+    max-inline-size: var(--ir-main);
+    margin-inline: auto;
+  }
+}
+
+/* Columns where each item says how many of twelve it takes, by screen size (0208). The variables are set on each item. */
+@utility ir-cells {
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  & > * {
+    grid-area: var(--ir-cell);
+  }
+  @variant sm {
+    & > * {
+      grid-area: var(--ir-cell-sm);
+    }
+  }
+  @variant md {
+    & > * {
+      grid-area: var(--ir-cell-md);
+    }
+  }
+  @variant lg {
+    & > * {
+      grid-area: var(--ir-cell-lg);
+    }
+  }
+  @variant xl {
+    & > * {
+      grid-area: var(--ir-cell-xl);
+    }
+  }
+  @variant 2xl {
+    & > * {
+      grid-area: var(--ir-cell-2xl);
+    }
   }
 }
 
@@ -2439,9 +4058,33 @@ input[type='range'][data-ir-disabled] {
   @media (prefers-reduced-motion: no-preference) {
     transition: rotate var(--motion-quick) var(--motion-ease);
   }
-  button[aria-expanded="true"] > & {
+  button[aria-expanded="true"] > &:not([data-ir-turn]) {
     rotate: 180deg;
   }
+}
+
+/* One stack's scrim: the light one, one that runs to solid at an end, and a blur of what is behind it (0200). */
+@utility ir-scrim-light {
+  --wash-scrim-color: var(--wash-scrim-light-color);
+  --wash-scrim: var(--wash-scrim-light);
+  --wash-scrim-text: var(--wash-scrim-light-text);
+}
+@utility ir-scrim-fade-up {
+  background-image: linear-gradient(to top, transparent, var(--wash-scrim-color));
+}
+@utility ir-scrim-fade-down {
+  background-image: linear-gradient(to bottom, transparent, var(--wash-scrim-color));
+}
+@utility ir-blur-behind {
+  backdrop-filter: blur(var(--ir-blur, var(--blur-none)));
+  @media (prefers-reduced-transparency: reduce) {
+    backdrop-filter: none;
+  }
+}
+
+/* The arrow of an open submenu keeps pointing to the side its submenu is on. */
+[role='menu'] button[aria-expanded='true'] > .ir\:ir-motion-turn {
+  rotate: 0deg;
 }
 
 /* The page behind a dialog or a drawer fades in as it dims, and fades out again. */
@@ -2466,7 +4109,7 @@ input[type='range'][data-ir-disabled] {
 /* A dialog fades in and rises a little. */
 @utility ir-motion-dialog {
   @media (prefers-reduced-motion: no-preference) {
-    transition-property: opacity, translate, overlay, display;
+    transition-property: opacity, translate, scale, overlay, display;
     transition-duration: var(--motion-steady);
     transition-timing-function: var(--motion-ease);
     transition-behavior: allow-discrete;
@@ -2554,8 +4197,155 @@ html {
     translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1)) 0;
   }
 }
+/* More ways to come and go (0201). Each moves only where the compositor runs it: opacity, translate, scale and rotate. */
+@keyframes ir-in-slide-end {
+  from {
+    opacity: 0.01;
+    translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1) * -1) 0;
+  }
+}
+@keyframes ir-in-drop {
+  from {
+    opacity: 0.01;
+    translate: 0 calc(var(--motion-rise) * -1);
+  }
+}
+@keyframes ir-in-scale {
+  from {
+    opacity: 0.01;
+    scale: 0.9;
+  }
+}
+@keyframes ir-in-pop {
+  from {
+    opacity: 0.01;
+    scale: 0.8;
+  }
+  60% {
+    opacity: 1;
+    scale: 1.05;
+  }
+}
+@keyframes ir-in-unfold {
+  from {
+    opacity: 0.01;
+    scale: 1 0;
+    transform-origin: top;
+  }
+  to {
+    transform-origin: top;
+  }
+}
+@keyframes ir-in-widen {
+  from {
+    opacity: 0.01;
+    scale: 0 1;
+    transform-origin: var(--ir-from-side, left);
+  }
+  to {
+    transform-origin: var(--ir-from-side, left);
+  }
+}
+@keyframes ir-in-turn {
+  from {
+    opacity: 0.01;
+    rotate: -90deg;
+    scale: 0.8;
+  }
+}
+@keyframes ir-in-skew {
+  from {
+    opacity: 0.01;
+    transform: skewX(-8deg);
+  }
+}
+@keyframes ir-out-slide-end {
+  to {
+    opacity: 0;
+    translate: calc(var(--motion-slide, 24px) * var(--ir-dir, -1) * -1) 0;
+  }
+}
+@keyframes ir-out-drop {
+  to {
+    opacity: 0;
+    translate: 0 calc(var(--motion-rise) * -1);
+  }
+}
+@keyframes ir-out-scale {
+  to {
+    opacity: 0;
+    scale: 0.9;
+  }
+}
+@keyframes ir-out-pop {
+  to {
+    opacity: 0;
+    scale: 0.8;
+  }
+}
+@keyframes ir-out-unfold {
+  from {
+    transform-origin: top;
+  }
+  to {
+    opacity: 0;
+    scale: 1 0;
+    transform-origin: top;
+  }
+}
+@keyframes ir-out-widen {
+  from {
+    transform-origin: var(--ir-from-side, left);
+  }
+  to {
+    opacity: 0;
+    scale: 0 1;
+    transform-origin: var(--ir-from-side, left);
+  }
+}
+@keyframes ir-out-turn {
+  to {
+    opacity: 0;
+    rotate: 90deg;
+    scale: 0.8;
+  }
+}
+@keyframes ir-out-skew {
+  to {
+    opacity: 0;
+    transform: skewX(8deg);
+  }
+}
+@keyframes ir-in-wait {
+  from {
+    opacity: 0.01;
+  }
+  to {
+    opacity: 0.01;
+  }
+}
+[data-ir-away] {
+  display: none !important;
+}
+[data-ir-delay='short'] {
+  --ir-delay: 150ms;
+}
+[data-ir-delay='regular'] {
+  --ir-delay: 500ms;
+}
+[data-ir-delay='long'] {
+  --ir-delay: 1s;
+}
+/* A wait is time and not motion, so a part that waits to show waits for a person who asked for less motion too, then is simply there. */
+@media (prefers-reduced-motion: reduce) {
+  [data-ir-enter][data-ir-delay] {
+    animation: ir-in-wait var(--ir-delay) step-end backwards;
+  }
+}
+
 [data-ir-enter]:dir(rtl),
 [data-ir-leave]:dir(rtl) {
+  --ir-from-side: right;
   --ir-dir: 1;
 }
 @media (prefers-reduced-motion: no-preference) {
@@ -2577,12 +4367,94 @@ html {
   [data-ir-leave='slide'] {
     animation: ir-out-slide var(--motion-quick) var(--motion-ease) both;
   }
+  [data-ir-enter='slide-end'] {
+    animation: ir-in-slide-end var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='drop'] {
+    animation: ir-in-drop var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='scale'] {
+    animation: ir-in-scale var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='pop'] {
+    animation: ir-in-pop var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='unfold'] {
+    animation: ir-in-unfold var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='widen'] {
+    animation: ir-in-widen var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='turn'] {
+    animation: ir-in-turn var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-enter='skew'] {
+    animation: ir-in-skew var(--motion-steady) var(--motion-ease) both;
+  }
+  [data-ir-leave='slide-end'] {
+    animation: ir-out-slide-end var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='drop'] {
+    animation: ir-out-drop var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='scale'] {
+    animation: ir-out-scale var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='pop'] {
+    animation: ir-out-pop var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='unfold'] {
+    animation: ir-out-unfold var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='widen'] {
+    animation: ir-out-widen var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='turn'] {
+    animation: ir-out-turn var(--motion-quick) var(--motion-ease) both;
+  }
+  [data-ir-leave='skew'] {
+    animation: ir-out-skew var(--motion-quick) var(--motion-ease) both;
+  }
+  /* One node's own pace and curve, over the step's (0201). Two attributes, so they win over the rules above. */
+  [data-ir-pace='quick'][data-ir-pace] {
+    &[data-ir-enter],
+    &[data-ir-leave] {
+      animation-duration: var(--motion-quick);
+    }
+  }
+  [data-ir-pace='steady'][data-ir-pace] {
+    &[data-ir-enter],
+    &[data-ir-leave] {
+      animation-duration: var(--motion-steady);
+    }
+  }
+  [data-ir-pace='slow'][data-ir-pace] {
+    &[data-ir-enter],
+    &[data-ir-leave] {
+      animation-duration: calc(var(--motion-steady) * 2);
+    }
+  }
+  [data-ir-ease='linear'][data-ir-ease] {
+    animation-timing-function: linear;
+  }
+  [data-ir-ease='in'][data-ir-ease] {
+    animation-timing-function: ease-in;
+  }
+  [data-ir-ease='out'][data-ir-ease] {
+    animation-timing-function: ease-out;
+  }
+  [data-ir-ease='spring'][data-ir-ease] {
+    animation-timing-function: cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+  [data-ir-leave][data-ir-delay] {
+    animation-delay: var(--ir-delay);
+  }
   /*
    * An item of a staggered `each` waits its place in the list times the brand's stagger step (--ir-stagger, from an
    * ir-stagger-* class) before it arrives. It counts no further than the eighth item, so a long list never keeps a person waiting.
    */
   [data-ir-enter]:not([data-ir-enter-wait]) {
-    animation-delay: calc(var(--ir-stagger, 0s) * min(var(--ir-index, 0), 8));
+    animation-delay: calc(var(--ir-delay, 0s) + var(--ir-stagger, 0s) * min(var(--ir-index, 0), 8));
   }
   /* A block whose enter plays when it comes into view is not seen until then. The drawer takes the mark off as it does. */
   [data-ir-enter][data-ir-enter-wait] {
@@ -2590,6 +4462,13 @@ html {
     opacity: 0;
   }
 }
+/* Printing one part (print-part): everything beside it, and beside what holds it, is left out for that print. */
+@media print {
+  [data-ir-print='path'] > :not([data-ir-print]) {
+    display: none !important;
+  }
+}
+
 @media print {
   [data-ir-enter][data-ir-enter-wait] {
     opacity: 1;
@@ -2703,6 +4582,29 @@ html {
   display: flex;
   flex-direction: column;
 }
+/*
+ * A bar fixed across a whole edge stands directly on the page and takes its own room there (0199). On the full frame it runs
+ * out to the screen's sides, and to its end of the page where it is the first or the last. One at the bottom is pushed to the
+ * foot of a page shorter than the screen, the same way a spacer that fills is.
+ */
+.ir\:min-h-dvh > ir-bar[fixed='true']:not([hug='true']) {
+  width: auto;
+  margin-inline: calc(-1 * var(--page-padding));
+  &:first-child {
+    margin-block-start: calc(-1 * var(--page-padding));
+  }
+  &:last-child {
+    margin-block-end: calc(-1 * var(--page-padding));
+  }
+}
+.ir\:min-h-dvh:not(ir-stack):has(> ir-bar[fixed='true'][stick='bottom']:not([hug='true'])) {
+  --ir-page-column: 100%;
+  display: flex;
+  flex-direction: column;
+  & > ir-bar[stick='bottom'] {
+    margin-block-start: auto;
+  }
+}
 @layer base {
   :where(.ir\:min-h-dvh) > * {
     width: var(--ir-page-column);
@@ -2729,6 +4631,20 @@ html {
  */
 ir-row > ir-stack.ir\:flex:has(> ir-avatar):not(:has(> :not(ir-avatar, ir-spacer, ir-divider))) {
   flex-shrink: 0;
+}
+
+/*
+ * A plot has no width of its own: its drawing fills the box it is given. In a row it takes a share of the room, from the width
+ * of its own middle height, and shrinks with the row. In a box that centres what it holds it takes the whole width.
+ */
+/* Named by the atom's mark: a rule of two element names alone is not kept for a row or a stack that no atom is round. */
+ir-row > ir-plot[data-ir-atom] {
+  flex: 1 1 auto;
+  inline-size: var(--media-height-regular);
+}
+
+ir-stack[align*='center'] > ir-plot[data-ir-atom] {
+  align-self: stretch;
 }
 
 /*
@@ -2787,7 +4703,7 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     border-radius: var(--pages-radius);
     border-style: solid;
     border-width: var(--rule-width);
-    border-color: transparent;
+    border-color: var(--pages-edge, transparent);
     padding-inline: var(--pages-padding-inline);
     padding-block: 0;
     font-weight: var(--pages-weight);
@@ -2915,16 +4831,16 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
 /* A divider drawn with the brand's gradient, from its start colour to its end colour. It turns round in a language that reads the other way. */
 @utility ir-rule-gradient {
   border: 0;
-  block-size: var(--rule-width);
-  background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-end));
+  block-size: var(--ir-thickness, var(--rule-width));
+  background-image: linear-gradient(to right, var(--rule-gradient-start), var(--rule-gradient-middle, color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))), var(--rule-gradient-end));
   &:dir(rtl) {
     scale: -1 1;
   }
   .ir\:ir-down > & {
     border: 0;
     block-size: 100%;
-    inline-size: var(--rule-width);
-    background-image: linear-gradient(var(--rule-gradient-start), var(--rule-gradient-end));
+    inline-size: var(--ir-thickness, var(--rule-width));
+    background-image: linear-gradient(var(--rule-gradient-start), var(--rule-gradient-middle, color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))), var(--rule-gradient-end));
   }
 }
 
@@ -2946,21 +4862,33 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   }
 }
 
-/* Words that open to show more: the body grows and shrinks in height. A browser without ::details-content opens it at once. */
+/*
+ * Words that open to show more: the body is uncovered from the top down and covered again (0217). Only its clip moves, which
+ * is paint and lays nothing out again, so what follows takes its place at once. A browser without ::details-content opens it
+ * at once. With a rank there is a button and no details, and only a part a person has just pressed open is uncovered, so a
+ * page drawn open does not move.
+ */
 @utility ir-motion-disclosure {
   @media (prefers-reduced-motion: no-preference) {
-    interpolate-size: allow-keywords;
     &::details-content {
-      block-size: 0;
-      overflow: clip;
-      transition-property: block-size, content-visibility;
+      clip-path: inset(0 0 100% 0);
+      transition-property: clip-path, content-visibility;
       transition-duration: var(--motion-steady);
       transition-timing-function: var(--motion-ease);
       transition-behavior: allow-discrete;
     }
     &[open]::details-content {
-      block-size: auto;
+      clip-path: inset(0);
     }
+    &[data-ir-turned][data-open] > div {
+      animation: ir-unclip var(--motion-steady) var(--motion-ease);
+    }
+  }
+}
+
+@keyframes ir-unclip {
+  from {
+    clip-path: inset(0 0 100% 0);
   }
 }
 
@@ -2983,4 +4911,432 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
   @media (prefers-reduced-motion: no-preference) {
     animation: ir-fade-down var(--motion-steady) var(--motion-ease);
   }
+}
+
+/*
+ * Actions kept unseen until their area is pointed at or has focus (0201). The area is what holds them, the table row, or the
+ * card. They keep their place and stay in the Tab order, and a screen reader reads them. Where there is no pointer to hover
+ * with, they are always seen.
+ */
+@media (hover: hover) and (pointer: fine) {
+  [data-ir-reveal='hover'] {
+    opacity: 0;
+  }
+  :hover > [data-ir-reveal='hover'],
+  :focus-within > [data-ir-reveal='hover'],
+  tr:not(thead > tr):hover [data-ir-reveal='hover'],
+  tr:not(thead > tr):focus-within [data-ir-reveal='hover'],
+  th:hover [data-ir-reveal='hover'],
+  th:focus-within [data-ir-reveal='hover'],
+  .ir\:ir-group:hover [data-ir-reveal='hover'],
+  .ir\:ir-group:focus-within [data-ir-reveal='hover'],
+  [data-ir-reveal='hover']:focus-within,
+  [data-ir-reveal='hover']:has([aria-expanded='true']) {
+    opacity: 1;
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-ir-reveal='hover'] {
+    transition: opacity var(--motion-quick) var(--motion-ease);
+  }
+}
+
+/*
+ * What moves while it is shown (0201). Each loop moves only opacity, translate, scale or rotate, stands still for a person who
+ * asked for less motion, and holds many cycles in one iteration, as the waiting loops do.
+ */
+@utility ir-beating {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ir-beat 16s ease-in-out infinite;
+  }
+}
+@keyframes ir-beat {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90%, 100% {
+    scale: 1;
+  }
+  5%, 15%, 25%, 35%, 45%, 55%, 65%, 75%, 85%, 95% {
+    scale: 1.2;
+  }
+}
+/* A ring that spreads from a mark. The mark and its words stay as they are, so nothing loses contrast. */
+@utility ir-ping {
+  position: relative;
+  @media (prefers-reduced-motion: no-preference) {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      border: var(--rule-width) solid currentColor;
+      border-radius: calc(var(--radius-control) * 99);
+      pointer-events: none;
+      animation: ir-ping 20s ease-out infinite;
+    }
+  }
+}
+.ir-ping-close {
+  --ir-ping-to: 1.15;
+}
+@keyframes ir-ping {
+  0%, 10%, 20%, 30%, 40%, 50%, 60%, 70%, 80%, 90% {
+    scale: 1;
+    opacity: 0.8;
+  }
+  8%, 18%, 28%, 38%, 48%, 58%, 68%, 78%, 88%, 98%, 100% {
+    scale: var(--ir-ping-to, 2.2);
+    opacity: 0;
+  }
+  9.9%, 19.9%, 29.9%, 39.9%, 49.9%, 59.9%, 69.9%, 79.9%, 89.9%, 99.9% {
+    scale: 1;
+    opacity: 0;
+  }
+}
+/* A symbol or digits that change come into place. */
+@utility ir-swap-in {
+  @media (prefers-reduced-motion: no-preference) {
+    animation: ir-in-turn var(--motion-steady) var(--motion-ease);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ir-roll {
+    display: inline-block;
+    animation: ir-roll var(--motion-steady) var(--motion-ease);
+  }
+}
+@keyframes ir-roll {
+  from {
+    opacity: 0.01;
+    translate: 0 0.6em;
+  }
+}
+/*
+ * A brighter band crossing running words. The window holds a mask that moves with it, and what is in it moves back by as
+ * much, so the letters stay where they are and only transforms move. Both shades are held readable.
+ */
+.ir-shimmer-light {
+  display: none;
+}
+@media screen and (prefers-reduced-motion: no-preference) {
+  .ir-shimmer {
+    position: relative;
+    overflow: clip;
+    color: var(--color-muted);
+  }
+  .ir-shimmer-light {
+    display: block;
+    position: absolute;
+    inset: 0;
+    color: var(--color-text);
+    pointer-events: none;
+    user-select: none;
+    mask-image: linear-gradient(90deg, transparent 30%, black 50%, transparent 70%);
+    animation: ir-sweep 10s linear infinite;
+    & > span {
+      display: block;
+      animation: ir-shimmer-back 10s linear infinite;
+    }
+  }
+}
+/* Against `ir-sweep`, so the words stand still while the light goes over them: five in an iteration too. */
+@keyframes ir-shimmer-back {
+  0%,
+  20.01%,
+  40.01%,
+  60.01%,
+  80.01% {
+    translate: 100% 0;
+  }
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
+    translate: -100% 0;
+  }
+}
+/* How thick one symbol's lines are, against the brand's. */
+.ir-icon-line-thin svg {
+  stroke-width: calc(var(--icon-line) * 0.75);
+}
+.ir-icon-line-hairline svg {
+  stroke-width: calc(var(--icon-line) * 0.5);
+}
+.ir-icon-line-heavy svg {
+  stroke-width: calc(var(--icon-line) * 2);
+}
+.ir-icon-line-own svg {
+  stroke-width: var(--ir-thickness);
+}
+.ir-icon-line-thick svg {
+  stroke-width: calc(var(--icon-line) * 1.5);
+}
+/* The focus ring round a card while something in it has focus. The control keeps its own ring. */
+@utility ir-card-ring {
+  &:focus-within {
+    outline: var(--ir-focus-width) solid var(--ir-focus-colour);
+    outline-offset: var(--space-1);
+  }
+}
+/*
+ * A light going round a card's edge: a small glow at the corner of a layer as large as the card, which moves by whole widths and
+ * heights. It goes twice and stops, in under five seconds (WCAG 2.2.2), and keeps to the card's own padding.
+ */
+@utility ir-beam {
+  position: relative;
+  overflow: clip;
+  @media (prefers-reduced-motion: no-preference) {
+    &::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      opacity: 0;
+      background: radial-gradient(circle at 0 0, var(--color-action) 0 0.25rem, transparent 0.75rem) no-repeat;
+      animation: ir-beam 2.4s linear 2;
+    }
+  }
+}
+@keyframes ir-beam {
+  0% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  25% {
+    translate: 100% 0;
+  }
+  50% {
+    translate: 100% 100%;
+  }
+  75% {
+    translate: 0 100%;
+  }
+  100% {
+    opacity: 1;
+    translate: 0 0;
+  }
+}
+/* The plate or line slide-mark draws behind the chosen item. It sits under what the atom holds. */
+[data-ir-mark] {
+  position: relative;
+  isolation: isolate;
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    left: 0;
+    top: 0;
+    width: var(--ir-mark-w);
+    height: var(--ir-mark-h);
+    translate: var(--ir-mark-x) var(--ir-mark-y);
+    transform-origin: top left;
+    border-radius: var(--radius-control);
+    background: var(--highlight-surface);
+    pointer-events: none;
+  }
+}
+[data-ir-mark='line']::after {
+  height: calc(var(--rule-width) * 2);
+  border-radius: 0;
+  translate: var(--ir-mark-x) calc(var(--ir-mark-y) + var(--ir-mark-h) - var(--rule-width) * 2);
+  background: var(--color-action);
+}
+/* A part that turns toward the pointer, and the soft light that follows it. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-ir-tilt] {
+    position: relative;
+    overflow: clip;
+    transition: transform var(--motion-quick) var(--motion-ease);
+  }
+  [data-ir-tilt='glare']::after {
+    content: '';
+    position: absolute;
+    inset: -50%;
+    pointer-events: none;
+    background: radial-gradient(closest-side, color-mix(in srgb, var(--color-surface) 40%, transparent), transparent);
+    translate: var(--ir-glare-x, 0) var(--ir-glare-y, 0);
+    opacity: 0;
+  }
+  [data-ir-tilt='glare']:hover::after {
+    opacity: 1;
+  }
+  /* Parts at depth: they stand out from the atom, so it clips nothing. */
+  [data-ir-tilt='depth'] {
+    overflow: visible;
+    transform-style: preserve-3d;
+  }
+  [data-ir-tilt='depth'] > * {
+    translate: 0 0 var(--space-3);
+  }
+  [data-ir-tilt='depth'] > * + * {
+    translate: 0 0 var(--space-5);
+  }
+  [data-ir-tilt='depth'] > * + * + * {
+    translate: 0 0 var(--space-6);
+  }
+}
+
+/*
+ * The plate of slide-mark on segments takes the place of the chosen segment's own fill: every segment is clear over the
+ * track, and the plate under the chosen one is drawn as that segment was, with its inside edge (0217).
+ */
+[data-ir-mark].ir\:ir-segments {
+  background-color: var(--field-surface);
+  & label,
+  & label:has(input:checked),
+  & > * > button[aria-pressed='true'] {
+    background-color: transparent;
+    box-shadow: none;
+  }
+  &::after {
+    background: var(--chosen-surface, var(--pick-surface));
+    box-shadow: inset 0 0 0 calc(var(--tier-border-width) + 1px) var(--chosen-line, var(--pick-line));
+    border-radius: 0;
+  }
+}
+[data-ir-mark].ir\:ir-segments.ir\:ir-segments-raised {
+  background-color: var(--highlight-surface);
+  &::after {
+    background: var(--color-surface);
+    box-shadow: var(--shadow-low);
+    border-radius: var(--radius-control);
+  }
+}
+[data-ir-mark].ir\:ir-segments.ir\:ir-segments-surface::after {
+  background: var(--color-surface);
+}
+[data-ir-mark].ir\:ir-segments.ir\:ir-segments-surface label:has(input:checked) {
+  background-color: transparent;
+}
+
+/*
+ * Three lines that turn into a cross while their button says its box is open, or is pressed (0217). Each line lies across a
+ * layer the size of the symbol, so it only moves, turns and fades, and at once for a person who asked for less motion.
+ */
+[data-ir-burger] {
+  display: inline-block;
+  flex: none;
+  position: relative;
+  & > i {
+    position: absolute;
+    inset: 0;
+  }
+  & > i::before {
+    content: '';
+    position: absolute;
+    inset-inline: 10%;
+    top: calc(50% - var(--icon-line) / 2);
+    height: var(--icon-line);
+    border-radius: var(--icon-line);
+    background: currentColor;
+  }
+  & > i:first-child {
+    translate: 0 -28%;
+  }
+  & > i:last-child {
+    translate: 0 28%;
+  }
+}
+:is([aria-expanded='true'], [aria-pressed='true']) [data-ir-burger] > i:first-child {
+  translate: 0 0;
+  rotate: 45deg;
+}
+:is([aria-expanded='true'], [aria-pressed='true']) [data-ir-burger] > i:nth-child(2) {
+  opacity: 0;
+}
+:is([aria-expanded='true'], [aria-pressed='true']) [data-ir-burger] > i:last-child {
+  translate: 0 0;
+  rotate: -45deg;
+}
+@media (prefers-reduced-motion: no-preference) {
+  [data-ir-burger] > i {
+    transition:
+      translate var(--motion-quick) var(--motion-ease),
+      rotate var(--motion-quick) var(--motion-ease),
+      opacity var(--motion-quick) var(--motion-ease);
+  }
+}
+@media (forced-colors: active) {
+  [data-ir-burger] > i::before {
+    background: ButtonText;
+  }
+}
+
+/*
+ * A colour area and the stops of a gradient (0214). The colours drawn are the value's own, set by the block as custom
+ * properties. Black and white here are the two ends of a colour, not a look. Each handle is a tap target across.
+ */
+ir-colour-area {
+  --ir-checks: repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
+}
+[data-ir-area] {
+  position: relative;
+  display: block;
+  aspect-ratio: 3 / 2;
+  margin: calc(var(--tap-min) / 2);
+  border: var(--rule-width) solid var(--color-line-strong);
+  background: linear-gradient(to top, black, transparent), linear-gradient(to right, white, var(--ir-hue));
+  cursor: crosshair;
+  touch-action: none;
+  forced-color-adjust: none;
+}
+[data-ir-strip],
+[data-ir-track] {
+  position: relative;
+  display: block;
+  min-block-size: var(--tap-min);
+  margin-inline: calc(var(--tap-min) / 2);
+  border-radius: var(--radius-control);
+  cursor: pointer;
+  touch-action: none;
+  forced-color-adjust: none;
+}
+[data-ir-strip] > [role='slider'] {
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+}
+[data-ir-knob],
+[data-ir-track] > [data-ir-stop] {
+  position: absolute;
+  box-sizing: border-box;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  margin: calc(var(--tap-min) / -2);
+  border: 2px solid white;
+  border-radius: 50%;
+  box-shadow: 0 0 0 1px black;
+  background: var(--ir-colour);
+}
+[data-ir-strip] [data-ir-knob],
+[data-ir-track] > [data-ir-stop] {
+  inset-block-start: 50%;
+}
+/* The knob of a strip is drawn over its slider and lets the press through. */
+[data-ir-strip] [data-ir-knob] {
+  pointer-events: none;
+}
+/* The stop in hand is larger and has a second ring: not told by colour alone. */
+[data-ir-track] > [data-ir-stop][aria-current='true'] {
+  scale: 1.25;
+  box-shadow:
+    0 0 0 1px black,
+    0 0 0 3px var(--color-surface),
+    0 0 0 5px var(--color-text);
+}
+ir-colour-area [data-ir-chip] {
+  display: inline-block;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  border-radius: calc(var(--radius-control) * 99);
+  background: linear-gradient(var(--ir-colour), var(--ir-colour)), var(--ir-checks);
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+  forced-color-adjust: none;
+}
+[data-ir-chip] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  inline-size: var(--tap-min);
+  block-size: var(--tap-min);
+  border-radius: calc(var(--radius-control) * 99);
+  background: linear-gradient(var(--ir-colour), var(--ir-colour)), repeating-conic-gradient(var(--color-line) 0% 25%, var(--color-surface) 0% 50%) 0 0 / 0.5rem 0.5rem;
+  box-shadow: inset 0 0 0 var(--rule-width) var(--color-line-strong);
+  forced-color-adjust: none;
 }

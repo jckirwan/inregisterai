@@ -110,6 +110,19 @@ export function holdToTheCheck(out: string, starter: Starter, site: ReadonlySet<
       // A readability floor names a pair and the least contrast it may have.
       if (pair !== null && least > 0) {
         const [, text, on] = pair as unknown as [string, string, string];
+        // A watermark is drawn under the words, so it gives way before they do: a site's quiet words keep their colour, and
+        // its watermark is a fainter share of its text colour.
+        const share = on === '--watermark-ink' && !site.has(on) ? Number(/ (\d+)%, transparent\)$/.exec(value(on) ?? '')?.[1]) : 0;
+        const now = share - 1;
+        if (share > 0 && now >= 0) {
+          const ink = `color-mix(in srgb, var(--color-text) ${now}%, transparent)`;
+          const why = `${text} must read at ${least} to 1 over a watermark`;
+          moved.set(on, { setting: on, was: moved.get(on)?.was ?? '', now: ink, why, site: false });
+          // A setting at its default has no line in the brand yet.
+          brand = new RegExp(`^${on}:`, 'm').test(brand) ? set(brand, on, ink, why) : `${brand.replace(/\s*$/, '')}\n${on}: ${ink}; /* ${why} */\n`;
+          done = true;
+          break;
+        }
         // The page's own colour never gives way, since every other colour is read against it. Nor does a setting the brand
         // does not set itself: it follows others, and moves when they do.
         const sides = [text, on].filter(side => side !== '--color-surface' && Object.hasOwn(tokens, side));

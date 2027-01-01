@@ -1,7 +1,7 @@
 # 0165. The whole list of behaviours, and where each one lives
 
-**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md)
-**Waits for:** the maintainer's yes to the list, and to the 12 rows left out, above all rows 51 and 85, which the first notes meant to build.
+**Status:** Accepted, 2026-12-30, #489. Built for the web. Row 54 is changed by [0210](0210-text-code-marks-and-an-editor.md). Row 42 is changed by [0185](0185-resize-panes-and-table-columns.md). Row 86 is changed by [0179](0179-a-fuller-calendar-and-a-field-of-parts.md). Widened by [0176](0176-what-menus-toolbars-and-floating-panels-take.md) and [0177](0177-an-overlay-may-open-by-itself.md). Rows 51 and 52 are changed by [0171](0171-a-field-may-shape-what-is-typed.md). Changed in part by [0193](0193-text-areas-codes-and-helpers-in-fields.md) and by [0199](0199-what-opens-floats-and-stays-on-the-screen.md) and by [0209](0209-slides-pictures-frames-and-files.md) and by [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md) and by [0201](0201-motion-focus-timing-and-showing-parts.md) and by [0200](0200-windows-that-leave-the-page-usable.md) and by [0208](0208-rows-parts-joined-and-scrolling-to-a-place.md) and by [0197](0197-lists-say-more-and-take-more-keys.md) and by [0210](0210-text-code-marks-and-an-editor.md).
+**Waits for:** the maintainer's yes to the list, and to the 11 rows left out, above all rows 51 and 85, which the first notes meant to build.
 **Box:** Components: behaviours and the behaviour registry. Completes [0053](0053-only-atoms-are-coded-behaviours-and-live-compositions.md)
 
 ## Context
@@ -12,9 +12,9 @@
 
 - **The list is here, whole.** Each row has one outcome:
   - **Built before** (33): a behaviour, or the page drawer, did it before this record.
-  - **Built here** (24): it was missing, and is built with this record.
+  - **Built here** (37): it was missing, and is built with this record.
   - **Done elsewhere** (21): an atom, the browser, the page drawer or state does it, so a behaviour would be a second way.
-  - **Left out** (12): not built on purpose, with the reason and what to use.
+  - **Left out** (11): not built on purpose, with the reason and what to use.
 - **No behaviour is code without a user.** Each one built here comes with a recipe that uses it.
 - **Each has a way that is not a gesture.** What a drag, a swipe or a held finger does, a button or a key does too (WCAG 2.5.1, 2.5.7).
 - **A test holds the list** (`tools/records/behaviours.test.ts`). A behaviour in the product's base with no row here fails, and so does a row that names a behaviour, an atom or a recipe that is not there.
@@ -77,7 +77,7 @@
 | 51 | Tidy an amount as the person leaves the field | Left out | A field sends what was typed, so nothing changes behind the person's back. The atom `amount` shows the tidy form beside it |
 | 52 | Put marks in while a person types | Left out | It moves the cursor and breaks paste. Say the format in a hint |
 | 53 | One box for each digit of a code | Done elsewhere | `boxes` on the atom `text-field`, which stays one field |
-| 54 | Edit rich text | Left out | A product of its own. A site may bring an editor as its own atom |
+| 54 | Edit rich text | Built here | Atom `rich-text-editor` with behaviour `format-text`, in the recipe `rich-editor` ([0210](0210-text-code-marks-and-an-editor.md)) |
 | 55 | Say what is wrong with one field | Done elsewhere | State: the constraints of [0105](0105-rules-on-a-field-are-settings-the-browser-checks.md), shown by the atom `field-error` |
 | 56 | List what is wrong after a form is refused | Built here | Behaviour `gather-errors`, in the recipe `checked-form` |
 | 57 | A rule across two fields | Done elsewhere | State: the constraints of [0125](0125-constraints-are-named-rules-held-by-state-and-their-words-are-content.md), such as `matches` |
@@ -99,7 +99,7 @@
 | 73 | Say a message aloud | Built before | Behaviour `live-region`, and the atom `announce` |
 | 74 | A message that goes by itself | Built before | Behaviour `timed-dismiss` |
 | 75 | Slides that change by themselves | Built before | Behaviour `slides`, only once a person presses play. Slides that start alone are left out |
-| 76 | Text that scrolls by itself | Left out | Many people cannot read it, and it must have a stop button (WCAG 2.2.2). Use plain text |
+| 76 | Text that scrolls by itself | Left out | Many people cannot read it, and it must have a stop button (WCAG 2.2.2). Use plain text. Changed by [0209](0209-slides-pictures-frames-and-files.md): row 92 moves only after a press, and pauses |
 | 77 | Play, pause and captions | Done elsewhere | The browser, through the atom `video` and the atom `audio` |
 | 78 | Full screen | Built here | Behaviour `full-screen`, in the recipe `stage` |
 | 79 | Load a picture only when it is near | Done elsewhere | The browser, through the atom `image` |
@@ -114,6 +114,18 @@
 | 88 | Take focus along to a new page | Built before | The page drawer ([0156](0156-when-a-step-acts-copy-share-and-focus-after-a-move.md)) |
 | 89 | Move through a set of tools as one Tab stop | Built here | Behaviour `toolbar-role`, in the recipe `toolbar` |
 | 90 | See a window nobody pressed for, once | Built here | Behaviour `open-by-itself`, in the recipe `popup-offer` |
+| 91 | Scroll a strip by a press or a drag, resting on a block | Built here | Behaviour `scroll-strip`, in the recipe `media-strip` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 92 | Move content by itself, with a pause | Built here | Behaviour `marquee`, in the recipe `marquee-row` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 93 | Uncover one picture over another | Built here | Behaviour `reveal`, in the recipe `compare-picture` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 94 | Save a file the browser makes | Built here | Behaviour `save-file`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 95 | Print one part | Built here | Behaviour `print-part`, in the recipe `part-export` ([0209](0209-slides-pictures-frames-and-files.md)) |
+| 96 | Leave focus in a field as a button beside it is pressed | Built here | Behaviour `hold-focus`, in the recipe `show-password` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 97 | End a button's passing state | Built here | Behaviour `revert-after`, in the recipe `copy-button` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 98 | Move a value on while work goes on | Built here | Behaviour `advance-value`, in the recipe `load-bar` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 99 | Tell the page as a part comes and goes | Built here | Behaviour `tell-arrival`, in the recipe `load-bar` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 100 | Slide one mark to the chosen item | Built here | Behaviour `slide-mark`, in the recipe `sliding-toggles` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 101 | Make panels look like one that moves | Built here | Behaviour `share-box`, in the recipe `shared-panels` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
+| 102 | Turn a part toward the pointer | Built here | Behaviour `tilt`, in the recipe `tilt-card` ([0201](0201-motion-focus-timing-and-showing-parts.md)) |
 
 ## Behaviours beyond the list
 
@@ -128,11 +140,27 @@ These came with a composition that needed them. Most say what a part is, for a s
 | Behaviour `menubar-role` | A row is a bar of menus |
 | Behaviour `scroll-to-top` | A button goes back to the top of the page |
 | Behaviour `within-count` | A page past the end of a list goes back to the last one |
+| Behaviour `watch-value` | A composition sets its own value from one the page hands it, or once it wakes in the browser |
+| Behaviour `colour-scheme` | The page is held to light or dark by a choice kept on the device |
+| Behaviour `reading-direction` | One part is read left to right or right to left |
+| Behaviour `focus-place` | Focus can rest on a part, and keys can move it there |
 | Behaviour `one-track` | Several sliders share one track, filled between ([0174](0174-controls-do-form-duties-share-a-track-and-take-a-size.md)) |
 | Behaviour `join-form` | Controls elsewhere on the page belong to a form |
 | Behaviour `send-when-full` | A form is sent when a code is complete |
 | Behaviour `list-files` | Says which files a field holds, so a page can list them ([0186](0186-tables-disclosures-and-file-lists.md)) |
 | Behaviour `unpick-file` | A button takes one chosen file out ([0186](0186-tables-disclosures-and-file-lists.md)) |
+| Behaviour `check-on-leave` | Says what is wrong with a field as it is left ([0193](0193-text-areas-codes-and-helpers-in-fields.md)) |
+| Behaviour `send-on-enter` | Enter in a field of several lines sends its form ([0193](0193-text-areas-codes-and-helpers-in-fields.md)) |
+| Behaviour `field-helper` | A button that helps a field, out of the Tab order, that may repeat while held ([0193](0193-text-areas-codes-and-helpers-in-fields.md)) |
+| Behaviour `mentions` | A sign typed in a field offers names beside the caret ([0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md)) |
+| Behaviour `dictate` | A button writes what a person says into a field ([0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md)) |
+| Behaviour `move-panel` | A button moves a panel anywhere over the page, by drag, keys or a press ([0200](0200-windows-that-leave-the-page-usable.md)) |
+| Behaviour `scroll-to` | A part or an item is brought into view when the page names it, in the recipe `jump-to-part` ([0208](0208-rows-parts-joined-and-scrolling-to-a-place.md)) |
+| Behaviour `watch-in-view` | The page is told a part came into view, in the recipe `load-at-end` ([0208](0208-rows-parts-joined-and-scrolling-to-a-place.md)) |
+| Behaviour `watch-width` | The page is told whether the screen is narrow, in the recipe `narrow-watch` ([0208](0208-rows-parts-joined-and-scrolling-to-a-place.md)) |
+| Behaviour `grid-list` | Rows with their own controls are one stop for Tab, and a row says whether it is selected ([0197](0197-lists-say-more-and-take-more-keys.md)) |
+| Behaviour `unfold-cut` | A button unfolds cut words or content, and is drawn only when something is cut ([0210](0210-text-code-marks-and-an-editor.md)) |
+| Behaviour `tell-pointed` | A note for the choice pointed at or in focus, in the recipe `noted-stars` ([0214](0214-fields-and-choices-second-round.md)) |
 
 ## Consequences
 

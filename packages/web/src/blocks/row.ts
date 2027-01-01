@@ -1,8 +1,10 @@
+import { holdBox } from './inline.ts';
 import { IrBlock, reflect } from './base.ts';
+import { drawBetween, LINES_BETWEEN } from './between.ts';
 import { placeByScreen } from './place.ts';
 
 const SPREADS = ['start', 'center', 'end', 'apart', 'around', 'evenly'] as const;
-const GROWS = ['none', 'first', 'second', 'third', 'last', 'ends'] as const;
+const GROWS = ['none', 'first', 'second', 'third', 'last', 'ends', 'all'] as const;
 const PUSHES = ['none', 'last-end'] as const;
 const ALIGNS = ['start', 'center', 'end', 'baseline', 'stretch'] as const;
 
@@ -25,6 +27,8 @@ const GROW_CLASSES: Readonly<Record<(typeof GROWS)[number], { readonly grow: str
   last: { grow: 'ir:*:last:grow', align: 'ir:items-center' },
   // The first and the last share the room, as two lines either side of a few words.
   ends: { grow: 'ir:*:first:grow ir:*:last:grow', align: 'ir:items-center' },
+  // Each takes its own width and an equal share of the room left over (0208).
+  all: { grow: 'ir:*:grow', align: 'ir:items-center' },
 };
 
 const ALIGN_CLASSES: Readonly<Record<(typeof ALIGNS)[number], string>> = {
@@ -42,7 +46,7 @@ const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start:
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar', 'joined'] as const;
 
 /** The looks that draw a set of tabs. */
 const TABBED: readonly string[] = ['tabs', 'pills', 'track', 'cards', 'outline'];
@@ -70,6 +74,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   cards: '',
   outline: '',
   bar: BAR,
+  joined: '',
 };
 
 /**
@@ -83,7 +88,7 @@ const TAB =
 
 /** Tabs: one row on a thin rule, the chosen one with a bar in the action colour over the rule. */
 const TABS_UNDERLINE =
-  "ir:border-b-(length:--rule-width) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
+  "ir:border-b-(length:--tab-rail-width,var(--rule-width)) ir:border-solid ir:border-ir-line ir:[&_button]:rounded-none ir:[&_button[aria-selected=true]]:after:pointer-events-none ir:[&_button[aria-selected=true]]:after:absolute ir:[&_button[aria-selected=true]]:after:inset-x-0 ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset) ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))] ir:[&_button[aria-selected=true]]:after:bg-ir-action ir:[&_button[aria-selected=true]]:after:content-['']";
 
 /** Pills: no rule. Each tab is a rounded shape in the control radius, the chosen one filled with the highlight surface. */
 const TABS_PILL = 'ir:[&_button]:rounded-ir-control ir:[--ir-tab-fill:var(--highlight-surface)]';
@@ -122,6 +127,13 @@ const OVERFLOW_CLASSES: Readonly<Record<(typeof OVERFLOWS)[number], string>> = {
  */
 const SEGMENTS = 'ir:min-w-0 ir:max-w-full ir:ir-segments ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!';
 
+/** A short line between two items of a row, about as tall as the words beside it. It never grows with them. */
+const BETWEEN: Readonly<Record<(typeof LINES_BETWEEN)[number], string>> = {
+  solid: 'ir:ir-between-down',
+  dashed: 'ir:ir-between-down ir:border-dashed!',
+  dotted: 'ir:ir-between-down ir:border-dotted!',
+};
+
 const NARROWS = ['stack', 'wrap', 'keep'] as const;
 
 // What a narrow row does: give every item its own line, or let short items such as links share lines.
@@ -159,7 +171,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised'] as const;
+  static readonly observedAttributes = ['react', 'spread', 'align', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
 
   declare spread: string;
   declare align: string;
@@ -199,9 +211,35 @@ export class IrRow extends IrBlock {
     });
   }
 
+  #waited = false;
+
+  /** A group that is off is dressed again once the blocks in it are drawn, so each of their controls says it is off. */
+  #reachIn(): void {
+    if (this.#waited || !this.flag('disabled')) return;
+    this.#waited = true;
+    queueMicrotask(() => this.redraw());
+  }
+
   protected override update(): void {
+    // A focus ring round the whole box while something in it has focus, as on a card.
+    this.classList.toggle('ir:ir-card-ring', this.getAttribute('react') === 'ring');
+    this.#draw();
+    holdBox(this, this.space(['boxwidth']), this.space(['boxheight']));
+  }
+
+  #draw(): void {
+    this.#reachIn();
     this.#again();
-    this.watchChildren(() => this.#again());
+    const dividers = (): void => {
+      const look = this.getAttribute('look') ?? '';
+      const line = look === '' || look === 'none' || look === 'joined' ? this.choice('dividers', ['', ...LINES_BETWEEN] as const, '') : '';
+      drawBetween(this, line, line === '' ? '' : BETWEEN[line]);
+    };
+    dividers();
+    this.watchChildren(() => {
+      dividers();
+      this.#again();
+    });
     const spread = placeByScreen(this, 'spread', SPREADS, { justify: JUSTIFY_VALUES });
     const grow = this.choice('grow', GROWS, 'none');
     const align = placeByScreen(this, 'align', ALIGNS, { items: ITEMS_VALUES });
@@ -214,15 +252,25 @@ export class IrRow extends IrBlock {
     const growing = grow === 'first' && narrow === 'keep' ? { ...GROW_CLASSES.first, grow: 'ir:*:first:grow' } : GROW_CLASSES[grow];
     const look = this.choice('look', LOOKS, 'none');
     if (look === 'segments') {
-      this.paint(`${SEGMENTS} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
+      const chosen = this.scaleStep('chosentone', '');
+      this.paint(`${SEGMENTS} ${chosen === '' ? '' : `ir-ticktone-${chosen} ir:ir-chosen-toned`} ${this.getAttribute('markerfill') === 'surface' ? 'ir:ir-segments-surface' : ''} ${this.flag('raised') ? 'ir:ir-segments-raised' : ''} ${this.flag('upright') ? 'ir:ir-segments-upright' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
     if (TABBED.includes(look)) {
       // Numbered tabs show 01, 02, 03 before their words, drawn by the stylesheet, so the row holds no words of its own.
       const numbered = this.flag('numbers');
+      // The bar in a tone: the class points the action colour at it, for the bar and nothing else that reads words.
+      const bar = this.scaleStep('bartone', '');
+      const side = this.getAttribute('barside');
+      const barred = `${bar === '' ? '' : `ir-ticktone-${bar}`} ${side === 'start' ? 'ir:ir-tabs-bar-start!' : side === 'end' ? 'ir:ir-tabs-bar-end!' : ''} ${this.hasAttribute('spread') ? `${SPREAD_CLASSES[spread.first ?? 'start']} ${spread.classes}` : ''}`;
       this.paint(
-        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
+        `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${barred} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
       );
+      return;
+    }
+    // Joined parts share their edges: one line, no room between, and square corners where two meet (0208).
+    if (look === 'joined') {
+      this.paint(`${this.flag('upright') ? 'ir:w-fit ir:max-w-full ir:ir-joined-upright' : `${this.flag('fit') ? 'ir:w-fit ir:max-w-full' : 'ir:w-full ir:max-w-full'} ir:ir-joined`} ${spread.first === undefined ? '' : SPREAD_CLASSES[spread.first]} ${spread.classes} ${grow === 'none' ? '' : growing.grow} ${this.space(['padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend'])} ${this.flag('equal') ? 'ir:ir-equal!' : ''}`);
       return;
     }
     // A row that fits what it holds is no size container: one as wide as its content would measure nothing.

@@ -102,7 +102,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        group: [live-a, live-b, live-c, checks, axe, part, states-ab, states-c, small]
+        group: [live-a1, live-a2, live-b1, live-b2, live-c1, live-c2, checks, axe, part, states-ab, states-c, small]
     steps:
       - name: Check out the code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1

@@ -1,7 +1,7 @@
 {
   "name": "grid-cells",
   "kind": "behaviour",
-  "purpose": "Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. It says which column the rows are sorted by, and which way, on that column's header.",
+  "purpose": "Makes a table a grid a person moves round cell by cell, as a data grid is. The table is one stop for the Tab key. Where its rows have a depth, from the table's levels, it is a tree grid, and each row says its level and whether it is open. The arrow keys move to the cell beside, Home and End to the first and last cell of the row, and Control with Home or End to the first and last cell of the grid. Left and Right turn round in a language read right to left. A cell that holds a control, such as a header's sort button or a row's box to tick, hands focus to that control. A second control in a column head that opens something or has reveal, such as a column menu, is no Tab stop of its own: Control with Enter on the head presses it. It says which column the rows are sorted by, and which way, on that column's header.",
   "aliases": ["data-grid-keys", "grid-navigation", "cell-focus"],
   "targets": { "web": "../../packages/web/src/behaviours/grid-cells.ts" },
   "attachesTo": ["table"],
@@ -15,9 +15,25 @@
       "enum": ["ascending", "descending", "none"],
       "description": "Which way the sorted column runs. Left out, none."
     },
+    "startrow": {
+      "type": "number",
+      "description": "The row, counted from 1 with the header row first, whose cell holds the Tab stop until a person moves, such as 2 to start on the first row of days. Left out, the first."
+    },
+    "startcolumn": {
+      "type": "number",
+      "description": "The place in that row, counted from 1, of the cell that holds the stop at first. Left out, the first."
+    },
     "sortable": {
       "type": "boolean",
       "description": "Whether the columns can be sorted, so every header that is not the sorted one says none. Left out, they cannot, and only the sorted one says its way."
+    },
+    "rows": {
+      "type": "boolean",
+      "description": "Whether a whole body row takes focus. Up and Down go between rows, Right goes into the row's cells and Left from the first comes back, Space ticks the row's box and Enter presses its link or button. In a tree, Right opens a closed row, Left closes an open one or goes to the row above it in the tree."
+    },
+    "typeahead": {
+      "type": "boolean",
+      "description": "Whether typing goes to the next row whose row header, or first cell with words, starts with what was typed."
     }
   },
   "raises": { "move": { "row": "number", "column": "number" } },
@@ -25,7 +41,7 @@
   "focus": "To the cell, or the control in it, the arrow key, Home or End points at.",
   "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End"],
   "wcag": [
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every cell, and every control in one, is reached with the arrow keys, Home and End." },
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every cell, and the control in it, is reached with the arrow keys, Home and End, and a column head's second control with Control and Enter." },
     { "criterion": "2.4.3", "name": "Focus Order", "how": "The grid is one stop in the Tab key's path, so a person passes it with one press." },
     { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The table says it is a grid, each cell what it is, and the sorted column's header which way it runs." }
   ]

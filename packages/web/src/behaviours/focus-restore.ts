@@ -1,7 +1,7 @@
 import { holdsFocus, rootOf } from '../blocks/root.ts';
 import { deepFocus, moveFocus } from '../quiet-focus.ts';
 import { atSpot, heldBefore, spotOf, type Spot } from '../render/keep-focus.ts';
-import { partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
+import { markedFirst, partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
 
 /**
  * `focus-restore`: notes the control that had focus when `active` turns true, and puts focus back there when it turns
@@ -10,6 +10,9 @@ import { partAt, tabbable, truth, type Behaviour } from './behaviour.ts';
  * to the part `to` points at (the one stop of a grid or list in it, such as the picked day of a calendar, else the part's own
  * control, else the first thing to press), else to the atom's control
  * when it can take focus (a panel that is a dialog), else to the first thing inside to press.
+ *
+ * With `back`, focus goes to that part instead of to the control that had it. A node in the atom marked `focusfirst` is where
+ * `into` goes when no `to` is given. A press that closes the atom moves focus itself once it ends, so focus is put back after.
  *
  * The atom may leave the page while it is active, as a card shown by `when` does: focus that was in it goes back then. A
  * control that was hidden while the atom was active, and drawn again, is known by its place.
@@ -31,8 +34,33 @@ export const behaviour: Behaviour = {
       const [to] = event.composedPath();
       inside = event.composedPath().includes(element);
       if (to instanceof HTMLElement && !inside) lastOutside = to;
+      // A box a resting pointer opened noted nothing: it goes back to where focus came into it from.
+      const from = event.relatedTarget;
+      if (active && inside && back === null && from instanceof HTMLElement && !element.contains(from)) {
+        back = from;
+        spot = spotOf(from);
+      }
     };
     doc.addEventListener('focusin', onFocusIn, true);
+    /** Whether a mouse, pen or finger is down: the browser moves focus as the press goes on, after what closed on it has closed. */
+    let pressing = false;
+    const view = doc.defaultView;
+    const onDown = (): void => void (pressing = true);
+    const onUp = (): void => void (pressing = false);
+    view?.addEventListener('pointerdown', onDown, true);
+    view?.addEventListener('pointerup', onUp, true);
+    view?.addEventListener('pointercancel', onUp, true);
+    view?.addEventListener('keydown', onUp, true);
+    const afterPress = (run: () => void): void => {
+      if (!pressing || view === null) return run();
+      const done = (): void => {
+        view.removeEventListener('pointerup', done, true);
+        view.removeEventListener('pointercancel', done, true);
+        setTimeout(run, 0);
+      };
+      view.addEventListener('pointerup', done, true);
+      view.addEventListener('pointercancel', done, true);
+    };
     /** The atom's own part, once it is in one: the document is not told of focus that moves inside a part. */
     let part: ShadowRoot | undefined;
     const lost = (): boolean => {
@@ -58,8 +86,10 @@ export const behaviour: Behaviour = {
           const before = heldBefore.get(doc);
           const hidden = before instanceof HTMLElement && !before.isConnected ? before : null;
           back = focused instanceof HTMLElement && focused !== doc.body && !holdsFocus(element) ? focused : (hidden ?? lastOutside);
+          const rested = element.hasAttribute('data-ir-rested');
+          if (rested) back = null;
           spot = back === null ? undefined : spotOf(back);
-          if (truth(reads['into'])) {
+          if (truth(reads['into']) && !rested) {
             // Once every behaviour on the atom has run, so the atom is shown and placed before focus goes in.
             queueMicrotask(() => {
               if (element.hidden || holdsFocus(element)) return;
@@ -68,6 +98,8 @@ export const behaviour: Behaviour = {
               // A grid or a list that holds one stop for the Tab key keeps it on what a person came for, such as the picked day.
               // Else a part that is an atom is aimed at its own control, such as a field's input, not a button placed beside it.
               const own = aim === null ? undefined : context.controlOf(aim);
+              const marked = aim === null ? markedFirst(element) : undefined;
+              if (marked !== undefined) return moveFocus(marked);
               const first = stops.find(one => one.getAttribute('tabindex') === '0') ?? stops.find(one => one === own) ?? stops[0];
               if (first !== undefined) return moveFocus(first);
               const control = context.control();
@@ -77,16 +109,19 @@ export const behaviour: Behaviour = {
           }
         }
         if (!now && active) {
-          const to = back;
-          const was = spot;
+          const chosen = partAt(element, reads['back']);
+          const to = chosen === null ? back : (tabbable(chosen)[0] ?? context.controlOf(chosen));
+          const was = chosen === null ? spot : undefined;
           back = null;
           // After every behaviour on the atom has run, and after a modal window has closed, so focus can leave it.
-          queueMicrotask(() => {
-            // A person who has already moved on, past the atom, keeps their place.
-            if (!lost() && deepFocus(doc) !== to) return;
-            const aim = found(to, was);
-            if (aim !== undefined) moveFocus(aim);
-          });
+          queueMicrotask(() =>
+            afterPress(() => {
+              // A person who has already moved on, past the atom, keeps their place.
+              if (!lost() && deepFocus(doc) !== to && !(chosen !== null && deepFocus(doc) === back)) return;
+              const aim = found(to, was);
+              if (aim !== undefined) moveFocus(aim);
+            }),
+          );
         }
         active = now;
       },
@@ -98,6 +133,10 @@ export const behaviour: Behaviour = {
       },
       detach() {
         doc.removeEventListener('focusin', onFocusIn, true);
+        view?.removeEventListener('pointerdown', onDown, true);
+        view?.removeEventListener('pointerup', onUp, true);
+        view?.removeEventListener('pointercancel', onUp, true);
+        view?.removeEventListener('keydown', onUp, true);
         part?.removeEventListener('focusin', onFocusIn as EventListener, true);
       },
     };

@@ -1,0 +1,27 @@
+{
+  "name": "save-file",
+  "kind": "behaviour",
+  "purpose": "A press on the button saves a file the browser makes: words as a text file, rows as CSV, data as JSON, or the drawing in a part, such as a chart, as a picture. It raises saved once the file is handed to the browser and failed when there is nothing to save, so the page can say which in a live region. For a file that is already on the site, use a link with download.",
+  "aliases": ["export", "download-text", "export-csv", "save-as-picture"],
+  "targets": { "web": "../../packages/web/src/behaviours/save-file.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "kind": { "type": "string", "enum": ["text", "csv", "json", "picture"], "required": true, "description": "What file is made. A picture is the largest drawing in the part, saved as SVG, or its canvas saved as PNG. Words of the page drawn beside a drawing are not in it." },
+    "name": { "type": "string", "description": "The file's name, without its ending. Left out, download." },
+    "text": { "type": "string", "description": "The words, for text, or for JSON with no rows." },
+    "rows": { "type": "list", "description": "The rows, for CSV and JSON." },
+    "columns": { "type": "list", "description": "With CSV, the fields of a row to write, in order. Left out, those of the first row." },
+    "headings": { "type": "list", "description": "With CSV, the words at the head of each column, in the same order. Left out, the fields' names." },
+    "part": { "type": "handle", "description": "With picture, the part whose drawing is saved, as @handle.name." }
+  },
+  "raises": { "saved": {}, "failed": {} },
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space press it." },
+    {
+      "criterion": "4.1.3",
+      "name": "Status Messages",
+      "how": "It moves no focus and says whether it worked, by saved and failed.",
+      "alternative": "Words in a live-region that say the file was saved, or that it was not."
+    }
+  ]
+}

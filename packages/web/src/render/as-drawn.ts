@@ -96,7 +96,7 @@ export function tookPlace(element: HTMLElement): void {
 
 /** The product's behaviours that write on their own atom and on named parts alone. Any other, a company's own too, may write on what is inside its atom. */
 const ALONE: ReadonlySet<string> = new Set(
-  'anchor-position copy-text count-left dialog-role disclose dismiss drop-files edit-keys focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
+  'anchor-position check-on-leave copy-text count-left dialog-role disclose dismiss drop-files edit-keys field-helper focus-restore fold-when-narrow full-screen gather-errors hold-page hold-place hold-together hold-unsaved hover-tip keep-apart keep-awake live-region live-value mark-busy open-at-last open-context resize-parts scroll-to-top send-on-enter share-link shortcut skip-offscreen swipe-dismiss time-left timed-dismiss trap-focus within-count'.split(' '),
 );
 
 /** Notes an atom taken over, with the behaviours on it, and draws what its slots hold. */
@@ -124,19 +124,25 @@ export function tookAtom<T>(element: HTMLElement, given: (name: string) => boole
  * An atom not here writes none.
  */
 const WRITES: Readonly<Record<string, readonly string[]>> = {
-  'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end'],
+  'ir-bar': ['style:margin-inline-start', 'style:margin-inline-end', 'style:inset-block-start', 'style:inset-block-end', 'style:inset-inline-start', 'style:inset-inline-end'],
   'ir-container': ['style:inline-size'],
-  'ir-image': ['style:inline-size'],
-  'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate'],
+  'ir-image': ['style:inline-size', 'style:max-inline-size'],
+  'ir-embed': ['style:inline-size', 'style:max-inline-size'],
+  'ir-placeholder': ['style:inline-size', 'style:max-inline-size'],
+  'ir-stack': ['style:top', 'style:bottom', 'style:inset-inline-start', 'style:inset-inline-end', 'style:margin-inline-start', 'style:margin-inline-end', 'style:translate', 'style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size', 'tabindex'],
+  'ir-row': ['style:inline-size', 'style:max-inline-size', 'style:block-size', 'style:min-block-size'],
   'ir-brand-section': ['data-brand'],
   'ir-card': ['role', 'aria-label', 'aria-labelledby', 'style:inline-size', 'style:min-block-size', 'style:max-inline-size'],
   'ir-columns': ['style:grid-template-columns'],
   'ir-disclosure': ['open'],
-  'ir-list': ['role', 'aria-labelledby'],
+  'ir-list': ['role', 'aria-labelledby', 'style:counter-reset'],
+  'ir-meter': ['style:inline-size'],
+  'ir-progress': ['style:inline-size'],
   'ir-masonry': ['style:grid-template-columns', 'style:grid-auto-rows', 'style:row-gap'],
   'ir-option': ['hidden'],
-  'ir-option-group': ['role', 'aria-label'],
-  'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:block-size'],
+  'ir-option-group': ['role', 'aria-label', 'hidden'],
+  'ir-qr-code': ['style:inline-size', 'style:max-inline-size'],
+  'ir-scroll-box': ['role', 'aria-label', 'tabindex', 'style:inline-size', 'style:max-inline-size', 'style:block-size'],
   'ir-spacer': ['aria-hidden'],
   'ir-text-field': ['value'],
   'ir-toggle-button': ['pressed'],
@@ -149,19 +155,20 @@ const WRITES: Readonly<Record<string, readonly string[]>> = {
  */
 const INSIDE: Readonly<Record<string, readonly { readonly at?: string; readonly names: Readonly<Record<string, readonly string[] | true>> }[]>> = {
   'ir-badge': [{ names: {} }],
-  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], value: ['value'], name: ['submits'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled', 'waiting'], 'aria-busy': ['waiting'] } }],
+  'ir-button': [{ names: { type: true, id: ['field'], 'aria-label': true, 'aria-labelledby': ['field'], 'aria-describedby': ['field'], value: ['value'], name: ['submits'], 'aria-invalid': ['field'], 'aria-disabled': ['disabled', 'waiting'], 'aria-busy': ['waiting'], 'aria-controls': ['controls'] } }],
   'ir-disclosure': [{ names: { name: true, open: true } }],
   'ir-field-group': [{ names: { id: ['field'], 'aria-describedby': ['field'] } }],
   'ir-figure': [{ names: {} }],
-  'ir-form': [{ names: { id: ['name'] } }],
+  'ir-form': [{ names: { id: ['name'], 'aria-label': ['label'] } }],
   'ir-icon': [{ names: { role: true, 'aria-label': true } }],
-  'ir-link': [{ names: { href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'] } }],
+  'ir-link': [{ names: { role: ['disabled'], tabindex: ['disabled'], href: true, target: true, rel: true, 'aria-current': true, 'aria-label': ['spokenlabel', 'description'] } }],
   'ir-overlay': [
     { names: { open: true, tabindex: true, 'aria-label': true, 'aria-labelledby': ['labelledby'], 'aria-describedby': ['describedby'], role: true } },
     { at: ':scope > dialog > [data-ir-part="top"]', names: { hidden: true } },
     { at: ':scope > dialog > [data-ir-part="body"]', names: { role: true, tabindex: true, 'aria-label': true, 'aria-labelledby': true } },
     { at: ':scope > dialog > [data-ir-part="footer"]', names: {} },
   ],
+  'ir-tag': [{ names: {} }],
   'ir-text': [{ names: { 'aria-hidden': true } }],
   'ir-toggle-button': [{ names: { type: true, 'aria-pressed': true, 'aria-disabled': ['disabled'], 'aria-label': ['spokenlabel', 'description'] } }],
 };
@@ -174,6 +181,9 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
     const box = atom.querySelector(':scope > div > table')?.parentElement;
     for (const one of box?.querySelectorAll(':scope > table[role],:scope > table > * > tr > [role],:scope > table > * > tr > [tabindex],:scope > table > tbody > tr > [aria-sort]') ?? []) for (const name of ['role', 'tabindex', ...(one.closest('thead') === null ? ['aria-sort'] : [])]) one.removeAttribute(name);
   }
+  // The size a person's choice gave a window is written again by what sizes it, after this.
+  const sized = atom.localName === 'ir-overlay' ? (atom.firstElementChild as HTMLElement | null)?.style : undefined;
+  if (sized !== undefined && sized.length > 0) for (const name of ['height', 'max-height', 'width', 'max-width']) sized.removeProperty(name);
   for (const { at, names } of INSIDE[atom.localName] ?? []) {
     const element = at === undefined ? atom.firstElementChild : atom.querySelector(at);
     if (element === null) continue;
@@ -197,6 +207,8 @@ function clearInside(page: Taken, atom: HTMLElement, behaves: boolean): void {
 const WRITES_ON_HELD: Readonly<Record<string, readonly string[]>> = {
   'ir-layer': ['class'],
   'ir-list': ['role'],
+  'ir-meter': ['style:inline-size'],
+  'ir-progress': ['style:inline-size'],
   'ir-masonry': ['style:grid-column-start', 'style:grid-column-end', 'style:grid-row-start', 'style:grid-row-end'],
   'ir-schedule': ['style:display'],
   'ir-term-list': ['role', 'style:order'],
@@ -223,14 +235,14 @@ const OWN_PARTS = '[data-ir-wrap],[data-ir-separator]';
 const OPEN: ReadonlySet<string> = new Set('bar brand-section card columns container layer list masonry option-group ratio-box row scroll-box stack term-list'.split(' ').map(name => `ir-${name}`));
 const WRAP = ':scope > [data-ir-wrap]';
 const HOLDERS: Readonly<Record<string, readonly { readonly at?: string; readonly own?: string }[]>> = {
-  'ir-disclosure': [{ own: 'details,div' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }, { at: ':scope > div', own: 'h2,h3,h4,div' }, { at: ':scope > div > div' }],
+  'ir-disclosure': [{ own: 'details,div' }, { at: ':scope > details', own: 'summary,div' }, { at: ':scope > details > div' }, { at: ':scope > div', own: 'h2,h3,h4,div,span[hidden][id^="ir-disclosure-why-"]' }, { at: ':scope > div > div' }],
   'ir-field-group': [{}, { at: WRAP, own: 'legend' }],
   'ir-figure': [{}, { at: WRAP, own: 'figcaption' }],
   'ir-form': [{}, { at: WRAP }],
   'ir-option': [{ own: 'span' }],
   'ir-overlay': [{}, { at: ':scope > dialog', own: '[data-ir-part]' }, { at: ':scope > dialog > [data-ir-part]' }],
   'ir-region': [{}, { at: WRAP }],
-  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box]' }],
+  'ir-select': [{ own: 'select,label,[data-ir-icon],[data-ir-mid],[data-ir-field-box],span[data-ir-description]' }],
   'ir-spacer': [{}],
   'ir-suggestions': [{ own: 'datalist' }],
   'ir-table': [{ own: 'div' }, { at: ':scope > div', own: 'table' }, { at: ':scope > div > table > * > tr > *' }],
@@ -250,8 +262,13 @@ function childrenAt(element: Element, path: string): Element[] {
 
 const isElement = (node: Node): node is HTMLElement => node.nodeType === 1;
 
+/** The marks that tell one part of an atom's own from another of the same kind, such as a row's words and its hint. */
+const PART_MARKS = ['data-ir-hint', 'data-ir-lead', 'data-ir-icon'];
+/** An option tells these apart, and takes out any of them that is not its own. Elsewhere only an icon is a part of its own kind. */
+const marksIn = (holder: ParentNode): readonly string[] => (holder instanceof Element && holder.localName === 'ir-option' ? PART_MARKS : ['data-ir-icon']);
+
 /** What an atom has one of in one place: its element, by its name and by the mark that says which one it is. */
-const whichOf = (element: Element): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${element.hasAttribute('data-ir-icon') ? 'icon' : ''}`);
+const whichOf = (element: Element, holder: ParentNode): string => (element.hasAttribute('data-ir-wrap') ? 'wrap' : `${element.localName} ${element.getAttribute('data-ir-part') ?? ''} ${marksIn(holder).find(mark => element.hasAttribute(mark)) ?? ''}`);
 
 /** Takes out of `holder` each element, and each run of words, that is not the drawer's and not the atom's own. */
 function clear(page: Taken, holder: ParentNode, own?: string): void {
@@ -267,11 +284,16 @@ function clear(page: Taken, holder: ParentNode, own?: string): void {
     }
     // Why it is off stands in the atom itself while it is, and what it is built on does too.
     const inAtom = holder instanceof Element && holder.localName.startsWith('ir-');
-    if (inAtom && at.hasAttribute('data-ir-reason') && holder.hasAttribute('reason') && (holder.getAttribute('disabled') ?? 'false') !== 'false') continue;
-    if (((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own))) {
-      const which = whichOf(at);
+    if (inAtom && !seen.has('reason') && at.localName === 'span' && at.hasAttribute('data-ir-reason') && holder.hasAttribute('reason') && (holder.getAttribute('disabled') ?? 'false') !== 'false') {
+      seen.add('reason');
+      continue;
+    }
+    // The lines between the items of a row or a stack (0208), which only one that names them has.
+    const rule = inAtom && at.hasAttribute('data-ir-rule') && holder.hasAttribute('dividers');
+    if (rule || ((inAtom || !at.hasAttribute('data-ir-wrap')) && at.matches(OWN_PARTS)) || (own !== undefined && at.matches(own) && (!at.hasAttribute('data-ir-description') || (holder instanceof Element && (holder.getAttribute('description') ?? '') !== '')))) {
+      const which = whichOf(at, holder);
       // A separator stands between each two, and any other part of an atom's own is there once.
-      if (at.hasAttribute('data-ir-separator') || !seen.has(which)) {
+      if (rule || at.hasAttribute('data-ir-separator') || !seen.has(which)) {
         seen.add(which);
         continue;
       }

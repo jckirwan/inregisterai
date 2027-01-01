@@ -1,5 +1,6 @@
 {
   "title": "Cada bloque que un agente necesita.",
+  "more": "Más ajustes y aspectos",
   "lede": "Un átomo es lo más pequeño de la página: una sola cosa, con una sola tarea, y lo único que tiene código. Cada uno está aquí con un ejemplo vivo, y al cambiar la marca o el idioma, todos lo siguen. Hay tres niveles: átomos, bloques y páginas. Un bloque se hace con átomos y otros bloques, y una página con bloques y átomos, con una ruta. Cada uno es una ficha en el registro, así un agente de IA encuentra lo más pequeño que ya hace el trabajo. Un átomo también puede tener variantes: un aspecto con nombre para ese único átomo, como una insignia discreta o una tarjeta con su propio espacio. Una variante solo apunta a los ajustes y pasos de la marca, nunca a un color o un tamaño, así que al cambiar de marca, todas las variantes la siguen.",
   "ledes": {
     "words": "El texto que lleva lo que la página tiene que decir.",
@@ -22,6 +23,8 @@
       "name": "plot",
       "what": "Gráficos a partir de cifras: barras, líneas, puntos y porciones, con una tabla que lee un lector de pantalla."
     },
+    "data-tree": { "name": "árbol de datos", "what": "Un árbol de cualquier profundidad a partir de datos anidados, en filas o columnas." },
+    "embed": { "name": "marco incrustado", "what": "Otra página en su propio marco, con un nombre y una forma que elige la página." },
     "schedule": {
       "name": "schedule",
       "what": "Eventos colocados por hora, en varios días o varias salas."
@@ -134,6 +137,10 @@
       "name": "day-grid",
       "what": "Los días de un mes. Los botones de al lado son bloques aparte; las recetas calendar y date-range los unen."
     },
+    "dial": {
+      "name": "dial",
+      "what": "Un valor elegido alrededor de un círculo: un ángulo, un tono o una hora en la esfera de un reloj."
+    },
     "segment-field": {
       "name": "segment-field",
       "what": "Una fecha escrita parte por parte, en el orden del idioma."
@@ -153,6 +160,16 @@
     "colour-field": {
       "name": "colour-field",
       "what": "Elige un color."
+    },
+    "colour-area": {
+      "name": "colour-area",
+      "what": "Una forma de elegir parte de un color.",
+      "hue": "Tono"
+    },
+    "gradient-field": {
+      "name": "gradient-field",
+      "what": "Las paradas de color de un degradado en una sola pista.",
+      "stop": "Parada"
     },
     "field-label": {
       "name": "field-label",
@@ -202,6 +219,8 @@
       "name": "placeholder",
       "what": "Una forma gris que ocupa el lugar del contenido que aún se carga."
     },
+    "qr-code": {"name": "qr-code", "what": "Un código que lee la cámara de un teléfono, dibujado a partir de un valor."},
+    "watermark": {"name": "watermark", "what": "Palabras inclinadas y repetidas detrás de lo que marcan."},
     "status-dot": {
       "name": "status-dot",
       "what": "Una marca pequeña para en línea, ausente y desconectado. Nunca solo con color."
@@ -282,6 +301,10 @@
       "name": "rich-text",
       "what": "Párrafos con negrita, énfasis y enlaces, a partir de contenido estructurado."
     },
+    "rich-text-editor": {
+      "name": "rich-text-editor",
+      "what": "Un cuadro para texto con formato, guardado como contenido estructurado."
+    },
     "outside-link": {
       "name": "outside-link",
       "what": "Lleva a otro sitio o descarga un archivo. Puede parecer un botón."
@@ -312,11 +335,16 @@
     }
   },
   "samples": {
+    "codeLabel": "Código que abre una página de ejemplo",
+    "draft": "Borrador",
     "plot": "Ventas por mes",
     "plotSales": "Ventas",
     "plotCosts": "Costes",
     "schedule": "Reservas",
     "plotRows": [{"month": "Abril", "sales": 120, "costs": 90}, {"month": "Mayo", "sales": 180, "costs": 110}, {"month": "Junio", "sales": 150, "costs": 130}],
+    "dataTree": "Carpetas",
+    "embedded": "Una página de ejemplo",
+    "dataTreeItems": [{"label": "Diseño", "items": [{"label": "Logotipos"}, {"label": "Colores"}]}, {"label": "Notas", "items": [{"label": "Junio"}]}],
     "scheduleEvents": [{"id": "a", "title": "Planificación", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Revisión", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Vacío",
     "starredBy": "Sam lo ha destacado",
@@ -507,6 +535,7 @@
     ],
     "outsideLink": "Abrir example.com",
     "newWindow": "se abre en una ventana nueva",
+    "editorLabel": "Notas",
     "richRunning": [{"parts": [{"text": "El texto corrido puede "}, {"text": "abrir la guía", "link": "https://example.com/guide", "opens": "new"}, {"text": " en otra ventana, con líneas holgadas."}]}],
     "headPlan": [{"parts": [{"text": "Plan", "bold": true}, {"text": " ("}, {"text": "qué incluye", "link": "/atoms"}, {"text": ")"}]}],
     "headPrice": [{"parts": [{"text": "Precio", "bold": true}, {"text": " al mes"}]}],

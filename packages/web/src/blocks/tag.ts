@@ -1,8 +1,11 @@
 import { IrBlock, reflect } from './base.ts';
-import { BADGE_LOOK, badgeSteps } from './badge.ts';
+import { BADGE_LOOK, TONE_LOOK, badgeSteps } from './badge.ts';
 
-/** A tag in a step of the brand's tones: the badge's shape and type, with its words and edge in the tone and no fill. */
-const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
+/** How tall a tag is at a density step: a brand setting each. */
+const HEIGHTS = {
+  compact: 'ir:min-h-[var(--tag-height-compact,1.25rem)]',
+  roomy: 'ir:min-h-[var(--tag-height-roomy,2rem)]',
+} as const;
 
 /**
  * `ir-tag`: a label. Settings: `fill`, `wash`, `outline`, `tone`, `size`, `tracking`, `leading`, `face`, `weight`, `round`, `edge`, `paddinginline`, `paddingblock`.
@@ -16,9 +19,13 @@ const TONE_LOOK = 'ir:ir-frame-badge-tone ir:ir-type-badge ir:leading-none';
  * in the end slot that raises `remove`. With something at the end the room is at the start only, so the button sits close.
  */
 export class IrTag extends IrBlock {
-  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock', 'tracking', 'leading', 'washedge'] as const;
+  static readonly observedAttributes = ['label', 'fill', 'wash', 'outline', 'tone', 'size', 'face', 'weight', 'round', 'edge', 'paddinginline', 'paddingblock', 'tracking', 'leading', 'washedge', 'density', 'disabled', 'reason', 'case'] as const;
 
   declare label: string;
+  declare density: string;
+  declare disabled: string;
+  declare reason: string;
+  declare case: string;
   declare fill: string;
   declare wash: string;
   declare outline: string;
@@ -60,7 +67,9 @@ export class IrTag extends IrBlock {
     const frame = edgeless ? BADGE_LOOK.replace('ir:ir-frame-badge ', '') : BADGE_LOOK;
     const tight = this.scaleStep('leading', '') === '' ? '' : this.looks(['leading']);
     const look = tone === '' ? `${(tight === '' ? frame : frame.replace('ir:leading-none', ''))} ${this.looks(['fill', 'wash', 'outline'])}${this.flag('washedge') ? ' ir-washedge' : ''}` : `${TONE_LOOK} ${tone} ${this.looks(['outline'])}`;
-    tag.className = `${look} ${badgeSteps(name => (name === 'paddinginline' ? '' : this.scaleStep(name, '')), 'ir:min-h-(--tag-height)')} ${side} ${this.looks(['tracking'])} ${tight} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
+    tag.className = `${look} ${badgeSteps(name => (name === 'paddinginline' ? '' : this.scaleStep(name, '')), 'ir:min-h-(--tag-height)')} ${side} ${this.looks(['tracking'])} ${this.letterCase()} ${this.flag('disabled') ? 'ir-tag-off' : ''} ${tight} ir:inline-flex ir:items-center ir:gap-ir-1 ir:whitespace-nowrap ${inline}`.replace(/\s+/g, ' ').trim();
+    const density = this.choice('density', ['compact', 'regular', 'roomy'] as const, 'regular');
+    if (density !== 'regular') tag.className = tag.className.replace('ir:min-h-(--tag-height)', HEIGHTS[density]);
     const words = document.createElement('span');
     this.setText(words, this.getAttribute('label') ?? '');
     this.fillWith(tag, [words, ...this.#extras]);

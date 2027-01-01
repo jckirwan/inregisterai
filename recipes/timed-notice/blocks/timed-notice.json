@@ -1,0 +1,147 @@
+{
+  "name": "timed-notice",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A notice that goes by itself after a time, with a bar that runs down and a button that pauses it. The time is the brand's --notice-time, and stay gives it longer or keeps it until it is closed. It waits while the pointer is over it or focus is in it. Pause holds the time until Resume, so nobody is rushed (WCAG 2.2.1). A screen reader says the message once, not the bar each second. What it says must also be on the page or where the person goes next; for a message they must not miss, set stay to until-closed, and then no bar or Pause is drawn. The page owns whether it shows: set shown, and hear dismiss, with the reason time or close, to set it back.",
+  "aliases": ["countdown-notice", "pausable-toast", "notice-with-timer"],
+  "props": {
+    "shown?": {
+      "type": "boolean",
+      "description": "Whether the notice shows. The page owns it: it sets it to true to show it, and back to false when it hears dismiss."
+    },
+    "stay?": {
+      "enum": ["regular", "long", "longer", "until-closed"],
+      "description": "How long it stays: the brand's time, twice it, three times it, or until it is closed. Left out, regular."
+    }
+  },
+  "text": {
+    "message": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What happened, in a few words. A screen reader says it as it shows."
+    },
+    "timelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the bar is, such as \"Time before this closes\"."
+    },
+    "pauselabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says while the time runs, such as \"Pause\"."
+    },
+    "resumelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button says while the time is held, such as \"Resume\"."
+    },
+    "closelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the close button, such as \"Dismiss\"."
+    }
+  },
+  "events": { "dismiss": { "reason": "string" } },
+  "print": "hidden",
+  "local": {
+    "left": { "shape": "number", "start": 1, "purpose": "How many seconds are left." },
+    "all": { "shape": "number", "start": 1, "purpose": "How many seconds there are." },
+    "hold": { "shape": "boolean", "start": false, "purpose": "Whether Pause holds the time." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "look": "notices",
+        "gap": 2,
+        "behaviours": ["live-region"],
+        "children": [
+          {
+            "card": {
+              "emphasis": "overlay",
+              "padding": 3,
+              "when": "@props.shown",
+              "behaviours": [
+                {
+                  "timed-dismiss": {
+                    "active": "@props.shown",
+                    "stay": "@props.stay",
+                    "counted": true,
+                    "paused": "@local.hold"
+                  }
+                }
+              ],
+              "on tick": { "set": { "local.left": "@event.left", "local.all": "@event.seconds" } },
+              "on dismiss": [
+                { "set": { "local.hold": false } },
+                { "raise": { "dismiss": { "reason": "@event.reason" } } }
+              ],
+              "children": [
+                {
+                  "stack": {
+                    "gap": 2,
+                    "children": [
+                      {
+                        "row": {
+                          "grow": "first",
+                          "narrow": "keep",
+                          "align": "center",
+                          "gap": 3,
+                          "children": [
+                            { "text": { "size": "small", "weight": "medium", "text": "@text.message" } },
+                            {
+                              "button": {
+                                "iconframe": "square",
+                                "icon": "close",
+                                "label": "@text.closelabel",
+                                "on press": [
+                                  { "set": { "local.hold": false } },
+                                  { "raise": { "dismiss": { "reason": "close" } } }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "progress": {
+                          "value": "@local.left",
+                          "max": "@local.all",
+                          "label": "@text.timelabel",
+                          "when": { "@props.stay": "match", "to": "until-closed", "then": false, "else": true }
+                        }
+                      },
+                      {
+                        "row": {
+                          "gap": 2,
+                          "when": { "@props.stay": "match", "to": "until-closed", "then": false, "else": true },
+                          "children": [
+                            {
+                              "button": {
+                                "emphasis": "secondary",
+                                "label": {
+                                  "@local.hold": "match",
+                                  "to": true,
+                                  "then": "@text.resumelabel",
+                                  "else": "@text.pauselabel"
+                                },
+                                "on press": {
+                                  "set": {
+                                    "local.hold": { "@local.hold": "match", "to": true, "then": false, "else": true }
+                                  }
+                                }
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

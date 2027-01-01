@@ -15,7 +15,7 @@
           "message": { "type": "string" },
           "description": { "type": "string" },
           "action": { "type": "string" },
-          "stay": { "enum": ["normal", "long", "longer", "until-closed"] }
+          "stay": { "enum": ["regular", "long", "longer", "until-closed"] }
         },
         "required": ["key", "message"]
       }

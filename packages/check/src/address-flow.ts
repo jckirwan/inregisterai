@@ -1,6 +1,7 @@
 import { SHIPPED_HELPERS, stepsProblem, addressFields, isActionRef, isBind, isPage, ownValue, raisedIn, schemaAt, stepsOf } from '@inregister/definition';
 import type { Bind, BlockCard, CompositionNode, Definition, PageCard, Schema } from '@inregister/definition';
 import { ownerOf } from './lookup.ts';
+import { writesOf } from '../../web/src/contract/store.ts';
 
 /**
  * Where every value can travel, to say what can reach a field kept in the page's address (record 0073, IR661), and which
@@ -153,7 +154,23 @@ interface Env {
 }
 
 /** The args of each operation that name a field to read (0074), or to put in, which a compare then reads. `where` names one in each of its tests. */
-const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = { at: ['key'], average: ['of'], grouped: ['by', 'total'], least: ['of'], most: ['of'], sorted: ['by'], total: ['of'], values: ['field'], 'with-field': ['key'] };
+export const NAMES_A_FIELD: Readonly<Record<string, readonly string[]>> = {
+  at: ['key'],
+  average: ['of'],
+  'by-day': ['from', 'to', 'every', 'until'],
+  'column-groups': ['by'],
+  computed: ['first', 'second', 'as'],
+  grouped: ['by', 'total'],
+  'grouped-levels': ['by', 'total', 'leaf'],
+  least: ['of'],
+  most: ['of'],
+  numbered: ['next'],
+  'share-cells': ['of'],
+  sorted: ['by'],
+  total: ['of', 'times'],
+  values: ['field'],
+  'with-field': ['key'],
+};
 
 /** Every field one test of `where` reads: `field`, and those in `also`. A list that is bound is kept whole, so it is not known. */
 const testFields = (test: Readonly<Record<string, unknown>>): readonly unknown[] => {
@@ -202,7 +219,7 @@ const holdsGroup = once((shape: Schema): boolean => JSON.stringify(shape).includ
 const PICKS: ReadonlySet<string> = new Set(['moved', 'ordered', 'kept', 'dropped', 'taken', 'where', 'sorted']);
 
 /** The arg of each operation that is compared whole with the value, or with the items of it. */
-const COMPARES: Readonly<Record<string, string>> = { equals: 'to', match: 'to', holds: 'item', toggled: 'item', 'holds-all': 'all', 'holds-part': 'all', kept: 'keys', dropped: 'keys', added: 'with', at: 'key', where: 'tests' };
+const COMPARES: Readonly<Record<string, string>> = { equals: 'to', match: 'to', holds: 'item', toggled: 'item', 'holds-all': 'all', 'holds-part': 'all', kept: 'keys', dropped: 'keys', added: 'with', at: 'key', changed: 'key', where: 'tests' };
 
 /** Whether a value may be a group, or hold one, with a field that reads as a secret. */
 type MayHold = 'yes' | 'no' | 'unknown';
@@ -249,7 +266,7 @@ function comparedWhole(bind: Bind, shape: (path: string) => Schema | undefined, 
 }
 
 /** The product's controls with an input that a person sets by pressing or picking, never by typing. */
-const PICKED: readonly string[] = ['checkbox', 'radio', 'switch', 'slider', 'colour-field'];
+const PICKED: readonly string[] = ['checkbox', 'radio', 'switch', 'slider', 'colour-field', 'colour-area'];
 
 /** Does a person type in this block? A company's own block with an input counts, since its card cannot say otherwise. */
 const types = (card: BlockCard): boolean => (card.control === 'input' || card.control === 'textarea') && !PICKED.includes(card.name);
@@ -606,9 +623,12 @@ export function traceValues(definition: Definition): Trace {
     const raises = composition === undefined ? undefined : raisedIn(composition.composition);
     for (const [name, steps] of Object.entries(node.on ?? {})) {
       const native = raises?.has(name) === true ? NONE : chosen(union(holds, ...Object.values(env.vars), typedHere));
+      // A form sends what its fields hold as `values`, so that carries what every one of them does.
+      const sends = node.use === 'form' && name === 'submit';
       const event = (path: string): Marks =>
         union(
           native,
+          sends && (path === '' || path === 'values' || path.startsWith('values.')) ? union(...scope.ties.entries(`fields ${at}`).map(([, marks]) => marks)) : NONE,
           child === undefined ? NONE : places.read(`raised ${child} ${name}`, path),
           readsAsSecret(path) ? marked('secret', `"@event.${path}", which reads as a secret`) : NONE,
         );
@@ -692,7 +712,7 @@ export function traceValues(definition: Definition): Trace {
         const asked = union(places.read(`args ${name}`, ''), places.read(`asked ${name}`, ''));
         const answer = answerOf(action.call, action.call === undefined ? 'what a call answered' : `what "${action.call}" answered`, asked);
         const env: Env = { vars: {}, action: { name, answer } };
-        for (const [path, value] of Object.entries(action.sets ?? {})) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
+        for (const [path, value] of writesOf(action)) places.write('state', path, valueOf(value, env), `${fileOf(name)}: ${name}.sets.${path}`);
         for (const run of action.runs ?? []) for (const [arg, value] of Object.entries(run.with ?? {})) places.write(`args ${run.action}`, arg, valueOf(value, env));
       }
       for (const card of Object.values(definition.entries)) {

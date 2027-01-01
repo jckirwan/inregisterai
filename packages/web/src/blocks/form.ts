@@ -1,7 +1,17 @@
-import type { Sent } from '../contract/fields.ts';
+import { isSecretControl, type Control } from '../contract/controls.ts';
+import { valuesOf, type Sent } from '../contract/fields.ts';
 import { IrBlock, reflect } from './base.ts';
 import { IrButton } from './button.ts';
 import { blockTag } from './register.ts';
+
+/**
+ * What the fields inside the form hold, by name, for the page to keep or show (0211). No secret is among them, and neither is
+ * a control joined from elsewhere on the page or one inside that was joined to another form.
+ */
+function typedIn(form: HTMLFormElement): Readonly<Record<string, string>> {
+  const inside = [...form.querySelectorAll<Control>('input[name], select[name], textarea[name]')];
+  return valuesOf(inside.filter(control => control.name !== '' && (!control.hasAttribute('form') || (form.id !== '' && control.getAttribute('form') === form.id)) && !isSecretControl(control)));
+}
 
 /** Asks the block round a control to show how it started. Only fields and tick boxes know how. */
 function startAgain(control: Element): void {
@@ -12,7 +22,10 @@ function startAgain(control: Element): void {
 }
 
 /**
- * `ir-form`: gathers fields and sends them. Slot: `body` (its children). Event: `submit`.
+ * `ir-form`: gathers fields and sends them. Slot: `body` (its children). Event: `submit`, with `values`: what
+ * each named field holds, but for a password.
+ *
+ * With the text `label` a screen reader finds the form as a named landmark.
  *
  * With `name` the form has that name, so controls elsewhere on the page can join it. A button that `resets` puts every field
  * back to how it started and raises `reset`.
@@ -26,7 +39,7 @@ function startAgain(control: Element): void {
 export class IrForm extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['name'] as const;
+  static readonly observedAttributes = ['name', 'label'] as const;
 
   #form: HTMLFormElement | undefined;
   #running = false;
@@ -37,6 +50,8 @@ export class IrForm extends IrBlock {
     // Its name is its id, so a control elsewhere on the page can belong to it (`join-form`).
     const name = this.getAttribute('name') ?? '';
     if (name !== '') form.id = name;
+    // Words of its own make it a named landmark.
+    this.pass(form, 'aria-label', this.getAttribute('label'));
     if (form === this.#form) return;
     form.addEventListener('submit', event => {
       // The browser must not load a new page. Its own event stops here and the declared one is raised.
@@ -46,7 +61,7 @@ export class IrForm extends IrBlock {
       if (this.#running) return;
       // Its button is read with the fields, which may be after a wait.
       (form as Sent).irSubmitter = (event as SubmitEvent).submitter;
-      const run = this.raiseAndWait('submit', {});
+      const run = this.raiseAndWait('submit', { values: typedIn(form) });
       if (run === undefined) return;
       this.#running = true;
       void run.then(() => {

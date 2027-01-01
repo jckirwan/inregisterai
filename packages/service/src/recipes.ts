@@ -188,7 +188,9 @@ export function findRecipes(recipes: readonly Recipe[], query: string): Recipe[]
     if (recipe.name === joined) score = 100;
     else if (names.includes(joined) || components.includes(joined)) score = 80;
     else {
-      const shared = wanted.filter(word => parts.has(word)).length;
+      // A word that begins one of the recipe's words counts for half, so "sort" finds "sortable".
+      const begins = (word: string): boolean => word.length >= 4 && [...parts].some(part => part.startsWith(word));
+      const shared = wanted.reduce((sum, word) => sum + (parts.has(word) ? 1 : begins(word) ? 0.5 : 0), 0);
       score = shared === 0 ? 0 : 40 + (30 * shared) / wanted.length;
     }
     if (score === 0) score = (15 * wanted.filter(word => word.length >= 4 && purpose.has(word)).length) / wanted.length;

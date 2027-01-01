@@ -1,0 +1,39 @@
+{
+  "name": "slide-mark",
+  "kind": "behaviour",
+  "purpose": "One plate or line behind the chosen item of the atom, which slides to the next one chosen, over any layout. It follows what the items already say, and each item keeps its own look.",
+  "aliases": [
+    "floating-indicator",
+    "sliding-indicator",
+    "moving-highlight"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/slide-mark.ts"
+  },
+  "items": true,
+  "motion": [
+    "motion-steady"
+  ],
+  "reads": {
+    "look": {
+      "type": "string",
+      "description": "A plate behind the item, the default, or a line under it.",
+      "enum": [
+        "plate",
+        "line"
+      ]
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "1.4.1",
+      "name": "Use of Color",
+      "how": "The chosen item says so itself and keeps its own look, so the mark is never the only sign."
+    },
+    {
+      "criterion": "2.3.3",
+      "name": "Animation from Interactions",
+      "how": "It jumps for a person who asked for less motion."
+    }
+  ]
+}

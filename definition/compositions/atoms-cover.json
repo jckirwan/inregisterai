@@ -1,0 +1,65 @@
+{
+  "name": "atoms-cover",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Shows a waiting state over the whole screen, started by a button and ended by one.",
+  "text": {
+    "body": { "shape": "plain", "required": true, "purpose": "What is on the page under the cover." },
+    "show": { "shape": "plain", "required": true, "purpose": "What starts the waiting." },
+    "waiting": { "shape": "plain", "required": true, "purpose": "Why the screen waits." },
+    "stop": { "shape": "plain", "required": true, "purpose": "What ends the waiting." }
+  },
+  "local": { "waiting": { "shape": "boolean", "start": false, "purpose": "Whether the screen waits." } },
+  "composition": [
+    {
+      "layer": {
+        "waiting": "@local.waiting",
+        "wholescreen": true,
+        "fill": [
+          {
+            "stack": {
+              "gap": 3,
+              "children": [
+                { "text": { "text": "@text.body" } },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@text.show",
+                    "on press": { "set": { "local.waiting": true } }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "stack": {
+              "wash": "scrim",
+              "padding": 5,
+              "align": "center",
+              "when": "@local.waiting",
+              "children": [
+                {
+                  "card": {
+                    "emphasis": "overlay",
+                    "padding": 4,
+                    "children": [
+                      {
+                        "stack": {
+                          "gap": 3,
+                          "children": [
+                            { "busy": { "label": "@text.waiting" } },
+                            { "button": { "label": "@text.stop", "on press": { "set": { "local.waiting": false } } } }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

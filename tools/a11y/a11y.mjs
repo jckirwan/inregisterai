@@ -6,13 +6,14 @@ import AxeBuilder from '@axe-core/playwright';
 import fs from 'node:fs';
 import { PNG } from 'pngjs';
 import { closeOpened, panelsOpen } from './close.mjs';
+import { clippedText, helpers, nonText, targetSize } from './measures.mjs';
 
 const BASE = process.env.BASE;
 if (BASE === undefined) throw new Error('Set BASE to the address of the built site, or run `bun run a11y`.');
 const OUT = process.env.OUT ?? 'out';
 const failures = [];
 const fail = (section, text) => failures.push({ section, text });
-const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms', '/starting-from-a-scan'];
+const ROUTES = ['/', '/how-it-works', '/demo/signup', '/demo/pricing', '/demo/team', '/atoms', '/atoms-more', '/atoms-screen', '/starting-from-a-scan'];
 // A group may audit some brands only (A11Y_BRANDS=a,b), so a long section can be shared across groups by brand.
 const BRANDS = process.env.A11Y_BRANDS === undefined ? ['a', 'b', 'c'] : process.env.A11Y_BRANDS.split(',');
 const LANGS = ['en', 'es', 'fr'];
@@ -136,6 +137,14 @@ if (runs('states')) {
     ['drawer', 'button:has-text("Open the drawer")'],
     ['lightbox', 'ir-layer > ir-button[icon=zoom-in] button'],
   ];
+  // The waiting state over the whole screen has a page of its own: it would cover any other.
+  for (const width of WIDTHS) for (const brand of BRANDS) {
+    const { ctx, page } = await open('/atoms-screen', width, brand);
+    await page.locator('ir-layer button').first().click();
+    await settle(page);
+    collect(store, await axe(page), { route: '/atoms-screen', width, brand, lang: 'en', state: 'waiting' });
+    await ctx.close();
+  }
   for (const width of WIDTHS) for (const brand of BRANDS) {
     const { ctx, page } = await open('/atoms', width, brand);
     const run = async (state) => {
@@ -218,117 +227,12 @@ if (runs('states')) {
 }
 
 // ---------- 3. scripted checks ----------
-/** Runs in the page: fields, ticks, sliders, icons and marks against the surface behind them (WCAG 1.4.11). */
-const nonText = () => {
-        const bad = [];
-        const check = (e, what, fg, bg) => { const cr = __cr(__over(fg, bg), bg); if (cr < 3) bad.push({ sel: __sel(e), what, ratio: +cr.toFixed(2) }); };
-        for (const e of document.querySelectorAll('input:not([type=hidden]):not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),textarea,select')) {
-          if (!__vis(e) || e.disabled) continue;
-          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
-          // A code in boxes (0117) is one field over the boxes it is written in, so each box is what a person sees.
-          const code = e.closest('[data-ir-code]');
-          if (code !== null) {
-            const boxes = [...code.querySelectorAll(':scope > span')];
-            const least = Math.min(...boxes.map((box) => __edge(box, parent)));
-            if (boxes.length === 0 || least < 3) bad.push({ sel: __sel(e), what: 'box of a code (border vs surface)', ratio: boxes.length === 0 ? 0 : +least.toFixed(2) });
-            continue;
-          }
-          // A field with no edge (0117) is known by its placeholder while it is empty, which is held as words are (4.5). With words in it, it has a line and is measured as any field.
-          if (e.closest('[look=bare]') !== null && e.matches(':placeholder-shown') && e.placeholder.trim() !== '') {
-            const hint = getComputedStyle(e, '::placeholder');
-            const ink = __rgba(hint.color); ink[3] *= Number(hint.opacity);
-            const seen = __cr(__over(ink, parent), parent);
-            if (seen < 4.5) bad.push({ sel: __sel(e), what: 'placeholder of a field with no edge', ratio: +seen.toFixed(2) });
-            continue;
-          }
-          // A field of parts (0179) holds its value in a field nobody sees, and the box round its parts has the edge a person sees.
-          const whole = __srOnly(e) ? e.closest('ir-segment-field')?.firstElementChild ?? null : null;
-          const under = whole === null ? parent : __bg(whole.parentElement);
-          const border = __edge(whole ?? e, under);
-          const fill = __cr(__over(__rgba((whole === null ? s : getComputedStyle(whole)).backgroundColor), under), under);
-          if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: 'field boundary (border/fill vs surface)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
-        }
-        for (const e of document.querySelectorAll('input[type=checkbox],input[type=radio]')) {
-          if (!__vis(e) || e.disabled) continue;
-          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
-          if (s.appearance === 'auto' || s.webkitAppearance === 'auto') { continue; }
-          // A switch draws its track on ::before, so the track is what is measured; the knob and the input itself carry no edge.
-          const track = e.getAttribute('role') === 'switch' ? getComputedStyle(e, '::before') : s;
-          const border = __edge(e, parent, e.getAttribute('role') === 'switch' ? '::before' : undefined);
-          const fill = __cr(__over(__rgba(track.backgroundColor), parent), parent);
-          if (Math.max(border, fill) < 3) bad.push({ sel: __sel(e), what: e.getAttribute('role') === 'switch' ? 'switch boundary' : e.type + ' boundary (unchecked)', ratio: +Math.max(border, fill).toFixed(2), border: +border.toFixed(2), fill: +fill.toFixed(2) });
-        }
-        for (const e of document.querySelectorAll('input[type=range]')) {
-          if (!__vis(e)) continue;
-          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
-          const ac = __cr(__over(__rgba(s.accentColor === 'auto' ? '#0075ff' : s.accentColor), parent), parent);
-          if (ac < 3) bad.push({ sel: __sel(e), what: 'slider accent', ratio: +ac.toFixed(2) });
-        }
-        // icons and marks
-        for (const e of document.querySelectorAll('svg')) {
-          if (!__vis(e) || e.getAttribute('aria-hidden') === 'true' && !e.closest('button,a')) { if (!__vis(e)) continue; }
-          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
-          const paints = [];
-          if (s.stroke && s.stroke !== 'none') paints.push(['stroke', s.stroke]);
-          if (s.fill && s.fill !== 'none') paints.push(['fill', s.fill]);
-          if (!paints.length) paints.push(['color', s.color]);
-          for (const [k, c] of paints) { const f = __rgba(c); if (f[3] === 0) continue; const cr = __cr(__over(f, parent), parent); if (cr < 3) bad.push({ sel: __sel(e), what: 'icon ' + k, ratio: +cr.toFixed(2) }); }
-        }
-        for (const e of document.querySelectorAll('[role=img]')) {
-          // A picture whose meaning is its own words or symbol (an avatar's initials or person icon) needs no visible edge; the words and symbol are held by the brand floors.
-          if (!__vis(e) || e.tagName === 'svg' || e.closest('svg') || e.querySelector('svg')) continue;
-          const s = getComputedStyle(e); const parent = __bg(e.parentElement);
-          const f = __rgba(s.backgroundColor); if (f[3] === 0) continue;
-          const cr = __cr(__over(f, parent), parent);
-          if (cr < 3 && !e.textContent.trim()) bad.push({ sel: __sel(e), what: 'mark/dot/avatar fill vs surface', ratio: +cr.toFixed(2) });
-        }
-        // dividers/hr are decorative; card/tier borders are not required
-        return bad;
-};
 
-const inPage = {
-  helpers: `
-    window.__rgba = (c) => { const cv = document.createElement('canvas'); cv.width = cv.height = 1; const x = cv.getContext('2d', { willReadFrequently: true }); x.clearRect(0,0,1,1); x.fillStyle = '#000'; x.fillStyle = c; x.fillRect(0,0,1,1); const d = x.getImageData(0,0,1,1).data; return [d[0], d[1], d[2], d[3] / 255]; };
-    window.__over = (top, bot) => { const a = top[3]; return [0,1,2].map(i => top[i]*a + bot[i]*(1-a)).concat([1]); };
-    window.__lum = (c) => { const f = v => { v/=255; return v <= .03928 ? v/12.92 : Math.pow((v+.055)/1.055, 2.4); }; return .2126*f(c[0]) + .7152*f(c[1]) + .0722*f(c[2]); };
-    window.__cr = (a, b) => { const l1 = __lum(a), l2 = __lum(b); return (Math.max(l1,l2)+.05)/(Math.min(l1,l2)+.05); };
-    window.__bg = (el) => { const chain = []; for (let e = el; e; e = e.parentElement) { const s = getComputedStyle(e); const c = __rgba(s.backgroundColor); if (c[3] > 0) chain.push(c); if (c[3] >= 1) break; } let r = [255,255,255,1]; for (const c of chain.reverse()) r = __over(c, r); return r; };
-    window.__sel = (e) => { const p = []; for (; e && e.nodeType === 1 && p.length < 4; e = e.parentElement) { let s = e.tagName.toLowerCase(); if (e.id) s += '#' + e.id; else if (e.getAttribute('name')) s += '[name=' + e.getAttribute('name') + ']'; else if (e.getAttribute('role')) s += '[role=' + e.getAttribute('role') + ']'; p.unshift(s); } return p.join(' > '); };
-    // The best contrast of any drawn side of a box's border against what is behind it. A brand may draw only one side (Brand C's fields have a bottom line only).
-    window.__edge = (e, parent, pseudo) => { const s = getComputedStyle(e, pseudo); let best = 0; for (const side of ['Top', 'Right', 'Bottom', 'Left']) { if (parseFloat(s['border' + side + 'Width']) > 0 && s['border' + side + 'Style'] !== 'none') best = Math.max(best, __cr(__over(__rgba(s['border' + side + 'Color']), parent), parent)); } return best; };
-    // Text kept for a screen reader only (1px box): it has no visual layout to break.
-    window.__srOnly = (e) => e.clientWidth <= 1 || e.clientHeight <= 1;
-    window.__vis = (e) => { const r = e.getBoundingClientRect(); const s = getComputedStyle(e); return r.width > 0 && r.height > 0 && s.visibility !== 'hidden' && s.display !== 'none'; };
-  `,
-};
+const inPage = { helpers };
 
 // The least tap size a brand may set (WCAG 2.2 AA 2.5.8, record 0029). The check holds every brand at or above it.
 const TAP_FLOOR = 24;
 
-/**
- * Target size 2.5.8, run in the page. A target passes at 24 by 24 CSS px or more (with its labels), as an inline link in a
- * sentence, or by the spacing exception: a 24px circle centred on it does not touch another target.
- */
-function targetSize() {
-  const sel = 'a[href],button,input:not([type=hidden]),select,textarea,summary,[role=tab],[role=menuitem],[role=option],[tabindex]:not([tabindex="-1"])';
-  const els = [...document.querySelectorAll(sel)].filter(__vis);
-  const box = (e) => { let r = e.getBoundingClientRect(); const labs = e.labels ? [...e.labels] : []; for (const l of labs) { const lr = l.getBoundingClientRect(); r = { left: Math.min(r.left, lr.left), top: Math.min(r.top, lr.top), right: Math.max(r.right, lr.right), bottom: Math.max(r.bottom, lr.bottom) }; r.width = r.right - r.left; r.height = r.bottom - r.top; } return r; };
-  const boxes = els.map((e) => ({ e, r: box(e) }));
-  const bad = [];
-  for (const { e, r } of boxes) {
-    if (r.width >= 23.99 && r.height >= 23.99) continue;
-    const st = getComputedStyle(e);
-    // inline exception: link inside a running sentence
-    if (e.tagName === 'A' && st.display === 'inline') continue;
-    // spacing exception: the 24px circle centred on the target (measured by the square around it) must not touch another target
-    const cx = (r.left + r.right) / 2, cy = (r.top + r.bottom) / 2;
-    const c = { l: cx - 12, r: cx + 12, t: cy - 12, b: cy + 12 };
-    const clash = boxes.some((o) => o.e !== e && !(o.e.contains(e) || e.contains(o.e)) && !(o.r.right < c.l || o.r.left > c.r || o.r.bottom < c.t || o.r.top > c.b));
-    if (!clash) continue;
-    bad.push({ sel: __sel(e), size: `${r.width.toFixed(1)}x${r.height.toFixed(1)}`, clash });
-  }
-  return bad;
-}
 
 /**
  * Every link that opens a new window (target=_blank), run in the page: its name must carry the words that say so, read by a
@@ -383,7 +287,7 @@ if (runs('checks')) {
       await settle(page);
       // A progress bar and a meter hold no words, and a waiting bar's moving segment is out past its track for part of each sweep:
       // whether it was out before the spacing and after it is chance, so neither is read here.
-      const after = await page.evaluate(() => { const r = []; for (const e of document.querySelectorAll('*')) { if (!__vis(e) || __srOnly(e) || e.localName === 'progress' || e.localName === 'meter') continue; const s = getComputedStyle(e); const hasText = [...e.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim()); if ((s.overflow !== 'visible' || s.overflowY !== 'visible' || s.overflowX !== 'visible') && !['auto', 'scroll'].includes(s.overflowY) && !['auto','scroll'].includes(s.overflowX) && (e.scrollHeight > e.clientHeight + 1 || e.scrollWidth > e.clientWidth + 1)) r.push({ sel: __sel(e), what: `${s.overflow} clip: scroll ${e.scrollWidth}x${e.scrollHeight} > client ${e.clientWidth}x${e.clientHeight}` }); else if (hasText && s.height && s.maxHeight !== 'none' && e.scrollHeight > e.clientHeight + 1 && s.overflow === 'visible') r.push({ sel: __sel(e), what: 'max-height with overflowing text' }); } return r; });
+      const after = await page.evaluate(clippedText);
       for (const r of after) if (!before.includes(r.sel)) add({ sc: '1.4.12', ...where, ...r });
       // also: fixed-height text containers - text escaping its own box (visible overflow overlapping next sibling)
       await ctx.close();
@@ -1647,6 +1551,10 @@ if (runs('live')) {
   // The settings are shared between this many pages, each in a context of its own and so its own process. CI asks for more
   // than one, since its machine runs nothing else. Every setting is tried on one page, on screen and then on paper.
   const PAGES = Math.max(1, Number(process.env.A11Y_LIVE_PAGES ?? 1) || 1);
+  // A group may try one part of each brand's settings (A11Y_LIVE_SHARE=1/2), dealt out in turn, so two groups share a brand.
+  const [part, of] = (process.env.A11Y_LIVE_SHARE ?? '1/1').split('/').map(Number);
+  if (!(part >= 1 && part <= of)) throw new Error(`live: A11Y_LIVE_SHARE is ${process.env.A11Y_LIVE_SHARE}, not a part of a whole`);
+  for (const brand of BRANDS) lists[brand] = lists[brand].filter((_, i) => i % of === part - 1);
   for (const brand of BRANDS) {
     const opened = [];
     for (let i = 0; i < PAGES; i += 1) {

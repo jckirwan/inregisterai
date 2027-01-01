@@ -2,9 +2,23 @@
   "name": "highlight",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Marks words as found or important.",
+  "purpose": "Marks words as found or important. With find or terms it draws a whole text and marks only what is found in it, as one paragraph that wraps.",
   "aliases": ["mark"],
   "targets": { "web": "../../packages/web/src/blocks/highlight.ts" },
   "control": "mark",
-  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words to mark." } }
+  "remakes": ["find", "terms"],
+  "text": { "text": { "shape": "plain", "required": true, "purpose": "The words to mark." } },
+  "props": {
+    "size?": "scale:size",
+    "wash?": "scale:wash",
+    "find?": {
+      "type": "string",
+      "description": "A phrase to find in the text, without regard to capitals. The whole text is drawn and each place it stands is marked."
+    },
+    "terms?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Words or phrases to find in the text and mark, as find does for one."
+    }
+  }
 }

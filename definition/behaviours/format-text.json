@@ -1,0 +1,19 @@
+{
+  "name": "format-text",
+  "kind": "behaviour",
+  "purpose": "Makes a button do one thing to the selection of a rich text editor, such as bold, a heading, a list, a link or undo. On a toggle button it also says whether that is on where the selection is. The selection is kept while focus is on the button.",
+  "aliases": ["editor-toolbar", "format-selection", "text-formatting"],
+  "targets": { "web": "../../packages/web/src/behaviours/format-text.ts" },
+  "attachesTo": ["button"],
+  "reads": {
+    "editor": { "type": "handle", "required": true, "description": "The editor, as @handle.name." },
+    "command": { "type": "string", "required": true, "enum": ["bold", "emphasis", "underline", "strike", "code", "link", "paragraph", "heading-2", "heading-3", "heading-4", "quote", "bullets", "numbered", "code-block", "indent", "outdent", "undo", "redo"], "description": "What the button does." },
+    "address": { "type": "string", "description": "For link: the address the selected words link to, such as from a field. With none, the selected words lose their link." }
+  },
+  "aria": { "element": ["aria-pressed"], "control": ["aria-controls"] },
+  "focus": "Stays on the button.",
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "It is a button, so Enter and Space press it, and the selection it acts on is kept." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "A toggle button says whether its mark or kind is on, and every button says which box it acts on." }
+  ]
+}

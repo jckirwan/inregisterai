@@ -1,15 +1,17 @@
 {
   "name": "timed-dismiss",
   "kind": "behaviour",
-  "purpose": "Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom or focus is inside it, and goes on with the time that was left when both have gone, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. stay gives it longer, by a named step, or until it is closed; of, when it changes, begins the time again.",
+  "purpose": "Asks to put the atom away after the brand's --notice-time, by raising dismiss with the reason time, while active. The clock stops while the pointer is over the atom, focus is inside it or the window is not the one in use, and goes on with the time that was left after, so a person reading it, or about to press something in it, is never cut off. It closes nothing itself: the page sets active back to false. The time is a time to read, not motion, so it is the same for a person who asked for less motion. It needs a way to put the atom away by hand beside it, such as a close button. stay gives it longer, by a named step, or until it is closed; of, when it changes, begins the time again. paused holds the clock. With counted it raises tick with the seconds left and in all, so a bar or a ring can run down.",
   "aliases": ["auto-dismiss", "auto-hide", "timeout-dismiss"],
   "targets": { "web": "../../packages/web/src/behaviours/timed-dismiss.ts" },
   "reads": {
     "active": { "type": "boolean", "required": true, "description": "Whether the atom is shown, and its clock running." },
-    "stay": { "type": "string", "enum": ["normal", "long", "longer", "until-closed"], "description": "How long it stays: the brand's --notice-time, twice it, three times it, or until it is closed. Left out, normal." },
-    "of": { "type": "string", "description": "What is being read, such as the message. When it changes, the time begins again." }
+    "stay": { "type": "string", "enum": ["regular", "long", "longer", "until-closed"], "description": "How long it stays: the brand's --notice-time, twice it, three times it, or until it is closed. Left out, regular." },
+    "of": { "type": "string", "description": "What is being read, such as the message. When it changes, the time begins again." },
+    "paused": { "type": "boolean", "description": "Holds the clock, such as from a Pause button." },
+    "counted": { "type": "boolean", "description": "Raises tick as the clock begins and then each second, for a bar or a ring that runs down." }
   },
-  "raises": { "dismiss": { "reason": "string" } },
+  "raises": { "dismiss": { "reason": "string" }, "tick": { "left": "number", "seconds": "number" } },
   "gestures": ["hover"],
   "needs": [
     {

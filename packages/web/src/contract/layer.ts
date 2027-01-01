@@ -21,7 +21,7 @@ import { createActivation } from './activation.ts';
 import { overlayStack } from './overlays.ts';
 import type { OverlayStack } from './overlays.ts';
 import type { ActivationOptions, Answer, Gate, Reason, Report } from './activation.ts';
-import { applySets, createStore, stateAt, withStateAt, withoutStateAt } from './store.ts';
+import { applySets, createStore, stateAt, withStateAt, withoutStateAt, isListEdit, writtenPaths } from './store.ts';
 import { constraintsOf, takeContract } from './set-contract.ts';
 import { stableText } from './cache.ts';
 import type { WebContract } from '../definition.ts';
@@ -483,7 +483,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
 
   /** Why an action is not done until a build, or undefined. */
   function shut(action: string, known: Action): string | undefined {
-    const writes = Object.keys(known.sets ?? {});
+    const writes = writtenPaths(known);
     const touches = shutActions.has(action) || (known.call !== undefined && shutCalls.has(known.call)) || writes.some(path => [...shutPaths].some(one => reaches(path, one)));
     return touches ? 'what it keeps or asks for is private in the registry and public in this build, so it is not done until a build' : undefined;
   }
@@ -530,7 +530,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     const stopped = (): ActionOutcome => tell({ action, status: 'failed', error: new Error(`The visitor changed while "${action}" was on its way, so it was not done.`) });
     if (changed()) return stopped();
     // What is the visitor's waits to hear who they are, so a press made while the page loads is not lost (0075).
-    if (visitor !== undefined && (visitor.writes(Object.keys(known.sets ?? {})) || (known.call !== undefined && visitor.isVisitorCall(known.call)))) {
+    if (visitor !== undefined && (visitor.writes(writtenPaths(known)) || (known.call !== undefined && visitor.isVisitorCall(known.call)))) {
       const held = visitor.status() === 'unknown';
       if (held || visitor.asking()) await visitor.settled();
       // After the wait, the page draws what came back before anything is read from it.
@@ -602,6 +602,18 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
     turns.set(action, turn);
     if (!(visitor?.mayHold(known.call) ?? true)) return tell({ action, status: 'failed', error: new Error('No visitor is signed in.') });
     const asDeclared = declared.get(action);
+    /** Makes the edits of `before` or `failed` (0211): all of them, or none when a slice would not be as it must. */
+    const edit = (writes: Action['sets']): void => {
+      if (writes === undefined || changed()) return;
+      const next = applySets(state.get(), writes, { args });
+      if (judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0] === undefined) state.set(next);
+    };
+    edit(known.before);
+    const sending = known;
+    const failed = (error: Error): ActionOutcome => {
+      edit(sending.failed);
+      return tell({ action, status: 'failed', error });
+    };
     try {
       const input = { ...fields, ...files, ...args };
       const asks = ownValue(calls, known.call);
@@ -620,7 +632,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       const promised = ownValue(calls, known.call)?.returns;
       if (promised !== undefined && isEmptyAnswer(result)) {
         const missing = validate(result, promised, known.call);
-        if (missing.length > 0) return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" is empty, which does not fit what the call returns: ${missing.slice(0, 3).join('; ')}.`) });
+        if (missing.length > 0) return failed(new Error(`The answer of "${known.call}" is empty, which does not fit what the call returns: ${missing.slice(0, 3).join('; ')}.`));
       }
       // Its action or a slice it sets was declared anew while it was on its way: the call was made, and sets nothing.
       if (declared.get(action) !== asDeclared) {
@@ -628,13 +640,16 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
         return tell({ action, status: 'done', result });
       }
       // State changes only once the call has worked, and only if no newer call of this action has begun since.
-      if (turns.get(action) === turn) {
-        const next = applySets(state.get(), known.sets, { args, result });
+      // With edits made before the call, each press has its own item, so an older one's edits are still made (0211).
+      const latest = turns.get(action) === turn;
+      if (latest || known.before !== undefined) {
+        const writes = latest ? known.sets : Object.fromEntries(Object.entries(known.sets ?? {}).filter(([, value]) => isListEdit(value)));
+        const next = applySets(state.get(), writes, { args, result });
         const unfit = judgeSlices(slices, constraints, state.get(), next)[0]?.refusals[0];
         if (unfit !== undefined) {
           // The call was made, so what it changed is marked old, and none of what it gave is set.
           markOld(known, asOf);
-          return tell({ action, status: 'failed', error: new Error(`The answer of "${known.call}" does not meet "${unfit.name}" on "${unfit.field}", so nothing was set.`) });
+          return failed(new Error(`The answer of "${known.call}" does not meet "${unfit.name}" on "${unfit.field}", so nothing was set.`));
         }
         state.set(next);
       }
@@ -644,9 +659,12 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       return tell({ action, status: 'done', result });
     } catch (error) {
       // An abort after the call was sent is the caller's own withdrawal, not a failure.
-      if (aborted()) return tell(withdrawn(action));
+      if (aborted()) {
+        edit(sending.failed);
+        return tell(withdrawn(action));
+      }
       if (changed()) return stopped();
-      return tell({ action, status: 'failed', error: error instanceof Error ? error : new Error(String(error)) });
+      return failed(error instanceof Error ? error : new Error(String(error)));
     }
   }
 
@@ -771,7 +789,7 @@ export function createContractLayer(options: ContractLayerOptions): ContractLaye
       for (const name of new Set([...Object.keys(actions), ...Object.keys(taken.actions)])) {
         const was = ownValue(actions, name);
         const is = ownValue(taken.actions, name);
-        const sets = Object.keys({ ...was?.sets, ...is?.sets });
+        const sets = [was, is].flatMap(one => (one === undefined ? [] : writtenPaths(one)));
         if (heldAs(was) !== takenAs(is) || sets.some(path => touched.has(sliceOfPath(slices, path)?.slice ?? ''))) declared.set(name, (declared.get(name) ?? 0) + 1);
       }
       const saltChanged = next.salt !== plan.salt;

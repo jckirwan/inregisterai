@@ -27,7 +27,25 @@
       "type": "number",
       "description": "A count shown on the button that opens it, as a button's badgecount. Give badgelabel with it. For a bell with a number on its corner, give trigger.icon and trigger.iconframe too."
     },
-    "badgetone?": "scale:wash"
+    "badgetone?": "scale:wash",
+    "alignoffset?": "scale:space",
+    "edgepadding?": "scale:space",
+    "side?": {
+      "enum": ["below", "above", "start", "end"],
+      "description": "The side of its button the panel opens on first. The default is below."
+    },
+    "openonhover?": {
+      "type": "boolean",
+      "description": "With true a mouse that rests on its button also opens it. A press and the keyboard work as before."
+    },
+    "openonfocus?": {
+      "type": "boolean",
+      "description": "With true keyboard focus on its button also opens it, and focus stays on the button."
+    },
+    "closeonpick?": {
+      "type": "boolean",
+      "description": "With true picking a radio or an option in the panel closes it, by a press, Enter or Space."
+    }
   },
   "text": {
     "label": {
@@ -59,7 +77,16 @@
         "badgelabel": "@text.badgelabel",
         "label": "@text.label",
         "handle": "trigger",
-        "behaviours": [{ "disclose": { "open": "@local.open", "panel": "@handle.panel" } }],
+        "behaviours": [
+          {
+            "disclose": {
+              "open": "@local.open",
+              "panel": "@handle.panel",
+              "hover": "@props.openonhover",
+              "onfocus": "@props.openonfocus"
+            }
+          }
+        ],
         "on expand": { "set": { "local.open": "@event.open" } }
       }
     },
@@ -77,10 +104,13 @@
               "gap": "panel",
               "space": "@props.gap",
               "arrow": "@props.pointed",
-              "atpointer": "@props.atpointer"
+              "atpointer": "@props.atpointer",
+              "side": "@props.side",
+              "alignoffset": "@props.alignoffset",
+              "edgepadding": "@props.edgepadding"
             }
           },
-          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger" } },
+          { "dismiss": { "active": "@local.open", "besides": "@handle.trigger", "onpick": "@props.closeonpick" } },
           { "focus-restore": { "active": "@local.open", "into": true } }
         ],
         "on dismiss": { "set": { "local.open": false } },

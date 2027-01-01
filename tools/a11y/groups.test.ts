@@ -2,6 +2,7 @@ import { describe, expect, test } from 'bun:test';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BRANDS, GROUPS } from './groups.ts';
+import type { Share } from './groups.ts';
 
 const root = join(import.meta.dir, '..', '..');
 const audit = readFileSync(join(import.meta.dir, 'a11y.mjs'), 'utf8');
@@ -15,7 +16,21 @@ describe('the a11y groups', () => {
   test('every section, in every brand, is in exactly one group', () => {
     expect(sections.length).toBeGreaterThan(10);
     const seen: string[] = [];
-    for (const group of Object.values(GROUPS)) for (const section of group.sections) for (const brand of group.brands ?? BRANDS) seen.push(`${section} ${brand}`);
+    const shares = new Map<string, Share[]>();
+    for (const { sections: own, brands, share } of Object.values(GROUPS))
+      for (const section of own)
+        for (const brand of brands ?? BRANDS) {
+          const name = `${section} ${brand}`;
+          if (share === undefined) seen.push(name);
+          else shares.set(name, [...(shares.get(name) ?? []), share]);
+        }
+    // Only `live` reads a share, and the shares of one brand make the whole.
+    for (const [name, parts] of shares) {
+      expect(name).toStartWith('live ');
+      const of = parts[0]![1];
+      expect(parts.toSorted(([a], [b]) => a - b)).toEqual(Array.from({ length: of }, (_, at) => [at + 1, of] as const));
+      seen.push(name);
+    }
     expect(seen.sort()).toEqual(sections.flatMap(section => BRANDS.map(brand => `${section} ${brand}`)).sort());
   });
 

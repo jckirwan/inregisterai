@@ -9,7 +9,7 @@ bun run release
 ```
 
 ```text
-Wrote InRegisterAi 0.24.0 to dist/release/ with 73 atoms.
+Wrote InRegisterAi 0.25.0 to dist/release/ with 81 atoms.
 ```
 
 The version and the number of blocks are whatever the source holds at the time. It runs `generate`, then builds. It refuses to build if the sample definition does not pass the check: `No release was made: the definition does not pass the check.` You can give another folder: `bun run release some/folder`. The version is set in `packages/web/src/release.ts`, and what each release changed is in the [changelog](../CHANGELOG.md).
@@ -44,13 +44,13 @@ A site can keep the release in its own folder (say `vendor/inregister`) or insta
 The release's npm name is `@inregisterai/release`. Sites and the code `generate` writes import it as `@inregister/release`, so install it under that name, with an npm alias and an exact version:
 
 ```sh
-npm install --save-exact @inregister/release@npm:@inregisterai/release@0.24.0
+npm install --save-exact @inregister/release@npm:@inregisterai/release@0.25.0
 ```
 
 pnpm (`pnpm add --save-exact`), yarn (`yarn add --exact`) and bun (`bun add --exact`) take the same spec. It leaves this in `package.json`:
 
 ```json
-"@inregister/release": "npm:@inregisterai/release@0.24.0"
+"@inregister/release": "npm:@inregisterai/release@0.25.0"
 ```
 
 So every import, such as `@inregister/release/core`, and every check `generate` makes about the installed package works as it does for a release kept in the site's own folder. Then point the definition at it: `"library": "../my-site/node_modules/@inregister/release/library"`.
@@ -288,6 +288,8 @@ drawn.update(nextState);
 
 Give it `inSteps: true` in a browser. A long page then shows its first screen first, and a page a server drew wakes its atoms a few at a time, so a slow phone is not held still. The element has `data-ir-drawing` until the page is whole. The handle works from the start: what you tell it before then is what the page is drawn with. Without `inSteps` the whole page is drawn, and every atom woken, before `drawPage` returns.
 
+A slow phone also spends time making a script ready, each function on its first call, and a page that wakes calls most of them at once. Put the comment `//# allFunctionsCalledOnLoad` on the first line of the built script that holds the atoms, and Chrome makes it all ready as it downloads. Add it after the script is made small, since that takes comments out. On this project's own atoms page the longest stop went from 222 to 163 ms, for 1 to 2 MB more memory. Other browsers pass over it.
+
 `onAction` hands back what `layer.run(request)` answers. The button waits for it, and the steps after the action run only when the answer says `done`. If your own function wraps `layer.run`, return its answer: with nothing returned, the page cannot tell that a save failed, and a star stays pressed. A promise that throws also stops the steps. `ir-page` does this for you, so a Vue or Svelte site that draws with it needs nothing.
 
 A host that loads its own data gives the handle each answer with the state from when it asked, `drawn.loaded(data, status, state)`. An answer asked before the signed-in visitor left is then dropped, not shown to the next person.
@@ -324,7 +326,7 @@ part.dispose();  // safe to call twice; the shared sheet stays while any other p
 
 A part that mounts after the first can leave out `css`: it gets the sheet already installed. So can a page that links `ir-atoms.css` in its head itself; mark that link with `data-ir-stylesheet` (and the brand stylesheet's with `data-ir-brands`) and the runtime reads it from there. Do one or the other: a sheet handed in beside a linked copy is two copies, and is refused like any other. `css` and `brands` may also be promises: the part waits for them, and a part disposed while it waits draws nothing. `mountPart` refuses a host that already holds a part; dispose that one first. `installBlocksStylesheet({ root, css, brands })` is the same install on its own, for a page that draws without `mountPart`; it returns its disposer.
 
-**A second copy is refused.** The sheet carries its release (`--ir-release: "0.24.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
+**A second copy is refused.** The sheet carries its release (`--ir-release: "0.25.0"`), and the brand stylesheet a fingerprint of the definition it came from (`--ir-brands`). When a block first meets the page, and on every install, the runtime looks at the page's sheets. A second copy of the blocks or brand stylesheet, a atoms stylesheet of another release than the runtime, or a second runtime of another release:
 
 - in development and in CI (the bundler's `process.env.NODE_ENV` is anything but `production`), throws a plain message with the fix, so the build or the test run fails;
 - in production, only warns, once, in the console, naming both releases. It leaves the second copy alone, so a live part never goes blank: a copy from a newer release may hold classes the shared one lacks. Fix the warning; until then the copy loaded last may still change how blocks look.
@@ -564,6 +566,27 @@ return (
 - From a server the place is empty. Put content in it before sending if you want it on the first paint; taking the page over keeps it.
 - When a visitor signs out, what you put in the place yourself is yours to clear.
 
+## Where each screen step starts
+
+Settings name screen steps, such as `"1 md:2"` or a node's `"screens": "lg"`. The steps are `sm`, `md`, `lg`, `xl` and `2xl`. They start at 40, 48, 64, 80 and 96rem. A site may move them, once, in `inregister.json`:
+
+```json
+{ "screens": { "sm": "37.5rem", "md": "56.25rem", "lg": "75rem", "xl": "96rem", "2xl": "120rem" } }
+```
+
+- A width is in `rem`, so a reader who zooms the words moves the steps with them. It is above `20rem` (320px).
+- Each step is wider than the one before. A step left out keeps its usual width.
+- No step is added, and nothing changes where a step is used. Container sizes (`@md`) do not move.
+
+The brand stylesheet, the registry's `/stylesheet.css`, pages a server draws and the behaviours that measure the screen all use these widths. A CSS media query cannot read a setting, so the widths are written into the atoms' stylesheet:
+
+- A site that follows the registry needs nothing more. `/stylesheet.css` already holds them.
+- A site that loads the release's `ir-atoms.css` loads the file `generate` writes in its place, `web/ir-atoms.screens-<hash>.css`. Its name changes when the widths do.
+- A site that builds the atoms' stylesheet itself passes what it built through `withScreens(css, screens)` from `@inregister/definition`, once.
+- Your own Tailwind classes, such as `md:flex`, follow your own theme. Set `--breakpoint-md` there to the same width.
+
+With no `screens`, every file is the same as before.
+
 ## Following a registry live
 
 A site draws first from what it was built with. Then it can follow its registry and take each accepted change as it lands. `followDefinition` does it, and fetches only what changed ([0124](decisions/0124-a-site-follows-an-index-and-fetches-what-changed.md)).
@@ -659,12 +682,14 @@ A site that follows a registry still loads only the blocks it was built with. A 
 `generate` then writes:
 
 - `web/definition.json` with only the cards your pages reach;
-- `web/ir-atoms.css`, the release's stylesheet without the classes only other atoms write. Import it in place of the release's;
+- `web/ir-atoms.css`, the release's stylesheet with the rules of the atoms and settings your pages give, and no others ([0221](decisions/0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md)). Import it in place of the release's;
 - `web/jsx.d.ts` with those atoms only, so `<ir-slider>` in React code fails the type check when no page uses it.
 
 It says what it left out and what it kept. Words, content, icons, images, brands and the runtime are kept whole. The shared list and `find` still hold every atom, and so does your registry.
 
-Name a block you place in code of your own, and on no page, in `keep`. In plain HTML nothing else can tell:
+`generate` also draws each mix of three or more settings your pages give an atom, and keeps what it writes. Where it cannot, it keeps every class of that atom and says so.
+
+Name every block your own code places or draws in `keep`, even one a page also uses. `generate` cannot read the settings your code gives it, so without this a setting no page gives has no rules:
 
 ```json
 { "fixedAtBuild": { "keep": ["slider"] } }
@@ -676,8 +701,8 @@ For a sample shop of about twenty atoms on two pages, gzipped:
 
 | File | Before | Fixed at build time |
 |---|---|---|
-| `web/definition.json` | 12.1 KB | 4.6 KB |
-| The atoms stylesheet | 26.0 KB | 19.5 KB |
+| `web/definition.json` | 11.1 KB | 2.4 KB |
+| The atoms stylesheet | 35.0 KB | 19.0 KB |
 
 `packages/release/test/fixed-at-build.test.ts` holds both to a budget, and the first column's `web/definition.json` too.
 

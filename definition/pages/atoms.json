@@ -10,6 +10,7 @@
     "key": "atoms",
     "shape": {
       "title": "string",
+      "more": "string",
       "lede": "string",
       "ledes": {
         "words": "string",
@@ -54,12 +55,15 @@
         "switch": { "name": "string", "what": "string" },
         "slider": { "name": "string", "what": "string" },
         "day-grid": { "name": "string", "what": "string" },
+        "dial": { "name": "string", "what": "string" },
         "date-field": { "name": "string", "what": "string" },
         "segment-field": { "name": "string", "what": "string" },
         "time-field": { "name": "string", "what": "string" },
         "file-field": { "name": "string", "what": "string" },
         "file-preview": { "name": "string", "what": "string" },
         "colour-field": { "name": "string", "what": "string" },
+        "colour-area": { "name": "string", "what": "string", "hue": "string" },
+        "gradient-field": { "name": "string", "what": "string", "stop": "string" },
         "field-label": { "name": "string", "what": "string" },
         "field-hint": { "name": "string", "what": "string" },
         "field-error": { "name": "string", "what": "string" },
@@ -72,6 +76,8 @@
         "meter": { "name": "string", "what": "string" },
         "busy": { "name": "string", "what": "string" },
         "placeholder": { "name": "string", "what": "string" },
+        "qr-code": { "name": "string", "what": "string" },
+        "watermark": { "name": "string", "what": "string" },
         "status-dot": { "name": "string", "what": "string" },
         "announce": { "name": "string", "what": "string" },
         "image": { "name": "string", "what": "string" },
@@ -92,6 +98,7 @@
         "ratio-box": { "name": "string", "what": "string" },
         "spacer": { "name": "string", "what": "string" },
         "rich-text": { "name": "string", "what": "string" },
+        "rich-text-editor": { "name": "string", "what": "string" },
         "outside-link": { "name": "string", "what": "string" },
         "masonry": { "name": "string", "what": "string" },
         "container": { "name": "string", "what": "string" },
@@ -99,10 +106,14 @@
         "disclosure": { "name": "string", "what": "string" },
         "overlay": { "name": "string", "what": "string" },
         "option-group": { "name": "string", "what": "string" },
+        "embed": { "name": "string", "what": "string" },
         "plot": { "name": "string", "what": "string" },
-        "schedule": { "name": "string", "what": "string" }
+        "schedule": { "name": "string", "what": "string" },
+        "data-tree": { "name": "string", "what": "string" }
       },
       "samples": {
+        "codeLabel": "string",
+        "draft": "string",
         "empty": "string",
         "starredBy": "string",
         "initial": "string",
@@ -230,6 +241,7 @@
         "toneLate": "string",
         "tonePlan": "string",
         "toneChosen": "string",
+        "editorLabel": "string",
         "richRunning": "rich-text",
         "headPlan": "rich-text",
         "headPrice": "rich-text",
@@ -292,7 +304,10 @@
         "plotCosts": "string",
         "schedule": "string",
         "plotRows": [{ "month": "string", "sales": "number", "costs": "number" }],
-        "scheduleEvents": [{ "id": "string", "title": "string", "start": "string", "end": "string" }]
+        "scheduleEvents": [{ "id": "string", "title": "string", "start": "string", "end": "string" }],
+        "dataTree": "string",
+        "embedded": "string",
+        "dataTreeItems": [{ "label": "string", "items!": [{ "label": "string" }] }]
       },
       "lines": ["string"],
       "molecules": {
@@ -555,6 +570,7 @@
                             "row": {
                               "narrow": "wrap",
                               "children": [
+                                { "link": { "to": "/atoms-more", "label": "@content.more" } },
                                 {
                                   "outside-link": {
                                     "href": "\\#words",
@@ -719,6 +735,21 @@
                                           "iconsize": "small",
                                           "icontone": "muted",
                                           "newwindowlabel": "@content.samples.newWindow"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.rich-text-editor.name",
+                                    "what": "@content.atoms.rich-text-editor.what",
+                                    "children": [
+                                      {
+                                        "rich-text-editor": {
+                                          "value": "@content.samples.richText",
+                                          "readonly": true,
+                                          "label": "@content.samples.editorLabel"
                                         }
                                       }
                                     ]
@@ -1665,6 +1696,25 @@
                                 },
                                 {
                                   "atom-example": {
+                                    "name": "@content.atoms.dial.name",
+                                    "what": "@content.atoms.dial.what",
+                                    "children": [
+                                      {
+                                        "dial": {
+                                          "field": "atoms-dial",
+                                          "name": "angle",
+                                          "value": 90,
+                                          "max": 359,
+                                          "wrap": true,
+                                          "showvalue": true,
+                                          "label": "@content.atoms.dial.name"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
                                     "name": "@content.atoms.segment-field.name",
                                     "what": "@content.atoms.segment-field.what",
                                     "children": [
@@ -1721,6 +1771,35 @@
                                           "field": "atoms-colour",
                                           "name": "accent",
                                           "value": "\\#336699"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.colour-area.name",
+                                    "what": "@content.atoms.colour-area.what",
+                                    "children": [
+                                      {
+                                        "colour-area": {
+                                          "value": "\\#336699",
+                                          "shape": "strip",
+                                          "label": "@content.atoms.colour-area.hue"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.gradient-field.name",
+                                    "what": "@content.atoms.gradient-field.what",
+                                    "children": [
+                                      {
+                                        "gradient-field": {
+                                          "label": "@content.atoms.gradient-field.name",
+                                          "stoplabel": "@content.atoms.gradient-field.stop"
                                         }
                                       }
                                     ]
@@ -2134,6 +2213,36 @@
                                 },
                                 {
                                   "atom-example": {
+                                    "name": "@content.atoms.data-tree.name",
+                                    "what": "@content.atoms.data-tree.what",
+                                    "children": [
+                                      {
+                                        "data-tree": {
+                                          "items": "@content.samples.dataTreeItems",
+                                          "lines": true,
+                                          "label": "@content.samples.dataTree"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.embed.name",
+                                    "what": "@content.atoms.embed.what",
+                                    "children": [
+                                      {
+                                        "embed": {
+                                          "src": "https://example.org/",
+                                          "ratio": "wide",
+                                          "label": "@content.samples.embedded"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
                                     "name": "@content.atoms.busy.name",
                                     "what": "@content.atoms.busy.what",
                                     "children": [
@@ -2159,6 +2268,27 @@
                                       { "placeholder": { "shape": "block" } },
                                       { "placeholder": { "shape": "row" } }
                                     ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.qr-code.name",
+                                    "what": "@content.atoms.qr-code.what",
+                                    "children": [
+                                      {
+                                        "qr-code": {
+                                          "value": "https://example.org/",
+                                          "label": "@content.samples.codeLabel"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.watermark.name",
+                                    "what": "@content.atoms.watermark.what",
+                                    "children": [{ "watermark": { "words": "@content.samples.draft" } }]
                                   }
                                 },
                                 {

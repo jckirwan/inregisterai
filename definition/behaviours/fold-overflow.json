@@ -2,18 +2,55 @@
   "name": "fold-overflow",
   "kind": "behaviour",
   "purpose": "Keeps the items of a row that wraps on one line. Those that do not fit are hidden, and fold is raised with their keys, so the page lists the same ones in a menu. The part \"more\" points at, which holds that menu, is shown only while something is folded. It looks again when the row's width or its items change.",
-  "aliases": ["priority-nav", "overflow-menu", "responsive-toolbar"],
-  "targets": { "web": "../../packages/web/src/behaviours/fold-overflow.ts" },
+  "aliases": [
+    "priority-nav",
+    "overflow-menu",
+    "responsive-toolbar"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/fold-overflow.ts"
+  },
   "items": true,
   "reads": {
     "more": {
       "type": "handle",
       "required": true,
       "description": "The part that holds the menu of what does not fit. It is hidden while everything fits."
+    },
+    "rows": {
+      "type": "string",
+      "enum": [
+        "1",
+        "2",
+        "3"
+      ],
+      "description": "How many lines are kept before folding. Left out, 1."
+    },
+    "from": {
+      "type": "string",
+      "enum": [
+        "end",
+        "start"
+      ],
+      "description": "Which items fold first. Left out, the end."
     }
   },
-  "raises": { "fold": { "keys": ["string"], "count": "number" } },
-  "aria": { "items": ["hidden"], "more": ["hidden"] },
+  "raises": {
+    "fold": {
+      "keys": [
+        "string"
+      ],
+      "count": "number"
+    }
+  },
+  "aria": {
+    "items": [
+      "hidden"
+    ],
+    "more": [
+      "hidden"
+    ]
+  },
   "focus": "When the item with focus is folded, the menu's button.",
   "wcag": [
     {

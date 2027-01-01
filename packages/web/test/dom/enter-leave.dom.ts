@@ -52,8 +52,8 @@ const arrived = texts().map(one => one.getAttribute('data-ir-enter'));
 
 drawn.update({ flag: { on: '' } });
 const going = texts().map(one => ({ leave: one.getAttribute('data-ir-leave'), inert: one.hasAttribute('inert'), hidden: one.getAttribute('aria-hidden') }));
-// A block that never plays an animation is still taken out.
-await new Promise(done => setTimeout(done, 900));
+// A block that never plays an animation is still taken out, after the longest wait there is for one (0201).
+await new Promise(done => setTimeout(done, 2700));
 const gone = texts().length;
 
 console.log(JSON.stringify({ none, arrived, going, gone }));

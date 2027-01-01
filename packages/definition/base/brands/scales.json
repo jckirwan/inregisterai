@@ -320,16 +320,41 @@
     },
     "extent": {
       "purpose": "How wide or how tall one box is on one use: a card (a panel, a popover, a menu), a picture, an avatar, a scrolling area or a placeholder, without changing any other in the brand. boxwidth is never wider than the room the box is given. One scale for both, and for all of them. The steps must not shrink as they go up.",
-      "steps": ["xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"],
+      "steps": [
+        "xs",
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "2xl",
+        "3xl",
+        "4xl",
+        "full"
+      ],
       "reads": "--extent-{step}",
-      "kind": "length",
+      "kind": "length-or-share",
       "least": "0px",
       "most": "3840px",
       "ramp": true,
-      "owns": ["boxwidth", "boxheight"],
+      "owns": [
+        "boxwidth",
+        "boxheight",
+        "leastwidth",
+        "foldheight"
+      ],
       "css": {
-        "boxwidth": { "--ir-box-width": "{setting}" },
-        "boxheight": { "--ir-box-height": "{setting}" }
+        "boxwidth": {
+          "--ir-box-width": "{setting}"
+        },
+        "boxheight": {
+          "--ir-box-height": "{setting}"
+        },
+        "leastwidth": {
+          "--ir-least-width": "{setting}"
+        },
+        "foldheight": {
+          "--ir-box-height": "{setting}"
+        }
       }
     },
     "ratio": {
@@ -441,7 +466,9 @@
       "kind": "length",
       "least": "0px",
       "most": "3840px",
-      "values": ["none"],
+      "values": [
+        "none"
+      ],
       "ramp": true,
       "owns": [
         "frame",
@@ -494,7 +521,9 @@
       "kind": "length",
       "least": "0px",
       "most": "3840px",
-      "values": ["none"],
+      "values": [
+        "none"
+      ],
       "owns": [
         "measure"
       ],
@@ -515,10 +544,14 @@
       "most": "3840px",
       "ramp": true,
       "owns": [
-        "colwidth"
+        "colwidth",
+        "leastcolumn"
       ],
       "css": {
-        "colwidth": "inline-size"
+        "colwidth": "inline-size",
+        "leastcolumn": {
+          "--ir-least-column": "{setting}"
+        }
       }
     },
     "icon": {
@@ -596,6 +629,31 @@
       },
       "owns": [
         "shadow"
+      ]
+    },
+    "thickness": {
+      "purpose": "How thick a line that shows something is: a progress or meter bar or ring, a spinner's ring and a divider. Regular is --meter-height. A block left without a step keeps its own thickness.",
+      "steps": [
+        "hairline",
+        "thin",
+        "regular",
+        "thick",
+        "heavy"
+      ],
+      "reads": "--thickness-{step}",
+      "kind": "length",
+      "least": "0px",
+      "most": "160px",
+      "settings": {
+        "regular": "--meter-height"
+      },
+      "css": {
+        "thickness": {
+          "--ir-thickness": "{setting}"
+        }
+      },
+      "owns": [
+        "thickness"
       ]
     },
     "tone": {
@@ -718,6 +776,9 @@
         },
         "markertone": {
           "--ir-marker-tone": "{setting}"
+        },
+        "chosentone": {
+          "--ir-chosen-tone": "{setting}"
         }
       },
       "settings": {
@@ -867,7 +928,9 @@
       "kind": "length",
       "least": "0px",
       "most": "2160px",
-      "values": ["auto"],
+      "values": [
+        "auto"
+      ],
       "css": {
         "height": {
           "--ir-panel-height": "{setting}"
@@ -896,7 +959,7 @@
       }
     },
     "wash": {
-      "purpose": "A fill with its own words colour: a pale tint in the info tone (info), of the action colour (pale) or of a data colour (data-1 to data-8), the brand's muted wash, a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), or a see-through layer that keeps words readable over any picture (scrim). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, solid or scrim also points the colours of what is in it at that pair.",
+      "purpose": "A fill with its own words colour: a pale tint in the info tone (info), of the action colour (pale) or of a data colour (data-1 to data-8), the brand's muted wash, a very light tint that keeps the page's words and muted words (faint), a wash of the danger, success or warning colour, none at all (clear), a full fill of the action colour (action), the same colour kept flat in a brand whose action wash runs to a second colour (solid), a see-through layer that keeps words readable over any picture (scrim), or a full fill of the success, warning, danger, info or secondary colour (success-solid and the rest). Unlike a data fill a wash is held only to its words, 4.5 against it, and not to the page behind it. Each step brings its own text colour. A stack filled with action, scrim or any solid step also points the colours of what is in it at that pair.",
       "steps": [
         "muted",
         "danger",
@@ -915,7 +978,13 @@
         "data-5",
         "data-6",
         "data-7",
-        "data-8"
+        "data-8",
+        "faint",
+        "success-solid",
+        "warning-solid",
+        "danger-solid",
+        "info-solid",
+        "secondary-solid"
       ],
       "reads": "--wash-{step}",
       "kind": "colour",
@@ -967,6 +1036,14 @@
       "most": "160px",
       "ramp": true,
       "minPixels": 24,
+      "companions": {
+        "--controlsize-text-{step}": "--controlsize-text-small",
+        "--controlsize-mark-{step}": "--controlsize-mark-small",
+        "--controlsize-switch-width-{step}": "--controlsize-switch-width-small",
+        "--controlsize-switch-height-{step}": "--controlsize-switch-height-small",
+        "--controlsize-padding-{step}": "--controlsize-padding-small",
+        "--controlsize-icon-{step}": "--controlsize-icon-small"
+      },
       "owns": [
         "controlsize"
       ],
@@ -974,16 +1051,20 @@
         "controlsize": {
           "--tap-min": "{setting}",
           "--button-height": "{setting}",
+          "--field-height": "{setting}",
+          "--tab-height": "{setting}",
+          "--pages-size": "{setting}",
+          "--slider-thumb": "var(--controlsize-mark-{step},var(--controlsize-mark-small))",
           "--control-height": "{setting}",
-          "--text-body": "var(--controlsize-text-{step})",
-          "--button-size": "var(--controlsize-text-{step})",
-          "--tick-size": "var(--controlsize-mark-{step})",
-          "--radio-size": "var(--controlsize-mark-{step})",
-          "--switch-width": "var(--controlsize-switch-width-{step})",
-          "--switch-height": "var(--controlsize-switch-height-{step})",
-          "--switch-thumb": "calc(var(--controlsize-switch-height-{step}) - var(--tier-border-width) * 2 - var(--space-1))",
-          "--button-padding-inline": "var(--controlsize-padding-{step})",
-          "--icon-size": "var(--controlsize-icon-{step})"
+          "--text-body": "var(--controlsize-text-{step},var(--controlsize-text-small))",
+          "--button-size": "var(--controlsize-text-{step},var(--controlsize-text-small))",
+          "--tick-size": "var(--controlsize-mark-{step},var(--controlsize-mark-small))",
+          "--radio-size": "var(--controlsize-mark-{step},var(--controlsize-mark-small))",
+          "--switch-width": "var(--controlsize-switch-width-{step},var(--controlsize-switch-width-small))",
+          "--switch-height": "var(--controlsize-switch-height-{step},var(--controlsize-switch-height-small))",
+          "--switch-thumb": "calc(var(--controlsize-switch-height-{step},var(--controlsize-switch-height-small)) - var(--tier-border-width) * 2 - var(--space-1))",
+          "--button-padding-inline": "var(--controlsize-padding-{step},var(--controlsize-padding-small))",
+          "--icon-size": "var(--controlsize-icon-{step},var(--controlsize-icon-small))"
         }
       }
     }

@@ -35,6 +35,76 @@
     "why": "An error message must be readable on its background."
   },
   {
+    "text": "--code-keyword",
+    "on": "--highlight-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A language's own words in a code sample must be readable on its own surface."
+  },
+  {
+    "text": "--code-keyword",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A language's own words in a code sample must be readable on the page, where a bare sample sits."
+  },
+  {
+    "text": "--code-string",
+    "on": "--highlight-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quoted words in a code sample must be readable on its own surface."
+  },
+  {
+    "text": "--code-string",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quoted words in a code sample must be readable on the page, where a bare sample sits."
+  },
+  {
+    "text": "--code-number",
+    "on": "--highlight-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Numbers in a code sample must be readable on its own surface."
+  },
+  {
+    "text": "--code-number",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Numbers in a code sample must be readable on the page, where a bare sample sits."
+  },
+  {
+    "text": "--code-comment",
+    "on": "--highlight-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Comments and line numbers in a code sample must be readable on its own surface."
+  },
+  {
+    "text": "--code-comment",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Comments and line numbers in a code sample must be readable on the page, where a bare sample sits."
+  },
+  {
+    "text": "--code-name",
+    "on": "--highlight-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Names in a code sample must be readable on its own surface."
+  },
+  {
+    "text": "--code-name",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Names in a code sample must be readable on the page, where a bare sample sits."
+  },
+  {
     "text": "--mark-text",
     "on": "--mark-surface",
     "min": 4.5,
@@ -637,6 +707,27 @@
     "why": "The label of a button drawn as words alone must be readable on the button under a pointer."
   },
   {
+    "text": "--button-bare-hover-text",
+    "on": "--menubar-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a menu bar's button must be readable under a pointer."
+  },
+  {
+    "text": "--button-bare-press-text",
+    "on": "--menubar-hover-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a menu bar's button must be readable while pressed."
+  },
+  {
+    "text": "--button-bare-text",
+    "on": "--menubar-open-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The label of a menu bar's button must be readable while its menu is open."
+  },
+  {
     "text": "--button-bare-press-text",
     "on": "--button-bare-press-surface",
     "min": 4.5,
@@ -844,6 +935,22 @@
     "why": "A field, a menu or a button inside a scrim draws these words on the scrim's colour."
   },
   {
+    "text": "--wash-scrim-light-text",
+    "on": "--wash-scrim-light",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words on the light scrim must be readable whatever is behind it."
+  },
+  {
+    "text": "--wash-scrim-light-text",
+    "on": "--wash-scrim-light-color",
+    "min": 4.5,
+    "kind": "text",
+    "behind": "anything",
+    "why": "Words on the light scrim must be readable whatever is behind it."
+  },
+  {
     "text": "--edge-strong",
     "on": "--color-surface",
     "min": 3,
@@ -917,6 +1024,48 @@
     "min": 4.5,
     "kind": "text",
     "why": "The words of a section of a stack of disclosures must be readable on its surface."
+  },
+  {
+    "text": "--color-text",
+    "on": "--disclosure-filled-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--color-action",
+    "on": "--disclosure-filled-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an answer in the action colour inside an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--color-text",
+    "on": "--disclosure-nested-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words in an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--color-action",
+    "on": "--disclosure-nested-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "A link or an answer in the action colour inside an open disclosure must be readable on its fill."
+  },
+  {
+    "text": "--disclosure-nested-tone",
+    "on": "--color-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of an open nested disclosure must be readable on the page."
+  },
+  {
+    "text": "--disclosure-nested-tone",
+    "on": "--disclosure-surface",
+    "min": 4.5,
+    "kind": "text",
+    "why": "The words of an open nested disclosure must be readable on its section."
   },
   {
     "text": "--button-success-text",
@@ -1116,6 +1265,12 @@
     "why": "The words on the warning wash must be readable on it."
   },
   { "text": "--wash-info-text", "on": "--wash-info", "min": 4.5, "kind": "text", "why": "The words on the info wash must be readable on it." },
+  { "text": "--wash-success-solid-text", "on": "--wash-success-solid", "min": 4.5, "kind": "text", "why": "The words on the success-solid wash must be readable on it." },
+  { "text": "--wash-warning-solid-text", "on": "--wash-warning-solid", "min": 4.5, "kind": "text", "why": "The words on the warning-solid wash must be readable on it." },
+  { "text": "--wash-danger-solid-text", "on": "--wash-danger-solid", "min": 4.5, "kind": "text", "why": "The words on the danger-solid wash must be readable on it." },
+  { "text": "--wash-info-solid-text", "on": "--wash-info-solid", "min": 4.5, "kind": "text", "why": "The words on the info-solid wash must be readable on it." },
+  { "text": "--wash-secondary-solid-text", "on": "--wash-secondary-solid", "min": 4.5, "kind": "text", "why": "The words on the secondary-solid wash must be readable on it." },
+  { "text": "--wash-faint-text", "on": "--wash-faint", "min": 4.5, "kind": "text", "why": "The words on the faint wash must be readable on it." },
   { "text": "--wash-pale-text", "on": "--wash-pale", "min": 4.5, "kind": "text", "why": "The words on the pale wash must be readable on it." },
   { "text": "--wash-data-1-text", "on": "--wash-data-1", "min": 4.5, "kind": "text", "why": "The words on the data-1 wash must be readable on it." },
   { "text": "--wash-data-2-text", "on": "--wash-data-2", "min": 4.5, "kind": "text", "why": "The words on the data-2 wash must be readable on it." },
@@ -1124,5 +1279,26 @@
   { "text": "--wash-data-5-text", "on": "--wash-data-5", "min": 4.5, "kind": "text", "why": "The words on the data-5 wash must be readable on it." },
   { "text": "--wash-data-6-text", "on": "--wash-data-6", "min": 4.5, "kind": "text", "why": "The words on the data-6 wash must be readable on it." },
   { "text": "--wash-data-7-text", "on": "--wash-data-7", "min": 4.5, "kind": "text", "why": "The words on the data-7 wash must be readable on it." },
-  { "text": "--wash-data-8-text", "on": "--wash-data-8", "min": 4.5, "kind": "text", "why": "The words on the data-8 wash must be readable on it." }
+  { "text": "--wash-data-8-text", "on": "--wash-data-8", "min": 4.5, "kind": "text", "why": "The words on the data-8 wash must be readable on it." },
+  {
+    "text": "--qr-ink",
+    "on": "--qr-paper",
+    "min": 7,
+    "kind": "non-text",
+    "why": "A camera has to tell the dark of a QR code from its light."
+  },
+  {
+    "text": "--color-text",
+    "on": "--watermark-ink",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Words over a watermark must still be readable."
+  },
+  {
+    "text": "--color-muted",
+    "on": "--watermark-ink",
+    "min": 4.5,
+    "kind": "text",
+    "why": "Quieter words over a watermark must still be readable."
+  }
 ]

@@ -4,6 +4,8 @@ import { BARE_SYMBOL, BUTTON_FRAME, BUTTON_LOOK, ICON_FRAMES } from './button.ts
 import { CARD_HOVERS, CARD_HOVER_CLASSES } from './card-hover.ts';
 import { stepIcon, withIcon } from './icons.ts';
 import { isSafeAddress } from '../address.ts';
+import { disabledLink } from './disabled-link.ts';
+import { spokenName } from './described.ts';
 import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const LOOKS = ['link', 'button'] as const;
@@ -73,6 +75,8 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * `cover` and `cardhover` work as they do on `link`. With `iconframe` the button look shows the icon alone in the frame `button`
  * draws for one, and `round` is a step of the round scale for that frame.
  *
+ * `disabled` and `reason`, `underline: hover` and `spokenlabel` work as on `link`.
+ *
  * With `opens: new` the address opens in a new window, as on `link` (see `opens.ts`): `rel="noopener noreferrer"`, the words
  * of `newwindowlabel` after the label for a screen reader, and the brand's new window symbol after the words when the use
  * names no icon of its own and does not say `newwindowmark: none` (0112). With no `newwindowlabel` the link opens here (IR136).
@@ -88,9 +92,11 @@ function stepped(step: string, emphasis: string, sized: boolean): string {
  * tone scales for the icon alone.
  */
 export class IrOutsideLink extends IrBlock {
-  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round'] as const;
+  static readonly observedAttributes = ['waiting', 'label', 'href', 'look', 'emphasis', 'density', 'gap', 'align', 'tone', 'download', 'opens', 'newwindowlabel', 'size', 'weight', 'face', 'case', 'underline', 'icon', 'iconplace', 'iconsize', 'icontone', 'show', 'cover', 'cardhover', 'tap', 'reach', 'leading', 'newwindowmark', 'iconframe', 'round', 'disabled', 'reason', 'spokenlabel'] as const;
 
   declare label: string;
+  declare disabled: string;
+  declare reason: string;
   declare href: string;
   declare look: string;
   declare emphasis: string;
@@ -121,6 +127,15 @@ export class IrOutsideLink extends IrBlock {
   #pictures: ChildNode[] | undefined;
 
   /** What the page put inside the link. A link drawn on a server already holds its anchor: what is in it there is the page's. */
+  #heard = new WeakSet<HTMLAnchorElement>();
+
+  /** Raises `press` when the link is followed, so a menu that holds it can close. */
+  #tell(link: HTMLAnchorElement): void {
+    if (this.#heard.has(link)) return;
+    this.#heard.add(link);
+    link.addEventListener('click', () => this.raise('press', {}));
+  }
+
   #given(): ChildNode[] {
     const drawn = this.querySelector(':scope > a');
     const from = drawn === null ? [...this.childNodes] : [...drawn.childNodes];
@@ -143,6 +158,7 @@ export class IrOutsideLink extends IrBlock {
     const frame = look === 'button' && icon !== '' ? ICON_FRAMES.find(one => one === this.getAttribute('iconframe')) : undefined;
     this.paint(look === 'button' && !bare && frame === undefined ? 'ir:block' : short ? 'ir:inline-flex' : 'ir:inline-block');
     const link = this.inner('a');
+    this.#tell(link);
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
     else {
@@ -151,6 +167,7 @@ export class IrOutsideLink extends IrBlock {
     }
     if (this.flag('download')) link.setAttribute('download', '');
     else link.removeAttribute('download');
+    disabledLink(link, this.flag('disabled'));
     const fresh = opensNew(this);
     markOpens(link, fresh);
     const iconOnly = frame !== undefined || icon !== '' && this.choice('show', ['words', 'icon-only'] as const, 'words') === 'icon-only';
@@ -158,9 +175,11 @@ export class IrOutsideLink extends IrBlock {
     const hover = this.choice('cardhover', CARD_HOVERS, 'none');
     // The line goes only where a heavy weight still marks the link without colour (WCAG 1.4.1). A button look has none.
     const heavy = ['bold', 'heavy'].includes(this.scaleStep('weight', ''));
-    const lined = look === 'link' && !(heavy && this.choice('underline', ['line', 'none'] as const, 'line') === 'none');
+    const underline = heavy ? this.choice('underline', ['line', 'hover', 'none'] as const, 'line') : 'line';
+    const lined = look === 'link' && underline === 'line';
+    const hovered = look === 'link' && underline === 'hover' ? `${UNDERLINE.replace('ir:underline ', 'ir:hover:underline ir:focus-visible:underline ')}` : '';
     const type = look === 'link' ? `ir:font-ir-body ${this.scaleStep('size', '') === '' ? 'ir:text-ir-size-body' : ''}` : '';
-    const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : ''}`;
+    const steps = `${type} ${this.looks(['size', 'weight', 'face', 'tone', 'gap', 'leading'])} ${this.letterCase()} ${lined ? UNDERLINE : hovered}`;
     const density = look === 'button' ? this.scaleStep('density', '') : '';
     const sized = this.scaleStep('size', '') !== '';
     // With no density step the button look has the height and the padding of the brand's buttons, so it stands level with a
@@ -172,7 +191,8 @@ export class IrOutsideLink extends IrBlock {
     const own = density !== '' ? stepped(density, this.scaleStep('emphasis', ''), sized) : look === 'button' && sized ? SIZED_BUTTON : LOOK_CLASSES[look];
     // A tone takes the place of the words' own colour.
     const base = look === 'link' && this.scaleStep('tone', '') !== '' ? own.replace(' ir:text-ir-ink', '') : own;
-    const drawn = `${short && !iconOnly ? base.replace(' ir:min-h-ir-tap', '') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
+    const rounded = look === 'button' ? this.looks(['round']) : '';
+    const drawn = `${rounded} ${short && !iconOnly ? base.replace(' ir:min-h-ir-tap', '') : base} ${look === 'button' ? this.emphasisClass() : ''} ${room} ${this.flag('cover') ? 'ir:ir-cover' : ''} ${look === 'button' && hover === 'action' ? '' : CARD_HOVER_CLASSES[hover]} ${steps}`;
     const start = !iconOnly && this.choice('align', ['center', 'start'] as const, 'center') === 'start';
     if (frame !== undefined) {
       const room = frame === 'square' ? 'ir:min-h-ir-tap ir:min-w-ir-tap ir:p-ir-2' : 'ir:min-h-ir-tap ir:px-ir-4 ir:py-ir-2';
@@ -193,6 +213,11 @@ export class IrOutsideLink extends IrBlock {
       words.push(...(symbol === undefined ? [] : [symbol]), newWindowWords(this));
     }
     this.fillWith(link, words);
+    // A fuller name takes the place of the words for a screen reader, with what else the link says after it.
+    const label = this.getAttribute('label') ?? '';
+    const spoken = spokenName(this, label);
+    if (spoken === label) link.removeAttribute('aria-label');
+    else link.setAttribute('aria-label', [spoken, ...(fresh ? [this.getAttribute('newwindowlabel') ?? ''] : [])].filter(one => one !== '').join(', '));
     waitingLink(this, link);
   }
 
@@ -200,6 +225,7 @@ export class IrOutsideLink extends IrBlock {
   #drawPicture(): void {
     this.paint('ir:inline-block ir:max-w-full');
     const link = this.inner('a');
+    this.#tell(link);
     const href = this.getAttribute('href') ?? '';
     if (href !== '' && isSafeAddress(href)) link.setAttribute('href', href.trim());
     else {
@@ -210,6 +236,7 @@ export class IrOutsideLink extends IrBlock {
     else link.removeAttribute('download');
     const fresh = opensNew(this);
     markOpens(link, fresh);
+    disabledLink(link, this.flag('disabled'));
     link.className = `ir:ir-focus ir:block ir:max-w-full ${this.flag('cover') ? 'ir:ir-cover' : ''}`.trim();
     const label = this.getAttribute('label') ?? '';
     const words: Node[] = [];

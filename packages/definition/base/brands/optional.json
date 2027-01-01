@@ -14,6 +14,42 @@
     "default": "currentColor",
     "kind": "colour"
   },
+  "--words-fill": {
+    "purpose": "A gradient drawn inside the letters of a text or heading with gradient, such as linear-gradient(to right, #7a1f5c, #123a63). Each of its colours must be readable as small words. none keeps the plain text colour.",
+    "default": "none",
+    "kind": "gradient",
+    "values": ["none"]
+  },
+  "--words-fill-ink": {
+    "purpose": "The colour of the letters over --words-fill. Set it to transparent when --words-fill is a gradient, so the gradient shows. currentColor keeps the text colour.",
+    "default": "currentColor",
+    "kind": "colour"
+  },
+  "--code-keyword": {
+    "purpose": "The colour of a language's own words in a coloured code sample.",
+    "default": "var(--color-action)",
+    "kind": "colour"
+  },
+  "--code-string": {
+    "purpose": "The colour of quoted words in a coloured code sample.",
+    "default": "var(--color-success)",
+    "kind": "colour"
+  },
+  "--code-number": {
+    "purpose": "The colour of numbers and variables in a coloured code sample.",
+    "default": "var(--color-warning)",
+    "kind": "colour"
+  },
+  "--code-comment": {
+    "purpose": "The colour of comments, line numbers and signs in a code sample.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--code-name": {
+    "purpose": "The colour of names, such as a function or a property, in a coloured code sample.",
+    "default": "var(--color-secondary)",
+    "kind": "colour"
+  },
   "--display-size": {
     "purpose": "The size of a heading set at display size, for the one big statement of a page. It may follow the width of the screen, such as clamp(2.75rem, 7.5vw, 6.5rem). The default is a little over twice the heading size.",
     "default": "calc(var(--heading-size) * 2.2)"
@@ -550,6 +586,26 @@
     "default": "transparent",
     "kind": "colour"
   },
+  "--rule-gradient-middle": {
+    "purpose": "A colour in the middle of a gradient divider, for a line of three colours. The default is half way between its two ends, which draws as two colours do.",
+    "default": "color-mix(in srgb, var(--rule-gradient-start), var(--rule-gradient-end))",
+    "kind": "colour"
+  },
+  "--qr-ink": {
+    "purpose": "The dark of a QR code. Keep it far darker than --qr-paper: a camera reads dark on light.",
+    "default": "#000000",
+    "kind": "colour"
+  },
+  "--qr-paper": {
+    "purpose": "The light of a QR code and of the margin round it.",
+    "default": "#FFFFFF",
+    "kind": "colour"
+  },
+  "--watermark-ink": {
+    "purpose": "The colour of a watermark's words, usually a faint share of the text colour. Words over it are held readable.",
+    "default": "color-mix(in srgb, var(--color-text) 6%, transparent)",
+    "kind": "colour"
+  },
   "--panel-small": {
     "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
     "default": "24rem"
@@ -940,6 +996,16 @@
     "purpose": "The fill of a button drawn as words alone under a pointer, such as a coloured edge on a pill. The default is its fill at rest, so nothing changes.",
     "default": "var(--button-bare-surface)"
   },
+  "--menubar-hover-surface": {
+    "purpose": "The fill of a menu bar's button under a pointer, where it is drawn as words alone. The default is what any such button takes.",
+    "default": "var(--button-bare-hover-surface)",
+    "kind": "colour"
+  },
+  "--menubar-open-surface": {
+    "purpose": "The fill of a menu bar's button while its menu is open, where it is drawn as words alone. The default is its fill at rest.",
+    "default": "var(--button-bare-surface)",
+    "kind": "colour"
+  },
   "--button-bare-press-surface": {
     "purpose": "The fill of a button drawn as words alone while it is pressed. The default is its fill under a pointer.",
     "default": "var(--button-bare-hover-surface)"
@@ -1225,6 +1291,38 @@
     "default": "initial",
     "kind": "colour"
   },
+  "--button-press-shift": {
+    "purpose": "How far a button moves down while it is pressed, such as 1px. Left unset, it does not move.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "4px",
+    "step": "0.5px"
+  },
+  "--key-edge-foot": {
+    "purpose": "How thick the lower edge of a keyboard key is, such as 3px. Left unset, twice the rule width.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "8px",
+    "step": "0.5px"
+  },
+  "--tag-height-compact": {
+    "purpose": "The least height of a tag at the compact density, such as a small chip.",
+    "default": "1.25rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
+  "--tag-height-roomy": {
+    "purpose": "The least height of a tag at the roomy density.",
+    "default": "2rem",
+    "kind": "length",
+    "least": "0px",
+    "most": "160px",
+    "step": "2px"
+  },
   "--nav-current-weight": {
     "purpose": "The weight of the words of the current item of a navigation down a side. The default is 600, semibold. A brand that sets 400 marks it by its fill and its bar alone.",
     "default": "600",
@@ -1343,6 +1441,28 @@
   "--wash-scrim": {
     "purpose": "The fill of the scrim wash, over a picture. Leave it as it is: it is made from --wash-scrim-color and --wash-scrim-strength. Words on it use --wash-scrim-text, at least 4.5 over any picture.",
     "default": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strength), transparent)"
+  },
+  "--wash-scrim-light-color": {
+    "purpose": "The colour of the light scrim, a stack with scrim light. Solid. The default is white.",
+    "default": "#FFFFFF",
+    "kind": "colour"
+  },
+  "--wash-scrim-light-strength": {
+    "purpose": "How much of --wash-scrim-light-color the light scrim lays over what is behind it, from 0% to 100%. The check measures its words over a pure white and a pure black picture, so too little is refused. The default is 80%.",
+    "default": "80%",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--wash-scrim-light": {
+    "purpose": "The fill of the light scrim. Leave it as it is: it is made from --wash-scrim-light-color and --wash-scrim-light-strength.",
+    "default": "color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)",
+    "kind": "colour"
+  },
+  "--wash-scrim-light-text": {
+    "purpose": "The words on the light scrim. Solid. At least 4.5 over any picture. The default is black.",
+    "default": "#000000",
+    "kind": "colour"
   },
   "--wash-scrim-text": {
     "purpose": "The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white.",
@@ -1533,6 +1653,31 @@
     "scale": "shadow",
     "values": [
       "none"
+    ]
+  },
+  "--dialog-top": {
+    "purpose": "How far below the top of the screen a window stands when its place is top. The default is the panel margin.",
+    "default": "var(--panel-margin)",
+    "kind": "length",
+    "least": "0px",
+    "most": "640px",
+    "step": "4px"
+  },
+  "--drawer-push": {
+    "purpose": "How far a window that gives way (giveway) moves aside while another is open over it. The default is the fifth space step.",
+    "default": "var(--space-5)",
+    "kind": "length",
+    "least": "0px",
+    "most": "480px",
+    "step": "4px"
+  },
+  "--popover-hold-page": {
+    "purpose": "Whether an open popover that holds the page holds it still. Hold, or free to leave the page scrollable; any other word is refused (IR525).",
+    "default": "hold",
+    "kind": "keyword",
+    "values": [
+      "hold",
+      "free"
     ]
   },
   "--drawer-shadow": {
@@ -1882,6 +2027,30 @@
     "least": "0px",
     "most": "160px",
     "step": "1px"
+  },
+  "--disclosure-hover-line": {
+    "purpose": "The line drawn under a disclosure's words while a pointer is over them: underline or none. The default is none.",
+    "default": "none",
+    "kind": "keyword",
+    "values": [
+      "none",
+      "underline"
+    ]
+  },
+  "--disclosure-filled-surface": {
+    "purpose": "The fill of an open disclosure with look filled. The default is the highlight surface.",
+    "default": "var(--highlight-surface)",
+    "kind": "colour"
+  },
+  "--disclosure-nested-surface": {
+    "purpose": "The ground under what a disclosure with look nested opens. The default is the highlight surface.",
+    "default": "var(--highlight-surface)",
+    "kind": "colour"
+  },
+  "--disclosure-nested-tone": {
+    "purpose": "The colour of the words of an open disclosure with look nested. The default is the action colour.",
+    "default": "var(--color-action)",
+    "kind": "colour"
   },
   "--disclosure-icon-tone": {
     "purpose": "The colour of a disclosure's arrow. The default is currentColor, so the arrow follows the words, in a band of its own colours too. A brand that sets a colour keeps it visible (3) on the page and on its section's surface, as the arrow is a shape; the check cannot measure currentColor, so it holds no floor for the default.",
@@ -2258,6 +2427,19 @@
     "most": "160px",
     "step": "1px"
   },
+  "--pages-edge": {
+    "purpose": "The colour of the edge round every link in pagination, such as the line colour. The page being shown keeps --pages-current-edge. Left unset, only that page has an edge.",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--sidebar-folded-width": {
+    "purpose": "How wide a side or rail look stays while a part placed in it is hidden, such as a folded navigation. Left unset, it is as wide as what still shows.",
+    "default": "initial",
+    "kind": "length",
+    "least": "24px",
+    "most": "400px",
+    "step": "4px"
+  },
   "--pages-current-edge": {
     "purpose": "The colour of the edge round the page being shown in pagination. It is one of the marks that keep the page from resting on colour alone, so it has a contrast floor against the page. The default is the text colour.",
     "default": "var(--color-text)",
@@ -2501,6 +2683,38 @@
     "default": "initial",
     "kind": "colour"
   },
+  "--day-range-line": {
+    "purpose": "A line along the top and bottom of the days between the ends of a picked range, in this colour. Left unset, there is none. It must be seen on the page (3).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-range-radius": {
+    "purpose": "How round the two outer corners at each end of a picked range are. Left unset, a day's own roundness.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "999px",
+    "step": "1px"
+  },
+  "--day-refused-text": {
+    "purpose": "The number of a day that cannot be picked, which stays struck through. Left unset, the muted colour. Words on the page (4.5).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-weekend-text": {
+    "purpose": "The number of a weekend day, where the grid marks weekends. Left unset, the colour of any day. Words on the page and on the weekend tint (4.5).",
+    "default": "initial",
+    "kind": "colour"
+  },
+  "--day-today-decoration": {
+    "purpose": "Whether today is underlined: underline, the default, or none. A screen reader is told which day is today either way.",
+    "default": "underline",
+    "kind": "keyword",
+    "values": [
+      "underline",
+      "none"
+    ]
+  },
   "--day-size": {
     "purpose": "How wide and tall a day of a calendar is, such as 40px. Never under 24px. Left unset, a day is as wide as a field is tall, and as tall as the brand's tap size.",
     "default": "initial",
@@ -2685,6 +2899,28 @@
     "least": "0%",
     "most": "100%"
   },
+  "--field-wrong-ring": {
+    "purpose": "How wide a soft ring stands round a field that is not right, beside its edge in the error colour and the words of its error. Left unset, there is none.",
+    "default": "initial",
+    "kind": "length",
+    "least": "0px",
+    "most": "8px",
+    "step": "0.5px"
+  },
+  "--field-wrong-words": {
+    "purpose": "How much of the error colour the words typed or chosen in a field that is not right take, and the arrow of a select or a list, from 0% to 100%. Its error's words still say what is wrong. Left unset, they stay the text colour.",
+    "default": "initial",
+    "kind": "share",
+    "least": "0%",
+    "most": "100%"
+  },
+  "--field-disabled-tint": {
+    "purpose": "How much of the text colour tints the fill of a disabled field, under its dashed edge, from 0% to 6%. Left unset, it is the surface colour.",
+    "default": "initial",
+    "kind": "share",
+    "least": "0%",
+    "most": "6%"
+  },
   "--wash-info": {
     "purpose": "The fill of the info wash, a pale tint of the info tone (the muted colour). Words on it use --wash-info-text, at least 4.5 against it.",
     "default": "color-mix(in srgb, var(--color-muted) 8%, var(--color-surface))"
@@ -2775,6 +3011,97 @@
     "default": "var(--color-action)",
     "kind": "colour"
   },
+  "--wash-success-solid": {
+    "purpose": "The fill of the success-solid wash, a full fill in the success colour. Words on it use --wash-success-solid-text, at least 4.5 against it.",
+    "default": "var(--color-success)"
+  },
+  "--wash-success-solid-text": {
+    "purpose": "The words on the success-solid wash. At least 4.5 against --wash-success-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-success-solid-edge": {
+    "purpose": "The edge that matches the success-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-success)",
+    "kind": "colour"
+  },
+  "--wash-warning-solid": {
+    "purpose": "The fill of the warning-solid wash, a full fill in the warning colour. Words on it use --wash-warning-solid-text, at least 4.5 against it.",
+    "default": "var(--color-warning)"
+  },
+  "--wash-warning-solid-text": {
+    "purpose": "The words on the warning-solid wash. At least 4.5 against --wash-warning-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-warning-solid-edge": {
+    "purpose": "The edge that matches the warning-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-warning)",
+    "kind": "colour"
+  },
+  "--wash-danger-solid": {
+    "purpose": "The fill of the danger-solid wash, a full fill in the danger colour. Words on it use --wash-danger-solid-text, at least 4.5 against it.",
+    "default": "var(--color-danger)"
+  },
+  "--wash-danger-solid-text": {
+    "purpose": "The words on the danger-solid wash. At least 4.5 against --wash-danger-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-danger-solid-edge": {
+    "purpose": "The edge that matches the danger-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-danger)",
+    "kind": "colour"
+  },
+  "--wash-info-solid": {
+    "purpose": "The fill of the info-solid wash, a full fill in the info colour. Words on it use --wash-info-solid-text, at least 4.5 against it.",
+    "default": "var(--color-muted)"
+  },
+  "--wash-info-solid-text": {
+    "purpose": "The words on the info-solid wash. At least 4.5 against --wash-info-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-info-solid-edge": {
+    "purpose": "The edge that matches the info-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--wash-secondary-solid": {
+    "purpose": "The fill of the secondary-solid wash, a full fill in the secondary colour. Words on it use --wash-secondary-solid-text, at least 4.5 against it.",
+    "default": "var(--color-secondary)"
+  },
+  "--wash-secondary-solid-text": {
+    "purpose": "The words on the secondary-solid wash. At least 4.5 against --wash-secondary-solid.",
+    "default": "var(--color-surface)"
+  },
+  "--wash-secondary-solid-edge": {
+    "purpose": "The edge that matches the secondary-solid wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-secondary)",
+    "kind": "colour"
+  },
+  "--wash-faint": {
+    "purpose": "The fill of the faint wash, a very light tint that keeps the page's own words, muted words and tones, such as a side bar or a quiet panel. Where a page draws it, words, muted words and tones are held at 4.5 against it.",
+    "default": "color-mix(in srgb, var(--color-text) 3%, var(--color-surface))"
+  },
+  "--wash-faint-text": {
+    "purpose": "The words on the faint wash. At least 4.5 against --wash-faint.",
+    "default": "var(--color-text)"
+  },
+  "--wash-faint-edge": {
+    "purpose": "The edge that matches the faint wash, drawn by washedge. At least 3 against the page.",
+    "default": "var(--color-muted)",
+    "kind": "colour"
+  },
+  "--wash-edge-width": {
+    "purpose": "How wide the edge of washedge is drawn, such as 2px round a selected card. Left unset it is as wide as the brand's rule, and a card keeps the width of its own edge.",
+    "default": "initial",
+    "kind": "length",
+    "least": "1px",
+    "most": "8px",
+    "step": "1px"
+  },
+  "--tree-selected-surface": {
+    "purpose": "The fill of a selected item in a tree, such as a pale tint of the action colour. The words on it are held at 4.5. Left unset it is --highlight-surface. A selected item is also drawn with heavier words.",
+    "default": "initial",
+    "kind": "colour"
+  },
   "--wash-success-edge": {
     "purpose": "The edge that matches the success wash, drawn by washedge. At least 3 against the page.",
     "default": "var(--color-success)",
@@ -2829,5 +3156,33 @@
     "purpose": "The edge that matches the data-8 wash, drawn by washedge. At least 3 against the page.",
     "default": "var(--data-8)",
     "kind": "colour"
+  },
+  "--segment-line": {
+    "purpose": "The line round a row of segments and between them. The default is the box line colour.",
+    "default": "var(--color-line)",
+    "kind": "colour"
+  },
+  "--tick-wrong-surface": {
+    "purpose": "The fill of a drawn box that is ticked and marked wrong. The default is the action colour. The mark in it is drawn in the button's words colour, so keep that readable on it.",
+    "default": "var(--color-action)",
+    "kind": "colour"
+  },
+  "--tab-frame-line": {
+    "purpose": "The edge of a tab that is not chosen, in a row of tabs drawn as cards. The default, transparent, draws none.",
+    "default": "transparent",
+    "kind": "colour"
+  },
+  "--tab-frame-surface": {
+    "purpose": "The fill of a tab that is not chosen, in a row of tabs drawn as cards. The default, transparent, draws none. The tab's words are held readable on the page surface, so keep the fill close to it.",
+    "default": "transparent",
+    "kind": "colour"
+  },
+  "--tab-rail-width": {
+    "purpose": "The line under a row of tabs, or beside an upright one. The default is the rule width. 0px draws the chosen tab's bar with no rail.",
+    "default": "var(--rule-width)",
+    "kind": "length",
+    "least": "0px",
+    "most": "8px",
+    "step": "1px"
   }
 }

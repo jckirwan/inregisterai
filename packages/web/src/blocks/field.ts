@@ -30,7 +30,9 @@ export function labelId(field: string): string {
  * A label inside its field's own box (0063): it rests in the field, and lifts onto the border once the field has words.
  * The same look for a typed field and a select, so the two stand beside each other.
  */
-export function floatingLabel(lifted: boolean): string {
+export function floatingLabel(lifted: boolean, within = false): string {
+  // `within`: lifted, the label stays inside the box, over the typed words, as a filled or underlined field wants it.
+  if (within && lifted) return 'ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:top-0 ir:scale-75 ir:text-ir-size-body ir:text-ir-ink';
   return `ir:font-ir-body ir:pointer-events-none ir:absolute ir:z-10 ir:origin-left ir:start-(--field-padding-inline) ir:ms-(--field-border-width) ir:-translate-y-1/2 ir:text-ir-size-body ${lifted ? 'ir:top-0 ir:scale-75 ir-label-on-edge ir:px-ir-1 ir:text-ir-ink' : 'ir:top-[calc(var(--field-height)/2)] ir:text-ir-muted'}`;
 }
 
@@ -38,7 +40,7 @@ export function floatingLabel(lifted: boolean): string {
  * Puts the brand's required mark at the end of a label's words, or takes it away. The span holds no text and is hidden from a
  * screen reader, so the label's name stays its words; the control itself says it is required. The stylesheet draws the mark.
  */
-export function markRequired(label: HTMLElement, required: boolean): void {
+export function markRequired(label: HTMLElement, required: boolean, first = false): void {
   const there = label.querySelector(':scope > [data-ir-required]');
   if (!required) {
     there?.remove();
@@ -46,11 +48,51 @@ export function markRequired(label: HTMLElement, required: boolean): void {
   }
   // Made anew, and the one there is kept only when it is the same: a server may have drawn it, and said more on it (0170).
   const made = document.createElement('span');
-  made.setAttribute('data-ir-required', '');
+  made.setAttribute('data-ir-required', first ? 'start' : '');
   made.setAttribute('aria-hidden', 'true');
   const mark = there?.isEqualNode(made) === true ? there : made;
   if (mark !== there) there?.remove();
-  if (label.lastChild !== mark) label.append(mark);
+  if (first) {
+    if (label.firstChild !== mark) label.prepend(mark);
+  } else if (label.lastChild !== mark) label.append(mark);
+}
+
+/** An id of a field's second line, with whatever a drawing of its own starts its ids with. */
+const LINE_ID = /ir-desc-\d+$/;
+/** The second line each field has made or taken over. */
+const fieldLines = new WeakMap<HTMLElement, HTMLSpanElement>();
+
+/**
+ * The line of words between a field's own label and its box: its `description`. It is read with the field, and it stands
+ * before `before`, or last. With no words there is none. Call it before `wireControl`, which keeps what it ties.
+ */
+export function describeField(host: HTMLElement, control: HTMLElement, before: Node | null): void {
+  const words = host.getAttribute('description') ?? '';
+  const drawn = [...host.querySelectorAll<HTMLElement>(':scope > [data-ir-description]')];
+  if (words === '' && drawn.length === 0) return;
+  const others = (control.getAttribute('aria-describedby') ?? '').split(' ').filter(id => id !== '' && !LINE_ID.test(id) && !drawn.some(one => one.id === id));
+  let line = fieldLines.get(host);
+  if (words !== '') {
+    if (line === undefined) {
+      line = document.createElement('span');
+      line.setAttribute('data-ir-description', '');
+      line.className = 'ir:block ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
+      line.textContent = words;
+      // One a server drew is taken over only when it is just the one made here, its id aside (0170).
+      const server = drawn.find(one => LINE_ID.test(one.id));
+      line.id = server?.id ?? nextId('ir-desc');
+      if (server?.isEqualNode(line) === true) line = server as HTMLSpanElement;
+      fieldLines.set(host, line);
+    }
+    if (line.textContent !== words) line.textContent = words;
+  }
+  for (const one of drawn) if (words === '' || one !== line) one.remove();
+  if (words !== '' && line !== undefined) {
+    if (line.parentElement !== host || (before !== null && line.nextSibling !== before)) host.insertBefore(line, before);
+    others.unshift(line.id);
+  }
+  if (others.length > 0) control.setAttribute('aria-describedby', others.join(' '));
+  else control.removeAttribute('aria-describedby');
 }
 
 /** The two ends of a field's box. */
@@ -158,8 +200,12 @@ export class FieldBox {
 }
 
 /** Where a field's own label sits. */
-export const PLACES = ['above', 'inside', 'raised'] as const;
+export const PLACES = ['above', 'inside', 'raised', 'within'] as const;
 const ABOVE = 'ir:font-ir-body ir:text-ir-size-small ir:font-medium ir:text-ir-ink';
+
+/** Where a field's own label sits, or nothing when it has none. */
+export const labelPlaceOf = (field: HTMLElement): (typeof PLACES)[number] | undefined =>
+  (field.getAttribute('label') ?? '') === '' ? undefined : (PLACES.find(place => place === field.getAttribute('labelplace')) ?? 'above');
 
 /** Draws what is typed in a step of the brand's face scale (issue 355), in place of the body face. */
 export function typedFace(control: HTMLElement, face: string): void {
@@ -199,12 +245,14 @@ export function wireControl(control: HTMLElement, field: string): void {
   const box = around?.hasAttribute('data-ir-mid') === true ? around.parentElement : around;
   for (const said of box?.querySelectorAll(':scope > [data-ir-affix] > [data-ir-said]') ?? []) notes.push(said.id);
   // Why it is off is tied by its block, which does not draw again when a hint or an error arrives, so it is kept.
-  for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (id.startsWith('ir-desc') || page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
+  for (const id of (control.getAttribute('aria-describedby') ?? '').split(' ')) if (LINE_ID.test(id) || page.getElementById(id)?.dataset['irReason'] !== undefined) notes.push(id);
   if (notes.length > 0) control.setAttribute('aria-describedby', notes.join(' '));
   else control.removeAttribute('aria-describedby');
   const wrong = erred(page, field);
   if (control.localName !== 'fieldset') {
     mark(control, wrong);
+    // A field typed in parts says it on each part, since focus is never on the group (0202).
+    for (const part of control.querySelectorAll<HTMLElement>('[data-ir-seg]')) mark(part, wrong);
     return;
   }
   // A group's one error is every field's in it (0172). The set itself takes no `aria-invalid`: its controls do.
@@ -243,6 +291,9 @@ export abstract class IrField<C extends Control> extends IrBlock {
   /** What it shows, and what it showed before a person last changed it. A choice goes back to it after a save that did not work (0093). */
   #shown: string | undefined;
   earlier: string | undefined;
+  /** The value the page gave before a person first typed, which a reset goes back to. */
+  #started: string | undefined;
+  #typed = false;
 
   /** Makes the real control. Called once. */
   protected abstract make(): C;
@@ -250,6 +301,11 @@ export abstract class IrField<C extends Control> extends IrBlock {
   /** What the `change` event carries as `value`. */
   protected read(control: C): unknown {
     return control.value;
+  }
+
+  /** What the `change` event carries. */
+  protected said(control: C): Readonly<Record<string, unknown>> {
+    return { value: this.read(control) };
   }
 
   /** Puts a new control into the block. What the page put at its ends stays; anything drawn before, such as a server's parts, goes. */
@@ -291,18 +347,28 @@ export abstract class IrField<C extends Control> extends IrBlock {
     if (place === undefined) {
       this.#label?.remove();
       this.#label = undefined;
+      for (const one of this.querySelectorAll(':scope > label')) one.remove();
     } else {
-      // A field drawn on a server already holds its label.
-      this.#label ??= this.querySelector<HTMLLabelElement>(':scope > label') ?? document.createElement('label');
+      // A field drawn on a server already holds its label. Only what is written here stays on it (0170).
+      if (this.#label === undefined) {
+        const server = this.querySelector<HTMLLabelElement>(':scope > label');
+        for (const name of server?.getAttributeNames() ?? []) if (name !== 'class' && name !== 'for') server?.removeAttribute(name);
+        this.#label = server ?? document.createElement('label');
+      }
+      for (const one of this.querySelectorAll(':scope > label')) if (one !== this.#label) one.remove();
       if (this.firstChild !== this.#label) this.prepend(this.#label);
       this.#label.htmlFor = this.getAttribute('field') ?? '';
-      this.#label.textContent = this.getAttribute('label');
+      // The words, and after them at most the mark of a required field.
+      const text = this.getAttribute('label') ?? '';
+      const [words, ...rest] = this.#label.childNodes;
+      if (words?.nodeType !== 3 || words.textContent !== text || rest.length > 1 || rest.some(node => !(node instanceof Element && node.hasAttribute('data-ir-required')))) this.#label.textContent = text;
       markRequired(this.#label, this.flag('required'));
     }
     if (this.#watched !== control) {
       this.#watched = control;
       for (const name of ['focus', 'blur', 'input', 'change']) control.addEventListener(name, () => this.lift());
     }
+    describeField(this, control, [...this.children].find(one => one === middle || one.hasAttribute('data-ir-field-box')) ?? null);
     // What stands in the box is read with the control, once it is there.
     wireControl(control, this.getAttribute('field') ?? '');
     this.lift();
@@ -322,7 +388,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const place = this.labelPlace();
     if (label === undefined || control === undefined || place === undefined) return;
     const lifted = place === 'raised' || focusedIn(control) === control || this.filled(control) || held(this, 'start').length > 0;
-    label.className = place === 'above' ? ABOVE : floatingLabel(lifted);
+    label.className = place === 'above' ? ABOVE : floatingLabel(lifted, place === 'within');
   }
 
   /** The real control, made once and kept in step with the shared settings. */
@@ -332,15 +398,18 @@ export abstract class IrField<C extends Control> extends IrBlock {
     if (control !== undefined && !this.contains(control)) this.place(control);
     if (control === undefined) {
       const made = this.make();
+      made.addEventListener('input', () => (this.#typed = true));
       made.addEventListener('change', event => {
+        this.#typed = true;
         // The browser's own change event carries no value. Stop it here and raise the declared one.
         event.stopPropagation();
-        const value = this.read(made);
+        const detail = this.said(made);
+        const value = detail['value'];
         // An emptied number field has no number to give.
         if (typeof value === 'number' && Number.isNaN(value)) return;
         this.earlier = this.#shown;
         this.#shown = made.value;
-        this.raise('change', { value });
+        this.raise('change', detail);
       });
       this.place(made);
       this.#control = made;
@@ -370,7 +439,8 @@ export abstract class IrField<C extends Control> extends IrBlock {
 
   /** Back to how it started, after its form was reset. */
   startAgain(): void {
-    this.show(this.getAttribute('value') ?? undefined);
+    this.#typed = false;
+    this.show(this.#started ?? this.getAttribute('value') ?? undefined);
   }
 
   /** Hands the `value` setting to the control, but only when the setting itself has changed. What a person typed is kept. */
@@ -378,6 +448,7 @@ export abstract class IrField<C extends Control> extends IrBlock {
     const value = this.getAttribute('value');
     if (value !== this.#applied) {
       this.#applied = value;
+      if (!this.#typed && value !== null) this.#started = value;
       // A date with one part cleared has no value. Writing that nothing back would clear the parts still typed (0086).
       if (value !== null && control.value !== value) control.value = value;
       this.#shown = undefined;
@@ -458,7 +529,7 @@ export abstract class IrNote extends IrBlock {
     const field = this.getAttribute('for') ?? '';
     if (field === '') note.removeAttribute('id');
     else note.id = noteId(field, this.noteKind);
-    note.className = this.drawnAs;
+    note.className = this.scaleStep('size', '') === '' ? this.drawnAs : this.drawnAs.replace('ir:text-ir-size-small', this.looks(['size']));
     // The words are written again only when they changed, so drawing the note again on the page takes nothing out (issue 184).
     const text = this.words();
     if (note.textContent !== text || !this.decorated(note)) {

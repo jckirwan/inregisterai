@@ -1,0 +1,12 @@
+{
+  "title": "Atoms that cover the screen",
+  "lede": "Fixed bars and a waiting screen take the whole page, so they have a page of their own.",
+  "back": "Back to more settings",
+  "more": "Fixed bars and a waiting screen",
+  "top": "A bar fixed to the top",
+  "corner": "A bar fixed at a corner",
+  "show": "Show the waiting screen",
+  "stop": "Stop waiting",
+  "waiting": "Saving your changes",
+  "body": "The page under a waiting screen cannot be reached until it ends."
+}

@@ -1,9 +1,9 @@
 import { IrBlock, reflect } from './base.ts';
 import { drawIcon } from './icons.ts';
 
-const RANKS = ['1', '2', '3', '4'] as const;
+const RANKS = ['1', '2', '3', '4', '5', '6'] as const;
 
-const RANK_TAGS = { '1': 'h1', '2': 'h2', '3': 'h3', '4': 'h4' } as const;
+const RANK_TAGS = { '1': 'h1', '2': 'h2', '3': 'h3', '4': 'h4', '5': 'h5', '6': 'h6' } as const;
 
 /** Every rank is a share of the brand's one heading size, so the size itself is still a setting. */
 const RANK_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
@@ -11,6 +11,9 @@ const RANK_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
   '2': 'ir:text-ir-size-heading',
   '3': 'ir:text-[length:calc(var(--heading-size)*0.85)]',
   '4': 'ir:text-[length:calc(var(--heading-size)*0.7)]',
+  // Ranks 5 and 6 are never drawn under the brand's small words.
+  '5': 'ir:text-[length:max(var(--heading-size)*0.6,var(--text-small))]',
+  '6': 'ir:text-[length:max(var(--heading-size)*0.5,var(--text-small))]',
 };
 
 /**
@@ -22,6 +25,8 @@ const DISPLAY_CLASSES: Readonly<Record<(typeof RANKS)[number], string>> = {
   '2': 'ir:text-[length:var(--display-size)]',
   '3': 'ir:text-[length:var(--display-size)]',
   '4': 'ir:text-[length:var(--display-size)]',
+  '5': 'ir:text-[length:var(--display-size)]',
+  '6': 'ir:text-[length:var(--display-size)]',
 };
 
 /** The brand's look for each rank: its face and weight, and its own case and letter spacing. Written out whole, so Tailwind's scan finds them. */
@@ -30,10 +35,13 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
   '2': 'ir:ir-type-heading-2',
   '3': 'ir:ir-type-heading-3',
   '4': 'ir:ir-type-heading-4',
+  // Ranks 5 and 6 take the brand's look for rank 4: a level in the outline, not a look of their own.
+  '5': 'ir:ir-type-heading-4',
+  '6': 'ir:ir-type-heading-4',
 };
 
 /**
- * `ir-heading`: a heading. Props: `rank` (1, 2, 3 or 4), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon` and `unseen`. Text slot: `text`.
+ * `ir-heading`: a heading. Props: `rank` (1 to 6), `size`, `weight`, `face`, `tone`, `leading`, `tracking`, `case`, `align`, `icon`, `unseen`, `wrap`, `gradient`, `pressable` and `cover`. Event: `press`, when pressable. Text slot: `text`.
  * With `icon`, a symbol from the brand's set stands before the words, in the heading's tone, so the two read as one, as a drawer's
  * title does. It is decoration: a screen reader says the words alone.
  * `size` and `leading` take a step, or a step per screen such as `"title lg:heading"`.
@@ -42,7 +50,7 @@ const RANK_TYPES: Readonly<Record<(typeof RANKS)[number], string>> = {
  * The rank is structure only: a step of `size` or `leading` sets the look, so a rank 1 heading may be drawn at body size and still be the real `h1`.
  */
 export class IrHeading extends IrBlock {
-  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon', 'unseen'] as const;
+  static readonly observedAttributes = ['text', 'rank', 'size', 'weight', 'face', 'tone', 'leading', 'tracking', 'case', 'align', 'icon', 'unseen', 'wrap', 'gradient', 'pressable', 'cover'] as const;
 
   declare text: string;
   declare rank: string;
@@ -77,15 +85,36 @@ export class IrHeading extends IrBlock {
     // That holds at any screen size where a step per screen reaches display too.
     const wide = display || /(^|:)ir-size-display(\s|$)/.test(perScreen);
     const icon = this.getAttribute('icon') ?? '';
-    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wide ? 'ir:[text-wrap:var(--display-wrap)] ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.behave()} ${icon === '' ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
+    const wrap = this.choice('wrap', ['wrap', 'balance', 'pretty', ''] as const, '');
+    const pressable = this.flag('pressable');
+    const wrapping = wrap !== '' ? `ir:text-${wrap}` : wide ? 'ir:[text-wrap:var(--display-wrap)]' : '';
+    heading.className = `${RANK_TYPES[rank]} ${tone === '' ? 'ir:text-ir-ink' : `ir-tone-${tone}`} ${leading} ${wrapping} ${wide ? 'ir:wrap-anywhere' : ''} ${size} ${this.looks(['weight', 'face', 'leading', 'tracking'])} ${this.letterCase()} ${this.flag('gradient') ? 'ir:ir-words-fill' : ''} ${this.behave()} ${icon === '' || pressable ? '' : 'ir:flex ir:items-center ir:gap-ir-2'}`;
     const words = this.getAttribute('text') ?? '';
     // The symbol takes the colour of the words, so it is in the heading's tone, and is hidden from a screen reader (0020).
-    if (icon === '') this.setText(heading, words);
-    else {
+    if (!pressable) {
+      if (icon === '') this.setText(heading, words);
       // Kept as it is when it already holds just these, so a page the server drew is adopted, not drawn again.
-      this.fillWith(heading, [drawIcon(icon), document.createTextNode(words)]);
+      else this.fillWith(heading, [drawIcon(icon), document.createTextNode(words)]);
+      return;
     }
+    const line = document.createElement('span');
+    line.textContent = words;
+    const held: Node[] = icon === '' ? [line] : [drawIcon(icon), line];
+    let button = heading.firstElementChild as HTMLButtonElement | null;
+    if (button === null || button.localName !== 'button' || heading.childNodes.length !== 1) {
+      button = document.createElement('button');
+      heading.replaceChildren(button);
+    }
+    button.type = 'button';
+    button.className = `ir:ir-focus ir:flex ir:min-h-ir-tap ir:cursor-pointer ir:items-center ir:gap-ir-2 ir:border-0 ir:bg-transparent ir:p-0 ir:text-start ir:[font:inherit] ir:[color:inherit] ir:[letter-spacing:inherit] ir:[text-transform:inherit] ${this.flag('cover') ? 'ir:ir-cover' : ''}`;
+    // The same listener given twice is one, so a button a server drew gets it and no button gets two.
+    button.addEventListener('click', this.#press);
+    this.fillWith(button, held);
   }
+
+  readonly #press = (): void => {
+    this.raiseAndWait('press', {});
+  };
 }
 
 reflect(IrHeading);

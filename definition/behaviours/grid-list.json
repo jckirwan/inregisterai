@@ -1,0 +1,23 @@
+{
+  "name": "grid-list",
+  "kind": "behaviour",
+  "purpose": "Makes the atom a grid of rows, such as a list of files with buttons, or a set of tags that can be chosen and removed. The whole grid is one stop for the Tab key. Up and Down move between rows, Home and End go to the first and last, the arrow toward the end goes into the row's controls one by one and the arrow toward the start comes back. With orientation horizontal, for rows that stand side by side, the two sideways arrows run through every row and its controls. Enter on a row presses its first link or button, and Space ticks its box. Each item says it is a row, and a row with a box to tick or a pressed button says whether it is selected. For a long list an API pages, use the paged-list recipe.",
+  "aliases": ["row-list", "tag-group", "data-list", "rich-list"],
+  "targets": { "web": "../../packages/web/src/behaviours/grid-list.ts" },
+  "items": true,
+  "reads": {
+    "label": { "type": "string", "description": "What a screen reader calls the grid. Give label or labelledby." },
+    "labelledby": { "type": "handle", "description": "The part that names the grid, as @handle.name. Give label or labelledby." },
+    "orientation": { "type": "string", "enum": ["vertical", "horizontal"], "description": "Which way the rows stand. Left out, vertical: one under another." },
+    "current": { "type": "string", "description": "The key of the row that holds the Tab stop until a person moves. Left out, the first." }
+  },
+  "raises": { "move": { "key": "string", "index": "number" } },
+  "aria": { "control": ["role", "aria-label", "aria-labelledby", "aria-multiselectable"], "items": ["role", "tabindex", "aria-selected"] },
+  "focus": "To the row, or the control in it, the arrow key, Home or End points at.",
+  "keys": ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown", "Home", "End", "Enter", "Space"],
+  "wcag": [
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "Every row, and every control in one, is reached with the arrow keys, Home and End." },
+    { "criterion": "2.4.3", "name": "Focus Order", "how": "The grid is one stop in the Tab key's path, so a person passes it with one press." },
+    { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "It says it is a grid, with its name, each row and cell what it is, and whether a row is selected." }
+  ]
+}

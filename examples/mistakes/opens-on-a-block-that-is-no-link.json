@@ -15,6 +15,13 @@
         "newwindowlabel": { "shape": "plain", "required": false, "purpose": "Says a new window opens." }
       },
       "props": {
+        "case?": {"enum":["none","upper","lower","title"],"description":"The letter case of the label, as on a heading. The words stay as written for a screen reader."},
+        "washedge?": {"type":"boolean","description":"With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."},
+        "tone?": "scale:tone",
+        "icon?": {"type":"string","format":"icon","description":"A symbol drawn before the words, at the brand's badge icon size, by name from the brand's icon set. It is hidden from a screen reader."},
+        "maxwidth?": "scale:maxwidth",
+        "ring?": "scale:ring",
+        "motion?": {"enum":["none","pulse"],"description":"With pulse, a ring spreads from the badge while something is going on. The words stay as they are. Still for a person who asked for less motion."},
         "fill?": "scale:fill",
         "wash?": "scale:wash",
         "outline?": "scale:edge",

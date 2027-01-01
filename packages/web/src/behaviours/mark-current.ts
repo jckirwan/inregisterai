@@ -20,7 +20,11 @@ export const behaviour: Behaviour = {
         const last = truth(reads['last']);
         const asked = text(reads['kind']);
         const kind = (KINDS as readonly string[]).includes(asked) ? asked : 'page';
-        const items = context.items();
+        // A row that holds a link beside another control, such as a side bar's row with an action, is marked on its link.
+        const items = context.items().map(item => {
+          const link = item.element.localName === 'ir-row' ? item.element.querySelector<HTMLElement>('ir-link') : null;
+          return link === null ? item : { element: link, control: context.controlOf(link) ?? link, key: item.key };
+        });
         for (const one of told) if (!items.some(item => item.element === one)) setAttr(one, 'data-ir-current-by', undefined);
         told = items.map(item => item.element);
         items.forEach((item, index) => {
@@ -30,7 +34,10 @@ export const behaviour: Behaviour = {
         });
       },
       detach() {
-        for (const item of context.items()) setAttr(item.control, 'aria-current', undefined);
+        for (const one of told) {
+          const control = context.controlOf(one) ?? one;
+          setAttr(control, 'aria-current', undefined);
+        }
         for (const one of told) setAttr(one, 'data-ir-current-by', undefined);
         told = [];
       },

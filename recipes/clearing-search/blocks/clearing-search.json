@@ -1,0 +1,38 @@
+{
+  "name": "clearing-search",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A search field with one clear button of its own. Escape clears it from the field, so the button is no stop of its own for Tab.",
+  "aliases": ["search-with-clear", "quick-filter"],
+  "props": {},
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Search\"." },
+    "clearlabel": { "shape": "plain", "required": true, "purpose": "What the button that clears says, such as \"Clear\"." }
+  },
+  "events": { "change": { "value": "string" } },
+  "local": { "typed": { "shape": "string", "start": "", "purpose": "The words in the field." } },
+  "composition": [
+    {
+      "text-field": {
+        "name": "search",
+        "kind": "search",
+        "label": "@text.label",
+        "handle": "search",
+        "behaviours": [{ "live-value": { "value": "@local.typed" } }],
+        "on value": [{ "set": { "local.typed": "@event.value" } }, { "raise": { "change": { "value": "@event.value" } } }],
+        "end": [
+          {
+            "button": {
+              "iconframe": "square",
+              "icon": "close",
+              "emphasis": "text",
+              "label": "@text.clearlabel",
+              "behaviours": [{ "field-helper": { "field": "@handle.search", "key": "escape" } }],
+              "on press": [{ "set": { "local.typed": "" } }, { "raise": { "change": { "value": "" } } }]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

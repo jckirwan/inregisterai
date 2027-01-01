@@ -1,7 +1,7 @@
 {
   "name": "resize-parts",
   "kind": "behaviour",
-  "purpose": "Makes a button between two parts of a row share the width between them, or between stacked parts share the window's height, or in a column head of a table size the column. A drag follows the pointer, the arrow keys move it by a step, Home and End go to the ends, and Enter asks for the reset size. Each raises resize with the size asked for, out of 100, and the page keeps it. A row may hold more than two parts. In a place too narrow for parts side by side they stand one under the other, and the part \"controls\" points at is hidden.",
+  "purpose": "Makes a button between two parts of a row share the width between them, or between stacked parts share the window's height, or in a column head of a table size the column. A drag follows the pointer, the arrow keys move it by a step, Home and End go to the ends, and Enter asks for the reset size. Each raises resize with the size asked for, out of 100, and the page keeps it. A row may hold more than two parts. In a place too narrow for parts side by side they stand one under the other, and the part \"controls\" points at is hidden. With part at an overlay it sizes a sheet or a drawer from its free edge. With points it rests only at those sizes, and with collapsible a part can be folded away. A double press asks for the reset size, beside Enter.",
   "aliases": [
     "splitter",
     "resizable-panels",
@@ -18,7 +18,7 @@
   "reads": {
     "part": {
       "type": "handle",
-      "description": "The part before the button, whose size this sets. Left out, the button stands in a column head of a table and sizes its column."
+      "description": "The part before the button, whose size this sets, or an overlay, whose window it sizes from its free edge. Left out, the button stands in a column head of a table and sizes its column."
     },
     "size": {
       "type": "number",
@@ -48,9 +48,27 @@
     "reset": {
       "type": "number",
       "description": "The size Enter asks for, such as the size the part started at. Give a button beside it that sets the same."
+    },
+    "ofgroup": {
+      "type": "boolean",
+      "description": "With down, the size is a share of the height of what holds the parts, which must have a height of its own, not of the window's."
+    },
+    "collapsible": {
+      "type": "boolean",
+      "description": "A size of 0 folds the part away, out of reach of the keyboard too. Enter folds it and brings it back, unless a reset size is given, and a drag past half the least folds it."
+    },
+    "points": {
+      "type": "list",
+      "description": "The sizes it rests at, out of 100, such as \"30\", \"60\" and \"90\". An arrow key goes to the next one, a drag settles on the nearest, and they take the place of least, most and step."
     }
   },
   "raises": {
+    "resizestart": {
+      "size": "number"
+    },
+    "resizeend": {
+      "size": "number"
+    },
     "resize": {
       "size": "number"
     }

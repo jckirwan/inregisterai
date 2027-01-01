@@ -16,6 +16,7 @@
   "targets": { "web": "../../packages/web/src/blocks/icon.ts" },
   "control": "span",
   "props": {
+    "boxwidth?": "scale:extent",
     "washedge?": {
       "type": "boolean",
       "description": "With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none."
@@ -36,9 +37,24 @@
     "cardhover?": {
       "enum": ["none", "nudge", "action"],
       "description": "What the icon does when the card it sits in is hovered or something in it has focus. With nudge it slides a little toward the reading end, by the brand's nudge, as an arrow does. With action it takes the action colour. The move does not run for a person who asked for less motion. The default is none."
+    },
+    "round?": "scale:radius",
+    "thickness?": "scale:thickness",
+    "turn?": {
+      "enum": ["none", "quarter", "half", "three-quarters"],
+      "description": "Draws the symbol turned by that much. The default is none."
+    },
+    "motion?": {
+      "enum": ["none", "spin", "pulse", "swap"],
+      "description": "What the symbol does: turns, or grows and shrinks, while work goes on, or with swap turns in when its name changes. Still for a person who asked for less motion. The default is none."
     }
   },
   "together": [
+    {
+      "if": "boxwidth",
+      "needs": { "framed": true },
+      "why": "It sizes the frame, and an unframed symbol has none. Use iconsize for the symbol."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     { "if": "wash", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
     { "if": "fill", "needs": { "framed": true }, "why": "The fill is the frame's, and an unframed symbol has none." },
@@ -52,7 +68,9 @@
       "if": "icontone",
       "refuses": "tone",
       "why": "Both set the colour of the symbol, so the order of the CSS would decide which one shows. Use tone for a message's colour, or icontone for a step of the tone scale."
-    }
+    },
+    { "if": "round", "needs": { "framed": true }, "why": "It shapes the frame, and an unframed symbol has none." },
+    { "if": "turn", "refuses": { "motion": "spin" }, "why": "A spinning symbol has no one way up." }
   ],
   "text": {
     "label": {

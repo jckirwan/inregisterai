@@ -18,6 +18,7 @@
   "targets": { "web": "../../packages/web/src/blocks/card.ts" },
   "control": "self",
   "props": {
+    "leastwidth?": "scale:extent",
     "wash?": "scale:wash",
     "washedge?": {
       "type": "boolean",
@@ -31,8 +32,8 @@
     },
     "picked?": { "type": "boolean", "description": "Marks the card as the one the person chose." },
     "react?": {
-      "enum": ["none", "lift"],
-      "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. The default is none."
+      "enum": ["none", "lift", "ring"],
+      "description": "How the card answers a pointer and the keyboard. With lift, hovered or with focus inside it, its edge and shadow change and it rises, and pressed it settles, all from the brand's card hover settings. It does not move for a person who asked for less motion. Use it on a card that holds a link set to cover, so the whole card is one press target. With ring, the focus ring is drawn round the card while something in it has focus. The default is none."
     },
     "tone?": {
       "enum": ["none", "info", "success", "warning", "danger"],
@@ -43,8 +44,8 @@
       "description": "A part inside the card that names it, as @handle.name, such as its headline. The card is then a named group, which a screen reader finds as one thing."
     },
     "kind?": {
-      "enum": ["article", "status"],
-      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Left out, a named card is a group."
+      "enum": ["article", "status", "alert", "log"],
+      "description": "What a screen reader takes the card as, named as a card is, by label or labelledby. Article: one record in a list a person can step through. Status: a named area that says how something stands, such as one holding placeholder rows, with a label such as \"Loading books\"; it needs a name. Alert: a message said at once as it arrives, for what cannot wait. Log: a named run of entries with new ones added at the end, such as the messages of a chat, said as they arrive; it needs a name. Left out, a named card is a group."
     },
     "gap?": "scale:space",
     "padding?": "scale:space per screen",
@@ -54,9 +55,23 @@
     "paddingend?": "scale:space per screen",
     "maxwidth?": "scale:maxwidth",
     "shadow?": "scale:shadow per screen",
-    "round?": "scale:radius per screen"
+    "round?": "scale:radius per screen",
+    "fill?": "scale:fill",
+    "toneedge?": {
+      "enum": ["start", "around", "dashed"],
+      "description": "Where a card with a tone draws the tone's colour: a wide edge down its start side, a thin edge all round, such as a file that failed, or that edge dashed, such as a place to drop into. The default is start. Words or an icon inside still say the tone."
+    },
+    "motion?": {
+      "enum": ["none", "beam"],
+      "description": "With beam, a light goes twice round the card's edge as it is first drawn, then stops. Not for a person who asked for less motion. The default is none."
+    }
   },
   "together": [
+    {
+      "if": "leastwidth",
+      "refuses": "boxwidth",
+      "why": "A box width is one width and a least width lets the card grow, so only one of them can."
+    },
     { "if": "washedge", "needs": "wash", "why": "The edge matches the wash, so it does nothing without one." },
     {
       "if": "wash",
@@ -88,6 +103,32 @@
       "if": "labelledby",
       "refuses": "label",
       "why": "A group has one name: the words of a part inside it, or a label of its own, not both."
+    },
+    {
+      "if": "toneedge",
+      "needs": { "tone": ["info", "success", "warning", "danger"] },
+      "why": "It places the tone's edge, so there must be a tone."
+    },
+    { "if": "fill", "refuses": "wash", "why": "Both fill the card." },
+    {
+      "if": "fill",
+      "refuses": "tone",
+      "why": "A tone draws the card as a message on the page's surface, which a full data fill would cover."
+    },
+    {
+      "if": "fill",
+      "refuses": "picked",
+      "why": "A picked card is drawn with the pick colours, which a fill would hide."
+    },
+    {
+      "if": "fill",
+      "refuses": { "emphasis": ["picked", "tip"] },
+      "why": "The pick and tip looks bring their own fill and words."
+    },
+    {
+      "if": { "kind": "log" },
+      "needs": ["label", "labelledby"],
+      "why": "A log with no name does not say what it records."
     }
   ],
   "text": {

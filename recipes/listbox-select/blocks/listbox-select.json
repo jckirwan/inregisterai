@@ -41,8 +41,13 @@
       "description": "Any number of options may be chosen. A press ticks or unticks one and the list stays open."
     },
     "chosen?": ["string"],
+    "required?": { "type": "boolean", "description": "A choice must be made before the form is sent." },
     "tabtakes?": { "type": "boolean", "description": "Tab on an option chooses it and goes on. Only with one choice." },
     "tap?": "scale:tap",
+    "disabled?": {
+      "type": "boolean",
+      "description": "The list cannot be opened, and the button says why in its reason."
+    },
     "labelunseen?": {
       "type": "boolean",
       "description": "The label is read aloud and not drawn, so the button stands alone, as a shadcn/ui select does."
@@ -56,6 +61,10 @@
       "type": "string",
       "format": "icon",
       "description": "The icon drawn as the arrow on the button, by name from the brand's icon set, in place of the brand's down symbol."
+    },
+    "placeholdertone?": {
+      "enum": ["muted"],
+      "description": "The tone of the button's words and arrow while nothing is chosen. Left out, the placeholder is drawn as a choice is."
     }
   },
   "together": [
@@ -66,9 +75,16 @@
     },
     { "if": "chosen", "needs": "multiple", "why": "A list of chosen values is kept only where several may be chosen." },
     { "if": "multiple", "refuses": "value", "why": "With several choices, give them in chosen." },
-    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." }
+    { "if": "tabtakes", "refuses": "multiple", "why": "Tab leaves a list of several choices as it stands." },
+    { "if": "reason", "needs": "disabled", "why": "A reason is said only for a disabled control." }
   ],
   "text": {
+    "reason": { "shape": "plain", "required": false, "purpose": "Why the list cannot be used. Needed with disabled." },
+    "invalid": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What is said when a required list has no choice. Left out, the browser's own words."
+    },
     "label": {
       "shape": "plain",
       "required": true,
@@ -111,7 +127,12 @@
             "button": {
               "emphasis": { "@props.emphasis": "or", "else": "secondary" },
               "weight": "@props.weight",
-              "tone": "@props.tone",
+              "tone": {
+                "@props.placeholdertone": "match",
+                "to": "muted",
+                "then": { "@local.words": "match", "to": "", "then": "muted", "else": "@props.tone" },
+                "else": "@props.tone"
+              },
               "outline": "@props.outline",
               "shadow": "@props.shadow",
               "size": "@props.size",
@@ -120,8 +141,10 @@
               "tap": "@props.tap",
               "maxwidth": "@props.maxwidth",
               "expands": true,
+              "disabled": "@props.disabled",
               "name": "@props.name",
               "arrowicon": "@props.arrowicon",
+              "reason": "@text.reason",
               "label": { "@local.words": "or", "else": "@text.placeholder" },
               "handle": "trigger",
               "behaviours": [
@@ -158,7 +181,9 @@
                           "field": "@props.field",
                           "multiple": "@props.multiple",
                           "chosen": "@props.chosen",
-                          "tabtakes": "@props.tabtakes"
+                          "tabtakes": "@props.tabtakes",
+                          "required": "@props.required",
+                          "invalid": "@text.invalid"
                         }
                       },
                       { "roving-focus": { "orientation": "vertical" } },

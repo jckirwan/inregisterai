@@ -1,0 +1,39 @@
+{
+  "name": "watch-in-view",
+  "kind": "behaviour",
+  "purpose": "Tells the page when the atom comes into view, as enter, and goes out of it, as leave, such as the end of a list or the mark before the unread messages. With pinned it also tells when a bar that holds to an edge is held there, as pin. It draws and moves nothing. Keep a button for what it starts, so nothing depends on scrolling.",
+  "aliases": [
+    "infinite-scroll",
+    "in-view",
+    "intersection",
+    "affix-change",
+    "seen"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/watch-in-view.ts"
+  },
+  "reads": {
+    "pinned": {
+      "type": "boolean",
+      "description": "Also says when the atom is held at the edge it sticks to."
+    },
+    "again": {
+      "type": "number",
+      "description": "When it changes, such as the number of items, the atom is looked at afresh, so an end still in view is told again."
+    }
+  },
+  "raises": {
+    "enter": {},
+    "leave": {},
+    "pin": {
+      "pinned": "boolean"
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "Scrolling by any means, and moving focus, bring the atom into view alike."
+    }
+  ]
+}

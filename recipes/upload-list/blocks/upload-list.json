@@ -30,7 +30,17 @@
   "events": { "change": { "value": "string" } },
   "local": {
     "files": {
-      "shape": [{ "key": "string", "at": "number", "name": "string", "sending": "boolean", "sent": "number" }],
+      "shape": [
+        {
+          "key": "string",
+          "at": "number",
+          "name": "string",
+          "bytes": "number",
+          "size": "string",
+          "sending": "boolean",
+          "sent": "number"
+        }
+      ],
       "start": [],
       "purpose": "What is chosen: names, never the files."
     },

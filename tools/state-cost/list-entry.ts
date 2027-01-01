@@ -2,6 +2,7 @@
  * The list page (`list-page.ts`, 0074) as the state-cost gate loads it in a real browser: 350 records, thirteen filters and
  * twenty columns. It counts how often each list helper is worked out, and which rows of the table a change touched.
  */
+import { expandNode } from '../../packages/definition/src/shorthand.ts';
 import { defineBlocks } from '../../packages/web/src/index.ts';
 import { definition as bundle } from '../../packages/web/src/definition.ts';
 import { HELPERS } from '../../packages/web/src/helpers.ts';
@@ -51,7 +52,43 @@ function timed(change: () => void): number {
   return performance.now() - started;
 }
 
+/** A table of ten thousand rows that mounts only those near what is seen (0213). */
+const longPage = {
+  name: 'long-page',
+  level: 'page',
+  kind: 'composition',
+  purpose: 'A long table.',
+  file: 'compositions/long-page.json',
+  route: '/long',
+  frame: 'plain',
+  data: { records: { call: 'records.list' } },
+  composition: [
+    expandNode(
+      { table: { caption: '@content.caption', headers: [{ text: { text: '@content.caption' } }], cells: [{ text: { each: '@data.records as book', key: '@book.key', window: true, text: '@book.title' } }] } },
+      (definition as { entries: object }).entries as never,
+      [],
+      'long-page',
+    ),
+  ],
+};
+
 Reflect.set(window, 'list', {
+  /** Draws ten thousand rows, scrolls to the middle, and says how long each took and how many rows are on the page. */
+  async long(): Promise<{ draw: number; scroll: number; mounted: number; count: number }> {
+    const place = document.createElement('div');
+    document.body.replaceChildren(place);
+    const own = { ...(definition as { entries: object }).entries, 'long-page': longPage };
+    const draw = timed(() => {
+      drawPage(place, { definition: { ...(definition as object), entries: own } as never, page: 'long-page', language: 'en', data: { records: records(10_000) }, content: { caption: 'Books' } } as never);
+    });
+    const frame = (): Promise<unknown> => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+    await frame();
+    const started = performance.now();
+    window.scrollTo(0, document.documentElement.scrollHeight / 2);
+    await frame();
+    const scroll = performance.now() - started;
+    return { draw, scroll, mounted: place.querySelectorAll('tbody > tr:not([data-ir-gap])').length, count: Number(place.querySelector('table')?.getAttribute('aria-rowcount')) };
+  },
   draw(): number {
     return timed(() => {
       drawn = drawPage(target, { definition, page: 'list-page', language: 'en', data, state });

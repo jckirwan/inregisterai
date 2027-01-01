@@ -1,0 +1,62 @@
+{
+  "name": "floating-window",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A small window that stands over the page and can be moved anywhere in it while the page is still used. Open it with { \"open\": \"<handle>\" }. Its handle is dragged, moved with the arrow keys and Home, or pressed to take it to each corner in turn. Escape and its close button close it.",
+  "aliases": ["draggable-window", "floating-panel"],
+  "drag": { "does": "move the window", "instead": "button" },
+  "text": {
+    "title": { "shape": "plain", "required": true, "purpose": "The window's heading, which is also its name." },
+    "movelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader calls the handle, such as \"Move the window\"."
+    },
+    "closelabel": { "shape": "plain", "required": true, "purpose": "What a screen reader says for the close button." }
+  },
+  "slots": ["body"],
+  "print": "hidden",
+  "composition": [
+    {
+      "overlay": {
+        "labelledby": "@handle.title",
+        "modal": false,
+        "backdrop": "none",
+        "handle": "window",
+        "behaviours": [{ "dismiss": { "active": "@open.window", "outside": false } }],
+        "top": [
+          {
+            "row": {
+              "gap": 2,
+              "align": "center",
+              "narrow": "keep",
+              "grow": "second",
+              "children": [
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "ellipsis-vertical",
+                    "emphasis": "text",
+                    "label": "@text.movelabel",
+                    "behaviours": [{ "move-panel": { "part": "@handle.window" } }]
+                  }
+                },
+                { "heading": { "rank": 2, "text": "@text.title", "handle": "title" } },
+                {
+                  "button": {
+                    "iconframe": "square",
+                    "icon": "close",
+                    "emphasis": "text",
+                    "label": "@text.closelabel",
+                    "on press": { "close": "window" }
+                  }
+                }
+              ]
+            }
+          }
+        ],
+        "body": [{ "stack": { "gap": 3, "children": [{ "outlet": "body" }] } }]
+      }
+    }
+  ]
+}

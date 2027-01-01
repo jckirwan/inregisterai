@@ -4,6 +4,150 @@ What changed in each release of InRegisterAi: the definition format, the check, 
 
 The version is set in one place, `RELEASE_VERSION` in `packages/web/src/release.ts`. Before 1.0, a change that breaks a site raises the minor version.
 
+## 0.25.0 - 2027-01-01
+
+Thirty decision records come with this release, [0192](docs/decisions/0192-fields-edges-labels-and-notes.md) to 0221. Each says what is left out, and why.
+
+A site may say where each screen step starts: `screens` in `inregister.json`, in rem, such as `"md": "56.25rem"` ([0220](docs/decisions/0220-a-site-says-where-each-screen-step-starts.md)). A site that loads the release's `ir-atoms.css` loads the `web/ir-atoms.screens-<hash>.css` that `generate` writes in its place. IR388 to IR390 refuse widths that cannot work.
+
+### Added
+
+**New atoms**
+
+- `data-tree` draws a tree of any depth from nested data or a JSON object, in rows or columns, with a search field, ticks, moves and rows fetched when opened ([0198](docs/decisions/0198-a-tree-drawn-from-data-is-one-atom.md)). It takes a slot `ends` with `endrows` for blocks at the end of a row ([0216](docs/decisions/0216-marks-rows-and-clocks-take-the-rest.md)). Ticking raises `picked` too.
+- `colour-area` picks part of a colour as a square, a ring of hues or a strip for one channel, and `gradient-field` holds the stops of a gradient on one track ([0214](docs/decisions/0214-fields-and-choices-second-round.md)). Recipes `colour-panel` and `gradient-editor` join them to typed fields, swatches and buttons.
+- `dial`, a value set round a ring, such as an hour or a minute ([0202](docs/decisions/0202-periods-weeks-a-dial-and-more-calendar-settings.md)).
+- `qr-code` and `watermark` ([0204](docs/decisions/0204-bars-rings-spinners-placeholders-a-qr-code-and-a-watermark.md)).
+- `embed` frames another site's content, sandboxed, from the hosts listed in `frameHosts`. IR295 refuses an entry that is not a plain host name ([0209](docs/decisions/0209-slides-pictures-frames-and-files.md)).
+- `rich-text-editor`, with the behaviour `format-text` and the recipe `rich-editor` ([0210](docs/decisions/0210-text-code-marks-and-an-editor.md)).
+
+**Fields and choices**
+
+- Fields take `description`, `endlook` and `labelplace: within`. `text-field` takes `characters`, `iconsize`, `icontone` and `round`, `text-area` takes `slotplace`, and `segment-field` takes `label`, `start`, `end`, `divider` and `separator`. `field-group` takes `disabled`, `reason` and `invalid` ([0192](docs/decisions/0192-fields-edges-labels-and-notes.md)).
+- `text-area` takes `rows`, `maxrows`, `resize`, `readonly`, `minlength`, `maxlength` and `format: json`. A code in boxes takes `letters`, `boxgroup`, `joined`, `boxgap` and `boxwidth`. `select` takes `multiple`, `chosen` and `rows`. Behaviours `send-on-enter`, `check-on-leave` and `field-helper`. Recipes `message-box`, `checked-address` and `clearing-search` ([0193](docs/decisions/0193-text-areas-codes-and-helpers-in-fields.md)).
+- `text-field` takes `maskletters`, `wraps`, `restore`, `decimals`, `step`, `min` and `max`. `tag-entry` takes `closed`, `split` and `leaving`. `file-field` takes `drawn`, `size`, `placeholder` and `hint`. Behaviours `mentions` and `dictate`. Recipes `chips-field`, `multi-select-chips`, `mention-field`, `voice-field`, `drop-area` and `upload-cards` ([0194](docs/decisions/0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md)).
+- A radio and a checkbox take looks, a symbol in place of the box and a chosen tone. A switch takes `checkedwords`, `uncheckedwords`, `knob` and `knobicon`. A slider takes `reversed`, `nofill`, `fillfrom`, `valuewhen` and `tone`. `toggle-button` takes `restwash`, `pressededge` and `weight` ([0195](docs/decisions/0195-choices-sliders-and-colours.md)).
+- `pick-option` takes `required`, `invalid`, `disabled` and `reason`, and `listbox-select` takes `required`. Behaviour `tell-pointed`. Recipes `tree-tag-field` and `noted-stars` ([0214](docs/decisions/0214-fields-and-choices-second-round.md)).
+
+**Buttons, links and marks**
+
+- A link takes `disabled` and `underline`. `link`, `button` and `region` take a current mark. A button may hold a picture, and takes `waitingplace` and `fullwidth`. `key`, `tag`, `badge`, `status-dot` and `toggle-button` take more settings ([0196](docs/decisions/0196-buttons-links-tags-and-marks.md)).
+- `icon`, `text`, `badge`, `status-dot`, `amount`, `button` and `card` take `motion` ([0201](docs/decisions/0201-motion-focus-timing-and-showing-parts.md)). A button takes `motion: burger`, and a `row` or `stack` takes `react: ring` ([0217](docs/decisions/0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)).
+
+**Lists, trees and long rows**
+
+- Behaviour `grid-list`. `skip-offscreen` takes `rows`, for the rows of a long list, and `scroll-strip` takes `box`, for buttons that scroll another part. An option takes `icontone`, `hint`, `hintlook` and `ruled`, a `card` takes `kind: alert` or `log`, and `combobox` and `listbox-select` take `disabled` and `reason`. Recipes `keyed-list`, `long-list`, `scroll-arrows` and `search-select` ([0197](docs/decisions/0197-lists-say-more-and-take-more-keys.md)).
+- `window` on a repeated node, and `longrows` on `data-tree`, keeps only the rows near what is seen on the page ([0213](docs/decisions/0213-long-rows-mount-only-what-is-near.md)).
+
+**Tables, the schedule and dates**
+
+- `day-grid` takes `unit`, `view`, `pick: week`, `notes`, `promptunseen` and `fullwidth`. The calendar recipe takes `zoom`. Recipe `moment-range`. Five brand settings, `--day-*` ([0202](docs/decisions/0202-periods-weeks-a-dial-and-more-calendar-settings.md)).
+- `schedule` takes `view` (timeline, days or month), `span`, `now`, `hourcycle`, `headlook`, `size` and all-day events. `table` takes `headunseen`, `headrule`, `headmarks`, `edge`, `stretch`, `groupkeys`, `levels` and `treecolumn`. `grid-cells` takes `rows` and `typeahead` ([0205](docs/decisions/0205-tables-and-the-schedule-take-more-from-config.md)).
+- A month of a `schedule` takes `boxheight`, and `cut` holds each title to one line ([0216](docs/decisions/0216-marks-rows-and-clocks-take-the-rest.md)).
+- Helpers `grouped-levels`, `column-groups` and `first-unread` group by up to four fields and draw column groups over column groups. Control+Enter on a column head presses its second control ([0218](docs/decisions/0218-data-grouped-by-several-fields.md)).
+
+**Charts, bars and waiting signs**
+
+- `plot` draws radar, radial, funnel, pyramid, tree, waffle, map, flows and sunburst, can be zoomed (IR283 asks for the buttons), and writes on its marks with many more settings ([0203](docs/decisions/0203-a-plot-draws-more-looks-and-can-be-zoomed.md)). It also takes `thickness` and `columntop` ([0216](docs/decisions/0216-marks-rows-and-clocks-take-the-rest.md)).
+- A new `thickness` scale, hairline to heavy, for `progress`, `meter`, `busy` and `divider`. `progress` and `meter` take `tone`, `round`, `track`, `finish`, `upright`, `sections` and `sweep`. `busy` takes `look`, and `placeholder` takes `round`, `wash` and `motion` ([0204](docs/decisions/0204-bars-rings-spinners-placeholders-a-qr-code-and-a-watermark.md)).
+- A straight `progress` bar takes `width` and `valuewords`. `timed-dismiss` can count down and be paused (`counted`, `paused`, `tick`), and `time-left` takes `paused` ([0216](docs/decisions/0216-marks-rows-and-clocks-take-the-rest.md)).
+
+**Menus, panels and windows**
+
+- `disclose` takes `hover`, `onfocus` and `from`, `dismiss` takes `onpick`, and `anchor-position` takes `alignoffset`, `edgepadding` and `spotlight` (IR271). Popovers, menus and navigation may open under a resting pointer. `bar` takes `fixed`: the bar stays on the screen. Across a whole edge it takes its own room and must be written directly on the page (IR196); a corner bar (`hug`) makes no room and may be anywhere. Recipe `tour-step` ([0199](docs/decisions/0199-what-opens-floats-and-stays-on-the-screen.md)).
+- An overlay, a dialog and a drawer take `modal`, `bare`, `giveway` and `backdrop`, so a window may leave the page usable. A `disclosure` takes `arrowplace`, `look`, `region` and `keepopen`. `resize-parts` takes `points`, `collapsible` and `ofgroup`. Behaviour `move-panel`. Recipes `floating-window` and `snap-sheet` ([0200](docs/decisions/0200-windows-that-leave-the-page-usable.md)).
+- A menu may open a submenu in line. `dialog-role` takes `alert`, `title` and `describedby`, and `disclose` takes `fromfocus`. Recipes `ask-notice` and `action-chip` ([0215](docs/decisions/0215-looks-for-steps-menus-ribbons-and-boxes.md), [0217](docs/decisions/0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)).
+
+**Motion and focus**
+
+- More `enter` and `leave` steps, and `pace`, `ease`, `delay`, `keepmounted`, `focusfirst` and `reveal` on a node. `disclose` takes `motion`, with `drop` and `slide` among its steps, and `pace`. Behaviours `hold-focus`, `revert-after`, `advance-value`, `tell-arrival`, `slide-mark`, `share-box` and `tilt`. Recipes `copy-button`, `load-bar`, `sliding-toggles`, `shared-panels` and `tilt-card` ([0201](docs/decisions/0201-motion-focus-timing-and-showing-parts.md)). `tilt` takes `depth` ([0217](docs/decisions/0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)).
+
+**Layout and looks**
+
+- `columns` takes `spans` and `rowspans`, `row` and `stack` take `dividers`, `look: joined` joins parts, and `container` takes `breakout`. `masonry` takes `pins` and `fill: down`. A `list` takes `marker`, `start` and `reversed`. Behaviours `scroll-to`, `watch-in-view` and `watch-width`. Recipes `jump-to-part`, `load-at-end` and `narrow-watch` ([0208](docs/decisions/0208-rows-parts-joined-and-scrolling-to-a-place.md)).
+- A named step on every size an atom reads: `boxwidth` and `boxheight` on `stack` and `row`, `boxwidth` on a framed icon, `leastwidth`, `leastcolumn`, `controlsize` on `select`, `text-field`, `slider` and a list of pages, and heading ranks 5 and 6 ([0206](docs/decisions/0206-a-named-step-on-every-size-an-atom-reads.md)).
+- Washes `faint` and solid status and secondary washes. `stack` and `card` take `fill`, `card` takes `toneedge`, `quote` takes `edge` (action, line or none) and `schedule` takes `tint` ([0207](docs/decisions/0207-fills-edges-and-words-on-a-fill.md)).
+- A list in the steps look takes `chosentone`, `thickness` and `overflow`, and `kind: inline-numbered` puts a numbered list on one line. A stack takes `unseen`, `hoverwash`, `foldcorner` and `chosenfill`, a layer takes `circlemarks`, slides take `arrowkeys` and a sidebar takes `foldbelow` ([0215](docs/decisions/0215-looks-for-steps-menus-ribbons-and-boxes.md)).
+
+**Text and code**
+
+- `text` takes `wrap`, `cut` and `gradient`, and a heading takes `wrap`, `pressable` and `cover`. `stack` takes `foldheight`, with the behaviour `unfold-cut` and the recipe `read-more`. `code-sample` colours code, numbers lines and compares two texts. Rich text takes more marks, quotations, code and tables, and `highlight` takes `find` and `terms` (IR330 asks for words for struck text) ([0210](docs/decisions/0210-text-code-marks-and-an-editor.md)).
+
+**Pictures and files**
+
+- `slides` takes `perview`, `loop`, `down`, `effect`, `pace` and `tabs`. `image` takes `stretch`, `turn`, `flip` and `faded`. `avatar` takes `icon`, `fromname`, `late` and `ring`. Behaviours `scroll-strip`, `marquee`, `reveal`, `save-file` and `print-part`. Recipes `media-strip`, `marquee-row`, `compare-picture` and `part-export` ([0209](docs/decisions/0209-slides-pictures-frames-and-files.md)).
+
+**State and words**
+
+- Helpers for dates, lists and runs, such as `now`, `date-at`, `date-gap`, `numbered`, `appended`, `by-day` and `computed`. Formatters `signed`, `clock` and `long-date-ordinal`, with more formatter settings. An action takes `before` and `failed` (IR363), and a form's `submit` carries `values`. Behaviours `watch-value`, `colour-scheme`, `reading-direction` and `focus-place`. Recipes `appearance` and `focus-spot` ([0211](docs/decisions/0211-more-named-operations-and-page-state.md)).
+- An icon's name may come from data whose shape has a fixed list of names. `select` and `link` take `iconsize` and `icontone`. A variant may set a button's `iconframe` and a toggle button's `mark: none` ([0212](docs/decisions/0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md)).
+
+- Recipe `timed-notice`: a notice whose time runs down, with a button to pause it. IR373 refuses `window` on a table with spans, detail or levels.
+
+### Refused, for accessibility
+
+Some asks were left out on purpose. Each record says which, and these come up most:
+
+- No order set apart from the written one. A screen reader and the Tab key follow what is written (WCAG 1.3.2, 2.4.3).
+- No note that follows the pointer, and no panel that only hover opens. A keyboard cannot reach either (WCAG 1.4.13, 2.1.1).
+- No field marked wrong with no words to say why (WCAG 3.3.1, 1.4.1).
+- No words under 12px ([0030](docs/decisions/0030-brands-set-their-own-type-sizes.md)).
+- No colour or length typed on a use. A floor can only hold what a brand setting or a named step says.
+
+### Changed
+
+- As a page a server drew wakes, a schedule, a plot and a data tree that is not a field each draw in a turn of their own just after the page is taken over, so a slow phone is held still for less time. A press, a key or focus in one has it draw at once. What the server drew stays until then.
+- The atoms stylesheet is written in fewer bytes and stays under its budget: a rule that names one of the product's own classes says no mark ([0219](docs/decisions/0219-a-rule-that-names-the-products-own-needs-no-mark.md)). Its declarations and what each weighs are the same. A host's element that carries an `ir:` class is now styled by it.
+- A site fixed at build time ships only the rules of the settings it gives its atoms, and each mix of three or more that its pages give is drawn while it is built. **Name in `keep` every atom your own code places or draws, even one a page also uses**, or a setting only your code gives has no rules ([0221](docs/decisions/0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md)).
+- The first styles of a drawn page are smaller: a rule that needs an element name or an attribute the page does not have is left for the whole sheets ([0144](docs/decisions/0144-a-drawn-page-is-ready-before-the-code.md)).
+- A small icon button at `controlsize` small is 32px, where it was 34.
+- A `controlsize` step also sets the height of a field, a tab, the pages of a list and a slider's thumb. A step a site adds needs only its height.
+- A disclosure is uncovered by a clip instead of growing in height ([0217](docs/decisions/0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)).
+- Ticking a branch of a tree no longer ticks its disabled rows.
+- A combobox's divider shows while nothing is typed. Space presses a link in a toolbar, and moving onto a disabled item raises no `move`.
+- A required set of checkboxes passes where it gives `invalid` words (IR328). IR215 accepts controls in a set that is off.
+- IR513 asks 3 to 1, not 4.5, of a data tone on `busy`, `progress` and `meter`. A progress bar with no value takes its `fill` colour.
+- An avatar shows its initials or symbol while its picture loads. `slides` move by themselves only where a `play` button is named, and swipe only where `previous` and `next` are.
+- A width step narrows a sheet from the top or bottom, and a height step other than `fit` is allowed there.
+- A function key may be a shortcut on its own. A note's clock waits while the window is not in use.
+- A `tag-entry` also goes to the last entry on the arrow toward the start, with the caret at the start.
+- A text button with `expands`, `arrowplace: end` and a width step takes that width.
+- A card with a filled wash or fill has its see-through buttons measured (IR528), and a wash picked by `match` is measured only for the washes it picks.
+- The `edit-form`, `side-actions-form` and `checked-form` recipes send `values` with their events.
+- `plot` loads its radar, radial, funnel, pyramid, tree, waffle, map, flows and sunburst looks on first use. `min` and `max` are allowed on a plot of cells.
+- An event of a schedule that runs past a day writes its dates with its times.
+
+### Fixed
+
+- In Safari, an entrance in a part with a stylesheet of its own no longer plays a second time when a page a server drew is moved into place.
+- A required mark in front of a label is no longer taken out and put back each time the label is drawn.
+- Data from outside costs bounded work: colouring HTML, comparing two texts, `grouped-levels` with long names, line numbers in a code sample, a schedule's `after` (32 for an event), flows (500 drawn, all listed), gradient stops (32) and a detailed map border.
+- A CSV cell holding `;` or a tab is quoted. The editor keeps no link that would not be made one. Dictation leaves a password field alone. A frame let do less is loaded again, and a server's drawing has no frame address.
+- The check finds settings that fight by way of a variant or a composition, and passes two bound settings that can never both hold a value.
+- A tooltip or panel bound open as the page loads could stay hidden. A part placed on the screen was drawn on the page when left out. A tooltipped button among a menu's items is a menu item.
+- A press outside a modal list gives focus back to its button. A press on a drawn select's label focuses it.
+- A form reset empties a text field and a typed field whose value the page had bound. A name was read twice, and a full code now takes typing over a box and a paste.
+- A field typed in parts says its error on each part.
+- A branch of a tree whose rows are all ticked loads ticked, and links in a tree are items.
+- A meter filled part of its track, a placeholder with a width drew nothing in a row, and a spinner sat off the middle of its line.
+- A bare plot takes its `minheight` and has a width in a row, and an axis ends at its `min` or `max`.
+- A data colour on an icon or a line is held at 3 to 1, as a shape. A clear button in a filled area takes the area's words.
+- A named width holds inside a row or a stack, and a side bar that stays clears a bottom bar.
+- A table column with a set width can be sized by key. A current row with a link and another control marks the link.
+- A disabled file button showed the browser's field over itself. Joining a list held in one value drew nothing.
+- The `code-check` recipe registers with no warning.
+
+### Upgrading from 0.24.0
+
+- Take the release, run `generate` again, and run the check. The registry goes first, then the site.
+- **Settings that fight are refused by every way they can meet** (IR136): through a variant, a setting handed to a composition, or a `match` bind. These passed before. Take one of the two off the use, or ask for another variant. The migration tool does not do this for you.
+- **The names of the new atoms are taken.** A site's own atom or block called `data-tree`, `colour-area`, `gradient-field`, `dial`, `qr-code`, `watermark`, `embed` or `rich-text-editor` stops the definition from loading, as does its own behaviour with the name of a new one. The check refuses its own helper with the name of a new one (IR319). Rename the site's.
+- **A page node now has `window`, `pace`, `ease`, `delay`, `keepmounted`, `focusfirst` and `reveal`.** A site's own block with a setting of one of these names must rename it.
+- **A brand is held to the floors of a new look once something asks for it.** A watermark, a filled or nested disclosure, and coloured or numbered code each have floors of their own. They count where a page, a composition or a variant can draw the look, or where the brand sets its colour. A brand whose quiet grey only just reads on the page may then need a fainter `--watermark-ink` or a darker `--code-comment`. Rich text counts as coloured code, since it may hold some. The check names each setting that fails.
+- A brand file that lists every setting by hand needs `--thickness-hairline`, `--thickness-thin`, `--thickness-thick` and `--thickness-heavy` (IR501). One made of a base and its own changes needs nothing.
+- Where a site keeps what `list-files` raises in state of its own, give its shape `bytes` and `size`.
+- A site that registered a recipe keeps its own card. To get what is new in one, such as `calendar`, register it again.
+
 ## 0.24.0 - 2026-12-31
 
 Twenty-one decision records come with this release, [0171](docs/decisions/0171-a-field-may-shape-what-is-typed.md) to 0191. Each says what is left out, and why.

@@ -1,0 +1,38 @@
+{
+  "name": "watch-width",
+  "kind": "behaviour",
+  "purpose": "Tells the page whether the screen is narrower than a screen step, when first drawn and each time that changes, as change with narrow, so the page can draw a sheet in place of a side bar. The steps are the product's, not a typed width.",
+  "aliases": [
+    "use-media-query",
+    "media-query",
+    "breakpoint"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/watch-width.ts"
+  },
+  "reads": {
+    "below": {
+      "type": "string",
+      "enum": [
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "2xl"
+      ],
+      "description": "The screen step under which narrow is true. Left out, md."
+    }
+  },
+  "raises": {
+    "change": {
+      "narrow": "boolean"
+    }
+  },
+  "wcag": [
+    {
+      "criterion": "1.4.10",
+      "name": "Reflow",
+      "how": "The page can lay itself out again for a narrow or zoomed screen."
+    }
+  ]
+}

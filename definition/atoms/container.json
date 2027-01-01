@@ -18,7 +18,11 @@
     "frame?": "scale:frame",
     "padding?": "scale:space per screen",
     "paddinginline?": "scale:space per screen",
-    "paddingblock?": "scale:space per screen"
+    "paddingblock?": "scale:space per screen",
+    "breakout?": {
+      "type": "boolean",
+      "description": "The container takes the whole width it is given and holds each block to max itself, so a stack with look breakout placed straight in it reaches the whole width, such as a picture band between columns of words."
+    }
   },
   "together": [
     { "if": "frame", "refuses": "max", "why": "Both say how wide the container grows, so only one of them can." },
@@ -26,7 +30,9 @@
       "if": "frame",
       "refuses": { "widen": "step" },
       "why": "A frame takes the whole width it is given up to its step, so it cannot also jump from breakpoint to breakpoint."
-    }
+    },
+    { "if": "breakout", "refuses": "frame", "why": "A block breaks out of a width said with max." },
+    { "if": "breakout", "refuses": { "max": "full" }, "why": "A full width container has nothing to break out of." }
   ],
   "slots": ["body"],
   "children": "free"

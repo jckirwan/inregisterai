@@ -4,7 +4,7 @@ import { nextId } from './ids.ts';
 import { rootOf } from './root.ts';
 
 /**
- * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`, `rank`. Text slots: `summary` (required), `description`. Slot: `body` (its children).
+ * `ir-disclosure`: words that open to show more. Props: `open`, `group`, `icon`, `rank`, `arrowplace`, `look`, `region`, `keepopen`. Text slots: `summary` (required), `description`. Slot: `body` (its children).
  *
  * It draws the browser's own `<details>` and `<summary>`. So the keyboard, the screen reader and the
  * open and closed state all come from the browser, with no script. The summary is the one thing that is pressed.
@@ -23,7 +23,7 @@ const SECTION = [
   "ir:in-[ir-disclosure:not(:first-child)]:before:absolute ir:in-[ir-disclosure:not(:first-child)]:before:inset-x-0 ir:in-[ir-disclosure:not(:first-child)]:before:-top-px ir:in-[ir-disclosure:not(:first-child)]:before:h-(--disclosure-join-width) ir:in-[ir-disclosure:not(:first-child)]:before:bg-ir-line ir:in-[ir-disclosure:not(:first-child)]:before:content-['']",
 ].join(' ');
 const WORDS = 'ir:text-(length:--disclosure-size) ir:leading-(--disclosure-leading,inherit) ir:tracking-(--disclosure-tracking,inherit)';
-const SUMMARY = `ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
+const SUMMARY = `ir:hover:[text-decoration-line:var(--disclosure-hover-line)] ir:ir-focus ir:flex ir:min-h-(--disclosure-summary-height) ir:cursor-pointer ir:list-none ir:[align-items:var(--disclosure-arrow-align)] ir:justify-between ir:gap-ir-3 ir:px-(--disclosure-padding-inline) ir:py-(--disclosure-padding-block) ir:font-ir-body ir:font-(weight:--disclosure-weight,inherit) ${WORDS} ir:text-ir-ink ir:[&::-webkit-details-marker]:hidden`;
 const BODY = `ir:flex ir:flex-col ir:gap-ir-3 ir:pt-(--disclosure-body-start) ir:pb-(--disclosure-padding-end) ir:px-(--disclosure-body-inline) ir:font-ir-body ${WORDS} ir:text-ir-ink`;
 // Which way the arrow points, closed and open, is the brand's. Closed it is mirrored right to left, so a right arrow points left.
 const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-arrow-turn) ir:group-open:rotate-(--disclosure-arrow-open-turn) ir:group-data-open:rotate-(--disclosure-arrow-open-turn) ir:ir-motion-turn ir:text-(color:--disclosure-icon-tone)';
@@ -32,10 +32,20 @@ const ARROW = 'ir:rotate-(--disclosure-arrow-turn) ir:rtl:-rotate-(--disclosure-
 const PRESS = `${SUMMARY} ir:w-full ir:border-0 ir:bg-transparent ir:text-start`;
 /** The second line under the words. */
 const DETAIL = 'ir:block ir:text-ir-size-small ir:font-(weight:--weight-regular) ir:text-ir-muted';
+/** With `arrowplace` at start the arrow comes first and the words follow it. */
+const ARROW_FIRST = ['ir:justify-start!'];
+/** With `look` filled, the open section is filled, with room at its sides so the words are off the edge of the fill. */
+const FILLED_SECTION = ['ir:rounded-ir-control', 'ir:open:bg-(--disclosure-filled-surface)', 'ir:data-open:bg-(--disclosure-filled-surface)', 'ir:open:[--color-muted:var(--color-text)]', 'ir:data-open:[--color-muted:var(--color-text)]'];
+const FILLED_ROOM = ['ir:px-[max(var(--disclosure-padding-inline),var(--space-3))]!'];
+/** With `look` nested, the open words take their own colour and what opens sits on its own ground. */
+const NESTED_WORDS = ['ir:group-open:text-(color:--disclosure-nested-tone)', 'ir:group-data-open:text-(color:--disclosure-nested-tone)'];
+const NESTED_BODY = ['ir:bg-(--disclosure-nested-surface)', 'ir:px-ir-3', 'ir:[--color-muted:var(--color-text)]'];
+const LOOKS = ['plain', 'filled', 'nested'] as const;
+
 const RANKS = ['2', '3', '4'] as const;
 
 export class IrDisclosure extends IrBlock {
-  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description'] as const;
+  static readonly observedAttributes = ['summary', 'open', 'group', 'icon', 'disabled', 'reason', 'tap', 'rank', 'description', 'arrowplace', 'look', 'region', 'keepopen'] as const;
 
   declare summary: string;
   declare open: string;
@@ -47,12 +57,15 @@ export class IrDisclosure extends IrBlock {
   #details: HTMLDetailsElement | undefined;
   #words: HTMLElement | undefined;
   #applied: string | null = null;
+  #arrow: Element | undefined;
+  /** The words that say why the open part cannot be closed, read with its button. */
+  #why: HTMLSpanElement | undefined;
 
   /** Builds the details once, and moves what the page put inside the block into its body. Drawn on a server, it is there already. */
   #build(): HTMLDetailsElement {
     // The server's own details is kept with what it holds, so one the reader has opened stays open. In a second one round it, the
     // body would be opened twice (issue 421).
-    const drawn = [...this.children].find((child): child is HTMLDetailsElement => child.localName === 'details' && child.className === SECTION);
+    const drawn = [...this.children].find((child): child is HTMLDetailsElement => child.localName === 'details' && drawnAs(child, SECTION));
     const details = drawn ?? document.createElement('details');
     details.className = SECTION;
     const summary = document.createElement('summary');
@@ -61,6 +74,7 @@ export class IrDisclosure extends IrBlock {
     const arrow = drawIcon('down');
     arrow.classList.add(...ARROW.split(' '));
     summary.append(words, arrow);
+    this.#arrow = arrow;
     if (drawn === undefined) {
       const body = document.createElement('div');
       body.className = BODY;
@@ -94,12 +108,15 @@ export class IrDisclosure extends IrBlock {
   #head(rank: (typeof RANKS)[number]): void {
     let box = this.#box;
     if (box === undefined) {
-      const drawn = [...this.children].find((child): child is HTMLDivElement => child.localName === 'div' && child.className === SECTION);
+      const drawn = [...this.children].find((child): child is HTMLDivElement => child.localName === 'div' && drawnAs(child, SECTION));
       box = drawn ?? document.createElement('div');
       box.className = SECTION;
       const body = (drawn?.querySelector(':scope > div') as HTMLDivElement | null | undefined) ?? document.createElement('div');
       const arrow = drawIcon('down');
       arrow.classList.add(...ARROW.split(' '));
+      // The button says whether it is open; this arrow keeps the brand's own turn, not that of a button that opens a box.
+      arrow.setAttribute('data-ir-turn', '');
+      this.#arrow = arrow;
       const words = document.createElement('span');
       const button = document.createElement('button');
       button.type = 'button';
@@ -113,13 +130,25 @@ export class IrDisclosure extends IrBlock {
         box.append(body);
       } else {
         // The heading is made anew, so only the body stays, saying nothing but what is written here.
+        // The words that say why it stays open are taken over too.
+        const why = drawn.querySelector<HTMLSpanElement>(':scope > span[hidden]');
+        if (why !== null && this.flag('keepopen')) {
+          bare(why);
+          why.removeAttribute('id');
+          why.hidden = true;
+          why.id = nextId('ir-disclosure-why');
+          this.#why = why;
+        }
         only(drawn, body);
+        if (this.#why !== undefined) drawn.append(this.#why);
         bare(body);
         only(this, drawn);
         drawn.removeAttribute('data-open');
         this.#applied = this.getAttribute('open');
       }
-      button.addEventListener('click', () => this.#turn(!this.#isOpen()));
+      button.addEventListener('click', () => {
+        if (!this.#kept()) this.#turn(!this.#isOpen());
+      });
       this.guardChildren(() => [this.#box]);
       this.#box = box;
       this.#words = words;
@@ -154,11 +183,61 @@ export class IrDisclosure extends IrBlock {
     // A closed body is out of the way of the keyboard and a screen reader, so it has no class that would draw it.
     this.#body!.hidden = !open;
     this.#body!.className = open ? BODY : '';
+    this.#dress();
+    this.#keep();
+  }
+
+  /** Whether it is open and, with `keepopen`, cannot be closed by a press. */
+  #kept(): boolean {
+    return this.flag('keepopen') && this.#isOpen();
+  }
+
+  /** Says the open button cannot be pressed, and why. It looks no different, as the accordion pattern has it. */
+  #keep(): void {
+    const button = this.#button;
+    if (button === undefined || this.#box === undefined || this.flag('disabled')) return;
+    const kept = this.#kept();
+    const reason = this.getAttribute('reason') ?? '';
+    if (kept && reason !== '') {
+      if (this.#why === undefined) {
+        this.#why = document.createElement('span');
+        this.#why.id = nextId('ir-disclosure-why');
+        this.#why.hidden = true;
+      }
+      this.#why.textContent = reason;
+      if (this.#why.parentElement !== this.#box) this.#box.append(this.#why);
+    } else this.#why?.remove();
+    this.pass(button, 'aria-disabled', kept ? 'true' : null);
+    this.pass(button, 'aria-describedby', kept && reason !== '' ? this.#why!.id : null);
+  }
+
+  /** Draws the place of the arrow and the look, which change only classes. */
+  #dress(): void {
+    const section = this.#box ?? this.#details;
+    const press = this.#button ?? this.#details?.querySelector(':scope > summary');
+    const body = this.#body ?? this.#details?.querySelector<HTMLElement>(':scope > div');
+    if (section === undefined || press === null || press === undefined) return;
+    const look = this.choice('look', LOOKS, 'plain');
+    const first = this.getAttribute('arrowplace') === 'start';
+    for (const one of ARROW_FIRST) press.classList.toggle(one, first);
+    const arrow = this.#arrow;
+    if (arrow !== undefined && arrow.parentElement === press && (press.firstElementChild === arrow) !== first) {
+      if (first) press.prepend(arrow);
+      else press.append(arrow);
+    }
+    for (const one of FILLED_SECTION) section.classList.toggle(one, look === 'filled');
+    for (const one of FILLED_ROOM) press.classList.toggle(one, look === 'filled');
+    for (const one of NESTED_WORDS) press.classList.toggle(one, look === 'nested');
+    if (body === null || body === undefined || body.hidden) return;
+    for (const one of FILLED_ROOM) body.classList.toggle(one, look === 'filled');
+    for (const one of NESTED_BODY) body.classList.toggle(one, look === 'nested');
   }
 
   /** A person pressed the heading's button: the new setting, told to the page, and the others of its group closed. */
   #turn(open: boolean): void {
     if (this.dataset.irStarted === undefined) this.dataset.irStarted = this.getAttribute('open') ?? '';
+    // Only a part a person pressed open is uncovered with motion, never one drawn open.
+    this.#box!.setAttribute('data-ir-turned', '');
     this.#show(open);
     this.#applied = String(open);
     this.setAttribute('open', this.#applied);
@@ -174,6 +253,7 @@ export class IrDisclosure extends IrBlock {
   #leave(old: HTMLElement): void {
     const held = [...(old.querySelector(':scope > div')?.childNodes ?? [])];
     this.#details = this.#box = this.#button = this.#body = this.#words = undefined;
+    this.#arrow = this.#why = undefined;
     this.#applied = null;
     this.#open = false;
     // Why it is off is written again by the base after this draw.
@@ -209,8 +289,19 @@ export class IrDisclosure extends IrBlock {
       if (this.#box === undefined) (details as HTMLDetailsElement).open = this.flag('open');
       else this.#show(this.flag('open'));
     } else if (this.#box !== undefined) this.#show(this.#open);
+    this.#dress();
+    // With `region` what opens is a region named by the words of its button, so a screen reader can move to it.
+    if (this.#body !== undefined) {
+      const region = this.flag('region');
+      if (region && this.#button!.id === '') this.#button!.id = nextId('ir-disclosure-head');
+      this.pass(this.#body, 'role', region ? 'region' : null);
+      this.pass(this.#body, 'aria-labelledby', region ? this.#button!.id : null);
+    }
   }
 }
+
+/** Whether a server drew this element with these classes. A look adds to them once it is dressed, so others may stand beside them. */
+const drawnAs = (element: Element, classes: string): boolean => classes.split(' ').every(one => one === '' || element.classList.contains(one));
 
 /** The words and the second line under them, after the icon when there is one. */
 function lines(words: string, detail: string, icon: string): Node[] {

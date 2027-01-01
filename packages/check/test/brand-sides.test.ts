@@ -93,8 +93,8 @@ describe('a brand may have a dark side (0130)', () => {
 });
 
 describe('a dark side says what its large fills are (0146)', () => {
-  /** Deep, with a deep action wash, since the atoms page fills a stack with it. */
-  const PAGE = { '--color-surface': '#101010', '--color-text': '#EEEEEE', '--wash-action': '#303030', '--wash-action-text': '#EEEEEE' };
+  /** Deep, with a deep action wash and danger wash, since the atoms pages fill stacks with them. */
+  const PAGE = { '--color-surface': '#101010', '--color-text': '#EEEEEE', '--wash-action': '#303030', '--wash-action-text': '#EEEEEE', '--wash-danger-solid': '#5A1A16', '--wash-danger-solid-text': '#EEEEEE' };
   const warned = (settings: Readonly<Record<string, string>>, brand = 'c') => dark(settings, brand).filter(one => one.code === 'IR547').map(one => one.where);
 
   test('IR547: an inverse panel left as the page\'s words turned round is a light slab, told once with its card', () => {

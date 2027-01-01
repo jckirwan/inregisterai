@@ -1,0 +1,50 @@
+{
+  "name": "scroll-to",
+  "kind": "behaviour",
+  "purpose": "Brings one part, or one item of a list, into view when the page names another: a saved place when first drawn, a new turn near the top, or a message a person asked to go to. A box that scrolls is all that moves; any other atom moves the page. Focus stays where it is. With keeps, what is being read stays put when items are added above it.",
+  "aliases": [
+    "scroll-into-view",
+    "jump-to-message",
+    "scroll-anchoring",
+    "restore-scroll"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/scroll-to.ts"
+  },
+  "reads": {
+    "to": {
+      "type": "handle",
+      "description": "The part to bring into view, as @handle.name."
+    },
+    "key": {
+      "type": "string",
+      "description": "The key of the item to bring into view, in place of to."
+    },
+    "place": {
+      "type": "string",
+      "enum": [
+        "start",
+        "center",
+        "end"
+      ],
+      "description": "Where it lands. Left out, the start."
+    },
+    "keeps": {
+      "type": "boolean",
+      "description": "Keeps what is in view still when items are added above it."
+    }
+  },
+  "items": true,
+  "wcag": [
+    {
+      "criterion": "2.3.3",
+      "name": "Animation from Interactions",
+      "how": "A person who asked for less motion is taken there at once."
+    },
+    {
+      "criterion": "3.2.2",
+      "name": "On Input",
+      "how": "Only the view moves; focus stays, so the context does not change."
+    }
+  ]
+}

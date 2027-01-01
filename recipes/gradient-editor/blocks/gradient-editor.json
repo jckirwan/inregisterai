@@ -1,0 +1,356 @@
+{
+  "name": "gradient-editor",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Makes a gradient: its stops are added, moved and taken away, and the colour of the stop in hand is picked from a square and a hue strip or typed. It raises change with the stops as words.",
+  "aliases": [
+    "gradient-picker-panel"
+  ],
+  "props": {
+    "name": {
+      "type": "string",
+      "description": "The name the stops are sent under, as words."
+    },
+    "value?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "at": {
+            "type": "number"
+          },
+          "colour": {
+            "type": "string"
+          },
+          "key": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "at",
+          "colour"
+        ]
+      },
+      "description": "The stops it starts with."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the gradient."
+    },
+    "stoplabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a stop is called, such as \"Stop\"."
+    },
+    "addlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that adds a stop says."
+    },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the button that takes the stop in hand away says."
+    },
+    "wordslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the box that holds the stops as words."
+    },
+    "huelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the hue strip."
+    },
+    "arealabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the square of shades."
+    },
+    "saturationlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said for the square across."
+    },
+    "brightnesslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said for the square up."
+    },
+    "typedlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the box for a colour typed."
+    },
+    "badwords": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when what is typed is no colour."
+    },
+    "addreason": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Why no stop can be added, said when there are 32."
+    },
+    "removereason": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Why no stop can be taken away, said when there are two."
+    }
+  },
+  "events": {
+    "change": {
+      "value": "string"
+    }
+  },
+  "local": {
+    "stops": {
+      "shape": [
+        {
+          "at": "number",
+          "colour": "string",
+          "key": "string"
+        }
+      ],
+      "start": [],
+      "purpose": "The stops."
+    },
+    "more": {
+      "shape": [
+        {
+          "at": "number",
+          "colour": "string",
+          "key": "string"
+        }
+      ],
+      "start": [],
+      "purpose": "The stop an add would make."
+    },
+    "held": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The stop in hand."
+    },
+    "colour": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The colour of the stop in hand."
+    },
+    "words": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The stops as words."
+    },
+    "count": {
+      "shape": "number",
+      "start": 0,
+      "purpose": "How many stops there are."
+    }
+  },
+  "composition": [
+    {
+      "field-group": {
+        "legend": "@text.label",
+        "gap": 3,
+        "children": [
+          {
+            "gradient-field": {
+              "value": {
+                "@local.stops": "match",
+                "to": [],
+                "then": "@props.value",
+                "else": "@local.stops"
+              },
+              "colour": "@local.colour",
+              "label": "@text.label",
+              "stoplabel": "@text.stoplabel",
+              "on pick": [
+                {
+                  "set": {
+                    "local.stops": "@event.stops"
+                  }
+                },
+                {
+                  "set": {
+                    "local.count": {
+                      "@event.stops": "count"
+                    }
+                  }
+                },
+                {
+                  "set": {
+                    "local.held": "@event.key"
+                  }
+                },
+                {
+                  "set": {
+                    "local.colour": "@event.colour"
+                  }
+                },
+                {
+                  "set": {
+                    "local.more": "@event.more"
+                  }
+                },
+                {
+                  "set": {
+                    "local.words": "@event.value"
+                  }
+                }
+              ],
+              "on change": [
+                {
+                  "set": {
+                    "local.stops": "@event.stops"
+                  }
+                },
+                {
+                  "set": {
+                    "local.count": {
+                      "@event.stops": "count"
+                    }
+                  }
+                },
+                {
+                  "set": {
+                    "local.held": "@event.key"
+                  }
+                },
+                {
+                  "set": {
+                    "local.colour": "@event.colour"
+                  }
+                },
+                {
+                  "set": {
+                    "local.more": "@event.more"
+                  }
+                },
+                {
+                  "set": {
+                    "local.words": "@event.value"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "value": "@event.value"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "children": [
+                {
+                  "button": {
+                    "label": "@text.addlabel",
+                    "disabled": {
+                      "@local.count": "match",
+                      "to": 32,
+                      "then": true,
+                      "else": false
+                    },
+                    "reason": "@text.addreason",
+                    "on press": {
+                      "set": {
+                        "local.stops": {
+                          "@local.stops": "added",
+                          "with": "@local.more"
+                        }
+                      }
+                    }
+                  }
+                },
+                {
+                  "button": {
+                    "label": "@text.removelabel",
+                    "disabled": {
+                      "@local.count": "match",
+                      "to": 2,
+                      "then": true,
+                      "else": false
+                    },
+                    "reason": "@text.removereason",
+                    "on press": {
+                      "set": {
+                        "local.stops": {
+                          "@local.stops": "dropped",
+                          "keys": [
+                            "@local.held"
+                          ]
+                        }
+                      }
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "colour-area": {
+              "value": "@local.colour",
+              "label": "@text.arealabel",
+              "saturationlabel": "@text.saturationlabel",
+              "brightnesslabel": "@text.brightnesslabel",
+              "on change": {
+                "set": {
+                  "local.colour": "@event.value"
+                }
+              }
+            }
+          },
+          {
+            "colour-area": {
+              "shape": "strip",
+              "value": "@local.colour",
+              "label": "@text.huelabel",
+              "on change": {
+                "set": {
+                  "local.colour": "@event.value"
+                }
+              }
+            }
+          },
+          {
+            "text-field": {
+              "name": {
+                "@props.name": "join",
+                "with": "-colour"
+              },
+              "value": "@local.colour",
+              "label": "@text.typedlabel",
+              "on change": {
+                "set": {
+                  "local.colour": "@event.value"
+                }
+              }
+            }
+          },
+          {
+            "colour-area": {
+              "shape": "chip",
+              "value": "@local.colour",
+              "label": "@text.typedlabel",
+              "badwords": "@text.badwords"
+            }
+          },
+          {
+            "text-field": {
+              "name": "@props.name",
+              "value": "@local.words",
+              "label": "@text.wordslabel",
+              "readonly": true
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 0173. A button, switch or download link may be put into waiting from outside
 
-**Status:** Proposed, 2026-12-31
+**Status:** Proposed, 2026-12-31. Changed by [0196](0196-buttons-links-tags-and-marks.md).
 **Waits for:** the maintainer's yes at the merge.
 **Box:** State: effects and timing; Components: atoms (`button`, `switch`, `outside-link`, `busy`)
 

@@ -1,0 +1,63 @@
+{
+  "name": "part-export",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A part with buttons that print it, save its drawing as a picture and save its rows as a CSV file. It is made of stacks, buttons and the print-part and save-file behaviours.",
+  "aliases": ["export-toolbar", "print-and-export"],
+  "props": {
+    "rows?": { "type": "array", "items": { "type": "object" }, "description": "The rows written to the CSV file." },
+    "filename": { "type": "string", "description": "The name of each file, without its ending." }
+  },
+  "events": { "saved": {}, "failed": {} },
+  "text": {
+    "printlabel": { "shape": "plain", "required": true, "purpose": "What the print button says." },
+    "picturelabel": { "shape": "plain", "required": true, "purpose": "What the button that saves a picture says." },
+    "rowslabel": { "shape": "plain", "required": true, "purpose": "What the button that saves the rows says." }
+  },
+  "slots": ["body"],
+  "composition": [
+    {
+      "stack": {
+        "gap": 2,
+        "children": [
+          {
+            "row": {
+              "gap": 2,
+              "narrow": "wrap",
+              "children": [
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@text.printlabel",
+                    "behaviours": [{ "print-part": { "part": "@handle.part" } }]
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@text.picturelabel",
+                    "behaviours": [
+                      { "save-file": { "kind": "picture", "part": "@handle.part", "name": "@props.filename" } }
+                    ],
+                    "on saved": { "raise": "saved" },
+                    "on failed": { "raise": "failed" }
+                  }
+                },
+                {
+                  "button": {
+                    "emphasis": "secondary",
+                    "label": "@text.rowslabel",
+                    "behaviours": [{ "save-file": { "kind": "csv", "rows": "@props.rows", "name": "@props.filename" } }],
+                    "on saved": { "raise": "saved" },
+                    "on failed": { "raise": "failed" }
+                  }
+                }
+              ]
+            }
+          },
+          { "stack": { "handle": "part", "children": [{ "outlet": "body" }] } }
+        ]
+      }
+    }
+  ]
+}

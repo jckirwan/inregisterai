@@ -113,8 +113,9 @@ export function checkFields(definition: Definition): Problem[] {
     walkCard(definition, card, ({ node, where }) => {
       if (node.use !== 'field-group' || node.props?.['required'] !== true) return;
       const inside = usedIn(node);
-      if (inside.has('radio') || !(inside.has('checkbox') || inside.has('switch'))) return;
-      out.push(error('IR328', `"${card.name}" marks a "field-group" as required, but it holds checkboxes or switches, which the set cannot require. Its title would promise what nothing holds anyone to.`, `${where}.props.required`, 'Take "required" off the set. Give each box that must be ticked its own "required", or say "choose at least one" in the set\'s words and hold it with a constraint on the action.'));
+      // With `invalid` words the set holds its first box to them, so the browser asks for one of the set.
+      if (node.text?.['invalid'] !== undefined || inside.has('radio') || !(inside.has('checkbox') || inside.has('switch'))) return;
+      out.push(error('IR328', `"${card.name}" marks a "field-group" as required, but it holds checkboxes or switches, which the set cannot require. Its title would promise what nothing holds anyone to.`, `${where}.props.required`, 'Take "required" off the set. Give each box that must be ticked its own "required", or give the set "invalid" words, such as "Tick at least one.", which asks for one of them.'));
     });
     const fields: Placed[] = [];
     const pointers: Placed[] = [];

@@ -7,6 +7,10 @@
   "targets": { "web": "../../packages/web/src/blocks/text.ts" },
   "control": "p",
   "props": {
+    "motion?": {
+      "enum": ["none", "shimmer"],
+      "description": "With shimmer, a brighter band crosses the words while something runs, both shades readable. Still for a person who asked for less motion. The default is none."
+    },
     "size?": "scale:size per screen",
     "weight?": "scale:weight",
     "face?": "scale:face",
@@ -40,9 +44,22 @@
     "reserve?": {
       "type": "boolean",
       "description": "Keeps one line of the text's own line height when its words are empty, such as a change a card has not got, so a row of cards stays even. While it is empty it is hidden from a screen reader. Use it in place of a word of only spaces, which the check refuses (IR218)."
+    },
+    "wrap?": {
+      "enum": ["wrap", "balance", "pretty"],
+      "description": "How the lines break. Balance makes them about as long as each other, pretty avoids a last line of one word, and wrap fills each line before the next."
+    },
+    "cut?": {
+      "enum": ["end", "start", "middle"],
+      "description": "Where a truncated line loses its words. End is the default. Middle keeps the end of the words, such as a file name's type. A screen reader hears them all."
+    },
+    "gradient?": {
+      "type": "boolean",
+      "description": "Fills the letters with the brand's --words-fill gradient, with --words-fill-ink over it. With no gradient in the brand they keep their colour."
     }
   },
   "together": [
+    { "if": { "motion": "shimmer" }, "refuses": "struck", "why": "Struck words are no longer running." },
     {
       "if": "keeplines",
       "needs": "clamp",
@@ -53,7 +70,13 @@
       "needs": "strucklabel",
       "why": "A line through words says nothing to a screen reader, so words say what it means."
     },
-    { "if": "strucklabel", "needs": "struck", "why": "The words are read out only before struck words." }
+    { "if": "strucklabel", "needs": "struck", "why": "The words are read out only before struck words." },
+    { "if": "cut", "needs": "truncate", "why": "It says where one cut line loses its words, so there must be one." },
+    {
+      "if": "struck",
+      "refuses": { "cut": ["start", "middle"] },
+      "why": "Struck words are read with words before them, so they are cut at the end only."
+    }
   ],
   "text": {
     "text": { "shape": "with-blanks", "required": true, "purpose": "The words. May have blanks filled from data." },

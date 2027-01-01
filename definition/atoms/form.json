@@ -12,10 +12,17 @@
       "description": "The name of this form, its own on the page, so that controls elsewhere can belong to it with the join-form behaviour."
     }
   },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the form, so a screen reader finds it as a landmark. Only for a form a person would want to jump to."
+    }
+  },
   "slots": ["body"],
   "children": "stable",
   "events": {
-    "submit": { "type": "object", "properties": {}, "required": [] },
+    "submit": { "values": { "[key]": "string" } },
     "reset": { "type": "object", "properties": {}, "required": [] }
   },
   "print": "hidden"

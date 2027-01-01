@@ -63,7 +63,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   // An allowance with no reason allows nothing (0082).
   'small-words-with-no-reason.json': ['IR512', 'IR527'],
   // The page colour is no longer a colour the check can read, so IR506 warns once for each floor that sits on it.
-  'brand-value-with-css.json': [...Array(63).fill('IR506'), 'IR509', 'IR509', 'IR509', 'IR509', 'IR514'],
+  'brand-value-with-css.json': [...Array(91).fill('IR506'), ...Array(7).fill('IR509'), 'IR514'],
   'unreadable-brand-oklch.json': ['IR505'],
   // A press look follows the hover look unless a brand sets it, so each broken hover pair breaks its press pair too. Brand A
   // has a page backdrop, so the two pale edges fail again where its glows meet.
@@ -78,9 +78,9 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'backdrop-not-a-colour.json': ['IR518', 'IR518', 'IR518'],
   // Each floor on the page is measured where brand A's dark grain is strongest, on the bare page and on its glows.
   // Brand A's more contrast side is measured on the grain too, where two more colours fall under 7 (0130).
-  'grain-too-strong.json': [...Array(8).fill('IR505'), 'IR518'],
+  'grain-too-strong.json': [...Array(10).fill('IR505'), 'IR518'],
   // IR509 comes once for each floor that sits on the page colour.
-  'see-through-page-colour.json': Array(67).fill('IR509'),
+  'see-through-page-colour.json': Array(98).fill('IR509'),
   // IR607 comes once for each page that uses the call: the how-it-works page and the pricing page.
   'backend-renamed-field.json': ['IR602', 'IR607', 'IR607', 'IR607', 'IR607', 'IR607'],
   'backend-says-nothing.json': ['IR675'],
@@ -100,6 +100,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'slider-mark-off-the-line.json': ['IR236'],
   // A name kept in a build fixed at build time is not a block, so the build would leave the atom out (0089).
   'fixed-at-build-keeps-nothing.json': ['IR180'],
+  // A screen step is one there is, a width in rem, and wider than the step before it (0220).
+  'screen-step-that-is-not-one.json': ['IR388'],
+  'screen-width-in-pixels.json': ['IR389'],
+  'screen-steps-out-of-order.json': ['IR390'],
   'state-in-a-composite.json': ['IR303'],
   // A repeated list with no key: an item could not keep its place when the list changes (0053).
   'list-without-a-key.json': ['IR144'],
@@ -121,6 +125,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'chart-series-with-no-name.json': ['IR244'],
   'chart-series-handed-on-with-no-name.json': ['IR244'],
   'schedule-that-only-drags.json': ['IR243'],
+  'chart-that-only-pinches.json': ['IR283'],
   'sentence-with-two-numbers.json': ['IR209'],
   'link-to-nowhere.json': ['IR114'],
   // A run of spacers copies an old page's room; the sections look gives it from the brand (#296).
@@ -250,9 +255,11 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'typed-in-gap.json': ['IR125'],
   'typed-in-picture-width.json': ['IR125'],
   'two-sticky-bars.json': ['IR128'],
+  'fixed-bar-in-a-box.json': ['IR196'],
+  'spotlight-with-no-trap.json': ['IR271'],
   'bare-corner-with-no-fill.json': ['IR188'],
   'drag-only.json': ['IR130'],
-  'dialog-width-and-height.json': ['IR136'],
+  'dialog-width-and-height.json': ['IR136', 'IR136'],
   'done-step-with-no-done-word.json': ['IR136'],
   'step-that-is-not-a-button.json': ['IR183', 'IR183'],
   'slides-that-cannot-be-paused.json': ['IR153'],
@@ -299,7 +306,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'outside-link-toned-button.json': ['IR136'],
   'row-push-and-spread.json': ['IR136'],
   // One for each surface words are read on in brand A (#369).
-  'link-line-too-faint.json': ['IR505', 'IR505', 'IR505', 'IR505', 'IR505', 'IR505'],
+  'link-line-too-faint.json': Array(9).fill('IR505'),
   // No mark and a fill too close to the panel: nothing shows the current page (0114).
   'dark-side-with-no-current-mark.json': ['IR505', 'IR505'],
   // On the panel and on a card in it, on the light and on the dark side.
@@ -311,6 +318,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'tag-with-no-edge-or-fill.json': ['IR136', 'IR136'],
   // A rich text link opens a new window and no words say so (#352).
   'new-window-link-in-rich-text.json': ['IR224'],
+  'struck-words-unsaid.json': ['IR330'],
   'disabled-without-reason.json': ['IR215'],
   // A select's list is the browser's, and a chosen list is read only where several may be chosen.
   'option-look-the-browser-cannot-show.json': ['IR162'],
@@ -359,9 +367,10 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'body-text-too-small.json': ['IR512'],
   'picture-from-another-host.json': ['IR827'],
   'picture-typed-in.json': ['IR826'],
+  'frame-host-with-a-wildcard.json': ['IR295'],
   // Print (0032): a light print ink fails on white paper, once for words and once for edges; a print size and margin under
   // their floors; and a use and a card that say what the product does not know about print.
-  'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522'],
+  'print-ink-unreadable.json': ['IR522', 'IR522', 'IR522', 'IR522'],
   'print-too-small.json': ['IR523', 'IR523'],
   // A toast that goes before a slow reader can read it (#226).
   'toast-too-quick.json': ['IR524'],
@@ -416,6 +425,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'local-start-is-a-bind.json': ['IR358'],
   'equals-another-kind.json': ['IR360'],
   'list-edit-with-no-key.json': ['IR362'],
+  'edit-before-with-no-call.json': ['IR363'],
   'settings-handed-on-too-far.json': ['IR359'],
   'arrows-pass-the-buttons-by.json': ['IR361'],
   'announce-with-nothing-to-say.json': ['IR170'],
@@ -429,6 +439,7 @@ const EXPECTED: Readonly<Record<string, readonly string[]>> = {
   'link-with-no-name.json': ['IR223'],
   'table-with-no-headers.json': ['IR247'],
   'table-groups-that-do-not-fit.json': ['IR248'],
+  'table-windowed-with-levels.json': ['IR373'],
   'two-pictures-in-one-link.json': ['IR219'],
   'image-told-to-link.json': ['IR105', 'IR105', 'IR105'],
   // Outlets that pick the page's blocks for one item (0057).

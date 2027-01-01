@@ -3,6 +3,8 @@
  * words and gives the plain value, so nothing else has to take the marks out again. A shape is data from a card, never code.
  */
 export interface Shape {
+  /** The shape is put on as the field is left, not as it is typed, such as a date read from words. */
+  readonly later?: boolean;
   /** The plain value of what is in the box. What does not fit is left out. */
   read(shown: string): string;
   /** How a plain value is shown. */
@@ -12,6 +14,8 @@ export interface Shape {
   after(shown: string, count: number): number;
   /** Whether a plain value fills the shape. */
   complete(plain: string): boolean;
+  /** A plain value once nobody is typing it, such as with its fixed decimals filled in. */
+  settle?(plain: string): string;
 }
 
 /** What each place in a mask takes. Any other character stands as it is. */
@@ -19,18 +23,25 @@ const PLACES: Readonly<Record<string, RegExp>> = { '#': /[0-9]/, A: /\p{L}/u, '*
 
 /**
  * A declared mask: `#` is a digit, `A` a letter, `*` either, and everything else is a mark that stands as it is. A mark is put in
- * only once something follows it, so deleting is never stuck on one.
+ * only once something follows it, so deleting is never stuck on one. `letters`, where given, are the only letters that `A` and
+ * `*` take, in either case.
  */
-export function maskShape(mask: string): Shape {
+export function maskShape(mask: string, letters = ''): Shape {
   const marks = [...mask];
   const room = marks.filter(mark => PLACES[mark] !== undefined).length;
+  const allowed = new Set([...letters.toLocaleLowerCase()]);
+  const place = (mark: string): { test(character: string): boolean } | undefined => {
+    const fits = PLACES[mark];
+    if (fits === undefined || allowed.size === 0 || mark === '#') return fits;
+    return { test: character => fits.test(character) && (/[0-9]/.test(character) || allowed.has(character.toLocaleLowerCase())) };
+  };
   /** Takes the characters that fit, and says where each stood. A mark typed as it stands in the mask is passed over. */
   const take = (text: string): { plain: string; at: number[] } => {
     let plain = '';
     const at: number[] = [];
     let index = 0;
     for (const mark of marks) {
-      const fits = PLACES[mark];
+      const fits = place(mark);
       if (fits === undefined) {
         if (text[index] === mark) index += 1;
         continue;
@@ -49,7 +60,7 @@ export function maskShape(mask: string): Shape {
     let index = 0;
     const ends: number[] = [];
     for (const mark of marks) {
-      const fits = PLACES[mark];
+      const fits = place(mark);
       if (fits === undefined) {
         waiting += mark;
         continue;
@@ -77,9 +88,10 @@ export function maskShape(mask: string): Shape {
 
 /**
  * A number with its thousands grouped as the language writes them, such as 1,234,567.5 or 1.234.567,5. The plain value has no
- * grouping, a point for the decimals and a leading minus sign. Digits are 0 to 9 in every language.
+ * grouping, a point for the decimals and a leading minus sign. Digits are 0 to 9 in every language. With `decimals` no more
+ * than that many are typed, and `settle` fills them in once the person leaves.
  */
-export function thousandsShape(locale: string): Shape {
+export function thousandsShape(locale: string, decimals?: number): Shape {
   const parts = new Intl.NumberFormat(locale, { numberingSystem: 'latn' }).formatToParts(-1234567.5);
   const part = (type: string, otherwise: string): string => parts.find(one => one.type === type)?.value ?? otherwise;
   const [group, point] = [part('group', ','), part('decimal', '.')];
@@ -88,8 +100,9 @@ export function thousandsShape(locale: string): Shape {
   const read = (shown: string): string => {
     let plain = '';
     for (const character of shown) {
-      if (/[0-9]/.test(character)) plain += character;
-      else if (character === point && !plain.includes('.')) plain += '.';
+      if (/[0-9]/.test(character)) {
+        if (decimals === undefined || !plain.includes('.') || plain.length - plain.indexOf('.') <= decimals) plain += character;
+      } else if (character === point && decimals !== 0 && !plain.includes('.')) plain += '.';
       else if ((character === '-' || character === '−') && plain === '') plain = '-';
     }
     return plain;
@@ -116,7 +129,26 @@ export function thousandsShape(locale: string): Shape {
       return written.length;
     },
     complete: plain => plain !== '-' && plain !== '.',
+    ...(decimals === undefined ? {} : { settle: (plain: string) => fixed(plain, decimals) }),
   };
+}
+
+/** A plain number with this many decimals: filled with noughts, or rounded where it holds more. */
+function fixed(plain: string, decimals: number): string {
+  const found = /^(-?)([0-9]*)(?:\.([0-9]*))?$/.exec(plain);
+  if (found === null) return plain;
+  const [, minus = '', whole = '', part = ''] = found;
+  if (whole === '' && part === '') return plain;
+  if (part.length > decimals) return Number(plain).toFixed(decimals);
+  return `${minus}${whole === '' ? '0' : whole}${decimals === 0 ? '' : `.${part.padEnd(decimals, '0')}`}`;
+}
+
+/** A plain number moved by a step and held between its ends, with no more decimals than it or the step has. */
+export function stepped(plain: string, by: number, min: number | undefined, max: number | undefined): string {
+  const places = (value: string): number => value.split('.')[1]?.length ?? 0;
+  const moved = (Number(plain) || 0) + by;
+  const held = Math.min(max ?? Infinity, Math.max(min ?? -Infinity, moved));
+  return held.toFixed(Math.min(20, Math.max(places(plain), places(String(by)))));
 }
 
 /** A control whose shown words are not its value says its value here. */
@@ -137,6 +169,10 @@ export function shaped(input: HTMLInputElement, shape: () => Shape | undefined):
     const now = shape();
     // An input method is still putting a character together.
     if (now === undefined || (event as InputEvent | undefined)?.isComposing === true) return;
+    if (now.later === true) {
+      plain = now.read(input.value);
+      return;
+    }
     const shown = input.value;
     const caret = input.selectionStart ?? shown.length;
     let next = now.read(shown);

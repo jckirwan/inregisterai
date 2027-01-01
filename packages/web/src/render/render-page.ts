@@ -1,3 +1,4 @@
+import { SECRET_MARK } from '../contract/controls.ts';
 import { constraintDays } from '../contract/days.ts';
 import { constraintMessage } from '../contract/messages.ts';
 import { drawRest, startsAtTop, steps } from './steps.ts';
@@ -174,7 +175,7 @@ function leftOutIn(value: unknown, at: string): { at: string; what: string }[] {
  * person did on it meanwhile.
  */
 export interface Typed {
-  readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined }>;
+  readonly values: ReadonlyMap<string, { readonly value: string; readonly checked: boolean | undefined; readonly picked?: readonly string[] }>;
   readonly focused: string | undefined;
 }
 
@@ -209,7 +210,7 @@ const SECRET_AUTOCOMPLETE = ['current-password', 'new-password', 'one-time-code'
 
 /** Is this a field whose value is a secret, or not the visitor's to see: a password, a hidden value or a one-time code? */
 export function isSecretField(input: Control): boolean {
-  if (input instanceof HTMLInputElement && (input.type === 'password' || input.type === 'hidden')) return true;
+  if (input.hasAttribute(SECRET_MARK) || (input instanceof HTMLInputElement && (input.type === 'password' || input.type === 'hidden'))) return true;
   const tokens = (input.getAttribute('autocomplete') ?? '').toLowerCase().split(/\s+/);
   return tokens.some(token => SECRET_AUTOCOMPLETE.includes(token));
 }
@@ -239,7 +240,7 @@ function changedSince(input: Control): boolean {
  * its controls held as they woke, for one that woke while another page was drawn.
  */
 export function keepTyped(target: HTMLElement, served = false, given?: Typed['values']): Typed {
-  const values = new Map<string, { value: string; checked: boolean | undefined }>();
+  const values = new Map<string, { value: string; checked: boolean | undefined; picked?: readonly string[] }>();
   let focused: string | undefined;
   for (const [key, input] of fieldKeys(target)) {
     // A file control cannot be given its file back, so it is left alone.
@@ -250,7 +251,7 @@ export function keepTyped(target: HTMLElement, served = false, given?: Typed['va
     const checked = input instanceof HTMLInputElement ? input.checked : undefined;
     const woke = given?.get(key);
     if (served && (woke === undefined ? !changedSince(input) : woke.value === input.value && woke.checked === checked)) continue;
-    values.set(key, { value: input.value, checked });
+    values.set(key, { value: input.value, checked, ...(input instanceof HTMLSelectElement && input.multiple ? { picked: Array.from(input.selectedOptions, one => one.value) } : {}) });
   }
   return { values, focused };
 }
@@ -260,7 +261,8 @@ export function restoreTyped(target: HTMLElement, typed: Typed, newer?: WeakSet<
   for (const [key, input] of fieldKeys(target)) {
     const kept = typed.values.get(key);
     if (kept !== undefined && newer?.has(input) !== true) {
-      input.value = kept.value;
+      if (kept.picked !== undefined && input instanceof HTMLSelectElement) for (const one of input.options) one.selected = kept.picked.includes(one.value);
+      else input.value = kept.value;
       if (input instanceof HTMLInputElement && kept.checked !== undefined) input.checked = kept.checked;
     }
     if (key === typed.focused) input.focus();
@@ -454,6 +456,26 @@ const waking = new WeakMap<HTMLElement, Waking>();
 
 const visitorsLeft = (options: RenderPageOptions): number => departuresIn(options.state ?? {});
 
+/** Makes the draws that were put off as the page was taken over, letting the browser in between them (issue 445). */
+async function inTurns(drawing: Drawing): Promise<void> {
+  const { turns = [] } = drawing;
+  drawing.turns = undefined;
+  // Those that wait for something do not hold up the others.
+  const waiting: Promise<unknown>[] = [];
+  for (const draw of turns) {
+    await nextTurn();
+    if (drawing.gone === true) return;
+    try {
+      const wait = drawingWith(drawing.source, draw, drawing.page);
+      if (wait !== undefined) waiting.push(wait.catch((error: unknown) => reportError(error)));
+    } catch (error) {
+      // One that fails leaves what the server drew, and the others still draw.
+      reportError(error);
+    }
+  }
+  await Promise.all(waiting);
+}
+
 /** Draws a page that was waking, now, with what is known by then. */
 function endWaking(target: HTMLElement, held: Waking): void {
   if (waking.get(target) !== held) return;
@@ -629,11 +651,14 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
       following.get(held.drawing)?.();
       // Taking its nodes off fires `blur`, and the old page must not be walked for it.
       mounted.delete(target);
+      // Nothing of it is shown again, so what it had still to draw is left.
+      held.drawing.gone = true;
     }
     // What a server drew is all there already, and what was typed on it goes back into fields that must be there.
     const inSteps = options.inSteps === true && foreign === undefined && startsAtTop();
     const mount = (adopt: ReturnType<typeof adoption>): Mounted => {
       const drawing: Drawing = { root: target, page: page.name, at: options.at ?? '', claims: new Map(), source, language, onAction: options.onAction, overlays: options.overlays ?? overlayStack(), made: 0, adoption: adopt, steps: inSteps ? steps() : undefined, drew };
+      if (woke && adopt !== undefined) drawing.turns = [];
       follow(target, drawing);
       const fresh: Mounted = { left, page: page.name, drawing, root: { nodes: () => [], update: () => undefined }, live, content, composition: page.composition, card: page, search: options.address };
       try {
@@ -714,6 +739,7 @@ export function drawNow(target: HTMLElement, options: RenderPageOptions, drew?: 
         setMark(target, 'data-ir-drawing', '');
         void nextTurn()
           .then(() => endHold(drawing))
+          .finally(() => inTurns(drawing))
           .finally(() => void (mounted.get(target)?.drawing === drawing && setMark(target, 'data-ir-drawing', undefined)))
           .catch((error: unknown) => reportError(error));
       } else setMark(target, 'data-ir-drawing', undefined);

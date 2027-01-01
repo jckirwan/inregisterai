@@ -25,6 +25,7 @@ import { closestIn, ownerOf, pagesUsing } from './lookup.ts';
  * IR607 a page hands a block the result of a call, and the backend no longer gives what the block expects
  * IR608 an action sets shared state that does not exist
  * IR362 an edit of a list in "sets" (`$put`, `$change`, `$drop`) is not one, or its list is not a list of groups with a `key` (0187)
+ * IR363 `before` or `failed` is not a list edit, is on an action with no call, or reads `result.` (0211)
  * IR609 a value an action sets is bound to something that is not there (`args.` not in what it takes, `result.` not in what its call returns)
  * IR610 a value an action sets does not fit the shape of the state
  * IR611 a slice of shared state asks to be kept or shared in a way no target knows
@@ -649,6 +650,7 @@ function setShape(definition: Definition, name: string, action: Action, bind: Bi
 
 function checkSets(definition: Definition, out: Problem[]): void {
   for (const [name, action] of Object.entries(definition.contract.actions)) {
+    checkEarlyEdits(definition, name, action, out);
     for (const [path, value] of Object.entries(action.sets ?? {})) {
       const where = `${fileOf(definition, 'actions', name)}: ${name}.sets.${path}`;
       const field = stateField(definition, name, path, where, out);
@@ -664,6 +666,28 @@ function checkSets(definition: Definition, out: Problem[]): void {
       out.push(error('IR610', `The action "${name}" sets "${path}" to a value that does not fit: ${plainIssues(issues)}.`, where, `Set "${path}" to a value with the shape the state is declared with.`));
     }
   }
+}
+
+/** IR363: `before` and `failed` are list edits of an action with a call, read from what it was given (0211). */
+function checkEarlyEdits(definition: Definition, name: string, action: Action, out: Problem[]): void {
+  for (const part of ['before', 'failed'] as const) {
+    for (const [path, value] of Object.entries(action[part] ?? {})) {
+      const where = `${fileOf(definition, 'actions', name)}: ${name}.${part}.${path}`;
+      const refuse = (message: string, fix: string): void => void out.push(error('IR363', `The action "${name}" ${message}.`, where, fix));
+      if (action.call === undefined) refuse(`has "${part}" but makes no call, so there is nothing to be before or to fail`, `Write it under "sets", or add "call".`);
+      const edit = listEdit(value);
+      if (edit === undefined) refuse(`writes a plain value to "${path}" in "${part}", which would not be right once another press had been answered`, 'Edit one item of a list there, with "$put", "$change" or "$drop". A plain value goes in "sets".');
+      else if (readsResult(edit)) refuse(`reads "result." in "${part}", where there is no answer`, 'Bind to "args." there.');
+      else checkListEdit(definition, name, action, edit, stateField(definition, name, path, where, out), path, where, out);
+    }
+  }
+}
+
+/** Whether any bind in an edit reads what the call gave back. */
+function readsResult(value: unknown): boolean {
+  if (typeof value !== 'object' || value === null) return false;
+  if (isBind(value)) return value.$bind === 'result' || value.$bind.startsWith('result.');
+  return Object.values(value).some(readsResult);
 }
 
 /** If the backend drops or renames a field a screen uses, this names the screen. */

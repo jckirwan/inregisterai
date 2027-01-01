@@ -118,6 +118,13 @@ describe('saved HTML (0170)', () => {
     expect(savedHtmlProblem({ ...saved, rules })).toBeDefined();
   });
 
+  test('no setting or word of an atom starts as a handler does, since saved HTML may hold no such attribute', () => {
+    const definition = loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'));
+    const names = Object.values(definition.entries).flatMap(card => (card.kind === 'coded' ? [...Object.keys(card.props?.properties ?? {}), ...Object.keys(card.text ?? {})].map(name => `${card.name}.${name}`) : []));
+    expect(names.length).toBeGreaterThan(500);
+    expect(names.filter(name => /\.on/.test(name))).toEqual([]);
+  });
+
   test('nothing listed runs, embeds, sends a form elsewhere or is a style a browser fetches with', () => {
     const files = new Map(wordpressFiles(loadDefinition(join(import.meta.dir, '..', '..', '..', 'definition'))).map(file => [file.path, String(file.content)]));
     const rules = JSON.parse(files.get('wordpress/saved-html.json') ?? '{}') as SavedHtmlRules;
@@ -133,6 +140,7 @@ describe('saved HTML (0170)', () => {
     expect(rules.placementPattern).toBe(PLACEMENT.source);
     // Few elements are ever put over the page, and each only in the sets it was written in.
     expect([...new Set(parts.filter(([, , part]) => part.placements?.some(one => /(?:^| )ir:fixed(?: |$)/.test(one))).map(([atom]) => atom))]).toEqual(['ir-stack']);
+    for (const [atom, name] of [['ir-bar', 'fixed'], ['ir-overlay', 'modal']] as const) expect(Object.values(rules.atoms[atom] ?? {}).filter(part => Object.hasOwn(part.attributes, name))).toEqual([]);
     expect(rules.addresses.schemes).toEqual(['https', 'http', 'mailto', 'tel']);
   });
 });

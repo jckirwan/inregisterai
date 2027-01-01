@@ -90,7 +90,7 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0086](0086-a-calendar-is-one-coded-grid-and-two-recipes.md) | Accepted, #341: the only new code is `day-grid`, the days of a month. `calendar` and `date-range` are recipes, and the helper `day-refusal` holds a typed day to what the calendar shows. A setting with the format `changing` must be bound to something that can change it (IR181). Segmented entry is left out: `date-field` already is that | Components, state and the door |
 | [0087](0087-a-step-marker-is-a-list-look-and-slides-move-only-when-asked.md) | Accepted, #341: `look: steps` on a list draws a step marker, and a `slides` behaviour with the `carousel` recipe is still until a person presses play, waits under pointer and focus, takes a swipe beside the buttons and moves nothing for less motion | Components: atoms; behaviours; recipes |
 | [0088](0088-a-call-may-follow-shared-state.md) | Accepted, #366: a page's call input may bind shared state, so a list its API searches, sorts and pages is written in the definition. A `paged-list` recipe with its wiring, three behaviours, `@address.<name>` for page links, and IR664 to IR669 for a piece left out | State: API, UI only, the state registry; Components: behaviours |
-| [0089](0089-a-site-may-be-fixed-at-build-time.md) | Accepted, experimental: a site may say it is fixed at build time (`fixedAtBuild`), and then ships the cards and stylesheet rules its pages reach. Following a registry live stays the normal way, and the two are refused together. The registry, `find` and `get` stay whole. Replaced in part by 0128: a site's atom no longer places atoms by name | Components: page registry, block registry. Releases |
+| [0089](0089-a-site-may-be-fixed-at-build-time.md) | Accepted, experimental: a site may say it is fixed at build time (`fixedAtBuild`), and then ships the cards and stylesheet rules its pages reach. Following a registry live stays the normal way, and the two are refused together. The registry, `find` and `get` stay whole. Replaced in part by 0128: a site's atom no longer places atoms by name. Partly replaced by 0221 | Components: page registry, block registry. Releases |
 | [0090](0090-a-section-filled-with-the-action-colour.md) | Accepted: a section may be filled with the action colour, as the `action` step of the wash scale, with a floor. The other looks of #340 are built already, are a recipe, or are left out | UI config and brand: base UI config; Components: atoms |
 | [0091](0091-a-dark-area-keeps-what-is-drawn-in-it-readable.md) | Accepted: in a dark area a button that keeps its own fill keeps the page's tone, buttons are ringed in the area's words, success and warning take those words, and what a brand can still break is refused (IR528) | UI config and brand: base UI config; Components: atoms |
 | [0092](0092-the-check-follows-a-visitors-value-and-the-page-goes-by-the-mark.md) | Accepted: the check follows a visitor's value through a definition, and a slice it can reach must be marked `visitor` (IR670). The page goes by the mark, and forgets every answer asked with any input when a visitor leaves | State: API, UI only, the state registry (its door) |
@@ -181,6 +181,36 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0189](0189-a-registry-serves-the-wordpress-files.md) | Proposed: a registry serves the WordPress files | State |
 | [0190](0190-the-check-and-the-generator-run-in-a-browser.md) | Proposed: the check and the generator run in a browser | Components |
 | [0191](0191-what-a-page-is-not-given-and-how-long-a-path-may-be.md) | Proposed: what a page is not given, and how long a path may be | Components, the door |
+| [0192](0192-fields-edges-labels-and-notes.md) | Proposed: a field says its name once, holds more in its edge, and a set is off or asked for as one | Components: atoms |
+| [0193](0193-text-areas-codes-and-helpers-in-fields.md) | Proposed: text areas are counted in lines, a code takes letters, and a button may help a field from outside the Tab order | Components, State |
+| [0194](0194-tags-in-a-field-mentions-speech-and-fuller-file-fields.md) | Proposed: tags stand inside a field, with mentions, speech and fuller file fields | Components |
+| [0195](0195-choices-sliders-and-colours.md) | Proposed: choices, sliders and colours say more from config | Components |
+| [0196](0196-buttons-links-tags-and-marks.md) | Proposed: buttons, links, tags, keys and marks take a few more settings | Components, UI config and brand |
+| [0197](0197-lists-say-more-and-take-more-keys.md) | Proposed: lists, toolbars and scrolling boxes say more and take more keys | Components |
+| [0198](0198-a-tree-drawn-from-data-is-one-atom.md) | Proposed: a tree drawn from data is one atom | Components |
+| [0199](0199-what-opens-floats-and-stays-on-the-screen.md) | Proposed: what opens, floats and stays on the screen | Components, UI config and brand |
+| [0200](0200-windows-that-leave-the-page-usable.md) | Proposed: a window may leave the page usable, be sized and be moved | Components, UI config and brand |
+| [0201](0201-motion-focus-timing-and-showing-parts.md) | Proposed: motion, focus on opening, timing, and showing and hiding parts | Components |
+| [0202](0202-periods-weeks-a-dial-and-more-calendar-settings.md) | Proposed: a grid of periods, a week in one press, a dial and more calendar settings | Components, UI config and brand |
+| [0203](0203-a-plot-draws-more-looks-and-can-be-zoomed.md) | Proposed: a plot draws more looks, writes on its marks and can be zoomed | Components |
+| [0204](0204-bars-rings-spinners-placeholders-a-qr-code-and-a-watermark.md) | Proposed: bars, rings and waiting signs take more settings, with atoms for a QR code and a watermark | Components, UI config and brand |
+| [0205](0205-tables-and-the-schedule-take-more-from-config.md) | Proposed: tables and the schedule take more from config | Components |
+| [0206](0206-a-named-step-on-every-size-an-atom-reads.md) | Proposed: a named step on every size an atom reads | UI config and brand |
+| [0207](0207-fills-edges-and-words-on-a-fill.md) | Proposed: a box takes a faint tint or a full data colour, and what is in it stays readable | UI config and brand |
+| [0208](0208-rows-parts-joined-and-scrolling-to-a-place.md) | Proposed: rows, joined parts, and scrolling to a place | Components |
+| [0209](0209-slides-pictures-frames-and-files.md) | Proposed: slides, pictures, avatars, frames, and saving a part | Components |
+| [0210](0210-text-code-marks-and-an-editor.md) | Proposed: text is cut and marked, code is coloured and compared, and formatted text is typed | Components |
+| [0211](0211-more-named-operations-and-page-state.md) | Proposed: more named operations, formatter settings, early list edits and four behaviours | State; Content; Components |
+| [0212](0212-a-closed-list-names-an-icon-and-settings-that-fight-are-found.md) | Proposed: a closed list names an icon from data, and settings that fight are found wherever they come from | Components, the door |
+| [0213](0213-long-rows-mount-only-what-is-near.md) | Proposed: long rows mount only what is near | Components: the page drawer |
+| [0214](0214-fields-and-choices-second-round.md) | Proposed: fields and choices, the second round | Components |
+| [0215](0215-looks-for-steps-menus-ribbons-and-boxes.md) | Proposed: looks for steps, menus, ribbons and boxes | Components |
+| [0216](0216-marks-rows-and-clocks-take-the-rest.md) | Proposed: bars, rings, plots, calendars and tree rows take what was left | Components |
+| [0217](0217-folding-by-clip-and-more-that-shows-and-takes-focus.md) | Proposed: folding by clip, and more that shows, moves and takes focus | Components |
+| [0218](0218-data-grouped-by-several-fields.md) | Proposed: data grouped by several fields, and a column menu from the keyboard | State, Components |
+| [0219](0219-a-rule-that-names-the-products-own-needs-no-mark.md) | A rule that names one of the product's own classes needs no mark | Components |
+| [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
+| [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
 
 ## Status
 

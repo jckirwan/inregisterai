@@ -130,6 +130,22 @@ export { NO_RESET_ATTRIBUTE };
  */
 const MARK_OF_A_CLASS = `:where([${ATOM_ATTRIBUTE}],[${ATOM_ATTRIBUTE}] *,&,& *)`;
 
+/**
+ * Whether a selector names one of the product's own names outside `:not()`: a class with the `ir:` prefix, an `ir-` class or a
+ * `data-ir` attribute. Only the atoms write those, so such a selector needs no mark to keep it to them (record 0219).
+ */
+function namesTheProducts(selector: string): boolean {
+  let rest = selector;
+  for (let last = ''; last !== rest; ) {
+    last = rest;
+    rest = rest.replace(/:not\((?:\\.|[^()\\]|\((?:\\.|[^()\\])*\))*\)/g, '');
+  }
+  return /\.ir(?:\\:|-)|\[data-ir/.test(rest);
+}
+
+/** A selector about the document. It keeps its mark and is not folded, so the gate reads it as written (`anchorProblems`). */
+const DOCUMENT_ANCHOR = /^(?::root|:host|html|body)(?![\w-])/;
+
 const NOT_IN_NO_RESET = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
 
 /** Also leaves out what is inside an atom, for a selector that would only reach it a second time. One `:not` for both. */
@@ -187,6 +203,7 @@ function scopedSelector(selector: string, scopes: readonly string[]): { nested: 
   const [before, pseudo] = splitPseudoElement(trimmed);
   // `.a ::marker` is the marker of anything inside `.a`. The scope needs a `*` to stand on.
   const base = /[\s>+~]$/.test(before) ? `${before.trimEnd()} *` : before;
+  if (namesTheProducts(base) && !DOCUMENT_ANCHOR.test(base)) return { nested: [], flat: [`${withoutLoneIs(base)}${pseudo}`] };
   if (/\.|\[data-ir/.test(base)) return { nested: [`${withoutLoneIs(base)}${MARK_OF_A_CLASS}${pseudo}`], flat: [] };
   const off = `${NOT_IN_AN_ATOM_OR_NO_RESET}${pseudo}`;
   const any = base === '' || base === '*';
@@ -209,10 +226,10 @@ function hoisted(scope: postcss.Rule, flat: ReadonlyMap<postcss.Rule, string[]>)
       for (const child of [...node.nodes]) visit(child, [...wrappers, node]);
       return;
     }
-    const wrap = (inner: postcss.ChildNode): postcss.ChildNode => wrappers.reduceRight<postcss.ChildNode>((held, at) => postcss.atRule({ name: at.name, params: at.params, nodes: [held] }), inner);
+    const wrap = (inner: postcss.ChildNode): postcss.ChildNode => wrappers.reduceRight<postcss.ChildNode>((held, at) => postcss.atRule({ name: at.name, params: at.params, nodes: [held], raws: { ...at.raws } }), inner);
     const spread = node.type === 'rule' ? flat.get(node) : undefined;
     if (node.type === 'rule' && spread !== undefined) {
-      out.push(wrap(postcss.rule({ selectors: spread, nodes: node.nodes.map(child => child.clone()) })));
+      out.push(wrap(postcss.rule({ selectors: spread, nodes: node.nodes.map(child => child.clone()), raws: { ...node.raws } })));
       nested = undefined;
       if (node.selector === '') return;
     }
@@ -455,17 +472,34 @@ function isCompound(selector: string): boolean {
  */
 function foldedUnder(selector: string): { parent: string; rest: string } | undefined {
   const [before, pseudo] = splitPseudoElement(selector.trim());
-  if (!before.endsWith(MARK_OF_A_CLASS)) return undefined;
-  const compound = before.slice(0, -MARK_OF_A_CLASS.length);
+  const mark = before.endsWith(MARK_OF_A_CLASS) ? MARK_OF_A_CLASS : '';
+  const compound = before.slice(0, before.length - mark.length);
   const head = /^(?:\.(?:\\[0-9a-fA-F]{1,6}\s?|\\.|[\w-])+|\[data-ir[\w-]*(?:=[\w-]+)?\])/.exec(compound)?.[0];
-  if (head === undefined) return undefined;
-  return isCompound(compound) ? { parent: `${head}${MARK_OF_A_CLASS}`, rest: `${compound.slice(head.length)}${pseudo}` } : undefined;
+  if (head === undefined || (mark === '' && !namesTheProducts(head))) return undefined;
+  // With a mark, `&` inside the parent would ask for the mark too, so only a selector about the same element is folded.
+  return mark === '' || isCompound(compound) ? { parent: `${head}${mark}`, rest: `${compound.slice(head.length)}${pseudo}` } : undefined;
+}
+
+/**
+ * The list a rule for one pseudo-element can be written inside: the reset says each of `::placeholder` and the like once per
+ * scope, with the same four selectors before it. Only for selectors that weigh nothing (`*`, `:where()`, `:not(:where())`), since
+ * `&` weighs what the heaviest of its list does.
+ */
+function pseudoElementUnder(selector: string): { parent: string; rest: string } | undefined {
+  const [before, pseudo] = splitPseudoElement(selector.trim());
+  if (!pseudo.startsWith('::') || before === '') return undefined;
+  const weighed = before.replace(/:not\(:where\([^()]*\)\)|:where\([^()]*\)/g, '').replace(/[\s>*]/g, '');
+  return weighed === '' ? { parent: before, rest: pseudo } : undefined;
 }
 
 /** The one rule every selector of a rule can be written inside, when there is one. */
 function parentOfRule(rule: postcss.Rule): string | undefined {
   const parents = new Set(rule.selectors.map(one => foldedUnder(one)?.parent));
-  return parents.size === 1 ? [...parents][0] : undefined;
+  if (parents.size === 1 && !parents.has(undefined)) return [...parents][0];
+  // A list of scopes before one pseudo-element: the parent is the whole list, and each rule says the pseudo-element alone.
+  const under = rule.selectors.map(pseudoElementUnder);
+  if (under.length < 2 || under.some(one => one === undefined) || new Set(under.map(one => one!.rest)).size !== 1) return undefined;
+  return under.map(one => one!.parent).join(',');
 }
 
 /** The one rule every rule in a node can be written inside, when there is one. */
@@ -478,7 +512,10 @@ function parentOf(node: postcss.ChildNode): string | undefined {
 
 /** Writes each rule of a node from inside its parent: `&:hover`, `&>a`, and `&` alone for the parent itself. */
 function fromParent(node: postcss.ChildNode): void {
-  if (node.type === 'rule') node.selector = node.selectors.map(one => `&${foldedUnder(one)!.rest}`).join(',');
+  if (node.type === 'rule') {
+    const under = node.selectors.map(foldedUnder);
+    node.selector = under.every(one => one !== undefined) ? under.map(one => `&${one!.rest}`).join(',') : `&${pseudoElementUnder(node.selectors[0]!)!.rest}`;
+  }
   else if (node.type === 'atrule') for (const inner of node.nodes ?? []) fromParent(inner);
 }
 
@@ -518,6 +555,140 @@ function nestNeighbours(node: postcss.Container): void {
   }
 }
 
+/** Which properties can write over each other: a shorthand, its longhands, and a logical name and its physical one. */
+function family(property: string): string {
+  if (property.startsWith('--')) return property;
+  const name = property.replace(/^-(?:webkit|moz|ms)-/, '');
+  if (/^(?:min-|max-)?(?:width|height|inline-size|block-size)$/.test(name)) return 'size';
+  const first = name.split('-')[0]!;
+  return FAMILIES.get(first) ?? first;
+}
+
+const FAMILIES: ReadonlyMap<string, string> = new Map(
+  Object.entries({ inset: 'top right bottom left', align: 'place justify', font: 'line', grid: 'gap row column columns', text: 'white word' }).flatMap(([name, others]) => others.split(' ').map(other => [other, name] as const))
+);
+
+/**
+ * Says a block of declarations once: a rule with the same ones as an earlier rule beside it gives that rule its selector.
+ * The later rule moves up, so this is done only when no rule in between declares anything of the same family, and then no
+ * element can be drawn otherwise. A selector some browser may not know (a pseudo-element, a vendor name) is left alone, as
+ * one unknown selector drops the whole list.
+ */
+function joinSameBodies(node: postcss.Container): void {
+  const seen = new Map<string, { rule: postcss.Rule; index: number }>();
+  // The last child in which each family was declared.
+  const declared = new Map<string, number>();
+  for (const [index, child] of [...(node.nodes ?? [])].entries()) {
+    const decls: postcss.Declaration[] = [];
+    if (child.type === 'rule' || child.type === 'atrule') child.walkDecls(decl => void decls.push(decl));
+    if (child.type === 'atrule') joinSameBodies(child);
+    if (child.type === 'rule' && child.nodes.every(one => one.type === 'decl') && !/::|:before|:after|:-/.test(child.selector)) {
+      const body = decls.map(String).join(';');
+      const first = seen.get(body);
+      if (first !== undefined && decls.every(decl => (declared.get(family(decl.prop)) ?? -1) <= first.index) && (declared.get('all') ?? -1) <= first.index) {
+        first.rule.selector = `${first.rule.selector},${child.selector}`;
+        child.remove();
+        continue;
+      }
+      seen.set(body, { rule: child, index });
+    }
+    for (const decl of decls) declared.set(family(decl.prop), index);
+  }
+}
+
+/**
+ * Where a selector can be cut, so that what is before the cut can be the parent of what is after: before a combinator, a
+ * class, an attribute or a pseudo-class, outside every bracket and string, and never past a pseudo-element.
+ */
+function cutsOf(selector: string): number[] {
+  const out: number[] = [];
+  let depth = 0;
+  const [before] = splitPseudoElement(selector);
+  for (let index = 0; index <= before.length; index += 1) {
+    const char = selector.charAt(index);
+    if (depth === 0 && index > 0 && /[\s>+~.[:]/.test(char) && !/[\s>+~:]/.test(selector.charAt(index - 1))) out.push(index);
+    if (index === before.length) break;
+    if (char === '\\') {
+      const hex = /^[0-9a-fA-F]{1,6}\s?/.exec(selector.slice(index + 1));
+      index += hex === null ? 1 : hex[0].length;
+    } else if (char === '"' || char === "'") {
+      index += 1;
+      while (index < before.length && selector.charAt(index) !== char) index += selector.charAt(index) === '\\' ? 2 : 1;
+    } else if (char === '(' || char === '[') depth += 1;
+    else if (char === ')' || char === ']') depth -= 1;
+  }
+  return out;
+}
+
+/** The selectors of every rule a node holds: its own, or those of the rules in a test such as `@media`. */
+function selectorsOf(node: postcss.ChildNode): string[] | undefined {
+  if (node.type === 'rule') return node.selectors;
+  if (node.type !== 'atrule' || !GROUPING_RULES.has(node.name) || node.nodes === undefined) return undefined;
+  const all = node.nodes.map(selectorsOf);
+  return all.length === 0 || all.includes(undefined) ? undefined : (all as string[][]).flat();
+}
+
+/** Writes each rule of a node from inside a parent that says the first `length` characters of its selectors. */
+function cutFrom(node: postcss.ChildNode, length: number): void {
+  if (node.type === 'rule') node.selector = node.selectors.map(one => `&${one.slice(length)}`).join(',');
+  else if (node.type === 'atrule') for (const inner of node.nodes ?? []) cutFrom(inner, length);
+}
+
+/**
+ * Writes what neighbouring rules start with once, however long it is: `.a>b:hover{…}.a>b:focus{…}` as
+ * `.a>b{&:hover{…}&:focus{…}}`, and again inside. `&` is that one selector, so each rule matches and weighs the same, and the
+ * order stays. A selector with the atoms' mark or with `&` past its start is left as it is.
+ */
+function nestPrefixes(node: postcss.Container): void {
+  const children = [...(node.nodes ?? [])];
+  const usable = (selectors: string[] | undefined): selectors is string[] => selectors !== undefined && selectors.every(one => !one.includes(MARK_OF_A_CLASS) && !one.slice(1).includes('&') && !DOCUMENT_ANCHOR.test(one));
+  const prefixesOf = (selectors: string[]): string[] => {
+    const [first, ...others] = selectors as [string, ...string[]];
+    return cutsOf(first).map(cut => first.slice(0, cut)).filter(prefix => others.every(one => one.startsWith(prefix) && cutsOf(one).concat(one.length).includes(prefix.length)));
+  };
+  const all = children.map(selectorsOf);
+  for (let from = 0, to = 1; from < children.length; from = to, to = from + 1) {
+    const first = all[from];
+    let best: { prefix: string; end: number; saved: number } | undefined;
+    if (usable(first)) {
+      for (const prefix of prefixesOf(first)) {
+        if (prefix === '&') continue;
+        let end = from;
+        let said = 0;
+        while (end < children.length) {
+          const selectors = all[end];
+          if (!usable(selectors) || !selectors.every(one => one.startsWith(prefix) && (one.length === prefix.length || cutsOf(one).includes(prefix.length)))) break;
+          said += selectors.length;
+          end += 1;
+        }
+        const saved = said * (prefix.length - 1) - prefix.length - 2;
+        if (end - from > 1 && saved > (best?.saved ?? 0)) best = { prefix, end, saved };
+      }
+    }
+    const child = children[from]!;
+    if (best === undefined) {
+      if ('nodes' in child) nestPrefixes(child as postcss.Container);
+      continue;
+    }
+    to = best.end;
+    const parent = postcss.rule({ selector: best.prefix, raws: { between: '', after: '', semicolon: false } });
+    child.before(parent);
+    for (const [index, inner] of children.slice(from, to).entries()) {
+      // The first rule for the parent itself gives it its declarations. A later one stays where it is, as `&`.
+      if (index === 0 && inner.type === 'rule' && inner.selector === best.prefix) {
+        for (const decl of [...inner.nodes]) parent.append(decl);
+        inner.remove();
+        continue;
+      }
+      cutFrom(inner, best.prefix.length);
+      parent.append(inner);
+    }
+    parent.raws.before = '';
+    parent.walk(inner => void (inner.raws.before = ''));
+    nestPrefixes(parent);
+  }
+}
+
 /**
  * Writes the scoped stylesheet in fewer bytes, drawing the same in every supported browser. It works on whatever rules the
  * atoms bring, and keeps their order.
@@ -527,8 +698,11 @@ export function folded(css: string): string {
   withoutOldBrowsers(root);
   withoutUnusedNames(root);
   joinNeighbours(root);
+  root.walkAtRules('layer', layer => joinSameBodies(layer));
   nestNeighbours(root);
   // Folded rules of one class often each sat in the same test, which are neighbours now.
+  joinNeighbours(root);
+  nestPrefixes(root);
   joinNeighbours(root);
   // A space after a comma says nothing in a property's own value. In a custom property it is part of the value, so it stays.
   root.walkDecls(decl => {

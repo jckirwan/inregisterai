@@ -133,7 +133,7 @@ writeFileSync(
 const KEEP_MODE = { 'process.env.NODE_ENV': 'process.env.NODE_ENV' };
 const web = await Bun.build({
   define: KEEP_MODE,
-  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), join(entryDir, 'editor.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
+  entrypoints: [join(entryDir, 'core.ts'), join(entryDir, 'index.ts'), join(entryDir, 'mui.ts'), ...blocks.map(card => join(entryDir, 'blocks', `${card.name}.ts`))],
   root: entryDir,
   outdir: join(out, 'web'),
   naming: { entry: '[dir]/[name].[ext]', chunk: 'chunks/[name]-[hash].[ext]' },
@@ -143,6 +143,11 @@ const web = await Bun.build({
   format: 'esm',
 });
 if (!web.success) throw new AggregateError(web.logs, 'The web runtime did not build.');
+
+// 2a1. `web/editor.js`, one piece of its own: an editor's page asks for nothing else. Built with the rest, it would take along
+//      the chunk of helpers the parts loaded on first use share (0170).
+const editor = await Bun.build({ entrypoints: [join(entryDir, 'editor.ts')], outdir: join(out, 'web'), naming: 'editor.js', target: 'browser', format: 'esm', minify: true, define: KEEP_MODE });
+if (!editor.success) throw new AggregateError(editor.logs, 'The editor entry did not build.');
 
 // 2b. Drawing on the server: web/server.js, for Node. It draws a page with the same blocks and the same drawer into a
 //     server-side document, and gives its HTML. The document is global only while blocks are defined (they extend HTMLElement) and while a page is drawn.
@@ -290,8 +295,8 @@ for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
   writeFileSync(
     path,
     readFileSync(path, 'utf8')
-      .replace(/(from '\.[^']*)\.ts'/g, "$1.js'")
-      .replace(/(import\('\.[^']*)\.ts'\)/g, "$1.js')")
+      // tsc writes a type it had to name itself as `import("./x.ts")`, with double quotes.
+      .replace(/((?:from |import\()(["'])\.[^"']*)\.ts\2/g, '$1.js$2')
       .replaceAll("'@inregister/definition'", `'${stand}'`)
       .replaceAll("'@inregister/definition/plan'", `'${stand}'`)
       .replaceAll("'@inregister/definition/pieces'", `'${stand}'`),
@@ -301,7 +306,7 @@ for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
 // nodenext. There a .d.ts in this package is read as an ES module, which a CommonJS file may not import, so the
 // `require` condition points at these instead. Each names the .cjs file it stands for.
 const cjsTypesDir = join(out, 'web', 'types-cjs');
-const toCjs = (text: string): string => text.replace(/(from '\.[^']*)\.js'/g, "$1.cjs'").replace(/(import\('\.[^']*)\.js'\)/g, "$1.cjs')");
+const toCjs = (text: string): string => text.replace(/((?:from |import\()(["'])\.[^"']*)\.js\2/g, '$1.cjs$2');
 for (const file of new Bun.Glob('**/*.d.ts').scanSync(typesDir)) {
   const target = join(cjsTypesDir, file.replace(/\.d\.ts$/, '.d.cts'));
   mkdirSync(dirname(target), { recursive: true });
@@ -401,6 +406,8 @@ write(
 
 // 3b. The same look as a Tailwind v4 preset, so a site's own coded blocks can use the `ir-` classes and keep brand settings
 //     as the only source of looks.
+// Which settings each class needs, read only by a site fixed at build time (0089, 0221). No browser loads it.
+write('web/ir-atoms.needs.json', readFileSync(join(ROOT, 'packages', 'generate', 'src', 'needs.json'), 'utf8'));
 write('web/tailwind.css', `/* ${RELEASE.name} ${RELEASE.version}: the atoms' Tailwind v4 preset. It holds no brand. */\n${tailwindPreset(WEB_SOURCE)}`);
 
 // 4. The command line tool, for plain Node.

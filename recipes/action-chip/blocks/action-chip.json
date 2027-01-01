@@ -1,0 +1,44 @@
+{
+  "name": "action-chip",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A chip that does something when pressed and can be taken away, such as a filter that can be edited or dropped. Its two buttons are one stop for the Tab key: the arrow keys move between them, and Home and End go to each. The chip does not take itself away: the page hears remove and drops it from its list. Use removable-tag when the words do nothing.",
+  "aliases": ["chip-with-action", "input-chip", "editable-chip"],
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "What the chip says, and what pressing it is about." },
+    "removelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What a screen reader says for the remove button, such as \"Remove red\"."
+    }
+  },
+  "events": {
+    "press": { "type": "object", "properties": {}, "required": [] },
+    "remove": { "type": "object", "properties": {}, "required": [] }
+  },
+  "composition": [
+    {
+      "row": {
+        "fit": true,
+        
+        "align": "center",
+        "look": "joined",
+        "behaviours": ["roving-focus"],
+        "children": [
+          { "button": { "emphasis": "secondary", "density": "compact", "label": "@text.label", "on press": { "raise": "press" } } },
+          {
+            "button": {
+              "emphasis": "secondary",
+              "density": "compact",
+              "iconframe": "square",
+              "icon": "close",
+              "iconsize": "small",
+              "label": "@text.removelabel",
+              "on press": { "raise": "remove" }
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

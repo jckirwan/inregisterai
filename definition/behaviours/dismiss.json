@@ -11,6 +11,7 @@
     "web": "../../packages/web/src/behaviours/dismiss.ts"
   },
   "reads": {
+    "stays": { "type": "boolean", "description": "A panel opened by a button stays open when focus moves on, unless what takes focus is wholly under it. Escape and a press outside still put it away." },
     "active": {
       "type": "boolean",
       "required": true,
@@ -31,11 +32,15 @@
         "end"
       ],
       "description": "Where the atom sits beside what opened it. With end, as a submenu, the arrow toward the start (Left, or Right in a language read right to left) puts it away too, and goes no further. Left out, below, and only Escape does."
+    },
+    "onpick": {
+      "type": "boolean",
+      "description": "With true, picking a radio or an option inside puts it away too, by a press, Enter or Space. The arrow keys, which move between radios, close nothing."
     }
   },
   "raises": {
     "dismiss": {
-      "reason": "escape | outside | back"
+      "reason": "escape | outside | back | pick"
     }
   },
   "keys": [

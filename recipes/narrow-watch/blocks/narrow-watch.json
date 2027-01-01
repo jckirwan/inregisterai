@@ -1,0 +1,55 @@
+{
+  "name": "narrow-watch",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "Holds what it is given and tells the page whether the screen is narrow, so the page can put a sheet in place of a side bar.",
+  "aliases": [
+    "use-media-query",
+    "responsive-switch"
+  ],
+  "props": {
+    "below?": {
+      "enum": [
+        "sm",
+        "md",
+        "lg",
+        "xl",
+        "2xl"
+      ],
+      "description": "The screen step under which it is narrow."
+    }
+  },
+  "events": {
+    "narrow": {
+      "narrow": "boolean"
+    }
+  },
+  "slots": [
+    "body"
+  ],
+  "composition": [
+    {
+      "stack": {
+        "behaviours": [
+          {
+            "watch-width": {
+              "below": "@props.below"
+            }
+          }
+        ],
+        "on change": {
+          "raise": {
+            "narrow": {
+              "narrow": "@event.narrow"
+            }
+          }
+        },
+        "children": [
+          {
+            "outlet": "body"
+          }
+        ]
+      }
+    }
+  ]
+}

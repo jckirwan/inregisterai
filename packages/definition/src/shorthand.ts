@@ -41,8 +41,8 @@
  * form where turning it back gives exactly what it started from. Anything else it leaves long.
  */
 import { ownValue } from './own.ts';
-import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, OnRef, OnSteps, Schema } from './types.ts';
-import { ENTER_ONS, MOTION_STEPS, STEP_TIMING, isActionRef, isBind, isWordRef } from './types.ts';
+import type { ActionRef, BehaviourUse, Bind, BlockCard, CompositionNode, EnterOn, MotionStep, MotionPace, MotionEase, MotionDelay, Reveal, OnRef, OnSteps, Schema } from './types.ts';
+import { ENTER_ONS, MOTION_STEPS, MOTION_PACES, MOTION_EASES, MOTION_DELAYS, REVEALS, STEP_TIMING, isActionRef, isBind, isWordRef } from './types.ts';
 import { hasSlot } from './registry.ts';
 import { NAMED_SHAPES, namedShape } from './shapes.ts';
 
@@ -67,7 +67,7 @@ const REACH = /^[a-z][a-z0-9-]*\.[a-z][a-z0-9-]*$/;
 /** A value shown by a named formatter (0067): `@order.total as money`. */
 const SHOWN_AS = /^@(\S+) as (\S+)$/;
 /** Keys of a placed block that are never a setting, a word or a slot. */
-const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'leave', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
+export const RESERVED = ['each', 'as', 'key', 'when', 'otherwise', 'container', 'enter', 'enterOn', 'stagger', 'window', 'leave', 'pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal', 'print', 'screens', 'part', 'handle', 'behaviours', 'children'] as const;
 
 /**
  * The slot `children` fills: a block's only slot, or the only one that is not a field's end. So a select's options stay its
@@ -412,7 +412,7 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
   const slots: Record<string, readonly CompositionNode[]> = {};
   const on: Record<string, OnSteps> = {};
   const reach: Record<string, Record<string, Json>> = {};
-  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; leave?: MotionStep; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
+  const rest: { each?: Json; as?: string; key?: Json; when?: Json; otherwise?: readonly CompositionNode[]; container?: Json; enter?: MotionStep; enterOn?: EnterOn; stagger?: string; window?: Json; leave?: MotionStep; pace?: MotionPace; ease?: MotionEase; delay?: MotionDelay; keepmounted?: boolean; focusfirst?: boolean; reveal?: Reveal; print?: Json; screens?: Json; part?: Json; handle?: Json; behaviours?: readonly BehaviourUse[] } = {};
   for (const [key, value] of Object.entries(body)) {
     if (key === 'each') {
       const match = typeof value === 'string' ? /^(@\S+) as (\S+)$/.exec(value) : null;
@@ -433,6 +433,11 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       if (typeof value === 'string') rest.stagger = value;
       else problems.push(`${at}: "stagger" is the name of a step of the stagger scale, such as "regular"`);
     }
+    else if (key === 'window') {
+      const known = typeof value === 'boolean' || (typeof value === 'object' && value !== null && !Array.isArray(value) && Object.keys(value).every(name => name === 'current' || name === 'words'));
+      if (!known) problems.push(`${at}: "window" is true, false, or an object of "current" and "words"`);
+      else rest.window = typeof value === 'boolean' ? value : Object.fromEntries(Object.entries(value as Record<string, Json>).map(([name, one]) => [name, expandValue(one)]));
+    }
     else if (key === 'container') rest.container = value;
     // Kept as written: the check says when it is not show, hide or only (IR140), with a fix, as for any other setting.
     else if (key === 'print') rest.print = value;
@@ -447,6 +452,14 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
       if (typeof value === 'string' && (MOTION_STEPS as readonly string[]).includes(value)) rest[key] = value as MotionStep;
       else problems.push(`${at}: "${key}" is one of ${MOTION_STEPS.join(', ')}`);
     }
+    else if (key === 'pace' || key === 'ease' || key === 'delay' || key === 'reveal') {
+      const known = { pace: MOTION_PACES, ease: MOTION_EASES, delay: MOTION_DELAYS, reveal: REVEALS }[key] as readonly string[];
+      if (typeof value === 'string' && known.includes(value)) Object.assign(rest, { [key]: value });
+      else problems.push(`${at}: "${key}" is one of ${known.join(', ')}`);
+    } else if (key === 'keepmounted' || key === 'focusfirst') {
+      if (typeof value === 'boolean') rest[key] = value;
+      else problems.push(`${at}: "${key}" is true or false`);
+    }
     else if (key.startsWith('on ')) on[key.slice(3)] = expandSteps(value, problems, `${at}.${key}`);
     // `"close.tap": "roomy"` sets "tap" on the part of the composition named "close" (0053). The check says when it reaches nothing (IR305).
     else if (REACH.test(key)) {
@@ -459,7 +472,9 @@ export function expandNode(node: Json, cards: CardIndex, problems: string[] = []
         problems.push(`${at}: "children" is for a block with one slot. "${use}" has ${known.slots.length === 0 ? 'none' : `${known.slots.join(', ')}. Name the slot`}`);
       }
       slots[only ?? 'children'] = expandChildren(value, cards, problems, `${at}.children`);
-    } else if (hasSlot(known.slots, key)) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
+    }
+    // A name that is a slot and a setting is the setting unless what is written is a list, as blocks in a slot are.
+    else if (hasSlot(known.slots, key) && (Array.isArray(value) || !known.settings.has(key))) slots[key] = expandChildren(value, cards, problems, `${at}.${key}`);
     else if (known.words.has(key)) text[key] = expandValue(value);
     // A name the card does not have is kept as a setting, so the check names it as it does today.
     else props[key] = expandValue(value);
@@ -546,7 +561,9 @@ function shortNode(node: CompositionNode, cards: CardIndex): Json {
   if (node.enter !== undefined) body['enter'] = node.enter;
   if (node.enterOn !== undefined) body['enterOn'] = node.enterOn;
   if (node.stagger !== undefined) body['stagger'] = node.stagger;
+  if (node.window !== undefined) body['window'] = typeof node.window === 'boolean' ? node.window : Object.fromEntries(Object.entries(node.window).map(([name, one]) => [name, shortenValue(one as Json)]));
   if (node.leave !== undefined) body['leave'] = node.leave;
+  for (const key of ['pace', 'ease', 'delay', 'keepmounted', 'focusfirst', 'reveal'] as const) if (node[key] !== undefined) body[key] = node[key];
   if (node.print !== undefined) body['print'] = node.print;
   if (node.screens !== undefined) body['screens'] = node.screens;
   if (node.part !== undefined) body['part'] = node.part;
@@ -658,7 +675,10 @@ const SHAPE_FIELDS = ['takes', 'returns', 'shape'] as const;
  */
 function mapActionValues(item: JsonObject, turn: (value: Json) => Json): JsonObject {
   const result: JsonObject = { ...item };
-  if (isObject(item['sets'])) result['sets'] = Object.fromEntries(Object.entries(item['sets']).map(([path, value]) => [path, turn(value)]));
+  for (const part of ['sets', 'before', 'failed']) {
+    const writes = item[part];
+    if (isObject(writes)) result[part] = Object.fromEntries(Object.entries(writes).map(([path, value]) => [path, turn(value)]));
+  }
   if (Array.isArray(item['runs'])) {
     result['runs'] = item['runs'].map(run => (isObject(run) && isObject(run['with']) ? { ...run, with: Object.fromEntries(Object.entries(run['with']).map(([name, value]) => [name, turn(value)])) } : run));
   }

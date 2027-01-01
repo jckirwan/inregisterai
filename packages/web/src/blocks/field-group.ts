@@ -16,9 +16,13 @@ export class IrFieldGroup extends IrBlock {
   // Its error is found by the set's id, which is on the page only (issue 184), and a server's HTML may have been cleaned of it.
   protected override readonly drawsOnConnect = true;
 
-  static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock', 'field', 'required'] as const;
+  static readonly observedAttributes = ['legend', 'look', 'gap', 'padding', 'paddinginline', 'paddingblock', 'field', 'required', 'labelsize', 'labelweight', 'labeltone', 'invalid', 'disabled', 'reason'] as const;
 
   declare legend: string;
+
+  // Off, every control in the set is off, and each is tied to the set's one reason.
+  protected override readonly holdsAll = true;
+  #joining: MutationObserver | undefined;
 
   protected override update(): void {
     this.paint('ir:block ir:min-w-0');
@@ -32,7 +36,10 @@ export class IrFieldGroup extends IrBlock {
       set.prepend(legend);
     }
     // A legend is not one of the set's flex items, so the gap does not reach it: the bare title keeps its own room under it.
-    legend.className = `${bare ? 'ir:p-0 ir:pb-ir-1 ir:text-ir-muted' : 'ir:px-ir-2 ir:text-ir-ink'} ir:font-ir-body ir:text-ir-size-small`;
+    // The title's size, weight and tone for this one use (0206), each a step, in place of small and the look's colour.
+    const [size, weight, tone] = [this.scaleStep('labelsize', ''), this.scaleStep('labelweight', ''), this.scaleStep('labeltone', '')];
+    const colour = tone !== '' ? `ir-tone-${tone}` : bare ? 'ir:text-ir-muted' : 'ir:text-ir-ink';
+    legend.className = `${bare ? 'ir:p-0 ir:pb-ir-1' : 'ir:px-ir-2'} ${colour} ir:font-ir-body ${size === '' ? 'ir:text-ir-size-small' : `ir-size-${size}`} ${weight === '' ? '' : `ir-weight-${weight}`}`.trimEnd();
     const words = this.getAttribute('legend') ?? '';
     const required = this.flag('required');
     // The words and the mark are made anew, and what is there stays only when it is just those: a server may have put more in (0170).
@@ -43,6 +50,40 @@ export class IrFieldGroup extends IrBlock {
     // One choice of a required set of radios must be made, which the browser holds them to (0172).
     for (const radio of set.querySelectorAll<HTMLInputElement>('input[type="radio"]')) radio.required = required || radio.closest('[required="true"]:not(ir-field-group)') !== null;
     wireControl(set, this.getAttribute('field') ?? '');
+    // A control that joins a set that is off is off too. Watched only while it is off.
+    // A server has nothing to watch for.
+    if (this.flag('disabled') && typeof MutationObserver === 'function') {
+      this.#joining ??= new MutationObserver(() => this.redraw());
+      this.#joining.observe(set, { subtree: true, childList: true });
+    } else this.#joining?.disconnect();
+    this.#atLeastOne(set, required ? (this.getAttribute('invalid') ?? '') : '');
+  }
+
+  #words = '';
+  #watching = false;
+
+  /**
+   * One box of a required set must be ticked: the first one holds the set's `invalid` words for the browser while none is, so
+   * the form is not sent. A set with no such words is watched by nothing.
+   */
+  #atLeastOne(set: HTMLElement, words: string): void {
+    this.#words = words;
+    if (words === '' && !this.#watching) return;
+    if (!this.#watching && typeof MutationObserver === 'function') {
+      this.#watching = true;
+      const later = (): void => void setTimeout(() => this.#judge(set));
+      set.addEventListener('change', () => this.#judge(set));
+      // A box the page ticks raises no change, and a reset puts each back after its own event.
+      if (typeof MutationObserver !== 'undefined') new MutationObserver(later).observe(set, { subtree: true, childList: true, attributes: true, attributeFilter: ['checked'] });
+      set.closest('form')?.addEventListener('reset', later);
+    }
+    this.#judge(set);
+  }
+
+  #judge(set: HTMLElement): void {
+    const boxes = [...set.querySelectorAll<HTMLInputElement>('input[type="checkbox"]')];
+    const none = !boxes.some(box => box.checked);
+    boxes.forEach((box, at) => box.setCustomValidity(at === 0 && none ? this.#words : ''));
   }
 }
 

@@ -1,0 +1,333 @@
+{
+  "name": "colour-panel",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A colour picked from a square of shades, a hue strip and an opacity strip, typed as words, taken with the browser's own control, or chosen from ready swatches. Every part moves with the keyboard and one press sets it. It raises change with the colour as words.",
+  "aliases": [
+    "color-picker",
+    "colour-picker",
+    "swatches-picker"
+  ],
+  "props": {
+    "name": {
+      "type": "string",
+      "description": "The name the typed words are sent under."
+    },
+    "value?": {
+      "type": "string",
+      "description": "The colour it starts with."
+    },
+    "format?": {
+      "enum": [
+        "hex",
+        "hexa",
+        "rgb",
+        "rgba",
+        "hsl",
+        "hsla",
+        "hsb",
+        "hsba"
+      ],
+      "description": "How a picked colour is written. The default is hsl, which keeps the hue of a grey."
+    },
+    "alpha?": {
+      "type": "boolean",
+      "description": "Draws the opacity strip. Give a format ending in a with it."
+    },
+    "swatches?": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "value": {
+            "type": "string",
+            "description": "The colour."
+          },
+          "label": {
+            "type": "string",
+            "description": "Its name."
+          }
+        },
+        "required": [
+          "value",
+          "label"
+        ]
+      },
+      "description": "Ready colours, chosen as radios."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the picker."
+    },
+    "arealabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the square of shades."
+    },
+    "saturationlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said for the square across."
+    },
+    "brightnesslabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said for the square up."
+    },
+    "huelabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the hue strip."
+    },
+    "alphalabel": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the opacity strip."
+    },
+    "typedlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the box for a colour typed."
+    },
+    "systemlabel": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Names the browser's own colour control."
+    },
+    "badwords": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "Said when what is typed is no colour."
+    }
+  },
+  "events": {
+    "change": {
+      "value": "string"
+    }
+  },
+  "local": {
+    "colour": {
+      "shape": "string",
+      "start": "",
+      "purpose": "The colour, once a person picks one."
+    }
+  },
+  "composition": [
+    {
+      "field-group": {
+        "legend": "@text.label",
+        "gap": 3,
+        "children": [
+          {
+            "colour-area": {
+              "value": {
+                "@local.colour": "or",
+                "else": "@props.value"
+              },
+              "format": {
+                "@props.format": "or",
+                "else": "hsl"
+              },
+              "label": "@text.arealabel",
+              "saturationlabel": "@text.saturationlabel",
+              "brightnesslabel": "@text.brightnesslabel",
+              "on change": [
+                {
+                  "set": {
+                    "local.colour": "@event.value"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "value": "@event.value"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "colour-area": {
+              "value": {
+                "@local.colour": "or",
+                "else": "@props.value"
+              },
+              "format": {
+                "@props.format": "or",
+                "else": "hsl"
+              },
+              "shape": "strip",
+              "label": "@text.huelabel",
+              "on change": [
+                {
+                  "set": {
+                    "local.colour": "@event.value"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "value": "@event.value"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "colour-area": {
+              "when": "@props.alpha",
+              "value": {
+                "@local.colour": "or",
+                "else": "@props.value"
+              },
+              "format": {
+                "@props.format": "or",
+                "else": "hsl"
+              },
+              "shape": "strip",
+              "channel": "alpha",
+              "label": "@text.alphalabel",
+              "on change": [
+                {
+                  "set": {
+                    "local.colour": "@event.value"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "value": "@event.value"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "text-field": {
+              "name": "@props.name",
+              "value": {
+                "@local.colour": "or",
+                "else": "@props.value"
+              },
+              "label": "@text.typedlabel",
+              "on change": [
+                {
+                  "set": {
+                    "local.colour": "@event.value"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "value": "@event.value"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "colour-area": {
+              "shape": "chip",
+              "value": {
+                "@local.colour": "or",
+                "else": "@props.value"
+              },
+              "label": "@text.typedlabel",
+              "badwords": "@text.badwords"
+            }
+          },
+          {
+            "field-label": {
+              "for": {
+                "@props.name": "join",
+                "with": "-system"
+              },
+              "text": "@text.systemlabel"
+            }
+          },
+          {
+            "colour-field": {
+              "field": {
+                "@props.name": "join",
+                "with": "-system"
+              },
+              "name": {
+                "@props.name": "join",
+                "with": "-system"
+              },
+              "value": {
+                "@local.colour": "or",
+                "else": "@props.value"
+              },
+              "on change": [
+                {
+                  "set": {
+                    "local.colour": "@event.value"
+                  }
+                },
+                {
+                  "raise": {
+                    "change": {
+                      "value": "@event.value"
+                    }
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "gap": 2,
+              "children": [
+                {
+                  "radio": {
+                    "each": "@props.swatches",
+                    "as": "swatch",
+                    "key": "@swatch.value",
+                    "name": {
+                      "@props.name": "join",
+                      "with": "-swatch"
+                    },
+                    "value": "@swatch.value",
+                    "label": "@swatch.label",
+                    "look": "swatch",
+                    "content": [
+                      {
+                        "colour-area": {
+                          "shape": "chip",
+                          "value": "@swatch.value",
+                          "label": "@swatch.label"
+                        }
+                      }
+                    ],
+                    "on change": [
+                      {
+                        "set": {
+                          "local.colour": "@swatch.value"
+                        }
+                      },
+                      {
+                        "raise": {
+                          "change": {
+                            "value": "@swatch.value"
+                          }
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          }
+        ]
+      }
+    }
+  ]
+}

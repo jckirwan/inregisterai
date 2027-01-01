@@ -9,6 +9,10 @@
     "size?": "scale:size",
     "height?": "scale:panelheight",
     "backdropblur?": "scale:blur",
+    "backdrop?": {
+      "enum": ["dim", "solid", "none", "scrim"],
+      "description": "What covers the page behind it, as the overlay's backdrop. None leaves the page as it is seen. The default is dim."
+    },
     "titlesize?": "scale:size per screen",
     "titleleading?": "scale:leading per screen",
     "titleweight?": "scale:weight",
@@ -58,9 +62,20 @@
     "firstfocus?": {
       "enum": ["start", "body", "footer", "window"],
       "description": "Where focus goes as it opens. Start is the first thing in it, the browser's own way. Body and footer are the first thing to press in that part, such as the first field, or the answer a person is most likely to give. Window is the window itself, so a screen reader starts at its title. The default is start."
-    }
+    },
+    "modal?": {
+      "type": "boolean",
+      "description": "With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none."
+    },
+    "bare?": { "type": "boolean", "description": "With true it has no surface of its own, on the scrim backdrop." },
+    "giveway?": { "type": "boolean", "description": "With true it moves aside while another window is open over it." }
   },
   "together": [
+    {
+      "if": { "backdrop": "none" },
+      "refuses": { "edge": "none" },
+      "why": "With nothing behind it dimmed, a window with no edge cannot be told from the page."
+    },
     {
       "if": { "width": "full" },
       "refuses": "height",
@@ -75,6 +90,16 @@
       "if": { "closebutton": "none" },
       "refuses": "closetap",
       "why": "With no close button drawn, a tap size for it has nothing to size."
+    },
+    {
+      "if": { "modal": false },
+      "needs": { "backdrop": "none" },
+      "why": "A window that leaves the page usable covers nothing behind it."
+    },
+    {
+      "if": "bare",
+      "needs": { "backdrop": "scrim" },
+      "why": "With no surface of its own, only the scrim keeps what it holds readable."
     }
   ],
   "text": {
@@ -99,6 +124,7 @@
         "height": "@props.height",
         "size": "@props.size",
         "backdropblur": "@props.backdropblur",
+        "backdrop": "@props.backdrop",
         "padding": "@props.padding",
         "footerbar": "@props.footerbar",
         "round": "@props.round",
@@ -110,6 +136,9 @@
         "describedby": "@handle.description",
         "alert": "@props.alert",
         "firstfocus": "@props.firstfocus",
+        "modal": "@props.modal",
+        "bare": "@props.bare",
+        "giveway": "@props.giveway",
         "handle": "window",
         "behaviours": [
           {

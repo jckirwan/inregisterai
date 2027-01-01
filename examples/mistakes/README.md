@@ -23,6 +23,9 @@ bun packages/check/src/cli.ts definition --with examples/mistakes/hand-rolled-bu
 | `arrows-pass-the-buttons-by.json` | `roving-focus` sits over buttons that are each inside a row (a warning) | IR361 |
 | `list-edit-with-no-key.json` | An action adds a note to a list with no key | IR362 |
 | `unused-word.json` | A shared word that no page or composite uses (a warning) | IR214 |
+| `screen-step-that-is-not-one.json` | `screens` names a step of its own | IR388 |
+| `screen-width-in-pixels.json` | `screens` gives a width in pixels | IR389 |
+| `screen-steps-out-of-order.json` | `screens` moves a step past the next one | IR390 |
 | `unreadable-brand.json` | A brand's button text cannot be read on its button | IR505 |
 | `toned-button-on-a-dark-fill.json` | A brand makes its second button dark, and a button there names a tone that cannot be read on it | IR528 |
 | `brand-value-with-css.json` | A brand value carries a semicolon and a brace, so it would end its line and open a new rule | IR514 |
@@ -180,7 +183,7 @@ A mistake file is a JSON object. Every field is optional. In every map, a value 
 | `days-bound-to-a-month-nothing-sets.json` | A page binds the days to a month in shared state that nothing on it sets | IR181 |
 | `toned-tick-lost-on-a-card.json` | A tick in a tone on a picked card filled with nearly that colour | IR505 |
 | `wash-gradient-end-unreadable.json` | A wash that runs to a colour the words fade out on | IR505 |
-| `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and no fill, so only the colour would change | IR136 |
+| `pressed-mark-none-with-a-wash.json` | A toggle button with no tick and a fill for the pressed state alone, so only the colour would change | IR136 |
 | `filled-mark-without-an-icon.json` | A toggle button asks for a filled symbol and names no symbol | IR136 |
 | `filled-mark-with-no-filled-symbol.json` | A toggle button asks for a filled form no brand's set has | IR803 |
 | `filled-symbol-drawn-the-same.json` | A filled symbol drawn the same as the outlined one | IR833 |

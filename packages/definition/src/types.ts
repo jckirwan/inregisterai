@@ -100,17 +100,32 @@ export interface PrecisionStep {
 
 /** The settings each kind of formatter takes, besides `purpose`, `kind` and `cases`. */
 export const FORMATTER_SETTINGS: Readonly<Record<FormatterKind, readonly string[]>> = {
-  number: ['precision', 'steps'],
-  money: ['currency', 'precision', 'steps'],
-  percent: ['precision', 'steps'],
-  duration: ['unit', 'display'],
+  number: ['precision', 'steps', 'sign', 'grouping', 'marks'],
+  money: ['currency', 'precision', 'steps', 'sign', 'grouping', 'marks'],
+  percent: ['precision', 'steps', 'sign', 'grouping', 'marks'],
+  duration: ['unit', 'display', 'clock'],
   compact: ['precision', 'display'],
   ordinal: ['word'],
   list: ['join', 'display'],
   'relative-time': ['display'],
-  date: ['shows', 'display'],
-  unit: ['unit', 'display', 'precision', 'steps'],
+  date: ['shows', 'display', 'word', 'seconds', 'hours', 'am', 'pm'],
+  unit: ['unit', 'display', 'precision', 'steps', 'sign', 'grouping', 'marks'],
 };
+
+/** When a number is written with its sign: the minus of one below nothing, or a plus too (0211). */
+export const NUMBER_SIGNS = ['auto', 'always'] as const;
+export type NumberSign = (typeof NUMBER_SIGNS)[number];
+
+/**
+ * The marks between thousands and before the digits after the point, by name, for a figure that must read the same in every
+ * language, such as on an invoice kept in one country's way (0211). Left out, the page's language decides (0067).
+ */
+export const NUMBER_MARKS = ['comma-point', 'point-comma', 'space-comma', 'space-point', 'apostrophe-point'] as const;
+export type NumberMarks = (typeof NUMBER_MARKS)[number];
+
+/** The clock a time is written on: 12 or 24 hours. Left out, the language's own. */
+export const CLOCK_HOURS = ['12', '24'] as const;
+export type ClockHours = (typeof CLOCK_HOURS)[number];
 
 /** What a date formatter writes: the day with its year, the day and month alone, the time, or the month and its year. */
 export const DATE_SHOWS = ['date', 'day-month', 'time', 'month', 'month-name', 'year', 'weekday', 'day', 'weekday-date', 'numeric', 'date-time'] as const;
@@ -137,21 +152,30 @@ export const FORMATTER_ARGS: Readonly<Record<FormatterKind, readonly string[]>> 
  */
 const SHIPPED = [
   'added',
+  'appended',
   'at',
   'average',
+  'by-day',
+  'changed',
+  'column-groups',
   'compare',
+  'computed',
   'count',
   'date-add',
+  'date-at',
   'date-days',
+  'date-gap',
   'date-part',
   'date-test',
   'day-refusal',
   'divided',
   'dropped',
   'equals',
+  'first-unread',
   'grid-pages',
   'grid-rows',
   'grouped',
+  'grouped-levels',
   'holds',
   'holds-all',
   'holds-part',
@@ -163,6 +187,9 @@ const SHIPPED = [
   'most',
   'moved',
   'not',
+  'now',
+  'number-run',
+  'numbered',
   'or',
   'ordered',
   'page-range',
@@ -172,8 +199,11 @@ const SHIPPED = [
   'place-of',
   'plus',
   'read-number',
+  'share-cells',
   'sorted',
   'taken',
+  'text-direction',
+  'text-changes',
   'times',
   'toggled',
   'tone-for',
@@ -216,11 +246,29 @@ export interface Formatter {
    */
   readonly unit?: string;
   readonly display?: FormatterDisplay;
+  /** For a number: `always` writes a plus sign before one above nothing (0211). */
+  readonly sign?: NumberSign;
+  /** For a number: `false` writes no marks between thousands. */
+  readonly grouping?: boolean;
+  /** For a number: the marks used in place of the language's own. */
+  readonly marks?: NumberMarks;
+  /** For a duration: `true` writes it as a clock does, `1:02:03`, and not in words. */
+  readonly clock?: boolean;
+  /** For a time: `true` writes the seconds too. */
+  readonly seconds?: boolean;
+  /** For a time: a clock of 12 or of 24 hours. */
+  readonly hours?: ClockHours;
+  /** For a time on a 12 hour clock: the shared words written before and after noon, in place of the language's own. */
+  readonly am?: string;
+  readonly pm?: string;
   /** How a list's items are joined. `and` when left out. */
   readonly join?: ListJoin;
   /** What a date formatter writes. The default is `date`. */
   readonly shows?: DateShows;
-  /** For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. */
+  /**
+   * For ordinal: the shared word whose forms, one for each ordinal rule of the language, place the number at `{count}`. A date
+   * formatter that names one writes the day of the month with it, as in June 15th (0211).
+   */
   readonly word?: string;
   readonly cases: readonly FormatterCase[];
 }
@@ -426,6 +474,27 @@ export interface CompositionNode {
   readonly enter?: MotionStep;
   /** How it goes when `when` turns false. The same steps as `enter`. */
   readonly leave?: MotionStep;
+  /** How long `enter` and `leave` take: the brand's quick or steady motion time, or twice the steady one. Only with one of them (0201). */
+  readonly pace?: MotionPace;
+  /** The pace curve of `enter` and `leave`: the brand's, or a named one. Only with one of them (0201). */
+  readonly ease?: MotionEase;
+  /** How long `enter` and `leave` wait before they start. A wait is time, not motion, so an arrival waits for everybody (0201). */
+  readonly delay?: MotionDelay;
+  /** With `when`: what the node draws stays on the page, out of sight and out of reach, so what was typed in it is kept (0201). */
+  readonly keepmounted?: boolean;
+  /**
+   * With `each` and `key`: only the rows near what is seen are on the page (0213), with the first, the last, the focused and the
+   * chosen ones. `current` names the chosen key or keys, so a chosen row far away is mounted too. `words` is what typing looks
+   * for in a row; left out, the item's own words, its label or its name.
+   */
+  readonly window?: boolean | { readonly current?: unknown; readonly words?: unknown };
+  /** Where focus goes first when a behaviour moves focus into something that holds this node (0201). */
+  readonly focusfirst?: boolean;
+  /**
+   * `hover` keeps what the node draws unseen until the area it sits in is pointed at or has focus. It stays in the Tab order and
+   * is read out, and is always seen where there is no pointer to hover with (0201).
+   */
+  readonly reveal?: Reveal;
   /**
    * What is drawn in this node's place while its `when` is false (0040). Only with `when`. The same kind of list as a slot.
    * When `when` reads shared state, the two take turns as it changes.
@@ -614,11 +683,22 @@ export const PRINT_DEFAULTS = ['prints', 'hidden'] as const;
 export type PrintDefault = (typeof PRINT_DEFAULTS)[number];
 
 /** The steps of motion a node may arrive or leave with. Fixed by the product. */
-export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide'] as const;
+export const MOTION_STEPS = ['none', 'fade', 'rise', 'slide', 'slide-end', 'drop', 'scale', 'pop', 'unfold', 'widen', 'turn', 'skew'] as const;
 export type MotionStep = (typeof MOTION_STEPS)[number];
 
 /** When a node's `enter` step plays: each time it is drawn, or the first time it comes into view. Fixed by the product. */
 export const ENTER_ONS = ['draw', 'view'] as const;
+
+/** Named times, paces and waits for one node's `enter` and `leave` (0201). The times behind them are the brand's or the product's. */
+export const MOTION_PACES = ['quick', 'steady', 'slow'] as const;
+export type MotionPace = (typeof MOTION_PACES)[number];
+export const MOTION_EASES = ['brand', 'linear', 'in', 'out', 'spring'] as const;
+export type MotionEase = (typeof MOTION_EASES)[number];
+export const MOTION_DELAYS = ['short', 'regular', 'long'] as const;
+export type MotionDelay = (typeof MOTION_DELAYS)[number];
+/** When a node kept out of sight until its area is pointed at or focused comes back (0201). */
+export const REVEALS = ['hover'] as const;
+export type Reveal = (typeof REVEALS)[number];
 export type EnterOn = (typeof ENTER_ONS)[number];
 
 /** A block's card: everything known about it without its code. */
@@ -801,6 +881,16 @@ export interface Manifest {
    */
   readonly pictureHosts?: readonly string[];
   /**
+   * The hosts another site's content may be framed from, such as `maps.example.com`, by the `embed` atom (record 0209).
+   * Exact host names only. Left out, nothing is framed.
+   */
+  readonly frameHosts?: readonly string[];
+  /**
+   * The width each screen step starts at, in rem, such as `{ "md": "56rem" }` (record 0220). The steps are `sm` to `2xl`, the
+   * ones settings already name. Widths grow from step to step and start above 20rem. A step left out keeps its usual width.
+   */
+  readonly screens?: Readonly<Partial<Record<'sm' | 'md' | 'lg' | 'xl' | '2xl', string>>>;
+  /**
    * Says on purpose that some words are under 12px, down to `least`, and why (record 0082). Each setting under 12px is then a
    * warning (IR526) and not an error. Left out, 12px is the least size of words. No other floor moves.
    */
@@ -817,7 +907,7 @@ export interface Manifest {
  * Every key `inregister.json` may have, in the order a reader meets them. The check refuses any other key (IR135), so a
  * misspelled one is not ignored in silence. `$schema` is allowed for an editor that reads it.
  */
-export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
+export const MANIFEST_KEYS = ['$schema', 'name', 'brands', 'defaultBrand', 'brandNames', 'languages', 'defaultLanguage', 'rightToLeft', 'regions', 'defaultRegion', 'targets', 'registerFrom', 'pictureHosts', 'frameHosts', 'screens', 'smallWords', 'fixedAtBuild', 'library', 'signIn', 'state', 'rtk', 'postGenerate'] as const satisfies readonly ('$schema' | keyof Manifest)[];
 /** Every key `state` in `inregister.json` may have. */
 export const MANIFEST_STATE_KEYS = ['budget'] as const satisfies readonly (keyof NonNullable<Manifest['state']>)[];
 /** Every key `smallWords` in `inregister.json` may have. */
@@ -884,6 +974,11 @@ export interface Scale {
   readonly minPixels?: number;
   /** When each step is a group of settings, such as `--button-quiet-surface` and `--button-quiet-text`, what each setting adds to the step's name. */
   readonly suffixes?: readonly string[];
+  /**
+   * Settings a step may also read, each with `{step}` in its name, against the product's own setting whose kind it takes.
+   * A step a site adds may leave one out: what is drawn then takes the product's.
+   */
+  readonly companions?: Readonly<Record<string, string>>;
   /** True when the steps must not shrink: each step's value is at least the one before, in every brand. */
   readonly ramp?: boolean;
   /**
@@ -1148,6 +1243,13 @@ export interface Action {
    * `{ "$change": fields }` changes the one with that key, and `{ "$drop": key }` takes it out.
    */
   readonly sets?: Readonly<Record<string, unknown>>;
+  /**
+   * List edits made as the action's call is sent, before the site answers, such as a `$put` of a waiting note or of a message
+   * as sent (0211). Only `$put`, `$change` and `$drop`, only with a `call`, and read from `args.` alone.
+   */
+  readonly before?: Readonly<Record<string, unknown>>;
+  /** List edits made when the action's call fails or is withdrawn, such as a `$change` that says so, on the same terms. */
+  readonly failed?: Readonly<Record<string, unknown>>;
   /** The reading calls whose cached answers this action makes out of date, once it has worked. */
   readonly invalidates?: readonly string[];
   /**

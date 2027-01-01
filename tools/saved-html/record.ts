@@ -7,6 +7,7 @@
  *   bun run saved-html --check   says whether it is up to date
  */
 import '../../packages/web/src/server/dom.ts';
+import { setSystemTime } from 'bun:test';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BREAKPOINT_NAMES, PRINT_USES, SCREENS_USES, loadDefinition } from '../../packages/definition/src/index.ts';
@@ -17,9 +18,21 @@ import { ID, WORDS, mixesOf, probeOf, screenMixesOf, withShapes } from './mixes.
 import { atomShapes } from './shapes.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
 
+// A schedule's line for now is drawn where the clock stands, so the recording is made at one moment in one time zone.
+process.env['TZ'] = 'UTC';
+setSystemTime(new Date('2026-05-04T10:00:00Z'));
+
 const ROOT = join(import.meta.dir, '..', '..');
 registerOwnBlocks();
 const { renderBlockToHtml, renderPageToHtml } = await import('../../packages/web/src/server/render-html.ts');
+/** Which settings each class needs, drawn in a process of its own, so that what the drawings hold on to is let go. */
+const classNeeds = (): string => {
+  const ran = Bun.spawnSync([process.execPath, join(import.meta.dir, 'needs.ts')], { stdout: 'pipe', stderr: 'inherit' });
+  if (!ran.success) throw new Error('The list of which settings each class needs could not be drawn.');
+  return ran.stdout.toString();
+};
+// First, while this process is still small.
+const needsList = classNeeds();
 const definition = withShapes((await import('../../packages/web/src/definition.ts')).definition, atomShapes());
 const mixes = mixesOf(definition);
 
@@ -55,8 +68,15 @@ let mix: Reason['mix'];
 const behaved = new Map<string, ReadonlySet<string>>();
 const atoms: Record<string, Atom> = {};
 const sheets = new Set<string>();
+/** Atoms no saved HTML may hold: an editor draws a box that can be typed in, so a saved block with one is refused. */
+const NEVER_SAVED = new Set(['rich-text-editor']);
+/**
+ * Uses no saved HTML may hold, since each is put over the page: a bar held to the screen, and a window that leaves the page
+ * usable. What they write is not noted, so neither their setting nor their place is in the list and a saved block with one is refused.
+ */
+const PUT_OVER_PAGE = 'ir-bar[fixed], ir-overlay[modal]';
 /** The product's own atoms. One of the sample company's is not every site's, so what it writes is no part of the list. */
-const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')));
+const product = new Set(readdirSync(join(ROOT, 'definition', 'atoms')).sort().map(file => file.replace(/\.json$/, '')).filter(name => !NEVER_SAVED.has(name)));
 
 /** What puts an element somewhere else on the page. Its value is kept as it was, so no other place can be said. */
 const MOVES = /^(?:inset|margin|transform|translate|scale|z-index)/;
@@ -148,6 +168,7 @@ function noteElement(element: Element, id: string): void {
 function note(html: string, id: string, whole: boolean): void {
   const host = document.createElement('div');
   host.innerHTML = html;
+  for (const element of host.querySelectorAll(PUT_OVER_PAGE)) element.remove();
   for (const element of host.querySelectorAll('*')) {
     if (element.localName === 'style') sheets.add(element.textContent ?? '');
     else if (whole || element !== host.firstElementChild) noteElement(element, id);
@@ -285,11 +306,18 @@ const partOf = (atom: string, tag: string, { attributes, classes, screens, place
 };
 /** The code of a file, without what is said about it. */
 const codeOf = (path: string): string => readFileSync(path, 'utf8').replace(/\/\*[^]*?\*\//g, '').replace(/^\s*\/\/.*$/gm, '');
+/** A behaviour's code with the helpers beside it that it takes in, since what they write is written for it. */
+const behaviourCode = (name: string): string => {
+  const folder = join(ROOT, 'packages', 'web', 'src', 'behaviours');
+  const own = codeOf(join(folder, `${name}.ts`));
+  const helpers = [...own.matchAll(/from '\.\/([a-z-]+)\.ts'/g)].map(match => match[1] as string).filter(one => !behaviours.includes(one));
+  return [own, ...helpers.map(one => codeOf(join(folder, `${one}.ts`)))].join('\n');
+};
 const PUTS_AWAY = /\.(?:hidden|inert) = |'(?:hidden|inert)'/;
 /** Which behaviours write each of the names that tell what an element is, read off their code. */
 const tellers = Object.fromEntries([...new Set([...reasons.keys()].map(key => key.split(' ')[2] as string))].filter(name => TELLS.test(name)).sort().map(name => {
   const writes = new RegExp(`'${name}'${name === 'tabindex' ? '|\\.tabIndex = ' : name === 'role' ? '|\\.role = ' : ''}`);
-  return [name, behaviours.filter(one => writes.test(codeOf(join(ROOT, 'packages', 'web', 'src', 'behaviours', `${one}.ts`))))] as const;
+  return [name, behaviours.filter(one => writes.test(behaviourCode(one)))] as const;
 }));
 /** What a field's words, hint and error beside it have written on its control: it has them by its `field` (`wireControl`). */
 const WIRED = ['aria-describedby', 'aria-invalid', 'aria-labelledby'];
@@ -343,6 +371,8 @@ const files = async (): Promise<[string, string][]> => {
     ['saved-html-cases.json', `${JSON.stringify(savedHtmlCases(loadDefinition(join(ROOT, 'definition')), (block, language) => renderBlockToHtml({ definition: source, ...block, language })), null, 1)}\n`],
     ['signature-cases.json', `${JSON.stringify(signatureCases(), null, 1)}\n`],
     ['values-hash-cases.json', `${JSON.stringify(valuesHashCases(), null, 1)}\n`],
+    // For a site fixed at build time (0089, 0221).
+    ['needs.json', needsList],
   ];
 };
 const FOLDER = join(ROOT, 'packages', 'generate', 'src');
@@ -359,3 +389,5 @@ if (process.argv.includes('--check')) {
   for (const [file, content] of await files()) writeFileSync(join(FOLDER, file), content);
   console.log(`Wrote what ${product.size} atoms write, from ${drawn} drawings.`);
 }
+// The drawn atoms leave timers behind, which a clock that stands still never runs out.
+process.exit(0);

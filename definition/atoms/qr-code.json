@@ -1,0 +1,24 @@
+{
+  "name": "qr-code",
+  "level": "atom",
+  "kind": "coded",
+  "purpose": "A QR code drawn from a value, such as an address for a phone to open. Put a link to the same address beside it, for a person who cannot scan it. Its dark and light are the brand settings --qr-ink and --qr-paper.",
+  "aliases": ["qr", "qrcode", "matrix-code", "scan-code"],
+  "targets": { "web": "../../packages/web/src/blocks/qr-code.ts" },
+  "control": "svg",
+  "props": {
+    "value": { "type": "string", "description": "What the code holds, such as an address. Up to about 2,300 bytes." },
+    "boxwidth?": "scale:extent",
+    "faded?": {
+      "type": "boolean",
+      "description": "Drawn faint and passed over by a screen reader, to stand behind words that say the code is loading, used or out of date."
+    }
+  },
+  "text": {
+    "label": {
+      "shape": "plain",
+      "required": true,
+      "purpose": "What the code is for, such as \"Code that opens the ticket\". A screen reader hears it."
+    }
+  }
+}

@@ -12,6 +12,27 @@ export const MOVED = Symbol('ir-language-moved');
 /** The key of the method on every coded block that gives the classes it has put on its own tag. */
 export const PAINTED = Symbol('ir-painted');
 
+/** The key of the method on every coded block that holds its draws back, or lets them go. */
+export const HOLD = Symbol('ir-hold-draws');
+
+/** Set on an element the page drawer has taken over and handed all it has. */
+export const TAKEN = Symbol('ir-taken-over');
+
+/** The draw of a slow block, put off. What it gives back settles once the block has drawn, when it had something to wait for. */
+export type Turn = () => Promise<unknown> | undefined;
+
+/**
+ * Holds back a block's draws while it is given more than one thing, and draws it once when let go. So a block taken over from a
+ * server's page (issue 184) is drawn with all it is handed, never from half of it, which would take out what the server drew.
+ * With `turns`, a block that is slow to draw puts its draw there instead, for the page drawer to make a little later.
+ */
+export function holdDraws(element: Element, held: boolean, turns?: Turn[]): void {
+  // Said on the element too, since one not yet defined is drawn only later, with all it was handed by then.
+  if (!held) Reflect.set(element, TAKEN, true);
+  const hold: unknown = Reflect.get(element, HOLD);
+  if (typeof hold === 'function') (hold as (held: boolean, turns?: Turn[]) => void).call(element, held, turns);
+}
+
 /**
  * Draws a coded block before it goes on the page, in the language given and for the locale given (the language with the page's region), so going on the page changes nothing in it.
  * Anything that is not a coded block, or a block already drawn or on the page, is left as it is.

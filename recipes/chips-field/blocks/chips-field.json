@@ -1,0 +1,108 @@
+{
+  "name": "chips-field",
+  "level": "block",
+  "kind": "composition",
+  "purpose": "A field that holds its entries as tags inside its own edge, wrapping with the typing. Enter, a comma or leaving the field adds what is typed, and a paste of several adds each. Each tag has a button that takes it away. Backspace in the empty field, or the arrow toward the start, goes to the last tag, the arrows move among them, and Delete takes one. An entry already there is not added twice. It raises change with every entry.",
+  "aliases": ["pills-input", "tags-in-field", "token-input"],
+  "props": {
+    "field": { "type": "string", "description": "The name of the field on the page." },
+    "name": { "type": "string", "description": "The name of the box the next entry is typed in." },
+    "tags?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "Every entry, in the order shown. Given, the page owns them and sets them from add and drop. Left out, the field keeps its own."
+    },
+    "split?": { "type": "string", "description": "The characters that end an entry, in place of the comma, such as a space." },
+    "look?": { "enum": ["outlined", "filled", "underlined"], "description": "The field's own look." },
+    "density?": "scale:density",
+    "size?": "scale:size per screen",
+    "tagsize?": "scale:size",
+    "maxwidth?": "scale:maxwidth"
+  },
+  "text": {
+    "label": { "shape": "plain", "required": true, "purpose": "Names the field, such as \"Tags\"." },
+    "placeholder": { "shape": "plain", "required": false, "purpose": "An example, shown while nothing is typed." },
+    "removelabel": { "shape": "plain", "required": true, "purpose": "What the button of a tag says before the tag's words, such as \"Remove\"." },
+    "removed": { "shape": "plain", "required": true, "purpose": "Said when a tag is taken away, before its words, such as \"Removed\"." }
+  },
+  "print": "hidden",
+  "events": { "add": { "entries": ["string"] }, "drop": { "tag": "string" }, "change": { "tags": ["string"] } },
+  "local": {
+    "own": { "shape": ["string"], "start": [], "purpose": "The entries, read only while the page gives no tags." },
+    "said": { "shape": "string", "start": "", "purpose": "The spoken words after a tag is taken away." }
+  },
+  "composition": [
+    {
+      "stack": {
+        "gap": 0,
+        "children": [
+          {
+            "text-field": {
+              "name": "@props.name",
+              "field": "@props.field",
+              "maxwidth": "@props.maxwidth",
+              "look": "@props.look",
+              "density": "@props.density",
+              "size": "@props.size",
+              "label": "@text.label",
+              "placeholder": "@text.placeholder",
+              "wraps": true,
+              "behaviours": [{ "tag-entry": { "before": "@handle.tags", "split": "@props.split", "leaving": true } }],
+              "on add": [
+                { "set": { "local.own": { "@local.own": "added", "with": "@event.entries" } } },
+                { "set": { "local.said": "" } },
+                { "raise": { "add": { "entries": "@event.entries" } } },
+                { "raise": { "change": { "tags": "@local.own" } } }
+              ],
+              "start": [
+                {
+                  "row": {
+                    "gap": 1,
+                    "handle": "tags",
+                    "behaviours": ["remove-item"],
+                    "on dropitem": [
+                      { "set": { "local.own": { "@local.own": "dropped", "keys": ["@event.key"] } } },
+                      { "set": { "local.said": { "@text.removed": "join", "with": "@event.key" } } },
+                      { "raise": { "drop": { "tag": "@event.key" } } },
+                      { "raise": { "change": { "tags": "@local.own" } } }
+                    ],
+                    "children": [
+                      {
+                        "tag": {
+                          "label": "@one",
+                          "size": "@props.tagsize",
+                          "each": { "@props.tags": "or", "else": "@local.own" },
+                          "as": "one",
+                          "key": "@one",
+                          "children": [
+                            {
+                              "button": {
+                                "iconframe": "padded",
+                                "icon": "close",
+                                "emphasis": "text",
+                                "density": "compact",
+                                "iconsize": "small",
+                                "label": { "@text.removelabel": "join", "with": "@one" },
+                                "on press": [
+                                  { "set": { "local.own": { "@local.own": "dropped", "keys": ["@one"] } } },
+                                  { "set": { "local.said": { "@text.removed": "join", "with": "@one" } } },
+                                  { "raise": { "drop": { "tag": "@one" } } },
+                                  { "raise": { "change": { "tags": "@local.own" } } }
+                                ]
+                              }
+                            }
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          { "announce": { "text": "@local.said" } }
+        ]
+      }
+    }
+  ]
+}

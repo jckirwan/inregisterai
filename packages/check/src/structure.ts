@@ -1,4 +1,4 @@
-import { childLists, isActionRef, isBind, isWordRef, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, STEP_WAIT, STEP_WAITS, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
+import { childLists, isActionRef, isBind, isWordRef, screensProblems, isContainerName, isPage, isShaped, leftOutFor, MANIFEST_KEYS, MANIFEST_SMALL_WORDS_KEYS, MANIFEST_STATE_KEYS, PRINT_DEFAULTS, PRINT_USES, SCREENS_USES, provides, STEP_WAIT, STEP_WAITS, stepsOf, validate, ownValue, MOST_NESTED, MANIFEST_FIXED_KEYS, variantKeys, aliasOwners, hasSlot, settingsWith, BREAKPOINT_NAMES } from '@inregister/definition';
 import { checkOwnRef, passedLocal } from './own.ts';
 import { partsOf } from './reach.ts';
 import type { ActionRef, Bind, CompositionNode, Definition, OnRef, Schema } from '@inregister/definition';
@@ -7,7 +7,8 @@ import { error, plainIssues, problemList, quoteList, quoteNames, warning, IMAGE_
 import type { Problem } from './problem.ts';
 import { movedSettingProblem, stepProblem } from './scales.ts';
 import { picksFrom } from './picks.ts';
-import { checkTogetherRules, nodeTogetherProblems, togetherProblems } from './together.ts';
+import { checkTogetherRules, handedOnProblems, nodeTogetherProblems, togetherProblems, windowedTableProblems } from './together.ts';
+import { variantSettings } from './variants.ts';
 import { allCards, bindShape, walkCard } from './walk.ts';
 import type { Card, Scope, Visit } from './walk.ts';
 import { closestIn } from './lookup.ts';
@@ -78,6 +79,7 @@ export function checkStructure(definition: Definition): Problem[] {
   for (const where of definition.tooDeep ?? []) out.push(nestsTooDeep(where));
   checkManifestKeys(definition, out);
   checkFixedAtBuild(definition, out);
+  checkScreenWidths(definition, out);
   checkOldNames(definition, out);
   checkPlaces(definition, out);
   checkHoldsItself(definition, out);
@@ -93,7 +95,10 @@ export function checkStructure(definition: Definition): Problem[] {
     checkParts(definition, card, fieldSettings, out);
     checkHandles(card, out);
     checkSpacerRuns(card, out);
-    walkCard(definition, card, visit => checkNode(visit, out));
+    walkCard(definition, card, visit => {
+      holdOff(visit.node);
+      checkNode(visit, out);
+    });
   }
   return out;
 }
@@ -326,6 +331,14 @@ function checkManifestKeys(definition: Definition, out: Problem[]): void {
   unknown('fixedAtBuild', definition.manifest.fixedAtBuild, MANIFEST_FIXED_KEYS);
 }
 
+/** IR388 to IR390: `screens` moves the screen steps (0220), so each is a step there is, a width in rem, and wider than the one before. */
+function checkScreenWidths(definition: Definition, out: Problem[]): void {
+  const codes = { shape: 'IR388', width: 'IR389', order: 'IR390' } as const;
+  for (const problem of screensProblems(definition.manifest.screens)) {
+    out.push(error(codes[problem.kind], `In inregister.json, ${problem.message}`, `inregister.json: screens${problem.step === undefined ? '' : `.${problem.step}`}`, problem.fix));
+  }
+}
+
 /** IR180: `fixedAtBuild` is true, false or `{ "keep": [names of blocks] }` (0089), so a name kept is one that exists. */
 function checkFixedAtBuild(definition: Definition, out: Problem[]): void {
   const chosen: unknown = definition.manifest.fixedAtBuild;
@@ -432,6 +445,7 @@ function unknownUse(visit: Visit, use: string): Problem {
 function checkNode(visit: Visit, out: Problem[]): void {
   const { definition, card, node, where } = visit;
   out.push(...nodeTogetherProblems(node, where, card.name));
+    out.push(...windowedTableProblems(node, where, card.name));
   checkStagger(visit, out);
   const hasUse = typeof node.use === 'string';
   const hasOutlet = typeof node.outlet === 'string';
@@ -731,6 +745,16 @@ function checkNativeOptions(holder: string, node: CompositionNode, by: string, w
   }
 }
 
+/** Nodes in a `field-group` that is off and says why. Its reason is theirs, so none needs one of its own. */
+const offWithReason = new WeakSet<CompositionNode>();
+
+/** Marks what a node holds, when it is such a set or is held by one. A walk meets a node before what it holds. */
+function holdOff(node: CompositionNode): void {
+  const set = node.use === 'field-group' && node.props?.['disabled'] !== undefined && node.props['disabled'] !== false && node.text?.['reason'] !== undefined;
+  if (!set && !offWithReason.has(node)) return;
+  for (const [, children] of childLists(node)) for (const child of children) offWithReason.add(child);
+}
+
 function checkProps(visit: Visit, used: Card, out: Problem[]): void {
   const { card, node, where } = visit;
   const known = used.props?.properties ?? {};
@@ -763,14 +787,16 @@ function checkProps(visit: Visit, used: Card, out: Problem[]): void {
     if (isBind(value)) checkBoundProp(visit, used, name, value, wanted, out);
     else checkLiteralProp(visit, used, name, value, wanted, out);
   }
-  if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined) {
+  if ('disabled' in given && given['disabled'] !== false && used.text?.['reason'] !== undefined && node.text?.['reason'] === undefined && !offWithReason.has(node)) {
     out.push(error('IR215', `"${card.name}" uses "${used.name}" as disabled but gives no reason. A person who cannot press it must be told why.`, `${where}.props.disabled`, `Give "${used.name}" a "reason" text, such as the step that has to come first.`));
   }
   // A value bound to a setting of the composition the page may leave out is not known to be given (IR136).
   if (used.name === 'select' || used.name === 'suggestions') checkNativeOptions(used.name, node, card.name, where, out);
   const optional = optionalSettings(card);
   const mayBeLeftOut = (value: unknown): boolean => isBind(value) && !isShaped(value) && value.$bind.startsWith('props.') && !Object.hasOwn(visit.scope.loops, 'props') && optional.has(value.$bind.slice('props.'.length).split('.')[0] ?? '');
-  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut));
+  const looksOf = (block: string, asked: unknown): Readonly<Record<string, unknown>> | undefined => variantSettings(visit.definition, block, asked);
+  out.push(...togetherProblems(used, node, where, card.name, mayBeLeftOut, looksOf(used.name, ownValue(given, 'variant'))));
+  if (used.composition !== undefined) out.push(...handedOnProblems(visit.definition, used, node, where, card.name, mayBeLeftOut, looksOf));
   for (const name of used.props?.required ?? []) {
     if (Object.hasOwn(given, name)) continue;
     out.push(error('IR106', `"${card.name}" uses "${used.name}" without "${name}", which it needs.`, where, `Give "${used.name}" a value for "${name}".`));

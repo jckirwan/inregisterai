@@ -1,0 +1,22 @@
+{
+  "story": "An AI tool wrote a note to add before the send, on an action that sends nothing.",
+  "owners": {
+    "notes": {
+      "purpose": "Notes waiting to be read.",
+      "slices": {
+        "notes": {
+          "purpose": "Notes waiting to be read.",
+          "shape": { "list": [{ "key": "string", "message": "string" }] },
+          "initial": { "list": [] }
+        }
+      },
+      "actions": {
+        "notes.raise": {
+          "purpose": "Raises a note.",
+          "takes": { "key": "string", "message": "string" },
+          "before": { "notes.list": { "$put": { "key": "@args.key", "message": "@args.message" } } }
+        }
+      }
+    }
+  }
+}

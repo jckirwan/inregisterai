@@ -16,6 +16,7 @@
   "targets": { "web": "../../packages/web/src/blocks/segment-field.ts" },
   "control": "input",
   "alsoMakes": {
+    "label": "The label is tied to the parts of the date or time, and is made once with them and kept.",
     "span": "Each part of the date or time is a spin button of its own, with its name from the language, since no control of the browser's draws them apart."
   },
   "props": {
@@ -38,6 +39,10 @@
     "order?": {
       "enum": ["dmy", "mdy", "ymd"],
       "description": "The order of a date's parts. Left out, as the page's language and region write it."
+    },
+    "separator?": {
+      "enum": ["slash", "dot", "hyphen", "space"],
+      "description": "The mark between the parts of a date. Left out, as the page's language and region write it."
     },
     "hourcycle?": {
       "enum": ["12", "24"],
@@ -66,7 +71,23 @@
       "enum": ["outlined", "filled", "underlined"],
       "description": "This field's own look, in place of the brand's. Outlined has a line all round, filled has the brand's --field-filled-surface and a line under it, underlined has only the line under it."
     },
-    "size?": "scale:size per screen"
+    "size?": "scale:size per screen",
+    "labelplace?": {
+      "enum": ["above", "inside", "raised", "within"],
+      "description": "Where the field's own label sits. Above is the default. Inside rests it in the box while nothing is filled in, and lifts it onto the border with focus or a filled part. Raised keeps it on the border. Within lifts it inside the box, over the parts. It needs the label words."
+    },
+    "endlook?": {
+      "enum": ["ruled", "column"],
+      "description": "What stands at the ends of the box is parted from what is typed by a line, as words joined before a field are. Column also stacks what is at the end with lines between, such as two step buttons."
+    },
+    "endsnamed?": {
+      "type": "boolean",
+      "description": "Each end of a range shows its startlabel or endlabel before its parts."
+    },
+    "divider?": {
+      "enum": ["dash", "arrow"],
+      "description": "The mark between the two ends of a range. A dash is the default."
+    }
   },
   "together": [
     {
@@ -79,12 +100,46 @@
     { "if": "range", "needs": "startlabel", "why": "A screen reader must hear which end a part is in." },
     { "if": "range", "needs": "endlabel", "why": "A screen reader must hear which end a part is in." },
     { "if": "order", "refuses": { "holds": "time" }, "why": "A time has no date to order." },
+    { "if": "separator", "refuses": { "holds": "time" }, "why": "A time has no date to separate." },
     { "if": "seconds", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has seconds." },
     { "if": "hourcycle", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "Only a time has a clock." },
-    { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." }
+    { "if": "step", "needs": [{ "holds": "time" }, { "holds": "date-time" }], "why": "It moves the minutes of a time." },
+    { "if": "labelplace", "needs": "label", "why": "There must be words to place." },
+    { "if": "endsnamed", "needs": "range", "why": "Only a range has two ends." },
+    { "if": "divider", "needs": "range", "why": "Only a range has two ends." }
   ],
   "events": { "change": { "value": "string", "end": "string" } },
   "text": {
+    "yearplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty year part, such as \"YYYY\". Left out, dashes."
+    },
+    "monthplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty month part, such as \"MM\". Left out, dashes."
+    },
+    "dayplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty day part, such as \"DD\". Left out, dashes."
+    },
+    "hourplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty hour part, such as \"hh\". Left out, dashes."
+    },
+    "minuteplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty minute part, such as \"mm\". Left out, dashes."
+    },
+    "secondplaceholder": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Shown in an empty second part, such as \"ss\". Left out, dashes."
+    },
     "emptylabel": {
       "shape": "plain",
       "required": true,
@@ -104,7 +159,14 @@
       "shape": "plain",
       "required": false,
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
+    },
+    "label": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Names the field, drawn by the field itself, where labelplace says. Left out, name it with a field-label."
     }
   },
-  "print": "hidden"
+  "print": "hidden",
+  "slots": ["start", "end"],
+  "children": "free"
 }

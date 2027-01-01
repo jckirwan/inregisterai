@@ -10,11 +10,13 @@
   "languages": ["en", "es", "fr"],
   "defaultLanguage": "en",
   "rightToLeft": [],
+  "frameHosts": ["example.org"],
   "targets": ["web"],
   "registerFrom": [
     "../registered",
     "../recipes/accordion/blocks",
     "../recipes/alert/blocks",
+    "../recipes/appearance/blocks",
     "../recipes/back-to-top/blocks",
     "../recipes/booking-schedule/blocks",
     "../recipes/breadcrumb/blocks",
@@ -25,6 +27,7 @@
     "../recipes/data-grid/blocks",
     "../recipes/date-range/blocks",
     "../recipes/dialog/blocks",
+    "../recipes/focus-spot/blocks",
     "../recipes/shadcn-badge-variants/blocks",
     "../recipes/shadcn-control-variants/blocks",
     "../recipes/shadcn-card-variants/blocks",
@@ -76,11 +79,18 @@
     "../recipes/range-slider/blocks",
     "../recipes/share-bar/blocks",
     "../recipes/split-view/blocks",
+    "../recipes/floating-window/blocks",
+    "../recipes/snap-sheet/blocks",
     "../recipes/stage/blocks",
     "../recipes/tag-field/blocks",
     "../recipes/time-limit/blocks",
+    "../recipes/timed-notice/blocks",
     "../recipes/tree/blocks",
-    "../recipes/zoom-picture/blocks"
+    "../recipes/zoom-picture/blocks",
+    "../recipes/media-strip/blocks",
+    "../recipes/marquee-row/blocks",
+    "../recipes/compare-picture/blocks",
+    "../recipes/part-export/blocks"
   ],
   "pictureHosts": ["pictures.example.com"]
 }

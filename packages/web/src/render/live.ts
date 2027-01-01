@@ -18,7 +18,9 @@ import type { MessageFor } from '../contract/judge.ts';
 import { keepScheme } from './part-scheme.ts';
 import { ownValue } from '../own.ts';
 import type { ActionRef, CompositionNode, MotionStep, OnRef, OnSteps } from '@inregister/definition';
-import { drawEarly } from '../blocks/early.ts';
+import { drawEarly, holdDraws, type Turn } from '../blocks/early.ts';
+import { FIRST_ROWS, held as longRows, loadWindowed } from '../blocks/windowed-load.ts';
+import type { Rows, Strip } from '../blocks/windowed.ts';
 import { arrange } from './arrange.ts';
 import { AFLOAT } from '../blocks/floats.ts';
 import { noteMade } from './adopt.ts';
@@ -99,6 +101,10 @@ export interface Drawing {
   adoption?: Adoption | undefined;
   /** While a long page is drawn in steps: how far this step goes (0121). */
   steps?: Steps | undefined;
+  /** While a page a server drew wakes: the draws of its slow blocks, each for a turn of its own once the page is taken over. */
+  turns?: Turn[] | undefined;
+  /** Some list on this page mounts only the rows near what is seen (0213), so what atoms hold is told where it stands. */
+  windowed?: boolean;
   /** While a block that places what it holds is brought up to date: the nodes that went, taken out once it has (issue 362). */
   leaving?: Node[] | undefined;
   /** Told what each node drew and the scope it was drawn in, once, as it is made. A server marks the page with it (issue 410). */
@@ -162,6 +168,7 @@ function bodyFor(kind: string, node: CompositionNode, scope: Scope, drawing: Dra
   if (kind === 'part') return part(node, scope, drawing);
   if (kind === 'wait') return gate(node, scope, drawing, (at, where) => (waitsFor(at, where).length > 0 ? 'wait' : 'go'), (shown, at, where) => (shown === 'wait' ? NOTHING : held(at, where, drawing, 2)));
   if (kind === 'each') return each(node, scope, drawing);
+  if (kind === 'when' && node.keepmounted === true) return kept(node, scope, drawing);
   if (kind === 'when') {
     // While `when` is false, what the node says to draw otherwise is drawn in its place, in the same scope.
     return gate(node, scope, drawing, (at, where) => (resolveValue(at.when, where) ? 'yes' : 'no'), (shown, at, where) => (shown === 'yes' ? held(at, where, drawing, 4) : otherwise(at, where, drawing)));
@@ -223,6 +230,59 @@ function gate(node: CompositionNode, scope: Scope, drawing: Drawing, test: (node
   };
 }
 
+/**
+ * A node with `when` and `keepmounted` (0201): drawn once and kept. While `when` is false its elements are marked away, so they
+ * are neither seen nor reached, and what was typed in them stays. It plays `leave` as it goes, and `enter` again as it comes
+ * back, since an element the browser shows again starts its animation over.
+ */
+function kept(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
+  const inside = held(node, scope, drawing, 4);
+  let shown = Boolean(resolveValue(node.when, scope));
+  const away = (next: CompositionNode, now: boolean, moving: boolean): void => {
+    for (const one of inside.nodes()) {
+      if (!(one instanceof Element)) continue;
+      if (now) {
+        for (const name of ['data-ir-away', 'data-ir-leave', 'data-ir-leaving', 'inert', 'aria-hidden']) one.removeAttribute(name);
+        continue;
+      }
+      const gone = (): void => {
+        if (shown) return;
+        one.removeAttribute('data-ir-leave');
+        one.removeAttribute('data-ir-leaving');
+        one.setAttribute('data-ir-away', '');
+      };
+      one.setAttribute('inert', '');
+      wrote(one, 'inert', 'data-ir-away');
+      if (!moving || next.leave === undefined || next.leave === 'none' || lessMotion()) {
+        gone();
+        continue;
+      }
+      one.setAttribute('aria-hidden', 'true');
+      one.setAttribute('data-ir-leaving', '');
+      one.setAttribute('data-ir-leave', next.leave);
+      one.addEventListener('animationend', gone, { once: true });
+      // One that never plays the animation still goes.
+      setTimeout(gone, LEAVE_AT_MOST);
+    }
+  };
+  if (!shown) away(node, false, false);
+  return {
+    nodes: () => inside.nodes(),
+    update(next, at) {
+      inside.update(next, at);
+      const now = Boolean(resolveValue(next.when, at));
+      const turned = now !== shown;
+      shown = now;
+      // Told again while hidden, since what is inside may have drawn new elements.
+      if (turned) away(next, now, true);
+      else if (!now) away(next, false, false);
+    },
+  };
+}
+
+/** The longest a leaving part is waited for: the longest wait, then the slowest pace, with room over (0201). */
+const LEAVE_AT_MOST = 2500;
+
 /** The node itself, from a stage on, kept as one piece while it stays the same kind of thing. */
 function held(node: CompositionNode, scope: Scope, drawing: Drawing, stage: Stage): Body {
   let piece = make(node, scope, drawing, stage);
@@ -249,19 +309,49 @@ const NOTHING: Body = { nodes: () => [], update: () => undefined };
  */
 function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   let items = new Map<string, Piece>();
+  // Long rows (0213): only the rows near what is seen are mounted. Nothing is made for a list that does not ask.
+  const long = node.window !== undefined && node.window !== false;
+  let strip: Strip | undefined;
+  if (long) drawing.windowed = true;
+  let known: { readonly list: unknown; readonly ids: readonly { base: string; id: string }[]; readonly at: ReadonlyMap<string, number> } | undefined;
   const draw = (at: CompositionNode, where: Scope): void => {
     const list = resolveValue(at.each, where);
-    const { each: _each, as: name = 'item', key, stagger, ...once } = at;
+    const { each: _each, as: name = 'item', key, stagger, window: asked, ...once } = at;
     const next = new Map<string, Piece>();
+    const all: readonly unknown[] = Array.isArray(list) ? list : [];
+    const scoped = (index: number): Scope => ({ ...where, vars: { ...where.vars, [name]: all[index] } });
     const counted = new Map<string, number>();
-    (Array.isArray(list) ? list : []).forEach((item: unknown, index: number) => {
-      const named: Scope = { ...where, vars: { ...where.vars, [name]: item } };
+    const identify = (index: number, named: Scope): { base: string; id: string } => {
       const found = key === undefined ? undefined : resolveValue(key, named);
       const base = typeof found === 'string' || typeof found === 'number' ? String(found) : `#${index}`;
       // Two items with the same key are still two items: the second is known by its key and how many came before it.
       const seen = counted.get(base) ?? 0;
       counted.set(base, seen + 1);
-      const id = seen === 0 ? base : `${base}~${seen}`;
+      return { base, id: seen === 0 ? base : `${base}~${seen}` };
+    };
+    // Until the code for long rows is here, the first rows stand for them.
+    if (long && strip === undefined) {
+      if (longRows.windowed !== undefined) strip = new longRows.windowed.Strip(() => drawing.refresh?.());
+      else loadWindowed(() => drawing.refresh?.());
+    }
+    let mounted: readonly number[] | undefined = long ? all.slice(0, FIRST_ROWS).map((_, index) => index) : undefined;
+    if (strip !== undefined) {
+      // Every key is read once for each list handed over, not on each drawing as a person scrolls.
+      if (known?.list !== list) {
+        const ids = all.map((_, index) => identify(index, scoped(index)));
+        known = { list, ids, at: new Map(ids.map((one, index) => [one.id, index])) };
+        strip.forget();
+      }
+      const current = typeof asked === 'object' && asked.current !== undefined ? resolveValue(asked.current, where) : undefined;
+      const chosen = (Array.isArray(current) ? current : [current]).flatMap(one => {
+        const found = typeof one === 'string' || typeof one === 'number' ? known!.at.get(String(one)) : undefined;
+        return found === undefined ? [] : [found];
+      });
+      mounted = strip.pick(all.length, chosen);
+    }
+    (mounted ?? all.map((_, index) => index)).forEach(index => {
+      const named = scoped(index);
+      const { base, id } = known === undefined ? identify(index, named) : known.ids[index]!;
       // A part the list repeats is addressed by its item's key, so it keeps its ids when the list reorders (0053).
       const inner: Scope = { ...named, repeat: [...(where.repeat ?? []), base.startsWith('#') ? index : id] };
       const old = items.get(id);
@@ -275,11 +365,34 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
       // A behaviour over the list knows each item by its key, so it can keep its ARIA true when the list changes (0053).
       if (key !== undefined) for (const one of piece.nodes()) itemKeys.set(one, id);
     });
-    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), at.leave);
+    for (const [id, piece] of items) if (!next.has(id)) drop(drawing, piece.nodes(), long ? undefined : at.leave);
     items = next;
+    const picking = strip;
+    if (picking !== undefined && mounted !== undefined) {
+      const words = typeof asked === 'object' ? asked.words : undefined;
+      const rows: Rows = {
+        count: all.length,
+        words: index => wordsOf(words === undefined ? all[index] : resolveValue(words, scoped(index))),
+        reveal(index) {
+          picking.asked = index;
+          drawing.refresh?.();
+          const found = items.get(known?.ids[index]?.id ?? '')?.nodes()[0];
+          return found instanceof HTMLElement ? found : undefined;
+        },
+      };
+      picking.hold(mounted.map(index => ({ index, nodes: items.get(known!.ids[index]!.id)?.nodes() ?? [] })), rows);
+    }
   };
   draw(node, scope);
   return { nodes: () => [...items.values()].flatMap(piece => piece.nodes()), update: draw };
+}
+
+/** The words typing looks for in a row: what the node says, or the item's own words, label or name. */
+function wordsOf(item: unknown): string {
+  if (typeof item === 'string' || typeof item === 'number') return String(item);
+  const named = item as { readonly label?: unknown; readonly name?: unknown } | null | undefined;
+  const found = named?.label ?? named?.name;
+  return typeof found === 'string' ? found : '';
 }
 
 /** Where the enclosing composite's slot content goes. It is drawn, and kept up to date, in the scope it was written in. */
@@ -564,17 +677,24 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn, language: () => drawing.language });
     behaviours.sync(now.node, now.scope);
   };
+  // One taken over is given everything before it draws again.
+  if (adopted !== undefined) holdDraws(element, true);
   sync();
   if (adopted === undefined) held = filled();
   else held = tookAtom(element, name => settings.has(name) || words.has(name), node.behaviours, filled);
   if (adopted === undefined) element.append(...held);
   else arrange(element, held);
   handHeld(element, held);
+  if (adopted !== undefined) holdDraws(element, false, drawing.turns);
+  const placeRows = (): void => {
+    if (drawing.windowed === true) for (const one of held) longRows.windowed?.placeRow(one);
+  };
   placeHandle(node, [element], scope, drawing);
   addresses.set(element, addressOf(scope));
   // The block draws now, off the page, with its settings, words and children (issue 184). Going on the page changes nothing.
   // A block adopted from a server's page is on the page and drawn already.
   if (adopted === undefined) drawEarly(element, drawing.language.id, drawing.language.locale);
+  placeRows();
   hear([element]);
   // An adopted block arrived with the page: it does not arrive again.
   mark([element], now.node, adopted === undefined);
@@ -604,6 +724,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
         drawing.leaving = outer;
         if (leaving !== undefined) takeOut(element, leaving);
       }
+      placeRows();
       hear([element]);
       mark([element], next, false);
       markPrint([element], next.print);
@@ -771,6 +892,21 @@ function mark(drawn: readonly Node[], node: CompositionNode, first: boolean): vo
       containIn(one, name);
       wrote(one, CONTAINER_ATTRIBUTE);
       if (name !== '') wrote(one, 'style:container', 'style:container-type', 'style:container-name');
+    }
+    if (node.focusfirst === true) {
+      setAttribute(one, 'data-ir-focus-first', '');
+      wrote(one, 'data-ir-focus-first');
+    }
+    if (node.reveal !== undefined) {
+      setAttribute(one, 'data-ir-reveal', node.reveal);
+      wrote(one, 'data-ir-reveal');
+    }
+    if (first) {
+      for (const [name, step] of [['data-ir-pace', node.pace], ['data-ir-ease', node.ease], ['data-ir-delay', node.delay]] as const) {
+        if (step === undefined) continue;
+        one.setAttribute(name, step);
+        wrote(one, name);
+      }
     }
     if (first && node.enter !== undefined && node.enter !== 'none') {
       one.setAttribute('data-ir-enter', node.enter);
@@ -950,5 +1086,5 @@ function goOut(element: Element, step: MotionStep): void {
   const done = (): void => element.remove();
   element.addEventListener('animationend', done, { once: true });
   // A block that never plays the animation is still taken out.
-  setTimeout(done, 800);
+  setTimeout(done, LEAVE_AT_MOST);
 }

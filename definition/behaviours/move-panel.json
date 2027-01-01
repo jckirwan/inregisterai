@@ -1,0 +1,51 @@
+{
+  "name": "move-panel",
+  "kind": "behaviour",
+  "purpose": "Makes a button move a panel anywhere over the page, kept inside the window. A drag follows the pointer, the arrow keys move it by a step, Home puts it back, and a press without a drag takes it to each corner in turn and then back. At an overlay it moves the window, which should leave the page usable (modal false).",
+  "aliases": [
+    "floating-window",
+    "draggable-panel",
+    "drag-anywhere"
+  ],
+  "targets": {
+    "web": "../../packages/web/src/behaviours/move-panel.ts"
+  },
+  "attachesTo": [
+    "button"
+  ],
+  "reads": {
+    "part": {
+      "type": "handle",
+      "required": true,
+      "description": "The panel it moves, or an overlay, whose window it moves."
+    }
+  },
+  "keys": [
+    "ArrowLeft",
+    "ArrowRight",
+    "ArrowUp",
+    "ArrowDown",
+    "Home",
+    "Enter"
+  ],
+  "gestures": [
+    "drag"
+  ],
+  "wcag": [
+    {
+      "criterion": "2.1.1",
+      "name": "Keyboard",
+      "how": "The arrow keys move it, Home puts it back, and Enter and Space take it to each corner in turn."
+    },
+    {
+      "criterion": "2.5.7",
+      "name": "Dragging Movements",
+      "how": "A press without a drag takes it to each corner in turn, so a drag is never the only way."
+    },
+    {
+      "criterion": "2.4.11",
+      "name": "Focus Not Obscured (Minimum)",
+      "how": "It can be moved off what has focus, and the window it moves is closed by Escape."
+    }
+  ]
+}

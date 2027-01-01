@@ -11,9 +11,19 @@ let fallback: WebDefinition | undefined;
 /** The definition set or drawn with last. Blocks that redraw themselves after a page was drawn read this. */
 let latest: WebDefinition | undefined;
 
+/** Who follows the screen steps, told when a new definition moves them (0220). */
+const movers = new Set<() => void>();
+
+export function onScreens(moved: () => void): () => void {
+  movers.add(moved);
+  return () => void movers.delete(moved);
+}
+
 export function useDefinition(definition: WebDefinition): void {
+  const before = JSON.stringify(latest?.manifest?.screens);
   fallback = definition;
   latest = definition;
+  if (movers.size > 0 && JSON.stringify(definition?.manifest?.screens) !== before) for (const moved of [...movers]) moved();
 }
 
 export function defaultDefinition(): WebDefinition {

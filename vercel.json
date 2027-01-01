@@ -22,6 +22,14 @@
       "destination": "/demo/pricing/index.html"
     },
     {
+      "source": "/atoms-more",
+      "destination": "/atoms-more/index.html"
+    },
+    {
+      "source": "/atoms-screen",
+      "destination": "/atoms-screen/index.html"
+    },
+    {
       "source": "/demo/signup",
       "destination": "/demo/signup/index.html"
     },

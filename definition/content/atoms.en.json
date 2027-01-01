@@ -1,5 +1,6 @@
 {
   "title": "Every block an agent needs.",
+  "more": "More settings and looks",
   "lede": "An atom is the smallest thing on the page: one thing, doing one job, and the only kind with code. Every one is here with a live example, and when you switch the brand or the language, each one follows. There are three levels: atoms, blocks and pages. A block is made from atoms and other blocks, and a page from blocks and atoms, with a route. Each is a card in the registry, so an AI agent finds the smallest thing that already does the job. An atom can also have variants: a named look for that one atom, such as a quiet badge or a card with its own room. A variant only points at the brand's settings and steps, never at a colour or a size, so when you switch the brand, every variant follows.",
   "ledes": {
     "words": "The text that carries what the page has to say.",
@@ -22,6 +23,8 @@
       "name": "plot",
       "what": "Charts from numbers: bars, lines, points and slices, with a table a screen reader reads."
     },
+    "data-tree": { "name": "data tree", "what": "A tree of any depth from nested data, as rows or columns." },
+    "embed": { "name": "embed", "what": "Another page in a frame of its own, with a name and a shape the page chooses." },
     "schedule": {
       "name": "schedule",
       "what": "Events placed by the hour, over some days or some rooms."
@@ -134,6 +137,10 @@
       "name": "day-grid",
       "what": "The days of a month. The buttons beside it are its own blocks; the calendar and date-range recipes join them."
     },
+    "dial": {
+      "name": "dial",
+      "what": "A value picked round a circle: an angle, a hue, or a time on a clock face."
+    },
     "segment-field": {
       "name": "segment-field",
       "what": "A date typed part by part, in the order the language writes it."
@@ -153,6 +160,16 @@
     "colour-field": {
       "name": "colour-field",
       "what": "Pick a colour."
+    },
+    "colour-area": {
+      "name": "colour-area",
+      "what": "One way of picking part of a colour.",
+      "hue": "Hue"
+    },
+    "gradient-field": {
+      "name": "gradient-field",
+      "what": "The colour stops of a gradient on one track.",
+      "stop": "Stop"
     },
     "field-label": {
       "name": "field-label",
@@ -202,6 +219,8 @@
       "name": "placeholder",
       "what": "A grey shape that stands in for content still loading."
     },
+    "qr-code": {"name": "qr-code", "what": "A code a phone camera reads, drawn from a value."},
+    "watermark": {"name": "watermark", "what": "Words tilted and repeated behind what they mark."},
     "status-dot": {
       "name": "status-dot",
       "what": "A small mark for online, away, offline. Never colour alone."
@@ -282,6 +301,10 @@
       "name": "rich-text",
       "what": "Paragraphs with bold, emphasis and links, from structured content."
     },
+    "rich-text-editor": {
+      "name": "rich-text-editor",
+      "what": "A box for formatted text, kept as structured content."
+    },
     "outside-link": {
       "name": "outside-link",
       "what": "Goes to another site, or gets a file. It can look like a button."
@@ -312,11 +335,16 @@
     }
   },
   "samples": {
+    "codeLabel": "Code that opens an example page",
+    "draft": "Draft",
     "plot": "Sales by month",
     "plotSales": "Sales",
     "plotCosts": "Costs",
     "schedule": "Bookings",
     "plotRows": [{"month": "April", "sales": 120, "costs": 90}, {"month": "May", "sales": 180, "costs": 110}, {"month": "June", "sales": 150, "costs": 130}],
+    "dataTree": "Folders",
+    "embedded": "An example page",
+    "dataTreeItems": [{"label": "Design", "items": [{"label": "Logos"}, {"label": "Colours"}]}, {"label": "Notes", "items": [{"label": "June"}]}],
     "scheduleEvents": [{"id": "a", "title": "Planning", "start": "2026-06-01T09:00", "end": "2026-06-01T10:30"}, {"id": "b", "title": "Review", "start": "2026-06-01T10:00", "end": "2026-06-01T11:00"}],
     "empty": "Empty",
     "starredBy": "Sam starred this",
@@ -507,6 +535,7 @@
     ],
     "outsideLink": "Open example.com",
     "newWindow": "opens in a new window",
+    "editorLabel": "Notes",
     "richRunning": [{"parts": [{"text": "Running text can "}, {"text": "open the guide", "link": "https://example.com/guide", "opens": "new"}, {"text": " in another window, with loose lines."}]}],
     "headPlan": [{"parts": [{"text": "Plan", "bold": true}, {"text": " ("}, {"text": "what is in it", "link": "/atoms"}, {"text": ")"}]}],
     "headPrice": [{"parts": [{"text": "Price", "bold": true}, {"text": " a month"}]}],

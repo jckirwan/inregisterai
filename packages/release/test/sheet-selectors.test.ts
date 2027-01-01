@@ -18,7 +18,7 @@ postcss.parse(sheet).walkRules(rule => void selectors.push(...rule.selectors.map
 const noReset = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
 const notInAnAtom = ':not(:where([data-ir-atom] *))';
 const notInEither = `:not(:where([data-ir-atom] *,[${NO_RESET_ATTRIBUTE}] *))`;
-const inAScope = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
+const marked = ':where([data-ir-atom],[data-ir-atom] *,&,& *)';
 const SCOPES = ['[data-ir-atom]', '[data-ir-page]', 'ir-wordmark'];
 
 describe('the atoms stylesheet is written so a host page is not tested against it', () => {
@@ -40,14 +40,21 @@ describe('the atoms stylesheet is written so a host page is not tested against i
     expect(selectors.filter(one => one.startsWith('button:where('))).toHaveLength(1);
   });
 
-  test('a rule for a class keeps the class as its rightmost part', () => {
-    expect(selectors).toContain(`.ir\\:flex${inAScope}`);
-    expect(selectors).toContain(`.ir\\:x>*${inAScope}`);
+  test("a rule for a class of the product's own keeps the class as its rightmost part, and says no mark (0219)", () => {
+    expect(selectors).toContain('.ir\\:flex');
+    expect(selectors).toContain('.ir\\:x>*');
   });
 
   test('a class inside `:is()` alone is taken out of it, where the browser can see it', () => {
-    expect(selectors).toContain(`.ir\\:y>*:last-child${inAScope}`);
-    expect(selectors).toContain(`:is(.ir\\:z,.ir\\:w) p${inAScope}`);
+    expect(selectors).toContain('.ir\\:y>*:last-child');
+    expect(selectors).toContain(':is(.ir\\:z,.ir\\:w) p');
+  });
+
+  test("a class that is not the product's keeps the mark, and so does one named only to be left out", () => {
+    const other: string[] = [];
+    postcss.parse(scopedToBlocks('.own{top:0}p.x:not(.ir\\:y){top:1px}', ['ir-wordmark'], '1.0.0')).walkRules(rule => void other.push(...rule.selectors));
+    expect(other).toContain(`.own${marked}`);
+    expect(other).toContain(`p.x:not(.ir\\:y)${marked}`);
   });
 
   test('the reset stays off what is inside an element marked for it, and the classes do not', () => {

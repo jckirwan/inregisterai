@@ -135,6 +135,12 @@ function atomList(out: string): void {
       const values: Record<string, string[]> = {};
       for (const [name, schema] of Object.entries(props)) values[name] = tries(schema, images);
       for (const name of Object.keys(card.text ?? {})) values[name] = tries(undefined, images);
+      // A setting an atom draws nothing without, whose kind the card cannot say: a code's words, and a frame on a listed host.
+      const given: Readonly<Record<string, Readonly<Record<string, string>>>> = { 'qr-code': { value: 'https://example.org/' }, embed: { src: `https://${definition.manifest.frameHosts?.[0]}/` } };
+      for (const [name, value] of Object.entries(given[card.name] ?? {})) {
+        values[name] = [value, `${value}other`];
+        needed.add(name);
+      }
       return { name: card.name, control: card.control ?? null, values, needed: [...needed], slots: card.slots ?? [], remakes: card.remakes ?? [] };
     });
   mkdirSync(out, { recursive: true });
@@ -195,7 +201,7 @@ async function groups(names: readonly string[]): Promise<number> {
   const shards = names.map(name => ({
     name: `a11y-${name}`,
     command: ['bun', 'tools/a11y/run.ts', GROUPS[name]!.sections.join(','), '--skip-build', '--skip-prepare', '--out', join(lists, name)],
-    env: { A11Y_BRANDS: (GROUPS[name]!.brands ?? BRANDS).join(',') },
+    env: { A11Y_BRANDS: (GROUPS[name]!.brands ?? BRANDS).join(','), ...(GROUPS[name]!.share === undefined ? {} : { A11Y_LIVE_SHARE: GROUPS[name]!.share.join('/') }) },
   }));
   const results = await runShards(shards, { cwd: root, folder: lists, jobs: jobsFrom(args), stream: true, what: 'The WCAG 2.2 AA gate' });
   const failed = results.filter(result => result.code !== 0);

@@ -130,6 +130,8 @@ function differences(setting: Setting): Promise<string[]> {
         const got = drawn(changed);
         changed.remove();
         if (got === wanted) continue;
+        // Once a password, always a secret, though the page may show it: that mark is meant to stay.
+        if (got.replaceAll(' data-ir-secret=""', '') === wanted.replaceAll(' data-ir-secret=""', '')) continue;
         let at = 0;
         while (got[at] === wanted[at]) at += 1;
         found.push(`${atom} ${name} ${from} -> ${to}: has ${got.slice(Math.max(0, at - 80), at + 120)} | from the start ${wanted.slice(Math.max(0, at - 80), at + 120)}`);

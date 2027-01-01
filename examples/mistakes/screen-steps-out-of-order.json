@@ -1,0 +1,8 @@
+{
+  "story": "An owner moved one step past the next, so the wider screen would have got the narrower look.",
+  "manifest": {
+    "screens": {
+      "md": "70rem"
+    }
+  }
+}

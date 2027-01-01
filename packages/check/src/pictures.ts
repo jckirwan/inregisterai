@@ -116,11 +116,13 @@ export function valuesAt(value: unknown, path: readonly string[]): { readonly va
 }
 
 function checkHosts(definition: Definition, out: Problem[]): void {
-  const hosts = definition.manifest.pictureHosts;
-  if (hosts === undefined) return;
-  const bad = (Array.isArray(hosts) ? hosts : [hosts]).filter(host => typeof host !== 'string' || !HOST.test(host));
-  if (!Array.isArray(hosts) || bad.length > 0) {
-    out.push(error('IR829', `"pictureHosts" in inregister.json holds ${bad.length > 0 ? quoteList(bad.map(String)) : 'something that is not a list'}, which ${bad.length === 1 ? 'is' : 'are'} not a plain host name.`, 'inregister.json: pictureHosts', 'List each host exactly, in lower case, such as "pictures.example.com": no https://, no port, no path and no * wildcard.'));
+  for (const [key, code, example] of [['pictureHosts', 'IR829', 'pictures.example.com'], ['frameHosts', 'IR295', 'maps.example.com']] as const) {
+    const hosts = definition.manifest[key];
+    if (hosts === undefined) continue;
+    const bad = (Array.isArray(hosts) ? hosts : [hosts]).filter(host => typeof host !== 'string' || !HOST.test(host));
+    if (!Array.isArray(hosts) || bad.length > 0) {
+      out.push(error(code, `"${key}" in inregister.json holds ${bad.length > 0 ? quoteList(bad.map(String)) : 'something that is not a list'}, which ${bad.length === 1 ? 'is' : 'are'} not a plain host name.`, `inregister.json: ${key}`, `List each host exactly, in lower case, such as "${example}": no https://, no port, no path and no * wildcard.`));
+    }
   }
 }
 

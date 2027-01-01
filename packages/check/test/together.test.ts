@@ -53,11 +53,13 @@ describe('IR136: settings that go together on one use', () => {
     expect(codes(checkPage([button({ badgetone: 'danger' })]))).toEqual(['IR136']);
   });
 
-  test('a frame round an icon alone needs the icon and the button look, and round needs the frame (issue 375)', () => {
+  test('a frame round an icon alone needs the icon and the button look, and round needs the button look (issue 375, 0196)', () => {
     expect(codes(checkPage([outside({ look: 'button', icon: 'next', iconframe: 'square', round: 'round' })]))).toEqual([]);
     expect(codes(checkPage([outside({ icon: 'next', iconframe: 'square' })]))).toEqual(['IR136']);
-    expect(codes(checkPage([outside({ look: 'button', round: 'round' })]))).toEqual(['IR136']);
-    expect(codes(checkPage([button({ round: 'round' })]))).toEqual(['IR136']);
+    expect(codes(checkPage([outside({ look: 'button', round: 'round' })]))).toEqual([]);
+    expect(codes(checkPage([outside({ round: 'round' })]))).toEqual(['IR136']);
+    // A button with words takes a corner of its own too (0196).
+    expect(codes(checkPage([button({ round: 'round' })]))).toEqual([]);
   });
 
   test('two settings that fight are refused', () => {
@@ -70,6 +72,47 @@ describe('IR136: settings that go together on one use', () => {
     const only136 = (nodes: CompositionNode[]): string[] => codes(checkPage(nodes)).filter(code => code === 'IR136');
     expect(only136([outside({ look: { $bind: 'content.look' }, emphasis: 'primary' })])).toEqual([]);
     expect(only136([button({ iconplace: { $bind: 'content.place' } })])).toEqual(['IR136']);
+  });
+
+  test('two bound settings that fight are refused, unless they can never both hold a value (0212)', () => {
+    const tag = (tone: unknown, wash: unknown): CompositionNode => ({ use: 'tag', props: { tone, wash }, text: { label: { $word: 'nav.pricing' } } }) as CompositionNode;
+    const match = (then: string, other: string, to = 'skill'): unknown => ({ $bind: 'content.kind', via: 'match', args: { to, then, else: other } });
+    const only136 = (node: CompositionNode): string[] => codes(checkPage([node])).filter(code => code === 'IR136');
+    expect(only136(tag({ $bind: 'content.tone' }, { $bind: 'content.wash' }))).toEqual(['IR136']);
+    expect(only136(tag(match('accent', ''), match('', 'action')))).toEqual([]);
+    expect(only136(tag(match('accent', ''), match('action', '', 'place')))).toEqual([]);
+    expect(only136(tag(match('accent', ''), match('action', '')))).toEqual(['IR136']);
+  });
+
+  test('a variant\'s setting fights with a written one, and a variant with itself (0212)', () => {
+    const problems = checkWith(d => {
+      (d as { variants?: unknown }).variants = { looks: { name: 'looks', kind: 'variants', block: 'tag', file: 'variants/looks.json', variants: { soft: { settings: { wash: 'action' } }, both: { settings: { wash: 'action', tone: 'accent' } } } } };
+      entry(d, 'tag').props!.properties!['variant'] = { type: 'string', enum: ['soft', 'both'] } as never;
+      addPage(d, [{ use: 'tag', props: { variant: 'soft', tone: 'accent' }, text: { label: { $word: 'nav.pricing' } } } as CompositionNode]);
+    }).filter(problem => problem.code === 'IR136');
+    expect(problems.map(problem => problem.message).join(' ')).toContain('(from the variant "soft")');
+    expect(problems.map(problem => problem.where)).toContain('variants/looks.json#variants.both.settings');
+    expect(problems.length).toBe(2);
+  });
+
+  test('a setting handed to a part fights with what the composition wrote there (0212)', () => {
+    const problems = checkWith(d => {
+      d.entries['tinted'] = { name: 'tinted', level: 'block', kind: 'composition', purpose: 'Test block.', file: 'blocks/tinted.json', props: { type: 'object', properties: { wash: { type: 'string' } } }, composition: [{ use: 'tag', props: { tone: 'accent', wash: { $bind: 'props.wash' } }, text: { label: { $word: 'nav.pricing' } } }] } as never;
+      addPage(d, [{ use: 'tinted', props: { wash: 'action' } } as CompositionNode]);
+    }).filter(problem => problem.code === 'IR136');
+    expect(problems.length).toBe(1);
+    expect(problems[0]?.message).toContain('hands "tinted" "wash"');
+  });
+
+  test('a select and a link size and tone their arrow or icon, and a button its arrow with no icon (0212)', () => {
+    const select = { use: 'select', props: { field: 'x', name: 'x', iconsize: 'small', icontone: 'muted' }, text: { label: { $word: 'nav.pricing' } } } as CompositionNode;
+    const link = (props: Record<string, unknown>): CompositionNode => ({ use: 'link', props: { to: '/', ...props }, text: { label: { $word: 'nav.pricing' } } }) as CompositionNode;
+    const only136 = (node: CompositionNode): string[] => codes(checkPage([node])).filter(code => code === 'IR136' || code === 'IR105');
+    expect(only136(select)).toEqual([]);
+    expect(only136(link({ icon: 'next', iconsize: 'small', icontone: 'muted' }))).toEqual([]);
+    expect(only136(link({ icontone: 'muted' }))).toEqual(['IR136']);
+    expect(only136(button({ expands: true, emphasis: 'secondary', icontone: 'muted' }))).toEqual([]);
+    expect(only136(button({ emphasis: 'secondary', icontone: 'muted' }))).toEqual(['IR136']);
   });
 
   test('a yes or no setting given false is the same as leaving it out', () => {
