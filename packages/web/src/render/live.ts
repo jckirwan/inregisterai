@@ -319,8 +319,8 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     const all: readonly unknown[] = Array.isArray(list) ? list : [];
     const scoped = (index: number): Scope => ({ ...where, vars: { ...where.vars, [name]: all[index] } });
     const counted = new Map<string, number>();
-    const identify = (index: number): { base: string; id: string } => {
-      const found = key === undefined ? undefined : resolveValue(key, scoped(index));
+    const identify = (index: number, named: Scope): { base: string; id: string } => {
+      const found = key === undefined ? undefined : resolveValue(key, named);
       const base = typeof found === 'string' || typeof found === 'number' ? String(found) : `#${index}`;
       // Two items with the same key are still two items: the second is known by its key and how many came before it.
       const seen = counted.get(base) ?? 0;
@@ -336,7 +336,7 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     if (strip !== undefined) {
       // Every key is read once for each list handed over, not on each drawing as a person scrolls.
       if (known?.list !== list) {
-        const ids = all.map((_, index) => identify(index));
+        const ids = all.map((_, index) => identify(index, scoped(index)));
         known = { list, ids, at: new Map(ids.map((one, index) => [one.id, index])) };
         strip.forget();
       }
@@ -349,7 +349,7 @@ function each(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
     }
     (mounted ?? all.map((_, index) => index)).forEach(index => {
       const named = scoped(index);
-      const { base, id } = known === undefined ? identify(index) : known.ids[index]!;
+      const { base, id } = known === undefined ? identify(index, named) : known.ids[index]!;
       // A part the list repeats is addressed by its item's key, so it keeps its ids when the list reorders (0053).
       const inner: Scope = { ...named, repeat: [...(where.repeat ?? []), base.startsWith('#') ? index : id] };
       const old = items.get(id);
