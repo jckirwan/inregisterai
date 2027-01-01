@@ -27,4 +27,4 @@ Rebuilding calendars from config alone still fell short. A person could not pres
 ## Consequences
 
 - A registry older than this refuses the new settings, as it refuses any it does not know.
-- In Safari, a press on a button gives it no focus, so a window opened by a button there stands in the middle. An event of a schedule takes the focus in every browser.
+- A browser that gives a pressed button no focus, as Safari may, has such a window stand in the middle. This was looked at in Chromium only.
