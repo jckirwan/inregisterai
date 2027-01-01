@@ -169,6 +169,12 @@ describe('shapes', () => {
 });
 
 describe('placed blocks', () => {
+  test('a name that is a slot and a setting is the setting when no list is written', () => {
+    const cards: CardIndex = { span: { props: { type: 'object', properties: { end: { type: 'string' } } }, slots: ['start', 'end'] } };
+    expect(expandNode({ span: { end: '17:00' } }, cards)).toEqual({ use: 'span', props: { end: '17:00' } });
+    expect(expandNode({ span: { end: [] } }, cards)).toEqual({ use: 'span', slots: { end: [] } });
+  });
+
   const pairs: readonly (readonly [string, unknown, CompositionNode])[] = [
     ['settings and words side by side', { heading: { rank: 2, text: '#bio.title' } }, { use: 'heading', props: { rank: 2 }, text: { text: { $word: 'bio.title' } } }],
     [

@@ -4,8 +4,7 @@
   "kind": "composition",
   "purpose": "A box for formatted text with a toolbar that acts on the selection. The toolbar is one stop for the Tab key. The page holds the value.",
   "aliases": [
-    "rich-text-editor-with-toolbar",
-    "wysiwyg"
+    "rich-text-editor-with-toolbar"
   ],
   "props": {
     "value?": {

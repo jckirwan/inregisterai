@@ -7,6 +7,7 @@
  *   bun run saved-html --check   says whether it is up to date
  */
 import '../../packages/web/src/server/dom.ts';
+import { setSystemTime } from 'bun:test';
 import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { BREAKPOINT_NAMES, PRINT_USES, SCREENS_USES, loadDefinition } from '../../packages/definition/src/index.ts';
@@ -16,6 +17,10 @@ import { placementOf } from '../../packages/web/src/saved-html.ts';
 import { ID, WORDS, mixesOf, probeOf, screenMixesOf, withShapes } from './mixes.ts';
 import { atomShapes } from './shapes.ts';
 import { registerOwnBlocks } from '../../generated/web/registered.ts';
+
+// A schedule's line for now is drawn where the clock stands, so the recording is made at one moment in one time zone.
+process.env['TZ'] = 'UTC';
+setSystemTime(new Date('2026-05-04T10:00:00Z'));
 
 const ROOT = join(import.meta.dir, '..', '..');
 registerOwnBlocks();
@@ -374,3 +379,5 @@ if (process.argv.includes('--check')) {
   for (const [file, content] of await files()) writeFileSync(join(FOLDER, file), content);
   console.log(`Wrote what ${product.size} atoms write, from ${drawn} drawings.`);
 }
+// The drawn atoms leave timers behind, which a clock that stands still never runs out.
+process.exit(0);

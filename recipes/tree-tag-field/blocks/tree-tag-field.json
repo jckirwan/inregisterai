@@ -8,7 +8,7 @@
     "name?": { "type": "string", "description": "The name the ticked values are sent under with a form." },
     "items": {
       "type": "array",
-      "items": { "type": "object", "values": {} },
+      "items": { "type": "object", "properties": { "label": { "type": "string" }, "value": { "type": "string" }, "items": { "type": "array", "items": { "type": "object", "values": {} } } }, "required": ["label"] },
       "description": "The rows, nested, each with a label, a value and its own items."
     },
     "maxwidth?": "scale:maxwidth"

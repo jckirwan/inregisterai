@@ -16,8 +16,8 @@ const PLACES: Readonly<Record<string, string>> = {
 
 /** With `overhang`, a slot at a corner or the middle of a side is moved so its middle sits on that edge, as a count sits on the corner of an icon, and it adds nothing to the size of the layer. Written out whole for the stylesheet builder. */
 const OVERHANG: Readonly<Record<string, string>> = {
-  top: 'ir:absolute ir:left-1/2 ir:top-0 ir:-translate-x-1/2 ir:-translate-y-1/2',
-  bottom: 'ir:absolute ir:left-1/2 ir:bottom-0 ir:-translate-x-1/2 ir:translate-y-1/2',
+  top: 'ir:absolute ir:start-1/2 ir:top-0 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rtl:translate-x-1/2',
+  bottom: 'ir:absolute ir:start-1/2 ir:bottom-0 ir:-translate-x-1/2 ir:translate-y-1/2 ir:rtl:translate-x-1/2',
   start: 'ir:absolute ir:start-0 ir:top-1/2 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rtl:translate-x-1/2',
   end: 'ir:absolute ir:end-0 ir:top-1/2 ir:translate-x-1/2 ir:-translate-y-1/2 ir:rtl:-translate-x-1/2',
   'top-start': 'ir:absolute ir:start-0 ir:top-0 ir:-translate-x-1/2 ir:-translate-y-1/2 ir:rtl:translate-x-1/2',

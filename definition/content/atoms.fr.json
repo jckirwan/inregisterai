@@ -166,6 +166,11 @@
       "what": "Une façon de choisir une partie d’une couleur.",
       "hue": "Teinte"
     },
+    "gradient-field": {
+      "name": "gradient-field",
+      "what": "Les arrêts de couleur d’un dégradé sur une seule piste.",
+      "stop": "Arrêt"
+    },
     "field-label": {
       "name": "field-label",
       "what": "Nomme un champ. Lu à voix haute par les lecteurs d'écran."

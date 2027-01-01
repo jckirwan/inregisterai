@@ -78,7 +78,7 @@ const wheel = { now: ring?.getAttribute('aria-valuenow') };
 
 const gradient = made('ir-gradient-field', { label: 'G', stoplabel: 'Stop' });
 let words = '';
-for (const type of ['ir-change', 'change']) gradient.addEventListener(type, event => (words = (event as CustomEvent<{ value: string }>).detail?.value ?? words));
+for (const type of ['change', 'pick']) gradient.addEventListener(type, event => (words = (event as CustomEvent<{ value: string }>).detail?.value ?? words));
 await tick();
 const thumbs = (): Element[] => [...gradient.querySelectorAll('[role="slider"]')];
 const started = [thumbs().length, words];

@@ -139,7 +139,7 @@ describe('saved HTML (0170)', () => {
     // The rules and the check must agree on what takes an element out of its place.
     expect(rules.placementPattern).toBe(PLACEMENT.source);
     // Few elements are ever put over the page, and each only in the sets it was written in.
-    expect([...new Set(parts.filter(([, , part]) => part.placements?.some(one => /(?:^| )ir:fixed(?: |$)/.test(one))).map(([atom]) => atom))]).toEqual(['ir-bar', 'ir-overlay', 'ir-stack']);
+    expect([...new Set(parts.filter(([, , part]) => part.placements?.some(one => /(?:^| )ir:fixed(?: |$)/.test(one))).map(([atom]) => atom))]).toEqual(['ir-stack']);
     for (const [atom, name] of [['ir-bar', 'fixed'], ['ir-overlay', 'modal']] as const) expect(Object.values(rules.atoms[atom] ?? {}).filter(part => Object.hasOwn(part.attributes, name))).toEqual([]);
     expect(rules.addresses.schemes).toEqual(['https', 'http', 'mailto', 'tel']);
   });

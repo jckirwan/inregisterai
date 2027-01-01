@@ -63,6 +63,7 @@
         "file-preview": { "name": "string", "what": "string" },
         "colour-field": { "name": "string", "what": "string" },
         "colour-area": { "name": "string", "what": "string", "hue": "string" },
+        "gradient-field": { "name": "string", "what": "string", "stop": "string" },
         "field-label": { "name": "string", "what": "string" },
         "field-hint": { "name": "string", "what": "string" },
         "field-error": { "name": "string", "what": "string" },
@@ -1785,6 +1786,20 @@
                                           "value": "\\#336699",
                                           "shape": "strip",
                                           "label": "@content.atoms.colour-area.hue"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                },
+                                {
+                                  "atom-example": {
+                                    "name": "@content.atoms.gradient-field.name",
+                                    "what": "@content.atoms.gradient-field.what",
+                                    "children": [
+                                      {
+                                        "gradient-field": {
+                                          "label": "@content.atoms.gradient-field.name",
+                                          "stoplabel": "@content.atoms.gradient-field.stop"
                                         }
                                       }
                                     ]

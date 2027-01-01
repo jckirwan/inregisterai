@@ -20,6 +20,7 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page, WebSocketRoute } from 'playwright';
 import { CHALLENGE_PATH, MITIGATED_HEADER, isChallenge, judgePage } from './challenge.ts';
+import { isWatcherNoise } from './noise.ts';
 import type { Seen } from './challenge.ts';
 
 /** How long the main content may stay empty, such as while the next page loads, before it counts as blank. */
@@ -168,7 +169,7 @@ async function openPage(browser: Browser, options: SiteOptions, label: string): 
   });
   page.on('requestfailed', request => watch.seen.push({ kind: 'request-failed', text: `${where()}: ${request.url()} failed: ${request.failure()?.errorText ?? 'no reason given'}`, url: request.url() }));
   page.on('console', message => {
-    if (message.type() === 'error') watch.seen.push({ kind: 'console-error', text: `${where()}: console error: ${message.text()}`, message: message.text() });
+    if (message.type() === 'error' && !isWatcherNoise(message.text(), options.poke === true)) watch.seen.push({ kind: 'console-error', text: `${where()}: console error: ${message.text()}`, message: message.text() });
   });
   await page.addInitScript(blankWatch, BLANK_FOR);
   const hear = (text: string): void => {

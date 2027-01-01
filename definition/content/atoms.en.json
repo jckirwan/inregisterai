@@ -166,6 +166,11 @@
       "what": "One way of picking part of a colour.",
       "hue": "Hue"
     },
+    "gradient-field": {
+      "name": "gradient-field",
+      "what": "The colour stops of a gradient on one track.",
+      "stop": "Stop"
+    },
     "field-label": {
       "name": "field-label",
       "what": "Names a field. Read aloud by screen readers."

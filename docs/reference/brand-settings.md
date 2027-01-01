@@ -464,7 +464,7 @@ A brand may leave these out. It is then given the default, so every brand still 
 | `--wash-scrim-light-color` | colour | `#FFFFFF` | The colour of the light scrim, a stack with scrim light. Solid. The default is white. | `#FFFFFF` | `#FFFFFF` | `#FFFFFF` |
 | `--wash-scrim-light-strength` | share, 0% to 100% | `80%` | How much of --wash-scrim-light-color the light scrim lays over what is behind it, from 0% to 100%. The check measures its words over a pure white and a pure black picture, so too little is refused. The default is 80%. | `80%` | `80%` | `80%` |
 | `--wash-scrim-light` | colour | `color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)` | The fill of the light scrim. Leave it as it is: it is made from --wash-scrim-light-color and --wash-scrim-light-strength. | `color-mix(in srgb, #FFFFFF 80%, transparent)` | `color-mix(in srgb, #FFFFFF 80%, transparent)` | `color-mix(in srgb, #FFFFFF 80%, transparent)` |
-| `--wash-scrim-light-text` | colour | `#111111` | The words on the light scrim. Solid. At least 4.5 over any picture. The default is near black. | `#111111` | `#111111` | `#111111` |
+| `--wash-scrim-light-text` | colour | `#000000` | The words on the light scrim. Solid. At least 4.5 over any picture. The default is black. | `#000000` | `#000000` | `#000000` |
 | `--wash-scrim-text` | colour | `#ffffff` | The words on the scrim, and every other colour a stack filled with it draws with. Solid. At least 4.5 over any picture. The default is white. | `#ffffff` | `#ffffff` | `#ffffff` |
 | `--edge-none` | colour | `transparent` | The edge colour for the none step of the edge scale. No edge. | `transparent` | `transparent` | `transparent` |
 | `--edge-faint` | colour | `var(--color-line)` | The edge colour for the faint step of the edge scale. The brand's line colour. | `#C5CEE6` | `#000000` | `#635F3A` |
@@ -982,7 +982,7 @@ A floor is a pair that must stay readable. The check refuses a brand that goes u
 | `--wash-scrim-text` | `--wash-scrim` | 4.5 | text | Words over a picture must be readable whatever the picture is. | not measurable | not measurable | not measurable |
 | `--wash-scrim-text` | `--wash-scrim-color` | 4.5 | text | A field, a menu or a button inside a scrim draws these words on the scrim's colour. | 21.00 | 21.00 | 21.00 |
 | `--wash-scrim-light-text` | `--wash-scrim-light` | 4.5 | text | Words on the light scrim must be readable whatever is behind it. | not measurable | not measurable | not measurable |
-| `--wash-scrim-light-text` | `--wash-scrim-light-color` | 4.5 | text | Words on the light scrim must be readable whatever is behind it. | 18.88 | 18.88 | 18.88 |
+| `--wash-scrim-light-text` | `--wash-scrim-light-color` | 4.5 | text | Words on the light scrim must be readable whatever is behind it. | 21.00 | 21.00 | 21.00 |
 | `--edge-strong` | `--color-surface` | 3 | non-text | The strong edge is drawn as a shape (a switch's off track), so it must be visible on the page. | 17.22 | 16.57 | 13.46 |
 | `--tab-selected-text` | `--tab-selected-surface` | 4.5 | text | The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill. | not measurable | not measurable | not measurable |
 | `--tab-selected-text` | `--tab-selected-surface` | 4.5 | text | The chosen tab's words must be readable on what is behind them: the page, the highlight of a pill or a track, or its own fill. | not measurable | not measurable | not measurable |

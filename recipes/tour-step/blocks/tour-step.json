@@ -28,7 +28,7 @@
         "handle": "note",
         "when": "@props.open",
         "behaviours": [
-          { "dialog-role": { "by": "@handle.title" } },
+          { "dialog-role": { "title": "@handle.title" } },
           {
             "anchor-position": {
               "anchor": "@handle.target",

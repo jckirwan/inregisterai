@@ -1460,8 +1460,8 @@
     "kind": "colour"
   },
   "--wash-scrim-light-text": {
-    "purpose": "The words on the light scrim. Solid. At least 4.5 over any picture. The default is near black.",
-    "default": "#111111",
+    "purpose": "The words on the light scrim. Solid. At least 4.5 over any picture. The default is black.",
+    "default": "#000000",
     "kind": "colour"
   },
   "--wash-scrim-text": {

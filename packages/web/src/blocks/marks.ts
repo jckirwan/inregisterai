@@ -4,7 +4,7 @@
  */
 
 /** The styles that decide where each letter of a text box lands. */
-const LAID = ['box-sizing', 'width', 'padding-top', 'padding-right', 'padding-bottom', 'padding-left', 'border-top-width', 'border-right-width', 'border-bottom-width', 'border-left-width', 'border-style', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'word-spacing', 'line-height', 'text-transform', 'text-indent', 'text-align', 'direction'] as const;
+const LAID = ['box-sizing', 'width', 'padding-block-start', 'padding-block-end', 'padding-inline-start', 'padding-inline-end', 'border-block-start-width', 'border-block-end-width', 'border-inline-start-width', 'border-inline-end-width', 'border-style', 'font-family', 'font-size', 'font-weight', 'font-style', 'letter-spacing', 'word-spacing', 'line-height', 'text-transform', 'text-indent', 'text-align', 'direction'] as const;
 
 /** Where the caret before `at` is on the screen: its left edge, its top and the height of its line. */
 export function caretPoint(field: HTMLInputElement | HTMLTextAreaElement, at: number): { left: number; top: number; height: number } {

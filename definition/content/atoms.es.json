@@ -166,6 +166,11 @@
       "what": "Una forma de elegir parte de un color.",
       "hue": "Tono"
     },
+    "gradient-field": {
+      "name": "gradient-field",
+      "what": "Las paradas de color de un degradado en una sola pista.",
+      "stop": "Parada"
+    },
     "field-label": {
       "name": "field-label",
       "what": "Da nombre a un campo. Los lectores de pantalla lo leen en voz alta."
