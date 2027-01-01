@@ -217,11 +217,11 @@ describe('the release stylesheet', () => {
     expect(outside.map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type))).toEqual(['@layer inregister']);
     const layer = outside[0] as postcss.AtRule;
     // Inside it: the release mark on the scope (0051), the first layer (what was important already), the rule for a page with
-    // a sticky bar, and the scope.
+    // a sticky bar. A class of the product's own needs no rule for the scopes round it (0219).
     const names = (layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type));
     expect(names.slice(0, 2)).toEqual([':where([data-ir-atom]),:where([data-ir-page])', '@layer first']);
     expect(names).toContain("html[style*='--ir-bar-']");
-    expect(names).toContain(':where([data-ir-page])');
+    expect(names).toContain('html[data-ir-fixed-top] body:before');
     expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);
