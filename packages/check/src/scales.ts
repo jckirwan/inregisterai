@@ -5,8 +5,8 @@ import { leastFor } from './contrast.ts';
 import type { Bind, CompositionNode, Definition, Scale, Schema } from '@inregister/definition';
 import { error, quoteList, warning, problemList } from './problem.ts';
 import type { Problem } from './problem.ts';
-import { allCards, quietShape, walkCard } from './walk.ts';
-import type { Card, Scope } from './walk.ts';
+import { allCards, once, quietShape, usesByBlock, walkCard } from './walk.ts';
+import type { Card, Scope, Use } from './walk.ts';
 
 /**
  * Scales: the named steps a per-use look may take (0024).
@@ -700,12 +700,13 @@ function checkFixedBars(definition: Definition): Problem[] {
 /** IR188: a `bare` bar (0122) draws nothing behind what it holds, so all of it must draw a fill of its own, readable over any page. */
 function checkBareBars(definition: Definition): Problem[] {
   const out = problemList();
+  const read: Read = { definition, known: new Map() };
   for (const card of allCards(definition)) {
     walkCard(definition, card, visit => {
       const { props, slots } = visit.node;
       if (visit.node.use !== 'bar' || props?.['bare'] === undefined || props['bare'] === false) return;
       for (const held of slots?.['body'] ?? []) {
-        const bad = unfilled(definition, card, held, [card.name]);
+        const bad = unfilled(read, card, held, [card.name]);
         if (bad === undefined) continue;
         out.push(error('IR188', `"${card.name}" has a bar with nothing behind it that holds ${bad.use === undefined ? 'something else' : `"${bad.use}"`} with no fill of its own. What scrolls under it would show through its words.`, visit.where, 'Give a button there "emphasis": "primary" and no "wash", put the words on a "card", or take "bare" off the bar.'));
       }
@@ -717,26 +718,27 @@ function checkBareBars(definition: Definition): Problem[] {
 /**
  * The first thing `node` draws that has no fill of its own, or nothing. A filled button and a card bring their own. A row or a
  * stack draws none and no words, so what they hold is asked. A composition is asked for what it draws, with what the use set on
- * its parts, and an outlet for what each use of its card puts there.
+ * its parts, and an outlet for what each use of its card puts there. Each of those two is read once (`once`).
  */
-function unfilled(definition: Definition, card: Card, node: CompositionNode, inside: readonly string[], reach?: CompositionNode['reach']): CompositionNode | undefined {
+function unfilled(read: Read, card: Card, node: CompositionNode, inside: readonly string[], reach?: CompositionNode['reach']): CompositionNode | undefined {
+  const { definition } = read;
   const props = { ...node.props, ...(node.handle === undefined ? {} : reach?.[node.handle]) } as Readonly<Record<string, unknown>>;
   const first = (all: readonly CompositionNode[], of: Card, seen: readonly string[], set?: CompositionNode['reach']): CompositionNode | undefined => {
     for (const one of all) {
-      const bad = unfilled(definition, of, one, seen, set);
+      const bad = unfilled(read, of, one, seen, set);
       if (bad !== undefined) return bad;
     }
     return undefined;
   };
   if (node.outlet !== undefined) {
     const name = node.outlet;
-    let bad: CompositionNode | undefined;
-    for (const user of allCards(definition)) {
-      walkCard(definition, user, visit => {
-        if (visit.node.use === card.name && bad === undefined && !inside.includes(user.name)) bad = first(visit.node.slots?.[name] ?? [], user, [...inside, user.name]);
-      });
-    }
-    return bad;
+    return once(read.known, node, () => {
+      for (const use of (read.uses ??= usesByBlock(definition)).get(card.name) ?? []) {
+        const bad = inside.includes(use.card.name) ? undefined : first(use.node.slots?.[name] ?? [], use.card, [...inside, use.card.name]);
+        if (bad !== undefined) return bad;
+      }
+      return undefined;
+    });
   }
   // The fill must be written, since a button that shows only its icon has none unless it is asked for.
   if (node.use === 'button') return props['emphasis'] === 'primary' && props['wash'] === undefined ? undefined : node;
@@ -744,7 +746,15 @@ function unfilled(definition: Definition, card: Card, node: CompositionNode, ins
   if ((node.use === 'row' || node.use === 'stack') && props['look'] === undefined) return first(node.slots?.['body'] ?? node.slots?.['children'] ?? [], card, inside, reach);
   const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
   if (used === undefined || used.kind !== 'composition' || inside.includes(used.name)) return node;
-  return first(used.composition ?? [], used, [...inside, used.name], node.reach);
+  // With nothing reached into it, a composition draws the same wherever it is placed.
+  return once(read.known, node.reach === undefined ? used : node, () => first(used.composition ?? [], used, [...inside, used.name], node.reach));
+}
+
+/** What the walk for IR188 keeps between bars. */
+interface Read {
+  readonly definition: Definition;
+  readonly known: Map<object, CompositionNode | undefined>;
+  uses?: ReadonlyMap<string, readonly Use[]>;
 }
 
 /** Raised by structure.ts: what a page gives a setting that takes a step. */

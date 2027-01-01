@@ -11,7 +11,7 @@ WCAG 1.4.1 asks for more than colour where colour is what tells a link from the 
 ## Decision
 
 - A link may set `underline` to `hover` or `none` at any weight and in any tone a brand holds readable. A person finds it by its place, by the pointer over it and by the focus ring.
-- **IR197** refuses such a link, unless bold or heavy, where it stands among words on one line: a row or inline list that also holds a `text`, `highlight`, `inline-code`, `key` or `quote`. The check reads through rows, compositions and their slots. A stack or a card starts lines of its own.
+- **IR197** refuses such a link, unless bold or heavy, where it stands among words on one line: a row, an inline list, or columns with an `auto` or `grow` block, that also holds a `text`, `highlight`, `inline-code`, `key` or `quote`. The check reads through rows, compositions and their slots, into a heading's `link` slot and into a stack that holds one item. A stack of more, or a card, starts lines of its own. A row that is down at every size is read as a stack.
 - The check's rule replaces the two card rules that did this per use. The link atoms draw what they are asked.
 - A link still has its line by default, so nothing looks different until a use asks.
 

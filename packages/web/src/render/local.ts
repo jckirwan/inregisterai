@@ -103,16 +103,20 @@ export function isOverlay(card: Card | undefined): boolean {
  * composition of the same kind. Placed with a handle, the composition is that overlay to the page: the page opens it by the
  * composition's handle.
  */
-export function rootOverlay(card: Card | undefined, entries: WebDefinition['entries'], seen: ReadonlySet<Card> = new Set()): CompositionNode | undefined {
-  if (card === undefined || seen.has(card)) return undefined;
+export function rootOverlay(card: Card | undefined, entries: WebDefinition['entries'], known: Map<Card, CompositionNode | undefined> = new Map()): CompositionNode | undefined {
+  if (card === undefined) return undefined;
+  // Each card is read once, however often it is placed below. A circle finds the answer not there yet.
+  if (known.has(card)) return known.get(card);
+  known.set(card, undefined);
   const roots = (card.composition ?? []).filter((node: CompositionNode) => {
     const used = node.use === undefined ? undefined : ownValue(entries, node.use);
     if (isOverlay(used)) return true;
-    return used?.kind === 'composition' && rootOverlay(used, entries, new Set([...seen, card])) !== undefined;
+    return used?.kind === 'composition' && rootOverlay(used, entries, known) !== undefined;
   });
   const only = roots.length === 1 ? roots[0] : undefined;
-  if (only?.use === undefined) return undefined;
-  return isOverlay(ownValue(entries, only.use)) && typeof only.handle !== 'string' ? undefined : only;
+  if (only?.use === undefined || (isOverlay(ownValue(entries, only.use)) && typeof only.handle !== 'string')) return undefined;
+  known.set(card, only);
+  return only;
 }
 
 /** The id an overlay node is on the stack by, or nothing when the node is not an overlay with a handle. */

@@ -69,7 +69,7 @@ export const HOLDS: Readonly<Record<ShippedHelper, { readonly how: 'none' | 'val
   ordered: { how: 'value' },
   'page-range': { how: 'none' },
   'page-step': { how: 'none' },
-  // At most seven links at once, each starting with `to`.
+  // At most seven links at once, each starting with `to`. The part `all` writes up to 500 (`timesOf`).
   'page-window': { how: 'all', of: ['to'], times: 7 },
   'picture-file': { how: 'none' },
   'place-of': { how: 'none' },
@@ -164,6 +164,12 @@ class Over extends Error {
   }
 }
 
+/** How often an operation may repeat what it is handed. A `part` from a value may be `all`. */
+function timesOf(name: string, args: Readonly<Record<string, unknown>> | undefined, times: number | undefined): number | undefined {
+  const part = args?.['part'];
+  return name === 'page-window' && (part === 'all' || isStepBind(part)) ? 500 : times;
+}
+
 /** Every arg at once: a bare `@args`. */
 const ALL_ARGS = 'args.*';
 const stepsOf = (card: Card | undefined): [string, unknown][] => (typeof card?.steps === 'object' && card.steps !== null ? Object.entries(card.steps) : []);
@@ -198,7 +204,7 @@ function holdings(value: unknown, read: (path: string) => Held, limits: { readon
     if (operation !== undefined) {
       written += 1;
       const parts = (operation.of ?? []).map(name => (name === 'value' ? base : (args.get(name) ?? NOTHING)));
-      held = operation.how === 'none' ? NOTHING : operation.how === 'value' ? base : operation.how === 'either' ? either(parts) : together(parts, operation.times);
+      held = operation.how === 'none' ? NOTHING : operation.how === 'value' ? base : operation.how === 'either' ? either(parts) : together(parts, timesOf(one.via, one.args, operation.times));
     } else {
       const within = inner(one.via);
       if (within.problem !== undefined) throw new Over(within.problem);

@@ -19,6 +19,9 @@ describe('IR197: a link with no line stands alone (0272)', () => {
     ['beside words, bold', row(words, link({ underline: 'none', weight: 'bold' }))],
     ['beside words, with its line', row(words, link({}))],
     ['drawn as a button beside words', row(words, link({ look: 'button' }))],
+    ['under words in a row that is down at every size', node('row', { direction: 'down' }, { slots: { items: [words, link({ underline: 'none' })] } })],
+    ['under words in a stack beside nothing', row(stack(words, link({ underline: 'none' })))],
+    ['in columns of twelfths beside words', node('columns', { spans: '8 4' }, { slots: { items: [words, link({ underline: 'none' })] } })],
   ])('passes %s', (_, one) => {
     expect(codes(checkPage([one]))).toEqual([]);
   });
@@ -26,6 +29,10 @@ describe('IR197: a link with no line stands alone (0272)', () => {
   test.each([
     ['beside words in a row', row(words, link({ underline: 'none' }))],
     ['in a row inside that row', row(words, row(link({ underline: 'hover' })))],
+    ['in a stack of one beside words', row(words, stack(link({ underline: 'none' })))],
+    ['as a heading’s link beside words', row(words, heading({}, { slots: { link: [link({ underline: 'none' })] } }))],
+    ['in a row that is along from a wider screen', node('row', { direction: 'down md:along' }, { slots: { items: [words, link({ underline: 'none' })] } })],
+    ['beside words in columns as wide as what they hold', node('columns', { spans: 'auto auto' }, { slots: { items: [words, link({ underline: 'none' })] } })],
   ])('refuses one %s', (_, one) => {
     expect(codes(checkPage([one]))).toEqual(['IR197']);
   });

@@ -11,8 +11,10 @@ import type { Card } from './walk.ts';
  *
  * A link that stands alone, such as a card's title, a link of a navigation or one of a list of links, is found by its place, the
  * pointer and the focus ring, so it may drop its line at any weight and in any tone. In running words it may not, unless it is
- * bold or heavy. The words of a line are read through what is on it: a row or an inline list, the compositions placed there and
- * what fills their slots. A stack, a card or any other block starts lines of its own, so nothing in it is beside what is outside.
+ * bold or heavy. A line is a row, an inline list, or columns with an "auto" or "grow" block. Its words are read through what is
+ * on it: the compositions placed there, what fills their slots, a heading's link, and a stack that holds one item. A stack of
+ * more, a card or any other block starts lines of its own, so nothing in it is beside what is outside. A row that is down at
+ * every size is a stack.
  */
 
 /** The atoms whose words are part of a sentence when a link stands beside them. */
@@ -66,7 +68,24 @@ function mayBeBare(settings: Settings, scope: Scope): boolean {
   return weight === 'unknown' || !weight.every(one => HEAVY.includes(String(one)));
 }
 
-const isLine = (node: CompositionNode): boolean => node.use === 'row' || (node.use === 'list' && node.props?.['kind'] === 'inline');
+/** Whether some answer a setting may be drawn as is words that pass `test`. */
+const may = (value: unknown, scope: Scope, test: RegExp): boolean => {
+  const answers = possible(value, scope);
+  return answers !== 'unknown' && answers.some(one => typeof one === 'string' && test.test(one));
+};
+
+/** A `direction` that is down from the smallest screen up, whatever the values round it. */
+function downAlways(value: unknown, scope: Scope): boolean {
+  const answers = possible(value, scope);
+  return answers !== 'unknown' && answers.every(one => typeof one === 'string' && /^\s*down(\s+\S+:down)*\s*$/.test(one));
+}
+
+function isLine(name: string, settings: Settings, scope: Scope): boolean {
+  if (name === 'row') return !downAlways(settings['direction'], scope);
+  if (name === 'list') return settings['kind'] === 'inline';
+  // Columns with a block as wide as its words are wrapping lines (0228).
+  return name === 'columns' && may(settings['spans'], scope, /auto|grow/);
+}
 
 export function checkLinkWords(definition: Definition): Problem[] {
   // Nothing drops a line anywhere: nothing to read.
@@ -74,6 +93,17 @@ export function checkLinkWords(definition: Definition): Problem[] {
   if (!JSON.stringify([placed, definition.variants]).includes('"underline"')) return [];
   let work = 0;
   const found = new Map<string, Bare>();
+
+  /** Whether these draw one item at most: nothing repeated, read through compositions and what fills their slots. */
+  const alone = (nodes: readonly CompositionNode[], scope: Scope): boolean => {
+    const [node, ...more] = nodes;
+    if (node === undefined) return true;
+    if (more.length > 0 || node.each !== undefined) return false;
+    if (node.outlet !== undefined) return scope.outer === undefined || alone(scope.slots[node.outlet] ?? [], scope.outer);
+    const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+    if (used === undefined || used.kind === 'coded' || scope.open.has(used.name)) return true;
+    return alone(used.composition ?? [], { props: undefined, reach: {}, slots: node.slots ?? {}, outer: scope, card: used, open: new Set([...scope.open, used.name]) });
+  };
 
   /** Reads one part. `line` is the line it stands on, when it is on one. */
   const read = (node: CompositionNode, where: string, scope: Scope, line: Line | undefined): void => {
@@ -91,7 +121,7 @@ export function checkLinkWords(definition: Definition): Problem[] {
     const own: Settings = { ...node.props, ...reached };
     const settings: Settings = { ...variantSettings(definition, name, own['variant']), ...own };
     if (line !== undefined && WORDS.includes(name) && settings['unseen'] !== true) line.words = true;
-    const linkish = name === 'link' || (name === 'outside-link' && settings['look'] !== 'button') || (name === 'heading' && (settings['to'] !== undefined || settings['href'] !== undefined));
+    const linkish = name === 'link' || (name === 'outside-link' && settings['look'] !== 'button');
     if (line !== undefined && linkish && mayBeBare(settings, scope)) line.bare.push({ card: scope.card, where, block: name });
 
     const used = ownValue(definition.entries, name);
@@ -108,9 +138,15 @@ export function checkLinkWords(definition: Definition): Problem[] {
       (used.composition ?? []).forEach((child, index) => read(child, `composition[${index}]`, inner, line));
       return;
     }
-    const starts = isLine(node);
-    const on = starts ? (line ?? { words: false, bare: [] }) : name === 'list' ? line : undefined;
-    for (const [slot, children] of childLists(node)) children.forEach((child, index) => read(child, `${where}.${slot}[${index}]`, scope, on));
+    const starts = isLine(name, settings, scope);
+    // A list stays on the line it is on, and so does a stack (or a row that is down) that holds one item.
+    const stays = name === 'list' || ((name === 'stack' || name === 'row') && alone(childLists(node).flatMap(([, children]) => children), scope));
+    const on = starts ? (line ?? { words: false, bare: [] }) : stays ? line : undefined;
+    for (const [slot, children] of childLists(node)) {
+      // A heading's link is where the heading is.
+      const there = name === 'heading' && slot === 'link' ? line : on;
+      children.forEach((child, index) => read(child, `${where}.${slot}[${index}]`, scope, there));
+    }
     if (starts && line === undefined && on?.words === true) for (const one of on.bare) found.set(`${one.card.name} ${one.where}`, one);
   };
 
