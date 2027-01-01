@@ -87,8 +87,8 @@
       "description": "Whether a line stands under the words: always (line, the default), only under a pointer and the keyboard (hover), or never (none). Hover and none need a bold or heavy weight, so the link is still marked by more than colour (WCAG 1.4.1)."
     },
     "currentmark?": {
-      "enum": ["bar", "line", "fill"],
-      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
+      "enum": ["bar", "line", "fill", "solid"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words; solid, the action colour filled behind the words. Each takes the colours of a navigation's current item."
     }
   },
   "together": [

@@ -12,7 +12,7 @@ import { markOpens, newWindowIcon, newWindowWords, opensNew } from './opens.ts';
 
 const REACHES = ['tap', 'words'] as const;
 const UNDERLINES = ['line', 'hover', 'none'] as const;
-const CURRENT_MARKS = ['bar', 'line', 'fill'] as const;
+const CURRENT_MARKS = ['bar', 'line', 'fill', 'solid'] as const;
 
 /**
  * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `badgetone`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.

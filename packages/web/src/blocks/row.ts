@@ -51,7 +51,7 @@ const ITEMS_VALUES: Readonly<Record<(typeof ALIGNS)[number], string>> = { start:
 /** Chrome reads an `align` attribute on any element as the old one of HTML, which lines up the words inside too. The row's is only for its items. */
 const WORDS_AS_THEY_ARE = 'ir:[text-align:inherit]';
 
-const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar', 'joined', 'field'] as const;
+const LOOKS = ['none', 'brand', 'segments', 'tabs', 'pills', 'track', 'cards', 'outline', 'bar', 'joined', 'field', 'steps'] as const;
 
 /** The looks that draw a set of tabs. */
 const TABBED: readonly string[] = ['tabs', 'pills', 'track', 'cards', 'outline'];
@@ -82,6 +82,7 @@ const LOOK_CLASSES: Readonly<Record<(typeof LOOKS)[number], string>> = {
   field: 'ir:ir-frame-field ir:min-h-ir-field ir:rounded-ir-control ir:bg-ir-field-surface',
   bar: BAR,
   joined: '',
+  steps: '',
 };
 
 /**
@@ -276,6 +277,11 @@ export class IrRow extends IrBlock {
       this.paint(
         `ir:flex ir:min-w-0 ir:max-w-full ${TAB} ${TAB_LOOKS[look as keyof typeof TAB_LOOKS]} ${this.flag('upright') ? 'ir:ir-tabs-upright!' : ''} ${this.flag('equal') ? 'ir:ir-equal!' : ''} ${OVERFLOW_CLASSES[this.choice('overflow', OVERFLOWS, 'wrap')]} ${numbered ? 'ir:ir-tabs-numbered' : ''} ${barred} ${gap === '' ? 'ir:gap-ir-1' : gap} ${each} ${this.space(numbered ? ['tabpadding', 'numbergap', 'numbertone'] : ['tabpadding'])}`,
       );
+      return;
+    }
+    // Tabs drawn as steps (0258): a ring over each one's words and a line to the next. The list's steps look draws them too.
+    if (look === 'steps') {
+      this.paint('ir:flex ir:w-full ir:max-w-full ir:min-w-0 ir:flex-wrap ir:gap-ir-2 ir:font-ir-body ir:text-ir-ink ir:ir-steps ir:ir-steps-below ir:ir-steps-equal');
       return;
     }
     // Joined parts share their edges: one line, no room between, and square corners where two meet (0208).

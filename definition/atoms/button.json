@@ -2,7 +2,7 @@
   "name": "button",
   "level": "atom",
   "kind": "coded",
-  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image or a colour-area chip in its picture slot the picture is the whole button, named by its label.",
+  "purpose": "Starts an action when pressed. A search button with a key hint is a card with maxwidth holding a row of an icon, this button with cover, and a key, the card in a row with grow first when it is in a bar. A grey second button, or one filled in any colour but the action colour, is emphasis secondary with the brand's --button-secondary-surface, whose edge must be seen at 3 to 1, or emphasis quiet with --button-quiet-surface, which has no edge. A bell with a number is icon with iconframe, badgecount and badgelabel: the count sits over the corner of the icon. With an image or a colour-area chip or an avatar in its picture slot the picture is the whole button, named by its label, such as the last circle of a group of avatars that opens the rest.",
   "aliases": [
     "btn",
     "large-button",
@@ -123,6 +123,10 @@
       "type": "boolean",
       "description": "Gives a text button the room round its words that the brand's buttons have, so a button drawn as a link lines up with the buttons beside it. Only for the text emphasis."
     },
+    "inheritink?": {
+      "type": "boolean",
+      "description": "Gives a text button, or its icon alone, the colour of the words round it in place of the brand's own, such as on a filled bar or an area washed in a colour. It has no box; under a pointer its words are underlined, and an icon alone is edged. Only for the text emphasis."
+    },
     "badgecount?": {
       "type": "number",
       "description": "A count shown in a badge after the words, such as how many columns are hidden. Give badgelabel with it: the button is heard as its words, the count and those words, such as \"Columns, 2 hidden\". With 0 nothing is shown. With iconframe it sits over the corner of the icon and covers a quarter of it at most. It looks as a badge does; badgetone gives the count alone a step of the washes, such as danger for a red count, so a status badge keeps the brand's look."
@@ -177,8 +181,8 @@
       "description": "Says this button is the current or chosen one, to a screen reader too (aria-current), and marks it with currentmark, a bar unless told."
     },
     "currentmark?": {
-      "enum": ["bar", "line", "fill"],
-      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words. Each takes the colours of a navigation's current item."
+      "enum": ["bar", "line", "fill", "solid"],
+      "description": "How the current one (aria-current) is marked: bar, a bar down its start edge; line, a line under it; fill, a fill and heavier words; solid, the action colour filled behind the words. Each takes the colours of a navigation's current item."
     },
     "fullwidth?": {
       "type": "boolean",
@@ -190,6 +194,14 @@
     }
   },
   "together": [
+    {
+      "if": "inheritink",
+      "needs": { "emphasis": "text" },
+      "why": "Only a button with no box can take the colour round it. A filled button has a fill and words of its own."
+    },
+    { "if": "inheritink", "refuses": "tone", "why": "Both set the colour of the words." },
+    { "if": "inheritink", "refuses": "icontone", "why": "Both set the colour of the icon." },
+    { "if": "inheritink", "refuses": "wash", "why": "A wash is a fill with words of its own." },
     { "if": "resets", "refuses": "submits", "why": "One sends the form and the other empties it." },
     {
       "if": "description",
@@ -284,11 +296,6 @@
     { "if": { "reach": "words" }, "refuses": "tap", "why": "Both set how large the target is." },
     {
       "if": "paddinginline",
-      "needs": { "emphasis": "text" },
-      "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
-    },
-    {
-      "if": "paddingblock",
       "needs": { "emphasis": "text" },
       "why": "Other buttons take their room from the brand. Only a button drawn as words alone has none, so a step gives it some."
     },

@@ -40,6 +40,9 @@ export const BARE_SYMBOL = 'ir:ir-focus ir:ir-motion-colour ir:inline-flex ir:cu
  */
 export const ICON_FRAMES = ['square', 'padded'] as const;
 
+/** A button that takes the colour of the words round it, which only one drawn as words alone can (0258). */
+const inherits = (button: HTMLElement, emphasis: string): string => (emphasis === 'text' && button.hasAttribute('inheritink') && button.getAttribute('inheritink') !== 'false' ? 'ir-inheritink' : '');
+
 /** The ways `move` points: the product's own symbol for moving an item one place, which `reorder` listens for. */
 const MOVES = ['up', 'down'] as const;
 
@@ -82,7 +85,7 @@ const MOVES = ['up', 'down'] as const;
  * `data-ir-opens`, and one a composition uses to open a box, such as a popover's, has the setting `expands`. Either adds a small arrow after its words and sizes it to its words, and the arrow turns over while the box is open.
  */
 export class IrButton extends IrBlock {
-  static readonly observedAttributes = ['chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls'] as const;
+  static readonly observedAttributes = ['chips', 'field', 'iconframe', 'move', 'label', 'spokenlabel', 'description', 'waiting', 'name', 'value', 'resets', 'density', 'emphasis', 'size', 'weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'case', 'icon', 'iconplace', 'iconsize', 'icontone', 'cardhover', 'reach', 'submits', 'disabled', 'reason', 'tap', 'controlsize', 'expands', 'maxwidth', 'iconalone', 'shadow', 'fieldheight', 'arrow', 'arrowicon', 'nowrap', 'align', 'gap', 'paddinginline', 'paddingblock', 'leading', 'dashed', 'padded', 'badgecount', 'badgelabel', 'badgetone', 'done', 'donelabel', 'cover', 'round', 'hint', 'hintlook', 'arrowplace', 'leastwidth', 'look', 'waitingplace', 'current', 'currentmark', 'fullwidth', 'motion', 'controls', 'inheritink'] as const;
 
   /** A list, so it is handed in as one and never written as an attribute. */
   declare chips: unknown;
@@ -141,7 +144,7 @@ export class IrButton extends IrBlock {
   #given(): ChildNode[] {
     const drawn = this.querySelector(':scope > button');
     const from = drawn === null ? [...this.childNodes] : [...drawn.childNodes];
-    return from.filter(node => node instanceof Element && (node.localName === 'ir-image' || node.localName === 'ir-colour-area'));
+    return from.filter(node => node instanceof Element && (node.localName === 'ir-image' || node.localName === 'ir-colour-area' || node.localName === 'ir-avatar'));
   }
   readonly #hold = new Hold(this, () => ({ button: this.#button, beside: this.getAttribute('waitingplace') === 'beside', hide: [this.#words, this.#icon, this.#badge].filter((part): part is HTMLElement => part !== undefined) }));
 
@@ -281,7 +284,7 @@ export class IrButton extends IrBlock {
       button.removeAttribute('aria-current');
       this.#marked = false;
     }
-    const mark = this.choice('currentmark', ['bar', 'line', 'fill', ''] as const, '') || (this.flag('current') ? 'bar' : '');
+    const mark = this.choice('currentmark', ['bar', 'line', 'fill', 'solid', ''] as const, '') || (this.flag('current') ? 'bar' : '');
     if (mark !== '') button.classList.add(`ir-current-${mark}`);
   }
 
@@ -344,13 +347,14 @@ export class IrButton extends IrBlock {
     // A quiet or second button may sit closer to its words than a filled one, as the brand says (`--button-quiet-padding-inline`, `--button-secondary-padding-*`).
     const emphasis = this.scaleStep('emphasis', '');
     const across = emphasis === 'quiet' ? 'ir:px-ir-button-x-quiet' : emphasis === 'secondary' ? 'ir:px-ir-button-x-secondary' : 'ir:px-ir-button-x';
-    const down = emphasis === 'secondary' ? 'ir:py-ir-button-y-secondary' : 'ir:py-ir-button-y';
+    // A step of room above and below takes the place of the brand's, such as for words on two lines. The least height stays.
+    const down = !bare && this.hasAttribute('paddingblock') ? this.looks(['paddingblock']) : emphasis === 'secondary' ? 'ir:py-ir-button-y-secondary' : 'ir:py-ir-button-y';
     // A button drawn as words alone has no room of its own. A step of room at the sides or above and below gives it some.
     const given = this.looks(['paddinginline', 'paddingblock']);
     // With padded, a text button takes the room the brand's buttons have, so only its look is a link's.
     const plain = bare && !this.flag('padded');
     const room = plain && given !== '' && !field ? given : field ? `ir:min-h-ir-field ${across} ${down}` : plain ? `${NAV_ITEM} ${compact || words ? '' : 'ir:min-h-ir-tap ir:py-ir-2'}` : compact ? `ir:px-ir-button-x-compact ${down}` : stepped ? `${across} ${down}` : `ir:min-h-ir-button ${across} ${down}`;
-    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize', 'round'])} ${this.letterCase()}`;
+    const look = `${sized ? this.looks(['size']) : ''} ${this.looks(['weight', 'tone', 'wash', 'outline', 'face', 'tracking', 'shadow', 'leading', 'controlsize', 'round'])} ${this.letterCase()} ${inherits(this, emphasis)}`;
     // `align: start` sets the words at the start of the button, as a row of a list reads, and `gap` is the room between the icon and the words.
     const frame = (sized ? BUTTON_FRAME : BUTTON_LOOK).replace('ir:justify-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:justify-start' : 'ir:justify-center').replace('ir:text-center', this.choice('align', ['center', 'start'] as const, 'center') === 'start' ? 'ir:text-start' : 'ir:text-center').replace('ir:text-ir-size-button', compact ? 'ir:text-(length:--button-size-compact)' : 'ir:text-ir-size-button').replace('ir:gap-ir-2', this.scaleStep('gap', '') === '' ? 'ir:gap-ir-2' : this.looks(['gap']));
     control.className = row ? `${ROW_LOOK} ir:relative ${look}` : `${frame} ir:relative ${bare ? '' : 'ir:min-w-ir-button-min'} ${wide || full || !(opens || bare) ? 'ir:w-full' : ''} ${room} ${this.emphasisClass()}${emphasis === 'secondary' && this.flag('dashed') ? ' ir-edge-dashed' : ''} ${this.flag('nowrap') ? 'ir:whitespace-nowrap' : ''} ${look}`;
@@ -536,7 +540,7 @@ export class IrButton extends IrBlock {
     const button = this.#control();
     button.type = this.flag('submits') ? 'submit' : this.flag('resets') ? 'reset' : 'button';
     const emphasis = this.scaleStep('emphasis', '');
-    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round', 'controlsize', 'paddinginline', 'paddingblock']);
+    const look = this.looks(['weight', 'tone', 'wash', 'outline', 'shadow', 'round', 'controlsize', 'paddinginline', 'paddingblock']) + ` ${inherits(this, emphasis)}`;
     if (frame === 'square') {
       const bare = emphasis === 'text';
       const room = this.scaleStep('controlsize', '') === '' ? 'ir:p-ir-2' : 'ir:p-ir-1';

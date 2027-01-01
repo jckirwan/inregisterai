@@ -13,10 +13,15 @@
       "type": "array",
       "items": {
         "type": "object",
-        "properties": { "key": { "type": "string" }, "label": { "type": "string" } },
+        "properties": {
+          "key": { "type": "string" },
+          "label": { "type": "string" },
+          "disabled": { "type": "boolean" },
+          "done": { "type": "boolean" }
+        },
         "required": ["key", "label"]
       },
-      "description": "The tabs, in order, each with a key and the words on it. The blocks placed in panels with a tab's key are its panel."
+      "description": "The tabs, in order, each with a key and the words on it, and where wanted disabled to switch it off, with the reason text saying why, and done to show the check. The blocks placed in panels with a tab's key are its panel."
     },
     "selected?": {
       "type": "string",
@@ -24,8 +29,8 @@
     },
     "density?": "scale:density",
     "look?": {
-      "enum": ["underline", "pill", "track"],
-      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. In both the chosen tab is also semibold, so it never rests on colour alone. The default is underline."
+      "enum": ["underline", "pill", "track", "cards", "steps"],
+      "description": "How the row of tabs is drawn. Underline sits the tabs on a thin rule and marks the chosen one with a bar in the action colour; a brand that fills its chosen tab keeps this look unfilled with --tab-underline-surface and --tab-underline-text. Pill fills the chosen one with the brand's highlight surface. Track sits all the tabs in one muted rounded track and lifts the chosen one onto the surface. Cards stands each tab as a card on a rule across the whole width, the chosen one edged and open below; a brand edges and fills the others with --tab-frame-line and --tab-frame-surface. Steps draws each tab as a step of a task, its number in a ring over its words and a line to the next, a done one showing the check. In each the chosen tab never rests on colour alone. The default is underline."
     },
     "labels?": {
       "enum": ["plain", "numbered"],
@@ -47,9 +52,18 @@
       "description": "What the row does when the tabs do not fit on one line, as on a phone. Wrap puts them on a second line. Scroll keeps them on one line that scrolls sideways; the chosen tab is always brought into view, and the keys still move between them. The default is wrap."
     },
     "tap?": "scale:tap",
+    "barside?": {
+      "enum": ["start", "end"],
+      "description": "With the underline look, the side of the chosen tab its bar and the rail stand on. Start stands them above a row of tabs, an inverted row."
+    },
     "panelgap?": "scale:space"
   },
   "together": [
+    {
+      "if": "barside",
+      "refuses": { "look": ["pill", "track", "cards", "steps"] },
+      "why": "Only the underline look has a bar and a rail to move."
+    },
     {
       "if": "density",
       "refuses": "tap",
@@ -78,6 +92,16 @@
       "shape": "plain",
       "required": true,
       "purpose": "What a screen reader calls the row of tabs, such as \"Plan details\". Required, because a page can hold more than one set of tabs."
+    },
+    "reason": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why a disabled tab cannot be chosen yet, such as \"Finish the step before it first\"."
+    },
+    "done": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "What a screen reader says after the words of a done tab, such as \"Done\"."
     }
   },
   "slots": ["panels"],
@@ -94,9 +118,20 @@
                 "@props.look": "match",
                 "to": "pill",
                 "then": "pills",
-                "else": { "@props.look": "match", "to": "track", "then": "track", "else": "tabs" }
+                "else": {
+                  "@props.look": "match",
+                  "to": "track",
+                  "then": "track",
+                  "else": {
+                    "@props.look": "match",
+                    "to": "cards",
+                    "then": "cards",
+                    "else": { "@props.look": "match", "to": "steps", "then": "steps", "else": "tabs" }
+                  }
+                }
               },
               "overflow": "@props.overflow",
+              "barside": "@props.barside",
               "numbers": { "@props.labels": "match", "to": "numbered", "then": true, "else": false },
               "gap": "@props.gap",
               "tabpadding": "@props.tabpadding",
@@ -135,7 +170,11 @@
                     "case": "@props.case",
                     "tracking": "@props.tracking",
                     "size": "@props.size",
+                    "disabled": "@tab.disabled",
+                    "done": "@tab.done",
                     "label": "@tab.label",
+                    "donelabel": "@text.done",
+                    "reason": "@text.reason",
                     "each": "@props.tabs as tab",
                     "key": "@tab.key"
                   }

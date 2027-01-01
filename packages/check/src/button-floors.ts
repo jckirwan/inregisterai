@@ -118,7 +118,8 @@ function asked(definition: Definition): { readonly tones: readonly Use[]; readon
       .flatMap(emphasis => ([['tone', 4.5], ['icontone', 3]] as const).flatMap(([setting, min]) => toneSteps(props[setting]).map(tone => ({ emphasis, tone, min, setting }))));
   const hold = (held: Held, block: string, props: Props): void => {
     // A clear wash takes the area's words and draws no fill, so its emphasis is not drawn there.
-    if (block !== 'button' || props['wash'] === 'clear') return;
+    // One that takes the colour of the words round it draws no fill and no colour of its own either (0258).
+    if (block !== 'button' || props['wash'] === 'clear' || props['inheritink'] === true) return;
     for (const emphasis of emphasesOf(props)) held.add(emphasis);
     for (const one of tonesOf(props)) held.add(`${one.emphasis} ${one.tone}`);
   };

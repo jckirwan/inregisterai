@@ -14,7 +14,7 @@ import type { Card } from './walk.ts';
  * IR173 an `icon` is given neither a `name` nor a `tone`, so nothing says which symbol it draws
  * IR225 a `badge` shows one letter and has no `spokenlabel`, so nothing says what the letter means (#368)
  * IR223 an `outside-link` has no `label` and holds no picture with alt text, so nothing names the link (issue 268)
- * IR219 an `outside-link`'s or a `button`'s picture slot holds something other than one `image`, or a link's picture beside `show: icon-only`
+ * IR219 an `outside-link`'s picture slot holds something other than one `image`, a `button`'s other than one `image` or `avatar`, or a link's picture beside `show: icon-only`
  * IR222 a `button` with an `iconframe`, or an `icon-button`, is given neither an `icon` nor a `move`, so nothing says which symbol it shows
  */
 export function checkOneOf(definition: Definition): Problem[] {
@@ -138,8 +138,8 @@ function buttonPicture(card: Card, node: CompositionNode, where: string, out: Pr
   const held = inside(node);
   // A colour chip only shows, so it may be the picture of a button, as the swatch that opens a colour picker is.
   const chip = held[0]?.use === 'colour-area' && held[0].props?.['shape'] === 'chip' && held[0].text?.['badwords'] === undefined;
-  if (held.length === 0 || (held.length === 1 && (held[0]?.use === 'image' || chip))) return;
-  out.push(error('IR219', `A "button" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image", or one "colour-area" chip.`, where, 'Put one "image" in the button, the picture that is the button, or a "colour-area" with "shape": "chip" and no "badwords". Words go in its label.'));
+  if (held.length === 0 || (held.length === 1 && (held[0]?.use === 'image' || held[0]?.use === 'avatar' || chip))) return;
+  out.push(error('IR219', `A "button" in "${card.name}" holds ${held.length === 1 ? `a "${held[0]?.use ?? 'node'}"` : `${held.length} nodes`} in its picture slot, which takes one "image", "avatar" or "colour-area" chip.`, where, 'Put one "image" or "avatar" in the button, the picture that is the button, or a "colour-area" with "shape": "chip" and no "badwords". Words go in its label.'));
 }
 
 function announce(card: Card, node: CompositionNode, where: string, out: Problem[]): void {

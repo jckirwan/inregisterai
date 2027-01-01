@@ -926,7 +926,8 @@ export const HELPERS = {
     spend(8 * base.length);
     // The label is the number itself: the page shows it through a formatter, so a language with its own digits writes them (0067).
     const link = (page: number): { key: string; label: number; page: number; to: string } => ({ key: String(page), label: page, page, to: `${base}${page}` });
-    const sized = args['siblings'] !== undefined || args['boundaries'] !== undefined;
+    // A setting a composition leaves out may arrive as nothing at all, so both count as not given.
+    const sized = (args['siblings'] ?? null) !== null || (args['boundaries'] ?? null) !== null;
     const runs = sized && count > 0 ? pageRunsBy(current, count, beside(args['siblings']), beside(args['boundaries'])) : pageRuns(current, count, asNumber(args['run']) === 4 ? 4 : 5);
     switch (args['part']) {
       case 'first':
