@@ -1491,7 +1491,7 @@ label[data-ir-symbol]:has(> input:focus-visible:not([data-ir-focus-quiet])) {
 }
 
 /* Words inside a switch's track and a symbol on its knob. The track grows to hold the longer word. */
-[data-ir-track] {
+[data-ir-switchtrack] {
   position: relative;
   display: inline-flex;
   flex: none;

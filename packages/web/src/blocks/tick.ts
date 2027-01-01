@@ -316,10 +316,11 @@ export abstract class IrTick extends IrBlock {
       this.#track = undefined;
       return;
     }
-    let track = this.#track ?? input.closest<HTMLElement>('[data-ir-track]') ?? undefined;
+    let track = this.#track ?? input.closest<HTMLElement>('[data-ir-switchtrack]') ?? undefined;
     if (track === undefined) {
       track = document.createElement('span');
-      track.dataset['irTrack'] = '';
+      // Its own name: a slider's strip and a gradient's track are styled by `data-ir-track`.
+      track.dataset['irSwitchtrack'] = '';
       input.before(track);
       track.append(input);
     }
