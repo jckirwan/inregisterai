@@ -1,6 +1,7 @@
 {
   "format.missing": "Not known",
   "format.ordinal": { "one": "{count}st", "two": "{count}nd", "few": "{count}rd", "other": "{count}th" },
+  "format.quarter": "Q{quarter} {year}",
   "constraint.required": "Fill in this field.",
   "constraint.min-length": { "one": "Type at least {length} character.", "other": "Type at least {length} characters." },
   "constraint.max-length": { "one": "Type at most {length} character.", "other": "Type at most {length} characters." },

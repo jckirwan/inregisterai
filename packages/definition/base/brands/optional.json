@@ -2723,6 +2723,14 @@
     "most": "96px",
     "step": "4px"
   },
+  "--day-content-height": {
+    "purpose": "How tall a day of a calendar is where it holds blocks, such as 96px. It grows where what it holds needs more. Left unset, two and a half of the brand's tap sizes.",
+    "default": "initial",
+    "kind": "length",
+    "least": "48px",
+    "most": "240px",
+    "step": "8px"
+  },
   "--day-radius": {
     "purpose": "How round a picked day, a hovered day and today's ring are, such as 999px for a circle. Left unset, it takes the radius of a control.",
     "default": "initial",

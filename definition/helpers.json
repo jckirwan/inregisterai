@@ -2187,6 +2187,29 @@
       { "value": null, "args": { "by": 1 }, "gives": "" }
     ]
   },
+  "time-out": {
+    "purpose": "True when an hour or a time of day is outside the first and the last allowed, so a column of hours or minutes can mark it unavailable. The value is a time such as 09:30, or an hour, as 9 or \"09\". For a column of minutes hand each minute as the value and the chosen hour as hour. An hour alone is outside only when none of its minutes is allowed. With period the hour is of a 12 hour clock. With no hour yet, or no limit, nothing is outside.",
+    "takes": {
+      "min?": { "type": "string", "description": "The first time allowed, such as 09:00." },
+      "max?": { "type": "string", "description": "The last time allowed, such as 17:30." },
+      "period?": {
+        "type": "string",
+        "enum": ["am", "pm"],
+        "description": "Which half of the day an hour of a 12 hour clock is in."
+      },
+      "hour?": { "type": "string", "description": "The chosen hour, when the value is a minute of it." }
+    },
+    "returns": "boolean",
+    "cases": [
+      { "value": "08:59", "args": { "min": "09:00", "max": "17:30" }, "gives": true },
+      { "value": "17:30", "args": { "min": "09:00", "max": "17:30" }, "gives": false },
+      { "value": 45, "args": { "max": "17:30", "hour": "17" }, "gives": true },
+      { "value": "17", "args": { "max": "17:30" }, "gives": false },
+      { "value": "8", "args": { "min": "09:00", "period": "pm" }, "gives": false },
+      { "value": 15, "args": { "min": "09:00", "hour": "" }, "gives": false },
+      { "value": null, "args": {}, "gives": false }
+    ]
+  },
   "date-test": {
     "purpose": "True when a day is before, on or before, the same as, on or after, or after another, such as whether a task is overdue. False when either is not a day. It also compares two times of day, such as 09:00 and 17:30, and two moments. With a time on only one of two, their days are compared.",
     "value": "string",
@@ -2212,7 +2235,7 @@
     ]
   },
   "date-part": {
-    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.",
+    "purpose": "One part of a day, as words: its year, its month such as 2026-12, its month of the year such as 12 or 03, its day of the month, its day of the week from 1 for Monday, or its ISO week number. A month alone, such as 2026-12, has a year and a month. So does a quarter, such as 2026-Q3, which is its first month, and a year, which is its January. Anything else gives nothing. A moment, such as 2026-12-07T09:30, also has its date, its time, its hour, its minute, its second and its quarter. One with a time zone is read in the reader's own.",
     "value": "string",
     "takes": {
       "part": {

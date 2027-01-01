@@ -632,6 +632,13 @@
     vertical-align: middle;
     border-radius: var(--day-radius, var(--radius-control));
   }
+  /* A month whose days hold blocks (0249): each day has its number at the top and the same room, and its blocks under it. */
+  &[data-ir-content] td {
+    block-size: var(--day-content-height, calc(var(--tap-min) * 2.5));
+    padding: var(--space-1);
+    vertical-align: top;
+    overflow-wrap: anywhere;
+  }
   /* A grid asked to fill its room takes all of it, and its cells share it. */
   ir-day-grid[fullwidth] & {
     inline-size: 100%;

@@ -22,13 +22,13 @@
       "description": "The month shown, such as 2026-12. Bind it to a value that the buttons beside the grid change, since the grid has none. Empty, it shows the month of the picked day, or of today."
     },
     "pick?": {
-      "enum": ["one", "range", "several", "week"],
-      "description": "What a person picks: one day, the default, a first and a last day, several separate days, or a whole week in one press."
+      "enum": ["one", "range", "several", "week", "weeks", "weekrange"],
+      "description": "What a person picks: one day, the default, a first and a last day, several separate days, a whole week in one press, several whole weeks (weeks), or a first and a last week (weekrange). With weeks, days holds the first day of each. With weekrange, start and end are the first day of the first week and the last day of the last."
     },
     "days?": {
       "type": "array",
       "items": { "type": "string" },
-      "description": "The days picked with pick: several, such as [\"2026-12-07\", \"2026-12-09\"]."
+      "description": "The days picked with pick: several, such as [\"2026-12-07\", \"2026-12-09\"]. With pick: weeks, a day of each week picked."
     },
     "start?": { "type": "string", "description": "The day picked, or the first day of a range, such as 2026-12-07." },
     "end?": { "type": "string", "description": "The last day of a range, such as 2026-12-14." },
@@ -116,14 +116,53 @@
       "type": "boolean",
       "description": "The grid takes the whole width it is given, and its cells share it."
     },
+    "readypick?": {
+      "type": "string",
+      "description": "A ready pick, such as 2026-12 or, for a range, 2026-12-07/2026-12-13. Each time it is given anew it is picked and shown. Bind it to a value a button such as This month sets, and empty that value on change, so the same button picks again. The page gives only what can be picked."
+    },
+    "unpick?": {
+      "type": "boolean",
+      "description": "A second press on the picked day, week or period takes the pick away, and change is raised with an empty start."
+    },
+    "contentdates?": {
+      "type": "array",
+      "items": { "type": "string" },
+      "description": "The day of each block in the slot content, in the same order, such as [\"2026-12-07\", \"2026-12-09\"]. A day may be named more than once, and holds each of its blocks."
+    },
     "tap?": "scale:tap"
   },
+  "slots": ["content"],
+  "children": "free",
   "together": [
-    { "if": "end", "needs": [{ "pick": "range" }, { "pick": "week" }], "why": "Only a range or a week has a last day." },
+    {
+      "if": "end",
+      "needs": [{ "pick": "range" }, { "pick": "week" }, { "pick": "weekrange" }],
+      "why": "Only a range or a week has a last day."
+    },
     {
       "if": { "pick": "week" },
       "refuses": { "unit": ["month", "quarter", "year", "decade"] },
       "why": "Only days make a week."
+    },
+    {
+      "if": { "pick": "weeks" },
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days make a week."
+    },
+    {
+      "if": { "pick": "weekrange" },
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Only days make a week."
+    },
+    {
+      "if": "unpick",
+      "refuses": { "pick": ["range", "weekrange", "several", "weeks"] },
+      "why": "A range starts again on a press, and several are already let go by one."
+    },
+    {
+      "if": "contentdates",
+      "refuses": { "unit": ["month", "quarter", "year", "decade"] },
+      "why": "Blocks are put in days."
     },
     {
       "if": "outside",
@@ -155,9 +194,17 @@
       "refuses": { "unit": ["month", "quarter", "year", "decade"] },
       "why": "Notes are written in days."
     },
-    { "if": "promptunseen", "needs": { "pick": "range" }, "why": "Only a range has words under it." },
-    { "if": "days", "needs": { "pick": "several" }, "why": "Only several days are a list." },
-    { "if": "start", "refuses": { "pick": "several" }, "why": "Several days are given in days." },
+    {
+      "if": "promptunseen",
+      "needs": [{ "pick": "range" }, { "pick": "weekrange" }],
+      "why": "Only a range has words under it."
+    },
+    {
+      "if": "days",
+      "needs": [{ "pick": "several" }, { "pick": "weeks" }],
+      "why": "Only several days or weeks are a list."
+    },
+    { "if": "start", "refuses": { "pick": ["several", "weeks"] }, "why": "Several days or weeks are given in days." },
     {
       "if": "weeknumbers",
       "needs": "weekheading",
@@ -169,12 +216,27 @@
       "why": "A person must be told that the first press is one end of the range."
     },
     {
+      "if": { "pick": "weekrange" },
+      "needs": "startprompt",
+      "why": "A person must be told that the first press is one end of the range."
+    },
+    {
       "if": { "pick": "range" },
+      "needs": "endprompt",
+      "why": "A person must be told that the first day was taken and the other is wanted."
+    },
+    {
+      "if": { "pick": "weekrange" },
       "needs": "endprompt",
       "why": "A person must be told that the first day was taken and the other is wanted."
     }
   ],
   "text": {
+    "error": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Why what is picked is wrong, such as \"Choose a day after today\". While it has words they are shown under the grid, read out, and the grid is marked invalid. Give none when the pick is right."
+    },
     "firstquarter": {
       "shape": "plain",
       "required": false,

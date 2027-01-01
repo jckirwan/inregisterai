@@ -1,6 +1,7 @@
 {
   "format.missing": "Inconnu",
   "format.ordinal": { "one": "{count}er", "other": "{count}e" },
+  "format.quarter": "T{quarter} {year}",
   "constraint.required": "Remplissez ce champ.",
   "constraint.min-length": { "one": "Saisissez au moins {length} caractère.", "many": "Saisissez au moins {length} caractères.", "other": "Saisissez au moins {length} caractères." },
   "constraint.max-length": { "one": "Saisissez au plus {length} caractère.", "many": "Saisissez au plus {length} caractères.", "other": "Saisissez au plus {length} caractères." },

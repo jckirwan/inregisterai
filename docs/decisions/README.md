@@ -135,10 +135,10 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0133](0133-groups-any-of-and-a-search-over-several-fields.md) | Accepted, #399, built: a list may be grouped by a field, pass any one of its tests, and be searched in several fields. Replaces one line of 0074 | State: derivations |
 | [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) | Accepted, #399: what the State layer still lacked, and the record that builds each part | State: effects and timing, constraints, API, the gateway |
 | [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md) | Accepted, #399, built: two pages may not share a route; the brands' stylesheet goes in parts; the maintainer takes out a brand or a step nothing uses; a clean-up of unused files. Replaces point 4 of 0127 | Components: page registry; State: WebSocket; UI config and brand: both registries |
-| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
 | [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, not built: the registry's gateway could keep its tokens, sealed with the owner's key | State: the gateway |
-| [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
+| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, not built: what a site's own atom may list in `alsoMakes` | Components: atoms, the door |
+| [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
 | [0138](0138-brand-lengths-on-steps.md) | Accepted, #491, built as a warning: a brand's typed length lands on a step | UI config and brand: base UI config |
 | [0139](0139-the-base-of-words-is-the-products.md) | Accepted, #399, built: the product ships its own base of words in English, Spanish and French, and a site's own word wins | Content, language and region: words and languages, messages |
 | [0140](0140-messages-apart-from-constraints.md) | Accepted, #399, as the product does today: messages apart from constraints stay words of the page | Content, language and region: messages |
@@ -216,6 +216,9 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a radio let go, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
 | [0246](0246-items-of-a-schedule-and-a-window-beside-its-opener.md) | Proposed: a schedule's grid holds day numbers and branches, and a window may stand beside what opened it | Components: atoms |
 | [0247](0247-fair-cases-the-check-no-longer-refuses.md) | Proposed: a setting may read JSON text, and a sheet may fill the width and fit its height | Components; the door |
+| [0249](0249-calendars-take-weeks-unpick-ready-picks-and-days-that-hold-blocks.md) | Proposed: a calendar picks weeks, lets a pick go, takes ready picks, says a wrong pick and holds blocks in its days | Components |
+| [0250](0250-a-clock-face-says-when-a-pick-is-done-and-a-column-knows-what-is-outside.md) | Proposed: a clock face says when a pick is done, and a column of times knows what is outside | Components, State |
+| [0251](0251-a-slot-may-be-written-slot-name.md) | Proposed: the shorthand writes `slot name` where a setting has the same name | Components: block registry |
 
 ## Status
 

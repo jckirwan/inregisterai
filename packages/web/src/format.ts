@@ -214,6 +214,16 @@ const KINDS: Readonly<Record<FormatterKind, Code>> = {
   // everywhere. With `to`, both ends are written as the language writes a range.
   date: (value, settings, args, { locale, words }) => {
     const shows = settings.shows ?? 'date';
+    // A quarter and its year, such as "Q3 2026", from 2026-Q3, a month or a day (0249). `Intl` writes no quarter, so the
+    // words are the formatter's own, with its number and year at {quarter} and {year}.
+    if (shows === 'quarter') {
+      const found = typeof value === 'string' ? /^(\d{4})-(?:Q([1-4])|(0[1-9]|1[0-2])(?:-\d{2})?)$/.exec(value) : null;
+      const word = wordOf(words, settings.word);
+      if (found === null || word === undefined) return undefined;
+      const quarter = found[2] === undefined ? Math.ceil(Number(found[3]) / 3) : Number(found[2]);
+      const year = new Intl.DateTimeFormat(locale, { year: 'numeric', calendar: 'gregory', timeZone: 'UTC' }).format(new Date(`${found[1]}-01-01T00:00:00Z`));
+      return word.replace('{quarter}', () => numberFormat(locale).format(quarter)).replace('{year}', () => year);
+    }
     // A time of day alone, such as 15:40, is read for a formatter that shows only the time.
     const alone = shows === 'time' && typeof value === 'string' && /^\d{2}:\d{2}(:\d{2})?$/.test(value);
     const time = timeOf(alone ? `1970-01-01T${value as string}Z` : value);
