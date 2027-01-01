@@ -5029,26 +5029,27 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     pointer-events: none;
     user-select: none;
     mask-image: linear-gradient(90deg, transparent 30%, black 50%, transparent 70%);
-    animation: ir-shimmer 2s linear infinite;
+    animation: ir-sweep 10s linear infinite;
     & > span {
       display: block;
-      animation: ir-shimmer-back 2s linear infinite;
+      animation: ir-shimmer-back 10s linear infinite;
     }
   }
 }
-@keyframes ir-shimmer {
-  from {
-    translate: -100% 0;
-  }
-  to {
-    translate: 100% 0;
-  }
-}
+/* Against `ir-sweep`, so the words stand still while the light goes over them: five in an iteration too. */
 @keyframes ir-shimmer-back {
-  from {
+  0%,
+  20.01%,
+  40.01%,
+  60.01%,
+  80.01% {
     translate: 100% 0;
   }
-  to {
+  20%,
+  40%,
+  60%,
+  80%,
+  100% {
     translate: -100% 0;
   }
 }
