@@ -16,11 +16,18 @@ const used = (html: string, css: string, brand?: string): string => usedStyles(h
 
 describe('the rules a drawn page uses', () => {
   test('a rule goes when it needs a class no element has, and only then', () => {
-    const html = '<p class="a ir:hover:b">x</p>';
+    const html = '<p class="a ir:hover:b" data-x>x</p>';
     expect(used(html, '.a{top:0}.z{top:1px}.a.z{top:2px}.a,.z{top:3px}')).toBe('.a{top:0;}.a{top:3px;}');
     expect(used(html, '.ir\\:hover\\:b:hover{top:0}.ir\\:hover\\:c:hover{top:1px}')).toBe('.ir\\:hover\\:b:hover{top:0;}');
     // What is inside :is(), :not() and :has() may be one of several, so it is never a reason.
     expect(used(html, ':is(.z,.a){top:0}.a:not(.z){top:1px}p:has(.z){top:2px}[data-x="}.z{"]{top:3px}')).toBe(':is(.z,.a){top:0;}.a:not(.z){top:1px;}p:has(.z){top:2px;}[data-x="}.z{"]{top:3px;}');
+  });
+
+  test('a rule goes when it needs an element name or an attribute no element has, and not for what a press puts on', () => {
+    const html = '<div class="a"><ir-card fit="cover">span data-no</ir-card></div>';
+    expect(used(html, 'ir-card{top:0}ir-dial{top:0}.a>span{top:0}html .a{top:1px}[fit=other]{top:2px}[data-no]{top:0}div[open],[aria-selected=true]{top:3px}div:not(ir-dial,[data-no]){top:4px}')).toBe(
+      'ir-card{top:0;}html .a{top:1px;}[fit=other]{top:2px;}div[open],[aria-selected=true]{top:3px;}div:not(ir-dial,[data-no]){top:4px;}',
+    );
   });
 
   test('a class is read as the browser reads it, with its entities and its escapes', () => {
@@ -175,6 +182,21 @@ describe('in a browser', () => {
       expect(elements).toBeGreaterThan(20);
       expect(`${name}: ${differ}`).toBe(`${name}: 0`);
     }
+  }, 60_000);
+
+  test.each([
+    ['atoms-page', 'light'],
+    ['atoms-page', 'dark'],
+    ['team-page', 'light'],
+    ['team-page', 'dark'],
+  ] as const)('the first paint of %s in the %s scheme is the same with its first styles', async (name, colorScheme) => {
+    const context = await browser.newContext({ viewport: { width: 1280, height: 900 }, colorScheme, reducedMotion: 'reduce' });
+    const [whole, first] = [await context.newPage(), await context.newPage()];
+    await Promise.all([whole.goto(at(name, 'whole')), first.goto(at(name, 'first'))]);
+    const [expected, seen] = await Promise.all([looks(whole), looks(first)]);
+    await context.close();
+    expect(seen.length).toBe(expected.length);
+    expect(expected.findIndex((look, one) => look !== seen[one])).toBe(-1);
   }, 60_000);
 
   test('the page is painted while the whole sheets are on the way, and they then take over in the same place', async () => {

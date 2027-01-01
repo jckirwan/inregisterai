@@ -96,6 +96,7 @@ Some asks were left out on purpose. Each record says which, and these come up mo
 
 ### Changed
 
+- The first styles of a drawn page are smaller: a rule that needs an element name or an attribute the page does not have is left for the whole sheets ([0144](docs/decisions/0144-a-drawn-page-is-ready-before-the-code.md)).
 - A small icon button at `controlsize` small is 32px, where it was 34.
 - A `controlsize` step also sets the height of a field, a tab, the pages of a list and a slider's thumb. A step a site adds needs only its height.
 - A disclosure is uncovered by a clip instead of growing in height ([0217](docs/decisions/0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)).
