@@ -143,3 +143,12 @@ test('a chosen symbol stands where the empty one stood', async () => {
   expect(new Set(tops).size).toBe(1);
   await page.close();
 });
+
+test('what is in the content of a checkbox card stands in the card, above the words, and pressing it ticks', async () => {
+  const page = await open([{ use: 'checkbox', props: { name: 'plan', look: 'card' }, text: { label: 'Large' }, slots: { content: [{ use: 'text', text: { text: 'Ten people' } }] } }]);
+  const [held, words] = [await page.getByText('Ten people').boundingBox(), await page.getByText('Large').boundingBox()];
+  expect(held!.y).toBeLessThan(words!.y);
+  await page.getByText('Ten people').click();
+  expect(await page.getByRole('checkbox', { name: 'Large' }).isChecked()).toBe(true);
+  await page.close();
+});

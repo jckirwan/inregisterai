@@ -107,6 +107,8 @@
       "purpose": "Why the control is disabled. Shown beside it and read out with it."
     }
   },
+  "slots": ["content"],
+  "children": "stable",
   "events": { "change": { "value": "boolean" } },
   "print": "hidden"
 }
