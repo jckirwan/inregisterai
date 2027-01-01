@@ -5,6 +5,7 @@ import { rspack } from '@rspack/core';
 import type { Compiler } from '@rspack/core';
 import { fontHeadTags } from '../../packages/web/src/server/font-links.ts';
 import type { WebDefinition } from '../../packages/web/src/definition.ts';
+import { readOnce } from './read-once.ts';
 import { carriedByTheSite, nameOfBrands } from './src/own-address.ts';
 import { PAGE_ACCEPT, mockMiddleware } from '../../packages/web/mock/routes.ts';
 
@@ -50,6 +51,18 @@ const ownAddresses = {
   },
 };
 
+/** Has the browser read the big parts of the script once and not twice (`read-once.ts`), before the files get their names. */
+const readOnceParts = {
+  name: 'read-once',
+  apply(compiler: Compiler): void {
+    compiler.hooks.thisCompilation.tap(this.name, compilation => {
+      compilation.hooks.processAssets.tap({ name: this.name, stage: rspack.Compilation.PROCESS_ASSETS_STAGE_OPTIMIZE_TRANSFER }, assets => {
+        for (const name of Object.keys(assets)) if (/main\..*js$/.test(name)) compilation.updateAsset(name, new rspack.sources.RawSource(readOnce(String(assets[name]?.source()))));
+      });
+    });
+  },
+};
+
 export default defineConfig({
   mode: isDev ? 'development' : 'production',
   target: ['web', `browserslist:${BROWSERS.join(', ')}`],
@@ -87,6 +100,7 @@ export default defineConfig({
   plugins: [
     new rspack.HtmlRspackPlugin({ template: './index.html', templateParameters: { headTags: [fontTags, registryTag, iconTags].join('\n') } }),
     ownAddresses,
+    ...(isDev ? [] : [readOnceParts]),
     // The font files the brand stylesheet asks for, as the generator wrote them, byte for byte.
     new rspack.CopyRspackPlugin({
       patterns: [
