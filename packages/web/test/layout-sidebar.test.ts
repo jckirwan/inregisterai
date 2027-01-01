@@ -50,6 +50,18 @@ test('on a small screen the sheet button opens the groups over the page, and Esc
   await page.close();
 });
 
+test('wide, folding and opening the column makes no dialog and holds nothing', async () => {
+  const { page } = await open(side({ narrow: 'sheet' }), { width: 1000 });
+  const menu = page.getByRole('button', { name: 'Menu' });
+  for (const now of ['false', 'true']) {
+    await menu.click();
+    expect(await menu.getAttribute('aria-expanded')).toBe(now);
+    expect(await page.getByRole('dialog').count()).toBe(0);
+    expect(await page.locator('[inert]').count()).toBe(0);
+  }
+  await page.close();
+});
+
 test('the breakpoint is the setting foldbelow', async () => {
   const { page } = await open(side({ narrow: 'sheet', foldbelow: 'lg' }), { width: 900 });
   expect(await page.getByRole('link', { name: 'Orders' }).count()).toBe(0);
