@@ -5,6 +5,7 @@
  */
 import { isSafeAddress } from '../address.ts';
 import type { Block, Run, TextBlock } from './rich-model.ts';
+import { onceLaidOut, onceWhole } from './once-whole.ts';
 import { markedWords } from './rich-marks.ts';
 import { contentPicture, holdOtherBrands, registeredPictures } from './pictures.ts';
 
@@ -146,7 +147,9 @@ export function drawBlocks(surface: HTMLElement, blocks: readonly Block[], langu
   });
   // The same words over a server's page take nothing out (issue 184).
   const now = surface.childNodes;
-  if (now.length !== drawn.length || !drawn.every((node, at) => now[at]?.isEqualNode(node) === true)) surface.replaceChildren(...drawn);
-  // Another brand's picture is hidden, so it would never load (issue 134).
-  holdOtherBrands(surface, false);
+  const same = now.length === drawn.length && drawn.every((node, at) => now[at]?.isEqualNode(node) === true);
+  if (!same) surface.replaceChildren(...drawn);
+  // Another brand's picture is hidden, so it would never load (issue 134). Which one it is takes a computed style, so it is asked
+  // once the page is whole, and over a server's page once that is laid out (issues 375, 445).
+  if (surface.querySelector('img[class*="ir-img-"]') !== null) (same ? onceLaidOut : onceWhole)(surface, () => holdOtherBrands(surface, false));
 }
