@@ -52,7 +52,7 @@ const use = { notices: { notes: '@state.notes.list', closelabel: 'Dismiss', corn
 const figures = { card: { children: [{ text: { text: 'Figures' } }, { button: { label: 'Refresh' } }] } };
 const cover = { stack: { wash: 'scrim', scrim: 'light', spread: 'center', align: 'center', when: '@local.busy', children: [{ busy: { label: 'Loading' } }] } };
 const spin = (whole: boolean) => ({ name: 't-spin', level: 'block', kind: 'composition', purpose: 'x', local: { busy: false }, props: {}, text: {}, composition: [{ stack: { children: [{ button: { label: 'Go', 'on press': { set: { 'local.busy': true } } } }, { layer: { waiting: '@local.busy', wholescreen: whole, fill: [figures, cover] } }] } }] });
-const radios = { composition: [{ row: { behaviours: [{ 'toolbar-role': { label: 'Tools' } }], children: [{ row: { behaviours: [{ 'pick-one': { label: 'Align', unpick: true } }], children: [r('left'), r('mid'), r('right')] } }] } }] };
+const radios = { composition: [{ row: { behaviours: [{ 'toolbar-role': { label: 'Tools' } }], children: [{ row: { behaviours: [{ 'pick-one': { label: 'Align' } }], children: [r('left'), r('mid'), r('right')] } }] } }] };
 
 const CASES = {
   log: { composition: [{ card: { kind: 'log', behaviours: [{ 'roving-focus': { orientation: 'vertical' } }], children: [plain(1), plain(2), plain(3)] } }] },
@@ -222,21 +222,13 @@ describe('toolbars', () => {
     await page.close();
   }, 30_000);
 
-  test('the chosen radio is let go by Enter, Space or a press', async () => {
+  test('the chosen radio is not let go by Enter, Space or a press (0197)', async () => {
     const page = await open('radios');
     const checked = () => run<string>(page, `[...document.querySelectorAll('input:checked')].map(one => one.value).join()`);
-    await page.keyboard.press('Tab');
-    const seen: string[] = [];
-    for (const key of ['Enter', 'Enter', 'Space', 'Space']) {
-      await page.keyboard.press(key);
-      seen.push(await checked());
-    }
     await page.getByText('mid').click();
-    seen.push(await checked());
     await page.getByText('mid').click();
-    seen.push(await checked());
-    expect(seen).toEqual(['left', '', 'left', '', 'mid', '']);
-    expect(await run(page, `window.said.filter(one => one[0] === 'unpick').map(one => one[1].value)`)).toEqual(['left', 'left', 'mid']);
+    for (const key of ['Space', 'Enter']) await page.keyboard.press(key);
+    expect(await checked()).toBe('mid');
     await page.close();
   }, 30_000);
 });

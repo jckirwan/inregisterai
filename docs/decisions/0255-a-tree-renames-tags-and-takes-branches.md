@@ -1,6 +1,6 @@
 # 0255. A tree renames rows, takes tags away, and takes a branch as the answer
 
-**Status:** Proposed, 2027-01-02. Widens [0198](0198-a-tree-drawn-from-data-is-one-atom.md).
+**Status:** Proposed, 2027-01-02. Widens [0198](0198-a-tree-drawn-from-data-is-one-atom.md). Changes row 36 of [0165](0165-the-whole-list-of-behaviours.md) and a line of [0197](0197-lists-say-more-and-take-more-keys.md).
 **Waits for:** the maintainer to accept or refuse it at the merge.
 **Box:** Components: atoms.
 
@@ -12,7 +12,7 @@ A tree could choose, tick and move rows, and stopped there. People rebuilding tr
 
 These are settings of the `data-tree` atom, each off unless asked.
 
-- `rename`: F2 or a double press puts a box in the row. Enter or leaving it keeps the words, Escape does not. It raises `rename` with the rows. A link row, a row that is off, a field and a tree of data keys are not renamed.
+- `rename`: a button under the tree, its words `renamebutton`, puts a box in the row last pressed. F2 and a double press on a row do the same. Enter or leaving it keeps the words, Escape does not. It raises `rename` with the rows. A link row, a row that is off, a field and a tree of data keys are not renamed.
 - `select` and `tick` also raise `path`, the values from the top down to the row, and `paths`, one for each row chosen or ticked.
 - `choosebranch`: a press or Enter on a branch chooses it as it opens it.
 - `depth`: how many levels are shown. Rows below it are kept, and handed back as they came.
@@ -20,6 +20,10 @@ These are settings of the `data-tree` atom, each off unless asked.
 - `expandicon` and `collapseicon`: the arrows of a folded and an open branch. `openicon` stays the symbol of an open branch, beside `branchicon`.
 
 The code for renaming and tags is its own chunk, loaded when a tree first says `rename` or `removelabel` (as long rows are, 0213).
+
+## The double press
+
+Row 36 of 0165 leaves a double press out, and 0197 turns down editing that needs one: nobody can find it, and on a phone it fights the browser's own zoom. Renaming does not need it. One press on the button is the way in, and the check asks for its words, so no tree renames by a gesture or a key alone. The double press stays as an extra for a mouse, as the resize handle keeps one beside its keys (0200).
 
 ## Consequences
 

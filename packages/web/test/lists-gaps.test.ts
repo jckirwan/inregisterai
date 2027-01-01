@@ -86,7 +86,7 @@ test('the cards are passed by the check', () => {
 
 describe('a data tree', () => {
   test('renames a row in place, keeps it with Enter and leaves it with Escape', async () => {
-    const page = await open(tree({ open: ['fruit'], rename: true, renamelabel: 'Name', hint: 'F2 renames' }));
+    const page = await open(tree({ open: ['fruit'], rename: true, renamelabel: 'Name', renamebutton: 'Rename', hint: 'F2 renames' }));
     await row(page, 'apple').click();
     await page.keyboard.press('F2');
     await page.getByRole('textbox', { name: 'Name' }).fill('Quince');
@@ -101,6 +101,17 @@ describe('a data tree', () => {
     await page.keyboard.press('Escape');
     expect(await row(page, 'apple').textContent()).toContain('Quince');
     expect(await said(page)).toEqual([]);
+    await page.close();
+  });
+
+  test('renames the row last pressed by one press of a button', async () => {
+    const page = await open(tree({ open: ['fruit'], rename: true, renamelabel: 'Name', renamebutton: 'Rename', hint: 'F2 renames' }));
+    await row(page, 'pear').click();
+    await page.getByRole('button', { name: 'Rename' }).click();
+    await page.getByRole('textbox', { name: 'Name' }).fill('Quince');
+    await page.keyboard.press('Enter');
+    expect(await row(page, 'pear').textContent()).toContain('Quince');
+    expect(await focused(page)).toBe('pear');
     await page.close();
   });
 

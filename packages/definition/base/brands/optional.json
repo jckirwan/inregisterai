@@ -606,6 +606,13 @@
     "default": "color-mix(in srgb, var(--color-text) 6%, transparent)",
     "kind": "colour"
   },
+  "--watermark-picture-strength": {
+    "purpose": "How strongly a watermark's picture is drawn, from 0 to 1. The words over it must stay readable, so it may be fainter than the default and never stronger.",
+    "default": "0.15",
+    "kind": "number",
+    "least": "0",
+    "most": "0.15"
+  },
   "--panel-small": {
     "purpose": "The width of a dialog or a drawer at the small step of the panel scale. The default is the width of a side drawer.",
     "default": "24rem"

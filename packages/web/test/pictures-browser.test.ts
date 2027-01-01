@@ -99,6 +99,13 @@ describe('words, marks and bars', () => {
     await page.close();
   });
 
+  test('a wash that is not a step adds no class', async () => {
+    const page = await draw([{ highlight: { text: 'A cafe.', terms: ['cafe'], washes: ['1 ir:fixed ir:inset-0'] } }]);
+    expect(await page.locator('mark').getAttribute('class')).toContain('ir:bg-ir-mark-surface');
+    expect(await page.locator('mark').getAttribute('class')).not.toContain('ir:fixed');
+    await page.close();
+  });
+
   test('a bar in parts writes each name inside its part', async () => {
     const page = await draw([{ progress: { label: 'Storage', max: 100, shownames: true, sections: [{ value: 50, name: 'Photos' }, { value: 30, name: 'Video' }] } }]);
     const bar = await rect(page, '[data-ir-parts]');

@@ -4,18 +4,16 @@
   "purpose": "Makes the atom a named group of radios a person picks one of, such as month or year. The atom is the radio group, named by its label. The radios keep their real inputs, so the browser keeps one picked, the arrow keys move between them, and the Tab key stops once on the group. Use select-one for tabs that show a panel.",
   "aliases": ["radiogroup", "radio-group", "single-choice"],
   "targets": { "web": "../../packages/web/src/behaviours/pick-one.ts" },
-  "raises": { "unpick": { "value": "string" } },
   "reads": {
     "label": { "type": "string", "description": "What a screen reader calls the group, such as \"Billing\". Give label or labelledby." },
     "labelledby": { "type": "handle", "description": "The part that names the group, such as a heading, as @handle.name. Give label or labelledby." },
     "orientation": { "type": "string", "enum": ["horizontal", "vertical"], "description": "Says which way the radios run, and only those arrows move between them. Left out, all four arrows move, as the browser does." },
-    "holdenter": { "type": "boolean", "description": "With true Enter on a radio does nothing, where the browser would send the form." },
-    "unpick": { "type": "boolean", "description": "With true a press on the chosen radio lets it go, by pointer, Space or Enter, and raises unpick, as in a toolbar's one-of-three. Enter takes a radio as Space does. With holdenter, Enter does nothing." }
+    "holdenter": { "type": "boolean", "description": "With true Enter on a radio does nothing, where the browser would send the form." }
   },
   "aria": { "element": ["role", "aria-label", "aria-labelledby", "aria-orientation"] },
   "wcag": [
     { "criterion": "1.3.1", "name": "Info and Relationships", "how": "The radios are one group in the page's structure, with one name." },
     { "criterion": "4.1.2", "name": "Name, Role, Value", "how": "The group says it is a radio group and its name; each radio says whether it is picked." },
-    { "criterion": "2.1.1", "name": "Keyboard", "how": "The radios' own inputs move with the arrow keys and keep one picked. With unpick, Space and Enter also let the chosen one go." }
+    { "criterion": "2.1.1", "name": "Keyboard", "how": "The radios' own inputs move with the arrow keys and keep one picked." }
   ]
 }

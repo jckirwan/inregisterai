@@ -85,7 +85,7 @@
     },
     "rename?": {
       "type": "boolean",
-      "description": "A row's words can be changed in place: F2 or a double press on it, Enter to keep them, Escape to leave them. It raises rename."
+      "description": "A row's words can be changed in place: The button under the tree renames the row last pressed, and so do F2 and a double press. Enter keeps the words, Escape leaves them. It raises rename."
     },
     "endrows?": ["string"],
     "move?": {
@@ -145,6 +145,8 @@
     { "if": "move", "needs": "hint", "why": "A person must be told what the keys do." },
     { "if": "move", "needs": "moved", "why": "A move is said aloud." },
     { "if": "rename", "needs": "renamelabel", "why": "The box the new words are typed in needs a name." },
+    { "if": "rename", "needs": "renamebutton", "why": "A phone has no F2, so a button starts it." },
+    { "if": "renamebutton", "needs": "rename", "why": "Only a tree that renames has the button." },
     { "if": "rename", "needs": "hint", "why": "A person must be told what the keys do." },
     { "if": "rename", "refuses": "drop", "why": "A field chooses; it does not rename." },
     { "if": "rename", "refuses": "data", "why": "The keys of an object are not a person's words." },
@@ -203,6 +205,11 @@
       "shape": "plain",
       "required": false,
       "purpose": "Names the box a row's new words are typed in, such as \"Name\". Needed with rename."
+    },
+    "renamebutton": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "The words of the button under the tree that renames the row last pressed, such as \"Rename\". Needed with rename."
     },
     "removelabel": {
       "shape": "plain",

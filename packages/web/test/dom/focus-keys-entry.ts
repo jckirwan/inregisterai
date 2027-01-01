@@ -33,7 +33,7 @@ const said: unknown[] = [];
 Reflect.set(window, 'problems', problems);
 Reflect.set(window, 'calls', calls);
 Reflect.set(window, 'said', said);
-for (const name of ['move', 'pin', 'change', 'dismiss', 'press', 'reach', 'unpick']) document.addEventListener(name, event => said.push([name, (event as CustomEvent).detail]), true);
+for (const name of ['move', 'pin', 'change', 'dismiss', 'press', 'reach']) document.addEventListener(name, event => said.push([name, (event as CustomEvent).detail]), true);
 
 if (written.state === undefined) {
   const target = document.createElement('div');

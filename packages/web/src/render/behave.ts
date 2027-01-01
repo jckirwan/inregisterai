@@ -104,6 +104,9 @@ function sameReads(one: Readonly<Record<string, unknown>> | undefined, two: Read
   return true;
 }
 
+/** How long a press waits for a behaviour, in milliseconds, before it goes on without it. */
+const HELD_MOST = 4000;
+
 /** What a host needs from the runtime. */
 export interface HostOptions {
   readonly state: Behaving;
@@ -114,6 +117,8 @@ export interface HostOptions {
   readonly items: () => readonly Node[];
   /** Whether an element is still on the page, and not on its way out. */
   readonly still: (element: Element) => boolean;
+  /** What the runtime has handed the atom, its settings and words, so a held press is not made on something else (0281). */
+  readonly handed?: () => string;
   /** The page's language now, so a read given a shared word is handed its words (#227). */
   readonly language?: () => Language;
 }
@@ -190,20 +195,39 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
 
   // Presses made before a behaviour has arrived. Nothing hears one then; each is made again once all are attached, so
   // neither the behaviour nor the page loses it (0281). A press the browser gives a second meaning, as with Ctrl, goes by.
-  let presses: [EventTarget, MouseEvent][] = [];
+  // One is kept for each target, with what it acted on, and holding ends after a few seconds however the loading goes.
+  const presses = new Map<EventTarget, { readonly event: MouseEvent; readonly on: string }>();
+  let waited: ReturnType<typeof setTimeout> | undefined;
+  /** What a press acts on: what the atom was handed, and the words of what was pressed. */
+  const actsOn = (target: EventTarget): string => JSON.stringify([options.handed?.(), (target as Node).textContent]);
+  /** Whether a person could still make this press: the part is on the page, shown, in use, and behind no open window. */
+  const pressable = (target: Element): boolean =>
+    target.isConnected &&
+    target.closest('[inert], [hidden], [disabled], [aria-disabled="true"]') === null &&
+    ![...target.ownerDocument.querySelectorAll('dialog[open]')].some(one => one.matches(':modal') && !one.contains(target));
   const hold = (event: MouseEvent): void => {
     const [target] = event.composedPath();
     if (target === undefined || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
     event.preventDefault();
     event.stopImmediatePropagation();
-    presses.push([target, event]);
+    if (!presses.has(target)) presses.set(target, { event, on: actsOn(target) });
+    waited ??= setTimeout(letGo, HELD_MOST);
+  };
+  const stopHolding = (): [EventTarget, { readonly event: MouseEvent; readonly on: string }][] => {
+    element.removeEventListener('click', hold, true);
+    clearTimeout(waited);
+    waited = undefined;
+    const held = [...presses];
+    presses.clear();
+    return held;
   };
   const letGo = (): void => {
-    element.removeEventListener('click', hold, true);
-    const held = presses;
-    presses = [];
-    // After the behaviours have been handed what they read. One on a part since taken off the page is left.
-    if (held.length > 0) queueMicrotask(() => held.forEach(([target, event]) => (target as Node).isConnected && target.dispatchEvent(new MouseEvent('click', event))));
+    const held = stopHolding();
+    // After the behaviours have been handed what they read.
+    if (held.length === 0) return;
+    queueMicrotask(() => {
+      for (const [target, { event, on }] of held) if (pressable(target as Element) && actsOn(target) === on) target.dispatchEvent(new MouseEvent('click', event));
+    });
   };
 
   const detachAll = (): void => {
@@ -286,8 +310,7 @@ export function host(element: HTMLElement, node: CompositionNode, scope: Scope, 
     },
     detach() {
       gone = true;
-      presses = [];
-      element.removeEventListener('click', hold, true);
+      stopHolding();
       detachAll();
     },
   };

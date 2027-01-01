@@ -17,8 +17,8 @@ const CURRENT_MARKS = ['bar', 'line', 'fill', 'solid', 'underline', 'beside'] as
 /**
  * `ir-link`: goes to another page. Props: `to` (a route), `size`, `weight`, `face`, `tone`, `tracking`, `leading` (as `text` has it, also per screen), `case`, `icon`, `iconplace`, `iconalone`, `currenticon`, `badgecount`, `badgeplace`, `badgetone`, `cover`, `cardhover` and `opens`. Text slots: `label`, `badgelabel`, `newwindowlabel`.
  *
- * With `disabled` it has no address, is still said as a link and says its `reason`. `underline` says when its line shows, with
- * `hover` and `none` only on bold or heavy words. `currentmark` says how the current link is marked.
+ * With `disabled` it has no address, is still said as a link and says its `reason`. `underline` says when its line shows; the check
+ * says where a link may go without one (IR197). `currentmark` says how the current link is marked.
  *
  * With `cover` the link lays an empty layer over the card it sits in, so a press anywhere on the card follows it. With a `tone`
  * of its own too, it keeps that tone when it goes to the page being shown, since its words are the card's. The link

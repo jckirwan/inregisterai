@@ -231,7 +231,7 @@ export class IrOutsideLink extends IrBlock {
     const current = this.flag('current');
     if (current) link.setAttribute('aria-current', 'page');
     else link.removeAttribute('aria-current');
-    const mark = this.choice('currentmark', ['bar', 'line', 'fill', 'underline', 'beside', ''] as const, '') || (current ? 'line' : '');
+    const mark = this.choice('currentmark', ['bar', 'line', 'fill', 'solid', 'underline', 'beside', ''] as const, '') || (current ? 'line' : '');
     if (mark !== '') link.classList.add(`ir-current-${mark}`);
   }
 

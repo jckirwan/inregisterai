@@ -13,6 +13,9 @@ A release loads a behaviour when a page uses it. On a site that did not import i
 
 - **While an atom waits for a behaviour, a press on it is held.** Nothing hears it then, and the browser does not act on it: no link is followed and no form is sent.
 - **Once every behaviour of the atom is attached and has what it reads, each held press is made again**, in order. The behaviour, the page and the browser each hear it once.
+- **One press is kept for each part pressed.** Pressing it five times on a slow line acts once.
+- **A held press is dropped where it could now do something else.** The part left the page, is hidden, inert or disabled, or stands behind an open window, or the atom was handed other settings or words, or the part says something else.
+- **Holding ends after a few seconds**, as when a behaviour does not load: the press is made again, and later presses go by.
 - A press with Ctrl, Shift, Alt or the command key, or with another button than the first, goes by at once: it asks the browser for something else.
 - If a behaviour does not load, the held presses are made again all the same, so the page's own answer still runs.
 - Keys that are not a press, such as the arrows, are not held.

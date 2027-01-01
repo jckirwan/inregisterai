@@ -108,7 +108,7 @@
       "description": "This link is where the person is, such as a page this site serves that has no page in the definition. It is said as the current page (aria-current) and marked as currentmark says."
     },
     "currentmark?": {
-      "enum": ["bar", "line", "fill", "underline", "beside"],
+      "enum": ["bar", "line", "fill", "solid", "underline", "beside"],
       "description": "How the current link is marked, as on link. Line is the default where current is true."
     },
     "leading?": "scale:leading per screen",

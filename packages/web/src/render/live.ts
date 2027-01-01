@@ -674,7 +674,7 @@ function coded(node: CompositionNode, scope: Scope, drawing: Drawing): Body {
   const behave = (): void => {
     if (behaviours === undefined && (now.node.behaviours ?? []).length === 0) return;
     const state = (drawing.behaving ??= behaving());
-    behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn, language: () => drawing.language });
+    behaviours ??= host(element, now.node, now.scope, { state, source: () => drawing.source, root: drawing.root, items: () => held, still: stillOn, handed: () => JSON.stringify([...settings, ...words]), language: () => drawing.language });
     behaviours.sync(now.node, now.scope);
   };
   // One taken over is given everything before it draws again.
