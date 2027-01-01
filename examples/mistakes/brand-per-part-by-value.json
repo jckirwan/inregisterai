@@ -660,7 +660,21 @@
       "--controlsize-switch-height-large": "1.875rem",
       "--controlsize-padding-large": "var(--space-5)",
       "--controlsize-icon-large": "24px",
-      "--slider-length": "10rem"
+      "--slider-length": "10rem",
+      "--radius-small": "4px",
+      "--radius-medium": "6px",
+      "--wash-scrim-soft-strength": "55%",
+      "--wash-scrim-strong-strength": "80%",
+      "--wash-scrim-soft": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-soft-strength), transparent)",
+      "--wash-scrim-strong": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strong-strength), transparent)",
+      "--dialog-backdrop-cover-faint": "30%",
+      "--dialog-backdrop-cover-deep": "90%",
+      "--field-underline-line": "initial",
+      "--field-underline-focus": "initial",
+      "--field-underline-open": "initial",
+      "--current-mark-width": "initial",
+      "--current-mark-offset": "initial",
+      "--day-content-height": "initial"
     },
     "pill": {
       "--words-fill": "none",
@@ -1301,7 +1315,21 @@
       "--controlsize-switch-height-large": "1.875rem",
       "--controlsize-padding-large": "var(--space-5)",
       "--controlsize-icon-large": "24px",
-      "--slider-length": "10rem"
+      "--slider-length": "10rem",
+      "--radius-small": "4px",
+      "--radius-medium": "6px",
+      "--wash-scrim-soft-strength": "55%",
+      "--wash-scrim-strong-strength": "80%",
+      "--wash-scrim-soft": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-soft-strength), transparent)",
+      "--wash-scrim-strong": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strong-strength), transparent)",
+      "--dialog-backdrop-cover-faint": "30%",
+      "--dialog-backdrop-cover-deep": "90%",
+      "--field-underline-line": "initial",
+      "--field-underline-focus": "initial",
+      "--field-underline-open": "initial",
+      "--current-mark-width": "initial",
+      "--current-mark-offset": "initial",
+      "--day-content-height": "initial"
     },
     "tab-strip": {
       "--words-fill": "none",
@@ -1942,7 +1970,21 @@
       "--controlsize-switch-height-large": "1.875rem",
       "--controlsize-padding-large": "var(--space-5)",
       "--controlsize-icon-large": "24px",
-      "--slider-length": "10rem"
+      "--slider-length": "10rem",
+      "--radius-small": "4px",
+      "--radius-medium": "6px",
+      "--wash-scrim-soft-strength": "55%",
+      "--wash-scrim-strong-strength": "80%",
+      "--wash-scrim-soft": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-soft-strength), transparent)",
+      "--wash-scrim-strong": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strong-strength), transparent)",
+      "--dialog-backdrop-cover-faint": "30%",
+      "--dialog-backdrop-cover-deep": "90%",
+      "--field-underline-line": "initial",
+      "--field-underline-focus": "initial",
+      "--field-underline-open": "initial",
+      "--current-mark-width": "initial",
+      "--current-mark-offset": "initial",
+      "--day-content-height": "initial"
     },
     "modal": {
       "--words-fill": "none",
@@ -2583,7 +2625,21 @@
       "--controlsize-switch-height-large": "1.875rem",
       "--controlsize-padding-large": "var(--space-5)",
       "--controlsize-icon-large": "24px",
-      "--slider-length": "10rem"
+      "--slider-length": "10rem",
+      "--radius-small": "4px",
+      "--radius-medium": "6px",
+      "--wash-scrim-soft-strength": "55%",
+      "--wash-scrim-strong-strength": "80%",
+      "--wash-scrim-soft": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-soft-strength), transparent)",
+      "--wash-scrim-strong": "color-mix(in srgb, var(--wash-scrim-color) var(--wash-scrim-strong-strength), transparent)",
+      "--dialog-backdrop-cover-faint": "30%",
+      "--dialog-backdrop-cover-deep": "90%",
+      "--field-underline-line": "initial",
+      "--field-underline-focus": "initial",
+      "--field-underline-open": "initial",
+      "--current-mark-width": "initial",
+      "--current-mark-offset": "initial",
+      "--day-content-height": "initial"
     }
   }
 }

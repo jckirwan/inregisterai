@@ -53,7 +53,7 @@ describe('fair cases', () => {
   });
 
   test('the rows of grouped-levels may be drawn by a plot', () => {
-    expect(checked([{ plot: { label: '@text.words', x: 'label', series: [{ value: 'count', name: 'Count' }], rows: { '@local.list': 'grouped-levels', by: 'message', leaves: false } } }], { local: { list } })).not.toContain('IR105');
+    expect(checked([{ plot: { label: '@text.words', nameone: '@text.words', x: 'label', series: [{ value: 'count' }], rows: { '@local.list': 'grouped-levels', by: 'message', leaves: false } } }], { local: { list } })).toEqual([]);
   });
 
   test('a new item may be made of binds and fixed values, each held to its field', () => {
