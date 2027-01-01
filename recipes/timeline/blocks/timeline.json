@@ -2,7 +2,7 @@
   "name": "timeline",
   "level": "block",
   "kind": "composition",
-  "purpose": "What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.",
+  "purpose": "What happened, in order, down a line: each item a marker with a line to the next, its words, and a time and a note where it has them. The line runs between two markers and never after the last. A marker is the brand's symbol for the item's tone, and a screen reader hears the tone as a word before the item's own words, so it never rests on colour. With sides alternate the items stand on the two sides of the line in turn. With newest last in the list and reverse true, it is drawn from the last to the first. An item that is pending has a dashed line leading to it, and no item needs to say which side it is on. It is made of a bare list, a row for each item, and a divider that runs down. For a marker of your own, such as an avatar, or other parts, such as a card, copy its row into a list of your own.",
   "aliases": ["activity-feed", "history", "event-list", "timeline-connector", "audit-trail", "vertical-steps"],
   "props": {
     "entries": {
@@ -15,13 +15,22 @@
           "toneword": { "type": "string" },
           "title": { "type": "string" },
           "date": { "type": "string" },
-          "note": { "type": "string" }
+          "note": { "type": "string" },
+          "pending": { "type": "boolean" }
         },
         "required": ["key", "tone", "toneword", "title"]
       },
-      "description": "What happened, in the order it is drawn, each with a key, a tone, the tone in a word and its words. The tone picks the marker: the brand's symbol for it, in its colour. Toneword is what a screen reader hears for the marker, such as Failed, from content in the page's language. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words."
+      "description": "What happened, in the order it is drawn, each with a key, a tone, the tone in a word and its words. The tone picks the marker: the brand's symbol for it, in its colour. Toneword is what a screen reader hears for the marker, such as Failed, from content in the page's language. Date is the moment in the standard form, such as 2026-12-07T09:30:00Z, written as the page's language writes it. Note is a longer line under the words. Pending says it has not happened yet, so the line to it is dashed."
     },
-    "show?": { "enum": ["date", "time", "both"], "description": "What is written of each date. The default is date." }
+    "show?": { "enum": ["date", "time", "both"], "description": "What is written of each date. The default is date." },
+    "sides?": {
+      "enum": ["one", "alternate"],
+      "description": "With alternate, the first item's words stand after the line and the next one's before it, in turn. The default is one."
+    },
+    "reverse?": {
+      "type": "boolean",
+      "description": "With true the items are drawn from the last to the first, in reading order too."
+    }
   },
   "composition": [
     {
@@ -35,8 +44,10 @@
               "narrow": "keep",
               "grow": "last",
               "gap": 3,
-              "each": "@props.entries as item",
+              "each": { "@props.entries": "numbered", "next": "pending", "reverse": "@props.reverse" },
+              "as": "item",
               "key": "@item.key",
+              "when": { "@props.sides": "match", "to": "alternate", "then": false, "else": true },
               "children": [
                 {
                   "stack": {
@@ -47,13 +58,13 @@
                       {
                         "divider": {
                           "direction": "down",
-                          "each": {
-                            "@props.entries": "taken",
-                            "from": { "@item.key": "place-of", "in": "@props.entries", "after": 1 },
-                            "count": 1
+                          "line": {
+                            "@props.reverse": "match",
+                            "to": true,
+                            "then": { "@item.pending": "match", "to": true, "then": "dashed", "else": "solid" },
+                            "else": { "@item.next": "match", "to": true, "then": "dashed", "else": "solid" }
                           },
-                          "as": "next",
-                          "key": "@next.key"
+                          "when": { "@item.last": "match", "to": true, "then": false, "else": true }
                         }
                       }
                     ]
@@ -75,6 +86,111 @@
                         }
                       },
                       { "text": { "size": "small", "tone": "muted", "text": "@item.note", "when": "@item.note" } }
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          {
+            "row": {
+              "align": "stretch",
+              "narrow": "keep",
+              "gap": 3,
+              "each": { "@props.entries": "numbered", "next": "pending", "reverse": "@props.reverse" },
+              "as": "item",
+              "key": "@item.key",
+              "when": { "@props.sides": "match", "to": "alternate", "then": true, "else": false },
+              "children": [
+                {
+                  "columns": {
+                    "spans": "5 2 5",
+                    "gap": 0,
+                    "children": [
+                      {
+                        "stack": [
+                          {
+                            "stack": {
+                              "gap": 1,
+                              "paddingend": 5,
+                              "align": "end",
+                              "when": { "@item.odd": "match", "to": true, "then": false, "else": true },
+                              "children": [
+                                { "text": { "weight": "medium", "text": "@item.title" } },
+                                {
+                                  "date-time": {
+                                    "value": "@item.date",
+                                    "show": "@props.show",
+                                    "size": "small",
+                                    "tone": "muted",
+                                    "when": "@item.date"
+                                  }
+                                },
+                                {
+                                  "text": {
+                                    "size": "small",
+                                    "tone": "muted",
+                                    "text": "@item.note",
+                                    "when": "@item.note"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      },
+                      {
+                        "stack": {
+                          "align": "center",
+                          "gap": 1,
+                          "children": [
+                            { "icon": { "tone": "@item.tone", "label": "@item.toneword" } },
+                            {
+                              "divider": {
+                                "direction": "down",
+                                "line": {
+                                  "@props.reverse": "match",
+                                  "to": true,
+                                  "then": { "@item.pending": "match", "to": true, "then": "dashed", "else": "solid" },
+                                  "else": { "@item.next": "match", "to": true, "then": "dashed", "else": "solid" }
+                                },
+                                "when": { "@item.last": "match", "to": true, "then": false, "else": true }
+                              }
+                            }
+                          ]
+                        }
+                      },
+                      {
+                        "stack": [
+                          {
+                            "stack": {
+                              "gap": 1,
+                              "paddingend": 5,
+                              "when": { "@item.odd": "match", "to": true, "then": true, "else": false },
+                              "children": [
+                                { "text": { "weight": "medium", "text": "@item.title" } },
+                                {
+                                  "date-time": {
+                                    "value": "@item.date",
+                                    "show": "@props.show",
+                                    "size": "small",
+                                    "tone": "muted",
+                                    "when": "@item.date"
+                                  }
+                                },
+                                {
+                                  "text": {
+                                    "size": "small",
+                                    "tone": "muted",
+                                    "text": "@item.note",
+                                    "when": "@item.note"
+                                  }
+                                }
+                              ]
+                            }
+                          }
+                        ]
+                      }
                     ]
                   }
                 }
