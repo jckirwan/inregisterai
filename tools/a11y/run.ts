@@ -135,6 +135,12 @@ function atomList(out: string): void {
       const values: Record<string, string[]> = {};
       for (const [name, schema] of Object.entries(props)) values[name] = tries(schema, images);
       for (const name of Object.keys(card.text ?? {})) values[name] = tries(undefined, images);
+      // A setting an atom draws nothing without, whose kind the card cannot say: a code's words, and a frame on a listed host.
+      const given: Readonly<Record<string, Readonly<Record<string, string>>>> = { 'qr-code': { value: 'https://example.org/' }, embed: { src: `https://${definition.manifest.frameHosts?.[0]}/` } };
+      for (const [name, value] of Object.entries(given[card.name] ?? {})) {
+        values[name] = [value, `${value}other`];
+        needed.add(name);
+      }
       return { name: card.name, control: card.control ?? null, values, needed: [...needed], slots: card.slots ?? [], remakes: card.remakes ?? [] };
     });
   mkdirSync(out, { recursive: true });

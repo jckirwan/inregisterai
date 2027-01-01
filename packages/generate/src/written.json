@@ -2960,7 +2960,6 @@
      "aria-setsize": "plain",
      "class": "classes",
      "data-ir-part": [
-      "field",
       "holder",
       "panel",
       "tree"
@@ -2983,12 +2982,10 @@
      "ir:bg-ir-field-surface",
      "ir:flex",
      "ir:flex-col",
-     "ir:gap-ir-1",
      "ir:gap-ir-2",
      "ir:ir-focus-inset",
      "ir:ir-frame-field",
      "ir:ir-tree-row",
-     "ir:items-center",
      "ir:max-h-[60dvh]",
      "ir:min-w-0",
      "ir:min-w-40",
@@ -3331,6 +3328,7 @@
      "data-ir-icon": "plain",
      "data-ir-part": [
       "ends",
+      "field",
       "hint",
       "label",
       "said"
@@ -3348,6 +3346,7 @@
      "ir:flex",
      "ir:font-ir-body",
      "ir:font-medium",
+     "ir:gap-ir-1",
      "ir:gap-ir-2",
      "ir:inline-flex",
      "ir:items-center",

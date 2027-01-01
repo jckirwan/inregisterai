@@ -18,9 +18,10 @@ A rebuild of other kits' menus, hover panels, tours and fixed bars fell short in
 - **A note may show on focus alone** (`focusonly`). Never on the pointer alone.
 - **A placed box** may slide along its part and keep off the screen's edges by a space step, and may take off a tooltip's point. One whose part is not on the page is not drawn.
 - **A tour** dims the page round a part with `spotlight`. It must hold the keyboard with `trap-focus` (IR271), so the dimmed page is out of reach. A tour is one `tour-step` round each part, so it has any number of steps.
-- **A bar may be fixed to the screen** (`fixed`), and two hugging bars may stand at the two ends of one edge. The page is given the room they take.
-
-- **The release's sheet makes that room on the document.** Two anchors, `html[data-ir-fixed-top]` and `html[data-ir-fixed-bottom]`, join the closed list of [0051](0051-several-parts-on-one-page.md) with no `:host` twin, like the scroll padding of a bar: they style the document itself, not a part. So a part in a shadow root gets the room only where the document has the atoms' sheet too.
+- **A bar may stay on the screen** (`fixed`).
+  - **Across a whole edge** it takes its own room in the page and sticks to that edge. No script measures it, so nothing is covered and nothing moves when a page a server drew wakes. One at the bottom is at the foot of the screen on a short full page too, and covers nothing at the end of a long one.
+  - So it **stands directly on the page**: an item of the page's own list, or of a composition placed there. Inside any other block it would go when that block's box ends, and the check refuses it (IR196).
+  - **A corner bar** (`hug`) is held to the screen itself and may sit anywhere. It makes no room, so it may stand over the end of the page. Where that matters, leave `fixed` off: a corner bar written last on the page takes its own room there (0113). Two may stand at the two ends of one edge.
 
 ## What stays refused
 

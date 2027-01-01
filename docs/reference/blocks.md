@@ -314,7 +314,7 @@ A bar that stays fixed to the top or the bottom of the page while the rest scrol
 | `wash` | any | `muted`, `danger`, `clear`, `action`, `success`, `warning`, `scrim`, `solid`, `info`, `pale`, `data-1`, `data-2`, `data-3`, `data-4`, `data-5`, `data-6`, `data-7`, `data-8`, `faint`, `success-solid`, `warning-solid`, `danger-solid`, `info-solid`, `secondary-solid` | no |  |
 | `washedge` | boolean |  | no | With wash, draws a thin edge in the colour that matches it (--wash-<step>-edge), or in the line colour for a wash with none. |
 | `stick` | any | `top`, `bottom` | no |  |
-| `fixed` | boolean |  | no | With true it is fixed to the screen and stays there wherever it sits on the page, such as a progress line across the top or a small window at a corner. The page is given the room it takes at that end. It scrolls inside itself past most of the screen's height. |
+| `fixed` | boolean |  | no | With true it stays on the screen wherever the page is scrolled to. Without hug it goes across the whole edge, such as a header or a bottom navigation, and takes its own room in the page, so it covers nothing; write it directly on the page, not inside another block (IR196). With hug it is a small box at a corner that may be written anywhere; it makes no room, so it can stand over the end of the page. It scrolls inside itself past most of the screen's height. |
 | `hug` | boolean |  | no |  |
 | `bare` | boolean |  | no | Nothing is drawn behind what the bar holds, so the page shows round it. Only with hug, and only for filled buttons: each brings its own surface, so it stays readable over anything that scrolls under it. |
 | `edge` | any | `line`, `none` | no | Whether a rule divides the bar from the page. The default is line. |
@@ -773,7 +773,7 @@ One way of picking part of a colour: a square of shades, a ring of hues, a strip
 - **Other names:** `color-area`, `colour-square`, `hue-ring`, `hue-wheel`, `colour-wheel`, `hue-slider`, `alpha-slider`, `color-slider`, `colour-chip`
 - **Drawn by:** web
 - **Can be dragged to:** move the handle; one press sets the colour where it lands. Without dragging: `change`
-- **Control:** `<div>`, made once and kept
+- **Control:** `<span>`, made once and kept; made again when `shape` changes
 - **On paper:** hidden in print, unless a use says `print: show` or `only`
 - **Defined in:** `definition/atoms/colour-area.json`
 
@@ -1365,7 +1365,7 @@ Another site's content in a frame, such as a map or a video player. Its address 
 - **Web element:** `<ir-embed>`, exported as `IrEmbed`
 - **Other names:** `iframe`, `frame-another-site`, `map-embed`, `video-embed`, `third-party-content`
 - **Drawn by:** web
-- **Control:** `<iframe>`, made once and kept
+- **Control:** `<iframe>`, made once and kept; made again when `runs` or `popups` or `forms` or `fullscreen` changes
 - **Defined in:** `definition/atoms/embed.json`
 
 **Settings**
@@ -1762,7 +1762,7 @@ Marks words as found or important. With find or terms it draws a whole text and 
 - **Web element:** `<ir-highlight>`, exported as `IrHighlight`
 - **Other names:** `mark`
 - **Drawn by:** web
-- **Control:** `<mark>`, made once and kept
+- **Control:** `<mark>`, made once and kept; made again when `find` or `terms` changes
 - **Defined in:** `definition/atoms/highlight.json`
 
 **Settings**
@@ -2781,7 +2781,7 @@ A QR code drawn from a value, such as an address for a phone to open. Put a link
 - **Web element:** `<ir-qr-code>`, exported as `IrQrCode`
 - **Other names:** `qr`, `qrcode`, `matrix-code`, `scan-code`
 - **Drawn by:** web
-- **Control:** `<div>`, made once and kept
+- **Control:** `<svg>`, made once and kept
 - **Defined in:** `definition/atoms/qr-code.json`
 
 **Settings**
@@ -4320,7 +4320,7 @@ Words tilted and repeated over all the room it is given, behind what they mark. 
 - **Web element:** `<ir-watermark>`, exported as `IrWatermark`
 - **Other names:** `water-mark`, `tiled-mark`, `draft-stamp`
 - **Drawn by:** web
-- **Control:** `<div>`, made once and kept
+- **Control:** the block itself, made once and kept
 - **Defined in:** `definition/atoms/watermark.json`
 
 **Words**

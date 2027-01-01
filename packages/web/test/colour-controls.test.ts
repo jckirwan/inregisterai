@@ -32,4 +32,11 @@ describe('the dial, the colour area and the gradient stops keep one control each
     expect(seen['joined']).toEqual([3, '#000000 1, #808080 51, #ffffff 100']);
     expect(seen['kept']).toBe(3);
   });
+  test('the gradient editor adds on the first press, and a button that can do nothing is off and says why', () => {
+    expect(seen['two']).toEqual({ stops: 2, off: ['', 'removereason'] });
+    expect(seen['three']).toEqual({ stops: 3, off: ['', ''] });
+    expect(seen['again']).toEqual({ stops: 2, off: ['', 'removereason'] });
+    expect(seen['most']).toEqual({ stops: 32, off: ['addreason', ''] });
+    expect(seen['taken']).toEqual({ stops: 3, off: ['', ''] });
+  });
 });

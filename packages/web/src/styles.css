@@ -346,7 +346,13 @@
  * `panel.ts` says why each is there. They come after `ir-chosen-card` in the built sheet, so they win over what a picked card gives
  * the atoms it holds, as a test holds them to.
  */
+/* The mark behind words leans away from their colour, so a fill they only just read on stays as readable (1.4.3). */
+@utility ir-mark-away {
+  --watermark-ink: oklch(from var(--color-text) calc(1 - l) 0 0 / 12%);
+}
+
 @utility ir-area {
+  @apply ir:ir-mark-away;
   --focus-ring-color: initial;
   --focus-ring-softness: initial;
   --color-surface: var(--ir-area-fill);
@@ -805,6 +811,10 @@
     mask: radial-gradient(farthest-side, #0000 calc(100% - var(--space-1) * 4), #000 calc(100% - var(--space-1) * 4 + 1px));
     forced-color-adjust: none;
   }
+  /* The range input is not drawn; its accent is still the one that reads on whatever the dial stands on (1.4.11). */
+  & > input {
+    accent-color: var(--color-action);
+  }
   /* The face shows the focus of the range input inside it. */
   &:has(:focus-visible) {
     outline: var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text));
@@ -1158,22 +1168,6 @@
 
 [role="menubar"] .ir-emphasis-text[aria-expanded="true"] {
   background-color: var(--menubar-open-surface);
-}
-
-/* The room a bar fixed to the screen takes, at the start and the end of the page, so it covers nothing there (0199). */
-html[data-ir-fixed-top] body::before,
-html[data-ir-fixed-bottom] body::after {
-  content: "";
-  display: block;
-  flex: none;
-}
-
-html[data-ir-fixed-top] body::before {
-  block-size: var(--ir-bar-top, 0px);
-}
-
-html[data-ir-fixed-bottom] body::after {
-  block-size: var(--ir-bar-bottom, 0px);
 }
 
 /*
@@ -4587,6 +4581,29 @@ html {
 .ir\:min-h-dvh:not(ir-stack):has(> ir-spacer:not([size]), > [size='fill']) {
   display: flex;
   flex-direction: column;
+}
+/*
+ * A bar fixed across a whole edge stands directly on the page and takes its own room there (0199). On the full frame it runs
+ * out to the screen's sides, and to its end of the page where it is the first or the last. One at the bottom is pushed to the
+ * foot of a page shorter than the screen, the same way a spacer that fills is.
+ */
+.ir\:min-h-dvh > ir-bar[fixed='true']:not([hug='true']) {
+  width: auto;
+  margin-inline: calc(-1 * var(--page-padding));
+  &:first-child {
+    margin-block-start: calc(-1 * var(--page-padding));
+  }
+  &:last-child {
+    margin-block-end: calc(-1 * var(--page-padding));
+  }
+}
+.ir\:min-h-dvh:not(ir-stack):has(> ir-bar[fixed='true'][stick='bottom']:not([hug='true'])) {
+  --ir-page-column: 100%;
+  display: flex;
+  flex-direction: column;
+  & > ir-bar[stick='bottom'] {
+    margin-block-start: auto;
+  }
 }
 @layer base {
   :where(.ir\:min-h-dvh) > * {

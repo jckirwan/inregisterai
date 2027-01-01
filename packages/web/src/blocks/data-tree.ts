@@ -151,7 +151,7 @@ export class IrDataTree extends IrBlock {
     this.paint(`ir:flex ir:flex-col ir:gap-ir-1 ir:min-w-0 ir:font-ir-body ir:text-ir-size-body ir:text-ir-ink ${fieldLook(this)} ${reaches(this.space(['maxwidth']), this.#is('fullwidth'))}`);
     // What a server drew from rows handed to it is left until they are handed over here, and so is one with ends until it is
     // said which rows they are for.
-    if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0))) return;
+    if (this.#parts.size === 0 && ((this.items === '' && this.data === '' && this.querySelector('[role="treeitem"]') !== null) || (this.querySelector('[data-ir-end] > *') !== null && listIn(this.endrows).length === 0)) && this.leftToDrawer()) return;
     this.#read();
     // A server's page has the ids its rows were drawn with, so they are kept.
     this.#id = this.#id || (/^(.*ir-datatree-\d+)-label$/.exec(this.querySelector('[data-ir-part="label"]')?.id ?? '')?.[1] ?? nextId('ir-datatree'));
@@ -184,12 +184,10 @@ export class IrDataTree extends IrBlock {
     panel.hidden = drop && !this.#up;
     this.fillWith(panel, [tree, none]);
     // Under the field, which the panel hangs from.
-    if (drop) {
-      const holder = this.#part('holder', 'div');
-      holder.className = 'ir:relative';
-      this.fillWith(holder, [parts.pop()!, panel]);
-      parts.push(holder);
-    } else parts.push(panel);
+    const holder = this.#part('holder', 'div');
+    holder.className = 'ir:relative ir:min-w-0';
+    this.fillWith(holder, drop ? [parts.pop()!, panel] : [panel]);
+    parts.push(holder);
     const hint = this.#says('hint');
     if (this.#is('move') && hint !== '') {
       const note = this.#part('hint', 'span');
@@ -214,7 +212,8 @@ export class IrDataTree extends IrBlock {
 
   /** The field a tree opens from: a button, or with `search` a box to type in. It keeps the focus, and names the row in hand. */
   #field(labelled: string, tree: string): HTMLElement {
-    const row = this.#part('field', 'div');
+    // A span, and the panel always in a box of its own, so the first box in the tree is the same with `drop` and without.
+    const row = this.#part('field', 'span');
     row.className = 'ir:flex ir:items-center ir:gap-ir-1';
     const search = this.#is('search');
     const control = this.#part('control', search ? 'input' : 'button') as HTMLInputElement | HTMLButtonElement;

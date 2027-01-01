@@ -221,7 +221,6 @@ describe('the release stylesheet', () => {
     const names = (layer.nodes ?? []).map(node => (node.type === 'atrule' ? `@${node.name} ${node.params}` : node.type === 'rule' ? node.selector : node.type));
     expect(names.slice(0, 2)).toEqual([':where([data-ir-atom]),:where([data-ir-page])', '@layer first']);
     expect(names).toContain("html[style*='--ir-bar-']");
-    expect(names).toContain('html[data-ir-fixed-top] body:before');
     expect((layer.nodes?.[0] as postcss.Rule).toString()).toMatch(new RegExp(`--ir-release:\\s*"${RELEASE_VERSION.replaceAll('.', '\\.')}"`));
     expect(css).not.toContain('--tw-');
     expect(css).not.toMatch(/@keyframes (spin|pulse)\b/);

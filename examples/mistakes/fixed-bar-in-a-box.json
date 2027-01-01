@@ -1,0 +1,60 @@
+{
+  "story": "An AI tool wrote a header that must stay on the screen inside the main area of the page, where it would scroll away as that area ends.",
+  "entries": [
+    {
+      "name": "settings-page",
+      "level": "page",
+      "kind": "composition",
+      "route": "/settings",
+      "purpose": "Lets someone change their settings.",
+      "content": {
+        "key": "home",
+        "shape": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "intro": {
+              "type": "string"
+            }
+          },
+          "required": [
+            "title",
+            "intro"
+          ]
+        }
+      },
+      "composition": [
+        {
+          "use": "page-shell",
+          "slots": {
+            "main": [
+              {
+                "use": "bar",
+                "slots": {
+                  "body": [
+                    {
+                      "use": "heading",
+                      "props": {
+                        "rank": 2
+                      },
+                      "text": {
+                        "text": {
+                          "$bind": "content.title"
+                        }
+                      }
+                    }
+                  ]
+                },
+                "props": {
+                  "fixed": true
+                }
+              }
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

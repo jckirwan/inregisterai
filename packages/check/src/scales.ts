@@ -23,6 +23,7 @@ import type { Card, Scope } from './walk.ts';
  * IR527 `smallWords` in inregister.json is written so it allows nothing: no reason, or no size under 12px
  * IR516 a step is not written in the unit its scale asks for (a line height in pixels, a letter spacing not in em)
  * IR128 two sticky bars on the same edge of one page
+ * IR196 a bar fixed across a whole edge that does not stand directly on the page
  * IR188 a bar with nothing behind it holds something with no fill of its own
  * IR130 a block whose code drags, with no non-drag way to do the same declared on its card
  * IR129 clamp or truncate on a block whose full words must be read
@@ -64,7 +65,7 @@ export function checkScales(definition: Definition): Problem[] {
   checkSteps(definition, out);
   out.push(...checkLooks(definition));
   out.push(...checkDataText(definition));
-  out.push(...checkBars(definition));
+  out.push(...checkBars(definition), ...checkFixedBars(definition));
   out.push(...checkBareBars(definition));
   out.push(...checkUnusedSiteSteps(definition));
   return out;
@@ -664,6 +665,34 @@ function checkBars(definition: Definition): Problem[] {
       }
       out.push(error('IR128', `"${card.name}" has two bars held to the ${edge} edge. The second would sit over the first.`, `${visit.where}`, `Keep one bar on each edge. Put both rows inside one bar, or hold this one to the ${edge === 'top' ? 'bottom' : 'top'} with "stick".`));
     });
+  }
+  return out;
+}
+
+/**
+ * IR196: a bar fixed across a whole edge takes its room where it is written (0199), so it must be a child of the page itself. A
+ * composition draws no element of its own, so what is at the top of one placed there is on the page too. Inside a slot it
+ * would go when that box ends.
+ */
+function checkFixedBars(definition: Definition): Problem[] {
+  const out = problemList();
+  for (const page of allCards(definition).filter(isPage)) {
+    const look = (nodes: readonly CompositionNode[], where: string, direct: boolean, inside: readonly string[]): void => {
+      nodes.forEach((node, index) => {
+        const at = `${where}[${index}]`;
+        const props = node.props;
+        // A part drawn in its own shadow root has a box round it, so what is in one is not on the page itself.
+        const here = direct && node.part === undefined;
+        if (node.use === 'bar' && !here && (props?.['fixed'] ?? false) !== false && props?.['hug'] !== true) {
+          out.push(error('IR196', `"${page.name}" has a bar fixed across the whole edge inside another block. It would scroll away where that block ends.`, at, 'Move the "bar" to the page\'s own list, first for the top and last for the bottom. A composition that has the bar at its top may be placed there. For a small box at a corner, give it "hug".'));
+        }
+        const card = ownValue(definition.entries, node.use ?? '');
+        // A composition that holds itself is another rule's to say.
+        if (card !== undefined && !isPage(card) && card.kind === 'composition' && !inside.includes(card.name)) look(card.composition ?? [], `${at} > ${card.name}.composition`, here, [...inside, card.name]);
+        for (const [slot, children] of childLists(node)) look(children, `${at}.${slot}`, here && slot === 'otherwise', inside);
+      });
+    };
+    look(page.composition ?? [], `pages/${page.name}.json: composition`, true, []);
   }
   return out;
 }
