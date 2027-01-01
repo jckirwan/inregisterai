@@ -8,17 +8,18 @@
 import { isSafeAddress } from '../address.ts';
 import { isCodeLanguage } from '../code-colour-load.ts';
 import { drawBlocks } from './rich-editor-draw.ts';
-import { deleteRange, empty, hasMark, insertText, lengthOf, marksAt, mergeBack, ordered, setKind, setLink, setMark, shiftDepth, splitBlock, textOf, tidy, toValue, type Block, type Changed, type Place, type Run, type TextBlock, type TextKind } from './rich-model.ts';
-import { isStep, type MarkName } from './rich-marks.ts';
+import { clearLook, deleteRange, empty, hasMark, insertRule, insertText, lengthOf, marksAt, mergeBack, ordered, setAlign, setKind, setLink, setMark, shiftDepth, splitBlock, textOf, tidy, toValue, type Block, type Changed, type Place, type Run, type TextBlock, type TextKind } from './rich-model.ts';
+import { ALIGNS, isAlign, isStep, type Align, type MarkName } from './rich-marks.ts';
 
 /** What a button may ask the editor to do. The card of the behaviour `format-text` lists the same names. */
-export const COMMANDS = ['bold', 'emphasis', 'underline', 'strike', 'code', 'link', 'paragraph', 'heading-2', 'heading-3', 'heading-4', 'quote', 'bullets', 'numbered', 'code-block', 'indent', 'outdent', 'undo', 'redo'] as const;
+export const COMMANDS = ['bold', 'emphasis', 'underline', 'strike', 'code', 'link', 'paragraph', 'heading-2', 'heading-3', 'heading-4', 'quote', 'bullets', 'numbered', 'code-block', 'indent', 'outdent', 'undo', 'redo', 'highlight', 'subscript', 'superscript', 'clear', 'rule', 'align-start', 'align-center', 'align-end', 'align-justify'] as const;
 export type Command = (typeof COMMANDS)[number];
 
-const MARKS: Partial<Record<Command, MarkName>> = { bold: 'bold', emphasis: 'emphasis', underline: 'underline', strike: 'strike', code: 'code' };
+const MARKS: Partial<Record<Command, MarkName>> = { bold: 'bold', emphasis: 'emphasis', underline: 'underline', strike: 'strike', code: 'code', highlight: 'mark', subscript: 'sub', superscript: 'sup' };
+const ALIGNED: Partial<Record<Command, Align | 'start'>> = { 'align-start': 'start', ...Object.fromEntries(ALIGNS.map(align => [`align-${align}`, align])) };
 const KINDS: Partial<Record<Command, TextKind>> = { paragraph: 'p', 'heading-2': 'h2', 'heading-3': 'h3', 'heading-4': 'h4', quote: 'quote', bullets: 'bullets', numbered: 'numbered', 'code-block': 'code' };
-const TYPES: Readonly<Record<string, Command>> = { formatBold: 'bold', formatItalic: 'emphasis', formatUnderline: 'underline', formatStrikeThrough: 'strike', historyUndo: 'undo', historyRedo: 'redo' };
-const TAGS: Readonly<Record<string, MarkName>> = { strong: 'bold', b: 'bold', em: 'emphasis', i: 'emphasis', u: 'underline', del: 'strike', s: 'strike', strike: 'strike', code: 'code', kbd: 'key', mark: 'mark' };
+const TYPES: Readonly<Record<string, Command>> = { formatBold: 'bold', formatItalic: 'emphasis', formatUnderline: 'underline', formatStrikeThrough: 'strike', historyUndo: 'undo', historyRedo: 'redo', formatSubscript: 'subscript', formatSuperscript: 'superscript', formatJustifyCenter: 'align-center', formatJustifyFull: 'align-justify', formatRemove: 'clear' };
+const TAGS: Readonly<Record<string, MarkName>> = { strong: 'bold', b: 'bold', em: 'emphasis', i: 'emphasis', u: 'underline', del: 'strike', s: 'strike', strike: 'strike', code: 'code', kbd: 'key', mark: 'mark', sub: 'sub', sup: 'sup' };
 /** How many steps back are kept, and how long a pause in typing starts a new one. */
 const MOST_UNDO = 100;
 const PAUSE = 1000;
@@ -97,7 +98,8 @@ export function readBlocks(surface: HTMLElement, held: readonly Block[]): Block[
   const text = (element: Node, kind: TextKind, extra: Partial<TextBlock> = {}): void => {
     const runs: Run[] = [];
     read(element, {}, runs);
-    out.push({ kind, runs: tidy(kind === 'code' ? [{ text: runs.map(one => one.text).join('') }] : runs), ...extra });
+    const align = (element as HTMLElement).dataset?.['irAlign'];
+    out.push({ kind, runs: tidy(kind === 'code' ? [{ text: runs.map(one => one.text).join('') }] : runs), ...(isAlign(align) ? { align } : {}), ...extra });
   };
   const walk = (node: Node, depth: number, quoted: boolean): void => {
     let loose: Node[] = [];
@@ -263,18 +265,35 @@ export function startEditing(host: EditingHost): Editing {
     if (mark !== undefined) {
       if (collapsed(range)) {
         const { [mark]: on, ...rest } = pending ?? marksAt(blocks, range.from);
-        pending = on === true ? rest : { ...rest, [mark]: true };
+        // Words are set above the line or below it, never both.
+        const { sub, sup, ...plain } = rest;
+        pending = on === true ? rest : { ...(mark === 'sub' || mark === 'sup' ? plain : rest), [mark]: true };
         selected = range;
         host.selected();
         return;
       }
-      return apply(setMark(blocks, range.from, range.to, mark, !hasMark(blocks, range.from, range.to, mark)), range);
+      const on = !hasMark(blocks, range.from, range.to, mark);
+      const other: MarkName | undefined = mark === 'sub' ? 'sup' : mark === 'sup' ? 'sub' : undefined;
+      return apply(setMark(on && other !== undefined ? setMark(blocks, range.from, range.to, other, false) : blocks, range.from, range.to, mark, on), range);
     }
     if (command === 'link') {
       const wanted = (address ?? '').trim();
       if (collapsed(range) || (wanted !== '' && !isSafeAddress(wanted))) return;
       return apply(setLink(blocks, range.from, range.to, wanted === '' ? undefined : wanted), range);
     }
+    if (command === 'clear') {
+      if (!collapsed(range)) return apply(clearLook(blocks, range.from, range.to), range);
+      // With nothing selected, the words typed next take none.
+      pending = {};
+      selected = range;
+      return host.selected();
+    }
+    if (command === 'rule') {
+      const gone = cleared(range);
+      return at(insertRule(gone.blocks, gone.caret));
+    }
+    const side = ALIGNED[command];
+    if (side !== undefined) return apply(setAlign(blocks, range.from, range.to, side === 'start' ? undefined : side), range);
     if (command === 'indent' || command === 'outdent') return apply(shiftDepth(blocks, range.from, range.to, command === 'indent' ? 1 : -1), range);
     const kind = KINDS[command];
     if (kind !== undefined) apply(setKind(blocks, range.from, range.to, kind), range);
@@ -401,6 +420,7 @@ export function startEditing(host: EditingHost): Editing {
       const marks = pending ?? marksAt(blocks, range.from);
       const on: Command[] = (Object.entries(MARKS) as [Command, MarkName][]).filter(([, name]) => (collapsed(range) ? marks[name] === true : hasMark(blocks, range.from, range.to, name))).map(([command]) => command);
       for (const [command, kind] of Object.entries(KINDS) as [Command, TextKind][]) if (block?.kind === kind) on.push(command);
+      if (block !== undefined && block.kind !== 'other' && block.kind !== 'code') on.push(`align-${block.align ?? 'start'}`);
       if (marksAt(blocks, { block: range.from.block, offset: range.from.offset + (collapsed(range) ? 0 : 1) }).link !== undefined && block !== undefined && textOf(block) !== '') on.push('link');
       return on;
     },

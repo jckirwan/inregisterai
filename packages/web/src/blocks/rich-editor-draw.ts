@@ -6,7 +6,7 @@
 import { isSafeAddress } from '../address.ts';
 import type { Block, Run, TextBlock } from './rich-model.ts';
 import { onceLaidOut, onceWhole } from './once-whole.ts';
-import { markedWords } from './rich-marks.ts';
+import { ALIGN_LOOKS, markedWords } from './rich-marks.ts';
 import { contentPicture, holdOtherBrands, registeredPictures } from './pictures.ts';
 
 const LOOKS: Readonly<Record<TextBlock['kind'], string>> = {
@@ -57,6 +57,11 @@ function run(one: Run): Node[] {
 }
 
 function fill(element: HTMLElement, block: TextBlock): void {
+  if (block.align !== undefined) {
+    // Kept on the element, so reading the text back does not lose it.
+    element.dataset['irAlign'] = block.align;
+    element.classList.add(ALIGN_LOOKS[block.align]);
+  }
   element.append(...block.runs.flatMap(run));
   const last = block.runs[block.runs.length - 1]?.text;
   if (last === undefined || last.endsWith('\n')) element.append(filler());
