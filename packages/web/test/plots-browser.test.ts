@@ -274,3 +274,75 @@ describe('names inside upright bars', () => {
     await page.close();
   }, 30_000);
 });
+
+describe('many plots at once', () => {
+  // Read in turn with the drawing, each plot has the browser style and lay out the whole page again.
+  test('are all measured before any is drawn: a change of size costs the same layouts for eight as for one', async () => {
+    const page = await pages.open();
+    const session = await page.context().newCDPSession(page);
+    await session.send('Performance.enable');
+    const counts = async (): Promise<{ styles: number; layouts: number }> => {
+      const { metrics } = await session.send('Performance.getMetrics');
+      const of = (name: string): number => metrics.find(one => one.name === name)!.value;
+      return { styles: of('RecalcStyleCount'), layouts: of('LayoutCount') };
+    };
+    const narrowed = async (plots: number): Promise<{ styles: number; layouts: number }> => {
+      await page.evaluate(async ([count, settings]) => {
+        const main = document.querySelector('main')!;
+        main.style.width = '';
+        main.replaceChildren(
+          ...Array.from({ length: count as number }, () => {
+            const plot = document.createElement('ir-plot');
+            for (const [name, value] of Object.entries(settings as Record<string, unknown>)) plot.setAttribute(name, typeof value === 'string' ? value : JSON.stringify(value));
+            return plot;
+          }),
+        );
+        await new Promise(done => setTimeout(done, 300));
+      }, [plots, { ...CHART, series: [{ value: 'sales' }], look: 'donut', thickness: 'thin' }] as const);
+      const before = await counts();
+      await page.evaluate(async () => {
+        document.querySelector('main')!.style.width = '420px';
+        await new Promise(done => setTimeout(done, 300));
+      });
+      const after = await counts();
+      // Each was drawn again at its new width.
+      const drawn = await page.evaluate(() => [...document.querySelectorAll('ir-plot [role="application"]')].map(box => box.querySelector(':scope > svg')?.getAttribute('viewBox') === `0 0 ${box.clientWidth} ${box.clientHeight}`));
+      expect(drawn).toEqual(Array.from({ length: plots }, () => true));
+      return { styles: after.styles - before.styles, layouts: after.layouts - before.layouts };
+    };
+    const one = await narrowed(1);
+    expect(await narrowed(8)).toEqual(one);
+    expect(pages.errors).toEqual([]);
+    await page.close();
+  }, 60_000);
+
+  test('one alone still draws in a shadow root, right to left, once a hidden panel is shown, and when a setting changes', async () => {
+    const page = await pages.open({ lang: 'ar' });
+    const result = await page.evaluate(async settings => {
+      const wait = (): Promise<unknown> => new Promise(done => setTimeout(done, 200));
+      const panel = document.createElement('div');
+      panel.hidden = true;
+      const root = panel.attachShadow({ mode: 'open' });
+      const sheet = new CSSStyleSheet();
+      sheet.replaceSync(`${await (await fetch('/brands.css')).text()}\n${await (await fetch('/atoms.css')).text()}`);
+      root.adoptedStyleSheets = [sheet];
+      const plot = document.createElement('ir-plot');
+      for (const [name, value] of Object.entries(settings)) plot.setAttribute(name, typeof value === 'string' ? value : JSON.stringify(value));
+      root.append(plot);
+      document.querySelector('main')!.replaceChildren(panel);
+      await wait();
+      panel.hidden = false;
+      await wait();
+      const box = plot.querySelector<HTMLElement>('[role="application"]')!;
+      const size = (): boolean => box.querySelector(':scope > svg')?.getAttribute('viewBox') === `0 0 ${box.clientWidth} ${box.clientHeight}`;
+      const first = box.querySelector(':scope > svg')!.outerHTML;
+      const shown = box.clientWidth > 0 && size();
+      plot.setAttribute('middle', 'Total');
+      await wait();
+      return { shown, changed: size() && box.querySelector(':scope > svg')!.outerHTML !== first, probes: box.querySelectorAll(':scope > span').length };
+    }, { ...CHART, series: [{ value: 'sales' }], look: 'donut', thickness: 'thin' });
+    expect(result).toEqual({ shown: true, changed: true, probes: 0 });
+    expect(pages.errors).toEqual([]);
+    await page.close();
+  }, 30_000);
+});
