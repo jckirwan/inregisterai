@@ -274,6 +274,9 @@ test('a ring writes the value in its words, and words at its marks inside it', a
     const box = (await page.getByText(word, { exact: true }).boundingBox())!;
     expect(box.x > face.x && box.y > face.y && box.x + box.width < face.x + face.width && box.y + box.height < face.y + face.height).toBe(true);
   }
+  const thumb = (await page.locator('[data-ir-thumb]').boundingBox())!;
+  const east = (await page.getByText('East', { exact: true }).boundingBox())!;
+  expect(east.x + east.width).toBeLessThanOrEqual(thumb.x);
   await page.close();
 });
 

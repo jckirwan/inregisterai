@@ -750,6 +750,14 @@
     inset: calc(50% + var(--ir-y) * var(--ir-reach) - var(--ir-thumb) / 2) auto auto calc(50% + var(--ir-x) * var(--ir-reach) - var(--ir-thumb) / 2);
     margin: 0;
   }
+  /* Words at marks stand inside the ring and its thumb. Each is held by its edge that faces outwards, so a long one grows inwards. */
+  & [data-ir-numbers][data-ir-marks] > span {
+    --ir-reach: calc(50% - var(--ir-thumb) * 1.25);
+    inset: calc(50% + var(--ir-y) * var(--ir-reach)) auto auto calc(50% + var(--ir-x) * var(--ir-reach));
+    block-size: auto;
+    inline-size: max-content;
+    translate: calc(-50% - var(--ir-x) * 50%) calc(-50% - var(--ir-y) * 50%);
+  }
   & [data-ir-thumb] {
     border-radius: 50%;
     border: calc(var(--rule-width) * 2) solid var(--color-action);
@@ -760,11 +768,6 @@
     display: flex;
     align-items: center;
     justify-content: center;
-  }
-  /* Words at marks stand inside the ring, clear of it and of its thumb. */
-  & [data-ir-numbers][data-ir-marks] > span {
-    --ir-reach: calc(50% - var(--ir-thumb) * 1.5);
-    white-space: nowrap;
   }
   & [data-ir-middle] {
     position: absolute;
