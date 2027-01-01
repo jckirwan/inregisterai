@@ -2626,6 +2626,35 @@ a:is(.ir-current-bar, .ir-current-line)[aria-current] {
   --ir-cursor: not-allowed;
 }
 
+/*
+ * A choice whose box is not drawn (a chip, a card, a swatch, a symbol, a segment) shows that it is off on its label: the dashed
+ * edge and the disabled colour. A chosen one keeps its tick or its thicker edge, without its fill.
+ */
+label:has(> input.ir\:sr-only[data-ir-disabled]),
+.ir\:ir-segments label:has(> input[data-ir-disabled]) {
+  border: var(--tier-border-width, 1px) dashed var(--color-disabled);
+  background-color: var(--color-surface);
+  color: var(--color-disabled);
+  box-shadow: none;
+  cursor: not-allowed;
+  & * {
+    color: var(--color-disabled);
+    cursor: not-allowed;
+  }
+  &:has(> input:checked) {
+    border-width: calc(var(--tier-border-width, 1px) * 2);
+  }
+}
+
+/* A symbol has no room inside for an edge, so its edge is outside it. The focus ring takes that place while it is focused. */
+label[data-ir-symbol]:has(> input[data-ir-disabled]) {
+  border: 0;
+  &:not(:has(> input:focus-visible)) {
+    outline: var(--tier-border-width, 1px) dashed var(--color-disabled);
+    outline-offset: 2px;
+  }
+}
+
 /* A link that is off keeps its line, dashed, in place of the edge of a control. A link drawn as a button keeps the edge. */
 a[data-ir-disabled][aria-disabled='true']:not(.ir\:ir-frame-button) {
   border: 0;

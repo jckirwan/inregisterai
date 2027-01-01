@@ -69,3 +69,30 @@ describe('words inside a switch track', () => {
     await page.close();
   });
 });
+
+describe('a choice that is off and has no box (a chip, a card, a swatch, a symbol, a segment)', () => {
+  test('is dashed and in the disabled colour, and an enabled one is not', async () => {
+    const box = (name: string, props: Record<string, unknown>) => ({ use: 'checkbox', props: { name, ...props }, text: { label: name, ...(props['disabled'] === true ? { reason: 'Not now' } : {}) } });
+    const page = await open([
+      box('on', { look: 'chip' }),
+      { use: 'row', slots: { items: [box('chip', { look: 'chip', disabled: true, checked: true })] } },
+      box('card', { look: 'card', disabled: true }),
+      box('star', { markicon: 'star', disabled: true }),
+      box('swatch', { look: 'swatch', disabled: true }),
+    ]);
+    const edges = await page.locator('ir-checkbox label').evaluateAll(all => all.map(label => {
+      const style = getComputedStyle(label);
+      return [style.borderTopStyle === 'dashed' || style.outlineStyle === 'dashed', style.cursor];
+    }));
+    expect(edges).toEqual([[false, 'pointer'], [true, 'not-allowed'], [true, 'not-allowed'], [true, 'not-allowed'], [true, 'not-allowed']]);
+    await page.close();
+  });
+
+  test('in a row of segments that is off, the row says why', async () => {
+    const one = (value: string) => ({ use: 'radio', props: { name: 'seg', value }, text: { label: value } });
+    const page = await open([{ use: 'row', props: { look: 'segments', disabled: true }, text: { reason: 'Locked for now' }, slots: { items: [one('Day'), one('Week')] } }]);
+    await page.getByText('Locked for now').waitFor({ state: 'visible', timeout: 3000 });
+    expect(await page.locator('ir-radio label').first().evaluate(label => getComputedStyle(label).borderTopStyle)).toBe('dashed');
+    await page.close();
+  });
+});
