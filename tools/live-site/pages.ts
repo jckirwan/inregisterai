@@ -20,7 +20,6 @@ import { readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import type { Browser, Page, WebSocketRoute } from 'playwright';
 import { CHALLENGE_PATH, MITIGATED_HEADER, isChallenge, judgePage } from './challenge.ts';
-import { isWatcherNoise } from './noise.ts';
 import type { Seen } from './challenge.ts';
 
 /** How long the main content may stay empty, such as while the next page loads, before it counts as blank. */
@@ -87,6 +86,9 @@ interface Watch {
  * A blank that lasts longer than BLANK_FOR is written down with the address it happened on.
  */
 const blankWatch = (blankFor: number): void => {
+  // The driver runs this in every frame. The sandboxed frame of an `ir-embed` may run no script, so each tick of the timer below
+  // would be a console error there that no visitor sees.
+  if (window !== window.top) return;
   const seen = { painted: false, hadMain: false, blankSince: 0, blanks: [] as string[], removed: 0, removedAt: [] as string[] };
   Reflect.set(window, '__liveSite', seen);
   // Every node taken out of the app's root while the page loads (issue 184). A page drawn once takes none out: one taken out
@@ -169,7 +171,7 @@ async function openPage(browser: Browser, options: SiteOptions, label: string): 
   });
   page.on('requestfailed', request => watch.seen.push({ kind: 'request-failed', text: `${where()}: ${request.url()} failed: ${request.failure()?.errorText ?? 'no reason given'}`, url: request.url() }));
   page.on('console', message => {
-    if (message.type() === 'error' && !isWatcherNoise(message.text(), options.poke === true)) watch.seen.push({ kind: 'console-error', text: `${where()}: console error: ${message.text()}`, message: message.text() });
+    if (message.type() === 'error') watch.seen.push({ kind: 'console-error', text: `${where()}: console error: ${message.text()}`, message: message.text() });
   });
   await page.addInitScript(blankWatch, BLANK_FOR);
   const hear = (text: string): void => {
