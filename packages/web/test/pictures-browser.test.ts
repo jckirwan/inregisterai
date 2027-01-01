@@ -106,6 +106,9 @@ describe('words, marks and bars', () => {
     expect(parts.map(one => one[1])).toEqual(['Photos', 'Video']);
     expect(Math.round((parts[0]![0] / bar.width) * 10)).toBe(5);
     expect(bar.height).toBeGreaterThan(16);
+    const colours = await page.locator('[data-ir-parts] > span').evaluateAll(all => all.map(one => getComputedStyle(one).backgroundColor));
+    expect(new Set(colours).size).toBe(2);
+    expect(colours).not.toContain('rgba(0, 0, 0, 0)');
     expect(await page.getByRole('progressbar', { name: 'Storage' }).getAttribute('aria-valuetext')).toBe('Photos 50, Video 30');
     await page.close();
   });

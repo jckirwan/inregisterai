@@ -12,6 +12,9 @@ const FIT_SCREEN = 'ir:mx-auto ir:max-h-[calc(100dvh-var(--space-5)*2-var(--spac
 const TURNS: Readonly<Record<string, string>> = { quarter: 'ir:rotate-90', half: 'ir:rotate-180', 'three-quarters': 'ir:rotate-270' };
 const FLIPS: Readonly<Record<string, string>> = { across: 'ir:-scale-x-100', down: 'ir:-scale-y-100', both: 'ir:-scale-100' };
 
+/** A picture laid on its side stands in the middle of its block, where the turn brings it to fill it. Classes, so saved HTML may hold them. */
+const SIDEWAYS = ['ir:absolute', 'ir:start-1/2', 'ir:top-1/2', 'ir:-translate-x-1/2', 'ir:-translate-y-1/2', 'ir:rtl:translate-x-1/2'];
+
 const PLACES = ['center', 'top', 'bottom', 'start', 'end', 'top-start', 'top-end', 'bottom-start', 'bottom-end'] as const;
 
 /**
@@ -204,7 +207,10 @@ export class IrImage extends IrBlock {
     const natural = sideways && own ? (pictures[0]?.getAttribute('width') ?? '') : '';
     inline(this, { 'container-type': sideways ? 'size' : '', 'contain-intrinsic-width': natural === '' ? '' : `${natural}px`, ...(own ? { 'inline-size': sideways && natural === '' ? '100%' : '' } : {}) });
     for (const picture of pictures)
-      inline(picture, { position: sideways ? 'absolute' : '', top: sideways ? '50%' : '', left: sideways ? '50%' : '', translate: sideways ? '-50% -50%' : '', width: sideways ? '100cqh' : '', height: sideways ? '100cqw' : '', 'max-width': sideways ? 'none' : '' });
+    {
+      for (const name of SIDEWAYS) picture.classList.toggle(name, sideways);
+      inline(picture, { width: sideways ? '100cqh' : '', height: sideways ? '100cqw' : '', 'max-width': sideways ? 'none' : '' });
+    }
   }
 
   /** Whether the press listener is on. */

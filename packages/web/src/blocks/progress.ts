@@ -147,20 +147,19 @@ function drawParts(block: HTMLElement, sections: ReturnType<typeof sectionsOf>, 
     bar.setAttribute('data-ir-parts', '');
     bar.setAttribute('aria-hidden', 'true');
   }
-  bar.className = 'ir:flex ir:w-full ir:overflow-hidden';
+  bar.className = `ir:flex ir:w-full ir:overflow-hidden ${look.bare ? '' : 'ir:bg-ir-line'}`;
   const tall = look.thickness === '' ? 'var(--meter-height)' : `var(--thickness-${look.thickness})`;
   inline(bar, {
     // Tall enough for a line of small words, when names are written inside.
     'min-block-size': look.names ? `max(1.75em, ${tall})` : tall,
     'border-radius': look.round === '' ? 'calc(var(--radius-control) * 99)' : `var(--radius-${look.round === 'round' ? 'avatar' : look.round})`,
-    'background-color': look.bare ? '' : 'var(--color-line)',
     gap: '2px',
   });
   const parts = sections.map(one => {
     const part = document.createElement('span');
-    part.className = 'ir:flex ir:min-w-0 ir:items-center ir:justify-center ir:overflow-hidden ir:font-ir-body ir:text-ir-size-small';
+    part.className = 'ir:bg-(--ir-part) ir:flex ir:min-w-0 ir:items-center ir:justify-center ir:overflow-hidden ir:font-ir-body ir:text-ir-size-small';
     // A border, so forced colours keep where each part ends.
-    inline(part, { 'inline-size': `${Math.round((Math.min(one.value / whole, 1)) * 10000) / 100}%`, 'background-color': `var(--${one.fill})`, border: '1px solid transparent' });
+    inline(part, { 'inline-size': `${Math.round((Math.min(one.value / whole, 1)) * 10000) / 100}%`, '--ir-part': `var(--${one.fill})`, border: '1px solid transparent' });
     if (look.names && one.name !== '') {
       const words = document.createElement('span');
       words.className = 'ir:truncate ir:bg-ir-surface ir:text-ir-ink ir:px-ir-1 ir:rounded-ir-control';

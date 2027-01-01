@@ -33,7 +33,8 @@ export function dressBar(bar: HTMLElement, look: BarLook): void {
   inline(bar, {
     '--ir-bar': look.tone === '' ? '' : toneColour(look.tone),
     '--ir-bar-end': look.round === '' ? '' : `var(${CORNERS[look.round] ?? `--radius-${look.round}`})`,
-    'background-color': look.bare === true ? 'transparent' : look.pale ? 'color-mix(in oklab, var(--ir-bar, var(--color-action)) 18%, transparent)' : '',
+    '--ir-area-track': look.bare === true ? 'transparent' : '',
+    'background-color': look.pale ? 'color-mix(in oklab, var(--ir-bar, var(--color-action)) 18%, transparent)' : '',
   });
 }
 

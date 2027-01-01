@@ -138,7 +138,8 @@ export function drawRing(block: HTMLElement, control: HTMLElement, look: 'ring' 
   // The words stay inside the innermost ring: they wrap in the room it leaves, and a word longer than that is broken.
   const room = told.words === '' ? '' : `${Math.min(18 + NEXT * (rings.length - 1), 36)}%`;
   // It has no other style, so anything else a server's page was given goes.
-  if (middle.style.length > (told.wordColour === '' ? 0 : 1) + (room === '' ? 0 : 4)) middle.removeAttribute('style');
+  const own = [...(told.wordColour === '' ? [] : ['color']), ...(room === '' ? [] : ['padding-inline-start', 'padding-inline-end', 'overflow-wrap', 'line-height'])];
+  if ([...middle.style].some(one => !own.includes(one))) middle.removeAttribute('style');
   inline(middle, { color: told.wordColour, 'padding-inline': room, 'overflow-wrap': room === '' ? '' : 'anywhere', 'line-height': room === '' ? '' : '1.15' });
   if (middle.childElementCount > 0 || middle.textContent !== told.words) middle.textContent = told.words;
 }

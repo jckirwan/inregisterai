@@ -3,6 +3,9 @@ import { partAt, type Behaviour } from './behaviour.ts';
 /** The size of the knob on the line, and the room a finger has round it. */
 const KNOB = 'var(--space-6)';
 
+/** The slider laid over the pictures: it fills them and is not seen. */
+const UNSEEN = ['ir:absolute', 'ir:inset-0', 'ir:w-full', 'ir:h-full', 'ir:m-0', 'ir:opacity-0'];
+
 /**
  * `reveal`: a slider shows as much of a part as its value says, from the start of the line, so two pictures laid on top of each
  * other can be compared. Both stay whole and in place; the upper one is only clipped. The slider is the browser's own, so it moves
@@ -28,20 +31,26 @@ export const behaviour: Behaviour = {
       return most > least ? Math.min(1, Math.max(0, (Number(input.value) - least) / (most - least))) : 0;
     };
     const set = (target: HTMLElement, styles: Readonly<Record<string, string>>): void => {
-      for (const [name, value] of Object.entries(styles)) target.style.setProperty(name, value, 'important');
+      for (const [name, value] of Object.entries(styles)) if (target.style.getPropertyValue(name) !== value) target.style.setProperty(name, value, 'important');
     };
     const ring = (): void => {
       const knob = line?.firstElementChild as HTMLElement | null | undefined;
       if (knob) set(knob, { outline: input.matches(':focus-visible') ? 'var(--ir-focus-width, 2px) solid var(--ir-focus-colour, var(--color-text))' : 'none', 'outline-offset': '2px' });
     };
+    // Classes place it, so that saved HTML may hold them: the sheet has each.
     const drawLine = (): void => {
+      // The slider fills the pictures, unseen: its line and knob are what is seen. The atom writes the input's classes again as
+      // it draws, so they are added each time.
+      input.classList.add(...UNSEEN);
       if (line === undefined) {
         line = doc.createElement('span');
         line.setAttribute('aria-hidden', 'true');
         line.dataset['irReveal'] = '';
-        set(line, { position: 'absolute', top: '0', bottom: '0', width: '0', 'pointer-events': 'none', 'border-inline-start': 'calc(var(--rule-width) * 2) solid var(--color-surface)' });
+        line.className = 'ir:absolute ir:inset-y-0 ir:w-0 ir:pointer-events-none';
+        set(line, { 'border-inline-start': 'calc(var(--rule-width) * 2) solid var(--color-surface)' });
         const knob = line.appendChild(doc.createElement('span'));
-        set(knob, { position: 'absolute', top: '50%', 'inset-inline-start': `calc(${KNOB} / -2 - var(--rule-width))`, width: KNOB, height: KNOB, 'margin-top': `calc(${KNOB} / -2)`, 'box-sizing': 'border-box', 'border-radius': '50%', background: 'var(--color-surface)', border: 'calc(var(--rule-width) * 2) solid var(--color-text)' });
+        knob.className = 'ir:absolute ir:top-1/2 ir:box-border ir:rounded-full ir:bg-ir-surface';
+        set(knob, { 'inset-inline-start': `calc(${KNOB} / -2 - var(--rule-width))`, width: KNOB, height: KNOB, 'margin-top': `calc(${KNOB} / -2)`, border: 'calc(var(--rule-width) * 2) solid var(--color-text)' });
       }
       if (line.parentElement !== element) element.append(line);
       set(line, { 'inset-inline-start': `${Math.round(share() * 1000) / 10}%` });
@@ -88,15 +97,13 @@ export const behaviour: Behaviour = {
     const lay = (on: boolean): void => {
       if (on === over) return;
       over = on;
-      // The slider fills the pictures, unseen: its line and knob are what is seen.
-      for (const [name, value] of Object.entries({ position: 'absolute', inset: '0', width: '100%', height: '100%', margin: '0', opacity: '0' })) {
-        if (on) input.style.setProperty(name, value, 'important');
-        else input.style.removeProperty(name);
-      }
       element.style.touchAction = on ? 'pan-y' : '';
-      element.style.cursor = on ? 'ew-resize' : '';
+      element.classList.toggle('ir:cursor-ew-resize', on);
       for (const [event, listener] of heard) element[on ? 'addEventListener' : 'removeEventListener'](event, listener as EventListener);
-      if (!on) line?.remove();
+      if (!on) {
+        input.classList.remove(...UNSEEN);
+        line?.remove();
+      }
     };
     input.addEventListener('input', show);
     input.addEventListener('change', show);
