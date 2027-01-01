@@ -49,8 +49,8 @@ export const behaviour: Behaviour = {
             leave();
             over = found;
             over?.addEventListener('change', later, true);
-            if (over !== null) {
-              // Boxes that come and go, and what the page itself ticks.
+            if (over !== null && typeof MutationObserver !== 'undefined') {
+              // Boxes that come and go, and what the page itself ticks. A server draws once and watches nothing.
               watch = new MutationObserver(later);
               watch.observe(over, { subtree: true, childList: true, attributeFilter: ['checked', 'disabled', 'readonly', 'data-ir-disabled'] });
             }

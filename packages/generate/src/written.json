@@ -17,6 +17,7 @@
    "mentions",
    "open-by-itself",
    "pick-option",
+   "pick-screen-colour",
    "print-part",
    "reorder",
    "resize-parts",
@@ -77,6 +78,7 @@
    "advance-value",
    "anchor-position",
    "check-on-leave",
+   "colour-entry",
    "colour-scheme",
    "copy-text",
    "count-left",
@@ -125,8 +127,10 @@
    "pan-zoom",
    "pick-one",
    "pick-option",
+   "pick-screen-colour",
    "press-one",
    "print-part",
+   "print-when-asked",
    "reading-direction",
    "remove-item",
    "reorder",
@@ -152,6 +156,7 @@
    "tag-entry",
    "tell-arrival",
    "tell-pointed",
+   "tick-all",
    "tick-range",
    "tilt",
    "time-left",
@@ -181,22 +186,32 @@
    "unfold-cut"
   ],
   "aria-haspopup": [
+   "disclose",
+   "grid-cells",
    "menu-role",
    "open-at-last"
   ],
   "aria-hidden": [
    "pick-option",
+   "reveal",
    "toolbar-role"
   ],
   "aria-invalid": [
    "gather-errors",
    "pick-option"
   ],
+  "aria-keyshortcuts": [
+   "focus-place",
+   "grid-cells",
+   "remove-item",
+   "shortcut"
+  ],
   "aria-label": [
    "active-descendant",
    "advance-value",
    "anchor-position",
    "check-on-leave",
+   "colour-entry",
    "colour-scheme",
    "copy-text",
    "count-left",
@@ -245,8 +260,10 @@
    "pan-zoom",
    "pick-one",
    "pick-option",
+   "pick-screen-colour",
    "press-one",
    "print-part",
+   "print-when-asked",
    "reading-direction",
    "remove-item",
    "reorder",
@@ -272,6 +289,7 @@
    "tag-entry",
    "tell-arrival",
    "tell-pointed",
+   "tick-all",
    "tick-range",
    "tilt",
    "time-left",
@@ -290,6 +308,7 @@
   "aria-labelledby": [
    "active-descendant",
    "dialog-role",
+   "disclose",
    "grid-list",
    "menu-role",
    "menubar-role",
@@ -333,7 +352,8 @@
    "slide-mark"
   ],
   "aria-readonly": [
-   "one-track"
+   "one-track",
+   "tick-all"
   ],
   "aria-required": [
    "pick-option"
@@ -371,6 +391,7 @@
    "advance-value",
    "anchor-position",
    "check-on-leave",
+   "colour-entry",
    "colour-scheme",
    "copy-text",
    "count-left",
@@ -419,8 +440,10 @@
    "pan-zoom",
    "pick-one",
    "pick-option",
+   "pick-screen-colour",
    "press-one",
    "print-part",
+   "print-when-asked",
    "reading-direction",
    "remove-item",
    "reorder",
@@ -446,6 +469,7 @@
    "tag-entry",
    "tell-arrival",
    "tell-pointed",
+   "tick-all",
    "tick-range",
    "tilt",
    "time-left",
@@ -469,6 +493,7 @@
    "gather-errors",
    "grid-cells",
    "grid-list",
+   "hold-focus",
    "menu-role",
    "menubar-role",
    "open-at-last",
@@ -711,14 +736,19 @@
     "attributes": {
      "alt": "words",
      "class": "classes",
+     "decoding": "plain",
+     "height": "plain",
+     "loading": "plain",
      "src": "address",
-     "style": "style"
+     "style": "style",
+     "width": "plain"
     },
     "classes": [
      "ir:absolute",
      "ir:aspect-square",
      "ir:block",
      "ir:inset-0",
+     "ir:max-w-full",
      "ir:object-cover",
      "ir:rounded-ir-avatar",
      "ir:shrink-0",
@@ -726,6 +756,7 @@
     ],
     "steps": [
      "ir-boxwidth",
+     "ir-img",
      "ir-round",
      "ir-width"
     ],
@@ -757,6 +788,7 @@
      "fromname": "plain",
      "icon": "plain",
      "id": "id",
+     "image": "plain",
      "initials": "words",
      "late": "plain",
      "name": "words",
@@ -781,6 +813,7 @@
      "ir:max-sm:hidden",
      "ir:max-xl:hidden",
      "ir:md:hidden",
+     "ir:relative",
      "ir:self-stretch",
      "ir:shrink-0",
      "ir:sm:hidden",
@@ -942,6 +975,7 @@
      "ir:max-sm:hidden",
      "ir:max-xl:hidden",
      "ir:md:hidden",
+     "ir:relative",
      "ir:rtl:-translate-x-1/2",
      "ir:self-end",
      "ir:sm:hidden",
@@ -987,7 +1021,7 @@
      "ir:gap-ir-1",
      "ir:h-(--badge-height)",
      "ir:inline-flex",
-     "ir:ir-badge-dashed",
+     "ir:ir-badge-dashed!",
      "ir:ir-frame-badge",
      "ir:ir-frame-badge-tone",
      "ir:ir-type-badge",
@@ -1067,6 +1101,7 @@
      "padding": "plain",
      "paddingblock": "plain",
      "paddinginline": "plain",
+     "pinpast": "plain",
      "stick": "plain",
      "style": "style",
      "surface": "plain",
@@ -1309,6 +1344,7 @@
      "aria-disabled": "plain",
      "aria-expanded": "plain",
      "aria-haspopup": "plain",
+     "aria-keyshortcuts": "plain",
      "aria-label": "words",
      "aria-labelledby": "id",
      "aria-orientation": "plain",
@@ -1371,6 +1407,7 @@
      "ir:px-ir-button-x-compact",
      "ir:px-ir-button-x-quiet",
      "ir:px-ir-button-x-secondary",
+     "ir:py-ir-1",
      "ir:py-ir-2",
      "ir:py-ir-button-y",
      "ir:py-ir-button-y-secondary",
@@ -1398,6 +1435,7 @@
      "ir-leading",
      "ir-nav",
      "ir-outline",
+     "ir-own",
      "ir-paddingblock",
      "ir-paddinginline",
      "ir-quiet",
@@ -1416,6 +1454,7 @@
     "needs": {
      "aria-busy": [
       [
+       "label",
        "waiting",
        "waitingplace"
       ]
@@ -1548,6 +1587,7 @@
      "icontone": "plain",
      "id": "id",
      "inert": "plain",
+     "inheritink": "plain",
      "label": "words",
      "leading": "plain",
      "leastwidth": "plain",
@@ -1558,6 +1598,7 @@
      "name": "words",
      "nowrap": "plain",
      "outline": "plain",
+     "ownlook": "plain",
      "padded": "plain",
      "paddingblock": "plain",
      "paddinginline": "plain",
@@ -1595,6 +1636,7 @@
      "ir:max-sm:hidden",
      "ir:max-xl:hidden",
      "ir:md:hidden",
+     "ir:relative",
      "ir:self-start",
      "ir:shrink-0",
      "ir:sm:hidden",
@@ -1656,6 +1698,7 @@
      "class": "classes",
      "data-ir-burger": "plain",
      "data-ir-chevron": "plain",
+     "data-ir-chips": "plain",
      "data-ir-description": "plain",
      "data-ir-hint": "plain",
      "data-ir-icon": "plain",
@@ -1685,12 +1728,15 @@
      "ir:border-0",
      "ir:bottom-1/2",
      "ir:flex",
+     "ir:flex-1",
      "ir:flex-col",
+     "ir:flex-wrap",
      "ir:font-(weight:--tip-weight)",
      "ir:font-ir-body",
      "ir:font-ir-code",
      "ir:font-medium",
      "ir:font-normal",
+     "ir:gap-ir-1",
      "ir:h-(--badge-height)",
      "ir:inline-block",
      "ir:inline-flex",
@@ -1709,7 +1755,9 @@
      "ir:m-0",
      "ir:max-sm:sr-only",
      "ir:max-w-[min(var(--tip-width-max),calc(100vw-var(--space-4)*2))]",
+     "ir:min-h-(--tag-height)",
      "ir:min-w-(--badge-height)",
+     "ir:min-w-0",
      "ir:motion-safe:ir-turning",
      "ir:ms-[calc(var(--arrow-gap)_-_var(--space-2))]",
      "ir:ms-auto",
@@ -1787,6 +1835,7 @@
      "boxheight": "plain",
      "boxwidth": "plain",
      "class": "classes",
+     "data-ir-arrow": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -1799,6 +1848,7 @@
      "gap": "plain",
      "hidden": "plain",
      "id": "id",
+     "joinedabove": "plain",
      "kind": "plain",
      "label": "words",
      "labelledby": "words",
@@ -1920,6 +1970,7 @@
      "ir-shadow",
      "ir-tip",
      "ir-wash",
+     "ir-washedge",
      "ir-washline"
     ],
     "screens": {
@@ -2146,8 +2197,10 @@
      "ir:ir-pick-card",
      "ir:ir-pick-chip",
      "ir:ir-pick-filled",
+     "ir:ir-pick-swatch",
      "ir:items-center",
      "ir:justify-between",
+     "ir:justify-center",
      "ir:min-h-ir-tap",
      "ir:relative",
      "ir:text-ir-ink",
@@ -2169,6 +2222,7 @@
    "path": {
     "attributes": {
      "d": "plain",
+     "fill": "plain",
      "stroke-linecap": "plain",
      "stroke-linejoin": "plain"
     },
@@ -2359,12 +2413,45 @@
    }
   },
   "ir-colour-area": {
+   "input": {
+    "attributes": {
+     "aria-describedby": "id",
+     "aria-disabled": "plain",
+     "data-ir-disabled": "plain",
+     "data-ir-readonly": "plain",
+     "disabled": "plain",
+     "name": "words",
+     "readonly": "plain",
+     "type": [
+      "hidden"
+     ],
+     "value": "plain"
+    },
+    "classes": [],
+    "needs": {
+     "aria-describedby": [
+      [
+       "field"
+      ],
+      [
+       "disabled",
+       "reason"
+      ]
+     ],
+     "aria-disabled": [
+      [
+       "disabled"
+      ]
+     ]
+    }
+   },
    "ir-colour-area": {
     "attributes": {
      "badwords": "words",
      "brightnesslabel": "words",
      "channel": "plain",
      "class": "classes",
+     "controlsize": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -2375,12 +2462,18 @@
      "format": "plain",
      "id": "id",
      "label": "words",
+     "name": "words",
      "readonly": "plain",
      "reason": "words",
+     "round": "plain",
      "saturationlabel": "words",
      "shape": "plain",
+     "showvalue": "plain",
      "style": "style",
-     "value": "words"
+     "upright": "plain",
+     "value": "words",
+     "xname": "words",
+     "yname": "words"
     },
     "classes": [
      "ir:2xl:hidden",
@@ -2407,6 +2500,7 @@
      "aria-disabled": "plain",
      "aria-hidden": "plain",
      "aria-label": "words",
+     "aria-orientation": "plain",
      "aria-readonly": "plain",
      "aria-valuemax": "plain",
      "aria-valuemin": "plain",
@@ -2418,8 +2512,10 @@
      "data-ir-dial": "plain",
      "data-ir-knob": "plain",
      "data-ir-reason": "plain",
+     "data-ir-said": "plain",
      "data-ir-strip": "plain",
      "data-ir-thumb": "plain",
+     "data-ir-upright": "plain",
      "dir": "plain",
      "id": "id",
      "role": [
@@ -2438,11 +2534,18 @@
      "ir:ir-dial",
      "ir:ir-focus",
      "ir:ir-focus-inset",
+     "ir:max-w-full",
      "ir:min-h-ir-tap",
      "ir:rounded-ir-control",
+     "ir:text-center",
      "ir:text-ir-ink",
      "ir:text-ir-muted",
-     "ir:text-ir-size-small"
+     "ir:text-ir-size-small",
+     "ir:w-[calc(var(--space-1)*56)]"
+    ],
+    "steps": [
+     "ir-controlsize",
+     "ir-round"
     ],
     "needs": {
      "aria-disabled": [
@@ -2455,6 +2558,12 @@
      ],
      "aria-label": [
       []
+     ],
+     "aria-orientation": [
+      [
+       "shape",
+       "upright"
+      ]
      ],
      "aria-readonly": [
       []
@@ -2503,11 +2612,9 @@
       "##dd"
      ],
      "background": [
-      "linear-gradient(to right, ##ff, ##ff, ##ff#ff)",
-      "linear-gradient(to right, ##ff, ##ff, ##ffff)",
       "linear-gradient(to right, ##ff, ##ff, #ff#ff)",
-      "linear-gradient(to right, ##ff, ##ff, #ffffffff)",
       "linear-gradient(to right, #ff#ff, #ffff#ff, ##ff#ff, ##ffffff, ##ffff, #ff#ffff, #ff#ff)",
+      "linear-gradient(to top, #ff#ff, #ffff#ff, ##ff#ff, ##ffffff, ##ffff, #ff#ffff, #ff#ff)",
       "var(--ir-checks) var(--ir-checks) var(--ir-checks) var(--ir-checks) var(--ir-checks) var(--ir-checks)"
      ],
      "background-position": [
@@ -2520,6 +2627,7 @@
      "inset-inline-start": [
       "0%",
       "100%",
+      "50%",
       "58.333333333333336%",
       "66.66666666666666%"
      ]
@@ -2646,11 +2754,13 @@
      "gapinline": "plain",
      "id": "id",
      "leastcolumn": "plain",
+     "list": "id",
      "min": "plain",
      "padding": "plain",
      "paddingblock": "plain",
      "paddinginline": "plain",
      "proportions": "plain",
+     "role": "plain",
      "rowspans": "words",
      "sidewidth": "plain",
      "spans": "words",
@@ -2661,7 +2771,6 @@
     "classes": [
      "ir:*:min-w-0",
      "ir:2xl:*:first:ir-kept",
-     "ir:2xl:*:last:ir-kept",
      "ir:2xl:grid-cols-(--ir-split)",
      "ir:2xl:hidden",
      "ir:[ir-bar>&]:w-full",
@@ -2675,7 +2784,6 @@
      "ir:ir-grid-columns-full",
      "ir:ir-grid-columns-wide",
      "ir:ir-spans",
-     "ir:lg:*:last:ir-kept",
      "ir:lg:grid-cols-(--ir-split)",
      "ir:lg:grid-cols-2",
      "ir:lg:grid-cols-3",
@@ -2697,7 +2805,6 @@
      "ir:sm:grid-cols-(--ir-split)",
      "ir:sm:hidden",
      "ir:w-full",
-     "ir:xl:*:last:ir-kept",
      "ir:xl:grid-cols-(--ir-split)",
      "ir:xl:grid-cols-3",
      "ir:xl:grid-cols-4",
@@ -2726,6 +2833,7 @@
      "--ir-split": [
       "[ir-a-start] repeat(#,minmax(#,#fr)) [ir-a-end ir-b-start] repeat(#,minmax(#,#fr)) [ir-b-end]",
       "minmax(#,#fr) minmax(#,#fr)",
+      "minmax(#,#fr) minmax(#,var(--ir-side))",
       "minmax(#,#fr) minmax(#,var(--side-column-width))",
       "minmax(#,var(--side-column-width)) minmax(#,#fr)"
      ],
@@ -2764,6 +2872,8 @@
      "ir:max-lg:hidden",
      "ir:max-md:hidden",
      "ir:max-sm:hidden",
+     "ir:max-w-(--ir-breakpoint-2xl)",
+     "ir:max-w-(--ir-breakpoint-md)",
      "ir:max-w-(--ir-breakpoint-xl)",
      "ir:max-w-none",
      "ir:max-xl:hidden",
@@ -2787,8 +2897,8 @@
     },
     "styles": {
      "--ir-main": [
-      "var(--ir-breakpoint-@xl) !important",
       "var(--ir-breakpoint-lg) !important",
+      "var(--ir-breakpoint-md) !important",
       "var(--ir-breakpoint-sm) !important",
       "var(--ir-breakpoint-xl) !important"
      ],
@@ -2947,7 +3057,6 @@
    },
    "div": {
     "attributes": {
-     "aria-busy": "plain",
      "aria-checked": "plain",
      "aria-describedby": "id",
      "aria-disabled": "plain",
@@ -2986,6 +3095,7 @@
      "ir:ir-focus-inset",
      "ir:ir-frame-field",
      "ir:ir-tree-row",
+     "ir:max-h-(--ir-box-height)",
      "ir:max-h-[60dvh]",
      "ir:min-w-0",
      "ir:min-w-40",
@@ -3007,11 +3117,6 @@
      "ir:absolute ir:start-0 ir:top-full ir:z-30"
     ],
     "needs": {
-     "aria-busy": [
-      [
-       "label"
-      ]
-     ],
      "aria-checked": [
       [
        "label",
@@ -3021,8 +3126,7 @@
      "aria-describedby": [
       [
        "hint",
-       "label",
-       "move"
+       "label"
       ]
      ],
      "aria-disabled": [
@@ -3220,8 +3324,10 @@
      "arrowicon": "plain",
      "boxheight": "plain",
      "branchicon": "plain",
+     "choosebranch": "plain",
      "class": "classes",
      "clear": "words",
+     "collapseicon": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -3229,8 +3335,10 @@
      "data-ir-missing": "plain",
      "data-ir-print": "plain",
      "density": "plain",
+     "depth": "plain",
      "disabled": "plain",
      "drop": "plain",
+     "expandicon": "plain",
      "find": "words",
      "first": "words",
      "foldby": "plain",
@@ -3257,6 +3365,10 @@
      "placeholder": "words",
      "readonly": "plain",
      "reason": "words",
+     "removed": "words",
+     "removelabel": "words",
+     "rename": "plain",
+     "renamelabel": "words",
      "required": "plain",
      "search": "plain",
      "select": "plain",
@@ -3498,6 +3610,7 @@
      "id": "id",
      "label": "words",
      "labelplace": "plain",
+     "labeltone": "plain",
      "look": "plain",
      "max": "words",
      "maxwidth": "plain",
@@ -3566,7 +3679,8 @@
      "ir:z-10"
     ],
     "steps": [
-     "ir-label"
+     "ir-label",
+     "ir-tone"
     ],
     "placements": [
      "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10"
@@ -3698,6 +3812,7 @@
    "div": {
     "attributes": {
      "class": "classes",
+     "id": "id",
      "role": [
       "status"
      ]
@@ -3711,6 +3826,7 @@
      "ir:items-start",
      "ir:pt-ir-1",
      "ir:sr-only",
+     "ir:text-ir-danger",
      "ir:text-ir-muted",
      "ir:text-ir-size-small"
     ],
@@ -3731,6 +3847,7 @@
      "disabled": "plain",
      "end": "words",
      "endprompt": "words",
+     "error": "words",
      "firstday": "plain",
      "firstquarter": "words",
      "fourthquarter": "words",
@@ -3744,6 +3861,7 @@
      "pick": "plain",
      "promptunseen": "plain",
      "readonly": "plain",
+     "readypick": "words",
      "reason": "words",
      "secondquarter": "words",
      "start": "words",
@@ -3752,6 +3870,7 @@
      "tap": "plain",
      "thirdquarter": "words",
      "unit": "plain",
+     "unpick": "plain",
      "view": "words",
      "weekdaynames": "plain",
      "weekends": "plain",
@@ -3796,7 +3915,9 @@
    },
    "table": {
     "attributes": {
+     "aria-describedby": "id",
      "aria-disabled": "plain",
+     "aria-invalid": "plain",
      "aria-label": "words",
      "aria-multiselectable": "plain",
      "aria-readonly": "plain",
@@ -3812,9 +3933,19 @@
      "ir:text-ir-size-body"
     ],
     "needs": {
+     "aria-describedby": [
+      [
+       "error"
+      ]
+     ],
      "aria-disabled": [
       [
        "disabled"
+      ]
+     ],
+     "aria-invalid": [
+      [
+       "error"
       ]
      ],
      "aria-label": [
@@ -4015,6 +4146,7 @@
      "step": "plain",
      "style": "style",
      "value": "plain",
+     "valuewords": "words",
      "width": "plain",
      "wrap": "plain"
     },
@@ -4046,6 +4178,7 @@
      "aria-hidden": "plain",
      "class": "classes",
      "data-ir-hand": "plain",
+     "data-ir-marks": "plain",
      "data-ir-middle": "plain",
      "data-ir-numbers": "plain",
      "data-ir-reason": "plain",
@@ -4072,17 +4205,17 @@
       "#"
      ],
      "transform": [
-      "rotate(0.0196078431372549turn)",
       "rotate(0.019801980198019802turn)",
       "rotate(0.020202020202020204turn)",
-      "rotate(0.02564102564102564turn)",
       "rotate(0.02turn)",
-      "rotate(0.04878048780487805turn)",
+      "rotate(0.05128205128205128turn)",
+      "rotate(0.05turn)",
       "rotate(0.25turn)",
-      "rotate(0.2857142857142857turn)",
       "rotate(0.3333333333333333turn)",
+      "rotate(0.3877551020408163turn)",
       "rotate(0.39603960396039606turn)",
       "rotate(0.3turn)",
+      "rotate(0.40404040404040403turn)",
       "rotate(0.4turn)",
       "rotate(0.6557377049180327turn)",
       "rotate(0turn)",
@@ -4107,6 +4240,10 @@
     },
     "classes": [
      "ir:[&::-webkit-details-marker]:hidden",
+     "ir:[--disclosure-arrow-open-turn:0deg]",
+     "ir:[--disclosure-arrow-open-turn:180deg]",
+     "ir:[--disclosure-arrow-turn:-90deg]",
+     "ir:[--disclosure-arrow-turn:0deg]",
      "ir:[align-items:var(--disclosure-arrow-align)]",
      "ir:bg-transparent",
      "ir:border-0",
@@ -4115,7 +4252,11 @@
      "ir:font-(weight:--disclosure-weight,inherit)",
      "ir:font-ir-body",
      "ir:gap-ir-3",
+     "ir:group-data-open:[--color-muted:var(--color-text)]",
+     "ir:group-data-open:bg-(--disclosure-filled-surface)",
      "ir:group-data-open:text-(color:--disclosure-nested-tone)",
+     "ir:group-open:[--color-muted:var(--color-text)]",
+     "ir:group-open:bg-(--disclosure-filled-surface)",
      "ir:group-open:text-(color:--disclosure-nested-tone)",
      "ir:hover:[text-decoration-line:var(--disclosure-hover-line)]",
      "ir:ir-focus",
@@ -4127,11 +4268,15 @@
      "ir:px-(--disclosure-padding-inline)",
      "ir:px-[max(var(--disclosure-padding-inline),var(--space-3))]!",
      "ir:py-(--disclosure-padding-block)",
+     "ir:rounded-ir-control",
      "ir:text-(length:--disclosure-size)",
      "ir:text-ir-ink",
      "ir:text-start",
      "ir:tracking-(--disclosure-tracking,inherit)",
      "ir:w-full"
+    ],
+    "steps": [
+     "ir-arrowgap"
     ],
     "needs": {
      "aria-controls": [
@@ -4297,8 +4442,11 @@
    },
    "ir-disclosure": {
     "attributes": {
+     "arrowgap": "plain",
      "arrowplace": "plain",
+     "arrowturn": "plain",
      "class": "classes",
+     "closedicon": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -4313,6 +4461,7 @@
      "keepopen": "plain",
      "look": "plain",
      "open": "plain",
+     "openicon": "plain",
      "rank": "plain",
      "reason": "words",
      "region": "plain",
@@ -4356,6 +4505,7 @@
      "aria-hidden": "plain",
      "class": "classes",
      "data-ir-icon": "plain",
+     "data-ir-icons": "plain",
      "data-ir-reason": "plain",
      "data-ir-turn": "plain",
      "hidden": "plain",
@@ -4364,11 +4514,17 @@
     "classes": [
      "ir:block",
      "ir:flex",
+     "ir:flex-none",
      "ir:font-(weight:--weight-regular)",
      "ir:font-ir-body",
      "ir:gap-ir-2",
+     "ir:group-data-open:hidden",
+     "ir:group-data-open:inline-flex",
      "ir:group-data-open:rotate-(--disclosure-arrow-open-turn)",
+     "ir:group-open:hidden",
+     "ir:group-open:inline-flex",
      "ir:group-open:rotate-(--disclosure-arrow-open-turn)",
+     "ir:hidden",
      "ir:inline-flex",
      "ir:ir-motion-turn",
      "ir:items-center",
@@ -4398,13 +4554,21 @@
     },
     "classes": [
      "ir:[&::-webkit-details-marker]:hidden",
+     "ir:[--disclosure-arrow-open-turn:0deg]",
+     "ir:[--disclosure-arrow-open-turn:180deg]",
+     "ir:[--disclosure-arrow-turn:-90deg]",
+     "ir:[--disclosure-arrow-turn:0deg]",
      "ir:[align-items:var(--disclosure-arrow-align)]",
      "ir:cursor-pointer",
      "ir:flex",
      "ir:font-(weight:--disclosure-weight,inherit)",
      "ir:font-ir-body",
      "ir:gap-ir-3",
+     "ir:group-data-open:[--color-muted:var(--color-text)]",
+     "ir:group-data-open:bg-(--disclosure-filled-surface)",
      "ir:group-data-open:text-(color:--disclosure-nested-tone)",
+     "ir:group-open:[--color-muted:var(--color-text)]",
+     "ir:group-open:bg-(--disclosure-filled-surface)",
      "ir:group-open:text-(color:--disclosure-nested-tone)",
      "ir:hover:[text-decoration-line:var(--disclosure-hover-line)]",
      "ir:ir-focus",
@@ -4416,9 +4580,13 @@
      "ir:px-(--disclosure-padding-inline)",
      "ir:px-[max(var(--disclosure-padding-inline),var(--space-3))]!",
      "ir:py-(--disclosure-padding-block)",
+     "ir:rounded-ir-control",
      "ir:text-(length:--disclosure-size)",
      "ir:text-ir-ink",
      "ir:tracking-(--disclosure-tracking,inherit)"
+    ],
+    "steps": [
+     "ir-arrowgap"
     ],
     "needs": {
      "aria-describedby": [
@@ -5040,6 +5208,7 @@
     "attributes": {
      "caption": "words",
      "captionlead": "words",
+     "captiontail": "words",
      "class": "classes",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
@@ -5251,8 +5420,6 @@
      "ir:min-h-ir-button",
      "ir:min-h-ir-field",
      "ir:min-w-0",
-     "ir:min-w-ir-tap",
-     "ir:px-ir-3",
      "ir:px-ir-4",
      "ir:px-ir-button-x",
      "ir:px-ir-field-x",
@@ -5264,7 +5431,6 @@
      "ir:rounded-ir-control",
      "ir:shrink-0",
      "ir:size-ir-icon",
-     "ir:sr-only",
      "ir:text-center",
      "ir:text-ir-button-ink",
      "ir:text-ir-ink",
@@ -5278,6 +5444,8 @@
     "steps": [
      "ir-emphasis",
      "ir-icontone",
+     "ir-quiet",
+     "ir-secondary",
      "ir-size"
     ],
     "needs": {
@@ -5683,8 +5851,11 @@
      "ir:sm:[text-align:var(--ir-text-sm)]",
      "ir:text-[length:calc(var(--heading-size)*0.85)]",
      "ir:text-[length:var(--display-size)]",
+     "ir:text-balance",
      "ir:text-center",
+     "ir:text-end",
      "ir:text-ir-ink",
+     "ir:text-pretty",
      "ir:text-start",
      "ir:wrap-anywhere",
      "ir:xl:[text-align:var(--ir-text-xl)]"
@@ -5694,7 +5865,6 @@
      "ir-face",
      "ir-leading",
      "ir-size",
-     "ir-tone",
      "ir-tracking",
      "ir-weight"
     ],
@@ -5713,12 +5883,14 @@
      "ir:flex",
      "ir:gap-ir-2",
      "ir:ir-type-heading-4",
+     "ir:ir-words-fill",
      "ir:items-center",
      "ir:leading-tight",
      "ir:lg:[text-align:var(--ir-text-lg)]",
      "ir:md:[text-align:var(--ir-text-md)]",
      "ir:sm:[text-align:var(--ir-text-sm)]",
      "ir:text-[length:calc(var(--heading-size)*0.7)]",
+     "ir:text-[length:var(--display-size)]",
      "ir:text-balance",
      "ir:text-center",
      "ir:text-end",
@@ -5731,7 +5903,6 @@
     ],
     "steps": [
      "ir-case",
-     "ir-face",
      "ir-leading",
      "ir-size",
      "ir-tone",
@@ -5760,9 +5931,11 @@
      "ir:md:[text-align:var(--ir-text-md)]",
      "ir:sm:[text-align:var(--ir-text-sm)]",
      "ir:text-[length:max(var(--heading-size)*0.6,var(--text-small))]",
-     "ir:text-end",
+     "ir:text-balance",
+     "ir:text-center",
      "ir:text-ir-ink",
      "ir:text-start",
+     "ir:text-wrap",
      "ir:wrap-anywhere",
      "ir:xl:[text-align:var(--ir-text-xl)]"
     ],
@@ -5792,17 +5965,14 @@
      "ir:ir-type-heading-4",
      "ir:ir-words-fill",
      "ir:items-center",
-     "ir:leading-[0.95]",
      "ir:leading-tight",
      "ir:lg:[text-align:var(--ir-text-lg)]",
      "ir:md:[text-align:var(--ir-text-md)]",
      "ir:sm:[text-align:var(--ir-text-sm)]",
      "ir:text-[length:max(var(--heading-size)*0.5,var(--text-small))]",
-     "ir:text-[length:var(--display-size)]",
-     "ir:text-center",
+     "ir:text-balance",
      "ir:text-end",
      "ir:text-ir-ink",
-     "ir:text-pretty",
      "ir:text-start",
      "ir:wrap-anywhere",
      "ir:xl:[text-align:var(--ir-text-xl)]"
@@ -5950,6 +6120,7 @@
      "data-ir-print": "plain",
      "find": "words",
      "id": "id",
+     "noaccents": "plain",
      "size": "plain",
      "style": "style",
      "text": "words",
@@ -6184,6 +6355,8 @@
      "ir:-scale-100",
      "ir:-scale-x-100",
      "ir:-scale-y-100",
+     "ir:-translate-x-1/2",
+     "ir:-translate-y-1/2",
      "ir:absolute",
      "ir:block",
      "ir:box-border",
@@ -6215,7 +6388,10 @@
      "ir:rtl:object-[100%_100%]",
      "ir:rtl:object-left",
      "ir:rtl:object-right",
+     "ir:rtl:translate-x-1/2",
      "ir:size-full",
+     "ir:start-1/2",
+     "ir:top-1/2",
      "ir:w-auto",
      "ir:w-full"
     ],
@@ -6231,11 +6407,15 @@
      "ir-round"
     ],
     "placements": [
-     "ir:absolute ir:inset-0"
+     "ir:absolute ir:inset-0",
+     "ir:absolute ir:start-1/2 ir:top-1/2"
     ],
     "styles": {
      "block-size": [
       "var(--ir-box-height) !important"
+     ],
+     "max-width": [
+      "none !important"
      ]
     }
    },
@@ -6280,8 +6460,10 @@
      "ir:block",
      "ir:cursor-zoom-in",
      "ir:ir-fill-children",
+     "ir:justify-self-center",
      "ir:justify-self-stretch",
      "ir:lg:hidden",
+     "ir:m-(--ir-inset)",
      "ir:max-2xl:hidden",
      "ir:max-lg:hidden",
      "ir:max-md:hidden",
@@ -6290,7 +6472,9 @@
      "ir:md:hidden",
      "ir:min-h-(--ir-box-height)",
      "ir:min-w-0",
+     "ir:overflow-hidden",
      "ir:relative",
+     "ir:self-center",
      "ir:self-stretch",
      "ir:sm:hidden",
      "ir:xl:hidden"
@@ -6298,11 +6482,18 @@
     "steps": [
      "ir-boxheight",
      "ir-boxwidth",
+     "ir-ratio",
      "ir-width"
     ],
     "styles": {
      "container": [
       "~ / inline-size"
+     ],
+     "container-type": [
+      "size !important"
+     ],
+     "flex-shrink": [
+      "# !important"
      ],
      "inline-size": [
       "min(var(--ir-box-width), #vw) !important"
@@ -6827,6 +7018,7 @@
      "class": "classes",
      "columns": "plain",
      "controlsize": "plain",
+     "corner": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -6846,12 +7038,14 @@
      "markersize": "plain",
      "markertone": "plain",
      "overflow": "plain",
+     "pageframe": "plain",
      "reversed": "plain",
      "role": "plain",
      "separator": "words",
      "separatortone": "plain",
      "size": "plain",
      "start": "plain",
+     "stepmarker": "plain",
      "style": "style",
      "tap": "plain",
      "thickness": "plain",
@@ -6900,11 +7094,11 @@
      "ir:gap-y-ir-1",
      "ir:grid",
      "ir:grid-cols-2",
-     "ir:grid-cols-4",
      "ir:grid-cols-6",
      "ir:ir-pages",
      "ir:ir-steps",
      "ir:ir-steps-below",
+     "ir:ir-steps-dot",
      "ir:ir-steps-equal",
      "ir:ir-steps-full",
      "ir:items-baseline",
@@ -6935,9 +7129,11 @@
     "steps": [
      "ir-chosentone",
      "ir-controlsize",
+     "ir-corner",
      "ir-gap",
      "ir-leading",
      "ir-markertone",
+     "ir-pageframe",
      "ir-separatortone",
      "ir-size",
      "ir-tap",
@@ -7017,11 +7213,13 @@
      "gapblock": "plain",
      "gapinline": "plain",
      "id": "id",
+     "list": "id",
      "motion": "plain",
      "padding": "plain",
      "paddingblock": "plain",
      "paddinginline": "plain",
      "pins": "words",
+     "role": "plain",
      "style": "style"
     },
     "classes": [
@@ -7182,7 +7380,9 @@
       "var(--radius-avatar) !important",
       "var(--radius-card) !important",
       "var(--radius-control) !important",
-      "var(--radius-none) !important"
+      "var(--radius-medium) !important",
+      "var(--radius-none) !important",
+      "var(--radius-small) !important"
      ]
     }
    },
@@ -7198,9 +7398,13 @@
     "classes": [],
     "styles": {
      "stroke": [
-      "color-mix(in oklab, var(--ir-bar, var(--color-action)) #%, transparent)",
+      "color-mix(in oklab, var(--color-accent) #%, transparent)",
+      "color-mix(in oklab, var(--color-action) #%, transparent)",
+      "color-mix(in oklab, var(--color-disabled) #%, transparent)",
+      "color-mix(in oklab, var(--data-@) #%, transparent)",
       "transparent",
-      "var(--color-danger)",
+      "var(--color-accent)",
+      "var(--color-action)",
       "var(--color-line)",
       "var(--color-secondary)",
       "var(--color-text)",
@@ -7256,9 +7460,9 @@
     },
     "styles": {
      "--ir-bar": [
+      "var(--color-accent) !important",
       "var(--color-disabled) !important",
-      "var(--color-secondary) !important",
-      "var(--color-success) !important",
+      "var(--color-muted) !important",
       "var(--color-text) !important",
       "var(--color-warning) !important",
       "var(--data-@) !important"
@@ -7267,20 +7471,30 @@
       "var(--radius-avatar) !important",
       "var(--radius-card) !important",
       "var(--radius-control) !important",
-      "var(--radius-none) !important"
+      "var(--radius-medium) !important",
+      "var(--radius-none) !important",
+      "var(--radius-small) !important"
      ],
      "block-size": [
       "#% !important"
      ],
      "color": [
       "var(--color-accent) !important",
-      "var(--color-action) !important",
-      "var(--color-danger) !important",
       "var(--color-muted) !important",
       "var(--color-text) !important",
+      "var(--color-warning) !important",
       "var(--data-@) !important"
      ],
      "inline-size": [
+      "#% !important"
+     ],
+     "line-height": [
+      "# !important"
+     ],
+     "overflow-wrap": [
+      "anywhere !important"
+     ],
+     "padding-inline": [
       "#% !important"
      ]
     }
@@ -7429,6 +7643,7 @@
      "id": "id",
      "label": "words",
      "labelplace": "plain",
+     "labeltone": "plain",
      "look": "plain",
      "max": "plain",
      "maxwidth": "plain",
@@ -7501,7 +7716,8 @@
      "ir:z-10"
     ],
     "steps": [
-     "ir-label"
+     "ir-label",
+     "ir-tone"
     ],
     "placements": [
      "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10",
@@ -7710,6 +7926,7 @@
    "a": {
     "attributes": {
      "aria-busy": "plain",
+     "aria-current": "plain",
      "aria-describedby": "id",
      "aria-disabled": "plain",
      "class": "classes",
@@ -7765,7 +7982,6 @@
      "ir:px-ir-4",
      "ir:px-ir-button-x",
      "ir:px-ir-button-x-compact",
-     "ir:px-ir-button-x-quiet",
      "ir:px-ir-button-x-secondary",
      "ir:py-ir-2",
      "ir:py-ir-button-y",
@@ -7785,11 +8001,14 @@
     ],
     "steps": [
      "ir-case",
+     "ir-current",
      "ir-density",
      "ir-emphasis",
      "ir-face",
      "ir-gap",
      "ir-leading",
+     "ir-outline",
+     "ir-own",
      "ir-quiet",
      "ir-round",
      "ir-secondary",
@@ -7807,6 +8026,11 @@
      "aria-busy": [
       [
        "waiting"
+      ]
+     ],
+     "aria-current": [
+      [
+       "current"
       ]
      ],
      "aria-describedby": [
@@ -7842,6 +8066,8 @@
      "case": "plain",
      "class": "classes",
      "cover": "plain",
+     "current": "plain",
+     "currentmark": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -7866,6 +8092,8 @@
      "newwindowlabel": "words",
      "newwindowmark": "plain",
      "opens": "plain",
+     "outline": "plain",
+     "ownlook": "plain",
      "reach": "plain",
      "reason": "words",
      "round": "plain",
@@ -7987,10 +8215,7 @@
      "role": [
       "alertdialog"
      ],
-     "style": "style",
-     "tabindex": [
-      "-1"
-     ]
+     "style": "style"
     },
     "classes": [
      "ir:[--ir-from-opacity:0]",
@@ -8005,6 +8230,8 @@
      "ir:[--ir-shadow:var(--drawer-shadow)]",
      "ir:backdrop:bg-(--dialog-backdrop)!",
      "ir:backdrop:bg-(--wash-scrim)!",
+     "ir:backdrop:bg-[color-mix(in_oklab,var(--dialog-backdrop)_var(--dialog-backdrop-cover-deep),transparent)]!",
+     "ir:backdrop:bg-[color-mix(in_oklab,var(--dialog-backdrop)_var(--dialog-backdrop-cover-faint),transparent)]!",
      "ir:backdrop:bg-ir-backdrop",
      "ir:backdrop:bg-transparent!",
      "ir:bg-ir-overlay",
@@ -8065,9 +8292,11 @@
      "ir:rtl:[--ir-from:100%]",
      "ir:rtl:data-ir-under:[translate:calc(var(--drawer-push)*-1)_0]!",
      "ir:rtl:data-ir-under:[translate:var(--drawer-push)_0]!",
+     "ir:scale-none!",
      "ir:shadow-none",
      "ir:text-ir-ink",
      "ir:text-ir-size-body",
+     "ir:translate-none!",
      "ir:w-[calc(100%-var(--panel-margin)*2)]",
      "ir:w-[min(var(--ir-panel),100%)]",
      "ir:w-[min(var(--ir-panel,var(--drawer-width)),100%)]",
@@ -8075,6 +8304,7 @@
     ],
     "steps": [
      "ir-backdropblur",
+     "ir-bare",
      "ir-corner",
      "ir-height",
      "ir-panel",
@@ -8104,12 +8334,6 @@
       [
        "alert"
       ]
-     ],
-     "tabindex": [
-      [
-       "firstfocus",
-       "open"
-      ]
      ]
     },
     "from": {
@@ -8118,14 +8342,25 @@
      ]
     },
     "styles": {
-     "block-size": [
-      "calc(#dvh - var(--panel-margin) * #) !important"
-     ],
      "inset": [
       "var(--panel-margin) !important"
      ],
+     "margin-bottom": [
+      "auto !important",
+      "var(--panel-margin) !important"
+     ],
+     "margin-inline-end": [
+      "auto !important",
+      "var(--panel-margin) !important"
+     ],
+     "margin-inline-start": [
+      "auto !important",
+      "var(--panel-margin) !important"
+     ],
      "margin-top": [
-      "var(--dialog-top) !important"
+      "auto !important",
+      "var(--dialog-top) !important",
+      "var(--panel-margin) !important"
      ],
      "max-height": [
       "#dvh !important"
@@ -8143,6 +8378,7 @@
      "data-ir-end": "plain",
      "data-ir-part": [
       "body",
+      "corner",
       "footer",
       "top"
      ],
@@ -8168,12 +8404,16 @@
      "ir:border-t-(length:--rule-width)",
      "ir:bottom-0",
      "ir:data-ir-end:before:invisible",
+     "ir:end-(--space-3)",
+     "ir:fixed",
      "ir:flex-1",
      "ir:flex-none",
      "ir:forced-colors:before:hidden",
      "ir:grow",
      "ir:h-0",
+     "ir:ir-area",
      "ir:ir-end-fade",
+     "ir:ir-filled",
      "ir:ir-focus-inset",
      "ir:min-h-0",
      "ir:overflow-auto",
@@ -8184,18 +8424,23 @@
      "ir:pt-ir-3!",
      "ir:relative",
      "ir:rounded-b-[inherit]",
+     "ir:rounded-ir-control",
      "ir:sticky",
+     "ir:top-(--space-3)",
      "ir:top-0",
-     "ir:z-1"
+     "ir:z-1",
+     "ir:z-2"
     ],
     "steps": [
-     "ir-padding"
+     "ir-padding",
+     "ir-wash"
     ],
     "screens": {
      "ir-padding": "padding"
     },
     "placements": [
      "ir:bottom-0 ir:sticky ir:z-1",
+     "ir:end-(--space-3) ir:fixed ir:top-(--space-3) ir:z-2",
      "ir:sticky ir:top-0 ir:z-1",
      "ir:z-1"
     ],
@@ -8243,6 +8488,7 @@
      "data-ir-made": "plain",
      "data-ir-print": "plain",
      "describedby": "words",
+     "drawback": "plain",
      "edge": "plain",
      "firstfocus": "plain",
      "float": "plain",
@@ -8418,7 +8664,8 @@
      "ir:rounded-ir-control",
      "ir:sr-only",
      "ir:w-full",
-     "ir:whitespace-nowrap"
+     "ir:whitespace-nowrap",
+     "ir:whitespace-pre"
     ],
     "placements": [
      "ir:absolute"
@@ -8452,6 +8699,8 @@
     },
     "styles": {
      "block-size": [
+      "calc(# * var(--space-@) + #em)",
+      "min(calc(# * (#em + #px) + #em), var(--media-height-regular))",
       "var(--media-height-regular)",
       "var(--media-height-short)",
       "var(--media-height-tall)",
@@ -8459,9 +8708,6 @@
      ],
      "touch-action": [
       "pan-y"
-     ],
-     "white-space": [
-      "pre"
      ]
     }
    },
@@ -8476,6 +8722,7 @@
      "across": "plain",
      "axes": "plain",
      "bare": "plain",
+     "barfill": "plain",
      "barwidth": "plain",
      "cellgap": "plain",
      "cellsize": "plain",
@@ -8520,6 +8767,7 @@
      "note": "plain",
      "projection": "plain",
      "round": "plain",
+     "rowheight": "plain",
      "scale": "plain",
      "shade": "plain",
      "shape": "words",
@@ -8819,6 +9067,7 @@
      "max": "plain",
      "numbertone": "plain",
      "round": "plain",
+     "shownames": "plain",
      "size": "plain",
      "style": "style",
      "sweep": "plain",
@@ -8875,16 +9124,12 @@
     "classes": [],
     "styles": {
      "stroke": [
-      "color-mix(in oklab, var(--color-success) #%, transparent)",
-      "color-mix(in oklab, var(--color-warning) #%, transparent)",
+      "color-mix(in oklab, var(--color-secondary) #%, transparent)",
       "color-mix(in oklab, var(--ir-bar, var(--color-action)) #%, transparent)",
       "transparent",
-      "var(--color-accent)",
-      "var(--color-danger)",
+      "var(--color-disabled)",
       "var(--color-line)",
-      "var(--color-muted)",
       "var(--color-secondary)",
-      "var(--color-success)",
       "var(--color-text)",
       "var(--color-warning)",
       "var(--data-@)",
@@ -8934,6 +9179,9 @@
      ]
     },
     "styles": {
+     "--ir-area-track": [
+      "transparent !important"
+     ],
      "--ir-bar": [
       "var(--color-accent) !important",
       "var(--color-action) !important",
@@ -8950,7 +9198,9 @@
       "var(--radius-avatar) !important",
       "var(--radius-card) !important",
       "var(--radius-control) !important",
-      "var(--radius-none) !important"
+      "var(--radius-medium) !important",
+      "var(--radius-none) !important",
+      "var(--radius-small) !important"
      ]
     }
    },
@@ -8959,10 +9209,14 @@
      "aria-hidden": "plain",
      "class": "classes",
      "data-ir-bar": "plain",
+     "data-ir-parts": "plain",
      "style": "style"
     },
     "classes": [
      "ir:absolute",
+     "ir:bg-(--ir-part)",
+     "ir:bg-ir-line",
+     "ir:bg-ir-surface",
      "ir:flex",
      "ir:font-ir-body",
      "ir:inset-0",
@@ -8975,10 +9229,16 @@
      "ir:items-center",
      "ir:items-end",
      "ir:justify-center",
+     "ir:min-w-0",
      "ir:motion-safe:ir-flowing",
+     "ir:overflow-hidden",
+     "ir:px-ir-1",
+     "ir:rounded-ir-control",
      "ir:text-center",
      "ir:text-ir-ink",
-     "ir:text-ir-size-small"
+     "ir:text-ir-size-small",
+     "ir:truncate",
+     "ir:w-full"
     ],
     "steps": [
      "ir-bar",
@@ -8998,11 +9258,12 @@
      ]
     },
     "styles": {
+     "--ir-area-track": [
+      "transparent !important"
+     ],
      "--ir-bar": [
-      "var(--color-accent) !important",
-      "var(--color-action) !important",
-      "var(--color-danger) !important",
-      "var(--color-secondary) !important",
+      "var(--color-disabled) !important",
+      "var(--color-success) !important",
       "var(--color-text) !important",
       "var(--color-warning) !important",
       "var(--data-@) !important"
@@ -9011,26 +9272,59 @@
       "var(--radius-avatar) !important",
       "var(--radius-card) !important",
       "var(--radius-control) !important",
-      "var(--radius-none) !important"
+      "var(--radius-medium) !important",
+      "var(--radius-none) !important",
+      "var(--radius-small) !important"
+     ],
+     "--ir-part": [
+      "var(--data-@) !important"
      ],
      "block-size": [
       "#% !important"
+     ],
+     "border": [
+      "#px solid transparent !important"
+     ],
+     "border-radius": [
+      "calc(var(--radius-control) * #) !important",
+      "var(--radius-avatar) !important",
+      "var(--radius-card) !important",
+      "var(--radius-medium) !important",
+      "var(--radius-none) !important"
      ],
      "color": [
       "var(--color-accent) !important",
       "var(--color-action) !important",
       "var(--color-danger) !important",
-      "var(--color-disabled) !important",
-      "var(--color-muted) !important",
-      "var(--color-secondary) !important",
+      "var(--color-success) !important",
       "var(--color-warning) !important",
       "var(--data-@) !important"
+     ],
+     "gap": [
+      "#px !important"
      ],
      "inline-size": [
       "#% !important"
      ],
      "inset-inline-start": [
       "30% !important"
+     ],
+     "line-height": [
+      "# !important"
+     ],
+     "min-block-size": [
+      "max(#em, var(--meter-height)) !important",
+      "max(#em, var(--thickness-regular)) !important",
+      "max(#em, var(--thickness-thin)) !important",
+      "var(--meter-height) !important",
+      "var(--thickness-heavy) !important",
+      "var(--thickness-thin) !important"
+     ],
+     "overflow-wrap": [
+      "anywhere !important"
+     ],
+     "padding-inline": [
+      "#% !important"
      ]
     }
    },
@@ -9071,21 +9365,27 @@
     "attributes": {
      "boxwidth": "plain",
      "class": "classes",
+     "correction": "plain",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
      "data-ir-made": "plain",
      "data-ir-missing": "plain",
      "data-ir-print": "plain",
+     "data-ir-slot": "plain",
+     "data-ir-spot": "classes",
      "faded": "plain",
+     "ground": "plain",
      "id": "id",
      "label": "words",
      "style": "style",
+     "tone": "plain",
      "value": "words"
     },
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:justify-self-stretch",
      "ir:lg:hidden",
      "ir:max-2xl:hidden",
      "ir:max-lg:hidden",
@@ -9095,6 +9395,8 @@
      "ir:max-xl:hidden",
      "ir:md:hidden",
      "ir:min-w-0",
+     "ir:relative",
+     "ir:self-stretch",
      "ir:sm:hidden",
      "ir:xl:hidden"
     ],
@@ -9122,6 +9424,16 @@
     "classes": [],
     "styles": {
      "fill": [
+      "color-mix(in oklab, var(--color-accent) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-action) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-danger) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-disabled) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-muted) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-secondary) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-success) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-text) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--color-warning) #%, var(--qr-ink))",
+      "color-mix(in oklab, var(--data-@) #%, var(--qr-ink))",
       "var(--qr-ink)"
      ]
     }
@@ -9135,6 +9447,16 @@
     "classes": [],
     "styles": {
      "fill": [
+      "color-mix(in oklab, var(--color-accent) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-action) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-danger) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-disabled) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-muted) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-secondary) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-success) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-text) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--color-warning) #%, var(--qr-paper))",
+      "color-mix(in oklab, var(--data-@) #%, var(--qr-paper))",
       "var(--qr-paper)"
      ]
     }
@@ -9464,6 +9786,7 @@
    "path": {
     "attributes": {
      "d": "plain",
+     "fill": "plain",
      "stroke-linecap": "plain",
      "stroke-linejoin": "plain"
     },
@@ -9491,7 +9814,6 @@
      "ir:font-ir-body",
      "ir:font-normal",
      "ir:inline-flex",
-     "ir:me-auto",
      "ir:normal-case",
      "ir:order-last",
      "ir:shrink-0",
@@ -9620,7 +9942,11 @@
     "attributes": {
      "aria-label": "words",
      "class": "classes",
-     "data-ir-wrap": "plain"
+     "data-ir-wrap": "plain",
+     "id": "id",
+     "tabindex": [
+      "-1"
+     ]
     },
     "classes": [
      "ir:block",
@@ -9631,6 +9957,12 @@
       [
        "kind",
        "label"
+      ]
+     ],
+     "tabindex": [
+      [
+       "anchor",
+       "kind"
       ]
      ]
     },
@@ -9849,11 +10181,7 @@
     "attributes": {
      "aria-label": "words",
      "class": "classes",
-     "data-ir-wrap": "plain",
-     "id": "id",
-     "tabindex": [
-      "-1"
-     ]
+     "data-ir-wrap": "plain"
     },
     "classes": [
      "ir:block",
@@ -9864,12 +10192,6 @@
       [
        "kind",
        "label"
-      ]
-     ],
-     "tabindex": [
-      [
-       "anchor",
-       "kind"
       ]
      ]
     },
@@ -10089,8 +10411,12 @@
     ]
    },
    "li": {
-    "attributes": {},
-    "classes": []
+    "attributes": {
+     "class": "classes"
+    },
+    "classes": [
+     "ir:text-center"
+    ]
    },
    "mark": {
     "attributes": {
@@ -10220,6 +10546,23 @@
    }
   },
   "ir-row": {
+   "input": {
+    "attributes": {
+     "aria-hidden": "plain",
+     "autocomplete": "plain",
+     "class": "classes",
+     "data-ir-stands-for": "words",
+     "disabled": "plain",
+     "required": "plain",
+     "tabindex": [
+      "-1"
+     ],
+     "value": "words"
+    },
+    "classes": [
+     "ir:sr-only"
+    ]
+   },
    "ir-row": {
     "attributes": {
      "align": "plain",
@@ -10228,10 +10571,12 @@
      "aria-labelledby": "id",
      "aria-orientation": "plain",
      "barside": "plain",
+     "barthickness": "plain",
      "bartone": "plain",
      "boxheight": "plain",
      "boxwidth": "plain",
      "chosentone": "plain",
+     "chosenweight": "plain",
      "class": "classes",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
@@ -10241,6 +10586,7 @@
      "data-ir-print": "plain",
      "data-ir-slot": "plain",
      "density": "plain",
+     "direction": "plain",
      "disabled": "plain",
      "dividers": "plain",
      "equal": "plain",
@@ -10265,13 +10611,16 @@
      "paddinginline": "plain",
      "paddingstart": "plain",
      "push": "plain",
+     "railthickness": "plain",
      "raised": "plain",
      "react": "plain",
      "reason": "words",
      "role": "plain",
+     "shown": "plain",
      "spread": "plain",
      "style": "style",
      "tabpadding": "plain",
+     "tabweight": "plain",
      "tap": "plain",
      "upright": "plain"
     },
@@ -10287,6 +10636,7 @@
      "ir:*:nth-3:grow",
      "ir:*:shrink-0",
      "ir:2xl:[align-items:var(--ir-items-2xl)]",
+     "ir:2xl:[flex-direction:var(--ir-flow-2xl)]",
      "ir:2xl:[justify-content:var(--ir-justify-2xl)]",
      "ir:2xl:hidden",
      "ir:@container",
@@ -10294,7 +10644,7 @@
      "ir:@sm:*:first:grow",
      "ir:[&>*+*]:-ms-(--ir-overlap)",
      "ir:[&>*]:shrink-0",
-     "ir:[&>:not(ir-radio,ir-toggle-button,ir-button)]:hidden!",
+     "ir:[&>:not(ir-radio,ir-toggle-button,ir-button,[data-ir-reason])]:hidden!",
      "ir:[&>ir-button>button]:font-(weight:--bar-item-weight)",
      "ir:[&>ir-button>button]:min-h-(--bar-item-height)",
      "ir:[&>ir-button>button]:px-(--bar-item-padding-inline)",
@@ -10311,7 +10661,7 @@
      "ir:[&_button[aria-selected=true]]:after:bottom-(--tab-bar-offset)",
      "ir:[&_button[aria-selected=true]]:after:bottom-0",
      "ir:[&_button[aria-selected=true]]:after:content-['']",
-     "ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--rule-width))]",
+     "ir:[&_button[aria-selected=true]]:after:h-[max(2px,var(--ir-tab-bar,var(--rule-width)))]",
      "ir:[&_button[aria-selected=true]]:after:inset-x-0",
      "ir:[&_button[aria-selected=true]]:after:pointer-events-none",
      "ir:[&_button[aria-selected=true]]:font-(weight:--tab-weight-selected)",
@@ -10345,32 +10695,40 @@
      "ir:[scrollbar-color:var(--color-muted)_transparent]",
      "ir:[scrollbar-width:thin]",
      "ir:[text-align:inherit]",
+     "ir:bg-ir-field-surface",
      "ir:bg-ir-highlight",
      "ir:border-(length:--rule-width)",
      "ir:border-b-(length:--tab-rail-width,var(--rule-width))",
      "ir:border-ir-line",
      "ir:border-solid",
      "ir:flex",
+     "ir:flex-col",
      "ir:flex-none",
      "ir:flex-nowrap",
      "ir:flex-wrap",
+     "ir:font-ir-body",
      "ir:font-ir-heading",
      "ir:font-semibold",
      "ir:gap-(--bar-gap)",
      "ir:gap-0",
      "ir:gap-ir-1",
+     "ir:gap-ir-2",
      "ir:gap-ir-3",
      "ir:gap-x-ir-4",
      "ir:gap-y-ir-2",
      "ir:ir-card-ring",
      "ir:ir-chosen-toned",
      "ir:ir-equal!",
+     "ir:ir-frame-field",
      "ir:ir-joined",
      "ir:ir-joined-upright",
      "ir:ir-segments",
      "ir:ir-segments-raised",
      "ir:ir-segments-surface",
      "ir:ir-segments-upright",
+     "ir:ir-steps",
+     "ir:ir-steps-below",
+     "ir:ir-steps-equal",
      "ir:ir-tabs-bar-end!",
      "ir:ir-tabs-bar-start!",
      "ir:ir-tabs-cards!",
@@ -10389,6 +10747,7 @@
      "ir:justify-evenly",
      "ir:justify-start",
      "ir:lg:[align-items:var(--ir-items-lg)]",
+     "ir:lg:[flex-direction:var(--ir-flow-lg)]",
      "ir:lg:[justify-content:var(--ir-justify-lg)]",
      "ir:lg:hidden",
      "ir:max-2xl:hidden",
@@ -10398,8 +10757,10 @@
      "ir:max-w-full",
      "ir:max-xl:hidden",
      "ir:md:[align-items:var(--ir-items-md)]",
+     "ir:md:[flex-direction:var(--ir-flow-md)]",
      "ir:md:[justify-content:var(--ir-justify-md)]",
      "ir:md:hidden",
+     "ir:min-h-ir-field",
      "ir:min-w-0",
      "ir:overflow-x-auto",
      "ir:overscroll-x-contain",
@@ -10408,6 +10769,7 @@
      "ir:rounded-(--bar-radius)",
      "ir:rounded-ir-control",
      "ir:sm:[align-items:var(--ir-items-sm)]",
+     "ir:sm:[flex-direction:var(--ir-flow-sm)]",
      "ir:sm:[justify-content:var(--ir-justify-sm)]",
      "ir:sm:hidden",
      "ir:text-ir-ink",
@@ -10415,12 +10777,15 @@
      "ir:w-fit",
      "ir:w-full",
      "ir:xl:[align-items:var(--ir-items-xl)]",
+     "ir:xl:[flex-direction:var(--ir-flow-xl)]",
      "ir:xl:[justify-content:var(--ir-justify-xl)]",
      "ir:xl:hidden"
     ],
     "steps": [
+     "ir-barthickness",
      "ir-boxheight",
      "ir-boxwidth",
+     "ir-chosenweight",
      "ir-gap",
      "ir-gapblock",
      "ir-gapinline",
@@ -10432,7 +10797,9 @@
      "ir-paddingend",
      "ir-paddinginline",
      "ir-paddingstart",
+     "ir-railthickness",
      "ir-tabpadding",
+     "ir-tabweight",
      "ir-tap",
      "ir-ticktone"
     ],
@@ -10454,6 +10821,26 @@
      "ir:[&_button[aria-selected=true]]:after:bottom-0"
     ],
     "styles": {
+     "--ir-flow-2xl": [
+      "column",
+      "row"
+     ],
+     "--ir-flow-lg": [
+      "column",
+      "row"
+     ],
+     "--ir-flow-md": [
+      "column",
+      "row"
+     ],
+     "--ir-flow-sm": [
+      "column",
+      "row"
+     ],
+     "--ir-flow-xl": [
+      "column",
+      "row"
+     ],
      "--ir-items-2xl": [
       "baseline",
       "center",
@@ -10533,7 +10920,7 @@
       "~ / inline-size"
      ],
      "flex-wrap": [
-      "nowrap"
+      "nowrap !important"
      ],
      "inline-size": [
       "min(var(--ir-box-width), #vw) !important"
@@ -10581,12 +10968,14 @@
      "data-ir-now": "plain",
      "data-ir-part": [
       "body",
+      "corner",
       "days",
       "head",
       "scale"
      ],
      "data-ir-row": "plain",
      "data-ir-view": "plain",
+     "data-ir-weekend": "plain",
      "role": [
       "application",
       "button",
@@ -10604,7 +10993,9 @@
      "ir:border-(color:--color-text)",
      "ir:border-(length:--rule-width)",
      "ir:border-ir-line",
+     "ir:border-s-[calc(var(--rule-width)*2)]",
      "ir:border-solid",
+     "ir:border-t-[calc(var(--rule-width)*2)]",
      "ir:cursor-pointer",
      "ir:flex",
      "ir:flex-col",
@@ -10621,6 +11012,7 @@
      "ir:ir-cut-line",
      "ir:ir-focus",
      "ir:items-center",
+     "ir:items-start",
      "ir:min-w-0",
      "ir:overflow-hidden",
      "ir:overflow-x-auto",
@@ -10628,6 +11020,7 @@
      "ir:pointer-events-none",
      "ir:relative",
      "ir:rounded-ir-control",
+     "ir:self-end",
      "ir:shrink-0",
      "ir:text-center",
      "ir:text-ir-ink",
@@ -10686,21 +11079,16 @@
       "repeating-linear-gradient(to bottom, var(--color-line) # var(--rule-width), transparent var(--rule-width) var(--ir-hour))",
       "repeating-linear-gradient(to right, var(--color-line) # var(--rule-width), transparent var(--rule-width) #%)",
       "var(--data-@)",
+      "var(--day-weekend-surface, var(--highlight-surface))",
       "var(--wash-data-@)"
      ],
      "block-size": [
       "#%",
       "calc(var(--tap-compact) * #)"
      ],
-     "border-block-start-width": [
-      "calc(var(--rule-width) * #)"
-     ],
      "border-color": [
-      "var(--color-surface)",
-      "var(--wash-data-@-edge)"
-     ],
-     "border-inline-start-width": [
-      "calc(var(--rule-width) * #)"
+      "var(--color-surface) !important",
+      "var(--wash-data-@-edge) !important"
      ],
      "color": [
       "var(--data-@-text)",
@@ -10720,15 +11108,17 @@
       "#"
      ],
      "grid-column": [
-      "#"
+      "#",
+      "# / span #"
      ],
      "grid-row": [
       "#"
      ],
      "grid-template-columns": [
-      "minmax(#, #em) minmax(calc(var(--tap-compact) * #), #fr)",
       "minmax(#, #fr)",
-      "minmax(calc(var(--tap-compact) * #), #fr)"
+      "minmax(calc(var(--tap-compact) * #), #fr)",
+      "minmax(min(#em, #%), #em) minmax(calc(var(--tap-compact) * #), #fr)",
+      "minmax(min(#em, #%), #em) repeat(#, minmax(calc(var(--tap-compact) * #), #fr))"
      ],
      "grid-template-rows": [
       "auto repeat(#, minmax(min-content, #fr))"
@@ -10745,7 +11135,9 @@
      ],
      "inset-inline-start": [
       "0%",
+      "12.5%",
       "14.29%",
+      "20%",
       "25%",
       "28.57%",
       "42.86%",
@@ -10757,7 +11149,8 @@
       "85.71%"
      ],
      "min-block-size": [
-      "calc(var(--tap-compact) * #)"
+      "calc(var(--tap-compact) * #)",
+      "var(--ir-box-height)"
      ],
      "opacity": [
       "#"
@@ -10769,6 +11162,7 @@
    },
    "ir-schedule": {
     "attributes": {
+     "allday": "words",
      "boxheight": "plain",
      "class": "classes",
      "cut": "plain",
@@ -10778,8 +11172,10 @@
      "data-ir-made": "plain",
      "data-ir-missing": "plain",
      "data-ir-print": "plain",
+     "daypress": "plain",
      "days": "plain",
      "edit": "plain",
+     "firstday": "plain",
      "follows": "words",
      "from": "plain",
      "headlook": "plain",
@@ -10789,13 +11185,15 @@
      "id": "id",
      "label": "words",
      "now": "plain",
+     "resourcehead": "words",
      "span": "plain",
      "start": "words",
      "step": "plain",
      "style": "style",
      "tint": "plain",
      "to": "plain",
-     "view": "plain"
+     "view": "plain",
+     "weekends": "plain"
     },
     "classes": [
      "ir:2xl:hidden",
@@ -10824,26 +11222,67 @@
    },
    "span": {
     "attributes": {
+     "aria-label": "words",
      "class": "classes",
+     "data-ir-date": "plain",
      "data-ir-today": "plain",
-     "style": "style"
+     "role": [
+      "button"
+     ],
+     "style": "style",
+     "tabindex": [
+      "-1",
+      "0"
+     ]
     },
     "classes": [
      "ir:aspect-square",
+     "ir:cursor-pointer",
      "ir:inline-flex",
+     "ir:ir-focus",
      "ir:items-center",
      "ir:justify-center",
      "ir:min-w-ir-tap",
+     "ir:pointer-events-auto",
      "ir:px-ir-1",
      "ir:rounded-full",
      "ir:text-ir-size-heading"
     ],
+    "needs": {
+     "aria-label": [
+      [
+       "daypress",
+       "label",
+       "view"
+      ]
+     ],
+     "role": [
+      [
+       "daypress",
+       "label",
+       "view"
+      ]
+     ],
+     "tabindex": [
+      [
+       "daypress",
+       "label",
+       "view"
+      ]
+     ]
+    },
     "styles": {
      "background": [
       "var(--color-text)"
      ],
+     "block-size": [
+      "var(--tap-compact)"
+     ],
      "color": [
       "var(--color-surface)"
+     ],
+     "min-inline-size": [
+      "var(--tap-compact)"
      ]
     }
    },
@@ -10991,7 +11430,7 @@
       "#% !important"
      ],
      "overflow-x": [
-      "auto"
+      "auto !important"
      ],
      "scroll-snap-type": [
       "x mandatory"
@@ -11395,6 +11834,7 @@
      "id": "id",
      "label": "words",
      "labelplace": "plain",
+     "labeltone": "plain",
      "look": "plain",
      "maxwidth": "plain",
      "multiple": "plain",
@@ -11467,7 +11907,8 @@
      "ir:z-10"
     ],
     "steps": [
-     "ir-label"
+     "ir-label",
+     "ir-tone"
     ],
     "placements": [
      "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10",
@@ -11719,11 +12160,19 @@
      "value": "plain"
     },
     "classes": [
+     "ir:absolute",
      "ir:cursor-default",
+     "ir:h-full",
+     "ir:inset-0",
      "ir:ir-slider",
+     "ir:m-0",
      "ir:min-h-ir-tap",
      "ir:min-w-0",
+     "ir:opacity-0",
      "ir:w-full"
+    ],
+    "placements": [
+     "ir:absolute ir:inset-0"
     ],
     "needs": {
      "aria-describedby": [
@@ -11759,14 +12208,18 @@
       "#%"
      ],
      "--ir-paint": [
+      "linear-gradient(var(--ir-way, to right), var(--slider-rail) #%, var(--color-accent) #%, var(--color-accent) #%, var(--slider-rail) #%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) #%, var(--color-action) #%, var(--color-action) #%, var(--slider-rail) #%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) #%, var(--color-data-@) #%, var(--color-data-@) #%, var(--slider-rail) #%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) #%, var(--color-disabled) #%, var(--color-disabled) #%, var(--slider-rail) #%)",
-      "linear-gradient(var(--ir-way, to right), var(--slider-rail) #%, var(--color-success) #%, var(--color-success) #%, var(--slider-rail) #%)",
+      "linear-gradient(var(--ir-way, to right), var(--slider-rail) #%, var(--color-warning) #%, var(--color-warning) #%, var(--slider-rail) #%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-action) NaN%, var(--color-action) NaN%, var(--slider-rail) NaN%)",
+      "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-danger) NaN%, var(--color-danger) NaN%, var(--slider-rail) NaN%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-data-@) NaN%, var(--color-data-@) NaN%, var(--slider-rail) NaN%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-disabled) NaN%, var(--color-disabled) NaN%, var(--slider-rail) NaN%)",
       "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-secondary) NaN%, var(--color-secondary) NaN%, var(--slider-rail) NaN%)",
+      "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-text) NaN%, var(--color-text) NaN%, var(--slider-rail) NaN%)",
+      "linear-gradient(var(--ir-way, to right), var(--slider-rail) NaN%, var(--color-warning) NaN%, var(--color-warning) NaN%, var(--slider-rail) NaN%)",
       "var(--slider-rail)"
      ],
      "--ir-progress": [
@@ -11801,6 +12254,8 @@
      "data-ir-enter": "plain",
      "data-ir-made": "plain",
      "data-ir-print": "plain",
+     "data-ir-slot": "plain",
+     "data-ir-spot": "classes",
      "disabled": "plain",
      "field": "words",
      "fillfrom": "plain",
@@ -11826,6 +12281,8 @@
     "classes": [
      "ir:2xl:hidden",
      "ir:block",
+     "ir:cursor-ew-resize",
+     "ir:justify-self-stretch",
      "ir:lg:hidden",
      "ir:max-2xl:hidden",
      "ir:max-lg:hidden",
@@ -11834,6 +12291,8 @@
      "ir:max-xl:hidden",
      "ir:md:hidden",
      "ir:min-w-0",
+     "ir:relative",
+     "ir:self-stretch",
      "ir:sm:hidden",
      "ir:xl:hidden"
     ],
@@ -11857,6 +12316,9 @@
      ],
      "container": [
       "~ / inline-size"
+     ],
+     "touch-action": [
+      "pan-y"
      ]
     }
    },
@@ -11867,6 +12329,7 @@
      "data-ir-bubble": "plain",
      "data-ir-marks": "plain",
      "data-ir-reason": "plain",
+     "data-ir-reveal": "plain",
      "data-ir-scale": "plain",
      "data-ir-used": "plain",
      "id": "id",
@@ -11875,7 +12338,9 @@
     "classes": [
      "ir:absolute",
      "ir:bg-[var(--pick-line)]",
+     "ir:bg-ir-surface",
      "ir:block",
+     "ir:box-border",
      "ir:flex",
      "ir:flex-col",
      "ir:flex-row",
@@ -11883,19 +12348,26 @@
      "ir:gap-ir-1",
      "ir:h-full",
      "ir:inline-block",
+     "ir:inset-y-0",
      "ir:items-center",
+     "ir:pointer-events-none",
      "ir:relative",
+     "ir:rounded-full",
      "ir:tabular-nums",
      "ir:text-center",
      "ir:text-ir-ink",
      "ir:text-ir-muted",
      "ir:text-ir-size-small",
      "ir:top-0",
+     "ir:top-1/2",
+     "ir:w-0",
      "ir:whitespace-nowrap"
     ],
     "placements": [
      "ir:absolute",
-     "ir:absolute ir:top-0"
+     "ir:absolute ir:inset-y-0",
+     "ir:absolute ir:top-0",
+     "ir:absolute ir:top-1/2"
     ],
     "needs": {
      "aria-hidden": [
@@ -11907,6 +12379,12 @@
       "#em",
       "#px"
      ],
+     "border-inline-start": [
+      "calc(var(--rule-width) * #) solid var(--color-surface) !important"
+     ],
+     "height": [
+      "var(--space-@) !important"
+     ],
      "inline-size": [
       "#em",
       "#px"
@@ -11914,6 +12392,9 @@
      "inset-block-end": [
       "calc(var(--slider-thumb) / 2 + 0 * (100% - var(--slider-thumb)) - 0.75em)",
       "calc(var(--slider-thumb) / 2 + 0.02 * (100% - var(--slider-thumb)) - 0.75em)",
+      "calc(var(--slider-thumb) / 2 + 0.05 * (100% - var(--slider-thumb)) - 0.75em)",
+      "calc(var(--slider-thumb) / 2 + 0.3877551020408163 * (100% - var(--slider-thumb)) - 0.75em)",
+      "calc(var(--slider-thumb) / 2 + 0.98 * (100% - var(--slider-thumb)) - 0.75em)",
       "calc(var(--slider-thumb) / 2 + 1 * (100% - var(--slider-thumb)) - 0.75em)",
       "calc(var(--slider-thumb) / 2 + NaN * (100% - var(--slider-thumb)) - 0.75em)"
      ],
@@ -11922,17 +12403,35 @@
      ],
      "inset-inline-start": [
       "0",
+      "50% !important",
       "calc(var(--slider-thumb) / 2 + 0 * (100% - var(--slider-thumb)) - 2em)",
       "calc(var(--slider-thumb) / 2 + 0 * (100% - var(--slider-thumb)) - 3em)",
       "calc(var(--slider-thumb) / 2 + 0.02 * (100% - var(--slider-thumb)) - 2em)",
       "calc(var(--slider-thumb) / 2 + 0.02 * (100% - var(--slider-thumb)) - 3em)",
       "calc(var(--slider-thumb) / 2 + 0.05 * (100% - var(--slider-thumb)) - 3em)",
+      "calc(var(--slider-thumb) / 2 + 0.3877551020408163 * (100% - var(--slider-thumb)) - 2em)",
       "calc(var(--slider-thumb) / 2 + 0.6 * (100% - var(--slider-thumb)) - 2em)",
       "calc(var(--slider-thumb) / 2 + 0.7 * (100% - var(--slider-thumb)) - 2em)",
-      "calc(var(--slider-thumb) / 2 + 0.98 * (100% - var(--slider-thumb)) - 3em)",
+      "calc(var(--slider-thumb) / 2 + 0.95 * (100% - var(--slider-thumb)) - 3em)",
       "calc(var(--slider-thumb) / 2 + 1 * (100% - var(--slider-thumb)) - 2em)",
       "calc(var(--slider-thumb) / 2 + 1 * (100% - var(--slider-thumb)) - 3em)",
-      "calc(var(--slider-thumb) / 2 + NaN * (100% - var(--slider-thumb)) - 2em)"
+      "calc(var(--slider-thumb) / 2 + NaN * (100% - var(--slider-thumb)) - 2em)",
+      "calc(var(--space-6) / -2 - var(--rule-width)) !important"
+     ],
+     "margin-top": [
+      "calc(var(--space-6) / -2) !important"
+     ],
+     "outline-color": [
+      "none !important"
+     ],
+     "outline-offset": [
+      "#px !important"
+     ],
+     "outline-style": [
+      "none !important"
+     ],
+     "outline-width": [
+      "initial !important"
      ],
      "padding-block-start": [
       "# !important",
@@ -11943,6 +12442,9 @@
       "# #em !important",
       "#em # !important",
       "#em #em !important"
+     ],
+     "width": [
+      "var(--space-@) !important"
      ]
     }
    }
@@ -11990,23 +12492,6 @@
    }
   },
   "ir-stack": {
-   "input": {
-    "attributes": {
-     "aria-hidden": "plain",
-     "autocomplete": "plain",
-     "class": "classes",
-     "data-ir-stands-for": "words",
-     "disabled": "plain",
-     "required": "plain",
-     "tabindex": [
-      "-1"
-     ],
-     "value": "words"
-    },
-    "classes": [
-     "ir:sr-only"
-    ]
-   },
    "ir-stack": {
     "attributes": {
      "align": "plain",
@@ -12038,6 +12523,7 @@
      "hidden": "plain",
      "hoverwash": "plain",
      "id": "id",
+     "joinedabove": "plain",
      "look": "plain",
      "offset": "plain",
      "padding": "plain",
@@ -12052,7 +12538,9 @@
      "round": "plain",
      "scrim": "plain",
      "scrimfade": "plain",
+     "scrimstrength": "plain",
      "shadow": "plain",
+     "shown": "plain",
      "spread": "plain",
      "style": "style",
      "surface": "plain",
@@ -12213,6 +12701,24 @@
      "ir:bottom-[calc(var(--ir-bar-bottom,0px)+var(--notice-inset))] ir:end-(--notice-inset) ir:fixed ir:ir-layer-toast"
     ],
     "styles": {
+     "--ir-cell": [
+      "auto / auto / span # / span #"
+     ],
+     "--ir-cell-2xl": [
+      "auto / auto / span # / span #"
+     ],
+     "--ir-cell-lg": [
+      "auto / auto / span # / span #"
+     ],
+     "--ir-cell-md": [
+      "auto / auto / span # / span #"
+     ],
+     "--ir-cell-sm": [
+      "auto / auto / span # / span #"
+     ],
+     "--ir-cell-xl": [
+      "auto / auto / span # / span #"
+     ],
      "--ir-items-2xl": [
       "center",
       "flex-end",
@@ -12330,12 +12836,6 @@
      "inline-size": [
       "min(var(--ir-box-width), #vw) !important"
      ],
-     "inset-inline-end": [
-      "auto !important"
-     ],
-     "inset-inline-start": [
-      "var(--ir-offset, var(--notice-inset)) !important"
-     ],
      "max-inline-size": [
       "#% !important"
      ],
@@ -12357,9 +12857,6 @@
      ],
      "touch-action": [
       "pan-y"
-     ],
-     "translate": [
-      "0px -50% !important"
      ],
      "visibility": [
       "hidden"
@@ -12389,6 +12886,7 @@
      "data-ir-made": "plain",
      "data-ir-missing": "plain",
      "data-ir-print": "plain",
+     "decorative": "plain",
      "fill": "plain",
      "iconsize": "plain",
      "id": "id",
@@ -12425,6 +12923,7 @@
    },
    "span": {
     "attributes": {
+     "aria-hidden": "plain",
      "aria-label": "words",
      "class": "classes",
      "role": [
@@ -12453,6 +12952,12 @@
      "ir-width"
     ],
     "needs": {
+     "aria-hidden": [
+      [
+       "decorative",
+       "label"
+      ]
+     ],
      "aria-label": [
       [
        "label"
@@ -12714,7 +13219,7 @@
      "data-ir-lead": "plain",
      "data-ir-reason": "plain",
      "data-ir-required": "plain",
-     "data-ir-track": "plain",
+     "data-ir-switchtrack": "plain",
      "data-ir-trackwords": "plain",
      "data-ir-when-mark": "plain",
      "id": "id",
@@ -12864,6 +13369,7 @@
      "footspans": "words",
      "groupspans": "words",
      "headfit": "plain",
+     "headless": "plain",
      "headlook": "plain",
      "headmarks": "plain",
      "headrule": "plain",
@@ -12882,6 +13388,7 @@
      "role": "plain",
      "rowheader": "plain",
      "rowheadercolumn": "plain",
+     "rowheadercolumns": "words",
      "rowhover": "plain",
      "sortcolumn": "plain",
      "stickycolumns": "plain",
@@ -13013,7 +13520,7 @@
     },
     "styles": {
      "padding-inline-start": [
-      "calc(var(--table-cell-padding-inline) + # * var(--space-@))"
+      "calc(var(--table-cell-padding-inline) + # * var(--space-@)) !important"
      ]
     }
    },
@@ -13023,6 +13530,7 @@
    },
    "th": {
     "attributes": {
+     "aria-description": "plain",
      "aria-sort": "plain",
      "class": "classes",
      "colspan": "plain",
@@ -13031,7 +13539,8 @@
      "role": [
       "columnheader"
      ],
-     "scope": "plain"
+     "scope": "plain",
+     "style": "style"
     },
     "classes": [
      "ir:[&:not(:last-child)]:after:-translate-y-1/2",
@@ -13117,6 +13626,7 @@
     ],
     "placements": [
      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2",
+     "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:inset-s-0 ir:sticky ir:top-(--ir-table-top) ir:z-11",
      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:inset-s-0 ir:sticky ir:z-11",
      "ir:[&:not(:last-child)]:after:absolute ir:[&:not(:last-child)]:after:inset-e-0 ir:[&:not(:last-child)]:after:top-1/2 ir:ir-layer-sticky ir:sticky ir:top-(--ir-table-top)",
      "ir:after:absolute ir:after:inset-e-0 ir:after:top-1/2",
@@ -13124,7 +13634,17 @@
      "ir:inset-s-0 ir:sticky ir:z-1",
      "ir:inset-s-0 ir:sticky ir:z-11",
      "ir:ir-layer-sticky ir:sticky ir:top-(--ir-table-top)"
-    ]
+    ],
+    "needs": {
+     "aria-description": [
+      []
+     ]
+    },
+    "styles": {
+     "padding-inline-start": [
+      "calc(var(--table-cell-padding-inline) + # * var(--space-@)) !important"
+     ]
+    }
    },
    "thead": {
     "attributes": {},
@@ -13267,6 +13787,8 @@
      "ir:2xl:hidden",
      "ir:@container",
      "ir:[&>*]:[overflow-wrap:anywhere]",
+     "ir:[&>[data-ir-break]]:basis-full",
+     "ir:[&>[data-ir-break]]:h-0",
      "ir:[&>[data-ir-definition]:not([data-ir-line])]:@md:pt-0",
      "ir:[&>[data-ir-definition]:not([data-ir-line])]:pt-0",
      "ir:[&>[data-ir-definition][data-ir-line]]:@md:ir-rule",
@@ -13274,8 +13796,10 @@
      "ir:[&>[data-ir-definition]]:@md:basis-[calc(100%-var(--term-width))]",
      "ir:[&>[data-ir-definition]]:@md:pt-(--ir-term-room)",
      "ir:[&>[data-ir-definition]]:@md:pt-ir-3",
+     "ir:[&>[data-ir-definition]]:basis-0",
      "ir:[&>[data-ir-definition]]:basis-[calc(100%-var(--term-width))]",
      "ir:[&>[data-ir-definition]]:basis-full",
+     "ir:[&>[data-ir-definition]]:grow",
      "ir:[&>[data-ir-definition]]:min-w-0",
      "ir:[&>[data-ir-definition]]:pb-(--ir-term-room)",
      "ir:[&>[data-ir-definition]]:pb-ir-3",
@@ -13290,9 +13814,14 @@
      "ir:[&>[data-ir-term][data-ir-line]]:ir-rule",
      "ir:[&>[data-ir-term]]:@md:basis-(--term-width)",
      "ir:[&>[data-ir-term]]:basis-(--term-width)",
+     "ir:[&>[data-ir-term]]:basis-auto",
      "ir:[&>[data-ir-term]]:basis-full",
      "ir:[&>[data-ir-term]]:font-normal",
      "ir:[&>[data-ir-term]]:font-semibold",
+     "ir:[&>[data-ir-term]]:max-w-3/5",
+     "ir:[&>[data-ir-term]]:pb-(--ir-term-room)",
+     "ir:[&>[data-ir-term]]:pb-ir-3",
+     "ir:[&>[data-ir-term]]:pe-ir-2",
      "ir:[&>[data-ir-term]]:pe-ir-4",
      "ir:[&>[data-ir-term]]:pt-(--ir-term-room)",
      "ir:[&>[data-ir-term]]:pt-ir-3",
@@ -13337,6 +13866,7 @@
     "attributes": {
      "align": "plain",
      "aria-busy": "plain",
+     "aria-hidden": "plain",
      "case": "plain",
      "clamp": "plain",
      "class": "classes",
@@ -13386,6 +13916,7 @@
      "ir:block",
      "ir:bottom-0",
      "ir:end-0",
+     "ir:flex-1",
      "ir:justify-self-center",
      "ir:justify-self-end",
      "ir:justify-self-start",
@@ -13398,6 +13929,9 @@
      "ir:max-sm:hidden",
      "ir:max-xl:hidden",
      "ir:md:hidden",
+     "ir:min-w-0",
+     "ir:order-first",
+     "ir:relative",
      "ir:rtl:-translate-x-1/2",
      "ir:rtl:translate-x-1/2",
      "ir:self-center",
@@ -13643,6 +14177,7 @@
      "invalid": "words",
      "label": "words",
      "labelplace": "plain",
+     "labeltone": "plain",
      "look": "plain",
      "maxlength": "plain",
      "maxrows": "plain",
@@ -13656,6 +14191,7 @@
      "required": "plain",
      "resize": "plain",
      "rows": "plain",
+     "signlook": "plain",
      "signs": "words",
      "size": "plain",
      "slotplace": "plain",
@@ -13721,16 +14257,13 @@
      "ir:z-10"
     ],
     "steps": [
-     "ir-label"
+     "ir-label",
+     "ir-tone"
     ],
     "placements": [
      "ir:absolute ir:start-(--field-padding-inline) ir:top-0 ir:z-10",
      "ir:absolute ir:start-(--field-padding-inline) ir:top-[calc(var(--field-height)/2)] ir:z-10"
     ]
-   },
-   "mark": {
-    "attributes": {},
-    "classes": []
    },
    "span": {
     "attributes": {
@@ -13770,7 +14303,9 @@
      "class": "classes",
      "data-ir-disabled": "plain",
      "data-ir-framed": "plain",
+     "data-ir-maxrows": "plain",
      "data-ir-readonly": "plain",
+     "data-ir-rows": "plain",
      "id": "id",
      "maxlength": "plain",
      "minlength": "plain",
@@ -13896,7 +14431,8 @@
       "var(--ir-gap)"
      ],
      "width": [
-      "calc(# * (var(--field-height) + var(--ir-gap, var(--space-@))) - var(--ir-gap, var(--space-@)))"
+      "calc(# * (var(--field-height) + var(--ir-gap, var(--space-@))) - var(--ir-gap, var(--space-@)))",
+      "var(--ir-box-width)"
      ]
     }
    },
@@ -14033,14 +14569,16 @@
       [
        "format",
        "label",
-       "step"
+       "step",
+       "value"
       ]
      ],
      "aria-valuetext": [
       [
        "format",
        "label",
-       "step"
+       "step",
+       "value"
       ]
      ],
      "role": [
@@ -14079,6 +14617,7 @@
      "characters": "plain",
      "class": "classes",
      "controlsize": "plain",
+     "currency": "words",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
      "data-ir-enter": "plain",
@@ -14110,6 +14649,7 @@
      "labelleading": "plain",
      "labelplace": "plain",
      "labelsize": "plain",
+     "labeltone": "plain",
      "labelunseen": "plain",
      "labelweight": "plain",
      "letters": "plain",
@@ -14206,6 +14746,7 @@
      "ir-label",
      "ir-leading",
      "ir-size",
+     "ir-tone",
      "ir-tracking",
      "ir-weight"
     ],
@@ -14532,6 +15073,7 @@
      "ir:cursor-pointer",
      "ir:gap-ir-2",
      "ir:inline-flex",
+     "ir:ir-chosen-toned",
      "ir:ir-focus",
      "ir:ir-frame-tier",
      "ir:ir-type-button",
@@ -14558,6 +15100,7 @@
      "ir-outline",
      "ir-paddinginline",
      "ir-round",
+     "ir-ticktone",
      "ir-wash",
      "ir-weight"
     ],
@@ -14604,6 +15147,7 @@
    },
    "ir-toggle-button": {
     "attributes": {
+     "chosentone": "plain",
      "class": "classes",
      "controlsize": "plain",
      "data-ir-atom": "plain",
@@ -14862,8 +15406,26 @@
     "attributes": {},
     "classes": []
    },
+   "g": {
+    "attributes": {
+     "transform": "plain"
+    },
+    "classes": []
+   },
+   "image": {
+    "attributes": {
+     "height": "plain",
+     "href": "address",
+     "opacity": "plain",
+     "width": "plain",
+     "x": "plain",
+     "y": "plain"
+    },
+    "classes": []
+   },
    "ir-watermark": {
     "attributes": {
+     "angle": "plain",
      "class": "classes",
      "data-ir-atom": "plain",
      "data-ir-container": "plain",
@@ -14871,8 +15433,14 @@
      "data-ir-made": "plain",
      "data-ir-missing": "plain",
      "data-ir-print": "plain",
+     "face": "plain",
      "id": "id",
+     "more": "words",
+     "picture": "plain",
+     "size": "plain",
+     "spacing": "plain",
      "style": "style",
+     "weight": "plain",
      "words": "words"
     },
     "classes": [
@@ -14934,6 +15502,11 @@
      "ir:text-ir-size-body",
      "ir:w-full"
     ],
+    "steps": [
+     "ir-face",
+     "ir-size",
+     "ir-weight"
+    ],
     "placements": [
      "ir:absolute ir:inset-0"
     ],
@@ -14955,7 +15528,7 @@
      "dominant-baseline": "plain",
      "style": "style",
      "text-anchor": "plain",
-     "transform": "plain"
+     "y": "plain"
     },
     "classes": [],
     "styles": {
@@ -14992,6 +15565,7 @@
      "data-ir-made": "plain",
      "data-ir-picked": "plain",
      "data-ir-place": "plain",
+     "data-ir-said": "plain",
      "data-ir-slot": "plain",
      "hidden": "plain",
      "id": "id",
