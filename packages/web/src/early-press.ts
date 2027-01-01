@@ -139,11 +139,19 @@ function showAgain(dialog: HTMLDialogElement, control: HTMLElement | null): void
   for (const motion of dialog.getAnimations({ subtree: true })) motion.finish();
 }
 
-/** The entrances under way inside an element, and inside the shadow roots of its parts. */
-const entrancesIn = (root: Element): Animation[] =>
-  [root, ...[...root.querySelectorAll('[data-ir-part]')].flatMap(one => one.shadowRoot ?? [])]
-    .flatMap(one => (one instanceof ShadowRoot ? one.getAnimations() : one.getAnimations({ subtree: true })))
+/** The shadow roots of the parts inside an element. */
+const partsIn = (root: Element): ShadowRoot[] => [...root.querySelectorAll('[data-ir-part]')].flatMap(one => one.shadowRoot ?? []);
+
+/** The entrances under way in a page or in the shadow root of a part. */
+const entrancesIn = (root: Element | ShadowRoot): Animation[] =>
+  (root instanceof ShadowRoot ? root.getAnimations() : root.getAnimations({ subtree: true }))
     .filter(({ effect }) => effect instanceof KeyframeEffect && effect.pseudoElement === null && effect.target?.hasAttribute('data-ir-enter') === true);
+
+/** Whether a part still waits for a stylesheet of its own. */
+const waits = (part: ShadowRoot): boolean => [...part.querySelectorAll<HTMLLinkElement>('link[rel="stylesheet"]')].some(link => link.sheet === null);
+
+/** How long a part's stylesheet is waited for, in milliseconds. One that fails to load never comes. */
+const LONGEST_WAIT = 5_000;
 
 /**
  * Lets the entrances of a page that was moved go on from where they were. A browser starts them all again on what `append` moved,
@@ -152,17 +160,27 @@ const entrancesIn = (root: Element): Animation[] =>
  *
  * They began with the first paint, so the clock says how far they have come. Nothing is read from the page before the move: to
  * read an animation settles every style, and the whole sheets have often just come in, so that would be a second full pass on a
- * slow phone. The next frame settles them in any case, and this runs in it, before anything is painted. A part has its styles
- * again by then too.
+ * slow phone. The next frame settles them in any case, and this runs in it, before anything is painted.
+ *
+ * A browser with no `moveBefore` loads a part's own stylesheets again, and the part's entrances start only once they are in. So
+ * such a part is looked at in each frame until then, again before the frame is painted.
  */
 function carryOnEntrances(page: Element): void {
   const began = performance.getEntriesByName('first-contentful-paint')[0]?.startTime ?? 0;
-  requestAnimationFrame(now => {
-    for (const entrance of entrancesIn(page)) {
-      const end = Number(entrance.effect?.getComputedTiming().endTime ?? 0);
-      entrance.currentTime = Math.min(end, now - began);
-    }
-  });
+  const moved = performance.now();
+  let waiting = partsIn(page).filter(waits);
+  const carry = (roots: readonly (Element | ShadowRoot)[]): void =>
+    void requestAnimationFrame(now => {
+      for (const entrance of roots.flatMap(entrancesIn)) {
+        const end = Number(entrance.effect?.getComputedTiming().endTime ?? 0);
+        entrance.currentTime = Math.min(end, now - began);
+      }
+      const late = waiting.filter(part => part.isConnected);
+      // Asked after the entrances are carried on: one whose stylesheet came since is looked at once more.
+      waiting = late.filter(waits);
+      if (late.length > 0 && now - moved < LONGEST_WAIT) carry(late);
+    });
+  carry([page, ...partsIn(page)]);
 }
 
 /** The marks the page's own element carries, which the runtime reads or a reader would see go. */
