@@ -66,6 +66,21 @@ const clockNow = (): number => {
 const SIZES = { regular: 1, large: 1.5, xlarge: 2 } as const;
 
 /**
+ * Whether what a server drew is just what was made here. A style is compared as the browser reads it, since a server writes
+ * the same one in other words and order, such as the three parts of `flex` for the one.
+ */
+const declared = (element: Element): string => (element as HTMLElement).style.cssText.split(/;\s*/).sort().join(';');
+function same(drawn: Node, made: Node): boolean {
+  if (!(drawn instanceof Element && made instanceof Element)) return drawn.isEqualNode(made);
+  if (drawn.namespaceURI !== made.namespaceURI || drawn.localName !== made.localName) return false;
+  if (drawn.attributes.length !== made.attributes.length || drawn.childNodes.length !== made.childNodes.length) return false;
+  for (const { name, value } of made.attributes) {
+    if (name === 'style' ? declared(drawn) !== declared(made) : drawn.getAttribute(name) !== value) return false;
+  }
+  return [...made.childNodes].every((node, at) => same(drawn.childNodes[at]!, node));
+}
+
+/**
  * An event is as tall as its time, so its words may not fit. They wrap, and it grows to hold them all while it is pointed at,
  * pressed or has the focus, over what is under it (WCAG 1.4.12).
  */
@@ -125,6 +140,8 @@ export class IrSchedule extends IrBlock {
   #cursor = { column: 0, start: -1, length: 60 };
   #drag: Drag | undefined;
   #heard = false;
+  /** Whether the words run right to left, asked once a draw for the views that lay time across. */
+  #rtl = false;
 
   /** The head and the grid, by their mark: the same two elements from draw to draw. */
   #own = new Map<string, HTMLElement>();
@@ -177,7 +194,7 @@ export class IrSchedule extends IrBlock {
     for (const made of [...drawn.children] as HTMLElement[]) {
       const mark = made.dataset['irPart']!;
       const old = there.find(part => part.dataset['irPart'] === mark);
-      const keep = old?.isEqualNode(made) === true ? old : made;
+      const keep = old !== undefined && same(old, made) ? old : made;
       this.#own.set(mark, keep);
       // One that stays is not moved, so it keeps the focus and nothing on the page changes.
       if (old === undefined) this.insertBefore(keep, slots);
@@ -321,6 +338,8 @@ export class IrSchedule extends IrBlock {
     const tall = SIZES[this.choice('hourheight', ['regular', 'large', 'xlarge'] as const, 'regular')];
     const items = this.#items();
     const titles = new Map(items.map(one => [one.id, one.title]));
+    // Asked before anything is written, so the browser does not style the page again for each lane.
+    this.#rtl = (turned || whole.length > 0) && getComputedStyle(this).direction === 'rtl';
     const part = <K extends keyof HTMLElementTagNameMap>(parent: Element, tag: K, mark: string): HTMLElementTagNameMap[K] => {
       let found = parent.querySelector<HTMLElement>(`:scope > [data-ir-part="${mark}"]`);
       if (found === null) {
@@ -387,11 +406,13 @@ export class IrSchedule extends IrBlock {
       const every = column.step === DAY ? DAY : 60;
       const cell = Math.round((every / length) * 1_000_000) / 10_000;
       if (flat) {
-        const way = getComputedStyle(this).direction === 'rtl' ? 'to left' : 'to right';
+        const way = this.#rtl ? 'to left' : 'to right';
         box.style.setProperty('background', `repeating-linear-gradient(${way}, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) ${cell}%)`);
       } else {
         box.style.setProperty('flex', '1 1 0');
-        box.style.setProperty('background', `repeating-linear-gradient(var(--color-line) 0 var(--rule-width), transparent var(--rule-width) calc(var(--tap-compact) * ${tall * (60 / step)}))`);
+        // The hour is a setting of its own: a server's document drops a gradient with a sum of settings written inside it.
+        box.style.setProperty('--ir-hour', `calc(var(--tap-compact) * ${tall * (60 / step)})`);
+        box.style.setProperty('background', 'repeating-linear-gradient(to bottom, var(--color-line) 0 var(--rule-width), transparent var(--rule-width) var(--ir-hour))');
       }
       const day = column.step === DAY;
       const shown = items
@@ -463,7 +484,9 @@ export class IrSchedule extends IrBlock {
         // A finger on an event that can be moved moves it. Elsewhere it scrolls the page as ever.
         style.setProperty('touch-action', edit ? 'none' : 'auto');
         // Cut to one line each, and whole again under the pointer and in focus.
-        for (const line of [tile.children[0]!, tile.children[1]!]) line.classList.toggle('ir:ir-cut-line', this.flag('cut'));
+        // Only a change is written: taking off a class that is not there leaves an empty `class` on a server.
+        const cut = this.flag('cut');
+        for (const line of [tile.children[0]!, tile.children[1]!]) if (line.classList.contains('ir:ir-cut-line') !== cut) line.classList.toggle('ir:ir-cut-line', cut);
         this.setText(tile.children[0] as HTMLElement, item.title);
         this.setText(tile.children[1] as HTMLElement, this.#when(item));
         return tile;
@@ -653,7 +676,7 @@ export class IrSchedule extends IrBlock {
     drawing.setAttribute('class', 'ir:w-full ir:h-full ir:pointer-events-none ir:overflow-hidden ir:z-1');
     drawing.style.setProperty('grid-column', track);
     drawing.style.setProperty('grid-row', `2 / span ${columns.length}`);
-    const rtl = getComputedStyle(this).direction === 'rtl';
+    const rtl = this.#rtl;
     const made: SVGElement[] = [];
     const line = (x1: number, y1: number, x2: number, y2: number): void => {
       const one = document.createElementNS(SVG, 'line');
