@@ -450,8 +450,9 @@ function shapeWord(schema: Schema): string {
     case 'string':
       return 'words';
     case 'number':
-    case 'integer':
       return 'a number';
+    case 'integer':
+      return 'a whole number (an integer)';
     default:
       return 'a value of its shape';
   }
