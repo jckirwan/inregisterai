@@ -3,6 +3,9 @@ export const fileURLToPath = (url: string): string => new URL(url).pathname;
 
 export const pathToFileURL = (path: string): URL => new URL(path, 'file:///');
 
+/** A browser has no folder for passing things. */
+export const tmpdir = (): string => '/tmp';
+
 /** No process is started in a browser, so what would have asked one of it does without (0221). */
 export const spawnSync = (): { status: number; stdout: string } => ({ status: 1, stdout: '' });
 

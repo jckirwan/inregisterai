@@ -20,6 +20,7 @@ A fixed site kept every rule of each atom it used. A button on one page brought 
 - **A rule that needs an attribute or a class of the product's own that only left-out code says goes too.**
 - **The site's own mixes of three or more settings are drawn while it is built.** The list holds every pair, not every three. So `generate` draws each distinct mix the site's pages and compositions give an atom, with the release's server drawer, and keeps every class it writes. A setting read from data is drawn with each of its values.
 - **Where such a mix cannot be drawn, the atom keeps every class.** That is a value from data that cannot be listed, such as a number or a list, more than 256 drawings for one use or 3,000 for a build, or a drawing that fails. `generate` names those atoms.
+- **Only the drawer that ships beside the running command is ever run, and only when it is of the release the site's library is built from**, with an empty folder and none of the build's environment, so nothing a definition or a folder it names chose is run; otherwise every class of those atoms stays.
 - **Where in doubt, the rule stays.** A release without the list keeps every class of a kept atom.
 
 ## Consequences

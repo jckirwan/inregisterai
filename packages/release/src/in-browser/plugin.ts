@@ -10,6 +10,7 @@ const STAND_INS: Readonly<Record<string, string>> = {
   url: 'node-rest.ts',
   module: 'node-rest.ts',
   child_process: 'node-rest.ts',
+  os: 'node-rest.ts',
 };
 
 export const inBrowser: BunPlugin = {

@@ -1,6 +1,7 @@
 import { spawnSync } from 'node:child_process';
-import { existsSync } from 'node:fs';
-import { pathToFileURL } from 'node:url';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import type { Definition } from '@inregister/definition';
 
 /**
@@ -133,14 +134,46 @@ for (const { use, props, text } of mixes) {
 process.stdout.write(JSON.stringify({ classes: [...classes], failed: [...failed] }), () => process.exit(0));
 `;
 
-/** The classes the site's mixes write, and the atoms that keep all of theirs because a mix could not be drawn. */
-export function drawMixes(server: string, whole: Plain, mixes: SiteMixes): { classes: string[]; whole: ReadonlySet<string> } {
+/**
+ * The server drawer that ships beside this file, where it is of the release the site's library is built from. It is code that
+ * gets run, so it is found from where this one is and from nothing a definition, its manifest or a site's folder says.
+ */
+function ownDrawer(version: string | undefined): string | undefined {
+  try {
+    const server = new URL('./web/server.js', import.meta.url);
+    const own = JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version?: unknown };
+    return version !== undefined && own.version === version && existsSync(new URL(server)) ? server.href : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+/** What the drawing process needs to start, and nothing of what this one holds, such as a key. */
+const childEnv = (): Record<string, string> => (process.env['SystemRoot'] === undefined ? {} : { SystemRoot: process.env['SystemRoot'] });
+
+const words = (value: unknown): value is string[] => Array.isArray(value) && value.every(one => typeof one === 'string');
+
+/**
+ * The classes the site's mixes write, and the atoms that keep all of theirs because a mix could not be drawn. `version` is the
+ * release the site's library is built from.
+ */
+export function drawMixes(version: string | undefined, whole: Plain, mixes: SiteMixes): { classes: string[]; whole: ReadonlySet<string> } {
   const all = (): { classes: string[]; whole: Set<string> } => ({ classes: [], whole: new Set([...mixes.whole, ...mixes.mixes.map(mix => mix.use)]) });
   if (mixes.mixes.length === 0) return { classes: [], whole: mixes.whole };
-  if (!existsSync(server)) return all();
-  const module = process.versions?.['bun'] === undefined ? ['--input-type=module'] : [];
-  const ran = spawnSync(process.execPath, [...module, '-e', DRAW], { input: JSON.stringify({ server: pathToFileURL(server).href, definition: whole, mixes: mixes.mixes }), maxBuffer: 16 * 1024 * 1024, timeout: 60_000 });
-  if (ran.status !== 0) return all();
-  const drawn = JSON.parse(ran.stdout.toString()) as { classes: string[]; failed: string[] };
-  return { classes: drawn.classes, whole: new Set([...mixes.whole, ...drawn.failed]) };
+  const server = ownDrawer(version);
+  if (server === undefined) return all();
+  // An empty folder of its own, so that no settings file of a runtime is picked up from where the build stands.
+  const cwd = mkdtempSync(join(tmpdir(), 'inregister-draw-'));
+  try {
+    const module = process.versions?.['bun'] === undefined ? ['--input-type=module'] : [];
+    const ran = spawnSync(process.execPath, [...module, '-e', DRAW], { input: JSON.stringify({ server, definition: whole, mixes: mixes.mixes }), cwd, env: childEnv(), maxBuffer: 16 * 1024 * 1024, timeout: 60_000 });
+    if (ran.status !== 0) return all();
+    const drawn = JSON.parse(ran.stdout.toString()) as { classes?: unknown; failed?: unknown };
+    if (!words(drawn.classes) || !words(drawn.failed)) return all();
+    return { classes: drawn.classes, whole: new Set([...mixes.whole, ...drawn.failed]) };
+  } catch {
+    return all();
+  } finally {
+    rmSync(cwd, { recursive: true, force: true });
+  }
 }

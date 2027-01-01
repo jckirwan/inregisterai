@@ -85,5 +85,6 @@ const readOnly = (): never => {
 };
 export const writeFileSync = readOnly;
 export const mkdirSync = readOnly;
+export const mkdtempSync = readOnly;
 export const rmSync = readOnly;
 export const rmdirSync = readOnly;

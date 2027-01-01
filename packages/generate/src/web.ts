@@ -1095,7 +1095,7 @@ function fixedStylesheet(definition: Definition, outDir: string, reached: Reach,
   if (existsSync(list)) {
     const needs = JSON.parse(readFileSync(list, 'utf8')) as ClassNeeds;
     // A mix of three or more settings may be one the list never drew, so each the site gives is drawn now.
-    const drawn = drawMixes(join(web, 'server.js'), whole, siteMixes(definition, bundle));
+    const drawn = drawMixes(definition.library.version, whole, siteMixes(definition, bundle));
     if (drawn.whole.size > 0) say(`Kept every class of ${[...drawn.whole].sort().join(', ')}: a use gives three or more settings with values that cannot all be drawn here.`);
     const classes = new Set([...drawn.classes, ...[...drawn.whole].flatMap(atom => Object.values(needs.atoms[atom] ?? {}).flat())]);
     never = neverWritten(needs, settingsGiven(definition, bundle, reached, kept, ownCode, needs), atoms, ownCode, classes);
