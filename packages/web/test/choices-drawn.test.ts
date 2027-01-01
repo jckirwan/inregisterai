@@ -108,3 +108,11 @@ test('a wrong set of drawn radios with nothing chosen draws none as chosen', asy
   expect(fills).toEqual([false, false]);
   await page.close();
 });
+
+test('a colour chip has an alert only where it has words for a bad colour', async () => {
+  const chip = (text: Record<string, string>, value = '#336699') => ({ use: 'colour-area', props: { shape: 'chip', value }, text });
+  const page = await open([chip({ label: 'Blue' }), chip({ label: '', badwords: 'Not a colour' }, 'nope')]);
+  await page.getByText('Not a colour').waitFor();
+  expect(await page.getByRole('alert').allTextContents()).toEqual(['Not a colour']);
+  await page.close();
+});

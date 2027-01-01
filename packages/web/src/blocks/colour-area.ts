@@ -178,8 +178,8 @@ export class IrColourArea extends IrBlock {
     }
     this.#root = root;
     if (root.parentNode !== this) this.prepend(root);
-    // Says that what was typed beside it is no colour.
-    if (shape === 'chip') {
+    // Says that what was typed beside it is no colour. Only a chip with those words has the alert: a row of swatches has none.
+    if (shape === 'chip' && this.#word('badwords') !== '') {
       const note = (this.#note = this.claim(said, 'span'));
       note.setAttribute('role', 'alert');
       note.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-ink';
@@ -199,7 +199,7 @@ export class IrColourArea extends IrBlock {
       if (this.#root !== undefined) this.pass(this.#root, 'role', named ? 'img' : null);
       if (this.#root !== undefined) this.pass(this.#root, 'aria-label', named ? this.#word('label') : null);
       const typed = this.getAttribute('value') ?? '';
-      this.setText(this.#note as Node, typed !== '' && readColour(typed) === undefined ? this.#word('badwords') : '');
+      if (this.#note !== undefined) this.setText(this.#note, typed !== '' && readColour(typed) === undefined ? this.#word('badwords') : '');
       return;
     }
     const control = this.#control as HTMLElement;
@@ -247,7 +247,7 @@ export class IrColourArea extends IrBlock {
       // What it would itself write for the colour it holds keeps the hue of a grey.
       if (value !== null && value !== writeColour(this.#colour, this.#format())) this.#colour = readColour(value) ?? this.#colour;
     }
-    const made = this.#shape();
+    const made = `${this.#shape()} ${this.#word('badwords') !== ''}`;
     if (made !== this.#made || this.#root?.parentElement !== this) {
       this.#made = made;
       this.#build();
