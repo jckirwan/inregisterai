@@ -34,10 +34,10 @@ describe('drawn', () => {
   test('the thumb of a clock face says the chosen number', () => {
     expect(seen['dial']).toBe('7');
   });
-  test('a tree row has its block at the end, is named by its words, and only the row in hand lets Tab into it', () => {
+  test('a tree row has its block at the end, is named by all it shows, and only the row in hand lets Tab into it', () => {
     expect(seen['tree']).toEqual([
-      { name: 'One', block: 'Open', tab: null },
-      { name: 'Two', block: 'Share', tab: '-1' },
+      { names: null, starts: 'One', block: 'Open', tab: null },
+      { names: null, starts: 'Two', block: 'Share', tab: '-1' },
     ]);
   });
   test('words stand over the chosen columns only', () => {

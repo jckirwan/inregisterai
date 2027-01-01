@@ -36,7 +36,7 @@
       "--wash-scrim-light-color": "#FFFFFF",
       "--wash-scrim-light-strength": "80%",
       "--wash-scrim-light": "color-mix(in srgb, var(--wash-scrim-light-color) var(--wash-scrim-light-strength), transparent)",
-      "--wash-scrim-light-text": "#111111",
+      "--wash-scrim-light-text": "#000000",
       "--dialog-top": "var(--panel-margin)",
       "--drawer-push": "var(--space-5)",
       "--popover-hold-page": "hold",

@@ -39,7 +39,9 @@ console.log(
     bar: { classes: bar.className, said: bar.querySelector('progress')?.getAttribute('aria-valuetext') },
     dial: dial.querySelector('[data-ir-thumb]')?.textContent,
     tree: [...tree.querySelectorAll('[role="treeitem"]')].map(row => ({
-      name: document.getElementById(row.getAttribute('aria-labelledby')!.split(' ')[0]!)?.textContent,
+      // With words at its end a row is named by all it shows, so it points at no part of itself (WCAG 2.5.3).
+      names: row.getAttribute('aria-labelledby'),
+      starts: row.textContent?.trim().slice(0, 3),
       block: row.querySelector('[data-ir-end] button')?.textContent,
       tab: row.querySelector('[data-ir-end] button')?.getAttribute('tabindex') ?? null,
     })),
