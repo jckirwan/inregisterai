@@ -3599,7 +3599,7 @@ Shows fixed bars and a waiting state over the whole screen, which would cover an
 - **Route:** `/atoms-screen`
 - **Other names:** none
 - **Drawn by:** web
-- **Made from:** [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [bar](blocks.md#bar), [text](blocks.md#text), [heading](blocks.md#heading), [link](blocks.md#link), [atoms-cover](#atoms-cover)
+- **Made from:** [bar](blocks.md#bar), [text](blocks.md#text), [page-shell](#page-shell), [band](blocks.md#band), [container](blocks.md#container), [stack](blocks.md#stack), [heading](blocks.md#heading), [link](blocks.md#link), [atoms-cover](#atoms-cover)
 - **Defined in:** `definition/pages/atoms-screen.json`
 
 - **Content key:** `atoms-screen`

@@ -146,9 +146,6 @@ function namesTheProducts(selector: string): boolean {
 /** A selector about the document. It keeps its mark and is not folded, so the gate reads it as written (`anchorProblems`). */
 const DOCUMENT_ANCHOR = /^(?::root|:host|html|body)(?![\w-])/;
 
-/** The rules that make a fixed bar's room, which the bar asks for by an attribute on `html` (`bar.ts`). */
-const FIXED_BAR_ROOM = /^html\[data-ir-fixed-(?:top|bottom)\] body::?(?:before|after)$/;
-
 const NOT_IN_NO_RESET = `:not(:where([${NO_RESET_ATTRIBUTE}] *))`;
 
 /** Also leaves out what is inside an atom, for a selector that would only reach it a second time. One `:not` for both. */
@@ -281,8 +278,7 @@ function unspaced(layer: postcss.AtRule): void {
  * - **Its release, written in.** The scope carries `--ir-release: "<version>"`, first in the layer, so the runtime can tell a second
  *   copy or a copy of another release on the page (record 0051).
  *
- * What only names a thing (`@property`, `@keyframes`) stays at the top. The rules that make a fixed bar's room are on the document's
- * `body` (0199). The one rule for the page's `html` is kept to a page with a
+ * What only names a thing (`@property`, `@keyframes`) stays at the top. The one rule for the page's `html` is kept to a page with a
  * sticky bar (the bar writes its height on `html`, and a rule that asked `html` whether it holds a bar would have the whole page styled again at
  * every small change, issue 375), and reads only the blocks' own settings.
  */
@@ -301,14 +297,6 @@ export function scopedToBlocks(css: string, tags: readonly string[], release: st
     }
     if (node.type === 'rule' && node.selectors.every(selector => selector.trim() === 'html')) {
       node.selectors = ["html[style*='--ir-bar-']"];
-      layer.append(node);
-      continue;
-    }
-    // The room a bar fixed to the screen takes (0199) is made on the document's `body`, which is inside no block.
-    if (node.type === 'rule' && node.selectors.every(selector => FIXED_BAR_ROOM.test(selector.trim()))) {
-      node.walkDecls(decl => {
-        if (madeImportant(decl.prop)) decl.important = true;
-      });
       layer.append(node);
       continue;
     }

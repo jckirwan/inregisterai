@@ -54,7 +54,7 @@ A site may say where each screen step starts: `screens` in `inregister.json`, in
 
 **Menus, panels and windows**
 
-- `disclose` takes `hover`, `onfocus` and `from`, `dismiss` takes `onpick`, and `anchor-position` takes `alignoffset`, `edgepadding` and `spotlight` (IR271). Popovers, menus and navigation may open under a resting pointer. `bar` takes `fixed`. Recipe `tour-step` ([0199](docs/decisions/0199-what-opens-floats-and-stays-on-the-screen.md)).
+- `disclose` takes `hover`, `onfocus` and `from`, `dismiss` takes `onpick`, and `anchor-position` takes `alignoffset`, `edgepadding` and `spotlight` (IR271). Popovers, menus and navigation may open under a resting pointer. `bar` takes `fixed`: the bar stays on the screen. Across a whole edge it takes its own room and must be written directly on the page (IR196); a corner bar (`hug`) makes no room and may be anywhere. Recipe `tour-step` ([0199](docs/decisions/0199-what-opens-floats-and-stays-on-the-screen.md)).
 - An overlay, a dialog and a drawer take `modal`, `bare`, `giveway` and `backdrop`, so a window may leave the page usable. A `disclosure` takes `arrowplace`, `look`, `region` and `keepopen`. `resize-parts` takes `points`, `collapsible` and `ofgroup`. Behaviour `move-panel`. Recipes `floating-window` and `snap-sheet` ([0200](docs/decisions/0200-windows-that-leave-the-page-usable.md)).
 - A menu may open a submenu in line. `dialog-role` takes `alert`, `title` and `describedby`, and `disclose` takes `fromfocus`. Recipes `ask-notice` and `action-chip` ([0215](docs/decisions/0215-looks-for-steps-menus-ribbons-and-boxes.md), [0217](docs/decisions/0217-folding-by-clip-and-more-that-shows-and-takes-focus.md)).
 

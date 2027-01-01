@@ -21,6 +21,13 @@
   },
   "composition": [
     {
+      "bar": {
+        "fixed": true,
+        "stick": "top",
+        "children": [{ "text": { "text": "@content.top" } }]
+      }
+    },
+    {
       "page-shell": [
         {
           "band": {
@@ -35,13 +42,6 @@
                       "stack": {
                         "gap": 4,
                         "children": [
-                          {
-                            "bar": {
-                              "fixed": true,
-                              "stick": "top",
-                              "children": [{ "text": { "text": "@content.top" } }]
-                            }
-                          },
                           { "heading": { "rank": 1, "text": "@content.title" } },
                           { "text": { "size": "lede", "text": "@content.lede" } },
                           { "link": { "to": "/atoms-more", "label": "@content.back" } },
