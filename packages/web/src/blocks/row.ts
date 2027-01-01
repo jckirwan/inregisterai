@@ -176,7 +176,7 @@ const NARROW_GAPS: Readonly<Record<(typeof NARROWS)[number], string>> = {
  * one line. Screen size plays no part.
  */
 export class IrRow extends IrBlock {
-  static readonly observedAttributes = ['react', 'spread', 'align', 'direction', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason'] as const;
+  static readonly observedAttributes = ['react', 'spread', 'align', 'direction', 'grow', 'push', 'narrow', 'gap', 'overlap', 'gapinline', 'gapblock', 'fit', 'look', 'padding', 'paddinginline', 'paddingblock', 'paddingstart', 'paddingend', 'tap', 'density', 'overflow', 'numbers', 'tabpadding', 'numbergap', 'numbertone', 'upright', 'equal', 'raised', 'boxwidth', 'boxheight', 'dividers', 'markerfill', 'bartone', 'barside', 'chosentone', 'disabled', 'reason', 'shown'] as const;
 
   declare spread: string;
   declare align: string;

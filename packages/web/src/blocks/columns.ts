@@ -1,5 +1,6 @@
 import { SizeWatch, gridColumnClasses, readColumns } from '../responsive.ts';
 import { IrBlock, reflect } from './base.ts';
+import { listed } from './listed.ts';
 import { areas, CELLS, fills, flexes, FLEXES, readSpans } from './spans.ts';
 
 const MINS = ['regular', 'wide', 'full'] as const;
@@ -99,7 +100,7 @@ const STICK_CLASSES: Readonly<Record<Split, Readonly<Record<(typeof STICKS)[numb
 export class IrColumns extends IrBlock {
   // It follows the page while it is on it, and lets go when it leaves, so it draws again each time it goes on (issue 184).
   protected override readonly drawsOnConnect = true;
-  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock', 'leastcolumn', 'spans', 'rowspans'] as const;
+  static readonly observedAttributes = ['min', 'columns', 'proportions', 'sidewidth', 'split', 'stick', 'frame', 'gap', 'gapinline', 'gapblock', 'padding', 'paddinginline', 'paddingblock', 'leastcolumn', 'spans', 'rowspans', 'list'] as const;
 
   declare min: string;
   declare columns: string;
@@ -172,6 +173,8 @@ export class IrColumns extends IrBlock {
   }
 
   protected override update(): void {
+    if (this.hasAttribute('list')) this.watchChildren(() => this.update());
+    listed(this, this.flag('list'));
     const proportions = PROPORTIONS.find(one => one === this.getAttribute('proportions'));
     // In a bar it takes the line, as a row does: rows inside measure nothing of their own, so it would have no width to give them.
     const own = `${this.space(['gap']) || 'ir:gap-ir-4'} ${this.space(['gapinline', 'gapblock'])} ir:*:min-w-0 ir:[ir-bar>&]:w-full`;
@@ -184,7 +187,10 @@ export class IrColumns extends IrBlock {
       this.#following = false;
       this.style.gridTemplateColumns = '';
       this.style.removeProperty('--ir-split');
-      this.watchChildren(() => this.#cells());
+      this.watchChildren(() => {
+        this.#cells();
+        listed(this, this.flag('list'));
+      });
       const pattern = readSpans(spans);
       const lines = pattern !== undefined && fills(pattern);
       this.paint(`${lines ? 'ir:flex ir:flex-wrap ir:ir-fills' : 'ir:grid ir:ir-cells'} ir:min-w-0 ${own} ${around}`);

@@ -18,6 +18,10 @@
       "format": "columns",
       "description": "How many columns, written the Tailwind way. Follows the screen (\"1 md:2 xl:3\"), the nearest container (\"1 @md:2\"), or a container named in the page or a composite (\"1 @3xl/page:2\")."
     },
+    "list?": {
+      "type": "boolean",
+      "description": "With true a screen reader hears it as a list, each block one of its items, such as a wall of pictures. Give it blocks that have no role of their own, such as pictures, cards or stacks."
+    },
     "gap?": "scale:space per screen",
     "fill?": {
       "enum": ["shortest", "in-turn", "down"],

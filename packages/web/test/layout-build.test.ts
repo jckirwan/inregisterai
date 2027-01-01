@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'bun:test';
+import AxeBuilder from '@axe-core/playwright';
 import { layoutHarness } from './layout-harness.ts';
 
 /** What rows, columns and walls of blocks gained (0228): direction and shares by screen, lists, and actions shown on hover. */
@@ -67,4 +68,42 @@ describe('columns spans with auto and grow', () => {
 
 test('nothing went wrong on the page', () => {
   expect(errors).toEqual([]);
+});
+
+describe('a wall of blocks read as a list', () => {
+  for (const [name, more] of [['masonry', { columns: '3' }], ['columns', { spans: '6 6 12' }]] as const) {
+    test(`${name} with list is a list of its blocks`, async () => {
+      const { page } = await open([{ [name]: { ...more, list: true, children: [words('a'), words('b'), words('c')] } }]);
+      expect(await page.getByRole('list').count()).toBe(1);
+      expect(await page.getByRole('listitem').allTextContents()).toEqual(['a', 'b', 'c']);
+      const found = await new AxeBuilder({ page }).include('main').withRules(['list', 'listitem', 'aria-allowed-role', 'aria-required-children', 'aria-required-parent']).analyze();
+      expect(found.violations).toEqual([]);
+      await page.close();
+    });
+  }
+});
+
+describe('actions shown on hover', () => {
+  const card = [{ card: { body: [words('code'), { row: { shown: 'hover', children: [{ button: { label: 'copy' } }] } }] } }];
+  const seen = (page: import('playwright').Page) => page.$eval('main ir-row', row => getComputedStyle(row).opacity);
+
+  test('are unseen until a mouse is over what holds them, and seen while focus is in them', async () => {
+    const { page, problems } = await open(card);
+    expect(problems.filter(one => /shown/.test(one))).toEqual([]);
+    await page.mouse.move(1, 700);
+    expect(await seen(page)).toBe('0');
+    await page.hover('main ir-text');
+    expect(await seen(page)).toBe('1');
+    await page.mouse.move(1, 700);
+    await page.keyboard.press('Tab');
+    expect(await seen(page)).toBe('1');
+    await page.close();
+  });
+
+  test('are always seen where there is nothing to hover with', async () => {
+    const { page } = await open(card, { touch: true, width: 500 });
+    expect(await page.evaluate(() => matchMedia('(hover: hover)').matches)).toBe(false);
+    expect(await seen(page)).toBe('1');
+    await page.close();
+  });
 });

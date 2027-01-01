@@ -61,6 +61,10 @@
       "enum": ["none", "first", "last"],
       "description": "With proportions, the column that stays in view while the other scrolls past it, below any sticky bar at the top. Only while the columns sit side by side. The default is none."
     },
+    "list?": {
+      "type": "boolean",
+      "description": "With true a screen reader hears it as a list, each block one of its items, such as a wall of pictures. Give it blocks that have no role of their own, such as pictures, cards or stacks."
+    },
     "gap?": "scale:space per screen",
     "gapinline?": "scale:space per screen",
     "gapblock?": "scale:space per screen",

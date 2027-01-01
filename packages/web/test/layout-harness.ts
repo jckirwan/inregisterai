@@ -22,7 +22,7 @@ export interface Drawn {
   readonly problems: readonly string[];
 }
 
-export function layoutHarness(): { open(composition: readonly object[], options?: { width?: number; height?: number; rtl?: boolean; motion?: boolean }): Promise<Drawn>; errors: string[] } {
+export function layoutHarness(): { open(composition: readonly object[], options?: { width?: number; height?: number; rtl?: boolean; motion?: boolean; touch?: boolean }): Promise<Drawn>; errors: string[] } {
   let browser: Browser;
   let server: ReturnType<typeof Bun.serve>;
   let out: string;
@@ -68,7 +68,7 @@ export function layoutHarness(): { open(composition: readonly object[], options?
       const definition = loadDefinition(copy);
       const problems = check(definition).map(one => `${one.code}: ${one.message}`);
       rmSync(beside, { recursive: true, force: true });
-      const page = await browser.newPage({ viewport: { width: options.width ?? 1200, height: options.height ?? 800 }, reducedMotion: options.motion === true ? 'no-preference' : 'reduce' });
+      const page = await (await browser.newContext({ ...(options.touch === true ? { hasTouch: true, isMobile: true } : {}), viewport: { width: options.width ?? 1200, height: options.height ?? 800 }, reducedMotion: options.motion === true ? 'no-preference' : 'reduce' })).newPage();
       page.on('pageerror', error => errors.push(error.message));
       page.on('console', said => void (said.type() === 'warning' || said.type() === 'error' ? errors.push(said.text()) : undefined));
       await page.goto(`http://localhost:${server.port}/`);

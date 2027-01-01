@@ -5155,6 +5155,20 @@ nav > ir-row > ir-link > .ir-nav-item:hover {
     translate: -50% -50%;
   }
 }
+/*
+ * `shown: hover` on a row or stack (0228): unseen until a mouse is over what holds it, focus is in it, or something it opened is
+ * open. Only opacity moves, so it is read and tabbed to all the while. With no pointer to hover with, it is always seen.
+ */
+@media (hover: hover) {
+  :is(ir-row, ir-stack)[shown='hover']:not(:hover > *, :focus-within, :has([aria-expanded='true'])) {
+    opacity: 0;
+  }
+}
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  :is(ir-row, ir-stack)[shown='hover'] {
+    transition: opacity var(--motion-quick) var(--motion-ease);
+  }
+}
 /* The plate or line slide-mark draws behind the chosen item. It sits under what the atom holds. */
 [data-ir-mark] {
   position: relative;
