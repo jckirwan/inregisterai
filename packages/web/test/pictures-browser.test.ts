@@ -247,3 +247,56 @@ describe('the recipes', () => {
     await page.close();
   });
 });
+
+describe('a carousel', () => {
+  const SLIDES = [
+    { key: 'a', title: 'One', body: 'First words' },
+    { key: 'b', title: 'Two', body: 'Second words' },
+    { key: 'c', title: 'Three', body: 'Third words' },
+  ];
+  const carousel = { carousel: { slides: SLIDES, label: 'Highlights', previouslabel: 'Back', nextlabel: 'On', playlabel: 'Play', pauselabel: 'Pause' } };
+
+  for (const lang of ['en', 'ar']) {
+    test(`the slides follow a dragging pointer, with the next beside them (${lang})`, async () => {
+      const page = await draw([carousel]);
+      // The sample has no language read from right to left, so the page is turned round as one would be.
+      if (lang === 'ar') await page.locator('[data-ir-page]').evaluate(element => element.setAttribute('dir', 'rtl'));
+      const heading = page.getByRole('heading', { name: 'One' });
+      await heading.waitFor();
+      const start = (await heading.boundingBox())!;
+      // Toward the start of the reading direction brings the next.
+      const way = lang === 'ar' ? 1 : -1;
+      const x = 400;
+      const y = start.y + start.height / 2;
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.mouse.move(x + way * 120, y, { steps: 5 });
+      const held = (await heading.boundingBox())!;
+      expect(Math.round(held.x - start.x)).toBe(way * 120);
+      const next = (await page.getByText('Two', { exact: true }).boundingBox())!;
+      expect(next.y).toBe(start.y);
+      expect(Math.sign(next.x - held.x)).toBe(-way);
+      await page.mouse.up();
+      await page.getByRole('heading', { name: 'Two' }).waitFor();
+      expect((await page.getByRole('heading', { name: 'Two' }).boundingBox())!.x).toBe(start.x);
+      expect(await page.getByRole('heading').count()).toBe(1);
+      expect(await page.locator('[style*="translate"]').count()).toBe(0);
+      await page.close();
+    });
+  }
+
+  test('a short drag runs back, and changes nothing', async () => {
+    const page = await draw([carousel]);
+    const heading = page.getByRole('heading', { name: 'One' });
+    await heading.waitFor();
+    const start = (await heading.boundingBox())!;
+    await page.mouse.move(400, start.y + 5);
+    await page.mouse.down();
+    await page.mouse.move(380, start.y + 5, { steps: 3 });
+    await page.mouse.up();
+    expect((await heading.boundingBox())!.x).toBe(start.x);
+    expect(await page.getByRole('heading').count()).toBe(1);
+    expect(await page.locator('[style*="translate"]').count()).toBe(0);
+    await page.close();
+  });
+});

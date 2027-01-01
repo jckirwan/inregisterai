@@ -1,7 +1,7 @@
 {
   "name": "slides",
   "kind": "behaviour",
-  "purpose": "Shows one item of the atom at a time, or perview at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. The slide that comes in slides from that side, up and down with down, or fades in. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true and a play button is named. There is a swipe only when previous and next are both named. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; the buttons and a swipe still change the slide. With several in view, put it on a columns atom with that many columns.",
+  "purpose": "Shows one item of the atom at a time, or perview at a time, as the slides of a carousel. A press on previous or next, or a swipe across the items, raises move; the page sets current. While a pointer drags, the slides follow it as a strip. The slide that comes in slides from that side, up and down with down, or fades in. While playing, it moves on after the brand's --notice-time, and waits while the pointer is over the atom or the controls or focus is in them. Nothing moves unless playing is true and a play button is named. There is a swipe only when previous and next are both named. A person who asked for less motion gets no timed move and no slide, and the play button is hidden; the buttons and a swipe still change the slide. With several in view, put it on a columns atom with that many columns.",
   "aliases": ["slide-rotation", "auto-advance"],
   "targets": { "web": "../../packages/web/src/behaviours/slides.ts" },
   "items": true,

@@ -13,6 +13,9 @@ const CONTROLS = 'button, a, input, select, textarea, [contenteditable]';
 /** How far a swipe goes before it counts, in CSS pixels. */
 const FAR = 40;
 
+/** How far a pointer goes before the slides follow it, in CSS pixels, so a press that wavers moves nothing. */
+const HELD = 6;
+
 /** What takes the arrow keys for itself, so they never move the slides from there. */
 const ARROWS_TAKEN = 'input, select, textarea, [contenteditable], [role="slider"], [role="tablist"], [role="menu"], [role="listbox"], video, audio';
 
@@ -34,6 +37,8 @@ const named = (element: Element): string => (element.id === '' ? (element.id = `
  * since it would do nothing.
  *
  * A swipe is only a second way (2.5.1, 2.5.7), so there is no swipe unless both `previous` and `next` are named to do the same.
+ * While a finger or a pointer drags, the slides follow it as one strip, with the next one coming in beside them; let go past the
+ * swipe's distance and they run on, short of it and they run back. With `effect: fade` nothing follows.
  *
  * With `tabs`, the buttons in that part are a tab list, one for each slide, and each slide is its tab panel.
  */
@@ -182,27 +187,141 @@ export const behaviour: Behaviour = {
       next?.addEventListener('keydown', onArrow);
       keyed = next;
     };
-    let from: { x: number; y: number } | undefined;
+    let from: { x: number; y: number; id: number } | undefined;
+    /** A drag that the slides are following: how far it has come, which way it goes, and how to put everything back. */
+    let drag: { along: number; moving: HTMLElement[]; ahead: HTMLElement | undefined; behind: HTMLElement | undefined; step: number; undo: () => void } | undefined;
+    /** Set while a drag that has run its course asks for the new slide, which is there already and does not come in again. */
+    let arrived = false;
+
+    /** The distance along the way the slides move, toward the start of the reading direction being less than nought. */
+    const along = (event: PointerEvent, start: { x: number; y: number }): [along: number, other: number] => {
+      const across = (event.clientX - start.x) * (context.rightToLeft() ? -1 : 1);
+      const under = event.clientY - start.y;
+      return down ? [under, across] : [across, under];
+    };
+
+    /** Sets out the strip: the slides in view, and the one either side laid beside them, out of reach while they are on the way. */
+    const lift = (): typeof drag => {
+      const items = context.items();
+      const index = at();
+      const shown = items.slice(index, index + perView).map(item => item.element);
+      const first = shown[0];
+      const second = shown[1];
+      const parent = first?.parentElement;
+      if (first === undefined || parent == null || last() === 0) return undefined;
+      const restore: (() => void)[] = [];
+      const style = (target: HTMLElement, name: string, value: string): void => {
+        const before = target.style.getPropertyValue(name);
+        const how = target.style.getPropertyPriority(name);
+        target.style.setProperty(name, value, 'important');
+        restore.push(() => (before === '' ? target.style.removeProperty(name) : target.style.setProperty(name, before, how)));
+      };
+      style(parent, 'position', 'relative');
+      style(element, 'user-select', 'none');
+      const [left, top, width, height] = [first.offsetLeft, first.offsetTop, first.offsetWidth, first.offsetHeight];
+      // From one slide to the next, on the screen: as the slides in view stand, or a slide's own size.
+      const step = second !== undefined ? (down ? second.offsetTop - top : second.offsetLeft - left) : down ? height : width * (context.rightToLeft() ? -1 : 1);
+      const beside = (place: number, slot: number): HTMLElement | undefined => {
+        const inside = place >= 0 && place < items.length;
+        if (!inside && !loop) return undefined;
+        const one = items[(place + items.length) % items.length]?.element;
+        if (one === undefined || shown.includes(one)) return undefined;
+        const hidden = one.hidden;
+        const inert = one.inert;
+        one.hidden = false;
+        one.inert = true;
+        holdPictures(one, false, seen);
+        restore.push(() => {
+          one.hidden = hidden;
+          one.inert = inert;
+        });
+        style(one, 'position', 'absolute');
+        style(one, 'left', `${down ? left : left + step * slot}px`);
+        style(one, 'top', `${down ? top + step * slot : top}px`);
+        style(one, 'width', `${width}px`);
+        return one;
+      };
+      // With two slides and one in view, the other is the one either side, so it goes where the pointer first makes for.
+      const ahead = beside(index + perView, perView);
+      const behind = beside(index - 1, -1);
+      const moving = [...shown, ahead, behind].filter((one): one is HTMLElement => one !== undefined);
+      for (const one of moving) style(one, 'translate', '0px 0px');
+      return { along: 0, moving: [...new Set(moving)], ahead, behind, step, undo: () => restore.reverse().forEach(one => one()) };
+    };
+
+    const shift = (distance: number): string => {
+      const on = distance * (!down && context.rightToLeft() ? -1 : 1);
+      return down ? `0px ${on}px` : `${on}px 0px`;
+    };
+
+    /** Lets go: the strip runs on to the next slide, or back, and the page is asked for the new one once it is there. */
+    const settle = (held: NonNullable<typeof drag>, far: boolean): void => {
+      const step: 1 | -1 = held.along < 0 ? 1 : -1;
+      const goes = far && (step === 1 ? held.ahead : held.behind) !== undefined;
+      const to = goes ? -step * Math.abs(held.step) : 0;
+      const done = (): void => {
+        held.undo();
+        if (!goes) return clock();
+        arrived = true;
+        move(step, 'swipe');
+        // A page that hands the new slide over later still gets it without a second entrance.
+        setTimeout(() => (arrived = false), 0);
+      };
+      const duration = context.motion(motion);
+      const from = held.moving[0];
+      if (duration === 0 || typeof from?.animate !== 'function') return done();
+      const runs = held.moving.map(one => one.animate([{ translate: one.style.translate }, { translate: shift(to) }], { duration, easing: 'ease-out', fill: 'forwards' }));
+      void Promise.allSettled(runs.map(run => run.finished)).then(() => {
+        done();
+        for (const run of runs) run.cancel();
+      });
+    };
+
     const onDown = (event: PointerEvent): void => {
-      if (event.button !== 0 || parts.previous === null || parts.next === null || (event.target instanceof Element && event.target.closest(CONTROLS) !== null)) return;
-      from = { x: event.clientX, y: event.clientY };
+      if (drag !== undefined || event.button !== 0 || parts.previous === null || parts.next === null || (event.target instanceof Element && event.target.closest(CONTROLS) !== null)) return;
+      from = { x: event.clientX, y: event.clientY, id: event.pointerId };
+    };
+    const onMove = (event: PointerEvent): void => {
+      if (from === undefined || event.pointerId !== from.id || fade) return;
+      const [gone, other] = along(event, from);
+      if (drag === undefined) {
+        if (Math.abs(gone) < HELD || Math.abs(gone) <= Math.abs(other)) return;
+        drag = lift();
+        if (drag === undefined) return;
+        element.setPointerCapture?.(event.pointerId);
+        stop();
+      }
+      // With nothing that way, the strip gives a little and no more.
+      const open = (gone < 0 ? drag.ahead : drag.behind) !== undefined;
+      drag.along = open ? gone : gone / 3;
+      for (const one of drag.moving) one.style.setProperty('translate', shift(drag.along), 'important');
     };
     const onUp = (event: PointerEvent): void => {
-      if (from === undefined) return;
-      const across = (event.clientX - from.x) * (context.rightToLeft() ? -1 : 1);
-      const under = event.clientY - from.y;
-      from = undefined;
+      if (from === undefined || event.pointerId !== from.id) return;
       // A swipe toward the start of the reading direction brings the next slide, as turning a page does; up does when they stack.
-      const [along, other] = down ? [under, across] : [across, under];
-      if (Math.abs(along) > FAR && Math.abs(along) > Math.abs(other)) move(along < 0 ? 1 : -1, 'swipe');
+      const [gone, other] = along(event, from);
+      from = undefined;
+      const held = drag;
+      drag = undefined;
+      if (held !== undefined) return settle(held, Math.abs(gone) > FAR);
+      if (Math.abs(gone) > FAR && Math.abs(gone) > Math.abs(other)) move(gone < 0 ? 1 : -1, 'swipe');
     };
     const onCancel = (): void => {
       from = undefined;
+      const held = drag;
+      drag = undefined;
+      if (held !== undefined) settle(held, false);
+    };
+    /** A picture in a slide is not dragged off on its own. */
+    const onDragStart = (event: Event): void => {
+      if (parts.previous !== null && parts.next !== null) event.preventDefault();
     };
     watch(element, true);
     element.addEventListener('pointerdown', onDown);
     element.addEventListener('pointerup', onUp);
     element.addEventListener('pointercancel', onCancel);
+    element.addEventListener('pointermove', onMove);
+    element.addEventListener('dragstart', onDragStart);
 
     const draw = (): void => {
       const items = context.items();
@@ -218,7 +337,7 @@ export const behaviour: Behaviour = {
       const first = shown === undefined;
       shown = item.key;
       // The first is there already. Reading a brand timing has the browser style the page, so it is read only for a slide that moves.
-      if (first || typeof item.element.animate !== 'function') return;
+      if (first || arrived || typeof item.element.animate !== 'function') return;
       const duration = context.motion(motion);
       if (duration === 0) return;
       const side = way * (!down && context.rightToLeft() ? -1 : 1);
@@ -290,6 +409,10 @@ export const behaviour: Behaviour = {
         element.removeEventListener('pointerdown', onDown);
         element.removeEventListener('pointerup', onUp);
         element.removeEventListener('pointercancel', onCancel);
+        element.removeEventListener('pointermove', onMove);
+        element.removeEventListener('dragstart', onDragStart);
+        drag?.undo();
+        drag = undefined;
         setAttr(element, 'aria-live', undefined);
         for (const item of context.items()) item.element.hidden = false;
       },

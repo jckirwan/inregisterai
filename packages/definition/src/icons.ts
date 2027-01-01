@@ -85,6 +85,22 @@ function closedList(shape: Schema | undefined): readonly string[] | undefined {
   return shape?.enum?.every(one => typeof one === 'string') === true ? (shape.enum as readonly string[]).filter(one => one !== '') : undefined;
 }
 
+/** The icon fields of a card's list settings, such as `options` and `icon`. */
+function listIcons(card: Definition['entries'][string] | undefined): readonly (readonly [setting: string, field: string, shape: Schema])[] {
+  return Object.entries(card?.props?.properties ?? {}).flatMap(([setting, list]) =>
+    Object.entries(list.items?.properties ?? {}).flatMap(([field, shape]) => (shape.format === 'icon' ? [[setting, field, shape] as const] : [])),
+  );
+}
+
+/**
+ * Whether a shape is an icon this card takes from whoever uses it: a setting of the card, or a field of the items of a list
+ * setting. Its name is checked there, with what is given there.
+ */
+function taken(card: BlockCard | PageCard, shape: Schema | undefined): boolean {
+  if (shape?.format !== 'icon' || isPage(card)) return false;
+  return Object.values(card.props?.properties ?? {}).includes(shape) || listIcons(card).some(([, , own]) => own === shape);
+}
+
 /**
  * The names a value given to an icon setting can be, read in the card that writes it. A name typed in is itself. A value
  * read from a shape with a fixed list can be any of the list, whether it is a setting of the card, a field of a loop's item,
@@ -104,10 +120,30 @@ function iconNames(definition: Definition, card: BlockCard | PageCard, loops: Lo
   if (gives?.steps !== undefined) return closedList(gives.returns);
   if (value.via !== undefined && value.via !== 'or') return undefined;
   const own = declaredAt(definition, card, loops, value.$bind);
-  const given = own?.format === 'icon' && value.$bind.split('.').length === 2 && value.$bind.startsWith('props.') ? [] : closedList(own);
+  const given = closedList(own) ?? (taken(card, own) ? [] : undefined);
   if (value.via === undefined) return given;
   const otherwise = either(value.args?.['else']);
   return given === undefined || otherwise === undefined ? undefined : [...given, ...otherwise];
+}
+
+/**
+ * The names the icon field of a list can be, where a list is given to a setting. A list typed in is read item by item. A list
+ * read from a shape has the field's fixed names, or, when it is this card's own list, is checked where the card is used.
+ */
+function listNames(definition: Definition, card: BlockCard | PageCard, loops: Loops, value: unknown, field: string): readonly (string | undefined)[] {
+  if (Array.isArray(value)) {
+    return value.flatMap(item => {
+      const given = typeof item === 'object' && item !== null ? ownValue(item as Record<string, unknown>, field) : undefined;
+      return given === undefined ? [] : (iconNames(definition, card, loops, given) ?? [undefined]);
+    });
+  }
+  if (!isBind(value) || value.as !== undefined) return [];
+  const otherwise = value.via === 'or' ? listNames(definition, card, loops, value.args?.['else'], field) : [];
+  const helper = value.via === undefined || value.via === 'or' ? undefined : ownValue(definition.helpers, value.via);
+  const list = value.via === undefined || value.via === 'or' || helper?.keepsShape === true ? declaredAt(definition, card, loops, value.$bind) : helper?.returns;
+  const shape = ownValue(list?.items?.properties, field);
+  if (shape === undefined) return otherwise;
+  return [...(closedList(shape) ?? (taken(card, shape) ? [] : [undefined])), ...otherwise];
 }
 
 /** The settings of a card that `are`, such as those with one format, read once for each card however often it is placed. */
@@ -142,6 +178,11 @@ export function iconUses(definition: Definition): { readonly card: string; reado
         if (value === undefined) continue;
         const names = iconNames(definition, card, loops, value);
         for (const name of names ?? [undefined]) found.push({ card: card.name, file: card.file, name, value });
+      }
+      for (const [prop, field] of listIcons(used)) {
+        const value = ownValue(settings, prop);
+        if (value === undefined) continue;
+        for (const name of listNames(definition, card, loops, value, field)) if (name !== '') found.push({ card: card.name, file: card.file, name, value });
       }
     };
     const visit = (nodes: readonly CompositionNode[], outer: Loops): void => {
