@@ -140,7 +140,11 @@
       "items": { "type": "string" },
       "description": "The day of each block in the slot content, in the same order."
     },
-    "tap?": "scale:tap"
+    "tap?": "scale:tap",
+    "titlerank?": {
+      "enum": [2, 3, 4, 5, 6],
+      "description": "Writes the month's title as a heading of this rank, so a screen reader finds it among the page's headings. Left out, it is not a heading."
+    }
   },
   "slots": ["content"],
   "together": [
@@ -390,10 +394,29 @@
                                       "when": "@props.unit",
                                       "otherwise": [
                                         {
-                                          "date-time": {
-                                            "value": { "@local.month": "or", "else": "@props.start" },
-                                            "show": "month",
-                                            "weight": "medium"
+                                          "stack": {
+                                            "gap": 0,
+                                            "when": "@props.titlerank",
+                                            "otherwise": [
+                                              {
+                                                "date-time": {
+                                                  "value": { "@local.month": "or", "else": "@props.start" },
+                                                  "show": "month",
+                                                  "weight": "medium"
+                                                }
+                                              }
+                                            ],
+                                            "children": [
+                                              {
+                                                "heading": {
+                                                  "rank": "@props.titlerank",
+                                                  "size": "body",
+                                                  "weight": "medium",
+                                                  "text": "@local.month as month",
+                                                  "when": "@local.month"
+                                                }
+                                              }
+                                            ]
                                           }
                                         }
                                       ],

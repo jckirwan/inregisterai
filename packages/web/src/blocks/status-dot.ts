@@ -9,13 +9,13 @@ const STATE_CLASSES: Readonly<Record<(typeof STATES)[number], string>> = {
 };
 
 /**
- * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `ring`, `fill`, `round`, which squares the mark, as for a key. Text slot: `label` (required).
+ * `ir-status-dot`: a small mark for online, away or offline. Props: `state`, `fill`, `tone`, `iconsize`, `ring`, `fill`, `round`, which squares the mark, as for a key. `decorative`. Text slot: `label` (required).
  *
  * The three marks differ in shape: a filled dot, a ring, and a ring with a bar through it. Colour is never the only sign.
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrStatusDot extends IrBlock {
-  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring', 'motion', 'round', 'width'] as const;
+  static readonly observedAttributes = ['label', 'state', 'fill', 'tone', 'iconsize', 'ring', 'motion', 'round', 'width', 'decorative'] as const;
 
   declare label: string;
   declare state: string;
@@ -36,8 +36,11 @@ export class IrStatusDot extends IrBlock {
     delete this.dataset.irMissing;
     this.paint(`ir:inline-flex ir:items-center ir:align-middle${this.getAttribute('motion') === 'pulse' ? ' ir:ir-ping' : ''}`);
     const dot = this.inner('span');
-    dot.setAttribute('role', 'img');
-    dot.setAttribute('aria-label', label);
+    // Beside words that already say it, the mark is a picture only: a screen reader passes over it.
+    const passed = this.flag('decorative');
+    this.pass(dot, 'role', passed ? null : 'img');
+    this.pass(dot, 'aria-label', passed ? null : label);
+    this.pass(dot, 'aria-hidden', passed ? 'true' : null);
     dot.className = `ir:box-border ir:inline-block ir:size-ir-dot ir:shrink-0 ${this.hasAttribute('round') ? '' : 'ir:rounded-full'} ${STATE_CLASSES[this.choice('state', STATES, 'offline')]} ${this.looks(['fill', 'round'])}`;
     // A step of the icon scale sizes the mark, and a tone colours it. A tone is held readable on the brand's surfaces.
     const size = this.scaleStep('iconsize', '');

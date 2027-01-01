@@ -1,17 +1,18 @@
 import { IrBlock, reflect } from './base.ts';
+import { inline } from './inline.ts';
 import { dressBar, drawBar, dropBar, FINISHES, toneColour } from './bar-look.ts';
 import { drawRing, dropRing, ringBlock, sectionsOf, sectionWords, SWEEPS } from './ring.ts';
 
 /**
  * `ir-progress`: how far along a task is. Props: `value`, `max`, `fill`, `tone`, `thickness`, `round`, `track`; on a bar `finish`,
- * `upright`, `boxheight`; `width`; on a ring or an arc `sections`, `sweep`, `turning`, `size`, `weight`, `numbertone`, `wordsplace`.
+ * `upright`, `boxheight`; `width`; on a ring or an arc `sections`, `sweep`, `turning`, `size`, `weight`, `numbertone`, `wordsplace`; on a bar, `sections` and `shownames`.
  * Text slots: `label` (required), `valuewords` (what a screen reader says for the value, with `{value}` and `{max}`).
  *
  * It draws the browser's own `<progress>`, or with `look` a ring or an arc beside it, with `words` in the middle (0181). With no `value` it shows that work is going on without saying how far.
  * The label is what a screen reader says. With no label nothing is drawn.
  */
 export class IrProgress extends IrBlock {
-  static readonly observedAttributes = ['label', 'value', 'max', 'fill', 'tone', 'thickness', 'round', 'track', 'finish', 'upright', 'boxheight', 'look', 'width', 'sections', 'sweep', 'turning', 'size', 'weight', 'numbertone', 'wordsplace', 'words', 'valuewords'] as const;
+  static readonly observedAttributes = ['label', 'value', 'max', 'fill', 'tone', 'thickness', 'round', 'track', 'finish', 'upright', 'boxheight', 'look', 'width', 'sections', 'sweep', 'turning', 'size', 'weight', 'numbertone', 'wordsplace', 'words', 'valuewords', 'shownames'] as const;
 
   declare label: string;
   declare value: string;
@@ -61,13 +62,25 @@ export class IrProgress extends IrBlock {
     const finish = this.choice('finish', FINISHES, 'flat');
     const upright = this.flag('upright');
     const share = value === undefined ? undefined : Math.min(Math.max(value / (max !== undefined && max > 0 ? max : 1), 0), 1);
-    const sections = look === 'bar' ? [] : sectionsOf(this.sections);
-    const drawn = look === 'bar' && (finish !== 'flat' || upright);
+    const sections = sectionsOf(this.sections);
+    const parted = look === 'bar' && sections.length > 0 && !upright;
+    const drawn = look === 'bar' && !parted && (finish !== 'flat' || upright);
     // A straight bar takes the room it is given, or a width step's where one is named (0216).
     const width = this.scaleStep('width', '');
     const wide = width === '' ? '' : `ir:max-w-full ir-width-${width}`;
     let bar: HTMLProgressElement;
-    if (look === 'bar' && !drawn) {
+    if (!parted) this.querySelector(':scope > [data-ir-parts]')?.remove();
+    if (parted) {
+      dropRing(this);
+      dropBar(this);
+      this.style.removeProperty('inline-size');
+      this.paint(`ir:block ir:min-w-0 ${wide}`.trim());
+      bar = this.#control ?? this.querySelector(':scope > progress') ?? document.createElement('progress');
+      bar.className = 'ir:sr-only';
+      bar.removeAttribute('style');
+      if (bar.parentNode !== this) this.prepend(bar);
+      drawParts(this, sections, max !== undefined && max > 0 ? max : 1, { names: this.flag('shownames'), round, thickness: this.scaleStep('thickness', ''), bare: track === 'none' });
+    } else if (look === 'bar' && !drawn) {
       dropRing(this);
       dropBar(this);
       this.style.removeProperty('inline-size');
@@ -75,7 +88,7 @@ export class IrProgress extends IrBlock {
       if (this.#control !== undefined && this.firstElementChild === null) this.append(this.#control);
       bar = this.inner('progress');
       bar.className = `ir:ir-bar ir:block ir:w-full ${fill} ${thickness}`.trim();
-      dressBar(bar, { tone, round, pale: track === 'pale' });
+      dressBar(bar, { tone, round, pale: track === 'pale', bare: track === 'none' });
     } else {
       bar = this.#control ?? this.querySelector(':scope > progress') ?? document.createElement('progress');
       bar.className = 'ir:sr-only';
@@ -85,7 +98,7 @@ export class IrProgress extends IrBlock {
         dropRing(this);
         this.style.removeProperty('inline-size');
         this.paint(upright ? 'ir:inline-block ir:relative' : `ir:block ir:relative ir:min-w-0 ${wide}`.trim());
-        drawBar(this, bar, { share, finish, upright, tone, round, pale: track === 'pale', danger: false, classes: `${fill} ${thickness} ${this.space(['boxheight'])}` });
+        drawBar(this, bar, { share, finish, upright, tone, round, pale: track === 'pale', bare: track === 'none', danger: false, classes: `${fill} ${thickness} ${this.space(['boxheight'])}` });
       } else {
         dropBar(this);
         this.paint(ringBlock(this, width));
@@ -120,6 +133,42 @@ export class IrProgress extends IrBlock {
     this.pass(bar, 'max', max);
     this.pass(bar, 'value', value);
   }
+}
+
+/**
+ * A bar in parts, each as wide as its share and in its data colour, with its name inside it when asked. It is a picture of what
+ * the `<progress>` beside it says, so a screen reader passes over it. A name stands on the surface, so it is read on any colour,
+ * and one too long for its part is cut: the words a screen reader hears keep it whole.
+ */
+function drawParts(block: HTMLElement, sections: ReturnType<typeof sectionsOf>, whole: number, look: { readonly names: boolean; readonly round: string; readonly thickness: string; readonly bare: boolean }): void {
+  let bar = block.querySelector<HTMLElement>(':scope > [data-ir-parts]');
+  if (bar === null) {
+    bar = block.appendChild(document.createElement('span'));
+    bar.setAttribute('data-ir-parts', '');
+    bar.setAttribute('aria-hidden', 'true');
+  }
+  bar.className = `ir:flex ir:w-full ir:overflow-hidden ${look.bare ? '' : 'ir:bg-ir-line'}`;
+  const tall = look.thickness === '' ? 'var(--meter-height)' : `var(--thickness-${look.thickness})`;
+  inline(bar, {
+    // Tall enough for a line of small words, when names are written inside.
+    'min-block-size': look.names ? `max(1.75em, ${tall})` : tall,
+    'border-radius': look.round === '' ? 'calc(var(--radius-control) * 99)' : `var(--radius-${look.round === 'round' ? 'avatar' : look.round})`,
+    gap: '2px',
+  });
+  const parts = sections.map(one => {
+    const part = document.createElement('span');
+    part.className = 'ir:bg-(--ir-part) ir:flex ir:min-w-0 ir:items-center ir:justify-center ir:overflow-hidden ir:font-ir-body ir:text-ir-size-small';
+    // A border, so forced colours keep where each part ends.
+    inline(part, { 'inline-size': `${Math.round((Math.min(one.value / whole, 1)) * 10000) / 100}%`, '--ir-part': `var(--${one.fill})`, border: '1px solid transparent' });
+    if (look.names && one.name !== '') {
+      const words = document.createElement('span');
+      words.className = 'ir:truncate ir:bg-ir-surface ir:text-ir-ink ir:px-ir-1 ir:rounded-ir-control';
+      words.textContent = one.name;
+      part.append(words);
+    }
+    return part;
+  });
+  bar.replaceChildren(...parts);
 }
 
 reflect(IrProgress);

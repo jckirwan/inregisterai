@@ -135,9 +135,12 @@ export function drawRing(block: HTMLElement, control: HTMLElement, look: 'ring' 
   const size = told.size === '' ? 'ir:text-ir-size-small' : told.size;
   const place = look === 'arc' && told.place === 'foot' ? 'ir:items-end' : 'ir:items-center';
   middle.className = `ir:absolute ir:inset-0 ir:flex ir:justify-center ir:text-center ir:font-ir-body ${size} ${told.weight} ${told.wordColour === '' ? 'ir:text-ir-ink' : ''} ${place}`;
-  // It has no style but the words' colour, so anything else a server's page was given goes.
-  if (middle.style.length > (told.wordColour === '' ? 0 : 1)) middle.removeAttribute('style');
-  inline(middle, { color: told.wordColour });
+  // The words stay inside the innermost ring: they wrap in the room it leaves, and a word longer than that is broken.
+  const room = told.words === '' ? '' : `${Math.min(18 + NEXT * (rings.length - 1), 36)}%`;
+  // It has no other style, so anything else a server's page was given goes.
+  const own = [...(told.wordColour === '' ? [] : ['color']), ...(room === '' ? [] : ['padding-inline-start', 'padding-inline-end', 'overflow-wrap', 'line-height'])];
+  if ([...middle.style].some(one => !own.includes(one))) middle.removeAttribute('style');
+  inline(middle, { color: told.wordColour, 'padding-inline': room, 'overflow-wrap': room === '' ? '' : 'anywhere', 'line-height': room === '' ? '' : '1.15' });
   if (middle.childElementCount > 0 || middle.textContent !== told.words) middle.textContent = told.words;
 }
 

@@ -7,6 +7,11 @@
   "control": "figure",
   "text": {
     "caption": { "shape": "plain", "required": true, "purpose": "The caption." },
+    "captiontail": {
+      "shape": "plain",
+      "required": false,
+      "purpose": "Words in a heavier weight after the caption, such as the name in \"Photo by\" and a name."
+    },
     "captionlead": {
       "shape": "plain",
       "required": false,

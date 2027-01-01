@@ -1,14 +1,14 @@
 import { IrBlock, reflect } from './base.ts';
 
 /**
- * `ir-figure`: a picture or chart with its caption. Text slots: `caption`, and `captionlead`, words in a heavier weight before it. Slot: `body` (its children).
+ * `ir-figure`: a picture or chart with its caption. Text slots: `caption`, `captionlead`, words in a heavier weight before it, and `captiontail`, the same after it. Slot: `body` (its children).
  *
  * It draws a real `<figure>` with a `<figcaption>`, so the caption belongs to what it describes.
  */
 export class IrFigure extends IrBlock {
   protected override readonly handsOn = true;
 
-  static readonly observedAttributes = ['caption', 'captionlead'] as const;
+  static readonly observedAttributes = ['caption', 'captionlead', 'captiontail'] as const;
 
   declare caption: string;
 
@@ -26,13 +26,15 @@ export class IrFigure extends IrBlock {
     caption.className = 'ir:font-ir-body ir:text-ir-size-small ir:text-ir-muted';
     const words = this.getAttribute('caption') ?? '';
     const lead = this.getAttribute('captionlead') ?? '';
-    if (lead === '') this.setText(caption, words);
-    else {
+    const tail = this.getAttribute('captiontail') ?? '';
+    const heavy = (text: string): HTMLElement => {
       const strong = document.createElement('strong');
       strong.className = 'ir:font-(weight:--weight-semibold) ir:text-ir-ink';
-      strong.textContent = lead;
-      this.fillWith(caption, [strong, document.createTextNode(` ${words}`)]);
-    }
+      strong.textContent = text;
+      return strong;
+    };
+    if (lead === '' && tail === '') this.setText(caption, words);
+    else this.fillWith(caption, [...(lead === '' ? [] : [heavy(lead), document.createTextNode(' ')]), document.createTextNode(words), ...(tail === '' ? [] : [document.createTextNode(' '), heavy(tail)])]);
   }
 }
 

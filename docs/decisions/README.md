@@ -135,8 +135,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0133](0133-groups-any-of-and-a-search-over-several-fields.md) | Accepted, #399, built: a list may be grouped by a field, pass any one of its tests, and be searched in several fields. Replaces one line of 0074 | State: derivations |
 | [0134](0134-what-state-still-lacks-and-the-choices-it-needs.md) | Accepted, #399: what the State layer still lacked, and the record that builds each part | State: effects and timing, constraints, API, the gateway |
 | [0135](0135-pages-keep-their-own-routes-and-the-door-takes-out.md) | Accepted, #399, built: two pages may not share a route; the brands' stylesheet goes in parts; the maintainer takes out a brand or a step nothing uses; a clean-up of unused files. Replaces point 4 of 0127 | Components: page registry; State: WebSocket; UI config and brand: both registries |
-| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
 | [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, not built: the registry's gateway could keep its tokens, sealed with the owner's key | State: the gateway |
+| [0136](0136-the-registry-gateway-could-keep-tokens-sealed.md) | Accepted, #399, built and off unless a key is set: the registry's gateway keeps its tokens in the store, sealed with the owner's key | State: the gateway |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, built, and waits for the maintainer: a site's own atom draws one new thing. It lists no whole atom in `alsoMakes`, and parts of one atom at most (IR723). Adds to 0128 | Components: atoms, the door |
 | [0137](0137-a-sites-atom-and-also-makes.md) | Accepted, #399, not built: what a site's own atom may list in `alsoMakes` | Components: atoms, the door |
 | [0138](0138-brand-lengths-on-steps.md) | Accepted, #491, built as a warning: a brand's typed length lands on a step | UI config and brand: base UI config |
@@ -212,6 +212,8 @@ Each record says what was decided, why, and what follows from it, and names the 
 | [0220](0220-a-site-says-where-each-screen-step-starts.md) | Proposed: a site says where each screen step starts | State, UI config and brand |
 | [0221](0221-a-fixed-site-ships-the-rules-of-the-settings-it-gives.md) | Proposed: a site fixed at build time ships the rules of the settings it gives. Replaces part of 0089 | Components: atoms |
 | [0225](0225-a-release-loads-a-behaviour-when-a-page-uses-it.md) | Proposed: a release loads a behaviour when a page uses it, and `bun run size` holds the download | Components: behaviour registry |
+| [0231](0231-a-list-a-card-takes-may-name-its-icons.md) | Proposed: a list a card takes may name its icons | The check |
+| [0232](0232-what-a-picture-or-mark-may-be-asked-for.md) | Proposed: what a picture or a mark may be asked for | Components: atoms |
 | [0240](0240-a-window-that-leaves-the-page-usable-is-left-by-a-press-and-more.md) | Proposed: a window that leaves the page usable is left by a press outside, a link may open a preview, and a bare bar asks what is really held | Components |
 | [0243](0243-keys-focus-and-a-bar-that-holds-once-passed.md) | Proposed: keys alone inside a part, a toolbar's first stop, a radio let go, a turn held with a peek, focus that only comes in, and a bar held once passed | Components: atoms, behaviours |
 | [0246](0246-items-of-a-schedule-and-a-window-beside-its-opener.md) | Proposed: a schedule's grid holds day numbers and branches, and a window may stand beside what opened it | Components: atoms |

@@ -23,3 +23,13 @@ describe('the modules of a QR code', () => {
     expect(grid[size - 8]![8]).toBe(true);
   });
 });
+
+describe('each error correction level', () => {
+  // The most bytes the largest code holds at each level, as the standard's table of sizes gives it.
+  for (const [level, most] of [['low', 2953], ['medium', 2331], ['quarter', 1663], ['high', 1273]] as const) {
+    test(`${level} holds ${most} bytes and no more`, () => {
+      expect(qrModules('a'.repeat(most), level)?.length).toBe(177);
+      expect(qrModules('a'.repeat(most + 1), level)).toBeUndefined();
+    });
+  }
+});

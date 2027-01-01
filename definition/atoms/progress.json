@@ -14,6 +14,10 @@
   "targets": { "web": "../../packages/web/src/blocks/progress.ts" },
   "control": "progress",
   "props": {
+    "shownames?": {
+      "type": "boolean",
+      "description": "On a bar with sections, writes each part's name inside it. A name too long for its part is cut, and a screen reader still hears it whole."
+    },
     "value?": { "type": "number", "description": "How far it has got. Leave it out when that is not known." },
     "max?": { "type": "number", "description": "The value that means finished." },
     "fill?": "scale:fill",
@@ -27,7 +31,7 @@
     "round?": "scale:radius",
     "track?": {
       "enum": ["line", "pale", "none"],
-      "description": "What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or, on a ring or an arc, nothing."
+      "description": "What is under the value. The brand's line colour, the default, a pale share of the value's own colour, or nothing."
     },
     "finish?": {
       "enum": ["flat", "stripes", "flowing", "gloss", "shine"],
@@ -56,7 +60,7 @@
         },
         "required": ["value"]
       },
-      "description": "Parts of a ring or an arc, each in its own colour, on up to four rings, one inside another. The value, when there is one, is a mark across the outer ring. Say in words beside it which colour is which, such as a list, since a colour alone says nothing."
+      "description": "Parts of a ring, an arc or a bar, each in its own colour. A ring and an arc take up to four rings, one inside another, and the value, when there is one, is a mark across the outer ring. A bar draws its parts in a row. Say in words beside it which colour is which, such as a list, since a colour alone says nothing."
     },
     "sweep?": {
       "enum": ["half", "wide", "three-quarters"],
