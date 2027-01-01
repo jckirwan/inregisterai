@@ -96,3 +96,15 @@ describe('a choice that is off and has no box (a chip, a card, a swatch, a symbo
     await page.close();
   });
 });
+
+test('a wrong set of drawn radios with nothing chosen draws none as chosen', async () => {
+  const one = (value: string) => ({ use: 'radio', props: { name: 'set', value, drawn: true, field: 'set' }, text: { label: value } });
+  const page = await open([
+    { use: 'field-group', props: { field: 'set', required: true }, text: { legend: 'Pick' }, slots: { body: [one('a'), one('b')] } },
+    { use: 'field-error', props: { for: 'set' }, text: { text: 'Pick one' } },
+  ]);
+  await page.locator('input[aria-invalid="true"]').first().waitFor();
+  const fills = await page.locator('input').evaluateAll(all => all.map(input => getComputedStyle(input).backgroundColor === getComputedStyle(input).borderTopColor));
+  expect(fills).toEqual([false, false]);
+  await page.close();
+});

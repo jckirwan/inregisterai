@@ -1421,8 +1421,9 @@ ir-table[data-ir-atom] tr[tabindex]:focus-visible {
     background: var(--color-action);
   }
 }
-/* A ticked box that is wrong takes the brand's fill for it, which is the action colour unless the brand says another. */
-.ir\:ir-tick-drawn[aria-invalid="true"]:is(:checked, :indeterminate) {
+/* A ticked box that is wrong takes the brand's fill for it, which is the action colour unless the brand says another. A radio
+   of a set with nothing chosen is `:indeterminate` too, so only a box's in-between state counts. */
+.ir\:ir-tick-drawn[aria-invalid="true"]:is(:checked, [type="checkbox"]:indeterminate) {
   background-color: var(--tick-wrong-surface, var(--color-action));
   border-color: var(--tick-wrong-surface, var(--color-action));
 }
@@ -2979,7 +2980,7 @@ select[aria-invalid='true']:is(.ir\:ir-frame-field, [data-ir-framed]):not(:has(o
 }
 
 /* A ticked box in a set that is off still shows what was chosen, as one that is off by itself does. */
-ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked, :indeterminate) {
+ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked, [type='checkbox']:indeterminate) {
   border-color: var(--color-disabled);
   background-color: var(--color-disabled);
   --button-text: var(--color-surface);
@@ -3451,7 +3452,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     &:checked::after { content: "\2713"; }
   }
   /* A box drawn from settings keeps its mark here, in the row's own colour: a tick for a box, a dot for a radio (0195). */
-  & input.ir\:ir-tick-drawn:is(:checked, :indeterminate)::after {
+  & input.ir\:ir-tick-drawn:is(:checked, [type="checkbox"]:indeterminate)::after {
     content: "\2713";
     position: static;
     translate: none;
@@ -3462,7 +3463,7 @@ ir-field-group[disabled='true'] .ir\:ir-tick-drawn[data-ir-disabled]:is(:checked
     background: none;
     color: inherit;
   }
-  & input.ir\:ir-tick-drawn:indeterminate::after {
+  & input.ir\:ir-tick-drawn[type="checkbox"]:indeterminate::after {
     content: "\2013";
   }
   & input.ir\:ir-tick-drawn[type="radio"]:checked::after {
