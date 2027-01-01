@@ -697,7 +697,7 @@ function checkFixedBars(definition: Definition): Problem[] {
   return out;
 }
 
-/** IR188: a `bare` bar (0122) draws nothing behind what it holds, so all of it must be filled buttons, readable over any page. */
+/** IR188: a `bare` bar (0122) draws nothing behind what it holds, so all of it must draw a fill of its own, readable over any page. */
 function checkBareBars(definition: Definition): Problem[] {
   const out = problemList();
   for (const card of allCards(definition)) {
@@ -705,13 +705,46 @@ function checkBareBars(definition: Definition): Problem[] {
       const { props, slots } = visit.node;
       if (visit.node.use !== 'bar' || props?.['bare'] === undefined || props['bare'] === false) return;
       for (const held of slots?.['body'] ?? []) {
-        // The fill must be written, since a button that shows only its icon has none unless it is asked for.
-        if (held.use === 'button' && held.props?.['emphasis'] === 'primary' && held.props['wash'] === undefined) continue;
-        out.push(error('IR188', `"${card.name}" has a bar with nothing behind it that holds ${held.use === undefined ? 'something else' : `"${held.use}"`} with no fill of its own. What scrolls under it would show through its words.`, visit.where, 'Give a button there "emphasis": "primary" and no "wash", or take "bare" off the bar.'));
+        const bad = unfilled(definition, card, held, [card.name]);
+        if (bad === undefined) continue;
+        out.push(error('IR188', `"${card.name}" has a bar with nothing behind it that holds ${bad.use === undefined ? 'something else' : `"${bad.use}"`} with no fill of its own. What scrolls under it would show through its words.`, visit.where, 'Give a button there "emphasis": "primary" and no "wash", put the words on a "card", or take "bare" off the bar.'));
       }
     });
   }
   return out;
+}
+
+/**
+ * The first thing `node` draws that has no fill of its own, or nothing. A filled button and a card bring their own. A row or a
+ * stack draws none and no words, so what they hold is asked. A composition is asked for what it draws, with what the use set on
+ * its parts, and an outlet for what each use of its card puts there.
+ */
+function unfilled(definition: Definition, card: Card, node: CompositionNode, inside: readonly string[], reach?: CompositionNode['reach']): CompositionNode | undefined {
+  const props = { ...node.props, ...(node.handle === undefined ? {} : reach?.[node.handle]) } as Readonly<Record<string, unknown>>;
+  const first = (all: readonly CompositionNode[], of: Card, seen: readonly string[], set?: CompositionNode['reach']): CompositionNode | undefined => {
+    for (const one of all) {
+      const bad = unfilled(definition, of, one, seen, set);
+      if (bad !== undefined) return bad;
+    }
+    return undefined;
+  };
+  if (node.outlet !== undefined) {
+    const name = node.outlet;
+    let bad: CompositionNode | undefined;
+    for (const user of allCards(definition)) {
+      walkCard(definition, user, visit => {
+        if (visit.node.use === card.name && bad === undefined && !inside.includes(user.name)) bad = first(visit.node.slots?.[name] ?? [], user, [...inside, user.name]);
+      });
+    }
+    return bad;
+  }
+  // The fill must be written, since a button that shows only its icon has none unless it is asked for.
+  if (node.use === 'button') return props['emphasis'] === 'primary' && props['wash'] === undefined ? undefined : node;
+  if (node.use === 'card') return [undefined, 'normal', 'overlay'].includes(props['emphasis'] as string | undefined) && props['wash'] === undefined ? undefined : node;
+  if ((node.use === 'row' || node.use === 'stack') && props['look'] === undefined) return first(node.slots?.['body'] ?? node.slots?.['children'] ?? [], card, inside, reach);
+  const used = node.use === undefined ? undefined : ownValue(definition.entries, node.use);
+  if (used === undefined || used.kind !== 'composition' || inside.includes(used.name)) return node;
+  return first(used.composition ?? [], used, [...inside, used.name], node.reach);
 }
 
 /** Raised by structure.ts: what a page gives a setting that takes a step. */

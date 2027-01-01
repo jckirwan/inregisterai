@@ -13,6 +13,10 @@
     "close-drawer"
   ],
   "props": {
+    "outside?": {
+      "type": "boolean",
+      "description": "With false a press outside does not close it, such as a panel a person keeps open while using the page. Escape and its own buttons still do. The default is true."
+    },
     "modal?": {
       "type": "boolean",
       "description": "With false the page behind stays usable, and Escape anywhere closes it. Give backdrop none."
@@ -129,7 +133,7 @@
         "firstfocus": "@props.firstfocus",
         "handle": "window",
         "behaviours": [
-          { "dismiss": { "active": "@open.window" } },
+          { "dismiss": { "active": "@open.window", "outside": { "@props.outside": "or", "else": true } } },
           { "trap-focus": { "active": "@open.window" } },
           { "swipe-dismiss": { "active": "@open.window", "toward": { "@props.side": "or", "else": "end" } } }
         ],

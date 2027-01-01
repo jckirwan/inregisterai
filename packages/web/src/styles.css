@@ -1156,7 +1156,8 @@
 
 /* The page round a shown-off part, dimmed by the box's own backdrop with a hole where the part is (0199). Nothing moves. */
 [data-ir-spot]::backdrop {
-  background: var(--color-ir-backdrop);
+  /* Written out, since a site's ir-atoms.css sets no theme names for it. */
+  background: color-mix(in oklab, var(--dialog-backdrop) var(--dialog-backdrop-cover), transparent);
   clip-path: polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, var(--ir-spot-left) var(--ir-spot-top), var(--ir-spot-left) var(--ir-spot-bottom), var(--ir-spot-right) var(--ir-spot-bottom), var(--ir-spot-right) var(--ir-spot-top), var(--ir-spot-left) var(--ir-spot-top));
 }
 

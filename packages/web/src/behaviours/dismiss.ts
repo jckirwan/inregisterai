@@ -102,12 +102,15 @@ export const behaviour: Behaviour = {
       // The path starts at what was pressed, where the target the document sees is the host of the part it is in (0051).
       const [target] = event.composedPath();
       let isOutside: boolean;
-      if (modal !== null) {
+      // A window that leaves the page usable has no backdrop: it is pressed outside as any panel is.
+      if (modal !== null && !modal.hasAttribute('data-ir-modeless')) {
         // Over the browser's own modal window, a press on its backdrop lands on the window itself, outside its box.
         const box = modal.getBoundingClientRect();
         const within = event.clientX >= box.left && event.clientX <= box.right && event.clientY >= box.top && event.clientY <= box.bottom;
         isOutside = target === modal && !within;
       } else isOutside = !inside(event);
+      // A press in a modal window opened over it is that window's, not a press on the page.
+      if (modal?.hasAttribute('data-ir-modeless') === true && target instanceof Element && target.closest('dialog:not([data-ir-modeless])[open]') !== null && !inside(event)) isOutside = false;
       // A press on the label that names the button is a press on the button: the browser hands it on. Put away here, it would open again.
       const labelled = target instanceof Element ? target.closest('label')?.control : undefined;
       if (labelled !== undefined && labelled !== null && besides?.contains(labelled) === true) isOutside = false;
